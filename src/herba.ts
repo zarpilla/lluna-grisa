@@ -1,0 +1,103 @@
+/**
+ * L'herba (prova 4 del pla): un milió de brins al voltant de la càmera, sense cap dada per bri a la CPU. Cada instància
+ * sap on és per la seva posició a la graella (enganxada al món, perquè no rellisqui en caminar), es col·loca damunt la
+ * textura d'alçades del voltant i es vincla amb el mateix vent que l'atmosfera: quan l'aire marxa, el vent afluixa i
+ * l'herba s'asseca i s'encongeix.
+ */
+import * as THREE from 'three/webgpu';
+import { Fn, vec2, vec3, float, int, ivec2, mix, sin, max, min, clamp, smoothstep, instanceIndex, positionGeometry, uniform, time, dot, floor, mx_cell_noise_float, mx_noise_float, cos, length, cameraPosition, textureLoad, sub, transformNormalToView, select, varying } from 'three/tsl';
+import type { Atmosfera } from './atmosfera';
+import type { Terreny } from './terreny';
+import { cs, baixa, prat } from './tsl';
+
+export class Herba {
+  readonly mesh: THREE.Mesh;
+  /** Costat de la graella (N×N brins) i distància entre brins. */
+  readonly N: number;
+  readonly pas: number;
+  private centre = uniform(new THREE.Vector2());
+
+  constructor(atm: Atmosfera, ter: Terreny, N = 1024, pas = 0.1) {
+    this.N = N; this.pas = pas;
+    // un bri: tres trams que s'aprimen fins a la punta (7 vèrtexs, 5 triangles)
+    const g = new THREE.InstancedBufferGeometry();
+    const y = [0, 0.35, 0.68, 1], w = [1, 0.8, 0.5, 0];
+    const pos: number[] = [];
+    for (let k = 0; k < 3; k++) pos.push(-0.5 * w[k], y[k], 0, 0.5 * w[k], y[k], 0);
+    pos.push(0, 1, 0);
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setIndex([0, 1, 2, 2, 1, 3, 2, 3, 4, 4, 3, 5, 4, 5, 6]);
+    g.instanceCount = N * N;
+
+    const tex = ter.prop.tex!, origen = ter.prop.origen, llesta = ter.prop.llesta, M = ter.prop.mida;
+    const L = ter.info.llac, centre = this.centre;
+    const alc = (x: any, z: any) => {
+      // bilineal a mà (les textures de float no sempre es poden filtrar)
+      const u = x.sub(origen.x), v = z.sub(origen.y);
+      const u0 = clamp(floor(u), 0, M - 2), v0 = clamp(floor(v), 0, M - 2), fu = u.sub(u0), fv = v.sub(v0);
+      const iu = int(u0), iv = int(v0);
+      const a = textureLoad(tex, ivec2(iu, iv)).r, b = textureLoad(tex, ivec2(iu.add(1), iv)).r;
+      const c = textureLoad(tex, ivec2(iu, iv.add(1))).r, d = textureLoad(tex, ivec2(iu.add(1), iv.add(1))).r;
+      return mix(mix(a, b, fu), mix(c, d, fu), fv);
+    };
+
+    const dades = Fn(() => {
+      const ix = instanceIndex.mod(N).toFloat(), iz = instanceIndex.div(N).toFloat();
+      const cel = vec2(centre.x.add(ix).sub(N / 2), centre.y.add(iz).sub(N / 2));
+      const r = mx_cell_noise_float(cel), r2 = mx_cell_noise_float(cel.add(71.3)), r3 = mx_cell_noise_float(cel.add(-19.7));
+      const x = cel.x.add(r).mul(pas), z = cel.y.add(r2).mul(pas);
+      return vec3(x, z, r3);
+    });
+
+    const m = new THREE.MeshLambertNodeMaterial({ side: THREE.DoubleSide });
+    const info = dades();
+    const bx = info.x, bz = info.y, rnd = info.z;
+    const terra = alc(bx, bz);
+    const dist = length(vec2(bx, bz).sub(cameraPosition.xz));
+    // on n'hi ha: no a la roca (pendent), ni a la salina, ni sota l'aigua; i per clapes
+    const pend = length(vec2(alc(bx.add(1), bz).sub(alc(bx.sub(1), bz)), alc(bx, bz.add(1)).sub(alc(bx, bz.sub(1))))).mul(0.5);
+    const e = bx.sub(L.x).div(L.rx).pow(2).add(bz.sub(L.z).div(L.rz).pow(2));
+    const clapa = prat(vec2(bx, bz));
+    const lloc = baixa(0.45, 0.75, pend).mul(smoothstep(0.85, 1.15, e)).mul(smoothstep(atm.aigua.add(0.2), atm.aigua.add(0.8), terra)).mul(clapa).mul(llesta).mul(select(terra.greaterThan(-500), float(1), float(0)));
+    // de lluny, menys brins però més amples (el total de verd es manté)
+    const lluny = baixa(18, 48, dist);
+    const queda = rnd.lessThan(max(lluny, 0.12)).toFloat().mul(baixa(44, 51, dist));
+    const viu = mix(float(0.55), float(1), atm.d);
+    const alt = mix(float(0.28), float(0.7), mx_cell_noise_float(vec2(bx, bz).mul(3.1))).mul(viu).mul(lloc).mul(queda).mul(mix(float(0.75), float(1.15), clapa));
+    const ample = float(0.045).mul(mix(float(2.2), float(1), lluny));
+
+    m.positionNode = Fn(() => {
+      const p = positionGeometry, t = p.y;
+      const gir = rnd.mul(6.283);
+      const lx = p.x.mul(ample);
+      // el vent: ratxes que passen per damunt del camp, més un tremolor
+      const ona = sin(time.mul(1.9).add(dot(vec2(bx, bz), atm.ventDir).mul(0.22)).add(rnd.mul(2)));
+      const ratxa = mx_noise_float(vec2(bx, bz).mul(0.05).sub(atm.ventDir.mul(time.mul(2.5)))).mul(0.5).add(0.5);
+      const forca = atm.vent.mul(ratxa.mul(0.8).add(0.25)).mul(ona.mul(0.25).add(0.75));
+      const tremol = sin(time.mul(7).add(rnd.mul(40))).mul(0.04).mul(atm.vent);
+      const caient = rnd.sub(0.5).mul(0.35);                 // cada bri ja fa una mica de panxa
+      const doblec = t.mul(t).mul(forca.mul(0.75).add(tremol));
+      const ox = cos(gir).mul(lx).add(atm.ventDir.x.mul(doblec).mul(alt)).add(caient.mul(t).mul(alt));
+      const oz = sin(gir).mul(lx).add(atm.ventDir.y.mul(doblec).mul(alt));
+      const oy = t.mul(alt).mul(sub(1, doblec.mul(doblec).mul(0.3)));
+      return vec3(bx.add(ox), terra.add(oy).sub(0.03), bz.add(oz));
+    })();
+    // la llum: com si el bri mirés amunt (així no es fa fosc de costat)
+    m.normalNode = transformNormalToView(vec3(0, 1, 0));
+    const rndF = varying(rnd);
+    m.colorNode = Fn(() => {
+      const t = positionGeometry.y, rnd = rndF;
+      const sec = mix(cs(0.55, 0.45, 0.24), cs(0.72, 0.62, 0.36), rnd);
+      const verd = mix(cs(0.20, 0.27, 0.08), cs(0.42, 0.47, 0.16), rnd);
+      const punta = mix(sec, verd, smoothstep(0.1, 0.9, atm.d.add(rnd.mul(0.25).sub(0.1))));
+      return mix(punta.mul(0.35), punta, min(t.mul(1.4), 1));
+    })();
+    this.mesh = new THREE.Mesh(g, m);
+    this.mesh.frustumCulled = false;
+    this.mesh.castShadow = false; this.mesh.receiveShadow = true;
+  }
+
+  actualitza(cam: THREE.Vector3): void {
+    (this.centre.value as THREE.Vector2).set(Math.floor(cam.x / this.pas), Math.floor(cam.z / this.pas));
+  }
+}

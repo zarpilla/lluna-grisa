@@ -1,0 +1,9 @@
+<!doctype html><body style="margin:0;background:#15112a"><div id="panell"></div><script type="module">
+import * as THREE from 'three/webgpu';
+const q=new URLSearchParams(location.search);
+const r=new THREE.WebGPURenderer({forceWebGL:q.has('webgl')});r.setSize(innerWidth,innerHeight);document.body.appendChild(r.domElement);await r.init();
+const s=new THREE.Scene();s.background=new THREE.Color('#336699');const c=new THREE.PerspectiveCamera(60,innerWidth/innerHeight,0.1,100);c.position.z=3;
+s.add(new THREE.Mesh(new THREE.BoxGeometry(),new THREE.MeshBasicNodeMaterial({color:'red'})));
+r.setAnimationLoop(()=>r.render(s,c));
+document.getElementById('panell').textContent=r.backend.isWebGPUBackend?'webgpu':'webgl';
+</script>
