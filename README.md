@@ -57,5 +57,5 @@ d'humit a sec pel camí. Pantalla de 1600×900, backend WebGL2, en aquest portà
   nivells de qualitat.
 - **Enfilar-se:** la Bruna s'agafa a les parets de les meses, hi puja a 1,5 m/s durant 10 s, i quan s'esgota cau; si troba un replà, s'hi
   recupera i continua.
-- **Per fer:** WebGPU en un altre ordinador; el model de la Bruna (ara és l'Iri) i les animacions; textures de prop a la roca; el salt
-  i la vora només s'han provat a mà al codi, no amb una prova automàtica.
+- **Per fer:** WebGPU en un altre ordinador; el model de la Bruna (ara és l'Iri) i les animacions; textures de prop a la roca. El salt
+  i el pas per damunt de la vora encara no s'han provat.
