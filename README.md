@@ -48,10 +48,15 @@ amb quatre materials: el color va als vèrtexs) i `bruna.json` (la velocitat de 
 
 ## Notes
 
-- **WebGPU a Linux.** En aquest portàtil (Intel + NVIDIA, Wayland), Chrome i el Chromium de Playwright no poden presentar el canvas de
-  WebGPU amb finestra (`Requested allocation size ... is smaller than the image requires`). Sense finestra, amb `--use-angle=gl`, sí que pinta,
-  però el bucle d'animació no avança. Les mesures, de moment, són amb el backend WebGL2 del mateix renderer (`?webgl`), que va bé
-  amb les dues gràfiques. Cal provar WebGPU en un altre ordinador (Windows o Mac).
+- **WebGPU a Linux.** En portàtils amb dues gràfiques (aquest: Intel + NVIDIA, Wayland), WebGPU només presenta el canvas si pinta
+  amb la mateixa gràfica amb què Chrome compon la finestra; si no, surt `Requested allocation size ... is smaller than the image
+  requires` i la pantalla queda en negre. Amb el Chrome de sèrie la que compon és la Intel; amb ANGLE sobre Vulkan, la NVIDIA. Per
+  això, a Linux el joc prova primer la integrada (`low-power`), després la potent, i si totes dues fallen torna a carregar amb WebGL2
+  (al panell: «WebGL2 (WebGPU ha fallat)»). Els errors es vigilen des que arrenca fins al fotograma 120. `?gpu=alta` o `?gpu=baixa`
+  en proven només una.
+- **Per desenvolupar amb WebGPU a la NVIDIA:** `google-chrome-stable --use-angle=vulkan --enable-features=Vulkan,VulkanFromANGLE,DefaultANGLEVulkan`
+  (o, a `chrome://flags`, «Choose ANGLE graphics backend» → Vulkan i «Vulkan» activat). Llavors tot Chrome va a la NVIDIA: gasta
+  més bateria, i val la pena fer-ho en un perfil apart (`--user-data-dir`).
 - Les proves de navegador: `proves/mesura.mjs` (`GPU=intel|nvidia` tria la gràfica; `FINESTRA=1` obre una finestra).
 - Els colors dels shaders s'escriuen en sRGB amb `cs()` (`src/tsl.ts`), i els `smoothstep` decreixents amb `baixa()`: un
   `smoothstep` amb els límits girats no està definit a la GPU, i a WebGL fallava.
@@ -73,8 +78,10 @@ d'humit a sec pel camí. Pantalla de 1600×900, backend WebGL2, en aquest portà
 - **Crides de dibuix:** unes 115 per fotograma; 7,4 M de triangles amb l'herba sencera (2,1 M sense).
 - **L'herba és el que costa:** amb 262 k brins totes dues gràfiques compleixen el pressupost del pla (60 fps i més de 30). L'herba ha de tenir
   nivells de qualitat.
+- **WebGPU (2026-12-17, escena quieta a l'inici, herba sencera):** Iris Xe amb el Chrome de sèrie, 37 fps (WebGL2, 35); RTX 3060 amb
+  ANGLE sobre Vulkan, 144 fps sense límit de vsync (WebGL2, 140).
 - **Enfilar-se:** la Bruna s'agafa a les parets de les meses, hi puja a 1,5 m/s durant 10 s, i quan s'esgota cau; si troba un replà, s'hi
   recupera i continua.
-- **Per fer:** WebGPU en un altre ordinador; textures de prop a la roca; animacions
+- **Per fer:** la demo d'1 km amb WebGPU, amb calma (les dues primeres passades han donat 55 i 136 fps), i WebGPU en un altre ordinador (Windows o Mac); textures de prop a la roca; animacions
   de mocap per enfilar-se, saltar, nedar i el patí (Rocketbox no en té), i la cara de la Bruna de molt a prop. El pas per damunt
   de la vora encara no s'ha provat.
