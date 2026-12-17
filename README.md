@@ -62,7 +62,9 @@ amb quatre materials: el color va als vèrtexs) i `bruna.json` (la velocitat de 
   (o, a `chrome://flags`, «Choose ANGLE graphics backend» → Vulkan i «Vulkan» activat). Llavors tot Chrome va a la NVIDIA: gasta
   més bateria, i val la pena fer-ho en un perfil apart (`--user-data-dir`).
 - **Ombres:** en cascades (`CSMShadowNode`: fins a 10, 45 i 220 m), amb el biaix de cada cascada proporcional al seu texel. Amb una
-  sola ombra de 140 m calia un biaix de 60 cm i la de la Bruna se separava dels peus. A sota dels peus, una ombra de contacte
+  sola ombra de 140 m calia un biaix de 60 cm i la de la Bruna se separava dels peus. El biaix és mig texel de profunditat i un de normal
+  (a prop, menys d'1 cm cada un), i el model baixa els 3 cm que el controlador de Rapier la deixa amunt: amb el sol baix, cada
+  centímetre de més separa l'ombra uns dos centímetres de les botes. A sota dels peus, una ombra de contacte
   (`contacte()` a `src/tsl.ts`) enfosqueix el terreny i l'herba i s'esvaeix quan salta.
 - Les proves de navegador: `proves/mesura.mjs` (`GPU=intel|nvidia` tria la gràfica; `FINESTRA=1` obre una finestra).
 - Els colors dels shaders s'escriuen en sRGB amb `cs()` (`src/tsl.ts`), i els `smoothstep` decreixents amb `baixa()`: un

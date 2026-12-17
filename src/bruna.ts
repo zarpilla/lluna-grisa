@@ -17,6 +17,7 @@ export const GRAVETAT = Number(new URLSearchParams(location.search).get('g') ?? 
 const ALCADA = 1.62, RADI = 0.3, MIG = ALCADA / 2 - RADI;          // càpsula: 1,62 m
 const CORRE = 4.2, ESPRINT = 6.5, CAMINA = 1.5, SALT = 2.1;         // m/s (les del mocap: 1,1 / 3 / 5); salt en metres
 const ENFILA = 1.5, RESIST = 10;                                     // m/s a la paret; segons de resistència
+const SOLA = 0.03;                                                   // el controlador la deixa 3 cm amunt del terra (l'offset): el model hi baixa
 const PARET = 0.62;                                                  // normal.y per sota de la qual és paret (52°, on ja no hi pot caminar)
 
 export type Estat = 'terra' | 'aire' | 'paret' | 'pujant';
@@ -235,7 +236,7 @@ export class Bruna {
     for (const n of LOCO) this.accions.get(n)!.setEffectiveWeight(pes.get(n)! * resta + (n === 'dreta' ? this.pesParet * (1 - this.pesAire) : 0));
     this.accions.get('aire')!.setEffectiveWeight(this.pesAire);
     this.mixer.update(0);
-    this.grup.position.copy(this.pos);
+    this.grup.position.copy(this.pos).y -= SOLA;
     this.grup.rotation.y = this.rumb;
     this.cos.position.set(0, 0, this.pesParet * 0.12);
     if (this.pesParet > 0.01) this.enfila(this.pesParet);

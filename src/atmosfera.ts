@@ -87,8 +87,11 @@ export class Atmosfera {
     this.peus.value.copy(p);
     for (const { shadow: s } of this.csm.lights) {
       if (!s) continue;
-      const c = s.camera as THREE.OrthographicCamera;
-      s.normalBias = ((c.right - c.left) / s.mapSize.x) * 1.6;
+      // (mig texel de profunditat i un de normal: a la cascada de prop, menys d'un centímetre cada un; amb el sol baix,
+      // cada centímetre de biaix separa l'ombra uns dos centímetres dels peus)
+      const c = s.camera as THREE.OrthographicCamera, texel = (c.right - c.left) / s.mapSize.x;
+      s.normalBias = texel;
+      s.bias = -(texel * 0.5) / (c.far - c.near);
     }
   }
 
