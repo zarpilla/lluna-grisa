@@ -8,7 +8,7 @@ import * as THREE from 'three/webgpu';
 import { Fn, vec2, vec3, float, int, ivec2, mix, sin, max, min, clamp, smoothstep, instanceIndex, positionGeometry, uniform, time, dot, floor, mx_cell_noise_float, mx_noise_float, cos, length, cameraPosition, textureLoad, sub, transformNormalToView, select, varying } from 'three/tsl';
 import type { Atmosfera } from './atmosfera';
 import type { Terreny } from './terreny';
-import { cs, baixa, prat } from './tsl';
+import { cs, baixa, prat, contacte } from './tsl';
 
 export class Herba {
   readonly mesh: THREE.Mesh;
@@ -90,7 +90,7 @@ export class Herba {
       const sec = mix(cs(0.55, 0.45, 0.24), cs(0.72, 0.62, 0.36), rnd);
       const verd = mix(cs(0.20, 0.27, 0.08), cs(0.42, 0.47, 0.16), rnd);
       const punta = mix(sec, verd, smoothstep(0.1, 0.9, atm.d.add(rnd.mul(0.25).sub(0.1))));
-      return mix(punta.mul(0.35), punta, min(t.mul(1.4), 1));
+      return mix(punta.mul(0.35), punta, min(t.mul(1.4), 1)).mul(sub(1, contacte(atm.peus).mul(0.55)));
     })();
     this.mesh = new THREE.Mesh(g, m);
     this.mesh.frustumCulled = false;

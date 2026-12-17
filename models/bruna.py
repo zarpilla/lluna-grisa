@@ -281,39 +281,19 @@ def bota(M, c):
 
 def cap(M):
     """El cap, esculpit sobre les fites de la referència (els ulls de l'esquelet)."""
-    E = [M.p('LEye'), M.p('REye')]; ez, ey = E[0].z, E[0].y
-    pell = material('pell', PELL, .5)
-    cara = [esfera(V(0, .038, 1.638), (.073, .092, .097)),          # crani
-            esfera(V(0, -.004, 1.63), (.064, .05, .05)),           # front
-            esfera(V(0, -.006, 1.588), (.057, .05, .052)),         # meitat de la cara
-            esfera(V(0, -.002, 1.572), (.055, .048, .04)),         # meitat de la cara
-            esfera(V(0, .004, 1.556), (.05, .05, .042)),           # mandíbula
-            esfera(V(0, -.027, 1.531), (.019, .019, .017)),          # barbeta
-            esfera(V(0, -.03, 1.557), (.027, .022, .021)),         # morro
-            esfera(V(0, -.046, 1.627), (.052, .012, .011))]        # arc de les celles
-    cara += tub((0, -.051, 1.608, .0045), (0, -.0662, 1.591, .0074), seg=8)
-    cara += [esfera(V(0, -.066, 1.586), (.009, .009, .0085))] + [esfera(V(s * .0095, -.0585, 1.5805), (.0064, .0064, .0058)) for s in (1, -1)]
-    cara += tub((0, .045, 1.43, .047), (0, .035, 1.53, .045))            # coll
-    o = remesh(uneix(cara), .003)
-    talla(o, *[esfera(e + V(0, -.014, 0), (.0168, .015, .0136)) for e in E])     # conques dels ulls
-    parp = []
-    for e in E:
-        parp += [esfera(e + V(0, -.0048, .006), (.0166, .0114, .0068), rot=(-.25, 0, 0)),   # parpella de dalt
-                 esfera(e + V(0, -.0045, -.0083), (.0154, .0102, .0054), rot=(.2, 0, 0))]     # de baix
-    o = uneix([o] + parp)
-    for s in (1, -1):   # orelles
-        o = uneix([o, esfera(V(s * .073, .03, 1.6), (.008, .018, .028), rot=(0, s * .25, 0)), esfera(V(s * .078, .033, 1.6), (.004, .012, .02))])
-    peca('cara', [o], pell, vox=.0026, suau=7, cares=7000, pes={'Bip01 Head': 1})
-    for k, e in enumerate(E):
-        peca(f'ull{k}', [esfera(e, .0145)], material('ull', '#e8e0d4', .2), remesh=False, suau=0, pes={'Bip01 Head': 1})
-        peca(f'iris{k}', [esfera(e + V(0, -.0116, .0006), (.0084, .0038, .0084))], material('iris', '#40291a', .12), remesh=False, suau=0, pes={'Bip01 Head': 1})
-        peca(f'nina{k}', [esfera(e + V(0, -.0145, .0006), (.0037, .0016, .0037))], material('nina', '#0b0706', .1), remesh=False, suau=0, pes={'Bip01 Head': 1})
-        s = 1 if e.x > 0 else -1
-        pest = [e + V(s * .0158 * math.cos(a), -.0134 + .0038 * (1 - math.sin(a)) - .001, .0042 + .0056 * math.sin(a)) for a in [math.pi * i / 10 for i in range(11)]]
-        pest[0 if s > 0 else -1] += V(s * .003, .001, .002)      # la cua, cap enfora
-        peca(f'pestanyes{k}', corda(pest, .0013), material('pestanyes', '#140c08', .6), vox=.0011, suau=1, cares=400, pes={'Bip01 Head': 1})
-        peca(f'cella{k}', tub((s * .012, -.0575, 1.634, .0019), (s * .029, -.0555, 1.6395, .0022), (s * .045, -.046, 1.634, .0014), seg=6), material('cabell', CABELL, .6), vox=.0018, suau=1, cares=300, pes={'Bip01 Head': 1})
-    peca('llavis', [esfera(V(0, -.0556, 1.5545), (.014, .006, .0038)), esfera(V(0, -.054, 1.5462), (.012, .0055, .0042))], material('llavis', '#a8604c', .4), vox=.0016, suau=2, cares=400, pes={'Bip01 Head': 1})
+    E = [M.p('LEye'), M.p('REye')]
+    cap_ = {'Bip01 Head': 1}
+    sys.path.insert(0, AQUI); import cara as C
+    pell, ulls, pestanyes, celles = C.fes([tuple(e) for e in E], PELL)
+    PECES.append((pell, cap_)); pell.data.materials.append(material('pell', PELL, .5))
+    for u in ulls:
+        u.data.materials.append(material('ull', '#ffffff', .12)); PECES.append((u, cap_))
+    for k, pts in enumerate(pestanyes):
+        peca(f'pestanyes{k}', tub(*[(q.x, q.y, q.z, .0009 + .0006 * i / len(pts)) for i, q in enumerate(pts)], seg=3), material('pestanyes', '#140c08', .6), vox=.0009, suau=1, cares=500, pes=cap_)
+    for k, pts in enumerate(celles):
+        peca(f'cella{k}', tub(*[(q.x, q.y, q.z, r) for q, r in pts], seg=4), material('cabell', CABELL, .6), vox=.0012, suau=1, cares=500, pes=cap_)
+    peca('orelles', [esfera(V(s * .073, .03, 1.6), (.008, .018, .028), rot=(0, s * .25, 0)) for s in (1, -1)], material('pell'), vox=.0025, suau=3, cares=1200, pes=cap_)
+    peca('coll', tub((0, .045, 1.43, .05), (0, .036, 1.53, .046)), material('pell'), vox=.004, suau=3, cares=1200)
     # El cabell: una mitja melena fins a la mandíbula, de flocs, i un serrell de costat
     casc = esfera(V(0, .041, 1.652), (.081, .1, .098))
     talla(casc, esfera(V(0, -.105, 1.57), (.084, .085, .098)))
@@ -328,7 +308,7 @@ def cap(M):
         return V(x, .041 - .1 * math.sqrt(max(k, 0)) - off, z)
     for k in range(9):      # el serrell: de la ratlla (a la dreta) cap a l'esquerra, fins a la cella
         x0, z0 = -.036 + k * .0058, 1.742 - k * .004
-        cami = [front(x0 + .095 * t * t + .02 * t, z0 - .058 * t - .034 * t * t, .006 + .005 * math.sin(math.pi * t)) for t in [i / 9 for i in range(10)]]
+        cami = [front(min(.068, x0 + .075 * t * t + .02 * t), z0 - .058 * t - .034 * t * t, .006 + .005 * math.sin(math.pi * t)) for t in [i / 9 for i in range(10)]]
         flocs += tub(*[(q.x, q.y, q.z, (.0088 - .0003 * k) * (1 - .55 * (i / 9) ** 2)) for i, q in enumerate(cami)])
     for k in range(14):     # flocs per damunt, de la coroneta cap enrere i als costats
         a = math.radians(-120 + 240 * k / 13); x, y = math.sin(a), math.cos(a)
@@ -446,13 +426,18 @@ def pesa(arm, ref):
                 o.vertex_groups.remove(g)
             bpy.ops.object.vertex_group_limit_total(limit=4); bpy.ops.object.vertex_group_normalize_all(lock_active=False)
         # ombra suau cuita al color de vèrtex: més fosc el que mira avall i els plecs
-        ao = o.data.color_attributes.new('Color', 'FLOAT_COLOR', 'POINT')
         m = o.data.materials[0]; c = lin(m['hex'])
         o.data.materials[0] = classe(m['rug'], m['brillo'])
+        propis = o.get('vc')
+        if propis:
+            ao = o.data.color_attributes['Color']; prev = [tuple(ao.data[i].color) for i in range(len(o.data.vertices))]
+        else:
+            ao = o.data.color_attributes.new('Color', 'FLOAT_COLOR', 'POINT')
         for v in o.data.vertices:
             k = .78 + .22 * max(0, min(1, .55 + .45 * v.normal.z))
             k *= .9 + .1 * min(1, abs(noise.noise(v.co * 40)) * 2 + .3)
-            ao.data[v.index].color = (c[0] * k, c[1] * k, c[2] * k, 1)
+            cc = prev[v.index] if propis else c
+            ao.data[v.index].color = (cc[0] * k, cc[1] * k, cc[2] * k, 1)
         mo = o.modifiers.new('a', 'ARMATURE'); mo.object = arm
     bpy.data.objects.remove(ref, do_unlink=True)
     cos = uneix([o for o, _ in PECES]); cos.name = 'bruna_cos'
@@ -565,15 +550,16 @@ def render(arm, on):
     t = bpy.data.objects.new('t', terra); s.collection.objects.link(t); t.data.materials.append(material('terra', '#6f6a5a', .9))
     pose = next((a for a in ARGS if a.startswith('--pose=')), None)
     for x in arm.animation_data.nla_tracks: x.mute = True
+    arm.data.pose_position = 'POSE' if pose else 'REST'
     if pose:
         nom, f = pose[7:].split(':'); tr = arm.animation_data.nla_tracks
         for x in tr: x.mute = x.name != nom
         s.frame_set(int(f))
     cam = bpy.data.cameras.new('c'); co = bpy.data.objects.new('c', cam); s.collection.objects.link(co); s.camera = co
-    vistes = [(0, 3.4, .85, 50, 'davant'), (40, 3.4, .85, 50, 'tres-quarts'), (90, 3.4, .85, 50, 'perfil'), (180, 3.4, .85, 50, 'darrere'), (25, .9, 1.53, 50, 'cara'), (35, 3.6, 2.25, 50, 'joc')]
+    vistes = [(0, 3.4, .85, 50, 'davant'), (40, 3.4, .85, 50, 'tres-quarts'), (90, 3.4, .85, 50, 'perfil'), (180, 3.4, .85, 50, 'darrere'), (25, .9, 1.53, 50, 'cara'), (0, .62, 1.515, 50, 'cara-davant'), (70, .62, 1.515, 50, 'cara-perfil'), (15, .32, 1.515, 50, 'cara-ulls'), (35, 3.6, 2.25, 50, 'joc')]
     for a, dist, z, lens, n in vistes:
-        cam.lens = lens * (1 if n != 'cara' else 1.6)
-        s.render.resolution_x, s.render.resolution_y = (560, 900) if n not in ('cara', 'joc') else (700, 700)
+        cam.lens = lens * (1.6 if n.startswith('cara') else 1)
+        s.render.resolution_x, s.render.resolution_y = (700, 700) if n.startswith('cara') or n == 'joc' else (560, 900)
         r = math.radians(a); co.location = (-math.sin(r) * dist, -math.cos(r) * dist, z)
         co.rotation_euler = (math.radians(90) - (math.atan2(z - 1.0, dist) if n == 'joc' else 0), 0, -r)
         s.render.filepath = os.path.join(on, f'bruna-{n}.png'); bpy.ops.render.render(write_still=True)

@@ -30,7 +30,7 @@ A l'adreça: `?demo` (la Bruna corre 1 km sola i l'aire passa d'humit a sec; al 
 
 ## El model de la Bruna
 
-`models/bruna.py` la fa sencera a Blender, sense obrir-lo, i exporta `public/models/bruna.glb` (1,62 m, 74 k cares, una malla
+`models/bruna.py` la fa sencera a Blender, sense obrir-lo, i exporta `public/models/bruna.glb` (1,62 m, 106 k cares, 5 MB, una malla
 amb quatre materials: el color va als vèrtexs) i `bruna.json` (la velocitat de cada animació i on hi ha el peu esquerre davant).
 
     npm run rocketbox    # un cop: baixa l'esquelet de referència i les animacions a models/cache/ (fora de git)
@@ -40,8 +40,12 @@ amb quatre materials: el color va als vèrtexs) i `bruna.json` (la velocitat de 
   ossos de la cara, i quatre animacions (dreta, camina, corre, esprinta). Els fitxers d'animació tenen el repòs en T, i el model, en
   A: es passen os per os copiant-ne l'orientació a cada fotograma (com a la intro de Vesper), amb l'alçada de la pelvis i sense l'avanç.
 - **La malla és pròpia.** Del cos de Rocketbox només se'n prenen les mides (les seccions de cada os, per ajustar la roba a l'esquelet)
-  i els pesos de la pell. La roba (jaqueta curta, mocador, pantalons, botes, guants, bossa amb corretja), la cara (esculpida sobre
-  les fites de l'esquelet: ulls, nas, boca), la mitja melena amb serrell i les ulleres d'aviador, d'aquí.
+  i els pesos de la pell. La roba (jaqueta curta, mocador, pantalons, botes, guants, bossa amb corretja), la mitja melena amb
+  serrell i les ulleres d'aviador, d'aquí.
+- **La cara, per als primers plans** (`models/cara.py`): una funció de distància feta de formes arrodonides i unions suaus (crani,
+  mandíbula, nas, llavis, la conca de cada ull i la parpella que embolica el globus, amb l'obertura en ametlla). Una icosfera densa
+  s'hi ajusta amb un raig per vèrtex i se simplifica a 32 k cares. Els colors van pintats als vèrtexs (galtes, llavis, narius); els
+  ulls tenen iris amb degradat i nina, i les pestanyes i les celles segueixen la pell.
 - **Al joc:** les quatre animacions es barregen per velocitat amb una fase de passa compartida, perquè els peus no rellisquin. Les
   velocitats del joc s'han ajustat a les del mocap: caminar 1,5 m/s, córrer 4,2 i esprintar 6,5. A l'aire es queda en el moment de
   vol del cicle de córrer; a la paret, els braços i les cames es posen per programa (`apunta`: cada os cap a una direcció).
@@ -57,6 +61,9 @@ amb quatre materials: el color va als vèrtexs) i `bruna.json` (la velocitat de 
 - **Per desenvolupar amb WebGPU a la NVIDIA:** `google-chrome-stable --use-angle=vulkan --enable-features=Vulkan,VulkanFromANGLE,DefaultANGLEVulkan`
   (o, a `chrome://flags`, «Choose ANGLE graphics backend» → Vulkan i «Vulkan» activat). Llavors tot Chrome va a la NVIDIA: gasta
   més bateria, i val la pena fer-ho en un perfil apart (`--user-data-dir`).
+- **Ombres:** en cascades (`CSMShadowNode`: fins a 10, 45 i 220 m), amb el biaix de cada cascada proporcional al seu texel. Amb una
+  sola ombra de 140 m calia un biaix de 60 cm i la de la Bruna se separava dels peus. A sota dels peus, una ombra de contacte
+  (`contacte()` a `src/tsl.ts`) enfosqueix el terreny i l'herba i s'esvaeix quan salta.
 - Les proves de navegador: `proves/mesura.mjs` (`GPU=intel|nvidia` tria la gràfica; `FINESTRA=1` obre una finestra).
 - Els colors dels shaders s'escriuen en sRGB amb `cs()` (`src/tsl.ts`), i els `smoothstep` decreixents amb `baixa()`: un
   `smoothstep` amb els límits girats no està definit a la GPU, i a WebGL fallava.
@@ -83,5 +90,5 @@ d'humit a sec pel camí. Pantalla de 1600×900, backend WebGL2, en aquest portà
 - **Enfilar-se:** la Bruna s'agafa a les parets de les meses, hi puja a 1,5 m/s durant 10 s, i quan s'esgota cau; si troba un replà, s'hi
   recupera i continua.
 - **Per fer:** la demo d'1 km amb WebGPU, amb calma (les dues primeres passades han donat 55 i 136 fps), i WebGPU en un altre ordinador (Windows o Mac); textures de prop a la roca; animacions
-  de mocap per enfilar-se, saltar, nedar i el patí (Rocketbox no en té), i la cara de la Bruna de molt a prop. El pas per damunt
+  de mocap per enfilar-se, saltar, nedar i el patí (Rocketbox no en té), i una llum de retrat per a les converses (la cara a contrallum queda fosca). El pas per damunt
   de la vora encara no s'ha provat.

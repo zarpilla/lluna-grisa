@@ -7,6 +7,7 @@
  */
 import * as THREE from 'three/webgpu';
 import { fog, rangeFogFactor, uniform, Fn, vec3, float, mix, pow, max, dot, normalize, smoothstep, positionWorld, cameraPosition, clamp, mx_cell_noise_float, mx_fractal_noise_float, time, exp, length, sqrt, sub } from 'three/tsl';
+import { CSMShadowNode } from 'three/addons/csm/CSMShadowNode.js';
 import { cs, baixa } from './tsl';
 
 const C = (s: string) => new THREE.Color(s);
@@ -28,14 +29,23 @@ export class Atmosfera {
   readonly boiraFar = uniform(1600);
   readonly aigua = uniform(6);                        // nivell del llac (m)
   readonly sol: THREE.DirectionalLight;
+  readonly peus = uniform(new THREE.Vector3(0, -1e4, 0));   // on trepitja la Bruna (l'ombra de contacte, tsl.contacte)
+  private csm: CSMShadowNode;
   readonly cel: THREE.HemisphereLight;
   readonly ferrumDir = new THREE.Vector3(0.95, 0.62, 0.05).normalize();
 
   constructor(private scene: THREE.Scene) {
     this.sol = new THREE.DirectionalLight(0xffffff, 3);
     this.sol.castShadow = true;
-    const s = this.sol.shadow; s.mapSize.set(2048, 2048); s.bias = -0.0004; s.normalBias = 0.6;
-    const c = s.camera as THREE.OrthographicCamera; c.left = c.bottom = -70; c.right = c.top = 70; c.near = 1; c.far = 600;
+    // Ombres en cascades: fins a 10 m (la Bruna i el que té a tocar, a ~1 cm per texel), fins a 45 m i fins a 220 m.
+    // El biaix va per cascada i proporcional al texel (segueix()): amb un de sol, prou gran per al terreny llunyà,
+    // l'ombra de la Bruna se separava dels peus i semblava que surés.
+    const s = this.sol.shadow; s.mapSize.set(2048, 2048); s.bias = -0.00003; s.normalBias = 0.05;
+    const c = s.camera as THREE.OrthographicCamera; c.near = 1; c.far = 800;
+    this.csm = new CSMShadowNode(this.sol, { cascades: 3, maxFar: 220, mode: 'custom', lightMargin: 250,
+      customSplitsCallback: (_n: number, _near: number, far: number, t: number[]) => { t.push(10 / far, 45 / far, 1); } });
+    this.csm.fade = true;
+    s.shadowNode = this.csm;
     scene.add(this.sol, this.sol.target);
     this.cel = new THREE.HemisphereLight(0xffffff, 0x554433, 1);
     scene.add(this.cel);
@@ -67,13 +77,19 @@ export class Atmosfera {
     this.cel.groundColor.set('#6b5a48').lerp(new THREE.Color('#1a1512'), k);
   }
 
-  /** El sol segueix la càmera: l'ombra és un quadrat de 140 m al voltant de qui juga. */
+  /** El sol segueix qui juga (les cascades les col·loca el CSM); `p` són els peus de la Bruna (l'ombra de contacte). */
   segueix(p: THREE.Vector3): void {
     const d = this.solDir.value as THREE.Vector3;
     // (enganxat a la graella de texels, perquè les ombres no tremolin en caminar)
     const pas = 140 / 2048, x = Math.round(p.x / pas) * pas, z = Math.round(p.z / pas) * pas;
     this.sol.target.position.set(x, p.y, z);
     this.sol.position.set(x + d.x * 300, p.y + d.y * 300, z + d.z * 300);
+    this.peus.value.copy(p);
+    for (const { shadow: s } of this.csm.lights) {
+      if (!s) continue;
+      const c = s.camera as THREE.OrthographicCamera;
+      s.normalBias = ((c.right - c.left) / s.mapSize.x) * 1.6;
+    }
   }
 
   private boira() {
