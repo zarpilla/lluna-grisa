@@ -1,7 +1,11 @@
 /**
- * La Bruna (prova 2 del pla): el controlador de Rapier i l'animació, calculada en directe com a Resclosa (persona.ts).
- * Corre, salta amb la gravetat de la Tèbia i s'enfila a qualsevol paret prou dreta (terreny o roca) mentre li quedi
- * resistència. El model és provisional: l'Iri de Resclosa.
+ * La Bruna (prova 2 del pla): el controlador de Rapier i l'animació. Corre, salta amb la gravetat de la Tèbia i
+ * s'enfila a qualsevol paret prou dreta (terreny o roca) mentre li quedi resistència.
+ *
+ * El model és models/bruna.py (Blender): esquelet de Rocketbox i les seves animacions de captura de moviment (dreta,
+ * camina, corre, esprinta), que es barregen segons la velocitat amb una fase de passa compartida (bruna.json diu la
+ * velocitat de cada animació i en quin moment hi va el peu esquerre davant). A l'aire, el cicle de córrer s'atura al
+ * moment de vol; a la paret, els braços i les cames es posen per programa (`apunta`).
  *
  * Estats: a terra, a l'aire, a la paret, i «pujant» (el moment de passar per damunt de la vora quan s'acaba la paret).
  */
@@ -11,15 +15,17 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 export const GRAVETAT = Number(new URLSearchParams(location.search).get('g') ?? 3.4);
 const ALCADA = 1.62, RADI = 0.3, MIG = ALCADA / 2 - RADI;          // càpsula: 1,62 m
-const CORRE = 5.2, ESPRINT = 8, CAMINA = 2.2, SALT = 2.1;           // m/s; salt en metres
+const CORRE = 4.2, ESPRINT = 6.5, CAMINA = 1.5, SALT = 2.1;         // m/s (les del mocap: 1,1 / 3 / 5); salt en metres
 const ENFILA = 1.5, RESIST = 10;                                     // m/s a la paret; segons de resistència
 const PARET = 0.62;                                                  // normal.y per sota de la qual és paret (52°, on ja no hi pot caminar)
 
 export type Estat = 'terra' | 'aire' | 'paret' | 'pujant';
 export interface Entrada { x: number; z: number; salta: boolean; esprint: boolean; camina: boolean }
 
-const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1);
-const D = new THREE.Quaternion(), T = new THREE.Quaternion();
+const Y = new THREE.Vector3(0, 1, 0);
+const LOCO = ['dreta', 'camina', 'corre', 'esprinta'] as const;
+type Info = Record<string, { velocitat: number; durada: number; esquerre: number; vol: number }>;
+const Q = new THREE.Quaternion(), Q2 = new THREE.Quaternion(), A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3();
 
 export class Bruna {
   readonly grup = new THREE.Group();
@@ -35,22 +41,29 @@ export class Bruna {
   private saltAbans = false;
   private terraT = 0;                               // quanta estona fa que trepitja terra (per recuperar resistència)
   private noAgafa = 0;                              // després d'esgotar-se, una estona sense poder-se agafar
-  private ossos = new Map<string, { os: THREE.Bone; repos: THREE.Quaternion; pare: THREE.Quaternion; inv: THREE.Quaternion }>();
-  private fase = 0; private faseParet = 0; private aireT = 0; private velSuau = 0; private inclina = 0;
+  private ossos = new Map<string, THREE.Bone>();
+  private mixer!: THREE.AnimationMixer;
+  private accions = new Map<string, THREE.AnimationAction>();
+  private info!: Info;
+  private fase = 0; private faseParet = 0; private aireT = 0; private velSuau = 0;
+  private pesAire = 0; private pesParet = 0;
   private body!: RAPIER.RigidBody; private col!: RAPIER.Collider; private kcc!: RAPIER.KinematicCharacterController;
 
   constructor(private mon: RAPIER.World) {}
 
   async inicia(scene: THREE.Scene, on: THREE.Vector3): Promise<void> {
-    const g = (await new GLTFLoader().loadAsync('models/bruna.glb')).scene;
-    this.cos.add(g); this.cos.scale.setScalar(ALCADA); this.grup.add(this.cos); scene.add(this.grup);
-    g.updateMatrixWorld(true);
+    const [gltf, info] = await Promise.all([new GLTFLoader().loadAsync('models/bruna.glb'), fetch('models/bruna.json').then((r) => r.json())]);
+    const g = gltf.scene; this.info = info;
+    this.cos.add(g); this.grup.add(this.cos); scene.add(this.grup);
     g.traverse((o) => {
       if ((o as THREE.Mesh).isMesh) { o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; }
-      if (!(o as THREE.Bone).isBone) return;
-      const pare = o.parent!.getWorldQuaternion(new THREE.Quaternion());
-      this.ossos.set(o.name, { os: o as THREE.Bone, repos: o.quaternion.clone(), pare, inv: pare.clone().invert() });
+      if ((o as THREE.Bone).isBone) this.ossos.set(o.name.replace(/^Bip01_?/, '').replace(/_/g, ' ').trim(), o as THREE.Bone);
     });
+    this.mixer = new THREE.AnimationMixer(g);
+    for (const clip of gltf.animations) this.accions.set(clip.name, this.mixer.clipAction(clip));
+    const corre = gltf.animations.find((c) => c.name === 'corre')!.clone(); corre.name = 'aire';
+    this.accions.set('aire', this.mixer.clipAction(corre));
+    for (const a of this.accions.values()) { a.play(); a.setEffectiveWeight(0); a.timeScale = 0; }
     this.body = this.mon.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(on.x, on.y + ALCADA / 2, on.z));
     this.col = this.mon.createCollider(RAPIER.ColliderDesc.capsule(MIG, RADI).setFriction(0), this.body);
     const k = this.kcc = this.mon.createCharacterController(0.03);
@@ -195,59 +208,69 @@ export class Bruna {
 
   // ---- L'animació ----
 
-  /** Gira un os respecte del seu repòs, amb els eixos del model: endavant (X), de costat (Z) i sobre si mateix (Y). Com persona.ts. */
-  private posa(nom: string, endavant: number, costat = 0, volta = 0): void {
-    const o = this.ossos.get(nom); if (!o) return;
-    D.setFromAxisAngle(X, -endavant);
-    if (costat) D.multiply(T.setFromAxisAngle(Z, costat));
-    if (volta) D.multiply(T.setFromAxisAngle(Y, volta));
-    o.os.quaternion.copy(o.inv).multiply(D).multiply(o.pare).multiply(o.repos);
-  }
-
   private anima(dt: number): void {
     const hv = Math.hypot(this.vel.x, this.vel.z), terra = this.estat === 'terra';
-    this.velSuau += ((terra ? hv : 0) - this.velSuau) * Math.min(1, dt * 10);
-    const v = this.velSuau;
-    // el pas: un cicle cada dues passes; la gambada creix amb la velocitat
-    const gambada = 0.9 + v * 0.17;
-    this.fase += (v * dt) / (gambada * 2);
-    const f = this.fase * Math.PI * 2, corre = Math.min(1, v / CORRE), camina = Math.min(1, v / 1.2);
-    const paret = this.estat === 'paret' || this.estat === 'pujant' ? 1 : 0;
-    const aire = this.estat === 'aire' ? Math.min(1, this.aireT * 4) : 0;
-    this.inclina += ((corre * 0.18 + (v > CORRE + 0.5 ? 0.1 : 0)) - this.inclina) * Math.min(1, dt * 6);
-
-    const cama = (n: 'E' | 'D', ph: number) => {
-      const s = Math.sin(ph), c = Math.cos(ph);
-      let cuixa = s * (0.25 + corre * 0.45) * camina, genoll = Math.max(0, -c) * (0.4 + corre * 0.9) * camina + 0.05, peu = 0;
-      // a l'aire: una cama endavant i l'altra plegada
-      const a = n === 'E' ? 1 : -1;
-      cuixa += (a * 0.5 + 0.25 - cuixa) * aire; genoll += (0.9 + a * 0.3 - genoll) * aire;
-      // a la paret: genolls amunt, alternant
-      const pp = Math.sin(this.faseParet * Math.PI * 2 + (n === 'E' ? 0 : Math.PI));
-      cuixa += (0.75 + pp * 0.35 - cuixa) * paret; genoll += (1.2 + pp * 0.35 - genoll) * paret;
-      peu = -genoll * 0.3 + cuixa * 0.1;
-      this.posa('cuixa' + n, cuixa); this.posa('cama' + n, -genoll); this.posa('peu' + n, peu);
-    };
-    cama('E', f); cama('D', f + Math.PI);
-    const brac = (n: 'E' | 'D', ph: number) => {
-      const s = n === 'E' ? 1 : -1;
-      let b = -Math.sin(ph) * (0.25 + corre * 0.55) * camina, c = 0.2 + corre * 1.1, o = 0.08 + corre * 0.05;
-      b += (1.4 - b) * aire * 0.6; o += (0.6 - o) * aire;
-      const pp = Math.sin(this.faseParet * Math.PI * 2 + (n === 'E' ? Math.PI : 0));
-      b += (2.6 + pp * 0.35 - b) * paret; c += (0.5 - pp * 0.35 - c) * paret; o += (0.25 - o) * paret;
-      this.posa('brac' + n, b, s * o); this.posa('avant' + n, c);
-    };
-    brac('E', f); brac('D', f + Math.PI);
-    this.posa('tronc', -this.inclina * 0.5 + paret * 0.15, 0, Math.sin(f) * 0.12 * corre);
-    this.posa('pit', -this.inclina * 0.4, 0, Math.sin(f) * 0.1 * corre);
-    this.posa('cap', this.inclina * 0.6 + paret * -0.5);
-    // el cos: bota en cada pas; a la paret, enganxat
-    const bot = terra ? Math.abs(Math.cos(f)) * 0.035 * corre : 0;
-    this.cos.position.set(0, bot - paret * 0.0, paret * 0.12);
+    this.velSuau += ((terra ? hv : 0) - this.velSuau) * Math.min(1, dt * 8);
+    const v = this.velSuau, I = this.info;
+    // pesos de la locomoció: entre les dues animacions més properes per velocitat
+    const vs = LOCO.map((n) => I[n].velocitat);
+    const pes = new Map<string, number>(LOCO.map((n) => [n, 0]));
+    let i = 0; while (i < vs.length - 2 && v > vs[i + 1]) i++;
+    const k = THREE.MathUtils.clamp((v - vs[i]) / (vs[i + 1] - vs[i]), 0, 1);
+    pes.set(LOCO[i], 1 - k); pes.set(LOCO[i + 1], k);
+    // la fase de passa, compartida: avança amb la freqüència barrejada, escalada perquè els peus no rellisquin
+    let vb = 0, fq = 0;
+    for (const n of LOCO) { const w = pes.get(n)!; if (n === 'dreta') continue; vb += w * I[n].velocitat; fq += w / I[n].durada; }
+    if (vb > 0.05) this.fase = (this.fase + dt * fq * Math.min(1.6, v / vb) / Math.max(0.05, 1 - pes.get('dreta')!)) % 1;
+    for (const n of LOCO) {
+      const a = this.accions.get(n)!;
+      a.time = n === 'dreta' ? (a.time + dt) % I.dreta.durada : ((this.fase + I[n].esquerre) % 1) * I[n].durada;
+    }
+    // a l'aire, el moment de vol de córrer; a la paret, la pose dreta i a sobre els braços i les cames
+    const paret = this.estat === 'paret' || this.estat === 'pujant';
+    this.pesAire += ((this.estat === 'aire' && this.aireT > 0.08 ? 1 : 0) - this.pesAire) * Math.min(1, dt * 10);
+    this.pesParet += ((paret ? 1 : 0) - this.pesParet) * Math.min(1, dt * 10);
+    this.accions.get('aire')!.time = I.corre.vol;
+    const resta = (1 - this.pesAire) * (1 - this.pesParet);
+    for (const n of LOCO) this.accions.get(n)!.setEffectiveWeight(pes.get(n)! * resta + (n === 'dreta' ? this.pesParet * (1 - this.pesAire) : 0));
+    this.accions.get('aire')!.setEffectiveWeight(this.pesAire);
+    this.mixer.update(0);
     this.grup.position.copy(this.pos);
     this.grup.rotation.y = this.rumb;
+    this.cos.position.set(0, 0, this.pesParet * 0.12);
+    if (this.pesParet > 0.01) this.enfila(this.pesParet);
+  }
+
+  /** La pose de la paret: braços amunt i cames plegades, alternant amb el moviment (direccions al marc de la Bruna:
+   * +x a la seva esquerra, +y amunt, +z endavant, cap a la paret). */
+  private enfila(w: number): void {
+    this.grup.updateMatrixWorld(true);
+    const f = this.faseParet * Math.PI * 2;
+    for (const [c, s, ph] of [['L', 1, 0], ['R', -1, Math.PI]] as const) {
+      const p = Math.sin(f + ph);
+      this.apunta(`${c} UpperArm`, `${c} Forearm`, s * 0.35, 1, 0.35 + p * 0.1, w);
+      this.apunta(`${c} Forearm`, `${c} Hand`, s * 0.1, 1, 0.25 - p * 0.15, w);
+      this.apunta(`${c} Thigh`, `${c} Calf`, s * 0.25, -0.35 + p * 0.45, 0.75, w);
+      this.apunta(`${c} Calf`, `${c} Foot`, s * 0.05, -1, -0.05, w);
+    }
+  }
+
+  /** Gira l'os `nom` perquè apunti (cap al fill) a la direcció (x, y, z) del marc de la Bruna, amb pes w. */
+  private apunta(nom: string, fill: string, x: number, y: number, z: number, w: number): void {
+    const o = this.ossos.get(nom), c = this.ossos.get(fill); if (!o || !c) return;
+    o.getWorldPosition(A); c.getWorldPosition(B);
+    B.sub(A).normalize();
+    C.set(x, y, z).normalize().applyQuaternion(this.grup.quaternion);
+    Q.setFromUnitVectors(B, C); Q2.identity().slerp(Q, w);
+    // gir al món → local: q_local' = q_pare⁻¹ · Q · q_món
+    o.getWorldQuaternion(TMP);
+    o.parent!.getWorldQuaternion(PARE).invert();
+    o.quaternion.copy(PARE.multiply(Q2).multiply(TMP));
+    o.updateMatrixWorld(true);
   }
 }
+
+const TMP = new THREE.Quaternion(), PARE = new THREE.Quaternion();
 
 function girVers(a: number, b: number, k: number): number {
   let d = b - a; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2;

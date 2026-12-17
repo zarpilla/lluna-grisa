@@ -1,0 +1,14 @@
+#!/bin/bash
+# Descarrega de Microsoft Rocketbox (MIT, una versió fixa) el que fa servir models/bruna.py: l'esquelet de
+# referència (el model Female_Adult_04, només per a l'esquelet, les mides i els pesos) i les animacions.
+# Van a models/cache/ (fora de git). Es pot tornar a fer: el que ja hi és no es torna a baixar.
+set -e
+cd "$(dirname "$0")"
+R=https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/0943055db6ec570bcef9f2c8b41c9e5467c808f9/Assets
+mkdir -p cache/anim
+baixa() { [ -s "$2" ] && return; echo "baixa $2"; curl -sfL -o "$2" "$1" || { echo "no s'ha pogut baixar $1"; exit 1; }; }
+baixa "$R/Avatars/Adults/Female_Adult_04/Export/Female_Adult_04.fbx" cache/esquelet.fbx
+for n in f_idle_neutral_01; do baixa "$R/Animations/all_animations_max_motextr_static/$n.max.fbx" cache/anim/$n.fbx; done
+for n in f_walk_neutral_01 f_run_neutral f_run_fast_01; do baixa "$R/Animations/all_animations_max_motextr_xy/$n.max.fbx" cache/anim/$n.fbx; done
+baixa https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/0943055db6ec570bcef9f2c8b41c9e5467c808f9/LICENSE.md cache/LLICENCIA-rocketbox.md
+echo fet

@@ -8,7 +8,9 @@
     "build": "tsc --noEmit && vite build",
     "typecheck": "tsc --noEmit",
     "mon": "tsx eines/cou-mon.ts",
-    "mesura": "node proves/mesura.mjs"
+    "mesura": "node proves/mesura.mjs",
+    "rocketbox": "bash models/rocketbox.sh",
+    "model": "${BLENDER:-$HOME/.local/opt/blender-5.2.5-linux-x64/blender} -b -P models/bruna.py"
   },
   "dependencies": {
     "@dimforge/rapier3d-compat": "0.21.0",

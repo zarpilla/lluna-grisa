@@ -24,9 +24,27 @@ A l'adreça: `?demo` (la Bruna corre 1 km sola i l'aire passa d'humit a sec; al 
 | Prova | On | Com |
 |---|---|---|
 | 1. Terreny en streaming | `src/terreny.ts`, `src/tros-worker.ts`, `eines/cou-mon.ts` | 3×3 km en trossos de 128 m (Uint16, al centímetre). Un worker els baixa i en fa quatre LOD amb faldilles; un relleu de 6×6 km fa l'horitzó i s'amaga on ja hi ha trossos. La física (camps d'alçades de Rapier) només als 3×3 trossos del voltant |
-| 2. La Bruna | `src/bruna.ts` | Controlador cinemàtic de Rapier: córrer, saltar amb la gravetat de la Tèbia (3,4 m/s²), enfilar-se a qualsevol paret de més de 60° (terreny o roca) amb resistència, i passar per damunt de la vora. Animació calculada en directe, com a Resclosa. **El model és provisional**: l'Iri de Resclosa |
+| 2. La Bruna | `src/bruna.ts`, `models/bruna.py` | Controlador cinemàtic de Rapier: córrer, saltar amb la gravetat de la Tèbia (3,4 m/s²), enfilar-se a qualsevol paret de més de 60° (terreny o roca) amb resistència, i passar per damunt de la vora. Model propi fet a Blender, amb captura de moviment (vegeu més avall) |
 | 3. El cel i l'aire | `src/atmosfera.ts` | Un sol número (la densitat de l'aire, d'1 a 0) mou el cel, la boira, el sol, la llum de les ombres, els núvols, les estrelles, el vent, el color de l'herba i el nivell del llac. Ferrum al cel |
 | 4. L'herba | `src/herba.ts` | 1.048.576 brins (1024²) en 100×100 m al voltant de la càmera, sense dades a la CPU: cada bri sap on és per la seva posició a la graella. Vent amb ratxes, s'asseca i s'encongeix quan l'aire marxa |
+
+## El model de la Bruna
+
+`models/bruna.py` la fa sencera a Blender, sense obrir-lo, i exporta `public/models/bruna.glb` (1,62 m, 74 k cares, una malla
+amb quatre materials: el color va als vèrtexs) i `bruna.json` (la velocitat de cada animació i on hi ha el peu esquerre davant).
+
+    npm run rocketbox    # un cop: baixa l'esquelet de referència i les animacions a models/cache/ (fora de git)
+    npm run model        # fa el glb (uns 3 minuts); amb -- --render carpeta [--pose=corre:8] fa renders de control
+
+- **Esquelet i mocap de Rocketbox** (Microsoft, MIT; `public/models/LLICENCIA-rocketbox.md`): l'esquelet d'una dona adulta, sense els
+  ossos de la cara, i quatre animacions (dreta, camina, corre, esprinta). Els fitxers d'animació tenen el repòs en T, i el model, en
+  A: es passen os per os copiant-ne l'orientació a cada fotograma (com a la intro de Vesper), amb l'alçada de la pelvis i sense l'avanç.
+- **La malla és pròpia.** Del cos de Rocketbox només se'n prenen les mides (les seccions de cada os, per ajustar la roba a l'esquelet)
+  i els pesos de la pell. La roba (jaqueta curta, mocador, pantalons, botes, guants, bossa amb corretja), la cara (esculpida sobre
+  les fites de l'esquelet: ulls, nas, boca), la mitja melena amb serrell i les ulleres d'aviador, d'aquí.
+- **Al joc:** les quatre animacions es barregen per velocitat amb una fase de passa compartida, perquè els peus no rellisquin. Les
+  velocitats del joc s'han ajustat a les del mocap: caminar 1,5 m/s, córrer 4,2 i esprintar 6,5. A l'aire es queda en el moment de
+  vol del cicle de córrer; a la paret, els braços i les cames es posen per programa (`apunta`: cada os cap a una direcció).
 
 ## Notes
 
@@ -57,5 +75,6 @@ d'humit a sec pel camí. Pantalla de 1600×900, backend WebGL2, en aquest portà
   nivells de qualitat.
 - **Enfilar-se:** la Bruna s'agafa a les parets de les meses, hi puja a 1,5 m/s durant 10 s, i quan s'esgota cau; si troba un replà, s'hi
   recupera i continua.
-- **Per fer:** WebGPU en un altre ordinador; el model de la Bruna (ara és l'Iri) i les animacions; textures de prop a la roca. El salt
-  i el pas per damunt de la vora encara no s'han provat.
+- **Per fer:** WebGPU en un altre ordinador; textures de prop a la roca; animacions
+  de mocap per enfilar-se, saltar, nedar i el patí (Rocketbox no en té), i la cara de la Bruna de molt a prop. El pas per damunt
+  de la vora encara no s'ha provat.
