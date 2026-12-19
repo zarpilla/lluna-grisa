@@ -1,0 +1,26 @@
+{
+ "dreta": {
+  "velocitat": 0.0,
+  "durada": 15.533,
+  "esquerre": 0.376,
+  "vol": 12.233
+ },
+ "camina": {
+  "velocitat": 1.106,
+  "durada": 1.2,
+  "esquerre": 0.25,
+  "vol": 0.867
+ },
+ "corre": {
+  "velocitat": 2.877,
+  "durada": 0.833,
+  "esquerre": 0.24,
+  "vol": 0.5
+ },
+ "esprinta": {
+  "velocitat": 4.902,
+  "durada": 0.7,
+  "esquerre": 0.19,
+  "vol": 0.433
+ }
+}

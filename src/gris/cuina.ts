@@ -89,7 +89,10 @@ export class Cuina {
     // l'Iri té dos vestits: el de fora i el de dins, que rep la llum de la cuina
     bruna.grup.traverse((o) => {
       const x = o as THREE.SkinnedMesh; if (!x.isMesh) return; const a = x.material as THREE.MeshStandardMaterial;
-      this.roba.push({ mesh: x, fora: a, dins: viu({ color: a.color, vertexColors: a.vertexColors, roughness: a.roughness, metalness: a.metalness }) });
+      if (!(a as any).isMeshStandardMaterial) return;                         // (la visera es dibuixa igual a tot arreu)
+      const d = viu({ color: a.color, vertexColors: a.vertexColors, roughness: a.roughness, metalness: a.metalness, map: a.map, normalMap: a.normalMap, roughnessMap: a.roughnessMap, metalnessMap: a.metalnessMap, alphaTest: a.alphaTest, side: a.side });
+      for (const k of ['colorNode', 'roughnessNode'] as const) if ((a as any)[k]) (d as any)[k] = (a as any)[k];
+      this.roba.push({ mesh: x, fora: a, dins: d });
     });
     for (const r of this.roba) r.mesh.material = r.dins;
     this.mats = { fix: m, mat, agulla: matAgulla, llauto, cortina: mc, raig: aigua, vidre };

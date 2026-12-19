@@ -1,0 +1,53 @@
+/**
+ * L'Iri realista (models/iri_real/, Blender): cos de MakeHuman, roba simulada com a tela i els moviments de Rocketbox. Porta dues
+ * robes al mateix esquelet: la caçadora (per als llocs amb aire) i el vestit amb casc. Aquí s'hi posen els materials.
+ */
+import * as THREE from 'three/webgpu';
+import { Fn, cameraPosition, dot, float, max, mix, mx_noise_float, normalViewGeometry, normalWorld, normalize, positionWorld, pow, reflect, smoothstep, sub, texture, uv, vec3 } from 'three/tsl';
+import type { Atmosfera } from '../atmosfera';
+import type { Bruna } from '../bruna';
+
+export class IriReal {
+  private grups: Record<'j' | 'v', THREE.Object3D[]> = { j: [], v: [] };
+  /** Porta el vestit i el casc? */
+  casc = false;
+
+  async inicia(bruna: Bruna, atm: Atmosfera, renderer: THREE.WebGPURenderer): Promise<void> {
+    const T = new THREE.TextureLoader(), aniso = Math.min(8, renderer.getMaxAnisotropy());
+    const tex = async (n: string, srgb = false) => { const t = await T.loadAsync(`iri/${n}.webp`); t.flipY = false; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = aniso; t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; };
+    const [jc, jn, jo, vc, vn, vo, pell, cabell, trena, ull] = await Promise.all([tex('j_color', true), tex('j_nrm'), tex('j_orm'), tex('v_color', true), tex('v_nrm'), tex('v_orm'), tex('pell', true), tex('cabell', true), tex('trena', true), tex('ull', true)]);
+    // un entorn senzill (cel a dalt, pols a baix): sense això, el metall i la visera no tenen res per reflectir
+    const es = new THREE.Scene(), mb = new THREE.MeshBasicNodeMaterial({ side: THREE.BackSide }); mb.colorNode = mix(vec3(0.16, 0.145, 0.125), mix(vec3(0.62, 0.66, 0.70), vec3(0.20, 0.26, 0.36), smoothstep(0, 0.8, normalize(positionWorld).y)), smoothstep(-0.06, 0.10, normalize(positionWorld).y)); es.add(new THREE.Mesh(new THREE.SphereGeometry(10, 32, 24), mb));
+    const entorn = new THREE.PMREMGenerator(renderer).fromScene(es, 0, 0.1, 30).texture;
+    const roba = (c: THREE.Texture, n: THREE.Texture, o: THREE.Texture) => { const m = new THREE.MeshStandardNodeMaterial({ map: c, normalMap: n, roughnessMap: o, metalnessMap: o, roughness: 1, metalness: 1, side: THREE.DoubleSide }); m.envMap = entorn; m.envMapIntensity = 0.35; return m; };
+    const sol = atm.solDir as any, solC = atm.solColor as any;
+
+    // la pell: la llum hi entra una mica, i la vora de l'ombra es torna vermellosa
+    const mp = new THREE.MeshStandardNodeMaterial({ map: pell }); mp.envMap = entorn; mp.envMapIntensity = 0.25;
+    const base: any = texture(pell, uv()).rgb.mul(vec3(0.93, 0.80, 0.70)), gris = dot(base, vec3(0.4, 0.4, 0.2));
+    mp.colorNode = base; mp.roughnessNode = mix(float(0.40), float(0.58), smoothstep(0.1, 0.5, gris)).add(smoothstep(0.08, 0.03, gris).mul(0.22)).add(mx_noise_float(uv().mul(900)).mul(0.08));
+    mp.emissiveNode = Fn(() => { const l = dot(normalWorld, sol); return base.mul(vec3(0.55, 0.12, 0.05)).mul(smoothstep(-0.35, 0.02, l).mul(smoothstep(0.30, 0.02, l))).mul(solC).mul(0.22); })();
+
+    const mc = new THREE.MeshStandardNodeMaterial({ map: cabell, alphaTest: 0.42, side: THREE.DoubleSide, roughness: 0.48 }); mc.envMap = entorn; mc.envMapIntensity = 0.2; mc.alphaToCoverage = true;
+    mc.normalNode = normalize(normalViewGeometry) as any; // els blens fan un volum: el dors no s'ha de girar (es veuria negre)
+    const mt = new THREE.MeshStandardNodeMaterial({ map: trena, roughness: 0.5 }); mt.envMap = entorn; mt.envMapIntensity = 0.2;
+    const pel = new THREE.MeshStandardNodeMaterial({ color: new THREE.Color(0.018, 0.011, 0.008), roughness: 0.8, side: THREE.DoubleSide });
+    const mu = new THREE.MeshStandardNodeMaterial({ map: ull, roughness: 0.06, side: THREE.DoubleSide }); mu.envMap = entorn; mu.envMapIntensity = 0.7; mu.alphaTest = 0.3;
+
+    // la visera: fumada, amb el cel reflectit, més com més de costat es mira
+    const mv = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false }), v: any = normalize(positionWorld.sub(cameraPosition)), fr = pow(sub(1, max(dot(v.negate(), normalWorld), 0)), 3), r: any = reflect(v, normalWorld);
+    const cel = mix(vec3(0.13, 0.12, 0.10), mix(atm.horitzo as any, atm.zenit as any, smoothstep(0.02, 0.7, r.y)), smoothstep(-0.06, 0.05, r.y.add(mx_noise_float(r.mul(5)).mul(0.04)))), llu = pow(max(dot(r, sol), 0), 900).mul(6), f = fr.mul(0.75).add(0.14);
+    mv.colorNode = mix(vec3(0.05, 0.032, 0.012), cel.mul(1.1), f.div(f.add(0.22))).add(solC.mul(llu)) as any; mv.opacityNode = f.add(0.22).add(llu).min(1) as any;
+
+    const mats: Record<string, THREE.Material> = { j_roba: roba(jc, jn, jo), v_roba: roba(vc, vn, vo), cap: mp, cabell: mc, j_puntes: mc, j_trena: mt, pestanyes: pel, ulls: mu, v_visera: mv };
+    bruna.grup.traverse((o) => {
+      const x = o as THREE.Mesh; if (!x.isMesh) return; const nom = x.name.replace(/\.\d+$/, ''), m = mats[nom]; if (m) x.material = m; else console.warn('Tèbia: iri-real, sense material', nom);
+      if (nom === 'v_visera') { x.castShadow = x.receiveShadow = false; x.renderOrder = 3; }
+      if (nom === 'pestanyes' || nom === 'ulls') x.castShadow = false;
+      if (nom.startsWith('j_')) this.grups.j.push(x); if (nom.startsWith('v_')) this.grups.v.push(x);
+    });
+    this.posa(this.casc);
+  }
+
+  posa(casc: boolean): void { this.casc = casc; for (const o of this.grups.j) o.visible = !casc; for (const o of this.grups.v) o.visible = casc; }
+}
