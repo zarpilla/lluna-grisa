@@ -1,12 +1,12 @@
 /**
- * La versió dibuixada de tot el que es veu a fora, per comparar-la amb la realista (tecla V, o ?estil=dibuix): colors plans, llum de
- * dos tons amb les ombres de color, i una línia de tinta als contorns, als plecs i a les vores de les taques.
+ * La versió dibuixada de tot el que es veu a fora, per comparar-la amb la realista (tecla V, o ?estil=tinta, clara, aquarella,
+ * riso o gravat): colors plans, llum de dos tons amb les ombres de color, i un pas final que en fa un dibuix o un altre.
  *
  * Cada material realista en té un de dibuixat; les malles, les càmeres i la lògica són les mateixes. Els colors de les cases venen de
  * models/carrer.py (`*_d.webp`). La cuina i el taller no en tenen: a dins es veu com sempre.
  */
 import * as THREE from 'three/webgpu';
-import { Fn, abs, cameraPosition, diffuseColor, dot, float, floor, fract, lights, max, min, mix, mrt, mx_noise_float, normalView, normalWorld, normalize, output, pass, positionWorld, pow, renderOutput, screenUV, screenSize, smoothstep, sub, texture, uniform, uv, vec2, vec3, vec4 } from 'three/tsl';
+import { Fn, abs, cameraPosition, diffuseColor, dot, exp2, float, floor, fract, fwidth, lights, log2, max, min, mix, mrt, mx_noise_float, normalView, normalWorld, normalize, output, pass, positionWorld, pow, renderOutput, screenUV, screenSize, smoothstep, sub, texture, uniform, uv, vec2, vec3, vec4 } from 'three/tsl';
 import { fxaa } from 'three/addons/tsl/display/FXAANode.js';
 import type { Atmosfera } from '../atmosfera';
 import type { Terreny } from '../terreny';
@@ -16,16 +16,27 @@ import { POBLE } from './mides';
 
 const sat = (c: any, k: any) => mix(vec3(dot(c, vec3(0.3, 0.55, 0.15))), c, k);
 
+/** Els estils: tots surten de la mateixa imatge (color, color sense llum, normal i profunditat); només canvia el pas final. */
+export const ESTILS = { tinta: 'Tinta', clara: 'Línia clara', aquarella: 'Aquarel·la', riso: 'Risografia', gravat: 'Gravat' };
+export type Estil = keyof typeof ESTILS;
+
 export class Dibuix {
   actiu = false;
+  estil: Estil = 'tinta';
+  private tubs = {} as Record<Estil, THREE.RenderPipeline>;
   private llest = false;
   private mats = new Map<THREE.Material, THREE.Material>();
   private tornar = new Map<THREE.Material, THREE.Material>();
-  private tub!: THREE.RenderPipeline;
   private to!: THREE.DataTexture;
   private ombra: any = uniform(new THREE.Color());
 
   constructor(private renderer: THREE.WebGPURenderer, private scene: THREE.Scene, private camera: THREE.PerspectiveCamera, private fora: THREE.Object3D, private atm: Atmosfera, private ter: Terreny, private carrer: Carrer, private exclou: THREE.Object3D[]) {}
+
+  /** El següent estil, amb el realista al mig de la volta. Torna el nom. */
+  async seguent(pas = 1): Promise<string> {
+    const tots = Object.keys(ESTILS) as Estil[], i = (this.actiu ? tots.indexOf(this.estil) + 1 : 0) + pas, n = tots.length + 1, j = (i + n) % n;
+    if (j) this.estil = tots[j - 1]; await this.posa(j > 0); return j ? ESTILS[this.estil] : 'Realista';
+  }
 
   /** Carrega el que cal el primer cop. */
   async posa(si: boolean): Promise<void> {
@@ -78,26 +89,86 @@ export class Dibuix {
     })();
     mc.mrtNode = mrt({ tinta: vec4(0) }); this.mats.set(cel.material as THREE.Material, mc);
 
-    this.tub = new THREE.RenderPipeline(this.renderer); this.tub.outputColorTransform = false;
     const pa = pass(this.scene, this.camera, { samples: 0 }); pa.setMRT(mrt({ output, normal: vec4(normalView.mul(0.5).add(0.5), 1), tinta: vec4(diffuseColor.rgb, 1) }));
     const c0: any = pa.getTextureNode('output'), n0: any = pa.getTextureNode('normal'), k0: any = pa.getTextureNode('tinta'), zt: any = pa.getTextureNode('depth');
-    const near = uniform(this.camera.near), far = uniform(this.camera.far);
+    const near = uniform(this.camera.near), far = uniform(this.camera.far), pInv: any = uniform(this.camera.projectionMatrixInverse), mon: any = uniform(this.camera.matrixWorld);
     const dist = (q: any) => near.mul(far).div(far.sub(zt.sample(q).r.mul(far.sub(near))));                       // profunditat (0–1) a metres
-    const dibuixa = Fn(() => {
-      // la mà: la línia tremola una mica i no té sempre el mateix gruix
-      const px = vec2(1).div(screenSize), q0 = screenUV, w = screenSize.y.div(900), tr = vec2(mx_noise_float(vec3(q0.mul(38), 1)), mx_noise_float(vec3(q0.mul(38), 7))).mul(px).mul(1.1).mul(w), q = q0.add(tr);
-      const gr = mx_noise_float(vec3(q0.mul(14), 4)).mul(0.35).add(0.95).mul(w), a = vec2(px.x, 0).mul(gr), b = vec2(0, px.y).mul(gr);
-      const P = [q.add(a), q.sub(a), q.add(b), q.sub(b)], d = dist(q), D = P.map(dist), N = P.map((x) => n0.sample(x).rgb), K = P.map((x) => k0.sample(x)), kc = k0.sample(q);
+    const px = vec2(1).div(screenSize), w = screenSize.y.div(900), q0 = screenUV, lum = (c: any) => dot(c, vec3(0.3, 0.59, 0.11));
+    /** On hi ha línia (0–1). `tr`: tremolor, `g`: gruix, `taques`: pes de les vores de color. */
+    const linia = (tr: number, g: number, taques: number) => {
+      const q = q0.add(vec2(mx_noise_float(vec3(q0.mul(38), 1)), mx_noise_float(vec3(q0.mul(38), 7))).mul(px).mul(tr).mul(w));
+      const gr = mx_noise_float(vec3(q0.mul(14), 4)).mul(tr * 0.32).add(g).mul(w), a = vec2(px.x, 0).mul(gr), b = vec2(0, px.y).mul(gr);
+      const P = [q.add(a), q.sub(a), q.add(b), q.sub(b)], d = dist(q), D = P.map(dist), N = P.map((x) => n0.sample(x).rgb), K = P.map((x) => k0.sample(x));
       const dm = min(min(D[0], D[1]), min(D[2], D[3])).min(d);
       const z = max(abs(D[0].add(D[1]).sub(d.mul(2))), abs(D[2].add(D[3]).sub(d.mul(2)))).div(dm), eD = smoothstep(0.02, 0.05, z);
       const eN = smoothstep(0.28, 0.5, max(N[0].sub(N[1]).length(), N[2].sub(N[3]).length())).mul(baixa(30, 90, dm));
-      const eK = smoothstep(0.10, 0.22, max(K[0].rgb.sub(K[1].rgb).length(), K[2].rgb.sub(K[3].rgb).length())).mul(baixa(8, 30, dm)).mul(0.55);
-      const pes = min(min(K[0].a, K[1].a), min(K[2].a, K[3].a)).max(D[0].sub(D[1]).abs().max(D[2].sub(D[3]).abs()).div(dm).greaterThan(0.25).select(max(max(K[0].a, K[1].a), max(K[2].a, K[3].a)), 0)).min(1).mul(kc.a.mul(0).add(1));
-      const t = max(max(eD, eN), eK).mul(pes).mul(mix(float(1), float(0.25), smoothstep(40, 600, dm)));
-      const c = sat(c0.sample(q0).rgb, 1.12), paper = mx_noise_float(vec3(q0.mul(screenSize).mul(0.35).div(w), 2)).mul(0.018).add(1);
-      return vec4(mix(c.mul(paper), cs(0.16, 0.12, 0.16), t.mul(0.88)), 1);
-    })();
-    this.tub.outputNode = fxaa(renderOutput(dibuixa, THREE.NoToneMapping, THREE.SRGBColorSpace));
+      const eK = smoothstep(0.10, 0.22, max(K[0].rgb.sub(K[1].rgb).length(), K[2].rgb.sub(K[3].rgb).length())).mul(baixa(8, 30, dm)).mul(taques);
+      const pes = min(min(K[0].a, K[1].a), min(K[2].a, K[3].a)).max(D[0].sub(D[1]).abs().max(D[2].sub(D[3]).abs()).div(dm).greaterThan(0.25).select(max(max(K[0].a, K[1].a), max(K[2].a, K[3].a)), 0)).min(1);
+      return max(max(eD, eN), eK).mul(pes).mul(mix(float(1), float(0.25), smoothstep(40, 600, dm)));
+    };
+    /** 1 on toca el sol, 0 a l'ombra. El cel i l'herba, que no desen el color, compten com a sol. */
+    const solA = (q: any) => { const k = k0.sample(q); return mix(float(1), smoothstep(0.48, 0.60, lum(c0.sample(q).rgb).div(max(lum(k.rgb), 0.01))), k.a); };
+    const esCel = dist(q0).greaterThan(far.mul(0.95)).select(1, 0), gra = (f: number, k: number) => mx_noise_float(vec3(q0.mul(screenSize).mul(f).div(w), 2)).mul(k);
+    const ple = smoothstep(0.2, 0.85, atm.d);                                                                     // 1 amb aire, 0 sense
+
+    const fets: Record<Estil, () => any> = {
+      tinta: () => mix(sat(c0.sample(q0).rgb, 1.12).mul(gra(0.35, 0.018).add(1)), cs(0.16, 0.12, 0.16), linia(1.1, 0.95, 0.55).mul(0.88)),
+
+      // línia fina i sempre igual, colors plans i nets, ombres suaus
+      clara: () => {
+        const k = k0.sample(q0), pla = sat(k.rgb, 1.25).mul(1.12).mul(mix(mix(vec3(0.10, 0.12, 0.22), vec3(0.50, 0.55, 0.72), ple), vec3(1), solA(q0)));
+        const c = mix(c0.sample(q0).rgb, pla, k.a.mul(baixa(80, 700, dist(q0))));
+        return mix(c, cs(0.06, 0.06, 0.08), linia(0, 0.72, 0.8));
+      },
+
+      // pigment que s'acumula a les vores i s'aclareix al mig, paper a sota i llapis en lloc de tinta
+      aquarella: () => {
+        const q = q0.add(vec2(mx_noise_float(vec3(q0.mul(34), 3)), mx_noise_float(vec3(q0.mul(34), 9))).mul(px).mul(w).mul(2.5)), V = (x: number, y: number) => c0.sample(q.add(vec2(x, y).mul(px).mul(w).mul(1.7))).rgb;
+        // Kuwahara: de quatre quadrants, la mitjana del que varia menys. Fa taques planes amb la vora neta, com una pinzellada
+        let millor: any = null, menys: any = null;
+        for (const [sx, sy] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) {
+          const M = [[0, 0], [1, 0], [2, 0], [0, 1], [1, 1], [2, 1], [0, 2], [1, 2], [2, 2]].map(([x, y]) => V(x * sx, y * sy)), m = M.reduce((i: any, j: any) => i.add(j)).div(9).toVar(), v = M.reduce((i: any, j: any) => i.add(abs(lum(j).sub(lum(m)))), float(0)).toVar();
+          if (!millor) { millor = m; menys = v; } else { const t = v.lessThan(menys); millor = t.select(m, millor).toVar(); menys = t.select(v, menys).toVar(); }
+        }
+        const lluny = [[5, 0], [-5, 0], [0, 5], [0, -5]].map(([x, y]) => V(x * 0.7, y * 0.7)).reduce((i: any, j: any) => i.add(j)).div(4), vora = smoothstep(0.02, 0.2, lum(lluny).sub(lum(millor)));
+        // el pigment és transparent: on n'hi ha menys, es veu el paper
+        const taca = mx_noise_float(vec3(q0.mul(vec2(7, 4)), 5)).mul(0.5).add(mx_noise_float(vec3(q0.mul(vec2(26, 15)), 6)).mul(0.35)).add(gra(0.13, 0.22)).add(gra(0.5, 0.16));
+        const dens = mix(float(1.15), float(0.80), ple).add(taca.mul(0.42)).add(vora.mul(0.5)), col = cs(0.99, 0.97, 0.93).mul(pow(sat(millor, mix(float(1.1), float(1.55), ple)).clamp(0.004, 1), vec3(dens)));
+        return mix(col, cs(0.26, 0.19, 0.22), linia(1.8, 0.75, 0.2).mul(smoothstep(-0.35, 0.25, mx_noise_float(vec3(q0.mul(30), 12)))).mul(0.6));
+      },
+
+      // tres tintes sobre paper, cada una amb la seva trama de punts i una mica desplaçada
+      riso: () => {
+        const tinta = (dx: number, dy: number, graus: number, canal: any) => {
+          const q = q0.add(vec2(dx, dy).mul(px).mul(w)), k = k0.sample(q), llum = solA(q), c = pow(mix(c0.sample(q).rgb, k.rgb.mul(mix(mix(float(0.10), float(0.42), ple), float(1), llum)), k.a).clamp(0, 1), vec3(1 / 2.2));
+          const A = graus * Math.PI / 180, s = q0.mul(screenSize).div(w).div(4.6), r = vec2(s.x.mul(Math.cos(A)).sub(s.y.mul(Math.sin(A))), s.x.mul(Math.sin(A)).add(s.y.mul(Math.cos(A)))).mul(Math.PI);
+          const punt = r.x.sin().mul(r.y.sin()).mul(0.25).add(0.5), t0 = canal(c).clamp(0, 1), t = t0.mul(smoothstep(0.10, 0.17, t0));
+          return max(smoothstep(-0.06, 0.06, t.mul(0.62).add(0.19).sub(punt)), smoothstep(0.82, 0.9, t)).mul(smoothstep(0.05, 0.1, t)).mul(gra(0.8, 0.14).add(0.90));
+        };
+        const groc = tinta(1.5, 0, 5, (c: any) => c.r.min(c.g).sub(c.b).mul(2.6)), corall = tinta(-1.5, 1, 75, (c: any) => c.r.sub(c.g).mul(2.4)), blau = tinta(0, 0, 40, (c: any) => sub(0.80, c.r.mul(0.75).add(lum(c).mul(0.25))).mul(1.45));
+        const c = cs(0.96, 0.93, 0.86).mul(mix(vec3(1), cs(1, 0.80, 0.28), groc)).mul(mix(vec3(1), cs(1, 0.45, 0.40), corall)).mul(mix(vec3(1), cs(0.16, 0.33, 0.50), blau));
+        return mix(c, cs(0.10, 0.20, 0.34), linia(0.6, 1.0, 0.5).mul(0.95));
+      },
+
+      // una sola tinta, ratlles al món (no a la pantalla, perquè no llisquin en moure la càmera) i un vermell per a poques coses
+      gravat: () => {
+        const d = dist(q0), ndc = vec2(q0.x.mul(2).sub(1), sub(1, q0.y.mul(2))), raig = pInv.mul(vec4(ndc, 0, 1)).xy, p = mon.mul(vec4(raig.mul(d), d.negate(), 1)).xyz;
+        const l = log2(float(190).div(max(d, 1))), f0 = exp2(floor(l)), bl = fract(l), k = k0.sample(q0), c = pow(mix(c0.sample(q0).rgb, k.rgb, k.a), vec3(1 / 2.2));
+        const onda = mx_noise_float(p.mul(f0.mul(0.05))).mul(0.9);
+        const ratlla = (v: any, to: any) => { const una = (f: any) => { const x = v.mul(f).add(onda), a = fwidth(x).clamp(0.02, 1), r = smoothstep(a.negate(), a, to.mul(0.5).sub(abs(fract(x).sub(0.5)))); return mix(r, to, smoothstep(0.35, 0.7, a)); }; return mix(una(f0), una(f0.mul(2)), smoothstep(0.7, 1, bl)); };
+        const fosc = sub(1, lum(c)), ombra = sub(1, solA(q0));
+        const t1 = fosc.mul(0.55).sub(0.08).add(ombra.mul(mix(float(0.75), float(0.34), ple))).clamp(0, 1), t2 = fosc.mul(0.8).sub(0.45).add(ombra.mul(0.22)).clamp(0, 1);
+        const A = ratlla(p.x.add(p.y.mul(1.1)).add(p.z).mul(0.7), t1).mul(smoothstep(0.03, 0.08, t1)), B = ratlla(p.x.sub(p.y.mul(0.9)).sub(p.z).mul(0.7), t2).mul(smoothstep(0.03, 0.08, t2));
+        const cel = mix(sub(1, smoothstep(0.35, 0.6, lum(c))), smoothstep(0.80, 0.90, lum(c)).oneMinus().mul(smoothstep(0.30, 0.36, abs(fract(q0.y.mul(screenSize.y).div(w).div(6).add(mx_noise_float(vec3(q0.mul(vec2(3, 6)), 2)).mul(0.8))).sub(0.5)))), ple);
+        const paper = cs(0.93, 0.89, 0.80).mul(gra(0.3, 0.03).add(1)), tint = cs(0.11, 0.10, 0.13), verm = smoothstep(0.13, 0.17, c.r.sub(c.g.max(c.b))).mul(sub(1, esCel)).mul(baixa(60, 140, d)).mul(k.a);
+        const base = mix(paper, cs(0.80, 0.27, 0.17), verm.mul(0.9));
+        return mix(base, tint, max(mix(max(A, B), cel, esCel), linia(0.8, 1.05, 0.9)).mul(0.95));
+      },
+    };
+    for (const [nom, fes] of Object.entries(fets)) {
+      const t = new THREE.RenderPipeline(this.renderer); t.outputColorTransform = false;
+      t.outputNode = fxaa(renderOutput(Fn(() => vec4(fes(), 1))(), THREE.NoToneMapping, THREE.SRGBColorSpace)); this.tubs[nom as Estil] = t;
+    }
     this.llest = true;
   }
 
@@ -137,7 +208,7 @@ export class Dibuix {
     // la llum del dibuix: sol de color crema i ombres malves, que es fan fosques quan l'aire marxa
     atm.sol.intensity = THREE.MathUtils.lerp(2.5, 2.05, d); atm.sol.color.set('#ffedcf'); this.ombra.value.set('#8f8cc0').multiplyScalar(THREE.MathUtils.lerp(0.1, 1.02, THREE.MathUtils.smoothstep(d, 0.15, 0.85)));
     atm.cel.color.copy(this.ombra.value); atm.cel.groundColor.copy(this.ombra.value); atm.cel.intensity = Math.PI; (atm.horitzo.value as THREE.Color).set('#cfc9c6').lerp(new THREE.Color('#57545f'), 1 - d);
-    this.tub.render();
+    this.tubs[this.estil].render();
     atm.sol.intensity = i; atm.sol.color.copy(sc); atm.cel.color.copy(c); atm.cel.groundColor.copy(gr); atm.cel.intensity = k; (atm.horitzo.value as THREE.Color).copy(h0 as THREE.Color);
     return true;
   }

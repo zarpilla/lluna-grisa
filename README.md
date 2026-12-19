@@ -85,18 +85,24 @@ cases tenen el mateix acabat amb menys detall. La tecla **G** també ho compara 
   (WebGL2). Iris Xe davant la façana: 25 ms per fotograma amb l'acabat i 23 amb caixes en els millors casos (WebGL2), fins a 42 en els
   pitjors; 27 fps amb WebGPU. La partida sencera a la RTX: 58 fps de mitjana i 11 fotogrames de més de 50 ms (abans del carrer, cap).
 
-### La versió dibuixada, per comparar
+### Els estils de dibuix, per comparar
 
-La tecla **V** (o `?estil=dibuix`) ensenya tot el que hi ha a fora dibuixat: colors plans, llum de dos tons amb ombres malves i línia de
+La tecla **V** passa d'un estil a l'altre (Maj+V, enrere): realista, tinta, línia clara, aquarel·la, risografia i gravat. També amb
+`?estil=tinta`, `clara`, `aquarella`, `riso` o `gravat`. Tots surten de la mateixa escena dibuixada; només canvia el pas final
+(`fets`, a `src/gris/dibuix.ts`). El paper de l'aquarel·la i els punts de la risografia van enganxats a la pantalla; les ratlles del
+gravat, al món.
+
+Qualsevol dels estils ensenya tot el que hi ha a fora dibuixat: colors plans, llum de dos tons amb ombres malves i línia de
 tinta. Malles, càmeres i lògica són les mateixes; només canvien els materials i un pas final (`src/gris/dibuix.ts`).
 
 - `npm run carrer` també cou els colors dibuixats (`*_d.webp`, 1,8 MB), amb les mateixes UV. Només es baixen si s'activa l'estil.
 - El terreny, l'herba, la nau i les altres cases es dibuixen sols a partir del material realista. **La cuina i el taller, no:** a dins es
   veu com sempre.
 - El primer cop que s'activa hi ha una estrebada, mentre es compilen els materials (uns 4 s en la primera prova).
-- **Mesures (2026-12-19, 1600×900, WebGL2 sense límit, tres vistes del carrer):** RTX 3060, 198–225 fps dibuixat i 153–198 realista; Iris
-  Xe, 69–81 dibuixat i 36–47 realista. WebGPU a la Iris Xe (Chrome amb finestra, límit de 60): 53–60 fps. La partida sencera dibuixada a la
-  RTX: 60 fps i un fotograma de més de 50 ms.
+- **Mesures (2026-12-19, 1600×900, WebGL2 sense límit, tres vistes del carrer):** RTX 3060, 198–225 fps amb tinta i 153–198 realista.
+  Iris Xe: **les mesures ballen massa per ordenar els estils.** La tinta ha donat de 38 a 81 fps segons la tanda, i els altres quatre, de 30
+  a 83; el realista, 36–47 en una sola tanda. WebGPU a la Iris Xe (Chrome amb finestra, límit de 60): 42–60 fps. La partida sencera amb tinta
+  a la RTX: 60 fps i un fotograma de més de 50 ms.
 
 ## Les quatre proves
 

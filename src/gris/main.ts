@@ -4,7 +4,7 @@
  *   ?bot, ?bot=perdut           la juga sola (bot.ts)
  *   ?dbg                        mesures en pantalla, i [ i ] canvien l'aire
  *   tecla G                     la cuina i el carrer acabats, o les caixes grises
- *   tecla V, ?estil=dibuix      la versió dibuixada (dibuix.ts)
+ *   tecla V, ?estil=tinta…      els estils de dibuix (dibuix.ts); Maj+V, enrere
  *   ?webgl, ?gpu=, ?herba=      com a index.html
  */
 import * as THREE from 'three/webgpu';
@@ -25,7 +25,7 @@ import { So } from './so';
 import { Bot } from './bot';
 import { Cuina } from './cuina';
 import { Carrer } from './carrer';
-import { Dibuix } from './dibuix';
+import { Dibuix, ESTILS, type Estil } from './dibuix';
 
 const Q = new URLSearchParams(location.search), DBG = Q.has('dbg'), INICI = Q.get('inici');
 const el = (id: string) => document.getElementById(id)!;
@@ -65,7 +65,8 @@ async function main() {
   roques.actualitza(bruna.pos); fisica.step();
   const cuina = new Cuina(scene, fora, atm, lloc, renderer); await cuina.inicia(bruna);
   const carrer = new Carrer(fora, atm, lloc, renderer); await carrer.inicia();
-  const dibuix = new Dibuix(renderer, scene, camera, fora, atm, ter, carrer, [cuina.grup]); if (Q.get('estil') === 'dibuix') await dibuix.posa(true);
+  const dibuix = new Dibuix(renderer, scene, camera, fora, atm, ter, carrer, [cuina.grup]); const estil = Q.get('estil'); if (estil) { if (estil in ESTILS) dibuix.estil = estil as Estil; await dibuix.posa(true); }
+  const cartell = document.createElement('div'); cartell.style.cssText = 'position:fixed;top:16px;left:50%;transform:translateX(-50%);padding:6px 16px;background:#1b1a1ecc;color:#fff;font:600 18px system-ui;border-radius:6px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:9'; document.body.append(cartell); let cartellFi = 0;
   el('estat').textContent = 'Compilant els shaders…';
   await renderer.compileAsync(scene, camera);
 
@@ -89,7 +90,7 @@ async function main() {
     // E: si hi ha res a tocar, ho toca; si no, passa la línia
     if (e.code === 'KeyE' && !toca()) veus.avanca();
     if (e.code === 'KeyG') cuina.acabat = !cuina.acabat;                        // compara l'acabat amb les caixes grises
-    if (e.code === 'KeyV') void dibuix.posa(!dibuix.actiu);                     // realista o dibuixat
+    if (e.code === 'KeyV') void dibuix.seguent(e.shiftKey ? -1 : 1).then((n) => { cartell.textContent = n; cartell.style.opacity = '1'; clearTimeout(cartellFi); cartellFi = window.setTimeout(() => (cartell.style.opacity = '0'), 1800); });      // l'estil següent
     if (e.code === 'Enter') veus.avanca();
   });
   window.addEventListener('keyup', (e) => tecles.delete(e.code));
