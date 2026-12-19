@@ -3,7 +3,7 @@
  *   ?inici=poble|casa|cuina|tornada   comença més endavant
  *   ?bot, ?bot=perdut           la juga sola (bot.ts)
  *   ?dbg                        mesures en pantalla, i [ i ] canvien l'aire
- *   tecla G                     la cuina acabada o les caixes grises
+ *   tecla G                     la cuina i el carrer acabats, o les caixes grises
  *   ?webgl, ?gpu=, ?herba=      com a index.html
  */
 import * as THREE from 'three/webgpu';
@@ -23,12 +23,13 @@ import { Veus, T } from './veus';
 import { So } from './so';
 import { Bot } from './bot';
 import { Cuina } from './cuina';
+import { Carrer } from './carrer';
 
 const Q = new URLSearchParams(location.search), DBG = Q.has('dbg'), INICI = Q.get('inici');
 const el = (id: string) => document.getElementById(id)!;
 const C = (s: string) => new THREE.Color(s);
 const GRIS: Paleta = {
-  humit: { zenit: C('#56687f'), horitzo: C('#bcc6cd'), sol: 2.9, cel: 1.2, boira: [90, 2400], vent: 1, nuvols: 0.6, aigua: 14, solColor: C('#fff4e4') },
+  humit: { zenit: C('#56687f'), horitzo: C('#bcc6cd'), sol: 2.9, cel: 1.2, boira: [30, 1150], vent: 1, nuvols: 0.6, aigua: 14, solColor: C('#ffecd0') },
   sec: { zenit: C('#04060b'), horitzo: C('#7f8a94'), sol: 4.2, cel: 0.2, boira: [600, 6000], vent: 0.04, nuvols: 0, aigua: 0, solColor: C('#ffffff') },
   ferrum: false, tint: { gris: 0.72, color: [0.95, 1, 1.07] }, senseHerba: [POBLE.x, POBLE.z, 36, 62],
 };
@@ -37,7 +38,7 @@ async function main() {
   el('estat').textContent = 'Preparant la prova…';
   await RAPIER.init();
   const { renderer, backend, confia } = await creaRenderer();
-  renderer.toneMappingExposure = 1.35;
+  renderer.toneMappingExposure = 1.5;
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.1, 6000);
   const fisica = new RAPIER.World({ x: 0, y: 0, z: 0 });
   const atm = new Atmosfera(scene, GRIS), fora = new THREE.Group() as unknown as THREE.Scene, ter = new Terreny(fora, atm, fisica, 'mon-gris');
@@ -61,6 +62,7 @@ async function main() {
   const bruna = new Bruna(fisica, 'iri'); await bruna.inicia(scene, on); bruna.rumb = Math.PI;
   roques.actualitza(bruna.pos); fisica.step();
   const cuina = new Cuina(scene, fora, atm, lloc, renderer); await cuina.inicia(bruna);
+  const carrer = new Carrer(fora, atm, lloc, renderer); await carrer.inicia();
   el('estat').textContent = 'Compilant els shaders…';
   await renderer.compileAsync(scene, camera);
 
@@ -100,7 +102,7 @@ async function main() {
   const mesures = new Mesures(), rellotge = new THREE.Timer(), mira = bruna.pos.clone().setY(bruna.pos.y + 1.45);
   const tall = { pos: new THREE.Vector3(), mira: new THREE.Vector3() };
   let frame = 0, yawTecles = yaw, yawFix = 0, fi = false, pitchCam = pitch, distCam = dist;
-  (window as any).__gris = { renderer, scene, camera, atm, ter, bruna, guio, veus, lloc, cuina, mesures, bot, toca, vista: (y: number, p: number, d: number) => { yaw = y; pitch = p; dist = d; } };
+  (window as any).__gris = { renderer, scene, camera, atm, ter, bruna, guio, veus, lloc, cuina, carrer, mesures, bot, toca, vista: (y: number, p: number, d: number) => { yaw = y; pitch = p; dist = d; } };
   const posaFov = (f: number) => { if (Math.abs(camera.fov - f) > 0.01) { camera.fov = f; camera.updateProjectionMatrix(); } };
 
   renderer.setAnimationLoop(() => {
@@ -167,7 +169,7 @@ async function main() {
     }
     lloc.casa.llums.cuina.intensity = dins ? 9 : 0; lloc.casa.llums.taller.intensity = dins ? 9 : 0;
     if (DBG && guio.finalT < 0) { if (tecles.has('BracketLeft')) atm.posa(atm.densitat - dt * 0.2); if (tecles.has('BracketRight')) atm.posa(atm.densitat + dt * 0.2); }
-    cuina.actualitza(z);
+    cuina.actualitza(z); carrer.actualitza(cuina.acabat);
 
     ter.actualitza(camera.position, bruna.pos); if (frame % 15 === 0) roques.actualitza(bruna.pos);
     herba?.actualitza(camera.position); atm.segueix(bruna.pos);

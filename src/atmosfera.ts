@@ -167,7 +167,7 @@ export class Atmosfera {
     })();
     const g = new THREE.SphereGeometry(4000, 48, 24);
     const mesh = new THREE.Mesh(g, m);
-    mesh.frustumCulled = false; mesh.renderOrder = -1;
+    mesh.frustumCulled = false; mesh.renderOrder = 5;              // l'últim dels opacs: només es pinta on no hi ha res davant
     mesh.onBeforeRender = (_r, _s, cam) => { mesh.position.copy(cam.position); };
     return mesh;
   }

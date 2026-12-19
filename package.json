@@ -13,7 +13,8 @@
     "rocketbox": "bash models/rocketbox.sh",
     "model": "${BLENDER:-$HOME/.local/opt/blender-5.2.5-linux-x64/blender} -b -P models/bruna.py",
     "iri": "${BLENDER:-$HOME/.local/opt/blender-5.2.5-linux-x64/blender} -b -P models/bruna.py -- --qui=iri",
-    "cuina": "${BLENDER:-$HOME/.local/opt/blender-5.2.5-linux-x64/blender} -b -P models/cuina.py"
+    "cuina": "${BLENDER:-$HOME/.local/opt/blender-5.2.5-linux-x64/blender} -b -P models/cuina.py",
+    "carrer": "${BLENDER:-$HOME/.local/opt/blender-5.2.5-linux-x64/blender} -b -P models/carrer.py"
   },
   "dependencies": {
     "@dimforge/rapier3d-compat": "0.21.0",

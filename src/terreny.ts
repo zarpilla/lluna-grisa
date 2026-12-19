@@ -5,7 +5,7 @@
  */
 import * as THREE from 'three/webgpu';
 import RAPIER from '@dimforge/rapier3d-compat';
-import { Fn, vec3, float, mix, smoothstep, positionWorld, normalWorld, mx_fractal_noise_float, mx_noise_float, texture, ivec2, floor, Discard, If, uniform, clamp, positionLocal } from 'three/tsl';
+import { Fn, vec3, float, mix, smoothstep, positionWorld, normalWorld, mx_fractal_noise_float, mx_noise_float, texture, ivec2, floor, Discard, If, uniform, clamp, positionLocal, length, vec2 } from 'three/tsl';
 import type { Atmosfera } from './atmosfera';
 import type { Peticio, Resposta } from './tros-worker';
 import { cs, baixa, prat, contacte } from './tsl';
@@ -79,7 +79,11 @@ export class Terreny {
       c = c.mul(mix(float(1), float(0.55), baixa(atm.aigua.sub(0.2), atm.aigua.add(0.4), p.y)));
       // l'ombra de contacte sota la Bruna
       c = c.mul(float(1).sub(contacte(atm.peus).mul(0.6)));
-      return atm.tenyeix(c);
+      c = atm.tenyeix(c);
+      // el poble: terra de pols, trepitjada (el mateix to que la plaça de models/carrer.py)
+      const S = atm.paleta.senseHerba;
+      if (S) c = mix(mix(cs(0.44, 0.42, 0.38), cs(0.56, 0.535, 0.49), fi.mul(0.6).add(gran.mul(0.4))).mul(float(1).sub(contacte(atm.peus).mul(0.6))), c, smoothstep(S[2] - 4, S[3] + 6, length(p.xz.sub(vec2(S[0], S[1]))).add(mx_noise_float(p.xz.mul(0.08)).mul(9))));
+      return c;
     })();
     m.roughnessNode = Fn(() => mix(float(0.95), float(0.55), baixa(this.atm.aigua.sub(0.1), this.atm.aigua.add(0.3), positionWorld.y)))();
     if (lluny) {

@@ -22,7 +22,7 @@ A l'adreça: `?demo` (la Bruna corre 1 km sola i l'aire passa d'humit a sec; al 
 ## La prova de la Lluna Gris (10 minuts, caixes grises)
 
 Un gir del pla, més petit: [../_esbossos/tebia/pla-gris.md](../_esbossos/tebia/pla-gris.md). L'Iri, sola en una vall amb un poble buit, i la Vet per ràdio.
-De moment, edificis de caixes i so provisional, tret de la cuina de la bomba, que ja té l'acabat definitiu (vegeu més avall).
+De moment, edificis de caixes i so provisional, tret de la cuina de la bomba i la plaça, que ja tenen l'acabat definitiu (vegeu més avall).
 
     npm run gris         # cou la vall a public/mon-gris (no és al git)
     npm run dev          # http://localhost:5210/gris.html
@@ -64,6 +64,26 @@ La tecla **G** la compara amb les caixes grises, i amb `?dbg`, `[` i `]` hi canv
 - La física és encara la de les caixes. Dins la cuina, el món de fora no es dibuixa: els vidres són bruts i només s'hi veu claror.
 - **Les mesures amb WebGPU només valen amb el Chrome de debò i amb finestra.** El Chromium de Playwright hi fa servir SwiftShader (un
   emulador) i perd el dispositiu als pocs segons, però el comptador continua dient 60 fps amb la pantalla en negre.
+
+### El tros de carrer
+
+    npm run carrer       # el cou a public/carrer (uns 10 minuts amb la RTX 3060); amb -- --render carpeta [--rapid] [--nomes faca], renders de control
+    npm run dev          # http://localhost:5210/gris.html?inici=casa   (o ?inici=poble, per arribar-hi caminant)
+
+La plaça, la casa de la bomba per fora, la del forn (nova, perquè hi hagi un carreró), la dels plats i la cisterna. Les altres set
+cases tenen el mateix acabat amb menys detall. La tecla **G** també ho compara amb les caixes.
+
+- **La llum no depèn de la càmera** (aquí és lliure): `*_l.webp` desa quanta claror de cel (vermell) i quants rebots de sol (verd) arriben a
+  cada punt, i `src/gris/carrer.ts` hi posa el color i la força segons l'aire que queda. El sol, en temps real. **Si es mou el sol o una
+  casa, s'ha de recuinar.**
+- Un atles per al que es toca (4096), un per al terra (4096) i un per a les cases del fons (2048), més un gra fi repetit per a les distàncies curtes.
+- Les banderoles es mouen amb el vent i s'aturen quan marxa l'aire.
+- Els obstacles nous (arbre, pal, tàpia, banc, dipòsit) també hi són, invisibles, amb les caixes grises.
+- Ha canviat per a tota la vall: més calitja, sol una mica més càlid, exposició d'1,35 a 1,5, i el terra del poble del color de la plaça.
+- **Baixada:** 14 MB (9,6 són el `carrer.glb`, sense comprimir).
+- **Mesures (2026-12-19, 1600×900, amb un altre procés fent servir la màquina; cal repetir-les):** RTX 3060, entre 137 i 177 fps sense límit
+  (WebGL2). Iris Xe davant la façana: 25 ms per fotograma amb l'acabat i 23 amb caixes en els millors casos (WebGL2), fins a 42 en els
+  pitjors; 27 fps amb WebGPU. La partida sencera a la RTX: 58 fps de mitjana i 11 fotogrames de més de 50 ms (abans del carrer, cap).
 
 ## Les quatre proves
 

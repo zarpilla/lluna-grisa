@@ -21,6 +21,7 @@ AQUI = os.path.dirname(os.path.abspath(__file__)); OUT = os.path.join(AQUI, '..'
 ARGS = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
 RAPID = '--rapid' in ARGS
 random.seed(7)
+LLEU = False                                                       # carrer.py: arestes d'un sol tall a les peces petites
 CAM, MIRA, FOV = (-4.4, 2.65, 2.9), (-.9, .7, -.9), 60
 SOL = Vector((-.78, -.28, .5)).normalized()                       # cap al sol (de main.ts)
 ESCALA_LLUM = 2.0                                                 # llum1/llum2 desen (radiància / ESCALA) ^ (1 / 3,2): prou passos a les fosques (cuina.ts ho desfà)
@@ -195,7 +196,7 @@ def b(u, y, v, w, h, d, mat, bisell=.006, gir=0., tomba=0., on=None, sacs=0.):
     """Una caixa amb les arestes bisellades; (u, y, v) és el centre de la base, com a lloc.ts. `sacs`: soroll, perquè no sigui perfecta."""
     bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1)
     for x in bm.verts: x.co = Vector((x.co.x * w, x.co.y * d, (x.co.z + .5) * h))
-    if bisell: bmesh.ops.bevel(bm, geom=bm.edges[:], offset=min(bisell, .3 * min(w, h, d)), segments=2, profile=.6, affect='EDGES')
+    if bisell: bmesh.ops.bevel(bm, geom=bm.edges[:], offset=min(bisell, .3 * min(w, h, d)), segments=1 if LLEU and min(w, h, d) < .14 else 2, profile=.6, affect='EDGES')
     if sacs:
         for x in bm.verts: x.co += noise.noise_vector(x.co * 3 + Vector((u, v, y))) * sacs
     bm.transform(Matrix.Translation(P(u, y, v)) @ Matrix.Rotation(gir, 4, 'Z') @ Matrix.Rotation(tomba, 4, 'X')); return obj('c', bm, mat, on=FIX if on is None else on)
@@ -503,7 +504,7 @@ def desplega(objs, marge):
     bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.select_all(action='SELECT'); bpy.ops.uv.pack_islands(rotate=True, rotate_method='CARDINAL', margin_method='FRACTION', margin=marge, shape_method='AABB'); bpy.ops.object.mode_set(mode='OBJECT')
 
 
-def cuina_(objs, nom, mida, tipus, mode='surt', colorspace='sRGB', flotant=False, **k):
+def cuina_(objs, nom, mida, tipus, mode='surt', colorspace='sRGB', flotant=False, marge=None, **k):
     im = bpy.data.images.new(nom, mida, mida, float_buffer=flotant); im.colorspace_settings.name = 'Linear Rec.709' if flotant else colorspace
     for m in {s.material for o in objs for s in o.material_slots}:
         t = m.node_tree; n = t.nodes.get('_bake') or t.nodes.new('ShaderNodeTexImage'); n.name = '_bake'; n.image = im; t.nodes.active = n
@@ -512,7 +513,7 @@ def cuina_(objs, nom, mida, tipus, mode='surt', colorspace='sRGB', flotant=False
     bpy.ops.object.select_all(action='DESELECT')
     for o in objs: o.select_set(True)
     bpy.context.view_layer.objects.active = objs[0]; print('bake', nom, flush=True)
-    bpy.ops.object.bake(type=tipus, margin=24 if im.size[0] > 2048 else 12, margin_type='EXTEND', use_clear=True, **k); return im
+    bpy.ops.object.bake(type=tipus, margin=marge or (24 if im.size[0] > 2048 else 12), margin_type='EXTEND', use_clear=True, **k); return im
 
 
 def desa(im, nom, q=90):
@@ -563,4 +564,4 @@ def main():
     print('CUINA cares', len(tot.data.polygons), 'mòbils', sum(len(o.data.polygons) for o in mobils))
 
 
-main()
+if __name__ == '__main__': main()      # (carrer.py en fa servir les eines)

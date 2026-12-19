@@ -44,6 +44,7 @@ export async function feLloc(scene: THREE.Scene, mon: RAPIER.World, alcada: (x: 
   for (let k = 0; k < 9; k++) { const z = NAU.z + 6 + k * 2.6, x = NAU.x + 2 + k * 1.0; c.posa(x + (k % 2 ? 1.4 : -1.4), alcada(x, z) - 0.25, z, 0.8 + (k % 3) * 0.3, 0.6, 1.5, FOSC, { gir: 0.4 + k }); }
 
   // ---- El poble: cases tancades al voltant de la plaça ----
+  c.grup = 'carrer';                                     // (les caixes que carrer.ts amaga quan hi ha l'acabat bo)
   const T = TERRA_POBLE, P = POBLE;
   const porta = (x: number, z: number, gir: number, w: number, h: number, d: number, extra?: string) => {
     c.posa(x, T - 0.5, z, w, h + 0.5, d, GRIS, { gir }); c.posa(x, T + h, z, w + 0.5, 0.25, d + 0.5, FOSC, { gir });
@@ -56,12 +57,21 @@ export async function feLloc(scene: THREE.Scene, mon: RAPIER.World, alcada: (x: 
   const plats = casa(-2, -50, 8, 3.1, 7), botiga = casa(1, -26, 9, 3.4, 7, '#8a5a4a'), escola = casa(47, -52, 14, 4.2, 8);
   casa(42, -26, 8, 3, 7); casa(24, -8, 9, 5.8, 7); casa(-24, -62, 7, 3, 7); casa(-22, -32, 9, 3.2, 7); casa(44, -80, 8, 3.3, 7); casa(2, -86, 9, 3, 8);
   // la cisterna i l'aixeta de la plaça
-  c.posa(P.x, T - 0.2, P.z, 4.4, 1.1, 4.4, CLAR); c.posa(P.x, T + 0.9, P.z, 3.6, 0.04, 3.6, '#2b3d46', { solid: false });
+  c.posa(P.x, T - 0.2, P.z, 4.4, 1.1, 4.4, CLAR, { solid: false });
+  const solid = (x: number, y: number, z: number, w: number, h: number, d: number, gir = 0) => mon.createCollider(RAPIER.ColliderDesc.cuboid(w / 2, h / 2, d / 2).setTranslation(x, y + h / 2, z).setRotation(new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), gir)).setFriction(0.8));
+  for (const s of [-1, 1]) { solid(P.x, T - 0.2, P.z + s * 2, 4.4, 1.17, 0.48); solid(P.x + s * 2, T - 0.2, P.z, 0.48, 1.17, 4.4); }
+  c.posa(P.x, T + 0.9, P.z, 3.6, 0.04, 3.6, '#2b3d46', { solid: false });
   c.posa(P.x, T, P.z + 2.5, 0.3, 1.5, 0.3, TUB); c.posa(P.x, T + 1.25, P.z + 2.8, 0.1, 0.1, 0.4, TUB, { solid: false }); c.posa(P.x, T, P.z + 2.95, 0.7, 0.25, 0.6, FOSC);
   const gota = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 6), new THREE.MeshStandardNodeMaterial({ color: '#bfe6f5', roughness: 0.1 })); scene.add(gota);
   const aixetaPlaca = V(P.x, T + 1.2, P.z + 2.97);
   // el tauler de la Kessel
   c.posa(P.x - 7, T, P.z + 9, 0.15, 2, 0.15, FOSC); c.posa(P.x - 5, T, P.z + 9, 0.15, 2, 0.15, FOSC); c.posa(P.x - 6, T + 0.9, P.z + 9.05, 2.2, 1.1, 0.12, '#c96a5c');
+
+  // la casa veïna, i el que només hi és amb l'acabat bo (arbre, pal, tàpia, banc, dipòsit), que també fa nosa
+  porta(P.x + 13.3, CASA.z - 0.2, 0, 8, 3.5, 7, '#b4604c');
+  solid(CASA.x + 5.5, T, CASA.z + 15, 1.7, 0.4, 1.7); solid(CASA.x + 5.5, T, CASA.z + 15, 1.7, 0.4, 1.7, Math.PI / 4); solid(CASA.x + 5.55, T, CASA.z + 14.95, 0.4, 3, 0.4); solid(CASA.x - 6.5, T, CASA.z + 8, 0.22, 7, 0.22);
+  solid(CASA.x - 10.3, T, CASA.z - 3.3, 4.4, 1.6, 0.36); solid(CASA.x - 6, T, CASA.z - 3.3, 1.8, 1.6, 0.36); solid(CASA.x - 2.72, T, CASA.z + 3.95, 1.9, 0.49, 0.36); solid(CASA.x - 3.5, CASA.y + 3.25, CASA.z - 1.9, 1.5, 1.6, 1.5); solid(CASA.x + 2.75, T, CASA.z + 3.8, 1.6, 0.9, 0.3);
+  c.grup = 'tot';
 
   // ---- La casa de la bomba ----
   const { x: X, y: H, z: Z } = CASA;
@@ -87,7 +97,7 @@ export async function feLloc(scene: THREE.Scene, mon: RAPIER.World, alcada: (x: 
   b(4.05, 0, -3.05, 1.3, 2.955, 0.3, MOBLE);
   for (let i = 0; i < 10; i++) b(4.05, 0, -2.75 + i * 0.3, 1.3, 3.25 - 0.295 * (i + 1), 0.3, i % 2 ? MOBLE : '#6c655f');
   // caixes a fora, al costat: es pot pujar
-  b(5.8, -0.1, 1.2, 1.3, 1.1, 1.3, MOBLE); b(5.7, -0.1, -0.4, 1.2, 2.0, 1.2, MOBLE);
+  c.grup = 'carrer'; b(5.8, -0.1, 1.2, 1.3, 1.1, 1.3, MOBLE); b(5.7, -0.1, -0.4, 1.2, 2.0, 1.2, MOBLE); c.grup = 'tot';
   // la porta de davant, amb la pols a fora
   const portaCasa = c.solta(X - 0.2, H, Z + 3.35, 1.1, 2.1, 0.1, TOCA, { pivot: [-0.55, 0, 0] });
   const pols = [0, 1, 2].map((k) => c.solta(X - 0.2, H - 0.1, Z + 3.85 + k * 0.5, 2.6 + k * 0.5, 1.15 - k * 0.36, 0.7, '#a7a6a2'));

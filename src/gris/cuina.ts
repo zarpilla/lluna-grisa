@@ -15,7 +15,7 @@ import type { Lloc, Zona } from './lloc';
 import { CASA } from './mides';
 import { AIRE } from './guio';
 
-const ESCALA_LLUM = 2, EXPOSICIO = { fora: 1.35, ara: 4.6, sec: 5.6 };
+const ESCALA_LLUM = 2, EXPOSICIO = { fora: 1.5, ara: 4.6, sec: 5.6 };
 
 export class Cuina {
   readonly grup = new THREE.Group();
