@@ -85,6 +85,19 @@ cases tenen el mateix acabat amb menys detall. La tecla **G** també ho compara 
   (WebGL2). Iris Xe davant la façana: 25 ms per fotograma amb l'acabat i 23 amb caixes en els millors casos (WebGL2), fins a 42 en els
   pitjors; 27 fps amb WebGPU. La partida sencera a la RTX: 58 fps de mitjana i 11 fotogrames de més de 50 ms (abans del carrer, cap).
 
+### La versió dibuixada, per comparar
+
+La tecla **V** (o `?estil=dibuix`) ensenya tot el que hi ha a fora dibuixat: colors plans, llum de dos tons amb ombres malves i línia de
+tinta. Malles, càmeres i lògica són les mateixes; només canvien els materials i un pas final (`src/gris/dibuix.ts`).
+
+- `npm run carrer` també cou els colors dibuixats (`*_d.webp`, 1,8 MB), amb les mateixes UV. Només es baixen si s'activa l'estil.
+- El terreny, l'herba, la nau i les altres cases es dibuixen sols a partir del material realista. **La cuina i el taller, no:** a dins es
+  veu com sempre.
+- El primer cop que s'activa hi ha una estrebada, mentre es compilen els materials (uns 4 s en la primera prova).
+- **Mesures (2026-12-19, 1600×900, WebGL2 sense límit, tres vistes del carrer):** RTX 3060, 198–225 fps dibuixat i 153–198 realista; Iris
+  Xe, 69–81 dibuixat i 36–47 realista. WebGPU a la Iris Xe (Chrome amb finestra, límit de 60): 53–60 fps. La partida sencera dibuixada a la
+  RTX: 60 fps i un fotograma de més de 50 ms.
+
 ## Les quatre proves
 
 | Prova | On | Com |

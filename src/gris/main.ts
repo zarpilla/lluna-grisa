@@ -4,6 +4,7 @@
  *   ?bot, ?bot=perdut           la juga sola (bot.ts)
  *   ?dbg                        mesures en pantalla, i [ i ] canvien l'aire
  *   tecla G                     la cuina i el carrer acabats, o les caixes grises
+ *   tecla V, ?estil=dibuix      la versió dibuixada (dibuix.ts)
  *   ?webgl, ?gpu=, ?herba=      com a index.html
  */
 import * as THREE from 'three/webgpu';
@@ -24,6 +25,7 @@ import { So } from './so';
 import { Bot } from './bot';
 import { Cuina } from './cuina';
 import { Carrer } from './carrer';
+import { Dibuix } from './dibuix';
 
 const Q = new URLSearchParams(location.search), DBG = Q.has('dbg'), INICI = Q.get('inici');
 const el = (id: string) => document.getElementById(id)!;
@@ -63,6 +65,7 @@ async function main() {
   roques.actualitza(bruna.pos); fisica.step();
   const cuina = new Cuina(scene, fora, atm, lloc, renderer); await cuina.inicia(bruna);
   const carrer = new Carrer(fora, atm, lloc, renderer); await carrer.inicia();
+  const dibuix = new Dibuix(renderer, scene, camera, fora, atm, ter, carrer, [cuina.grup]); if (Q.get('estil') === 'dibuix') await dibuix.posa(true);
   el('estat').textContent = 'Compilant els shaders…';
   await renderer.compileAsync(scene, camera);
 
@@ -86,6 +89,7 @@ async function main() {
     // E: si hi ha res a tocar, ho toca; si no, passa la línia
     if (e.code === 'KeyE' && !toca()) veus.avanca();
     if (e.code === 'KeyG') cuina.acabat = !cuina.acabat;                        // compara l'acabat amb les caixes grises
+    if (e.code === 'KeyV') void dibuix.posa(!dibuix.actiu);                     // realista o dibuixat
     if (e.code === 'Enter') veus.avanca();
   });
   window.addEventListener('keyup', (e) => tecles.delete(e.code));
@@ -102,7 +106,7 @@ async function main() {
   const mesures = new Mesures(), rellotge = new THREE.Timer(), mira = bruna.pos.clone().setY(bruna.pos.y + 1.45);
   const tall = { pos: new THREE.Vector3(), mira: new THREE.Vector3() };
   let frame = 0, yawTecles = yaw, yawFix = 0, fi = false, pitchCam = pitch, distCam = dist;
-  (window as any).__gris = { renderer, scene, camera, atm, ter, bruna, guio, veus, lloc, cuina, carrer, mesures, bot, toca, vista: (y: number, p: number, d: number) => { yaw = y; pitch = p; dist = d; } };
+  (window as any).__gris = { renderer, scene, camera, atm, ter, bruna, guio, veus, lloc, cuina, carrer, dibuix, mesures, bot, toca, vista: (y: number, p: number, d: number) => { yaw = y; pitch = p; dist = d; } };
   const posaFov = (f: number) => { if (Math.abs(camera.fov - f) > 0.01) { camera.fov = f; camera.updateProjectionMatrix(); } };
 
   renderer.setAnimationLoop(() => {
@@ -173,7 +177,7 @@ async function main() {
 
     ter.actualitza(camera.position, bruna.pos); if (frame % 15 === 0) roques.actualitza(bruna.pos);
     herba?.actualitza(camera.position); atm.segueix(bruna.pos);
-    renderer.render(scene, camera);
+    if (!dibuix.pinta(dins)) renderer.render(scene, camera);
 
     // ---- El que es llegeix ----
     accio = guio.tria(z);

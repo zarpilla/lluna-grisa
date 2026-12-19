@@ -3,6 +3,7 @@ Un tros de carrer de Cendrosa amb l'acabat definitiu: la casa de la bomba per fo
 
     blender -b -P models/carrer.py -- --render carpeta [--rapid]   imatges de control (Cycles) des de l'alçada dels ulls
     blender -b -P models/carrer.py                                 public/carrer: carrer.glb i les textures
+                                                                   (`*_d`: els colors de la versió dibuixada, sobre la mateixa malla)
 
 Coordenades: les de cuina.py (relatives al centre de la casa de la bomba: u a l'est, y amunt, v al sud); el terra del poble és a y = -0,1.
 
@@ -28,10 +29,52 @@ PLA_T = (-20., 20., -6., 30.)                                       # el tros de
 rnd = random.Random(11)
 
 
+# ─── La versió dibuixada: els mateixos materials, amb les taques retallades i sense brutícia, pols ni gra ──────
+
+DIBUIX = False
+
+
+def dibuixa():
+    """Torna a fer tots els materials, dibuixats. Es crida al final, amb la malla i les UV ja fetes."""
+    global DIBUIX
+    DIBUIX = True; abans = {m: k for k, m in M.items()}
+    _rampa, _soroll = G.rampa, G.soroll
+    def rampa(g, x, a, b_, y0=0., y1=1.):
+        if (a, b_) == (.3, .7): return .5                           # els materials senzills, d'un sol to
+        if (a, b_) == (.665, .70): a = b_ = .705                    # la pintura saltada de les fustes, només on n'hi ha molta
+        m, d = (a + b_) / 2, (b_ - a) * .03; return _rampa(g, x, m - d, m + d, y0, y1)
+    def soroll(g, esc, det=5, rug=.6, estira=None, dist=0.): return _soroll(g, esc * (.55 if esc > 5 else .8), min(det, 1.5), .45, estira, dist)
+    def fi(g, col, *_, **__):
+        p = g.n('ShaderNodeBsdfPrincipled', name='bsdf'); g.l(col, p.inputs['Base Color']); o = g.n('ShaderNodeOutputMaterial', name='surt'); g.l(p.outputs[0], o.inputs[0]); e = g.n('ShaderNodeEmission', name='color'); g.l(col, e.inputs[0]); return g.m
+    def viu(h):
+        import colorsys
+        if not isinstance(h, str): return h
+        H, s_, v = colorsys.rgb_to_hsv(*hx(h)); s_, v = (min(.78, s_ * 1.45 + .03), min(.96, v * 1.12 + .07)) if v > .33 else (s_, v); return '#%02x%02x%02x' % tuple(round(c * 255) for c in colorsys.hsv_to_rgb(H, s_, v))
+    _mes = G.mes
+    def mes(g, f, a, b_, mode='MIX'): return _mes(g, f, viu(a), viu(b_), mode)
+    G.rampa, G.soroll, G.fi, G.mes = rampa, soroll, fi, mes; mats()
+    for o in S.objects:
+        for q in (o.material_slots if o.type == 'MESH' else ()): q.material = M[abans[q.material]]
+
+
 # ─── Materials ─────────────────────────────────────────────────────────────────
+
+def facana_d(nom, a, b_, socol, gast, hs):
+    """La mateixa paret, dibuixada: un to, el sòcol amb escrostonats grans, uns quants regalims, esquerdes i la pedra on ha caigut l'arrebossat."""
+    g = G(nom); z = g.xyz()[2]; n3 = g.soroll(1.1, 3); col = g.mes(g.rampa(g.soroll(.5, 2), .56, .58), b_, g.mes(.5, a, b_))
+    if socol:
+        so = g.op('SUBTRACT', 1., g.rampa(z, hs, hs + .004)); pe = g.rampa(g.soroll(2.2, 3), .60, .602); col = g.mes(g.op('MULTIPLY', so, g.op('SUBTRACT', 1., pe)), col, socol)
+    col = g.mes(g.op('MULTIPLY', g.op('MULTIPLY', g.rampa(g.soroll(1., 2, estira=(6, 6, .3)), .655, .66), g.rampa(z, 1.6, 1.61)), .35), col, '#8d8270')
+    t = .68 - .07 * gast; ca = g.op('ADD', n3, g.rampa(z, .9, -.1, 0, .03)); c1 = g.rampa(ca, t, t + .002); vo = g.n('ShaderNodeTexVoronoi', feature='DISTANCE_TO_EDGE'); vc = g.n('ShaderNodeTexVoronoi'); v = g.vec((3., 3., 5.))
+    for q in (vo, vc): g.l(v, q.inputs['Vector']); q.inputs['Scale'].default_value = 1
+    col = g.mes(c1, col, g.mes(g.rampa(vo.outputs[0], .06, .065), '#6b5c48', g.mes(g.rampa(g.xyz(vc.outputs['Color'])[0], .5, .502), '#a08d72', '#b8a78a')))
+    w = g.n('ShaderNodeVectorMath', operation='ADD'); nn = g.n('ShaderNodeTexNoise'); nn.inputs['Scale'].default_value = 3; g.l(g.pos, nn.inputs['Vector']); g.l(g.pos, w.inputs[0]); sc = g.n('ShaderNodeVectorMath', operation='SCALE'); g.l(nn.outputs[1], sc.inputs[0]); sc.inputs['Scale'].default_value = .3; g.l(sc.outputs[0], w.inputs[1])
+    vq = g.n('ShaderNodeTexVoronoi', feature='DISTANCE_TO_EDGE'); vq.inputs['Scale'].default_value = .7; g.l(w.outputs[0], vq.inputs['Vector']); M[nom] = g.fi(g.mes(g.op('MULTIPLY', g.rampa(vq.outputs[0], .011, .0105), g.rampa(g.soroll(.6, 2), .56, .562)), col, '#3d352c'))
+
 
 def facana(nom, a, b_, socol=None, gast=.5, hs=.95):
     """Paret de fora: emblanquinat a capes, sòcol pintat, regalims, i on ha caigut l'arrebossat es veu el morter i la pedra."""
+    if DIBUIX: return facana_d(nom, a, b_, socol, gast, hs)
     g = G(nom); z = g.xyz()[2]; n1, n2, n3 = g.soroll(.55, 6), g.soroll(7, 7, .65), g.soroll(1.5, 8, .68)
     col = g.mes(g.rampa(n1, .35, .65), a, b_); col = g.mes(g.rampa(n2, .50, .72, 0, .35), col, '#d9d3c4')
     if socol:
@@ -59,7 +102,8 @@ def mats():
     facana('tapia', '#a3957e', '#b8aa90', None, 1.35)
     g = G('terrapla'); x, y, _ = g.xyz(); v_ = g.op('MULTIPLY', y, -1.)
     n0, n1, n2 = g.soroll(.22, 6), g.soroll(1.1, 8, .65), g.soroll(9, 8, .7)
-    pols = g.mes(g.rampa(n0, .38, .62), '#6f695f', '#8a8377'); pols = g.mes(g.rampa(n1, .40, .70, 0, .55), pols, '#9b9487'); pols = g.mes(g.rampa(n2, .52, .75, 0, .5), pols, '#564f46')
+    if DIBUIX: n2 = .5
+    pols = g.mes(.5, '#9b9080', '#a89c8a') if DIBUIX else g.mes(g.rampa(n0, .38, .62), '#6f695f', '#8a8377'); pols = g.mes(g.rampa(n0 if DIBUIX else n1, .40, .70, 0, .55), pols, '#b5a994' if DIBUIX else '#9b9487'); pols = g.mes(g.rampa(n2, .52, .75, 0, .5), pols, '#564f46')
     # lloses irregulars davant la casa, al voltant de la cisterna i pel camí del mig
     w = g.n('ShaderNodeVectorMath', operation='ADD'); nn = g.n('ShaderNodeTexNoise'); nn.inputs['Scale'].default_value = 2.; g.l(g.pos, nn.inputs['Vector']); sc = g.n('ShaderNodeVectorMath', operation='SCALE'); g.l(nn.outputs[1], sc.inputs[0]); sc.inputs['Scale'].default_value = .22; g.l(g.pos, w.inputs[0]); g.l(sc.outputs[0], w.inputs[1])
     vo = g.n('ShaderNodeTexVoronoi', feature='DISTANCE_TO_EDGE'); vc = g.n('ShaderNodeTexVoronoi')
@@ -395,8 +439,10 @@ def main():
             if '--nomes' in ARGS and ARGS[ARGS.index('--nomes') + 1] != nom: continue
             o.location = P(*a); o.rotation_euler = (P(*q) - P(*a)).to_track_quat('-Z', 'Y').to_euler(); S.render.filepath = os.path.join(ARGS[ARGS.index('--render') + 1], nom + '.png'); bpy.ops.render.render(write_still=True)
         return
-    os.makedirs(OUT, exist_ok=True); detall(); prop, trapa, fons, terra, dun = C.uneix(PROP, 'prop'), C.uneix(TRAPA, 'trapa'), C.uneix(FONS, 'fons'), C.uneix(TERRA, 'terra'), C.uneix(DUNA, 'duna'); C.uneix(TAPA, 'tapa'); dun.hide_render = True
-    C.desplega([prop, trapa], .0009); C.desplega([fons], .0012); uv = terra.data.uv_layers.new(name='bake'); u0, u1, v0, v1 = PLA_T
+    os.makedirs(OUT, exist_ok=True)
+    detall(); prop, trapa, fons, terra, dun = C.uneix(PROP, 'prop'), C.uneix(TRAPA, 'trapa'), C.uneix(FONS, 'fons'), C.uneix(TERRA, 'terra'), C.uneix(DUNA, 'duna'); C.uneix(TAPA, 'tapa'); dun.hide_render = True
+    C.desplega([prop, trapa], .0009); C.desplega([fons], .0012)
+    uv = terra.data.uv_layers.new(name='bake'); u0, u1, v0, v1 = PLA_T
     for l in terra.data.loops: q = terra.data.vertices[l.vertex_index].co; uv.data[l.index].uv = ((q.x - u0) / (u1 - u0), (q.y + v1) / (v1 - v0))
     terra.data.uv_layers.active = uv; D = 1024 if RAPID else 4096; C.cycles(16); so = C.sol(); so.hide_render = True
     for nom, o, d, ll in (('prop', [prop, trapa], D, D // 2), ('terra', [terra], D, D // 4), ('fons', [fons], D // 2, D // 4)):
@@ -404,6 +450,8 @@ def main():
         if nom != 'fons': C.desa(C.cuina_(o, nom + '_n', D // 2, 'NORMAL', colorspace='Non-Color', normal_space='TANGENT'), nom + '_n.webp', 88)
         if nom == 'prop': C.desa(C.cuina_(o, 'prop_r', D // 4, 'EMIT', 'rug', 'Non-Color'), 'prop_r.webp', 88)
         llum(o, nom + '_l', ll, so)
+    dibuixa(); C.cycles(4)
+    for nom, o, d in (('prop', [prop, trapa], D), ('terra', [terra], D), ('fons', [fons], D // 2)): C.desa(C.cuina_(o, nom + '_d', d, 'EMIT', 'color'), nom + '_d.webp', 90)
     nu = bpy.data.materials.new('nu'); tots = [prop, trapa, fons, terra, dun]; dun.hide_render = False
     for o in tots:
         o.data.materials.clear(); o.data.materials.append(nu)

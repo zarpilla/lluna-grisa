@@ -41,6 +41,9 @@ export class Atmosfera {
   readonly sol: THREE.DirectionalLight;
   readonly peus = uniform(new THREE.Vector3(0, -1e4, 0));   // on trepitja la Bruna (l'ombra de contacte, tsl.contacte)
   private csm: CSMShadowNode;
+  /** Multiplica el biaix de les ombres: amb la llum de dos tons, el sol rasant hi faria ratlles. */
+  biaix = 1;
+  celMat!: THREE.MeshBasicNodeMaterial;
   readonly cel: THREE.HemisphereLight;
   readonly ferrumDir = new THREE.Vector3(0.95, 0.62, 0.05).normalize();
 
@@ -110,7 +113,7 @@ export class Atmosfera {
       // (mig texel de profunditat i un de normal: a la cascada de prop, menys d'un centímetre cada un; amb el sol baix,
       // cada centímetre de biaix separa l'ombra uns dos centímetres dels peus)
       const c = s.camera as THREE.OrthographicCamera, texel = (c.right - c.left) / s.mapSize.x;
-      s.normalBias = texel;
+      s.normalBias = texel * this.biaix;
       s.bias = -(texel * 0.5) / (c.far - c.near);
     }
   }
@@ -128,7 +131,7 @@ export class Atmosfera {
 
   /** La cúpula del cel: gradient, sol, estrelles, núvols i Ferrum. */
   private celMesh(): THREE.Mesh {
-    const m = new THREE.MeshBasicNodeMaterial({ side: THREE.BackSide, depthWrite: false, fog: false });
+    const m = this.celMat = new THREE.MeshBasicNodeMaterial({ side: THREE.BackSide, depthWrite: false, fog: false });
     const ferrum = uniform(this.ferrumDir);
     m.colorNode = Fn(() => {
       const dir = normalize(positionWorld.sub(cameraPosition));
