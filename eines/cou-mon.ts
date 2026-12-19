@@ -13,8 +13,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { simplex, fbm, ridged, smooth, mix } from '../src/soroll.ts';
 
-const SURT = join(dirname(fileURLToPath(import.meta.url)), '../public/mon');
-const MIDA = 3072, TROS = 128, N = MIDA / TROS, M = TROS + 1, V = M + 2, BASE = -100, ESCALA = 0.01;
+const MIDA = 3072, TROS = 128, M = TROS + 1, V = M + 2, BASE = -100, ESCALA = 0.01;
 const LLUNY = { mida: 6144, n: 257 };
 export const LLAC = { x: 260, z: -330, rx: 380, rz: 250, fons: 2 };
 
@@ -41,7 +40,14 @@ export function alcada(x: number, z: number): number {
 
 const q = (h: number) => Math.round((h - BASE) / ESCALA);
 
-function main() {
+export interface Recepta {
+  dir: string; alcada: (x: number, z: number) => number; mida: number; lluny: { mida: number; n: number };
+  llac: { x: number; z: number; rx: number; rz: number; fons: number }; roques: number; evita?: (x: number, z: number) => boolean;
+}
+
+/** Cou un món (trossos, relleu de lluny i roques) a public/<dir>. El fa servir també eines/cou-gris.ts. */
+export function cou({ dir, alcada, mida: MIDA, lluny: LLUNY, llac: LLAC, roques: MAX, evita }: Recepta) {
+  const SURT = join(dirname(fileURLToPath(import.meta.url)), '../public', dir), N = MIDA / TROS;
   mkdirSync(join(SURT, 't'), { recursive: true });
   let bytes = 0;
   const nomesRoques = process.argv.includes('roques');      // npm run mon -- roques: només les roques
@@ -57,11 +63,11 @@ function main() {
   // Roques: grosses on hi ha pendent (per enfilar-s'hi), petites escampades; mai dins del llac
   const roques: number[][] = []; let s = 7;
   const rnd = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
-  for (let k = 0; k < 40000 && roques.length < 2400; k++) {
+  for (let k = 0; k < 40000 && roques.length < MAX; k++) {
     const x = (rnd() - 0.5) * (MIDA - 40), z = (rnd() - 0.5) * (MIDA - 40), h = alcada(x, z);
     const pend = Math.hypot(alcada(x + 2, z) - alcada(x - 2, z), alcada(x, z + 2) - alcada(x, z - 2)) / 4;
     const e = ((x - LLAC.x) / LLAC.rx) ** 2 + ((z - LLAC.z) / LLAC.rz) ** 2;
-    if (e < 1.5) continue;
+    if (e < 1.5 || evita?.(x, z)) continue;
     const gran = rnd() < 0.12 + pend * 0.6, mida = gran ? 3 + rnd() * 9 : 0.4 + rnd() * 1.6;
     if (!gran && rnd() < 0.5) continue;
     // (enfonsada fins al punt més baix de sota seu, perquè no suri en un pendent)
@@ -73,4 +79,4 @@ function main() {
   writeFileSync(join(SURT, 'mon.json'), JSON.stringify({ mida: MIDA, tros: TROS, n: N, mostres: M, vora: 1, base: BASE, escala: ESCALA, lluny: LLUNY, llac: LLAC }, null, 1));
   console.log(`${N * N} trossos (${(bytes / 1e6).toFixed(1)} MB), lluny ${LLUNY.n}², ${roques.length} roques`);
 }
-if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) main();
+if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) cou({ dir: 'mon', alcada, mida: MIDA, lluny: LLUNY, llac: LLAC, roques: 2400 });

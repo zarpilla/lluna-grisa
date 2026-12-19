@@ -1,0 +1,143 @@
+/** La vall feta amb caixes grises: la nau, el poble, la casa de la bomba, la presa i el raig de la Draga. */
+import * as THREE from 'three/webgpu';
+import RAPIER from '@dimforge/rapier3d-compat';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { Caixes } from './caixes';
+import { CASA, NAU, POBLE, PRESA, TERRA_POBLE } from './mides';
+
+const GRIS = '#8d9093', CLAR = '#b4b5b3', FOSC = '#55595e', MOBLE = '#77706a', TUB = '#4f7f94', TOCA = '#d9a441';   // TOCA: el que es pot tocar
+const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+
+export type Zona = 'fora' | 'cuina' | 'taller';
+/** Dins de quina habitació és `p` (els peus). `ara` evita que canviï cada fotograma a dalt de l'escala. */
+export function zona(p: THREE.Vector3, ara: Zona): Zona {
+  const u = p.x - CASA.x, v = p.z - CASA.z, h = p.y - CASA.y;
+  if (Math.abs(u) > 4.8 || Math.abs(v) > 3.3 || h < -1 || h > (ara === 'fora' ? 2.1 : 2.6)) return 'fora';
+  return u > (ara === 'cuina' ? 1 : 0.6) ? 'taller' : 'cuina';
+}
+/** Les càmeres fixes de dins: on són i on miren. */
+export const CAMERES = {
+  cuina: { pos: V(CASA.x - 4.4, CASA.y + 2.65, CASA.z + 2.9), mira: V(CASA.x - 0.9, CASA.y + 0.7, CASA.z - 0.9) },
+  taller: { pos: V(CASA.x + 1.15, CASA.y + 2.7, CASA.z + 2.95), mira: V(CASA.x + 3.1, CASA.y + 0.9, CASA.z - 1.0) },
+};
+
+export async function feLloc(scene: THREE.Scene, mon: RAPIER.World, alcada: (x: number, z: number) => number) {
+  const c = new Caixes(scene, mon);
+
+  // ---- La Llavor, clavada de morro (el model de Vesper; més gran que al cànon perquè l'Iri hi càpiga: vegeu el README) ----
+  const yNau = alcada(NAU.x, NAU.z), nau = (await new GLTFLoader().loadAsync('models/llavor.glb')).scene;
+  nau.scale.setScalar(1.6); nau.position.set(NAU.x, yNau + 0.75, NAU.z); nau.rotation.set(-0.16, 0.35, 0.12, 'YXZ');
+  const llums: THREE.Mesh[] = [];
+  nau.traverse((o) => {
+    const m = o as THREE.Mesh; if (!m.isMesh) return;
+    m.castShadow = m.receiveShadow = true;
+    if (/flama/.test(m.name)) m.visible = false;
+    if (/llum/.test(m.name)) { llums.push(m); m.visible = false; }
+  });
+  scene.add(nau); nau.updateMatrixWorld(true);
+  const aNau = (x: number, y: number, z: number) => nau.localToWorld(V(x, y, z));
+  for (const [x, w, z0, z1, h] of [[0, 0.62, -2.4, 1.2, 0.5], [1.27, 0.36, -0.25, 1.6, 0.36], [-1.27, 0.36, -0.25, 1.6, 0.36]]) {
+    const p = aNau(x, 0, (z0 + z1) / 2), q = nau.quaternion;
+    mon.createCollider(RAPIER.ColliderDesc.cuboid(w * 1.6, h * 1.6, ((z1 - z0) / 2) * 1.6).setTranslation(p.x, p.y, p.z).setRotation(q));
+  }
+  // el solc que ha fet en caure, i runa
+  for (let k = 0; k < 9; k++) { const z = NAU.z + 6 + k * 2.6, x = NAU.x + 2 + k * 1.0; c.posa(x + (k % 2 ? 1.4 : -1.4), alcada(x, z) - 0.25, z, 0.8 + (k % 3) * 0.3, 0.6, 1.5, FOSC, { gir: 0.4 + k }); }
+
+  // ---- El poble: cases tancades al voltant de la plaça ----
+  const T = TERRA_POBLE, P = POBLE;
+  const porta = (x: number, z: number, gir: number, w: number, h: number, d: number, extra?: string) => {
+    c.posa(x, T - 0.5, z, w, h + 0.5, d, GRIS, { gir }); c.posa(x, T + h, z, w + 0.5, 0.25, d + 0.5, FOSC, { gir });
+    const f = (dx: number, dy: number) => V(dx, dy, d / 2 + 0.04).applyAxisAngle(V(0, 1, 0), gir).add(V(x, T, z));
+    const a = f(-w * 0.22, 0), b = f(w * 0.22, 1);
+    c.posa(a.x, T, a.z, 1.1, 2.1, 0.12, extra ?? FOSC, { gir, solid: false }); c.posa(b.x, T + 1, b.z, 1.4, 1, 0.12, '#2d3238', { gir, solid: false });
+    return { porta: a.setY(T + 1.2), finestra: b.setY(T + 1.4) };
+  };
+  const casa = (x: number, z: number, w: number, h: number, d: number, extra?: string) => porta(x, z, Math.atan2(P.x - x, P.z - z), w, h, d, extra);
+  const plats = casa(-2, -50, 8, 3.1, 7), botiga = casa(1, -26, 9, 3.4, 7, '#8a5a4a'), escola = casa(47, -52, 14, 4.2, 8);
+  casa(42, -26, 8, 3, 7); casa(24, -8, 9, 5.8, 7); casa(-24, -62, 7, 3, 7); casa(-22, -32, 9, 3.2, 7); casa(44, -80, 8, 3.3, 7); casa(2, -86, 9, 3, 8);
+  // la cisterna i l'aixeta de la plaça
+  c.posa(P.x, T - 0.2, P.z, 4.4, 1.1, 4.4, CLAR); c.posa(P.x, T + 0.9, P.z, 3.6, 0.04, 3.6, '#2b3d46', { solid: false });
+  c.posa(P.x, T, P.z + 2.5, 0.3, 1.5, 0.3, TUB); c.posa(P.x, T + 1.25, P.z + 2.8, 0.1, 0.1, 0.4, TUB, { solid: false }); c.posa(P.x, T, P.z + 2.95, 0.7, 0.25, 0.6, FOSC);
+  const gota = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 6), new THREE.MeshStandardNodeMaterial({ color: '#bfe6f5', roughness: 0.1 })); scene.add(gota);
+  const aixetaPlaca = V(P.x, T + 1.2, P.z + 2.97);
+  // el tauler de la Kessel
+  c.posa(P.x - 7, T, P.z + 9, 0.15, 2, 0.15, FOSC); c.posa(P.x - 5, T, P.z + 9, 0.15, 2, 0.15, FOSC); c.posa(P.x - 6, T + 0.9, P.z + 9.05, 2.2, 1.1, 0.12, '#c96a5c');
+
+  // ---- La casa de la bomba ----
+  const { x: X, y: H, z: Z } = CASA;
+  const b = (u: number, y: number, v: number, w: number, h: number, d: number, col: string, solid = true) => c.posa(X + u, H + y, Z + v, w, h, d, col, { solid });
+  /** Una paret amb forats (portes i finestres): a l'eix `eix`, de `a` a `z`, a la posició `on`. Forats: [centre, ample, baix, dalt]. */
+  const mur = (eix: 'u' | 'v', a: number, z: number, on: number, gruix: number, forats: [number, number, number, number][], col = CLAR) => {
+    const p = (de: number, fins: number, y0: number, y1: number) => { if (fins - de < 0.01 || y1 - y0 < 0.01) return; const m = (de + fins) / 2, l = fins - de; eix === 'u' ? b(m, y0, on, l, y1 - y0, gruix, col) : b(on, y0, m, gruix, y1 - y0, l, col); };
+    let x = a;
+    for (const [m, w, y0, y1] of forats) { p(x, m - w / 2, 0, 3); p(m - w / 2, m + w / 2, 0, y0); p(m - w / 2, m + w / 2, y1, 3); x = m + w / 2; }
+    p(x, z, 0, 3);
+  };
+  b(0, -0.5, 0, 10, 0.5, 7, '#7d7a75');
+  mur('u', -5, 5, 3.35, 0.3, [[-2.7, 1.4, 1, 2], [-0.2, 1.1, 0, 2.1], [2.6, 1.2, 1, 2]]);      // davant (sud)
+  mur('u', -5, 5, -3.35, 0.3, [[-2.9, 1.4, 1.2, 2.2], [2, 1.2, 1.4, 2.2]]);                     // darrere (nord)
+  mur('v', -3.2, 3.2, -4.85, 0.3, [[0, 1.4, 1, 2]]); mur('v', -3.2, 3.2, 4.85, 0.3, []);
+  mur('v', -3.2, 3.2, 0.8, 0.16, [[0.9, 1.2, 0, 2.2]], GRIS);
+  const vidre = (u: number, y: number, v: number, w: number, h: number, d: number) => mon.createCollider(RAPIER.ColliderDesc.cuboid(w / 2, h / 2, d / 2).setTranslation(X + u, H + y + h / 2, Z + v));
+  vidre(-2.7, 1, 3.35, 1.4, 1, 0.2); vidre(2.6, 1, 3.35, 1.2, 1, 0.2); vidre(-2.9, 1.2, -3.35, 1.4, 1, 0.2); vidre(2, 1.4, -3.35, 1.2, 0.8, 0.2); vidre(-4.85, 1, 0, 0.2, 1, 1.4);
+  // el terrat, amb el forat de l'escala (u 3,4–4,7 · v -2,9–0,4) i la trapa
+  b(-0.8, 3, 0, 8.4, 0.25, 7, FOSC); b(4.2, 3, -3.2, 1.6, 0.25, 0.6, FOSC); b(4.2, 3, 1.95, 1.6, 0.25, 3.1, FOSC); b(4.85, 3, -1.25, 0.3, 0.25, 3.3, FOSC);
+  const trapa = c.solta(X + 4.05, H + 3.25, Z - 1.25, 1.5, 0.1, 3.5, TOCA, { pivot: [0.75, 0, 0] });
+  // l'escala: deu graons plens fins a terra, i l'armari a sota
+  b(4.05, 0, -3.05, 1.3, 2.955, 0.3, MOBLE);
+  for (let i = 0; i < 10; i++) b(4.05, 0, -2.75 + i * 0.3, 1.3, 3.25 - 0.295 * (i + 1), 0.3, i % 2 ? MOBLE : '#6c655f');
+  // caixes a fora, al costat: es pot pujar
+  b(5.8, -0.1, 1.2, 1.3, 1.1, 1.3, MOBLE); b(5.7, -0.1, -0.4, 1.2, 2.0, 1.2, MOBLE);
+  // la porta de davant, amb la pols a fora
+  const portaCasa = c.solta(X - 0.2, H, Z + 3.35, 1.1, 2.1, 0.1, TOCA, { pivot: [-0.55, 0, 0] });
+  const pols = [0, 1, 2].map((k) => c.solta(X - 0.2, H - 0.1, Z + 3.85 + k * 0.5, 2.6 + k * 0.5, 1.15 - k * 0.36, 0.7, '#a7a6a2'));
+  const polsDins = c.solta(X - 0.2, H, Z + 3.0, 1.5, 0.12, 1.4, '#a7a6a2'); polsDins.posa(false);
+
+  // la cuina: pica, bomba, taula, cadires
+  b(-3.1, 0, -2.85, 1.7, 0.9, 0.7, MOBLE); b(-3.1, 0.86, -2.8, 0.8, 0.05, 0.45, '#3a4046', false);
+  b(-3.1, 0.9, -3.1, 0.07, 0.45, 0.07, TUB, false); b(-3.1, 1.3, -2.95, 0.07, 0.07, 0.35, TUB, false);
+  const aixeta = c.solta(X - 3.1, H + 1.36, Z - 3.08, 0.26, 0.06, 0.06, TOCA, { solid: false });
+  const raig = c.solta(X - 3.1, H + 0.9, Z - 2.8, 0.04, 0.4, 0.04, '#bfe6f5', { solid: false }); raig.posa(false);
+  b(-1.1, 0, -2.8, 0.8, 0.5, 0.6, FOSC); b(-1.1, 0.5, -2.85, 0.4, 0.5, 0.4, '#5d7480');                    // la bomba
+  const valvula = c.solta(X - 1.1, H + 1.0, Z - 2.85, 0.2, 0.22, 0.2, TOCA, { solid: false });
+  b(-1.1, 1.22, -2.85, 0.08, 0.5, 0.08, TUB, false); b(-2.1, 1.68, -3.1, 2.1, 0.08, 0.08, TUB, false); b(-1.1, 1.68, -3.0, 0.08, 0.08, 0.3, TUB, false);
+  b(-0.35, 1.4, -3.14, 0.42, 0.42, 0.06, '#e6e2d8', false);                                                  // el manòmetre
+  const agulla = c.solta(X - 0.35, H + 1.6, Z - 3.08, 0.03, 0.17, 0.02, '#b3372c', { solid: false, pivot: [0, 0, 0] });
+  b(-2.4, 0, 0.6, 1.6, 0.76, 0.95, MOBLE); for (const [u, v] of [[-3, 1.4], [-1.8, 1.4], [-3, -0.2]]) { b(u, 0, v, 0.42, 0.45, 0.42, '#6c655f'); }
+  b(-0.9, 0, -0.5, 0.42, 0.45, 0.42, '#6c655f');                                                              // la cadira enretirada
+  b(-2.2, 0.76, 0.6, 0.3, 0.03, 0.22, '#e6e2d8', false);                                                      // la llibreta
+  // el tub: de la bomba, arran de terra, cap al taller i l'armari de sota l'escala
+  b(1.1, 0.18, -3.12, 4.7, 0.09, 0.09, TUB, false); b(3.36, 0.18, -2.5, 0.09, 0.09, 1.3, TUB, false);
+  // el taller: banc, prestatge, penjador
+  b(1.4, 0, -1.6, 0.7, 0.85, 2.2, MOBLE); b(1.0, 1.5, -1.6, 0.3, 0.05, 1.8, MOBLE, false);
+  const capsa = c.solta(X + 1.4, H + 0.85, Z - 2.1, 0.34, 0.24, 0.3, TOCA, { solid: false });
+  const ganxo = c.solta(X + 1.02, H + 1.2, Z - 1.1, 0.18, 0.22, 0.18, '#b98b3a', { solid: false });
+  b(2.9, 0, 2.7, 1.6, 1.0, 0.7, MOBLE);
+  const armari = c.solta(X + 3.36, H + 0.25, Z - 1.75, 0.06, 1.1, 1.0, TOCA, { solid: false, pivot: [0, 0, -0.5] });
+  const clau = c.solta(X + 3.3, H + 0.7, Z - 1.75, 0.08, 0.32, 0.32, '#c0553f', { solid: false, pivot: [0, 0.16, 0] }); clau.posa(false);
+  const llumCuina = new THREE.PointLight('#dfe8f2', 0, 11, 1.4), llumTaller = new THREE.PointLight('#dfe8f2', 0, 10, 1.4);
+  llumCuina.position.set(X - 2.2, H + 2.5, Z + 0.2); llumTaller.position.set(X + 2.6, H + 2.5, Z + 0.8); scene.add(llumCuina, llumTaller);
+
+  // ---- La presa, amb la porta que ara és a sota de l'aigua ----
+  const gir = Math.atan2(NAU.x - PRESA.x, NAU.z - PRESA.z), d = (dx: number, dz: number) => V(dx, 0, dz).applyAxisAngle(V(0, 1, 0), gir).add(V(PRESA.x, 0, PRESA.z));
+  const pr = (dx: number, y: number, dz: number, w: number, h: number, g: number, col: string) => { const p = d(dx, dz); c.posa(p.x, y, p.z, w, h, g, col, { gir }); };
+  pr(0, -6, 0, 96, 29, 8, GRIS); for (let k = -4; k <= 4; k++) pr(k * 11, -6, 4.3, 1.4, 29, 1.2, FOSC);
+  pr(5.5, 6.9, 4.6, 8, 5, 1.6, CLAR); pr(5.5, 7, 5.2, 5.4, 4.1, 0.6, '#14181c');
+  const far = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.45, 0.4), new THREE.MeshBasicNodeMaterial({ color: new THREE.Color('#ff4a36').multiplyScalar(2.5), fog: false }));
+  far.position.copy(d(5.5, 5.6)).setY(11.45); far.rotation.y = gir; scene.add(far);
+  const portaPresa = d(5.5, 5.4).setY(9.3);
+
+  // ---- El raig de la Draga, lluny ----
+  const raigDraga = new THREE.Mesh(new THREE.CylinderGeometry(150, 14, 3200, 20, 1, true),
+    new THREE.MeshBasicNodeMaterial({ color: '#ff5a48', transparent: true, opacity: 0.3, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }));
+  raigDraga.position.set(-1100, 1600, -2500); raigDraga.rotation.z = 0.08; scene.add(raigDraga);
+
+  c.fes();
+  return {
+    nau: { engega: aNau(-0.75, 0.15, -1.7), motor: aNau(1.35, 0.2, 1.7), agulla: aNau(-0.75, 0.1, -0.35), diposit: aNau(0.3, 0.1, 1.35), centre: V(NAU.x, yNau, NAU.z), llums },
+    poble: { plats: plats.finestra, botiga: botiga.porta, escola: escola.finestra, tauler: V(P.x - 6, T + 1.4, P.z + 9.1), aixeta: aixetaPlaca, gota },
+    casa: { trapa, portaCasa, pols, polsDins, aixeta, raig, valvula, agulla, capsa, ganxo, armari, clau, llibreta: V(X - 2.2, H + 0.8, Z + 0.6), cadira: V(X - 0.9, H + 0.5, Z - 0.5), llums: { cuina: llumCuina, taller: llumTaller } },
+    portaPresa,
+  };
+}
+export type Lloc = Awaited<ReturnType<typeof feLloc>>;

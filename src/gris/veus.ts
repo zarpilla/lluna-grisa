@@ -1,0 +1,52 @@
+/** El que es diu: línies d'una en una (E o clic, la següent) i tries amb els números. Caminar no s'atura mai. */
+import T from './text/ca.json';
+
+export type Linia = keyof typeof T.linies;
+export type Tria = keyof typeof T.tries;
+const el = (id: string) => document.getElementById(id)!;
+
+export class Veus {
+  private cua: Promise<unknown> = Promise.resolve();
+  private passa: (() => void) | null = null;
+  private respon: ((t: Tria | null) => void) | null = null;
+  private opcions: Tria[] = [];
+  /** Totes les línies dites (per a la prova automàtica). */
+  readonly dites: string[] = [];
+  onLinia: (qui: string) => void = () => {};
+
+  /** Diu una línia darrere l'altra. Si en demanen unes altres mentrestant, s'esperen. */
+  diu(...ids: Linia[]): Promise<void> {
+    const p = this.cua.then(async () => { for (const id of ids) await this.una(id); });
+    this.cua = p; return p;
+  }
+  /** Un comentari del que s'acaba de tocar: si n'hi ha un de més nou, el vell calla (si no, s'acumulen i sonen tard). */
+  comenta(...ids: Linia[]): Promise<void> {
+    const n = ++this.comentari; if (this.comentant) this.passa?.();
+    const p = this.cua.then(async () => { for (const id of ids) { if (n !== this.comentari) break; this.comentant = true; await this.una(id); this.comentant = false; } });
+    this.cua = p; return p;
+  }
+  private comentari = 0; private comentant = false;
+  private una(id: Linia): Promise<void> {
+    const [qui, text] = T.linies[id] as [keyof typeof T.noms, string];
+    this.dites.push(id); this.onLinia(qui);
+    el('peu').innerHTML = `<b class="${qui}">${T.noms[qui]}</b> ${text}`; el('peu').classList.add('hi');
+    return new Promise((r) => {
+      const fi = () => { clearTimeout(t); this.passa = null; el('peu').classList.remove('hi'); setTimeout(r, 160); };
+      const t = setTimeout(fi, 1500 + text.length * 58); this.passa = fi;
+    });
+  }
+  get parlant(): boolean { return !!this.passa; }
+  avanca(): boolean { if (!this.passa) return false; this.passa(); return true; }
+
+  /** Espera que es triï una resposta. Torna null si algú la retira (perquè hi ha opcions noves o la conversa s'ha acabat). */
+  async tria(...ops: Tria[]): Promise<Tria | null> {
+    await this.cua;
+    this.opcions = ops;
+    el('tries').innerHTML = ops.map((o, i) => `<li><kbd>${i + 1}</kbd> ${T.tries[o]}</li>`).join(''); el('tries').classList.add('hi');
+    return new Promise((r) => { this.respon = (t) => { this.respon = null; this.opcions = []; el('tries').classList.remove('hi'); r(t); }; });
+  }
+  get triant(): Tria[] { return this.opcions; }
+  numero(n: number): void { const o = this.opcions[n - 1]; if (o) this.respon?.(o); }
+  retira(): void { this.respon?.(null); }
+}
+export { T };

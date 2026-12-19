@@ -57,7 +57,8 @@ export class Herba {
     // on n'hi ha: no a la roca (pendent), ni a la salina, ni sota l'aigua; i per clapes
     const pend = length(vec2(alc(bx.add(1), bz).sub(alc(bx.sub(1), bz)), alc(bx, bz.add(1)).sub(alc(bx, bz.sub(1))))).mul(0.5);
     const e = bx.sub(L.x).div(L.rx).pow(2).add(bz.sub(L.z).div(L.rz).pow(2));
-    const clapa = prat(vec2(bx, bz));
+    const S = atm.paleta.senseHerba;   // un cercle sense herba (el poble): x, z, radi de dins i de fora
+    const clapa = S ? prat(vec2(bx, bz)).mul(smoothstep(S[2], S[3], length(vec2(bx, bz).sub(vec2(S[0], S[1]))))) : prat(vec2(bx, bz));
     const lloc = baixa(0.45, 0.75, pend).mul(smoothstep(0.85, 1.15, e)).mul(smoothstep(atm.aigua.add(0.2), atm.aigua.add(0.8), terra)).mul(clapa).mul(llesta).mul(select(terra.greaterThan(-500), float(1), float(0)));
     // de lluny, menys brins però més amples (el total de verd es manté)
     const lluny = baixa(18, 48, dist);
@@ -90,7 +91,7 @@ export class Herba {
       const sec = mix(cs(0.55, 0.45, 0.24), cs(0.72, 0.62, 0.36), rnd);
       const verd = mix(cs(0.20, 0.27, 0.08), cs(0.42, 0.47, 0.16), rnd);
       const punta = mix(sec, verd, smoothstep(0.1, 0.9, atm.d.add(rnd.mul(0.25).sub(0.1))));
-      return mix(punta.mul(0.35), punta, min(t.mul(1.4), 1)).mul(sub(1, contacte(atm.peus).mul(0.55)));
+      return atm.tenyeix(mix(punta.mul(0.35), punta, min(t.mul(1.4), 1)).mul(sub(1, contacte(atm.peus).mul(0.55))));
     })();
     this.mesh = new THREE.Mesh(g, m);
     this.mesh.frustumCulled = false;

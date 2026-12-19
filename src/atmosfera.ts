@@ -11,9 +11,19 @@ import { CSMShadowNode } from 'three/addons/csm/CSMShadowNode.js';
 import { cs, baixa } from './tsl';
 
 const C = (s: string) => new THREE.Color(s);
-/** Els dos extrems (humit i sec). Entremig, interpolat en l'espai lineal. */
-const HUMIT = { zenit: C('#5d63a8'), horitzo: C('#d2c6de'), sol: 3.2, cel: 1.25, boira: [120, 3200], vent: 1, nuvols: 0.62, aigua: 6.5, solColor: C('#fff1dc') };
-const SEC = { zenit: C('#07060f'), horitzo: C('#a88e95'), sol: 4.4, cel: 0.18, boira: [700, 7000], vent: 0.06, nuvols: 0, aigua: 1.2, solColor: C('#ffffff') };
+interface Extrem { zenit: THREE.Color; horitzo: THREE.Color; sol: number; cel: number; boira: [number, number]; vent: number; nuvols: number; aigua: number; solColor: THREE.Color }
+/** Els dos extrems (humit i sec), interpolats a l'espai lineal, i el que canvia d'una lluna a l'altra. */
+export interface Paleta {
+  humit: Extrem; sec: Extrem;
+  ferrum: boolean;                                        // si Ferrum es veu al cel
+  tint?: { gris: number; color: [number, number, number] };   // quant s'apaguen els colors del terreny, i cap a quin to
+  senseHerba?: [x: number, z: number, dins: number, fora: number];
+}
+export const TEBIA: Paleta = {
+  humit: { zenit: C('#5d63a8'), horitzo: C('#d2c6de'), sol: 3.2, cel: 1.25, boira: [120, 3200], vent: 1, nuvols: 0.62, aigua: 6.5, solColor: C('#fff1dc') },
+  sec: { zenit: C('#07060f'), horitzo: C('#a88e95'), sol: 4.4, cel: 0.18, boira: [700, 7000], vent: 0.06, nuvols: 0, aigua: 1.2, solColor: C('#ffffff') },
+  ferrum: true,
+};
 
 export class Atmosfera {
   densitat = 1;
@@ -34,7 +44,7 @@ export class Atmosfera {
   readonly cel: THREE.HemisphereLight;
   readonly ferrumDir = new THREE.Vector3(0.95, 0.62, 0.05).normalize();
 
-  constructor(private scene: THREE.Scene) {
+  constructor(private scene: THREE.Scene, readonly paleta: Paleta = TEBIA) {
     this.sol = new THREE.DirectionalLight(0xffffff, 3);
     this.sol.castShadow = true;
     // Ombres en cascades: fins a 10 m (la Bruna i el que té a tocar, a ~1 cm per texel), fins a 45 m i fins a 220 m.
@@ -54,8 +64,15 @@ export class Atmosfera {
     this.posa(1);
   }
 
+  /** Apaga un color del terreny cap al to de la lluna (a la Tèbia, el deixa com és). */
+  tenyeix(c: any): any {
+    const t = this.paleta.tint; if (!t) return c;
+    return mix(c, vec3(dot(c, vec3(0.3, 0.55, 0.15))).mul(vec3(...t.color)), t.gris);
+  }
+
   /** Canvia la densitat (0–1) i tot el que en depèn. */
   posa(d: number): void {
+    const HUMIT = this.paleta.humit, SEC = this.paleta.sec;
     this.densitat = d = THREE.MathUtils.clamp(d, 0, 1);
     // la corba: la gent nota poc la primera meitat i molt el final
     const k = 1 - Math.pow(d, 0.8);
@@ -125,7 +142,7 @@ export class Atmosfera {
       // Ferrum, el planeta, gran i rovellat; amb aire queda rentat pel cel
       const cf = dot(dir, ferrum);
       const radi = float(0.9903);                                  // ~8°
-      const dins = smoothstep(radi, radi.add(0.0004), cf);
+      const dins = smoothstep(radi, radi.add(0.0004), cf).mul(this.paleta.ferrum ? 1 : 0);
       const r = sqrt(max(sub(1, cf.mul(cf)), 0)).div(sqrt(sub(1, radi.mul(radi))));   // 0 al centre, 1 a la vora
       // la normal de l'esfera: cap a la vora al voltant, cap a nosaltres al mig
       const n = normalize(dir.sub(ferrum.mul(cf))).mul(r).sub(ferrum.mul(sqrt(max(sub(1, r.mul(r)), 0))));
@@ -135,7 +152,7 @@ export class Atmosfera {
       col = mix(col, mix(planeta, col, this.d.mul(0.55)), dins);
       // les estrelles, quan l'aire s'aprima
       const cel = mx_cell_noise_float(dir.mul(360));
-      const estrella = smoothstep(0.985, 1.0, cel).mul(sub(1, this.d).pow(1.5)).mul(smoothstep(0.0, 0.15, y)).mul(sub(1, dins)).mul(2.5);
+      const estrella = smoothstep(0.985, 1.0, cel).mul(max(sub(0.8, this.d), 0).mul(1.25).pow(1.5)).mul(smoothstep(0.0, 0.15, y)).mul(sub(1, dins)).mul(2.5);
       col = col.add(vec3(estrella));
       // núvols: una capa plana alta, que es mou amb el vent
       const pla = dir.xz.div(max(y, 0.04)).mul(0.9);

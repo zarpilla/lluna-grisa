@@ -18,10 +18,10 @@ export class Roques {
   private formes: THREE.BufferGeometry[] = [];
   private cossos = new Map<number, RAPIER.Collider>();
 
-  constructor(private scene: THREE.Scene, private atm: Atmosfera, private mon: RAPIER.World) {}
+  constructor(private scene: THREE.Scene, private atm: Atmosfera, private mon: RAPIER.World, private dir = 'mon') {}
 
   async inicia(): Promise<void> {
-    this.llista = await (await fetch('mon/roques.json')).json();
+    this.llista = await (await fetch(`${this.dir}/roques.json`)).json();
     const mat = new THREE.MeshStandardNodeMaterial({ roughness: 0.95, metalness: 0 });
     mat.colorNode = Fn(() => {
       const p = positionWorld;
@@ -29,7 +29,7 @@ export class Roques {
       const c = mix(cs(0.30, 0.27, 0.26), cs(0.52, 0.46, 0.41), n);
       // les cares de dalt agafen pols i líquens (grocs quan l'aire marxa)
       const liquen = mix(cs(0.45, 0.38, 0.22), cs(0.30, 0.36, 0.18), this.atm.d);
-      return mix(c, liquen, smoothstep(0.75, 0.95, normalWorld.y).mul(smoothstep(0.45, 0.6, mx_fractal_noise_float(p.mul(0.8), 2).mul(0.5).add(0.5))));
+      return this.atm.tenyeix(mix(c, liquen, smoothstep(0.75, 0.95, normalWorld.y).mul(smoothstep(0.45, 0.6, mx_fractal_noise_float(p.mul(0.8), 2).mul(0.5).add(0.5)))));
     })();
     for (let f = 0; f < FORMES; f++) this.formes.push(forma(f));
     const per: Roca[][] = Array.from({ length: FORMES }, () => []);

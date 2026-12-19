@@ -3,7 +3,7 @@
  *
  * Una sola escena amb les quatre proves: el terreny en streaming, la Bruna, el cel amb la densitat de l'aire i l'herba.
  *   ?webgl          força WebGL2 (per comparar amb WebGPU)
- *   ?gpu=alta       demana a WebGPU només la gràfica potent; ?gpu=baixa, només la integrada (per defecte, vegeu preferencies())
+ *   ?gpu=alta       demana a WebGPU només la gràfica potent; ?gpu=baixa, només la integrada (per defecte, vegeu motor.ts)
  *   ?demo           la Bruna corre 1 km en línia recta sola, l'aire passa d'humit a sec, i al final surten les mesures
  *   ?herba=0        sense herba; ?herba=512 una graella més petita (512² brins)
  *   ?g=3.4          la gravetat
@@ -16,8 +16,8 @@ import { Roques } from './roques';
 import { Herba } from './herba';
 import { Bruna, type Entrada } from './bruna';
 import { Mesures } from './mesures';
-import { Fn, vec3, mix, positionWorld, mx_noise_float, time, float, smoothstep, cameraPosition, length } from 'three/tsl';
-import { cs } from './tsl';
+import { creaRenderer } from './motor';
+import { feAigua } from './aigua';
 
 const Q = new URLSearchParams(location.search);
 const DEMO = Q.has('demo');
@@ -26,56 +26,13 @@ const N_HERBA = Number(Q.get('herba') ?? 1024);
 const LLOC = new THREE.Vector3(-280, 0, -100);
 const INICI = new THREE.Vector3(-480, 0, 120), FINAL = new THREE.Vector3(520, 0, 120);
 
-/**
- * Quines gràfiques es proven a WebGPU, per ordre. A Linux, en portàtils amb dues gràfiques (Intel + NVIDIA), WebGPU només pot presentar
- * el canvas si pinta amb la mateixa gràfica amb què Chrome compon la finestra; si no, surten errors de validació i la pantalla queda
- * en negre. Amb el Chrome de sèrie la que compon és la integrada; amb ANGLE sobre Vulkan, la potent. Cap preferència no va bé en tots
- * dos casos (i sense preferència Chrome dona la potent), així que a Linux es prova primer la integrada i després la potent.
- */
-function preferencies(): ('high-performance' | 'low-power')[] {
-  const g = Q.get('gpu');
-  if (g === 'alta') return ['high-performance'];
-  if (g === 'baixa') return ['low-power'];
-  return /Linux/.test(navigator.userAgent) && !/Android/.test(navigator.userAgent) ? ['low-power', 'high-performance'] : ['high-performance'];
-}
-const PREFS = preferencies();
-const INTENT = Math.min(Number(Q.get('intent') ?? 0) || 0, PREFS.length - 1);
-
-/** Si WebGPU falla en arrencar o als primers fotogrames, es torna a carregar la pàgina amb la gràfica següent i, al final, amb WebGL2. */
-let recarregant = false;
-function webgpuHaFallat(motiu: string) {
-  if (Q.has('webgl') || recarregant) return;
-  recarregant = true;
-  motiu = motiu.split('\n')[0];
-  const q = new URLSearchParams(location.search);
-  if (INTENT + 1 < PREFS.length) q.set('intent', String(INTENT + 1));
-  else { q.delete('intent'); q.set('webgl', ''); q.set('sensewebgpu', ''); }
-  console.warn(`Tèbia: WebGPU ha fallat amb ${PREFS[INTENT]} (${motiu}); torno a provar amb ${q.has('webgl') ? 'WebGL2' : PREFS[INTENT + 1]}`);
-  location.replace(location.pathname + '?' + q.toString().replace(/=(&|$)/g, '$1') + location.hash);
-}
-
 const estat = document.getElementById('estat')!;
 const posaEstat = (s: string) => { estat.textContent = s; };
 
 async function main() {
   posaEstat('Preparant el motor…');
   await RAPIER.init();
-  const renderer = new THREE.WebGPURenderer({ antialias: true, forceWebGL: Q.has('webgl'), powerPreference: PREFS[INTENT] });
-  // la xarxa de seguretat: vigila els errors de WebGPU des que arrenca fins als primers fotogrames
-  let vigila = true;
-  const onError = renderer.onError.bind(renderer);
-  renderer.onError = (e: any) => { onError(e); if (vigila && e.api === 'WebGPU') webgpuHaFallat(e.message); };
-  const onDeviceLost = renderer.onDeviceLost.bind(renderer);
-  renderer.onDeviceLost = (e: any) => { onDeviceLost(e); if (vigila && e.api === 'WebGPU') webgpuHaFallat('dispositiu perdut: ' + e.message); };
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
-  renderer.setSize(innerWidth, innerHeight);
-  renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFShadowMap;
-  renderer.toneMapping = THREE.AgXToneMapping;
-  renderer.toneMappingExposure = 1.05;
-  document.body.appendChild(renderer.domElement);
-  try { await renderer.init(); } catch (e: any) { webgpuHaFallat(e?.message ?? String(e)); throw e; }
-  const backend = (renderer.backend as any).isWebGPUBackend ? 'WebGPU' : Q.has('sensewebgpu') ? 'WebGL2 (WebGPU ha fallat)' : 'WebGL2';
+  const { renderer, backend, confia } = await creaRenderer();
 
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.15, 6000);
@@ -139,7 +96,7 @@ async function main() {
     const dtReal = rellotge.getDelta(), dt = Math.min(dtReal, 1 / 20);
     mesures.afegeix(dtReal * 1000);
     frame++;
-    if (frame === 120) vigila = false;
+    if (frame === 120) confia();
 
     if (demo) {
       demo.t += dt;
@@ -183,22 +140,6 @@ async function main() {
   });
 }
 const ESPRINT_DEMO = 8;
-
-/** L'aigua del llac: un pla amb el nivell que mana l'atmosfera (baixa quan l'aire marxa). */
-function feAigua(ter: Terreny, atm: Atmosfera): THREE.Mesh {
-  const L = ter.info.llac;
-  const g = new THREE.PlaneGeometry(L.rx * 2.6, L.rz * 2.6, 1, 1); g.rotateX(-Math.PI / 2);
-  const m = new THREE.MeshStandardNodeMaterial({ roughness: 0.06, metalness: 0.0, transparent: true });
-  m.colorNode = Fn(() => {
-    const ona = mx_noise_float(positionWorld.xz.mul(0.08).add(time.mul(0.05))).mul(0.5).add(0.5);
-    return mix(cs(0.10, 0.20, 0.26), cs(0.20, 0.32, 0.36), ona);
-  })();
-  m.opacityNode = Fn(() => mix(float(0.55), float(0.92), smoothstep(5, 80, length(positionWorld.sub(cameraPosition)))))();
-  const mesh = new THREE.Mesh(g, m);
-  mesh.position.set(L.x, 0, L.z);
-  mesh.onBeforeRender = () => { mesh.position.y = atm.aigua.value as number; mesh.visible = (atm.aigua.value as number) > L.fons + 0.05; };
-  return mesh;
-}
 
 function acabaDemo(m: Mesures, ter: Terreny, backend: string, tCarrega: number, renderer: THREE.WebGPURenderer) {
   m.acabat = true;

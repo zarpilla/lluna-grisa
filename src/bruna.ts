@@ -21,7 +21,7 @@ const SOLA = 0.03;                                                   // el contr
 const PARET = 0.62;                                                  // normal.y per sota de la qual és paret (52°, on ja no hi pot caminar)
 
 export type Estat = 'terra' | 'aire' | 'paret' | 'pujant';
-export interface Entrada { x: number; z: number; salta: boolean; esprint: boolean; camina: boolean }
+export interface Entrada { x: number; z: number; salta: boolean; esprint: boolean; camina: boolean; /** velocitat màxima (m/s), als interiors */ maxim?: number }
 
 const Y = new THREE.Vector3(0, 1, 0);
 const LOCO = ['dreta', 'camina', 'corre', 'esprinta'] as const;
@@ -36,7 +36,10 @@ export class Bruna {
   estat: Estat = 'aire';
   resistencia = RESIST;
   readonly resistMax = RESIST;
-  private rumb = 0;                                  // cap on mira (radians, 0 = +z)
+  /** Als interiors ni s'enfila ni salta. */
+  aDins = false;
+  private gest = { t: 1, on: new THREE.Vector3() };   // allarga el braç cap a un punt (agafar, obrir): t de 0 a 1
+  rumb = 0;                                  // cap on mira (radians, 0 = +z)
   private normal = new THREE.Vector3();             // de la paret on és
   private pujada = { t: 0, de: new THREE.Vector3(), a: new THREE.Vector3() };
   private saltAbans = false;
@@ -84,9 +87,15 @@ export class Bruna {
     this.pos.copy(p); this.vel.set(0, 0, 0); this.estat = 'terra';
   }
 
+  /** Es gira cap a `p` i hi allarga la mà (provisional: Rocketbox no té cap animació d'agafar). */
+  allarga(p: THREE.Vector3): void {
+    this.gest.t = 0; this.gest.on.copy(p);
+    if (this.estat === 'terra') this.rumb = Math.atan2(p.x - this.pos.x, p.z - this.pos.z);
+  }
+
   /** `yaw`: cap on mira la càmera, per fer les tecles relatives a la càmera. */
   pas(dt: number, e: Entrada, yaw: number): void {
-    const salta = e.salta && !this.saltAbans; this.saltAbans = e.salta;
+    const salta = e.salta && !this.saltAbans && !this.aDins; this.saltAbans = e.salta;
     if (this.estat !== 'terra') this.terraT = 0;
     this.noAgafa = Math.max(0, this.noAgafa - dt);
     const fw = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw)), dr = new THREE.Vector3(-fw.z, 0, fw.x);
@@ -125,7 +134,7 @@ export class Bruna {
       this.faseParet += (Math.abs(iy) + Math.abs(ix) * 0.7) * dt * 1.6;
     } else {
       const terra = this.estat === 'terra';
-      const max = e.camina ? CAMINA : e.esprint ? ESPRINT : CORRE;
+      const max = Math.min(e.maxim ?? Infinity, e.camina ? CAMINA : e.esprint ? ESPRINT : CORRE);
       const obj = vol.clone().multiplyScalar(max);
       const acc = terra ? 30 : 6;
       const hv = new THREE.Vector3(this.vel.x, 0, this.vel.z);
@@ -143,7 +152,7 @@ export class Bruna {
       mou = this.vel.clone().multiplyScalar(dt);
       if (vol.lengthSq() > 0.01) this.rumb = girVers(this.rumb, Math.atan2(vol.x, vol.z), dt * 10);
       // anant cap a una paret, s'hi agafa
-      if (vol.lengthSq() > 0.25 && this.resistencia > 1 && this.noAgafa <= 0) {
+      if (vol.lengthSq() > 0.25 && !this.aDins && this.resistencia > 1 && this.noAgafa <= 0) {
         const pr = this.paretDavant(new THREE.Vector3(Math.sin(this.rumb), 0, Math.cos(this.rumb)));
         if (pr && (this.estat === 'aire' || pr.dist < 0.4)) { this.normal.copy(pr.n); this.estat = 'paret'; this.vel.set(0, 0, 0); }
       }
@@ -165,7 +174,7 @@ export class Bruna {
       else this.normal.lerp(pr.n, 0.3).normalize();
     } else {
       // ha topat amb una paret massa dreta per caminar-hi, anant-hi de cara: s'hi agafa
-      if (vol.lengthSq() > 0.25 && this.resistencia > 1 && this.noAgafa <= 0) {
+      if (vol.lengthSq() > 0.25 && !this.aDins && this.resistencia > 1 && this.noAgafa <= 0) {
         for (let i = 0; i < this.kcc.numComputedCollisions(); i++) {
           const c = this.kcc.computedCollision(i); if (!c) continue;
           const n = new THREE.Vector3(c.normal1.x, c.normal1.y, c.normal1.z);
@@ -240,6 +249,13 @@ export class Bruna {
     this.grup.rotation.y = this.rumb;
     this.cos.position.set(0, 0, this.pesParet * 0.12);
     if (this.pesParet > 0.01) this.enfila(this.pesParet);
+    if (this.gest.t < 1) {
+      this.gest.t = Math.min(1, this.gest.t + dt / 0.9);
+      const w = Math.sin(this.gest.t * Math.PI);
+      this.grup.updateMatrixWorld(true);
+      const d = this.gest.on.clone().sub(this.pos).setY(this.gest.on.y - this.pos.y - 1.3).applyQuaternion(this.grup.quaternion.clone().invert()).normalize();
+      this.apunta('R UpperArm', 'R Forearm', d.x - 0.15, d.y - 0.25, d.z, w); this.apunta('R Forearm', 'R Hand', d.x, d.y + 0.1, d.z, w);
+    }
   }
 
   /** La pose de la paret: braços amunt i cames plegades, alternant amb el moviment (direccions al marc de la Bruna:

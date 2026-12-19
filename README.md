@@ -19,6 +19,25 @@ dreta, la Bruna s'hi enfila (W amunt, Espai fa una estirada) mentre li quedi res
 A l'adreça: `?demo` (la Bruna corre 1 km sola i l'aire passa d'humit a sec; al final surten les mesures), `?webgl` (força WebGL2),
 `?herba=512` (menys herba; `0`, cap), `?g=3.4` (la gravetat).
 
+## La prova de la Lluna Gris (10 minuts, caixes grises)
+
+Un gir del pla, més petit: [../_esbossos/tebia/pla-gris.md](../_esbossos/tebia/pla-gris.md). L'Iri, sola en una vall amb un poble buit, i la Vet per ràdio.
+De moment, amb el model de la Bruna, edificis de caixes i so provisional.
+
+    npm run gris         # cou la vall a public/mon-gris (no és al git)
+    npm run dev          # http://localhost:5210/gris.html
+    node proves/gris.mjs bot|perdut [carpeta]    # la juga sola i en treu captures
+
+`?inici=poble|casa|tornada` comença més endavant, `?dbg` ensenya les mesures, `?bot` la juga a la pantalla. Al final surt quant ha durat cada tram.
+
+- `src/gris/guio.ts`: què es pot tocar, les converses i el trencaclosques. `text/ca.json`: tot el que es diu.
+- `src/gris/lloc.ts`: la vall amb caixes i les càmeres fixes de dins. `mides.ts`: on és cada cosa (també ho fa servir `eines/cou-gris.ts`).
+- **Per resoldre:** la Llavor hi és a 1,6 vegades el model (uns 6,7 m; el cànon de Vesper en diu 3,4), perquè l'Iri hi càpiga; el límit
+  de la vall és un cercle invisible de 560 m, perquè els penya-segats es poden anar enfilant amb paciència; i agafar coses és el braç posat per programa.
+
+**Mesures (2026-12-19, 1600×900, 512² brins):** RTX 3060, 60 fps de mitjana en tota la partida i cap estrebada (WebGL2). Iris Xe, quieta al
+començament: 33 fps amb WebGL2 i 60 amb WebGPU. El bot la fa en 5:16 sense dubtar, i en 5:52 equivocant-se a posta.
+
 ## Les quatre proves
 
 | Prova | On | Com |

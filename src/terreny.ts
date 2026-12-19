@@ -34,11 +34,11 @@ export class Terreny {
   readonly temps: number[] = [];
   carregats = 0;
 
-  constructor(private scene: THREE.Scene, private atm: Atmosfera, private mon: RAPIER.World) {
+  constructor(private scene: THREE.Scene, private atm: Atmosfera, private mon: RAPIER.World, private dir = 'mon') {
   }
 
   async inicia(): Promise<void> {
-    this.info = await (await fetch('mon/mon.json')).json();
+    this.info = await (await fetch(`${this.dir}/mon.json`)).json();
     const { n, tros, mostres } = this.info;
     this.mascara = new THREE.DataTexture(new Uint8Array(n * n * 4), n, n, THREE.RGBAFormat);
     this.mascara.needsUpdate = true;
@@ -79,7 +79,7 @@ export class Terreny {
       c = c.mul(mix(float(1), float(0.55), baixa(atm.aigua.sub(0.2), atm.aigua.add(0.4), p.y)));
       // l'ombra de contacte sota la Bruna
       c = c.mul(float(1).sub(contacte(atm.peus).mul(0.6)));
-      return c;
+      return atm.tenyeix(c);
     })();
     m.roughnessNode = Fn(() => mix(float(0.95), float(0.55), baixa(this.atm.aigua.sub(0.1), this.atm.aigua.add(0.3), positionWorld.y)))();
     if (lluny) {
@@ -102,7 +102,7 @@ export class Terreny {
 
   private async feLluny(): Promise<void> {
     const { lluny, base, escala } = this.info;
-    const crus = new Uint16Array(await (await fetch('mon/lluny.bin')).arrayBuffer());
+    const crus = new Uint16Array(await (await fetch(`${this.dir}/lluny.bin`)).arrayBuffer());
     const g = new THREE.PlaneGeometry(lluny.mida, lluny.mida, lluny.n - 1, lluny.n - 1);
     g.rotateX(-Math.PI / 2);
     const pos = g.attributes.position as THREE.BufferAttribute;
@@ -168,7 +168,7 @@ export class Terreny {
   private demana(i: number, j: number): void {
     const k = `${i}_${j}`; this.enMarxa.add(k);
     const { mostres, base, escala } = this.info;
-    const p: Peticio = { i, j, url: new URL(`mon/t/${k}.bin`, location.href).href, m: mostres, base, escala, lods: LODS };
+    const p: Peticio = { i, j, url: new URL(`${this.dir}/t/${k}.bin`, location.href).href, m: mostres, base, escala, lods: LODS };
     this.t0.set(k, performance.now());
     this.workers[this.torn++ % this.workers.length].postMessage(p);
   }
