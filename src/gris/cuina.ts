@@ -22,10 +22,15 @@ export class Cuina {
   /** L'acabat bo (true) o les caixes grises (false). */
   acabat = true;
   private sec = uniform(0); private guany = uniform(1);
-  private roba: { mesh: THREE.Mesh; fora: THREE.Material; dins: THREE.MeshStandardNodeMaterial }[] = [];
+  /** Quant estira el buit la cortina (0–1), quan es trenca la finestra (cuina-dibuix.ts). */
+  readonly xucla = uniform(0);
+  /** Els materials i les textures que cuina-dibuix.ts canvia o aprofita. */
+  mats!: Record<'fix' | 'mat' | 'agulla' | 'llauto' | 'cortina' | 'raig' | 'vidre', THREE.Material>;
+  tex!: Record<'color' | 'llum1' | 'llum2', THREE.Texture>;
+  readonly roba: { mesh: THREE.Mesh; fora: THREE.Material; dins: THREE.MeshStandardNodeMaterial }[] = [];
   private peces: { solta: Solta; meu: THREE.Object3D; seu: THREE.Material }[] = [];
   private invisible = new THREE.MeshBasicNodeMaterial();
-  private feixos = new THREE.Group(); private vidres = new THREE.Group(); private sol!: THREE.DirectionalLight;
+  readonly feixos = new THREE.Group(); readonly vidres = new THREE.Group(); sol!: THREE.DirectionalLight;
 
   constructor(private scene: THREE.Scene, private fora: THREE.Object3D, private atm: Atmosfera, private lloc: Lloc, private renderer: THREE.WebGPURenderer) { this.invisible.visible = false; }
 
@@ -56,18 +61,19 @@ export class Cuina {
     const viu = (c: Partial<THREE.MeshStandardNodeMaterialParameters>) => { const x = new THREE.MeshStandardNodeMaterial(c as any); x.envMap = entorn; x.lightsNode = solNomes; x.fog = false; return x; };
 
     // el que es mou penja de la caixa a qui substitueix, i així gira i s'amaga amb ella
-    const C = this.lloc.casa, llauto = viu({ map: mobils, metalness: 0.75, roughness: 0.34 }), mat = viu({ map: mobils, metalness: 0, roughness: 0.75, side: THREE.DoubleSide });
+    const C = this.lloc.casa, llauto = viu({ map: mobils, metalness: 0.75, roughness: 0.34 }), mat = viu({ map: mobils, metalness: 0, roughness: 0.75, side: THREE.DoubleSide }), matAgulla = viu({ map: mobils, metalness: 0, roughness: 0.75 });
     const penja = (solta: Solta, o: THREE.Object3D) => { o.position.set(CASA.x, CASA.y, CASA.z).sub(solta.mesh.position); solta.mesh.add(o); this.peces.push({ solta, meu: o, seu: solta.mesh.material as THREE.Material }); };
-    for (const [nom, solta, mt] of [['valvula', C.valvula, llauto], ['aixeta', C.aixeta, llauto], ['agulla', C.agulla, mat], ['porta', C.portaCasa, mat], ['munt', C.polsDins, mat]] as const) {
+    for (const [nom, solta, mt] of [['valvula', C.valvula, llauto], ['aixeta', C.aixeta, llauto], ['agulla', C.agulla, matAgulla], ['porta', C.portaCasa, mat], ['munt', C.polsDins, mat]] as const) {
       const o = nodes.get(nom)!; o.material = mt; o.castShadow = o.receiveShadow = true; penja(solta, o);
     }
-    const raig = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.013, 0.3, 10), viu({ color: '#dff2f8', roughness: 0.05, transparent: true, opacity: 0.7 })); const g = new THREE.Group(); raig.position.set(-3.1, 0.85, -2.79); g.add(raig); penja(C.raig, g);
+    const aigua = viu({ color: '#dff2f8', roughness: 0.05, transparent: true, opacity: 0.7 }), raig = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.013, 0.3, 10), aigua); const g = new THREE.Group(); raig.position.set(-3.1, 0.85, -2.79); g.add(raig); penja(C.raig, g);
     // la cortina de tires: es mou sola una mica i s'aparta quan hi passes
     const cort = nodes.get('cortina')!, mc = viu({ map: mobils, roughness: 0.6, side: THREE.DoubleSide });
     mc.positionNode = Fn(() => {
       const p = positionLocal, w = p.add(vec3(CASA.x, CASA.y, CASA.z)), baix = sub(1, p.y.div(2.2)).clamp(0, 1), d = w.xz.sub(atm.peus.xz);
       const prop = exp(d.dot(d).mul(-7)).mul(baix), cap = smoothstep(-0.15, 0.15, d.x).mul(2).sub(1);
-      return p.add(vec3(sin(time.mul(0.9).add(p.z.mul(9))).mul(0.008).mul(baix).add(prop.mul(cap).mul(0.22)), 0, prop.mul(d.y).mul(0.8)));
+      const est = this.xucla.mul(baix).mul(sin(time.mul(11).add(p.z.mul(23))).mul(0.10).add(0.55));
+      return p.add(vec3(sin(time.mul(0.9).add(p.z.mul(9))).mul(0.008).mul(baix).add(prop.mul(cap).mul(0.22)).sub(est), est.mul(0.35), prop.mul(d.y).mul(0.8).sub(est.mul(0.5))));
     })();
     cort.material = mc; cort.castShadow = cort.receiveShadow = true; this.grup.add(cort);
 
@@ -86,6 +92,8 @@ export class Cuina {
       this.roba.push({ mesh: x, fora: a, dins: viu({ color: a.color, vertexColors: a.vertexColors, roughness: a.roughness, metalness: a.metalness }) });
     });
     for (const r of this.roba) r.mesh.material = r.dins;
+    this.mats = { fix: m, mat, agulla: matAgulla, llauto, cortina: mc, raig: aigua, vidre };
+    this.tex = { color, llum1, llum2 };
   }
 
   /** El sol de dins: el mateix, però amb un sol mapa d'ombres clavat a l'habitació (4 mm per texel; les cascades de fora en fan 10). */
@@ -112,7 +120,7 @@ export class Cuina {
       const fi = smoothstep(0, 0.12, q.z).mul(sub(1, smoothstep(0.45, 1, q.z)));
       return this.atm.solColor.mul(sub(1, exp(dins.mul(-0.02)))).mul(pols(positionWorld)).mul(fi).mul(mix(float(1), float(0.06), this.sec));
     })();
-    const mesh = new THREE.Mesh(g, m); mesh.renderOrder = 5; this.feixos.add(mesh);
+    const mesh = new THREE.Mesh(g, m); mesh.renderOrder = 5; mesh.userData.inv = inv; this.feixos.add(mesh);
     // la pols que hi sura
     const sm = new THREE.SpriteNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }), i = instanceIndex, h = (k: number) => hash(i.add(k * 977));
     const a = h(1).add(sin(time.mul(0.11).add(h(5).mul(40))).mul(0.06)).fract(), b = h(2).add(time.mul(h(6).sub(0.6).mul(0.012))).fract(), c = h(3).mul(0.8).add(0.05);

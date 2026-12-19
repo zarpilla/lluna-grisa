@@ -3,6 +3,7 @@ La cuina de la bomba (Cendrosa): la primera habitació amb l'acabat definitiu. F
 
     blender -b -P models/cuina.py -- --render carpeta     una imatge de control des de la càmera del joc (Cycles)
     blender -b -P models/cuina.py                         cuina.glb i les textures (uns minuts de GPU)
+    blender -b -P models/cuina.py -- --dibuix             color_d i mobils_d: els colors de la versió dibuixada, sobre el cuina.glb que hi ha
 
 Coordenades: les de lloc.ts, relatives al centre de la casa: u a l'est, y amunt, v al sud (a Blender, x = u, y = -v, z = y).
 
@@ -92,6 +93,25 @@ class G:
         e = s.n('ShaderNodeEmission', name='color'); s.l(col, e.inputs[0])
         e = s.n('ShaderNodeEmission', name='rug'); c = s.n('ShaderNodeCombineColor'); [s.l(r, c.inputs[i]) for i in range(3)]; s.l(c.outputs[0], e.inputs[0])
         p.name = 'bsdf'; return s.m
+
+
+def estil_dibuix():
+    """A partir d'aquí, els materials que es facin surten dibuixats: un to, taques retallades i colors més vius; sense brutícia, pols ni gra."""
+    _rampa, _soroll = G.rampa, G.soroll
+    def rampa(g, x, a, b_, y0=0., y1=1.):
+        if (a, b_) == (.3, .7): return .5                           # els materials senzills, d'un sol to
+        if (a, b_) == (.665, .70): a = b_ = .705                    # la pintura saltada de les fustes, només on n'hi ha molta
+        m, d = (a + b_) / 2, (b_ - a) * .03; return _rampa(g, x, m - d, m + d, y0, y1)
+    def soroll(g, esc, det=5, rug=.6, estira=None, dist=0.): return _soroll(g, esc * (.55 if esc > 5 else .8), min(det, 1.5), .45, estira, dist)
+    def fi(g, col, *_, **__):
+        p = g.n('ShaderNodeBsdfPrincipled', name='bsdf'); g.l(col, p.inputs['Base Color']); o = g.n('ShaderNodeOutputMaterial', name='surt'); g.l(p.outputs[0], o.inputs[0]); e = g.n('ShaderNodeEmission', name='color'); g.l(col, e.inputs[0]); return g.m
+    def viu(h):
+        import colorsys
+        if not isinstance(h, str): return h
+        H, s_, v = colorsys.rgb_to_hsv(*hx(h)); s_, v = (min(.78, s_ * 1.45 + .03), min(.96, v * 1.12 + .07)) if v > .33 else (s_, v); return '#%02x%02x%02x' % tuple(round(c * 255) for c in colorsys.hsv_to_rgb(H, s_, v))
+    _mes = G.mes
+    def mes(g, f, a, b_, mode='MIX'): return _mes(g, f, viu(a), viu(b_), mode)
+    G.rampa, G.soroll, G.fi, G.mes = rampa, soroll, fi, mes
 
 
 def imatge(nom, a):
@@ -523,7 +543,27 @@ def desa(im, nom, q=90):
 def pix(im): a = np.empty(len(im.pixels), np.float32); im.pixels.foreach_get(a); return a.reshape(im.size[1], im.size[0], 4)
 
 
+def dibuix():
+    """Les UV no surten mai iguals, així que no es refà res: cada cara del cuina.glb pren el material de la cara de fes() que té al mateix lloc."""
+    from mathutils.bvhtree import BVHTree
+    estil_dibuix(); fes(); ref = {'fix': uneix(FIX, 'r_fix'), **{n: uneix(l, 'r_' + n) for n, l in MOB.items()}}
+    abans = set(S.objects); bpy.ops.import_scene.gltf(filepath=os.path.join(OUT, 'cuina.glb')); nous = {o.name: o for o in S.objects if o not in abans and o.type == 'MESH'}
+    for n, o in nous.items():
+        r = ref[n].data; arbre = BVHTree.FromPolygons([ref[n].matrix_world @ v.co for v in r.vertices], [tuple(p.vertices) for p in r.polygons]); d = o.data; d.uv_layers[0].name = 'bake'; d.materials.clear(); lluny = 0
+        for m in r.materials: d.materials.append(m)
+        uv = d.uv_layers.new(name='dibuix')
+        for p in d.polygons:
+            c = o.matrix_world @ p.center; q = arbre.find_nearest_range(c, .004) or [arbre.find_nearest(c)]; lluny += q[0][3] > .004
+            p.material_index = r.polygons[min(q, key=lambda h: round(h[3], 4) - .001 * abs(h[1].dot(p.normal)))[2]].material_index
+        for l in d.loops: q = d.vertices[l.vertex_index].co; w = o.matrix_world @ q; uv.data[l.index].uv = ((w.x + 1.75) / .30, (w.z - 1.64) / .40)
+        print('DIBUIX', n, len(d.polygons), 'cares sense parella:', lluny, flush=True)
+    for o in ref.values(): o.hide_render = True
+    cycles(4); D = 1024 if RAPID else 4096
+    desa(cuina_([nous['fix']], 'color_d', D, 'EMIT', 'color'), 'color_d.webp', 90); desa(cuina_([o for n, o in nous.items() if n != 'fix'], 'mobils_d', 1024, 'EMIT', 'color'), 'mobils_d.webp', 90)
+
+
 def main():
+    if '--dibuix' in ARGS: return dibuix()
     fes()
     if '--render' in ARGS:
         mon('--sec' not in ARGS); s = sol(); s.data.energy = 3.1 if '--sec' not in ARGS else 3.8; camera(); cycles(48 if RAPID else 160); S.view_settings.exposure = 1.65

@@ -4,7 +4,8 @@
  *   ?bot, ?bot=perdut           la juga sola (bot.ts)
  *   ?dbg                        mesures en pantalla, i [ i ] canvien l'aire
  *   tecla G                     la cuina i el carrer acabats, o les caixes grises
- *   tecla V, ?estil=tinta…      els estils de dibuix (dibuix.ts); Maj+V, enrere
+ *   tecla V, ?estil=refugi, tinta o gravat   els estils de dibuix (dibuix.ts); Maj+V, enrere
+ *   tecla T                     trenca la finestra de la cuina i l'aire s'escapa (cuina-dibuix.ts); una altra T, la torna a posar
  *   ?webgl, ?gpu=, ?herba=      com a index.html
  */
 import * as THREE from 'three/webgpu';
@@ -65,7 +66,7 @@ async function main() {
   roques.actualitza(bruna.pos); fisica.step();
   const cuina = new Cuina(scene, fora, atm, lloc, renderer); await cuina.inicia(bruna);
   const carrer = new Carrer(fora, atm, lloc, renderer); await carrer.inicia();
-  const dibuix = new Dibuix(renderer, scene, camera, fora, atm, ter, carrer, [cuina.grup]); const estil = Q.get('estil'); if (estil) { if (estil in ESTILS) dibuix.estil = estil as Estil; await dibuix.posa(true); }
+  const dibuix = new Dibuix(renderer, scene, camera, fora, atm, ter, carrer, cuina); const estil = Q.get('estil'); if (estil) { if (estil in ESTILS) dibuix.estil = estil as Estil; await dibuix.posa(true); }
   const cartell = document.createElement('div'); cartell.style.cssText = 'position:fixed;top:16px;left:50%;transform:translateX(-50%);padding:6px 16px;background:#1b1a1ecc;color:#fff;font:600 18px system-ui;border-radius:6px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:9'; document.body.append(cartell); let cartellFi = 0;
   el('estat').textContent = 'Compilant els shaders…';
   await renderer.compileAsync(scene, camera);
@@ -91,6 +92,7 @@ async function main() {
     if (e.code === 'KeyE' && !toca()) veus.avanca();
     if (e.code === 'KeyG') cuina.acabat = !cuina.acabat;                        // compara l'acabat amb les caixes grises
     if (e.code === 'KeyV') void dibuix.seguent(e.shiftKey ? -1 : 1).then((n) => { cartell.textContent = n; cartell.style.opacity = '1'; clearTimeout(cartellFi); cartellFi = window.setTimeout(() => (cartell.style.opacity = '0'), 1800); });      // l'estil següent
+    if (e.code === 'KeyT') void (async () => { if (!dibuix.actiu || dibuix.estil === 'gravat') { dibuix.estil = 'refugi'; await dibuix.posa(true); } const si = !dibuix.cuina.trencada; dibuix.cuina.trenca(si); if (si) so.finestra(); })();      // trenca la finestra de la cuina, o la torna a posar
     if (e.code === 'Enter') veus.avanca();
   });
   window.addEventListener('keyup', (e) => tecles.delete(e.code));
@@ -178,7 +180,8 @@ async function main() {
 
     ter.actualitza(camera.position, bruna.pos); if (frame % 15 === 0) roques.actualitza(bruna.pos);
     herba?.actualitza(camera.position); atm.segueix(bruna.pos);
-    if (!dibuix.pinta(dins)) renderer.render(scene, camera);
+    so.aire(dins && dibuix.actiu ? 1 - THREE.MathUtils.smoothstep(dibuix.cuina.radi.value as number, 1, 6.5) : 1);
+    if (!dibuix.pinta(dins, dt)) renderer.render(scene, camera);
 
     // ---- El que es llegeix ----
     accio = guio.tria(z);

@@ -193,7 +193,7 @@ export class Guio {
     g.visible = this.gotaY > 0; g.position.copy(poble.aixeta); g.position.y = poble.aixeta.y - (1 - this.gotaY) * 0.95;
 
     // el final: l'aire se'n va i l'aigua baixa
-    if (this.finalT >= 0) { this.finalT += dt; const S = THREE.MathUtils.smoothstep, abans = this.aigua0; this.atm.posa(THREE.MathUtils.lerp(AIRE.inici, AIRE.final, S(this.finalT, 1.5, 9)));
+    if (this.finalT >= 0) { this.finalT += dt; const S = THREE.MathUtils.smoothstep, abans = this.aigua0; this.atm.posa(Math.min(this.atm.densitat, THREE.MathUtils.lerp(AIRE.inici, AIRE.final, S(this.finalT, 1.5, 9))));
       // l'aigua baixa més tard que el cel, quan la càmera ja mira la presa
       this.atm.aigua.value = THREE.MathUtils.lerp(abans, this.atm.aigua.value as number, S(this.finalT, 11, 18)); }
     this.so.ambient(dt, { vent: this.atm.vent.value as number, dins: zona !== 'fora', bomba: zona !== 'fora' && this.pas ? 1 : 0, radio: this.radio ? 1 : 0, aigua: (this.aixeta && this.pressio > 0 && zona !== 'fora') || this.xop > 0 ? 1 : 0, motor: this.motor,

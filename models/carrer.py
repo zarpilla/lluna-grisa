@@ -38,21 +38,7 @@ def dibuixa():
     """Torna a fer tots els materials, dibuixats. Es crida al final, amb la malla i les UV ja fetes."""
     global DIBUIX
     DIBUIX = True; abans = {m: k for k, m in M.items()}
-    _rampa, _soroll = G.rampa, G.soroll
-    def rampa(g, x, a, b_, y0=0., y1=1.):
-        if (a, b_) == (.3, .7): return .5                           # els materials senzills, d'un sol to
-        if (a, b_) == (.665, .70): a = b_ = .705                    # la pintura saltada de les fustes, només on n'hi ha molta
-        m, d = (a + b_) / 2, (b_ - a) * .03; return _rampa(g, x, m - d, m + d, y0, y1)
-    def soroll(g, esc, det=5, rug=.6, estira=None, dist=0.): return _soroll(g, esc * (.55 if esc > 5 else .8), min(det, 1.5), .45, estira, dist)
-    def fi(g, col, *_, **__):
-        p = g.n('ShaderNodeBsdfPrincipled', name='bsdf'); g.l(col, p.inputs['Base Color']); o = g.n('ShaderNodeOutputMaterial', name='surt'); g.l(p.outputs[0], o.inputs[0]); e = g.n('ShaderNodeEmission', name='color'); g.l(col, e.inputs[0]); return g.m
-    def viu(h):
-        import colorsys
-        if not isinstance(h, str): return h
-        H, s_, v = colorsys.rgb_to_hsv(*hx(h)); s_, v = (min(.78, s_ * 1.45 + .03), min(.96, v * 1.12 + .07)) if v > .33 else (s_, v); return '#%02x%02x%02x' % tuple(round(c * 255) for c in colorsys.hsv_to_rgb(H, s_, v))
-    _mes = G.mes
-    def mes(g, f, a, b_, mode='MIX'): return _mes(g, f, viu(a), viu(b_), mode)
-    G.rampa, G.soroll, G.fi, G.mes = rampa, soroll, fi, mes; mats()
+    C.estil_dibuix(); mats()
     for o in S.objects:
         for q in (o.material_slots if o.type == 'MESH' else ()): q.material = M[abans[q.material]]
 

@@ -85,19 +85,28 @@ cases tenen el mateix acabat amb menys detall. La tecla **G** també ho compara 
   (WebGL2). Iris Xe davant la façana: 25 ms per fotograma amb l'acabat i 23 amb caixes en els millors casos (WebGL2), fins a 42 en els
   pitjors; 27 fps amb WebGPU. La partida sencera a la RTX: 58 fps de mitjana i 11 fotogrames de més de 50 ms (abans del carrer, cap).
 
-### Els estils de dibuix, per comparar
+### Els estils de dibuix
 
-La tecla **V** passa d'un estil a l'altre (Maj+V, enrere): realista, tinta, línia clara, aquarel·la, risografia i gravat. També amb
-`?estil=tinta`, `clara`, `aquarella`, `riso` o `gravat`. Tots surten de la mateixa escena dibuixada; només canvia el pas final
-(`fets`, a `src/gris/dibuix.ts`). El paper de l'aquarel·la i els punts de la risografia van enganxats a la pantalla; les ratlles del
-gravat, al món.
+La tecla **V** passa d'un estil a l'altre (Maj+V, enrere): gravat a fora i tinta a dins, tinta, gravat i realista. També amb
+`?estil=refugi`, `tinta` o `gravat`. Tots surten de la mateixa escena dibuixada; només canvia el pas final (`fets`, a
+`src/gris/dibuix.ts`). Les ratlles del gravat van enganxades al món; a l'Iri, la segueixen a la pantalla. (La línia clara, l'aquarel·la i
+la risografia, descartades, són al commit 16ca74c.)
+
+**La prova de la finestra** (`gris.html?inici=cuina&estil=refugi`, tecla **T**; una altra T, la torna a posar): la tinta és on hi ha aire i
+el gravat, on no n'hi ha. La finestra de la cuina peta i el buit s'escampa des d'allà (`src/gris/cuina-dibuix.ts`). El vermell del gravat
+marca la canonada, les peces que es toquen i la jaqueta de l'Iri.
+
+- `blender -b -P models/cuina.py -- --dibuix` cou els colors dibuixats de la cuina sobre el `cuina.glb` que hi ha (menys d'un minut; no
+  toca la realista). La llum és la mateixa, retallada en quatre tons.
+- El taller encara és de caixes. El primer cop que s'entra a la cuina hi ha una estrebada d'1 s aproximadament (compila els materials).
+- Mesures de la cuina (WebGL2 sense límit): Iris Xe, 121–142 fps en tinta i 84–96 en gravat; RTX 3060, més de 300. La partida sencera:
+  54 fps de mitjana i 25 fotogrames de més de 50 ms.
 
 Qualsevol dels estils ensenya tot el que hi ha a fora dibuixat: colors plans, llum de dos tons amb ombres malves i línia de
 tinta. Malles, càmeres i lògica són les mateixes; només canvien els materials i un pas final (`src/gris/dibuix.ts`).
 
 - `npm run carrer` també cou els colors dibuixats (`*_d.webp`, 1,8 MB), amb les mateixes UV. Només es baixen si s'activa l'estil.
-- El terreny, l'herba, la nau i les altres cases es dibuixen sols a partir del material realista. **La cuina i el taller, no:** a dins es
-  veu com sempre.
+- El terreny, l'herba, la nau i les altres cases es dibuixen sols a partir del material realista.
 - El primer cop que s'activa hi ha una estrebada, mentre es compilen els materials (uns 4 s en la primera prova).
 - **Mesures (2026-12-19, 1600×900, WebGL2 sense límit, tres vistes del carrer):** RTX 3060, 198–225 fps amb tinta i 153–198 realista.
   Iris Xe: **les mesures ballen massa per ordenar els estils.** La tinta ha donat de 38 a 81 fps segons la tanda, i els altres quatre, de 30
