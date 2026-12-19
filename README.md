@@ -22,21 +22,48 @@ A l'adreça: `?demo` (la Bruna corre 1 km sola i l'aire passa d'humit a sec; al 
 ## La prova de la Lluna Gris (10 minuts, caixes grises)
 
 Un gir del pla, més petit: [../_esbossos/tebia/pla-gris.md](../_esbossos/tebia/pla-gris.md). L'Iri, sola en una vall amb un poble buit, i la Vet per ràdio.
-De moment, amb el model de la Bruna, edificis de caixes i so provisional.
+De moment, edificis de caixes i so provisional, tret de la cuina de la bomba, que ja té l'acabat definitiu (vegeu més avall).
 
     npm run gris         # cou la vall a public/mon-gris (no és al git)
     npm run dev          # http://localhost:5210/gris.html
     node proves/gris.mjs bot|perdut [carpeta]    # la juga sola i en treu captures
 
-`?inici=poble|casa|tornada` comença més endavant, `?dbg` ensenya les mesures, `?bot` la juga a la pantalla. Al final surt quant ha durat cada tram.
+`?inici=poble|casa|cuina|tornada` comença més endavant, `?dbg` ensenya les mesures, `?bot` la juga a la pantalla. Al final surt quant ha durat cada tram.
 
 - `src/gris/guio.ts`: què es pot tocar, les converses i el trencaclosques. `text/ca.json`: tot el que es diu.
 - `src/gris/lloc.ts`: la vall amb caixes i les càmeres fixes de dins. `mides.ts`: on és cada cosa (també ho fa servir `eines/cou-gris.ts`).
 - **Per resoldre:** la Llavor hi és a 1,6 vegades el model (uns 6,7 m; el cànon de Vesper en diu 3,4), perquè l'Iri hi càpiga; el límit
   de la vall és un cercle invisible de 560 m, perquè els penya-segats es poden anar enfilant amb paciència; i agafar coses és el braç posat per programa.
 
-**Mesures (2026-12-19, 1600×900, 512² brins):** RTX 3060, 60 fps de mitjana en tota la partida i cap estrebada (WebGL2). Iris Xe, quieta al
-començament: 33 fps amb WebGL2 i 60 amb WebGPU. El bot la fa en 5:16 sense dubtar, i en 5:52 equivocant-se a posta.
+**Mesures (2026-12-19, 1600×900, 512² brins, quiet i sense límit de vsync on ho diu):**
+
+| Gràfica | A fora, al començament | A la cuina acabada |
+|---|---|---|
+| RTX 3060, WebGL2 sense límit | 163 fps | 479 fps |
+| Iris Xe, WebGL2 sense límit | 36 fps | 123 fps |
+| Iris Xe, WebGPU (Chrome amb finestra, límit de 60) | 37 fps | 60 fps |
+| RTX 3060, WebGPU (Chrome amb finestra i ANGLE sobre Vulkan, límit de 60) | — | 60 fps |
+
+La partida sencera del bot (RTX 3060, WebGL2): 60 fps de mitjana i cap fotograma de més de 50 ms; 5:16 sense dubtar i 5:52 equivocant-se a posta.
+
+### La cuina de la bomba, amb l'acabat definitiu
+
+    npm run cuina        # la cou a public/cuina (uns 20 minuts amb la RTX 3060); amb -- --render carpeta [--rapid] [--sec], render de control
+    npm run iri          # el model de l'Iri (models/bruna.py --qui=iri)
+    npm run dev          # http://localhost:5210/gris.html?inici=cuina
+
+La tecla **G** la compara amb les caixes grises, i amb `?dbg`, `[` i `]` hi canvien l'aire.
+
+- **L'habitació** (`models/cuina.py`): tota per programa, sense cap textura de fora. Els materials són procedurals i es cuinen en un sol
+  atles (color 4096, normals 2048, rugositat 1024). Les cares que la càmera fixa no veu mai no s'exporten.
+- **La llum** (`src/gris/cuina.ts`): la indirecta es cuina amb Cycles *tal com es veu des de la càmera*, brillantors incloses, en dues versions
+  (aire d'ara i sense aire), que el joc barreja. El sol directe és en temps real, amb un mapa d'ombres propi. **Si es mou la càmera de la
+  cuina o el sol, s'ha de recuinar** (`CAM` a `cuina.py`).
+- **L'Iri i el que es mou** (clau, aixeta, agulla, porta, cortina) reben la indirecta d'un mapa d'entorn fet de la mateixa cuina.
+- Baixada: 4,6 MB la cuina i 3,8 l'Iri. A la gràfica, les textures sense comprimir en són uns 175 MB; amb més habitacions, caldrà KTX2.
+- La física és encara la de les caixes. Dins la cuina, el món de fora no es dibuixa: els vidres són bruts i només s'hi veu claror.
+- **Les mesures amb WebGPU només valen amb el Chrome de debò i amb finestra.** El Chromium de Playwright hi fa servir SwiftShader (un
+  emulador) i perd el dispositiu als pocs segons, però el comptador continua dient 60 fps amb la pantalla en negre.
 
 ## Les quatre proves
 
@@ -53,7 +80,7 @@ començament: 33 fps amb WebGL2 i 60 amb WebGPU. El bot la fa en 5:16 sense dubt
 amb quatre materials: el color va als vèrtexs) i `bruna.json` (la velocitat de cada animació i on hi ha el peu esquerre davant).
 
     npm run rocketbox    # un cop: baixa l'esquelet de referència i les animacions a models/cache/ (fora de git)
-    npm run model        # fa el glb (uns 3 minuts); amb -- --render carpeta [--pose=corre:8] fa renders de control
+    npm run model        # fa el glb (uns 3 minuts); amb `--render carpeta` [--pose=corre:8] fa renders de control
 
 - **Esquelet i mocap de Rocketbox** (Microsoft, MIT; `public/models/LLICENCIA-rocketbox.md`): l'esquelet d'una dona adulta, sense els
   ossos de la cara, i quatre animacions (dreta, camina, corre, esprinta). Els fitxers d'animació tenen el repòs en T, i el model, en

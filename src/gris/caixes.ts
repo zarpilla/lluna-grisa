@@ -5,7 +5,7 @@
 import * as THREE from 'three/webgpu';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { Fn, abs, attribute, fract, max, mix, normalWorld, positionWorld, smoothstep, float, vec3 } from 'three/tsl';
+import { Fn, abs, attribute, fract, max, mix, normalWorld, positionWorld, smoothstep, float, uniform, vec3 } from 'three/tsl';
 
 export interface Opcions { gir?: number; solid?: boolean; pivot?: [number, number, number] }
 const Y = new THREE.Vector3(0, 1, 0);
@@ -18,7 +18,12 @@ export class Solta {
 }
 
 export class Caixes {
-  private geos: THREE.BufferGeometry[] = [];
+  private geos = new Map<string, THREE.BufferGeometry[]>();
+  /** A quina malla van les caixes que es posen ara: la cuina en té una de pròpia, per poder-la canviar per l'acabat bo. */
+  grup = 'tot';
+  readonly malles = new Map<string, THREE.Mesh>();
+  /** La graella d'1 m: 1 o 0. */
+  readonly graella = uniform(1);
   readonly material = new THREE.MeshStandardNodeMaterial({ roughness: 0.9, metalness: 0 });
 
   constructor(private scene: THREE.Scene, private mon: RAPIER.World) {
@@ -27,7 +32,7 @@ export class Caixes {
       const r = smoothstep(vec3(0.484), vec3(0.494), f);
       const g = max(max(r.x.mul(float(1).sub(smoothstep(0.6, 0.8, n.x))), r.y.mul(float(1).sub(smoothstep(0.6, 0.8, n.y)))), r.z.mul(float(1).sub(smoothstep(0.6, 0.8, n.z))));
       const c = attribute('color', 'vec3') as any;
-      return mix(c, c.mul(0.72), g);
+      return mix(c, c.mul(0.72), g.mul(this.graella));
     })();
   }
 
@@ -35,7 +40,7 @@ export class Caixes {
   posa(x: number, y: number, z: number, w: number, h: number, d: number, color: string, o: Opcions = {}): void {
     const g = geometria(w, h, d, color);
     g.applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(x, y + h / 2, z), new THREE.Quaternion().setFromAxisAngle(Y, o.gir ?? 0), new THREE.Vector3(1, 1, 1)));
-    this.geos.push(g);
+    (this.geos.get(this.grup) ?? this.geos.set(this.grup, []).get(this.grup)!).push(g);
     if (o.solid !== false) this.cos(x, y, z, w, h, d, o.gir ?? 0);
   }
 
@@ -49,8 +54,11 @@ export class Caixes {
   }
 
   fes(): void {
-    const m = new THREE.Mesh(mergeGeometries(this.geos), this.material);
-    m.castShadow = m.receiveShadow = true; this.scene.add(m); this.geos = [];
+    for (const [nom, gs] of this.geos) {
+      const m = new THREE.Mesh(mergeGeometries(gs), this.material);
+      m.castShadow = m.receiveShadow = true; this.scene.add(m); this.malles.set(nom, m);
+    }
+    this.geos.clear();
   }
 
   private cos(x: number, y: number, z: number, w: number, h: number, d: number, gir: number): RAPIER.Collider {

@@ -93,6 +93,7 @@ export async function feLloc(scene: THREE.Scene, mon: RAPIER.World, alcada: (x: 
   const pols = [0, 1, 2].map((k) => c.solta(X - 0.2, H - 0.1, Z + 3.85 + k * 0.5, 2.6 + k * 0.5, 1.15 - k * 0.36, 0.7, '#a7a6a2'));
   const polsDins = c.solta(X - 0.2, H, Z + 3.0, 1.5, 0.12, 1.4, '#a7a6a2'); polsDins.posa(false);
 
+  c.grup = 'cuina';
   // la cuina: pica, bomba, taula, cadires
   b(-3.1, 0, -2.85, 1.7, 0.9, 0.7, MOBLE); b(-3.1, 0.86, -2.8, 0.8, 0.05, 0.45, '#3a4046', false);
   b(-3.1, 0.9, -3.1, 0.07, 0.45, 0.07, TUB, false); b(-3.1, 1.3, -2.95, 0.07, 0.07, 0.35, TUB, false);
@@ -107,7 +108,9 @@ export async function feLloc(scene: THREE.Scene, mon: RAPIER.World, alcada: (x: 
   b(-0.9, 0, -0.5, 0.42, 0.45, 0.42, '#6c655f');                                                              // la cadira enretirada
   b(-2.2, 0.76, 0.6, 0.3, 0.03, 0.22, '#e6e2d8', false);                                                      // la llibreta
   // el tub: de la bomba, arran de terra, cap al taller i l'armari de sota l'escala
-  b(1.1, 0.18, -3.12, 4.7, 0.09, 0.09, TUB, false); b(3.36, 0.18, -2.5, 0.09, 0.09, 1.3, TUB, false);
+  b(-0.15, 0.18, -3.12, 1.7, 0.09, 0.09, TUB, false); c.grup = 'tot'; b(2.1, 0.18, -3.12, 2.6, 0.09, 0.09, TUB, false); b(3.36, 0.18, -2.5, 0.09, 0.09, 1.3, TUB, false);
+  // (a l'acabat hi ha una cuina econòmica i un armari que a les caixes no hi eren; només hi ha la física)
+  for (const [u, v, w, d] of [[-4.34, -2.1, 0.66, 0.7], [0.5, -1.88, 0.42, 1.28]]) mon.createCollider(RAPIER.ColliderDesc.cuboid(w / 2, 0.5, d / 2).setTranslation(X + u, H + 0.5, Z + v));
   // el taller: banc, prestatge, penjador
   b(1.4, 0, -1.6, 0.7, 0.85, 2.2, MOBLE); b(1.0, 1.5, -1.6, 0.3, 0.05, 1.8, MOBLE, false);
   const capsa = c.solta(X + 1.4, H + 0.85, Z - 2.1, 0.34, 0.24, 0.3, TOCA, { solid: false });
@@ -137,7 +140,7 @@ export async function feLloc(scene: THREE.Scene, mon: RAPIER.World, alcada: (x: 
     nau: { engega: aNau(-0.75, 0.15, -1.7), motor: aNau(1.35, 0.2, 1.7), agulla: aNau(-0.75, 0.1, -0.35), diposit: aNau(0.3, 0.1, 1.35), centre: V(NAU.x, yNau, NAU.z), llums },
     poble: { plats: plats.finestra, botiga: botiga.porta, escola: escola.finestra, tauler: V(P.x - 6, T + 1.4, P.z + 9.1), aixeta: aixetaPlaca, gota },
     casa: { trapa, portaCasa, pols, polsDins, aixeta, raig, valvula, agulla, capsa, ganxo, armari, clau, llibreta: V(X - 2.2, H + 0.8, Z + 0.6), cadira: V(X - 0.9, H + 0.5, Z - 0.5), llums: { cuina: llumCuina, taller: llumTaller } },
-    portaPresa,
+    portaPresa, caixes: c,
   };
 }
 export type Lloc = Awaited<ReturnType<typeof feLloc>>;

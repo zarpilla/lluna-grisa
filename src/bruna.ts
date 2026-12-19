@@ -53,10 +53,10 @@ export class Bruna {
   private pesAire = 0; private pesParet = 0;
   private body!: RAPIER.RigidBody; private col!: RAPIER.Collider; private kcc!: RAPIER.KinematicCharacterController;
 
-  constructor(private mon: RAPIER.World) {}
+  constructor(private mon: RAPIER.World, private qui: 'bruna' | 'iri' = 'bruna') {}
 
   async inicia(scene: THREE.Scene, on: THREE.Vector3): Promise<void> {
-    const [gltf, info] = await Promise.all([new GLTFLoader().loadAsync('models/bruna.glb'), fetch('models/bruna.json').then((r) => r.json())]);
+    const [gltf, info] = await Promise.all([new GLTFLoader().loadAsync(`models/${this.qui}.glb`), fetch(`models/${this.qui}.json`).then((r) => r.json())]);
     const g = gltf.scene; this.info = info;
     this.cos.add(g); this.grup.add(this.cos); scene.add(this.grup);
     g.traverse((o) => {

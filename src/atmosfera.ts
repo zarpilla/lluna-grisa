@@ -70,6 +70,9 @@ export class Atmosfera {
     return mix(c, vec3(dot(c, vec3(0.3, 0.55, 0.15))).mul(vec3(...t.color)), t.gris);
   }
 
+  /** La llum del cel a les ombres, segons la densitat (també per tornar-la a lloc si un interior l'ha canviada). */
+  posaCel(): void { this.cel.intensity = THREE.MathUtils.lerp(this.paleta.humit.cel, this.paleta.sec.cel, 1 - Math.pow(this.densitat, 0.8)); }
+
   /** Canvia la densitat (0–1) i tot el que en depèn. */
   posa(d: number): void {
     const HUMIT = this.paleta.humit, SEC = this.paleta.sec;
@@ -89,7 +92,7 @@ export class Atmosfera {
     this.sol.intensity = THREE.MathUtils.lerp(HUMIT.sol, SEC.sol, k);
     this.sol.color.copy(this.solColor.value as THREE.Color);
     // sense aire, l'ombra no rep llum del cel: les ombres es tornen negres
-    this.cel.intensity = THREE.MathUtils.lerp(HUMIT.cel, SEC.cel, k);
+    this.posaCel();
     this.cel.color.copy(HUMIT.horitzo).lerp(new THREE.Color('#9a90c0'), 0.4).lerp(SEC.zenit, k * 0.7);
     this.cel.groundColor.set('#6b5a48').lerp(new THREE.Color('#1a1512'), k);
   }

@@ -1,8 +1,9 @@
 /**
  * L'Iri a la Lluna Gris: la prova de 10 minuts, amb caixes grises i el model de la Bruna (pla a _esbossos/tebia/pla-gris.md).
- *   ?inici=poble|casa|tornada   comença més endavant
+ *   ?inici=poble|casa|cuina|tornada   comença més endavant
  *   ?bot, ?bot=perdut           la juga sola (bot.ts)
- *   ?dbg                        mesures en pantalla
+ *   ?dbg                        mesures en pantalla, i [ i ] canvien l'aire
+ *   tecla G                     la cuina acabada o les caixes grises
  *   ?webgl, ?gpu=, ?herba=      com a index.html
  */
 import * as THREE from 'three/webgpu';
@@ -21,6 +22,7 @@ import { CASA, NAU, POBLE } from './mides';
 import { Veus, T } from './veus';
 import { So } from './so';
 import { Bot } from './bot';
+import { Cuina } from './cuina';
 
 const Q = new URLSearchParams(location.search), DBG = Q.has('dbg'), INICI = Q.get('inici');
 const el = (id: string) => document.getElementById(id)!;
@@ -38,26 +40,27 @@ async function main() {
   renderer.toneMappingExposure = 1.35;
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.1, 6000);
   const fisica = new RAPIER.World({ x: 0, y: 0, z: 0 });
-  const atm = new Atmosfera(scene, GRIS), ter = new Terreny(scene, atm, fisica, 'mon-gris');
+  const atm = new Atmosfera(scene, GRIS), fora = new THREE.Group() as unknown as THREE.Scene, ter = new Terreny(fora, atm, fisica, 'mon-gris');
   await ter.inicia();
-  const roques = new Roques(scene, atm, fisica, 'mon-gris'); await roques.inicia();
+  const roques = new Roques(fora, atm, fisica, 'mon-gris'); await roques.inicia();
   const N = Number(Q.get('herba') ?? 512), herba = N > 0 ? new Herba(atm, ter, N, 102.4 / N) : null;
-  if (herba) scene.add(herba.mesh);
-  scene.add(feAigua(ter, atm));
+  if (herba) fora.add(herba.mesh);
+  fora.add(feAigua(ter, atm)); scene.add(fora);          // (tot el de fora plegat: la cuina acabada l'amaga)
   (atm.solDir.value as THREE.Vector3).set(-0.78, 0.5, 0.28).normalize();          // de ponent i de darrere: la vall i la presa, il·luminades
   atm.posa(AIRE.inici);
 
-  const on = INICI === 'poble' ? new THREE.Vector3(POBLE.x - 8, 0, POBLE.z + 22) : INICI === 'casa' ? new THREE.Vector3(CASA.x + 1, 0, CASA.z + 6) : INICI === 'tornada' ? new THREE.Vector3(NAU.x, 0, NAU.z - 24) : new THREE.Vector3(NAU.x + 3.5, 0, NAU.z + 7);
+  const on = INICI === 'poble' ? new THREE.Vector3(POBLE.x - 8, 0, POBLE.z + 22) : INICI === 'casa' ? new THREE.Vector3(CASA.x + 1, 0, CASA.z + 6) : INICI === 'cuina' ? new THREE.Vector3(CASA.x - 0.3, 0, CASA.z + 1.6) : INICI === 'tornada' ? new THREE.Vector3(NAU.x, 0, NAU.z - 24) : new THREE.Vector3(NAU.x + 3.5, 0, NAU.z + 7);
   camera.position.set(on.x, 80, on.z);
   while (true) {
     ter.actualitza(camera.position, on);
     if (ter.pendents === 0 && ter.trossos.size > 40 && !Number.isNaN(ter.alcada(on.x, on.z)) && !Number.isNaN(ter.alcada(NAU.x, NAU.z))) break;
     await new Promise((r) => setTimeout(r, 30));
   }
-  on.y = ter.alcada(on.x, on.z) + 0.3;
+  on.y = INICI === 'cuina' ? CASA.y + 0.02 : ter.alcada(on.x, on.z) + 0.3;
   const lloc = await feLloc(scene, fisica, (x, z) => ter.alcada(x, z));
-  const bruna = new Bruna(fisica); await bruna.inicia(scene, on); bruna.rumb = Math.PI;
+  const bruna = new Bruna(fisica, 'iri'); await bruna.inicia(scene, on); bruna.rumb = Math.PI;
   roques.actualitza(bruna.pos); fisica.step();
+  const cuina = new Cuina(scene, fora, atm, lloc, renderer); await cuina.inicia(bruna);
   el('estat').textContent = 'Compilant els shaders…';
   await renderer.compileAsync(scene, camera);
 
@@ -80,6 +83,7 @@ async function main() {
     const n = /^(?:Digit|Numpad)([1-9])$/.exec(e.code); if (n) veus.numero(Number(n[1]));
     // E: si hi ha res a tocar, ho toca; si no, passa la línia
     if (e.code === 'KeyE' && !toca()) veus.avanca();
+    if (e.code === 'KeyG') cuina.acabat = !cuina.acabat;                        // compara l'acabat amb les caixes grises
     if (e.code === 'Enter') veus.avanca();
   });
   window.addEventListener('keyup', (e) => tecles.delete(e.code));
@@ -96,7 +100,7 @@ async function main() {
   const mesures = new Mesures(), rellotge = new THREE.Timer(), mira = bruna.pos.clone().setY(bruna.pos.y + 1.45);
   const tall = { pos: new THREE.Vector3(), mira: new THREE.Vector3() };
   let frame = 0, yawTecles = yaw, yawFix = 0, fi = false, pitchCam = pitch, distCam = dist;
-  (window as any).__gris = { renderer, scene, camera, atm, ter, bruna, guio, veus, lloc, mesures, bot, toca, vista: (y: number, p: number, d: number) => { yaw = y; pitch = p; dist = d; } };
+  (window as any).__gris = { renderer, scene, camera, atm, ter, bruna, guio, veus, lloc, cuina, mesures, bot, toca, vista: (y: number, p: number, d: number) => { yaw = y; pitch = p; dist = d; } };
   const posaFov = (f: number) => { if (Math.abs(camera.fov - f) > 0.01) { camera.fov = f; camera.updateProjectionMatrix(); } };
 
   renderer.setAnimationLoop(() => {
@@ -141,7 +145,7 @@ async function main() {
     } else if (dins) {
       const k = CAMERES[z as 'cuina']; camera.position.copy(k.pos);
       // segueix una mica la cara, com qui gira el cap
-      camera.lookAt(new THREE.Vector3(bruna.pos.x, bruna.pos.y + 1, bruna.pos.z).lerp(k.mira, 0.72)); posaFov(68);
+      camera.lookAt(new THREE.Vector3(bruna.pos.x, bruna.pos.y + 1, bruna.pos.z).lerp(k.mira, 0.72)); posaFov(z === 'cuina' ? 60 : 68);
     } else {
       posaFov(60);
       mira.lerp(new THREE.Vector3(bruna.pos.x, bruna.pos.y + 1.45, bruna.pos.z), 1 - Math.exp(-dt * 14));
@@ -162,6 +166,8 @@ async function main() {
       camera.lookAt(mira);
     }
     lloc.casa.llums.cuina.intensity = dins ? 9 : 0; lloc.casa.llums.taller.intensity = dins ? 9 : 0;
+    if (DBG && guio.finalT < 0) { if (tecles.has('BracketLeft')) atm.posa(atm.densitat - dt * 0.2); if (tecles.has('BracketRight')) atm.posa(atm.densitat + dt * 0.2); }
+    cuina.actualitza(z);
 
     ter.actualitza(camera.position, bruna.pos); if (frame % 15 === 0) roques.actualitza(bruna.pos);
     herba?.actualitza(camera.position); atm.segueix(bruna.pos);
