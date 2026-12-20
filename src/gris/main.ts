@@ -136,7 +136,7 @@ async function main() {
     if (!dins) yawTecles = yaw;
     let yawE = yawTecles;
     if (bot && guio.finalT < 0) { const r = bot.entrada(dt, z); e = r.e; yawE = r.yaw; if (!dins && (e.x || e.z)) { let d = r.yaw - yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); yaw += d * Math.min(1, dt * 3); } }
-    if (dins) e.maxim = 2.6;
+    if (dins) e.maxim = bruna.pos.y > CASA.y + 0.12 ? 1.1 : 2.6;                // (per l'escala, a poc a poc)
     const abans = bruna.pos.clone();
     bruna.pas(dt, e, yawE);
     // no sap nedar: de l'embassament no en passa de la cintura

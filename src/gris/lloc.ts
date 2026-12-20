@@ -96,7 +96,9 @@ export async function feLloc(scene: THREE.Scene, mon: RAPIER.World, alcada: (x: 
   // l'escala: deu graons plens fins a terra, i l'armari a sota
   b(4.05, 0, -3.05, 1.3, 2.955, 0.3, MOBLE);
   for (let i = 0; i < 10; i++) b(4.05, 0, -2.75 + i * 0.3, 1.3, 3.25 - 0.295 * (i + 1), 0.3, i % 2 ? MOBLE : '#6c655f');
-  // caixes a fora, al costat: es pot pujar
+  // els graons són massa drets per al controlador: s'hi camina per una rampa invisible que en toca els caires
+  { const a = Math.atan2(3.25, 3.305), l = Math.hypot(3.25, 3.305); mon.createCollider(RAPIER.ColliderDesc.cuboid(0.65, 0.05, l / 2).setTranslation(X + 4.05, H + 1.625 - 0.05 * Math.cos(a), Z - 1.2475 - 0.05 * Math.sin(a)).setRotation(new THREE.Quaternion().setFromAxisAngle(V(1, 0, 0), a))); }
+  // caixes a fora, al costat (només fan nosa)
   c.grup = 'carrer'; b(5.8, -0.1, 1.2, 1.3, 1.1, 1.3, MOBLE); b(5.7, -0.1, -0.4, 1.2, 2.0, 1.2, MOBLE); c.grup = 'tot';
   // la porta de davant, amb la pols a fora
   const portaCasa = c.solta(X - 0.2, H, Z + 3.35, 1.1, 2.1, 0.1, TOCA, { pivot: [-0.55, 0, 0] });
