@@ -1,6 +1,7 @@
 /**
  * El que passa: què es pot tocar, en quin estat és cada cosa i les converses amb la Vet. El guió és a _esbossos/tebia/guio.md; aquí hi ha
- * l'acte 1 sencer i, de l'acte 2, l'antena. L'aire de la vall no baixa mai: el rellotge de la història és l'aigua.
+ * els actes 1 i 2. El raig aboca aigua robada al llac i ningú no ha de saber que l'Iri hi és: la Kessel només parla per al seu personal. El llac no
+ * baixa fins a l'acte 3, quan ella obre el desguàs (encara per fer).
  *
  * El trencaclosques de la casa: la vàlvula bona és a la bomba de la cuina i té pressió. Cal tancar la clau de pas (a l'armari de
  * sota l'escala, seguint el tub blau) i obrir l'aixeta de la pica perquè es buidi. Les altres dues vàlvules no serveixen.
@@ -27,8 +28,8 @@ export interface Pista { text: keyof typeof T.pistes; on: THREE.Vector3 | null; 
 export type Tram = keyof typeof T.ui.trams;
 /** `sense`: només per a l'estil «refugi» i la finestra trencada (dibuix.ts). */
 export const AIRE = { inici: 0.85, sense: 0.4 };
-/** Fins on arriba l'embassament després de cada acte (m). La porta de la Kessel és a 7. */
-export const NIVELL = { acte1: 5.6, acte2: 2.5 };
+/** Quant es veu el raig: sempre en baixa una mica, i quan descarrega, de ple. */
+const RAIG = { sempre: 0.35, ple: 0.95 };
 const espera = (s: number) => new Promise<void>((r) => setTimeout(r, s * 1000));
 
 export class Guio {
@@ -50,12 +51,9 @@ export class Guio {
   private fase: 'nau' | 'conversa' | 'treu' | 'poble' | 'tornada' | 'munta' | 'engega' | 'final' | 'acte2' | 'antena' | 'connecta' | 'goma' | 'fiActe2' = 'nau';
   private t = 0; private tTram = 0; private gotaT = 0; private gotaY = 0; private xop = 0; private reobre = 0; private provaSegona = false;
   private caixaBici!: Caixa;
-  /** Què fa l'aigua durant el pla final de cada acte: de quin nivell a quin, i quant s'encén el raig. */
-  private baixa = { de: 0, a: NIVELL.acte1, raig: [0.35, 0.95] };
   private converses = 0;
 
   constructor(private l: Lloc, private veus: Veus, private so: So, private atm: Atmosfera, private bruna: Bruna, private ant: Antena, private bici: Bici, private esc: Escola, private rac: Racons, inici: string | null) {
-    this.baixa.de = atm.aigua.value as number;
     this.feAccions();
     this.pintaSobre();
     if (inici && ['poble', 'casa', 'cuina', 'entrada', 'escola', 'hort', 'presa', 'moll', 'congost', 'final', 'bici'].includes(inici)) { this.fase = 'poble'; this.sobre.add('vella'); this.pintaSobre(); }
@@ -65,8 +63,8 @@ export class Guio {
     else if (inici === 'goma') { this.alActe2(); this.vist.add('connectada'); this.radio = true; this.fase = 'goma'; }
     else void this.obertura();
   }
-  /** Salta al segon acte: el motor va, l'aigua ha baixat i el dipòsit perd. */
-  private alActe2() { this.motor = 0.4; this.fuita = true; this.agafaBona(true); this.sobre.clear(); this.pintaSobre(); for (const m of this.l.nau.llums) m.visible = true; this.atm.nivell = this.atm.aigua.value = NIVELL.acte1; }
+  /** Salta al segon acte: el motor va, el dipòsit perd i la nau és a les fosques. */
+  private alActe2() { this.fuita = true; this.agafaBona(true); this.sobre.clear(); this.pintaSobre(); }
   get onEs(): string { return this.fase; }
   get aulaBuida(): boolean { return this.esc.aigua === 0; }
   /** Què toca fer ara (per a la prova automàtica). */
@@ -130,7 +128,7 @@ export class Guio {
     a('clauObre', 'clauObre', casa.clau.mesh.position, 'taller', () => this.vist.has('armari') && !this.pas && !this.sobre.has('bona'), () => this.giraClau(true));
   }
 
-  /** Els racons: no calen per acabar. El que hi diu canvia quan el llac ja ha baixat. */
+  /** Els racons: no calen per acabar. El que hi diu canvia quan el llac ja ha baixat (a l'acte 3). */
   private feRacons(a: (id: string, nom: Accio['nom'], on: THREE.Vector3, zona: Zona, si: () => boolean, fes: () => void, abast: number, m: Caixa['m'], gir: number, c?: THREE.Vector3) => unknown) {
     const R = this.rac, e = R.escala, baix = () => (this.atm.aigua.value as number) < 9, dalt = () => R.dalt(this.bruna.pos);
     a('pou', 'pou', R.a('pou', 0, 1, 0), 'fora', () => !this.pedra, () => {
@@ -326,13 +324,16 @@ export class Guio {
   private async final() {
     this.fase = 'final'; this.so.to(60, 240, 2.2, 0.25); this.motor = 1;
     for (const m of this.l.nau.llums) m.visible = true;
-    await this.veus.diu('i-encen', 'k-informa', 'k-gracies');
+    await this.veus.diu('i-encen'); await this.avis('k-informa', 'k-gracies');
     this.finalT = 0;
-    await this.veus.diu('i-cel', 'v-veus', 'i-vent'); while (this.finalT < 17) await espera(0.2);
-    await this.veus.diu('i-aigua', 'v-porta', 'i-kessel'); await espera(1.5);
-    this.acabaTram('final'); this.negre = true; await espera(1.2); this.finalT = -1; this.motor = 0.4; this.fuita = true; this.fase = 'acte2'; await espera(0.4); this.negre = false;
+    await this.veus.diu('i-cel', 'v-veus', 'i-vent', 'v-porta', 'i-kessel', 'i-algu', 'v-llums');
+    for (const m of this.l.nau.llums) m.visible = false; this.motor = 0; this.so.to(240, 50, 1.4, 0.2); await espera(1.2);
+    await this.veus.diu('i-fosc'); await espera(1.2);
+    this.acabaTram('final'); this.negre = true; await espera(1.2); this.finalT = -1; this.l.raigForca.value = RAIG.sempre; this.fuita = true; this.fase = 'acte2'; await espera(0.4); this.negre = false;
     void this.acte2();
   }
+  /** Els altaveus de la vall: tres notes i un avís per al personal. Sonen sols; a l'Iri no li parla ningú. */
+  private async avis(...l: Linia[]) { for (const f of [660, 550, 440]) { this.so.to(f, f, 0.5, 0.22); await espera(0.32); } await espera(0.5); await this.veus.diu(...l); }
   /** Acte 2: el motor va, però en fer pressió el dipòsit s'ha obert. I a la Vet cada vegada se la sent menys estona. */
   private async acte2() {
     this.fase = 'acte2'; this.radio = true; await espera(1.6);
@@ -342,10 +343,9 @@ export class Guio {
   private async connecta() {
     this.fase = 'connecta'; await espera(1.1); this.radio = true;
     this.vist.add('connectada');
-    await this.veus.diu('v-clara', 'i-clara', 'v-seva', 'i-seva', 'v-que-hi-ha', 'i-full', 'v-full', 'i-full2', 'v-preu', 'i-quanta', 'v-silenci');
+    await this.veus.diu('v-clara', 'i-clara', 'v-seva', 'i-seva', 'v-que-hi-ha', 'i-full', 'v-full', 'i-full2', 'v-preu', 'i-quanta', 'v-silenci', 'i-porta-llac', 'v-porta-llac', 'i-porta-llac2');
     if (!this.esc.goma) await this.veus.diu('v-i-diposit', 'i-ja-goma', 'i-ells', 'v-ells'); else await this.veus.diu('v-goma3', 'i-goma3');
-    for (const f of [660, 550, 440]) { this.so.to(f, f, 0.5, 0.22); await espera(0.32); }
-    await espera(0.5); await this.veus.diu('k-veins', 'k-avisin', 'i-megafon', 'v-surt', 'i-surt');
+    await this.avis('k-veins', 'k-avisin'); await this.veus.diu('i-megafon', 'v-surt', 'i-surt');
     this.acabaTram('antena'); if (!this.fuita) { void this.fiActe2(); return; }
     this.fase = 'goma';
   }
@@ -354,14 +354,14 @@ export class Guio {
     if (this.vist.has('connectada')) { void this.fiActe2(); return; }
     void this.veus.comenta('i-tapat', 'i-tapat2');
   }
-  /** El dipòsit és tapat, i buit. I la Kessel continua xuclant. */
+  /** Ja podria marxar: el dipòsit és tapat, i amb el que hi queda arriba al llac a omplir-lo. Però a sota l'aigua hi ha una porta. */
   private async fiActe2() {
     this.fase = 'fiActe2'; this.radio = true; const b = this.bruna.pos, aLaNau = Math.hypot(b.x - NAU.x, b.z - NAU.z) < 16; await espera(0.8);
-    if (aLaNau) await this.veus.diu('i-tapat', 'v-que-falta');
-    for (const f of [660, 550, 440]) { this.so.to(f, f, 0.5, 0.22); await espera(0.32); }
-    await this.veus.diu('k-previst', 'k-queixes'); this.baixa = { de: NIVELL.acte1, a: NIVELL.acte2, raig: [0.95, 1] };
-    if (aLaNau) { this.finalT = 0; await this.veus.diu('i-llac2', 'v-fa'); while (this.finalT < 18.5) await espera(0.2); await this.veus.diu('i-toll', 'v-porta2', 'i-a-peu'); await espera(1.2); }
-    else { for (let k = 0; k <= 1; k += 0.01) { this.atm.nivell = this.atm.aigua.value = THREE.MathUtils.lerp(this.baixa.de, this.baixa.a, THREE.MathUtils.smoothstep(k, 0, 1)); await espera(0.06); } await this.veus.diu('i-toll', 'v-porta2', 'i-a-peu'); await espera(1.2); }
+    if (aLaNau) await this.veus.diu('i-tapat');
+    await this.veus.diu('v-que-falta', 'i-dit', 'v-salt'); await this.avis('k-previst', 'k-queixes');
+    if (aLaNau) this.finalT = 0; else this.l.raigForca.value = RAIG.ple;
+    await this.veus.diu('i-don', 'v-iri', 'i-soroll', 'v-no', 'i-nomes'); while (aLaNau && this.finalT < 15) await espera(0.2);
+    await espera(1.5);
     this.acabaTram('tapar'); this.negre = true; await espera(1.2); this.acabat = true;
   }
 
@@ -396,19 +396,15 @@ export class Guio {
     else if (this.gotaT > 1.8 && viva) { this.gotaT = 0; this.gotaY = 1; }
     g.visible = this.gotaY > 0; g.position.copy(poble.aixeta); g.position.y = poble.aixeta.y - (1 - this.gotaY) * 0.95;
 
-    // el final de l'acte 1: el raig s'encén i l'aigua baixa
-    if (this.finalT >= 0) {
-      this.finalT += dt; const S = THREE.MathUtils.smoothstep; this.l.raigForca.value = THREE.MathUtils.lerp(this.baixa.raig[0], this.baixa.raig[1], S(this.finalT, 1.5, 6));
-      // l'aigua baixa quan la càmera ja mira la presa
-      this.atm.nivell = this.atm.aigua.value = THREE.MathUtils.lerp(this.baixa.de, this.baixa.a, S(this.finalT, 11, 18));
-    }
+    // el final de cada acte: el raig descarrega (la càmera se'l mira, i després, la presa)
+    if (this.finalT >= 0) { this.finalT += dt; this.l.raigForca.value = THREE.MathUtils.lerp(RAIG.sempre, RAIG.ple, THREE.MathUtils.smoothstep(this.finalT, 1.5, 5)); }
     // l'escola
     const E = this.esc, hiHavia = E.aigua; E.actualitza(dt); if (hiHavia > 0 && E.aigua === 0) { this.so.cop(220, 0.8, 0.3); void this.veus.comenta(...(E.alsHorts > 0.6 ? ['i-buida-horts', 'i-buida-horts2'] as const : ['i-buida-carrer', 'i-buida-carrer2'] as const)); }
     const propE = zona === 'fora' && E.corre ? Math.max(0, 1 - ES.volant.distanceTo(b) / 16) : 0;
     // l'antena
     const A = this.ant, dA = aPresa(39, 24, -3.7).distanceTo(b), prop = zona === 'fora' ? Math.max(0, 1 - dA / 18) : 0, plat = A.corrent && this.fase === 'antena' ? prop * (1 - A.falten * 0.1) : 0;
     A.actualitza(dt); this.caixaBici.gir = this.bici.rumb; this.so.bici(dt, this.bici.muntada ? this.bici.v : 0, this.bici.pedala);
-    this.so.ambient(dt, { vent: this.atm.vent.value as number, dins: zona !== 'fora', bomba: zona !== 'fora' && this.pas ? 1 : 0, radio: Math.max(this.radio ? 1 : 0, plat * 1.6), aigua: (this.aixeta && this.pressio > 0 && zona !== 'fora') || this.xop > 0 ? 1 : Math.max(A.raja ? prop : 0, propE), motor: Math.max(this.motor * (this.fase === 'final' || aLaNau ? 1 : 0), A.corrent ? prop * 0.7 : 0),
+    this.so.ambient(dt, { vent: this.atm.vent.value as number, dins: zona !== 'fora', bomba: zona !== 'fora' && this.pas ? 1 : 0, radio: Math.max(this.radio ? 1 : 0, plat * 1.6), aigua: (this.aixeta && this.pressio > 0 && zona !== 'fora') || this.xop > 0 ? 1 : Math.max(A.raja ? prop : 0, propE, zona === 'fora' ? ((this.l.raigForca.value as number) - RAIG.sempre) * 0.8 : 0), motor: Math.max(this.motor * (this.fase === 'final' || aLaNau ? 1 : 0), A.corrent ? prop * 0.7 : 0),
       passes: this.bruna.estat === 'graons' ? Math.abs(this.bruna.vel.y) * 2.4 : this.bruna.estat === 'terra' ? Math.hypot(this.bruna.vel.x, this.bruna.vel.z) : 0 });
   }
   /** L'esquitx de la bomba: quant (0–1) tapa la pantalla. */

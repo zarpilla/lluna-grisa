@@ -243,6 +243,12 @@ Quatre coses per trobar que no calen per avançar: un pou entre la nau i el pobl
 camí, i un trampolí en una bassa seca. El codi és a `src/gris/racons.ts`, els llocs a `RACONS` (`src/gris/mides.ts`) i el model a
 `models/racons.py` (`npm run racons`, un minut). El pou, la barca i el cartell diuen una altra cosa quan el llac ja ha baixat.
 
+## El raig i els avisos
+
+El raig aboca aigua robada al mig de l'embassament. Normalment només és llum; quan descarrega (`raigForca` per sobre de 0,4, `src/gris/lloc.ts`)
+s'hi veu caure l'aigua. Els avisos de la Kessel (`Guio.avis`) són sempre per al seu personal: ningú no ha de saber que l'Iri hi és. El llac no baixa
+fins a l'acte 3, quan ella obri el desguàs; les frases dels racons amb el llac baix ja hi són, esperant.
+
 ## L'acte 2: l'antena de dalt de la presa
 
 El guió és a `_esbossos/tebia/guio.md`. El rellotge de la història és l'aigua (`atm.nivell`, `NIVELL` a `src/gris/guio.ts`); l'aire ja no baixa.
