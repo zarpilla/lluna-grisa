@@ -5,6 +5,30 @@
   "esquerre": 0.376,
   "vol": 12.233
  },
+ "dreta2": {
+  "velocitat": 0.0,
+  "durada": 11.233,
+  "esquerre": 1.0,
+  "vol": 5.067
+ },
+ "dreta3": {
+  "velocitat": 0.0,
+  "durada": 3.667,
+  "esquerre": 0.409,
+  "vol": 3.367
+ },
+ "dreta4": {
+  "velocitat": 0.0,
+  "durada": 2.667,
+  "esquerre": 0.938,
+  "vol": 0.133
+ },
+ "dreta5": {
+  "velocitat": 0.0,
+  "durada": 16.667,
+  "esquerre": 0.614,
+  "vol": 1.833
+ },
  "camina": {
   "velocitat": 1.18,
   "durada": 1.233,

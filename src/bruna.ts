@@ -57,6 +57,8 @@ export class Bruna {
   private pesGraons = 0; private peuAlt = 0.09; private peuLlarg = 0.13; private peuCau = -0.5; private rellotge = Math.random() * 100;
   /** Als interiors ni s'enfila ni salta. */
   aDins = false;
+  /** Quieta una estona, de tant en tant fa una altra manera d'estar dreta (dreta2…: canvia el pes, mira al voltant, respira) i torna a la de sempre. */
+  private quieta = { t: 0, proper: 9, n: '', u: 0, w: 0, fins: 0 };
   private gest = { t: 1, on: new THREE.Vector3() };   // allarga el braç cap a un punt (agafar, obrir): t de 0 a 1
   rumb = 0;                                  // cap on mira (radians, 0 = +z)
   /** Treure's el casc: de 0 a 1 (null, si no). Les mans hi van, el desenrosca, l'aixeca i el baixa fins a la panxa, i allà el té. */
@@ -333,6 +335,7 @@ export class Bruna {
     for (const n of LOCO) this.accions.get(n)!.setEffectiveWeight(pes.get(n)! * resta * (n === 'camina' ? 1 - m2 - m3 : 1) + (n === 'dreta' ? this.pesParet * (1 - this.pesAire) : 0));
     this.accions.get('camina2')?.setEffectiveWeight(pes.get('camina')! * resta * m2); this.accions.get('camina3')?.setEffectiveWeight(pes.get('camina')! * resta * m3);
     this.accions.get('aire')!.setEffectiveWeight(this.pesAire);
+    this.variaQuieta(dt, pes.get('dreta')! * resta);
     this.mixer.update(0);
     this.grup.position.copy(this.pos).y -= SOLA;
     this.grup.rotation.set(0, this.rumb, 0);
@@ -399,6 +402,21 @@ export class Bruna {
       if (Math.hypot(b.x, b.z) > Math.hypot(m.x, m.z)) m = { x: a.x + b.x, y: a.y + b.y, z: a.z + b.z };
     }
     this.body.setNextKinematicTranslation({ x: t.x + m.x, y: t.y + m.y, z: t.z + m.z }); this.pos.set(t.x + m.x, t.y + m.y - ALCADA / 2, t.z + m.z);
+  }
+  private variaQuieta(dt: number, pd: number): void {
+    const q = this.quieta, I = this.info as Record<string, { durada: number }>, totes = ['dreta2', 'dreta3', 'dreta4', 'dreta5'].filter((n) => this.accions.has(n));
+    if (!totes.length) return;
+    const quieta = pd > 0.9 && this.estat === 'terra' && this.casc === null;
+    q.t = quieta ? q.t + dt : 0;
+    if (!q.n && quieta && q.t > q.proper) {
+      const n = totes.filter((x) => x !== q.n)[Math.floor(Math.random() * totes.length)] ?? totes[0];
+      q.n = n; q.u = 0; q.fins = Math.min(I[n].durada * (I[n].durada < 5 ? 2 : 1), 10); this.accions.get(n)!.time = 0;
+    }
+    if (!q.n) return;
+    q.u += dt; const a = this.accions.get(q.n)!; a.time = (a.time + dt) % I[q.n].durada;
+    const vol = quieta && q.u < q.fins - 1.4 ? 1 : 0; q.w += (vol - q.w) * Math.min(1, dt * (quieta ? 1.6 : 6));
+    a.setEffectiveWeight(pd * q.w); const d = this.accions.get('dreta')!; d.setEffectiveWeight(d.getEffectiveWeight() * (1 - q.w));
+    if (q.w < 0.01 && (q.u > q.fins || !quieta)) { a.setEffectiveWeight(0); q.n = ''; q.proper = q.t + 7 + Math.random() * 10; }
   }
   /** Asseguda: el cos parteix de la pose dreta, es doblega endavant, i les mans i els peus van on toca. */
   animaBici(dt: number, m: Muntada): void {

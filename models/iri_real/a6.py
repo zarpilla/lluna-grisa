@@ -22,7 +22,7 @@ for nom,cada in (('pestanyes',3),):
     if len(illes)>60: bmesh.ops.delete(bm,geom=[f for i,c in enumerate(illes) if i%cada for f in c],context='FACES')
     bm.to_mesh(o.data); bm.free()
 z=min(v.co.z for v in bpy.data.objects['j_roba'].data.vertices); print('sola',z)
-INFO={}; ANIMS={'dreta':'f_idle_neutral_01','camina':'f_walk_neutral','camina2':'f_walk_fast_01','camina3':'f_walk_self-assured','corre':'f_run_neutral','esprinta':'f_run_fast_01'}
+INFO={}; ANIMS={'dreta':'f_idle_neutral_01','dreta2':'f_idle_neutral_02','dreta3':'f_idle_look_around_02','dreta4':'f_idle_breathe_01','dreta5':'f_idle_neutral_03','camina':'f_walk_neutral','camina2':'f_walk_fast_01','camina3':'f_walk_self-assured','corre':'f_run_neutral','esprinta':'f_run_fast_01'}
 bo=[b for b in arm.data.bones if b.name!='Bip01']; orde=[]; pend=list(bo)
 while pend:
     for b in list(pend):
@@ -31,7 +31,7 @@ rest={b.name:b.matrix_local.copy() for b in arm.data.bones}; P0=W@rest['Bip01 Pe
 for pb in arm.pose.bones: pb.rotation_mode='QUATERNION'
 arm.animation_data_create(); ref=None; sc.render.fps=30
 # els peus de MakeHuman miren 11 graus mes endins que els de Rocketbox, i les botes 4 mes: s'obren des del maluc (i el genoll hi va) i al turmell
-OBRE={'dreta':(2,8),'camina':(2,8),'camina2':(2,8),'camina3':(2,8),'corre':(5,13),'esprinta':(5,10)}
+OBRE={'dreta':(2,8),'dreta2':(2,8),'dreta3':(2,8),'dreta4':(2,8),'dreta5':(2,8),'camina':(2,8),'camina2':(2,8),'camina3':(2,8),'corre':(5,13),'esprinta':(5,10)}
 def cadena(Q,t0):
     pos={}
     for b in orde:
