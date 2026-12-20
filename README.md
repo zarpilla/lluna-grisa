@@ -216,3 +216,10 @@ Durant nou segons el món es veu en gravat. En vermell només hi ha el que es po
 cercle o una fletxa marquen on s'ha d'anar i l'Iri en diu una frase (`pistes`, a `src/gris/text/ca.json`). Què toca a cada moment ho decideix
 `Guio.pista`: si s'afegeix un objectiu, cal afegir-hi la pista. Els shaders del gravat es compilen en carregar (`Dibuix.prepara`).
 Amb la tecla V, el gravat continua com sempre: el vermell ve del color de les coses.
+
+## La vall (npm run gris)
+
+La forma és a `src/gris/vall.ts`: un riu que entra per l'oest, omple l'embassament i surt per un congost, darrere la presa (plànol a
+`_esbossos/tebia/planol`, proposta A). `eines/cou-gris.ts` en fa el terreny i `aigua.bin`, que diu on hi ha embassament, on hi ha rierol i a
+quina alçada és el fons: en surten la riba, la transparència de l'aigua, l'herba i la llera. `public/mon-gris` no és a git: **després de
+canviar la vall, o en clonar el repo, cal `npm run gris`** (mig minut). L'embarcador és a `models/moll.py` (`npm run moll`).

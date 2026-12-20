@@ -1,6 +1,6 @@
 /**
  * Les zones soltes de la vall amb l'acabat definitiu: la Llavor clavada a la falda, amb el solc (models/nau.py), la presa
- * (models/presa.py) i l'entrada i els patis del poble (models/poble.py). Substitueixen les caixes de lloc.ts (tecla G).
+ * (models/presa.py), l'entrada i els patis del poble (models/poble.py) i l'embarcador (models/moll.py). Substitueixen les caixes de lloc.ts (tecla G).
  */
 import * as THREE from 'three/webgpu';
 import RAPIER from '@dimforge/rapier3d-compat';
@@ -8,24 +8,24 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { abs, cos, max, mx_noise_float, positionWorld, sin, smoothstep, sub, texture, uv, vec2 } from 'three/tsl';
 import type { Acabat } from './acabat';
 import type { Lloc } from './lloc';
-import { CASA, NAU, PRESA } from './mides';
+import { CASA, MOLL, NAU, PRESA } from './mides';
+import { GIR_PRESA } from './vall';
 
 /** El solc: cap on apunta (com a nau.py) i fins on arriba. */
 export const SOLC = { gir: 0.35, de: -7, a: 33, ample: 6.5 };
-const GIR_PRESA = Math.atan2(NAU.x - PRESA.x, NAU.z - PRESA.z);
 /** D'un punt de la presa (com a presa.py: x al llarg, z cap al llac) al món. */
 export const aPresa = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z).applyAxisAngle(new THREE.Vector3(0, 1, 0), GIR_PRESA).add(new THREE.Vector3(PRESA.x, 0, PRESA.z));
 export { GIR_PRESA };
 type Alcada = (x: number, z: number) => number;
 
 export class Zones {
-  readonly nau = new THREE.Group(); readonly presa = new THREE.Group(); readonly poble = new THREE.Group();
+  readonly nau = new THREE.Group(); readonly presa = new THREE.Group(); readonly poble = new THREE.Group(); readonly moll = new THREE.Group();
   /** Per a la versió dibuixada (dibuix.ts). */
   readonly peces: { mat: THREE.MeshStandardNodeMaterial; dibuix: string; llum: THREE.Texture }[] = [];
 
   constructor(private fora: THREE.Object3D, private ac: Acabat, private lloc: Lloc, private mon: RAPIER.World, private renderer: THREE.WebGPURenderer) {}
 
-  async inicia(alcada: Alcada): Promise<void> { await Promise.all([this.feNau(alcada), this.fePresa(), this.fePoble()]); }
+  async inicia(alcada: Alcada): Promise<void> { await Promise.all([this.feNau(alcada), this.fePresa(), this.fePoble(), this.feMoll()]); }
 
   private async carrega(zona: string, atles: string[]) {
     const T = new THREE.TextureLoader(), aniso = Math.min(8, this.renderer.getMaxAnisotropy());
@@ -60,6 +60,10 @@ export class Zones {
     const { peça, mats: [mm, mt] } = await this.carrega('presa', ['mur', 'talus']), talus = peça('talus', mt);
     this.presa.position.set(PRESA.x, 0, PRESA.z); this.presa.add(peça('mur', mm), talus); this.fora.add(this.presa);      // (ja ve girada)
     this.mon.createCollider(RAPIER.ColliderDesc.trimesh(new Float32Array(talus.geometry.attributes.position.array), new Uint32Array(talus.geometry.index!.array)).setTranslation(PRESA.x, 0, PRESA.z).setFriction(0.8));
+    // i pel darrere: els contraforts, el desguàs i la solera
+    const avall = (x: number, y0: number, z: number, w: number, y1: number, d: number) => { const p = aPresa(x, (y0 + y1) / 2, z); this.mon.createCollider(RAPIER.ColliderDesc.cuboid(w / 2, (y1 - y0) / 2, d / 2).setTranslation(p.x, p.y, p.z).setRotation(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), GIR_PRESA)).setFriction(0.8)); };
+    for (let k = -4; k <= 4; k++) if (k) { avall(k * 11, -2, -5.3, 2.2, 8, 2.6); avall(k * 11, 8, -4.5, 1.6, 23, 1.6); }
+    avall(0, -2, -4.9, 9, 6.7, 2); avall(0, -2, -10, 9, 0.5, 9); for (const s of [-1, 1]) avall(s * 5, -2, -10, 1.1, 3.2, 10);
     // dalt s'hi passeja: la coronació, l'ampit i la barana, la caseta, els cargols de les comportes, els fanals i la grua (mides de presa.py)
     const gir = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), GIR_PRESA), T = 23.2;
     const solid = (x: number, y: number, z: number, w: number, h: number, d: number) => { const p = aPresa(x, y + h / 2, z); this.mon.createCollider(RAPIER.ColliderDesc.cuboid(w / 2, h / 2, d / 2).setTranslation(p.x, p.y, p.z).setRotation(gir).setFriction(0.8)); };
@@ -77,8 +81,15 @@ export class Zones {
     this.mon.createCollider(RAPIER.ColliderDesc.trimesh(new Float32Array(xoc.geometry.attributes.position.array), new Uint32Array(xoc.geometry.index!.array)).setTranslation(CASA.x, CASA.y, CASA.z).setFriction(0.8));
   }
 
+  /** L'embarcador (models/moll.py). */
+  private async feMoll(): Promise<void> {
+    const { peça, mats: [m] } = await this.carrega('moll', ['moll']), xoc = peça('xoc', m);
+    this.moll.position.set(MOLL.x, 0, MOLL.z); this.moll.add(peça('moll', m)); this.fora.add(this.moll);
+    this.mon.createCollider(RAPIER.ColliderDesc.trimesh(new Float32Array(xoc.geometry.attributes.position.array), new Uint32Array(xoc.geometry.index!.array)).setTranslation(MOLL.x, 0, MOLL.z).setFriction(0.8));
+  }
+
   actualitza(bo: boolean): void {
-    this.nau.visible = this.presa.visible = this.poble.visible = bo;
+    this.nau.visible = this.presa.visible = this.poble.visible = this.moll.visible = bo;
     for (const n of ['nau', 'presa']) { const m = this.lloc.caixes.malles.get(n); if (m) m.visible = !bo; }
     for (const m of this.lloc.nau.velles) m.visible = !bo;
   }

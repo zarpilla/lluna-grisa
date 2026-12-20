@@ -1,6 +1,6 @@
 /**
  * L'Iri a la Lluna Gris: la prova de 10 minuts, amb caixes grises i el model de la Bruna (pla a _esbossos/tebia/pla-gris.md).
- *   ?inici=poble|casa|cuina|tornada   comença més endavant; entrada|escola|hort|presa, a cada zona, i final, al pla final (INICIS)
+ *   ?inici=poble|casa|cuina|tornada   comença més endavant; entrada|escola|hort|presa|moll|congost, a cada zona, i final, al pla final (INICIS)
  *   ?bot, ?bot=perdut           la juga sola (bot.ts)
  *   ?dbg                        mesures en pantalla, i [ i ] canvien l'aire
  *   tecla Q                     una pista: uns segons en gravat, amb el que es pot tocar en vermell i un cercle on s'ha d'anar (guio.pista)
@@ -19,7 +19,8 @@ import { Herba } from '../herba';
 import { Bruna, type Entrada } from '../bruna';
 import { Mesures } from '../mesures';
 import { creaRenderer } from '../motor';
-import { feAigua } from '../aigua';
+import { feAigua, feFil } from '../aigua';
+import { ENTRADA, RIEROL } from './vall';
 import { CAMERES, GRAONS, feLloc, zona, type Zona } from './lloc';
 import { AIRE, Guio, type Accio, type Pista } from './guio';
 import { CASA, NAU, POBLE } from './mides';
@@ -28,7 +29,7 @@ import { So } from './so';
 import { Bot } from './bot';
 import { Cuina } from './cuina';
 import { Carrer } from './carrer';
-import { SOLC, Zones } from './zones';
+import { SOLC, Zones, aPresa } from './zones';
 import { feEscala } from './escala';
 import { IriReal } from './iri-real';
 import { Dibuix, ESTILS, type Estil } from './dibuix';
@@ -44,7 +45,8 @@ const GRIS: Paleta = {
 };
 
 /** On comença cada ?inici de les zones: x, z i cap on mira (la càmera, a l'esquena). */
-const INICIS: Record<string, [x: number, z: number, yaw: number]> = { entrada: [10, 26, 0], escola: [33, -44, -1], hort: [-13, -31, 1.5], presa: [187, -295, -2.15], final: [NAU.x - 2.5, NAU.z - 4, 0] };
+const RAIG = [[6.1, 2.5], [6.6, 2.5], [6.9, 2.4], [7.2, 2.1], [7.45, 1.65], [7.6, 1.15], [7.7, 0.7]];      // l'aigua que cau del desguàs: metres enrere de la presa i alçada
+const INICIS: Record<string, [x: number, z: number, yaw: number]> = { entrada: [10, 26, 0], escola: [33, -44, -1], hort: [-13, -31, 1.5], presa: [358, -178, 1.1], moll: [32, -146, 0.1], congost: [318, -330, 2.7], final: [NAU.x - 2.5, NAU.z - 4, 0] };
 
 async function main() {
   el('estat').textContent = 'Preparant la prova…';
@@ -58,7 +60,7 @@ async function main() {
   const roques = new Roques(fora, atm, fisica, 'mon-gris'); await roques.inicia();
   const N = Number(Q.get('herba') ?? 512), herba = N > 0 ? new Herba(atm, ter, N, 102.4 / N) : null;
   if (herba) fora.add(herba.mesh);
-  fora.add(feAigua(ter, atm)); scene.add(fora);          // (tot el de fora plegat: la cuina acabada l'amaga)
+  fora.add(feAigua(ter, atm), feFil(RIEROL, atm), feFil(ENTRADA, atm), ...[-2.5, 0, 2.5].map((x, i) => feFil(RAIG.map(([d, y]) => { const p = aPresa(x, y, -d); return { x: p.x, y: p.y, z: p.z, w: i === 1 ? 0.42 : 0.2 }; }), atm, 0.05))); scene.add(fora);          // (tot el de fora plegat: la cuina acabada l'amaga)
   (atm.solDir.value as THREE.Vector3).set(-0.78, 0.5, 0.28).normalize();          // de ponent i de darrere: la vall i la presa, il·luminades
   atm.posa(AIRE.inici);
 
@@ -200,8 +202,9 @@ async function main() {
     if (g !== null) bruna.pasGraons(dt, GRAONS, g, !e.camina, lloc.casa.trapa.mesh.rotation.z === 0 ? 1.2 : Infinity); else bruna.pas(dt, e, yawE);
     // no sap nedar: de l'embassament no en passa de la cintura
     const fondo = (atm.aigua.value as number) - 0.9;
-    if (!dins && bruna.pos.y < fondo && bruna.pos.y < abans.y && Math.hypot(bruna.pos.x - ter.info.llac.x, bruna.pos.z - ter.info.llac.z) < 200) bruna.teletransporta(abans);
-    if (Math.hypot(bruna.pos.x, bruna.pos.z) > 560 && Math.hypot(bruna.pos.x, bruna.pos.z) > Math.hypot(abans.x, abans.z)) bruna.teletransporta(abans);   // la vall s'acaba aquí (provisional)
+    if (!dins && bruna.pos.y < fondo && bruna.pos.y < abans.y && ter.esLlac(bruna.pos.x, bruna.pos.z)) bruna.teletransporta(abans);
+    const tope = bruna.pos.x > 300 && bruna.pos.z < -330 ? 640 : 560;          // (al congost, l'esllavissada és més enllà)
+    if (Math.hypot(bruna.pos.x, bruna.pos.z) > tope && Math.hypot(bruna.pos.x, bruna.pos.z) > Math.hypot(abans.x, abans.z)) bruna.teletransporta(abans);   // la vall s'acaba aquí (provisional)
     fisica.step();
     guio.pas_(dt, z);
 

@@ -1,21 +1,62 @@
 import * as THREE from 'three/webgpu';
-import { Fn, mix, positionWorld, mx_noise_float, time, float, smoothstep, cameraPosition, length } from 'three/tsl';
+import { Fn, abs, attribute, cameraPosition, dot, exp, float, length, max, mix, mx_noise_float, normalize, positionWorld, smoothstep, sub, time, transformNormalToView, vec2, vec3 } from 'three/tsl';
 import type { Atmosfera } from './atmosfera';
 import type { Terreny } from './terreny';
+import type { Fil } from './gris/vall';
 import { cs } from './tsl';
 
-/** L'aigua del llac: un pla amb el nivell que mana l'atmosfera (baixa quan l'aire marxa). */
+/** El cel que es reflecteix a l'aigua, vist des d'on és la càmera: rasant, l'horitzó; de prop, a sobre, gairebé res. */
+const reflex = (atm: Atmosfera, n: any) => { const v = normalize(cameraPosition.sub(positionWorld)), c = max(dot(v, n), 0), f = sub(1, c).pow(5).mul(0.9).add(0.03); return { f, cel: mix(atm.horitzo as any, atm.zenit as any, smoothstep(0, 0.6, c)).mul(0.62) }; };
+/** Les ones: un pendent petit que s'esvaeix de lluny (si no, parpelleja). */
+const ones = (xz: any, amb: any, vel: any = 1) => {
+  const t: any = time.mul(vel), g = (p: any): any => mx_noise_float(vec3(p, t.mul(0.5))).add(mx_noise_float(vec3(p.mul(2.7).add(7) as any, t.mul(0.9))).mul(0.5)), e = 0.12, p = xz.mul(0.55), a: any = g(p);
+  return normalize(vec3(a.sub(g(p.add(vec2(e, 0)))).mul(amb), float(e * 6), a.sub(g(p.add(vec2(0, e)))).mul(amb)));
+};
+
+/** L'aigua del llac: un pla amb el nivell que mana l'atmosfera (baixa quan l'aire marxa). Amb aigua.bin, acaba a la riba i es veu més fosca on és més fonda. */
 export function feAigua(ter: Terreny, atm: Atmosfera): THREE.Mesh {
-  const L = ter.info.llac;
+  const L = ter.info.llac, dades = ter.aigua(positionWorld.xz);
   const g = new THREE.PlaneGeometry(L.rx * 2.6, L.rz * 2.6, 1, 1); g.rotateX(-Math.PI / 2);
-  const m = new THREE.MeshStandardNodeMaterial({ roughness: 0.06, metalness: 0.0, transparent: true });
-  m.colorNode = Fn(() => {
-    const ona = mx_noise_float(positionWorld.xz.mul(0.08).add(time.mul(0.05))).mul(0.5).add(0.5);
-    return mix(cs(0.10, 0.20, 0.26), cs(0.20, 0.32, 0.36), ona);
-  })();
-  m.opacityNode = Fn(() => mix(float(0.55), float(0.92), smoothstep(5, 80, length(positionWorld.sub(cameraPosition)))))();
-  const mesh = new THREE.Mesh(g, m);
-  mesh.position.set(L.x, 0, L.z);
+  const m = new THREE.MeshStandardNodeMaterial({ roughness: dades ? 0.16 : 0.06, metalness: 0.0, transparent: true });
+  const lluny = length(positionWorld.sub(cameraPosition));
+  if (!dades) {
+    m.colorNode = Fn(() => {
+      const ona = mx_noise_float(positionWorld.xz.mul(0.08).add(time.mul(0.05))).mul(0.5).add(0.5);
+      return mix(cs(0.10, 0.20, 0.26), cs(0.20, 0.32, 0.36), ona);
+    })();
+    m.opacityNode = Fn(() => mix(float(0.55), float(0.92), smoothstep(5, 80, lluny)))();
+  } else {
+    const fons = max(atm.aigua.sub(dades.b), 0), amb = mix(float(0.35), float(0.05), smoothstep(15, 160, lluny)).mul(atm.vent.mul(0.8).add(0.2)), n = ones(positionWorld.xz, amb);
+    m.normalNode = transformNormalToView(n); const r = reflex(atm, n);
+    // a un pam de fondària es veu el fons; a dos metres, ja no
+    const tapa = sub(1, exp(fons.mul(-1.35)));
+    m.colorNode = Fn(() => mix(cs(0.30, 0.38, 0.35), cs(0.07, 0.16, 0.19), smoothstep(0.2, 4, fons)).mul(sub(1, r.f)))();
+    m.emissiveNode = r.cel.mul(r.f);
+    // una línia clara on toca la riba
+    const riba = smoothstep(0.02, 0.10, fons).mul(sub(1, smoothstep(0.10, 0.34, fons.add(mx_noise_float(vec3(positionWorld.xz.mul(0.9), time.mul(0.25))).mul(0.14))))).mul(0.35);
+    m.opacityNode = Fn(() => max(max(tapa, r.f), riba).mul(smoothstep(0.05, 0.5, dades.r)).mul(smoothstep(0, 0.04, fons)))();
+    m.alphaTest = 0.01; m.depthWrite = false;
+  }
+  const mesh = new THREE.Mesh(g, m); mesh.renderOrder = 2;
+  mesh.position.set(L.x, 0, L.z); mesh.receiveShadow = !!dades;
   mesh.onBeforeRender = () => { mesh.position.y = atm.aigua.value as number; mesh.visible = (atm.aigua.value as number) > L.fons + 0.05; };
   return mesh;
+}
+
+/** Un fil d'aigua que corre per la llera (el rierol de sota la presa i el que hi arriba). S'eixuga quan l'aire marxa. */
+export function feFil(f: Fil[], atm: Atmosfera, marge = 2.2): THREE.Mesh {
+  const pos: number[] = [], cor: number[] = [], idx: number[] = []; let s = 0;
+  f.forEach((p, i) => {
+    const a = f[Math.max(0, i - 1)], b = f[Math.min(f.length - 1, i + 1)], l = Math.hypot(b.x - a.x, b.z - a.z) || 1, nx = -(b.z - a.z) / l, nz = (b.x - a.x) / l, w = p.w + marge;
+    if (i) s += Math.hypot(p.x - f[i - 1].x, p.z - f[i - 1].z);
+    for (const k of [-1, 1]) { pos.push(p.x + nx * w * k, p.y - 0.30, p.z + nz * w * k); cor.push(k * w, s, i / 4); }
+    if (i) { const q = i * 2; idx.push(q - 2, q, q - 1, q - 1, q, q + 1); }
+  });
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('corrent', new THREE.Float32BufferAttribute(cor, 3)); g.setIndex(idx); g.computeVertexNormals();
+  const m = new THREE.MeshStandardNodeMaterial({ roughness: 0.18, transparent: true, side: THREE.DoubleSide }); m.depthWrite = false;
+  const c: any = attribute('corrent', 'vec3'), q = vec2(c.x, c.y.sub(time.mul(1.1))), n = ones(vec2(c.x.mul(3.2), q.y.mul(1.5)), 0.4, 1.4); m.normalNode = transformNormalToView(n);
+  const r = reflex(atm, n), escuma = smoothstep(0.42, 0.75, mx_noise_float(vec2(c.x.mul(4.5), q.y.mul(1.1))).add(mx_noise_float(vec2(c.x.mul(13), q.y.mul(3.7))).mul(0.6)));
+  m.colorNode = mix(cs(0.17, 0.24, 0.23), cs(0.80, 0.84, 0.84), escuma.mul(0.55)).mul(sub(1, r.f)); m.emissiveNode = r.cel.mul(r.f).mul(0.55);
+  m.opacityNode = max(float(0.5), max(r.f, escuma.mul(0.7))).mul(smoothstep(0.12, 0.45, atm.d)).mul(sub(1, smoothstep(2.2, 3.4, abs(c.x))));
+  const o = new THREE.Mesh(g, m); o.receiveShadow = true; o.renderOrder = 2; return o;
 }

@@ -30,7 +30,7 @@ export class Herba {
     g.instanceCount = N * N;
 
     const tex = ter.prop.tex!, origen = ter.prop.origen, llesta = ter.prop.llesta, M = ter.prop.mida;
-    const L = ter.info.llac, centre = this.centre;
+    const centre = this.centre;
     const alc = (x: any, z: any) => {
       // bilineal a mà (les textures de float no sempre es poden filtrar)
       const u = x.sub(origen.x), v = z.sub(origen.y);
@@ -56,7 +56,6 @@ export class Herba {
     const dist = length(vec2(bx, bz).sub(cameraPosition.xz));
     // on n'hi ha: no a la roca (pendent), ni a la salina, ni sota l'aigua; i per clapes
     const pend = length(vec2(alc(bx.add(1), bz).sub(alc(bx.sub(1), bz)), alc(bx, bz.add(1)).sub(alc(bx, bz.sub(1))))).mul(0.5);
-    const e = bx.sub(L.x).div(L.rx).pow(2).add(bz.sub(L.z).div(L.rz).pow(2));
     const S = atm.paleta.senseHerba;   // un cercle sense herba (el poble): x, z, radi de dins i de fora
     const K = atm.paleta.solc;         // i una franja: el solc de la nau
     const franja = (() => {
@@ -65,7 +64,7 @@ export class Herba {
       return smoothstep(K.ample[0], K.ample[1], length(vec2(qx.mul(c).sub(qz.mul(s)), ll.sub(clamp(ll, K.de, K.a)))));
     })();
     const clapa = S ? prat(vec2(bx, bz)).mul(smoothstep(S[2], S[3], length(vec2(bx, bz).sub(vec2(S[0], S[1]))))) : prat(vec2(bx, bz));
-    const lloc = baixa(0.45, 0.75, pend).mul(smoothstep(0.85, 1.15, e)).mul(smoothstep(atm.aigua.add(0.2), atm.aigua.add(0.8), terra)).mul(clapa).mul(franja).mul(llesta).mul(select(terra.greaterThan(-500), float(1), float(0)));
+    const lloc = baixa(0.45, 0.75, pend).mul(sub(1, ter.llac(vec2(bx, bz), 0.85, 1.15).mul(ter.info.aigua ? baixa(11.5, 13, terra) : float(1)))).mul(ter.info.aigua ? baixa(0.35, 0.75, ter.riu(vec2(bx, bz))) : smoothstep(atm.aigua.add(0.2), atm.aigua.add(0.8), terra)).mul(clapa).mul(franja).mul(llesta).mul(select(terra.greaterThan(-500), float(1), float(0)));
     // de lluny, menys brins però més amples (el total de verd es manté)
     const lluny = baixa(18, 48, dist);
     const queda = rnd.lessThan(max(lluny, 0.12)).toFloat().mul(baixa(44, 51, dist));

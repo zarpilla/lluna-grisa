@@ -99,8 +99,8 @@ export class Dibuix {
       let roca: any = mix(cs(0.66, 0.58, 0.60), cs(0.76, 0.68, 0.64), banda);
       const ratlla = smoothstep(0.46, 0.485, abs(fract(es).sub(0.5))).mul(smoothstep(0.35, 0.5, mx_noise_float(p.mul(0.03)).mul(0.5).add(0.5)));
       roca = mix(roca, cs(0.40, 0.33, 0.38), ratlla.mul(0.6)); c = mix(roca, c, smoothstep(0.76, 0.78, pla));
-      const L = this.ter.info.llac, e = p.x.sub(L.x).div(L.rx).pow(2).add(p.z.sub(L.z).div(L.rz).pow(2)); c = mix(c, cs(0.93, 0.90, 0.84), smoothstep(0.5, 0.55, baixa(0.75, 1.05, e).mul(baixa(L.fons + 0.6, L.fons + 2.5, p.y))));
-      c = c.mul(mix(float(1), float(0.72), smoothstep(0.5, 0.6, baixa(atm.aigua.sub(0.2), atm.aigua.add(0.4), p.y))));
+      const L = this.ter.info.llac, llac = this.ter.llac(p.xz); c = mix(c, cs(0.93, 0.90, 0.84), smoothstep(0.5, 0.55, llac.mul(baixa(L.fons + 0.6, L.fons + 2.5, p.y))));
+      c = c.mul(mix(float(1), float(0.72), smoothstep(0.5, 0.6, baixa(atm.aigua.sub(0.2), atm.aigua.add(0.4), p.y).mul(llac))));
       const dp = p.xz.sub(vec2(POBLE.x, POBLE.z)).length().add(mx_noise_float(p.xz.mul(0.08)).mul(9));
       c = mix(mix(cs(0.73, 0.66, 0.56), cs(0.79, 0.725, 0.625), smoothstep(0.53, 0.55, n)), c, smoothstep(46, 47.5, dp));
       return c.mul(sub(1, smoothstep(0.80, 0.90, contacte(atm.peus)).mul(0.3)));

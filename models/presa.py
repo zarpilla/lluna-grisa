@@ -165,6 +165,25 @@ def carena(x, x1, y1):
     return TOP + .2 + (y1 - TOP - .2) * max(0, (x - 48.6) / (x1 - 48.6)) ** .9
 
 
+def darrere():
+    """El parament d'avall: contraforts, el desguàs d'on surt el rierol, amb la seva solera, i una escala de gat."""
+    for k in range(-4, 5):
+        if k == 0: continue
+        x = k * 11; b(x, -1.5, -4.5, 1.6, TOP - .3, 1.6, 'formigo2', .06, on=MUR); b(x, -1.5, -5.3, 2.2, 9.5, 2.6, 'formigo2', .12, on=MUR); b(x, 8., -4.9, 1.9, .5, 2.0, 'formigo2', .15, on=MUR)
+    for k in (-4, -3, -2, 1, 2, 3): b(k * 11 + 5.5, 15.4, -4.15, 9.4, .45, .55, 'formigo2', .05, on=MUR)
+    b(0, -1.5, -4.9, 9., 8.2, 2., 'formigo2', .12, on=MUR); b(0, 6.7, -5.1, 9.8, .5, 2.8, 'formigo2', .08, on=MUR)
+    for x in (-2.5, 0, 2.5):
+        torn(x, 2.6, -5.8, [(.85, 0), (.85, .5), (1.05, .5), (1.05, .78), (.74, .78), (.70, .1), (0, .1)], 'ferral', 30, (0, 0, -1), MUR)
+        for k in range(12): a = 2 * math.pi * k / 12; torn(x + math.cos(a) * .93, 2.6 + math.sin(a) * .93, -6.5, [(.07, 0), (.07, .12), (0, .13)], 'ferral', 6, (0, 0, -1), MUR)
+        for k in range(-2, 3): h = math.sqrt(.70 ** 2 - (k * .26) ** 2); b(x + k * .26, 2.6 - h, -6.5, .05, 2 * h, .05, 'ferral', 0, on=MUR)
+    b(0, -1.8, -10., 9., 2.3, 9., 'formigo2', .1, on=MUR)
+    for s in (-1, 1): b(s * 5., -1.8, -10., 1.1, 5., 10., 'formigo2', .12, on=MUR)
+    for k in range(5): b(-3 + k * 1.5, .5, -13.2, .7, .7, .8, 'formigo2', .08, on=MUR)
+    q = F(0, 0, math.pi, MUR); q.b(0, 5.3, 5.95, 3.2, .7, .08, 'porta', .02); q.text('PERILL · AIGUA SOBTADA', 0, 5.62, 6.0, .20, 'lletra')
+    for s in (-1, 1): tub([(-22 + 5.5 + s * .25, -.5, -4.3), (-22 + 5.5 + s * .25, TOP + 1.3, -4.3)], .035, 'ferral', MUR, n=6)
+    for k in range(60): b(-16.5, .2 + k * .38, -4.3, .5, .035, .035, 'ferral', 0, on=MUR)
+
+
 def talussos():
     """Els dos talussos d'escullera, de la punta de la presa a la falda."""
     for s, x1, y1 in ((-1, 94, 12.5), (1, 92, 13.5)):
@@ -201,13 +220,13 @@ def barca(u, v, gir):
 
 
 def main():
-    mats(); mur(); porta(); maquinaria(); talussos(); barca(-3.5, 10.5, 1.1)
+    mats(); mur(); porta(); maquinaria(); darrere(); talussos(); barca(-3.5, 10.5, 1.1)
     C.pla((-400, 2, -400), (400, 2, -400), (400, 2, 400), (-400, 2, 400), 'polsm', TAPA)
     if TAPA[0].data.polygons[0].normal.z < 0: TAPA[0].data.flip_normals()
     Z.posa(MUR + TALUS, POSE)
     if '--render' in Z.ARGS:
         q = lambda x, y, z: tuple(POSE @ Vector((x, y, z)))
-        Z.imatges({'tot': (q(-25, 14, 120), q(0, 13, 0), 50), 'porta': (q(-6, 5, 30), q(6, 9, 0), 42), 'final': (q(0, 48, 560), q(5.5, 9.3, 5), 5), 'dalt': (q(-40, 29, 24), q(-12, 22, 0), 50), 'cami': (q(64, 23.5, 1), q(30, 24, 0), 60), 'cami2': (q(-64, 23.5, 1), q(-30, 24, 0), 60), 'sobre': (q(8, 25, 1.5), q(40, 24, 0), 60)}); return
+        Z.imatges({'tot': (q(-25, 14, 120), q(0, 13, 0), 50), 'porta': (q(-6, 5, 30), q(6, 9, 0), 42), 'final': (q(0, 48, 560), q(5.5, 9.3, 5), 5), 'dalt': (q(-40, 29, 24), q(-12, 22, 0), 50), 'darrere': (q(20, 8, -42), q(0, 7, -5), 60), 'cami': (q(64, 23.5, 1), q(30, 24, 0), 60), 'cami2': (q(-64, 23.5, 1), q(-30, 24, 0), 60), 'sobre': (q(8, 25, 1.5), q(40, 24, 0), 60)}); return
     Z.cou('presa', {'mur': ([C.uneix(MUR, 'mur')], 4096, None), 'talus': ([C.uneix(TALUS, 'talus')], 2048, None)}, mats, marge=.0007)
 
 

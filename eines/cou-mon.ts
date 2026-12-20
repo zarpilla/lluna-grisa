@@ -43,10 +43,12 @@ const q = (h: number) => Math.round((h - BASE) / ESCALA);
 export interface Recepta {
   dir: string; alcada: (x: number, z: number) => number; mida: number; lluny: { mida: number; n: number };
   llac: { x: number; z: number; rx: number; rz: number; fons: number }; roques: number; evita?: (x: number, z: number) => boolean;
+  /** Roques posades a mà, i la mida d'aigua.bin si el món en té (cou-gris.ts): llavors el llac no és una el·lipse. */
+  pedres?: number[][]; aigua?: { n: number; mida: number };
 }
 
 /** Cou un món (trossos, relleu de lluny i roques) a public/<dir>. El fa servir també eines/cou-gris.ts. */
-export function cou({ dir, alcada, mida: MIDA, lluny: LLUNY, llac: LLAC, roques: MAX, evita }: Recepta) {
+export function cou({ dir, alcada, mida: MIDA, lluny: LLUNY, llac: LLAC, roques: MAX, evita, pedres, aigua }: Recepta) {
   const SURT = join(dirname(fileURLToPath(import.meta.url)), '../public', dir), N = MIDA / TROS;
   mkdirSync(join(SURT, 't'), { recursive: true });
   let bytes = 0;
@@ -61,13 +63,13 @@ export function cou({ dir, alcada, mida: MIDA, lluny: LLUNY, llac: LLAC, roques:
   if (!nomesRoques) writeFileSync(join(SURT, 'lluny.bin'), l);
 
   // Roques: grosses on hi ha pendent (per enfilar-s'hi), petites escampades; mai dins del llac
-  const roques: number[][] = []; let s = 7;
+  const roques: number[][] = [...(pedres ?? [])]; let s = 7;
   const rnd = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
   for (let k = 0; k < 40000 && roques.length < MAX; k++) {
     const x = (rnd() - 0.5) * (MIDA - 40), z = (rnd() - 0.5) * (MIDA - 40), h = alcada(x, z);
     const pend = Math.hypot(alcada(x + 2, z) - alcada(x - 2, z), alcada(x, z + 2) - alcada(x, z - 2)) / 4;
     const e = ((x - LLAC.x) / LLAC.rx) ** 2 + ((z - LLAC.z) / LLAC.rz) ** 2;
-    if (e < 1.5 || evita?.(x, z)) continue;
+    if ((!aigua && e < 1.5) || evita?.(x, z)) continue;
     const gran = rnd() < 0.12 + pend * 0.6, mida = gran ? 3 + rnd() * 9 : 0.4 + rnd() * 1.6;
     if (!gran && rnd() < 0.5) continue;
     // (enfonsada fins al punt més baix de sota seu, perquè no suri en un pendent)
@@ -76,7 +78,7 @@ export function cou({ dir, alcada, mida: MIDA, lluny: LLUNY, llac: LLAC, roques:
     roques.push([+x.toFixed(2), +(baix - mida * 0.15).toFixed(2), +z.toFixed(2), +mida.toFixed(2), +(rnd() * 6.283).toFixed(3), Math.floor(rnd() * 6)]);
   }
   writeFileSync(join(SURT, 'roques.json'), JSON.stringify(roques));
-  writeFileSync(join(SURT, 'mon.json'), JSON.stringify({ mida: MIDA, tros: TROS, n: N, mostres: M, vora: 1, base: BASE, escala: ESCALA, lluny: LLUNY, llac: LLAC }, null, 1));
+  writeFileSync(join(SURT, 'mon.json'), JSON.stringify({ mida: MIDA, tros: TROS, n: N, mostres: M, vora: 1, base: BASE, escala: ESCALA, lluny: LLUNY, llac: LLAC, aigua }, null, 1));
   console.log(`${N * N} trossos (${(bytes / 1e6).toFixed(1)} MB), lluny ${LLUNY.n}², ${roques.length} roques`);
 }
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) cou({ dir: 'mon', alcada, mida: MIDA, lluny: LLUNY, llac: LLAC, roques: 2400 });

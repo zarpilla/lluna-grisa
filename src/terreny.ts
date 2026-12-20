@@ -10,7 +10,7 @@ import type { Atmosfera } from './atmosfera';
 import type { Peticio, Resposta } from './tros-worker';
 import { cs, baixa, prat, contacte } from './tsl';
 
-export interface InfoMon { mida: number; tros: number; n: number; mostres: number; base: number; escala: number; lluny: { mida: number; n: number }; llac: { x: number; z: number; rx: number; rz: number; fons: number } }
+export interface InfoMon { mida: number; tros: number; n: number; mostres: number; base: number; escala: number; lluny: { mida: number; n: number }; llac: { x: number; z: number; rx: number; rz: number; fons: number }; /** Si n'hi ha, l'aigua surt d'aigua.bin i no d'una el·lipse. */ aigua?: { n: number; mida: number } }
 
 /** On canvia de LOD (m, des de la càmera fins al tros) i quin pas té cada LOD. */
 const LODS = [1, 2, 4, 8], DIST_LOD = [170, 380, 680];
@@ -29,6 +29,8 @@ export class Terreny {
   private t0 = new Map<string, number>();
   lluny!: THREE.Mesh;
   /** Les alçades del voltant (3×3 trossos), per a l'herba. */
+  /** aigua.bin: on hi ha embassament (r), on hi ha rierol (g) i l'alçada del fons (b, en metres). */
+  private aiguaTex: THREE.DataTexture | null = null; private aiguaDades: Uint16Array | null = null;
   readonly prop = { tex: null as THREE.DataTexture | null, origen: uniform(new THREE.Vector2()), mida: 0, centre: '', llesta: uniform(0) };
   /** Mesures de la prova: quant triga cada tros des que es demana fins que es veu. */
   readonly temps: number[] = [];
@@ -40,6 +42,11 @@ export class Terreny {
   async inicia(): Promise<void> {
     this.info = await (await fetch(`${this.dir}/mon.json`)).json();
     const { n, tros, mostres } = this.info;
+    if (this.info.aigua) {
+      const k = this.info.aigua.n, c = this.aiguaDades = new Uint16Array(await (await fetch(`${this.dir}/aigua.bin`)).arrayBuffer()), h = new Uint16Array(k * k * 4), H = THREE.DataUtils.toHalfFloat;
+      for (let i = 0; i < k * k; i++) { h[i * 4] = H(c[i * 3] / 1000); h[i * 4 + 1] = H(c[i * 3 + 1] / 1000); h[i * 4 + 2] = H(c[i * 3 + 2] / 1000 - 20); h[i * 4 + 3] = H(1); }
+      const t = this.aiguaTex = new THREE.DataTexture(h, k, k, THREE.RGBAFormat, THREE.HalfFloatType); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true;
+    }
     this.mascara = new THREE.DataTexture(new Uint8Array(n * n * 4), n, n, THREE.RGBAFormat);
     this.mascara.needsUpdate = true;
     for (let k = 0; k < 2; k++) this.workers.push(new Worker(new URL('./tros-worker.ts', import.meta.url), { type: 'module' }));
@@ -52,6 +59,21 @@ export class Terreny {
     void mostres;
     this.material = this.feMaterial(false);
     await this.feLluny();
+  }
+
+  /** r: embassament (0–1), g: rierol (0–1), b: l'alçada del fons. Sense aigua.bin, null. */
+  aigua(xz: any): any { const a = this.info.aigua; return a && this.aiguaTex ? texture(this.aiguaTex, xz.add(a.mida / 2).div(a.mida)) : null; }
+  /** 1 dins del llac (amb la vora entre `a` i `b`, si és una el·lipse). */
+  llac(xz: any, a = 0.75, b = 1.05): any {
+    const t = this.aigua(xz), L = this.info.llac; if (t) return smoothstep(0.3, 0.9, t.r);
+    return baixa(a, b, xz.x.sub(L.x).div(L.rx).pow(2).add(xz.y.sub(L.z).div(L.rz).pow(2)));
+  }
+  /** 1 a la vora del rierol. */
+  riu(xz: any): any { const t = this.aigua(xz); return t ? t.g : float(0); }
+  /** Si (x, z) és de l'embassament (des del joc). */
+  esLlac(x: number, z: number): boolean {
+    const a = this.info.aigua, d = this.aiguaDades, L = this.info.llac; if (!a || !d) return Math.hypot(x - L.x, z - L.z) < 200;
+    const i = Math.floor((x / a.mida + 0.5) * a.n), j = Math.floor((z / a.mida + 0.5) * a.n); return i >= 0 && j >= 0 && i < a.n && j < a.n && d[(j * a.n + i) * 3] > 500;
   }
 
   private feMaterial(lluny: boolean): THREE.MeshStandardNodeMaterial {
@@ -71,12 +93,14 @@ export class Terreny {
       c = mix(roca, c, smoothstep(0.72, 0.84, pla));
       // la salina: el fons del llac, blanc i trencat
       const L = this.info.llac;
-      const e = p.x.sub(L.x).div(L.rx).pow(2).add(p.z.sub(L.z).div(L.rz).pow(2));
-      const sal = baixa(0.75, 1.05, e).mul(baixa(L.fons + 0.6, L.fons + 2.5, p.y));
+      const llac = this.llac(p.xz), riu = this.riu(p.xz);
+      const sal = llac.mul(baixa(L.fons + 0.6, L.fons + 2.5, p.y));
       const crosta = mix(cs(0.80, 0.77, 0.71), cs(0.93, 0.91, 0.86), smoothstep(0.45, 0.55, mx_noise_float(p.xz.mul(0.35)).mul(0.5).add(0.5)));
       c = mix(c, crosta, sal);
       // mullat sota l'aigua i a la vora
-      c = c.mul(mix(float(1), float(0.55), baixa(atm.aigua.sub(0.2), atm.aigua.add(0.4), p.y)));
+      const mullat = baixa(atm.aigua.sub(0.2), atm.aigua.add(0.4), p.y); c = c.mul(mix(float(1), float(0.55), this.info.aigua ? mullat.mul(llac) : mullat));
+      // la llera: còdols i sorra fosca, i verda a la vora del rierol
+      if (this.info.aigua) { const gr = mx_noise_float(p.xz.mul(7)).mul(0.5).add(mx_noise_float(p.xz.mul(17)).mul(0.35)).add(mx_noise_float(p.xz.mul(1.1)).mul(0.3)), pedra = mix(cs(0.34, 0.32, 0.29), cs(0.56, 0.53, 0.48), gr.add(0.5)); c = mix(c, mix(pedra, cs(0.30, 0.34, 0.20), smoothstep(0.25, 0.6, riu).mul(baixa(0.6, 0.85, riu)).mul(fi)), smoothstep(0.1, 0.5, riu).mul(0.85).mul(smoothstep(0.80, 0.92, pla))).mul(mix(float(1), float(0.6), smoothstep(0.6, 1, riu).mul(smoothstep(0.80, 0.92, pla)))); }
       // l'ombra de contacte sota la Bruna
       c = c.mul(float(1).sub(contacte(atm.peus).mul(0.6)));
       c = atm.tenyeix(c);
@@ -85,7 +109,7 @@ export class Terreny {
       if (S) c = mix(mix(cs(0.44, 0.42, 0.38), cs(0.56, 0.535, 0.49), fi.mul(0.6).add(gran.mul(0.4))).mul(float(1).sub(contacte(atm.peus).mul(0.6))), c, smoothstep(S[2] - 4, S[3] + 6, length(p.xz.sub(vec2(S[0], S[1]))).add(mx_noise_float(p.xz.mul(0.08)).mul(9))));
       return c;
     })();
-    m.roughnessNode = Fn(() => mix(float(0.95), float(0.55), baixa(this.atm.aigua.sub(0.1), this.atm.aigua.add(0.3), positionWorld.y)))();
+    m.roughnessNode = Fn(() => { const b = baixa(this.atm.aigua.sub(0.1), this.atm.aigua.add(0.3), positionWorld.y); return mix(float(0.95), float(0.55), this.info.aigua ? b.mul(this.llac(positionWorld.xz)) : b); })();
     if (lluny) {
       const { n, tros, mida } = this.info;
       const mask = texture(this.mascara);

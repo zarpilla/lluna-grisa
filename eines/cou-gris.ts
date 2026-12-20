@@ -1,29 +1,38 @@
 /**
- * Cou la vall de la Lluna Gris (la prova de 10 minuts): 1 km tancat per penya-segats, amb la nau a la falda del sud, el poble
- * al mig i l'embassament al nord-est. Les posicions són a src/gris/mides.ts, les mateixes que fa servir el joc.
- *   npm run gris   → public/mon-gris
+ * Cou la vall de la Lluna Gris: la forma és a src/gris/vall.ts i les posicions a src/gris/mides.ts, les mateixes que fa servir el joc.
+ *   npm run gris   → public/mon-gris   (i aigua.bin: on hi ha embassament, on hi ha rierol i el fons, per a l'aigua i els colors del terreny)
  */
-import { simplex, fbm, ridged, smooth, mix } from '../src/soroll.ts';
-import { NAU, POBLE, EMBASSAMENT as L, PRESA, TERRA_POBLE } from '../src/gris/mides.ts';
+import { writeFileSync } from 'node:fs';
+import { NAU, POBLE, EMBASSAMENT as L, MOLL, PRESA } from '../src/gris/mides.ts';
+import { ESLLAVISSADES, alRierol, alcada, dePresa } from '../src/gris/vall.ts';
 import { cou } from './cou-mon.ts';
 
-const n1 = simplex(41), n2 = simplex(42), n3 = simplex(43), n4 = simplex(44);
+const MIDA = 1536, n = 512, pas = MIDA / n;
+// ---- L'embassament: tot el que l'aigua ompliria fins a la cota 14,5, de la presa cap amunt ----
+const h = new Float32Array(n * n), a = (i: number) => (i + 0.5) * pas - MIDA / 2;
+for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) h[j * n + i] = alcada(a(i), a(j));
+const ple = new Uint8Array(n * n), cua: number[] = [], cel = (x: number, z: number) => Math.floor((z + MIDA / 2) / pas) * n + Math.floor((x + MIDA / 2) / pas);
+const murs = (k: number) => { const p = dePresa(a(k % n), a(Math.floor(k / n))); return Math.abs(p.llarg) < 110 && p.llac < 4 && p.llac > -8; };
+cua.push(cel(195, -165)); ple[cua[0]] = 1; let vora = false;
+while (cua.length) { const k = cua.pop()!, x = k % n, y = Math.floor(k / n); if (!x || !y || x === n - 1 || y === n - 1) { vora = true; continue; } for (const q of [k - 1, k + 1, k - n, k + n]) if (!ple[q] && h[q] < 14.5 && !murs(q)) { ple[q] = 1; cua.push(q); } }
+if (vora) throw new Error("L'embassament s'escapa fins a la vora del món");
+console.log('embassament', (ple.reduce((s, v) => s + v, 0) * pas * pas / 1e4).toFixed(1), 'ha');
+// (dues caselles més enllà de la riba, perquè l'aigua acabi on la talla el terreny i no on s'acaba la graella)
+let gros = ple; for (let k = 0; k < 2; k++) { const g = gros.slice(); for (let q = n; q < n * n - n; q++) if (gros[q - 1] || gros[q + 1] || gros[q - n] || gros[q + n]) g[q] = 1; gros = g; }
+const surt = new Uint16Array(n * n * 3);
+for (let q = 0; q < n * n; q++) { surt[q * 3] = gros[q] * 1000; surt[q * 3 + 1] = Math.max(0, Math.min(1, 1 - alRierol(a(q % n), a(Math.floor(q / n))) / 5)) * 1000; surt[q * 3 + 2] = Math.max(0, Math.min(40, h[q] + 20)) * 1000; }
 
-function base(x: number, z: number): number {
-  let h = 17 + fbm(n1, x / 190, z / 190, 4) * 6 + fbm(n2, x / 34, z / 34, 2) * 0.7;
-  h += smooth(60, 330, z) * 45;                                                     // la falda del sud, on ha caigut la nau
-  const d = Math.hypot(x, z) * (1 + fbm(n3, x / 260, z / 260, 2) * 0.1);
-  h += smooth(425, 520, d) * (120 + ridged(n4, x / 300, z / 300, 4) * 110);         // els penya-segats
-  return h;
+const pendent = (x: number, z: number) => Math.hypot(alcada(x + 2, z) - alcada(x - 2, z), alcada(x, z + 2) - alcada(x, z - 2)) / 4;
+// ---- Les pedres de les esllavissades ----
+let s = 5; const rnd = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296), pedres: number[][] = [];
+for (const E of ESLLAVISSADES) for (let k = 0; k < 150; k++) {
+  const al = (rnd() + rnd() + rnd() - 1.5) * 30, la = (rnd() - 0.5) * 84, x = E.x + E.ux * al - E.uz * la, z = E.z + E.uz * al + E.ux * la, m = 0.6 + rnd() ** 3 * 5.5; if (pendent(x, z) > 1.3 || alcada(x, z) > E.y + 17) continue;
+  pedres.push([+x.toFixed(2), +(alcada(x, z) - m * (0.2 + pendent(x, z) * 0.6)).toFixed(2), +z.toFixed(2), +m.toFixed(2), +(rnd() * 6.283).toFixed(3), Math.floor(rnd() * 6)]);
 }
-function alcada(x: number, z: number): number {
-  let h = base(x, z);
-  const e = ((x - L.x) / L.rx) ** 2 + ((z - L.z) / L.rz) ** 2;
-  h = mix(h, L.fons + fbm(n2, x / 60, z / 60, 2) * 0.15, 1 - smooth(0.6, 1.4, e));
-  h = mix(h, TERRA_POBLE, 1 - smooth(62, 100, Math.hypot(x - POBLE.x, z - POBLE.z)));
-  h = mix(h, base(NAU.x, NAU.z), 1 - smooth(7, 22, Math.hypot(x - NAU.x, z - NAU.z)));
-  return Math.min(554, h);
-}
+/** El pla final mira la porta de la presa des de la nau amb un objectiu molt llarg: que no hi hagi cap roca al mig. */
+const visual = (x: number, z: number) => { const ux = PRESA.x - NAU.x, uz = PRESA.z - NAU.z, l = Math.hypot(ux, uz), s = ((x - NAU.x) * ux + (z - NAU.z) * uz) / l; return s > 30 && s < l && Math.abs((x - NAU.x) * uz - (z - NAU.z) * ux) / l < 9 + s * 0.07; };
 const a_prop = (x: number, z: number, p: { x: number; z: number }, r: number) => Math.hypot(x - p.x, z - p.z) < r;
-cou({ dir: 'mon-gris', alcada, mida: 1536, lluny: { mida: 4096, n: 257 }, llac: L, roques: 420,
-  evita: (x, z) => a_prop(x, z, POBLE, 85) || a_prop(x, z, NAU, 18) || a_prop(x, z, PRESA, 70) });
+cou({ dir: 'mon-gris', alcada, mida: MIDA, lluny: { mida: 4096, n: 257 }, llac: L, roques: 420, pedres, aigua: { n, mida: MIDA },
+  // (a dalt dels penya-segats, no: de lluny el terreny hi perd detall i semblaria que suren)
+  evita: (x, z) => a_prop(x, z, POBLE, 85) || a_prop(x, z, NAU, 18) || a_prop(x, z, PRESA, 70) || a_prop(x, z, MOLL, 20) || alRierol(x, z) < 5 || ple[cel(x, z)] > 0 || visual(x, z) || alcada(x, z) > 55 || pendent(x, z) > 0.6 });
+writeFileSync(new URL('../public/mon-gris/aigua.bin', import.meta.url), surt);
