@@ -10,6 +10,7 @@
  *   tecla T                     trenca la finestra de la cuina i l'aire s'escapa (cuina-dibuix.ts); una altra T, la torna a posar
  *   tecla H, ?casc              l'Iri realista amb el vestit i el casc, o amb la caçadora; ?iri=vella, el model d'abans (als estils de dibuix, sempre)
  *   ?webgl, ?gpu=, ?herba=      com a index.html
+ *   ?nou                        esborra la partida desada i comença de zero (sense ?inici ni ?bot, el joc es desa sol: desa.ts)
  */
 import * as THREE from 'three/webgpu';
 import RAPIER from '@dimforge/rapier3d-compat';
@@ -28,6 +29,7 @@ import { CASA, NAU, POBLE, SOLC } from './mides';
 import { Veus, T } from './veus';
 import { So } from './so';
 import { Bot } from './bot';
+import { desa, esborra, llegeix } from './desa';
 import { Cuina } from './cuina';
 import { Carrer } from './carrer';
 import { Zones, aPresa } from './zones';
@@ -41,6 +43,10 @@ import { IriReal } from './iri-real';
 import { Dibuix, ESTILS, type Estil } from './dibuix';
 
 const Q = new URLSearchParams(location.search), DBG = Q.has('dbg'), INICI = Q.get('inici');
+/** L'autosave: només si es juga de debò (sense proves). */
+const DESA = !INICI && !Q.has('bot');
+if (Q.has('nou')) esborra();
+const PARTIDA = DESA ? llegeix() : null;
 const el = (id: string) => document.getElementById(id)!;
 const C = (s: string) => new THREE.Color(s);
 const GRIS: Paleta = {
@@ -73,24 +79,24 @@ async function main() {
   atm.posa(AIRE.inici);
 
   const zonaIni = INICI ? INICIS[INICI] : undefined;
-  const on = zonaIni ? new THREE.Vector3(zonaIni[0], 0, zonaIni[1]) : INICI === 'poble' ? new THREE.Vector3(POBLE.x - 8, 0, POBLE.z + 22) : INICI === 'casa' ? new THREE.Vector3(CASA.x + 1, 0, CASA.z + 6) : INICI === 'cuina' ? new THREE.Vector3(CASA.x - 0.3, 0, CASA.z + 1.6) : INICI === 'tornada' ? new THREE.Vector3(NAU.x, 0, NAU.z - 24) : new THREE.Vector3(NAU.x + 3.5, 0, NAU.z + 7);
+  const on = PARTIDA ? new THREE.Vector3(...PARTIDA.iri.pos).add(new THREE.Vector3(0, 0.05, 0)) : zonaIni ? new THREE.Vector3(zonaIni[0], 0, zonaIni[1]) : INICI === 'poble' ? new THREE.Vector3(POBLE.x - 8, 0, POBLE.z + 22) : INICI === 'casa' ? new THREE.Vector3(CASA.x + 1, 0, CASA.z + 6) : INICI === 'cuina' ? new THREE.Vector3(CASA.x - 0.3, 0, CASA.z + 1.6) : INICI === 'tornada' ? new THREE.Vector3(NAU.x, 0, NAU.z - 24) : new THREE.Vector3(NAU.x + 3.5, 0, NAU.z + 7);
   camera.position.set(on.x, 80, on.z);
   while (true) {
     ter.actualitza(camera.position, on);
     if (ter.pendents === 0 && ter.trossos.size > 40 && !Number.isNaN(ter.alcada(on.x, on.z)) && !Number.isNaN(ter.alcada(NAU.x, NAU.z))) break;
     await new Promise((r) => setTimeout(r, 30));
   }
-  on.y = INICI && INICI in DALT ? DALT[INICI] : INICI === 'cuina' ? CASA.y + 0.02 : ter.alcada(on.x, on.z) + 0.3;
+  if (!PARTIDA) on.y = INICI && INICI in DALT ? DALT[INICI] : INICI === 'cuina' ? CASA.y + 0.02 : ter.alcada(on.x, on.z) + 0.3;
   const lloc = await feLloc(scene, fisica, (x, z) => ter.alcada(x, z));
   feEscala(fora);
-  const real = !Q.has('estil') && Q.get('iri') !== 'vella', bruna = new Bruna(fisica, real ? 'iri-real' : 'iri'); await bruna.inicia(scene, on); bruna.rumb = Math.PI + (zonaIni?.[2] ?? 0);
+  const real = !Q.has('estil') && Q.get('iri') !== 'vella', bruna = new Bruna(fisica, real ? 'iri-real' : 'iri'); await bruna.inicia(scene, on); bruna.rumb = PARTIDA ? PARTIDA.iri.rumb : Math.PI + (zonaIni?.[2] ?? 0);
   const iri = real ? new IriReal() : null; if (iri) { iri.casc = Q.has('casc'); await iri.inicia(bruna, atm, renderer); }
   roques.actualitza(bruna.pos); fisica.step();
   const cuina = new Cuina(scene, fora, atm, lloc, renderer); await cuina.inicia(bruna);
   const carrer = new Carrer(fora, atm, lloc, renderer); await carrer.inicia();
   const zones = new Zones(fora, carrer.acabat, lloc, fisica, renderer, atm); await zones.inicia((x, z) => ter.alcada(x, z));
   const bici = new Bici(fisica, bruna); await zones.feBici(bici); fisica.step();
-  if (Q.has('bici')) bici.aparca(on.clone().add(new THREE.Vector3(1.1, 0, -0.6)), bruna.rumb); else bici.aparca(new THREE.Vector3(CASA.x + 2.75, CASA.y, CASA.z + 4.02), Math.PI / 2);
+  if (PARTIDA) bici.aparca(new THREE.Vector3(...PARTIDA.bici.pos), PARTIDA.bici.rumb); else if (Q.has('bici')) bici.aparca(on.clone().add(new THREE.Vector3(1.1, 0, -0.6)), bruna.rumb); else bici.aparca(new THREE.Vector3(CASA.x + 2.75, CASA.y, CASA.z + 4.02), Math.PI / 2);
   // l'aigua que surt: per la purga de l'antena, darrere la presa, i pel dipòsit de la nau, falda avall
   zones.antena.raig = feFil([[5.62, 23.82], [6.1, 23.75], [6.6, 23.5], [7.1, 22.9], [7.6, 21.9], [8.1, 20.4], [8.6, 18.2], [9.2, 14.5], [9.7, 10]].map(([d, y]) => { const p = aPresa(37.7, y, -d); return { x: p.x, y: p.y, z: p.z, w: 0.1 }; }), atm, 0.03);
   const aNau = (l: number, k: number) => ({ x: NAU.x + l * Math.cos(SOLC.gir) + k * Math.sin(SOLC.gir), z: NAU.z - l * Math.sin(SOLC.gir) + k * Math.cos(SOLC.gir) }), terra = (l: number, k: number) => { const q = aNau(l, k); return { ...q, y: ter.alcada(q.x, q.z) }; };
@@ -108,11 +114,12 @@ async function main() {
   const veus = new Veus(), so = new So();
   // ---- Comença amb un clic: cal per al ratolí i per al so ----
   const ambBot = Q.has('bot');
-  el('estat').textContent = 'Clica per començar';
+  el('estat').textContent = PARTIDA ? 'Clica per continuar\n\n(N: comença de nou)' : 'Clica per començar';
+  const deNou = (ev: KeyboardEvent) => { if (ev.code === 'KeyN' && PARTIDA) { esborra(); location.reload(); } }; window.addEventListener('keydown', deNou);
   if (!ambBot && !Q.has('auto')) await new Promise<void>((r) => window.addEventListener('pointerdown', () => r(), { once: true }));
   so.engega(); if (!ambBot && !Q.has('auto')) void renderer.domElement.requestPointerLock();
-  el('estat').remove(); requestAnimationFrame(() => el('foscor').classList.add('fora'));
-  const guio = new Guio(lloc, veus, so, atm, bruna, zones.antena, bici, zones.escola, zones.racons, desguas, INICI === 'aula' ? 'goma' : INICI);
+  window.removeEventListener('keydown', deNou); el('estat').remove(); requestAnimationFrame(() => el('foscor').classList.add('fora'));
+  const guio = new Guio(lloc, veus, so, atm, bruna, zones.antena, bici, zones.escola, zones.racons, desguas, INICI === 'aula' ? 'goma' : INICI, PARTIDA);
   if (iri) guio.vestit = (casc) => iri.posa(casc);
   if (INICI === 'aula') { zones.escola.aigua = 0; zones.escola.alsHorts = 1; zones.escola.obre(); }
 
@@ -166,7 +173,7 @@ async function main() {
   });
   window.addEventListener('keyup', (e) => tecles.delete(e.code));
   window.addEventListener('blur', () => tecles.clear());
-  let ratoliT = 0, yaw = zonaIni?.[2] ?? 0.15, pitch = -0.14, dist = 5;
+  let ratoliT = 0, yaw = PARTIDA ? PARTIDA.iri.rumb - Math.PI : zonaIni?.[2] ?? 0.15, pitch = -0.14, dist = 5;
   renderer.domElement.addEventListener('mousedown', () => { if (document.pointerLockElement) veus.avanca(); else if (!guio.acabat) void renderer.domElement.requestPointerLock(); });
   window.addEventListener('mousemove', (e) => {
     if (document.pointerLockElement !== renderer.domElement) return;
@@ -179,6 +186,9 @@ async function main() {
   const mesures = new Mesures(), rellotge = new THREE.Timer(), mira = bruna.pos.clone().setY(bruna.pos.y + 1.45);
   const tall = { pos: new THREE.Vector3(), mira: new THREE.Vector3() };
   let frame = 0, yawTecles = yaw, yawFix = 0, fi = false, pitchCam = pitch, distCam = dist;
+  // l'autosave: cada 2 s, i en sortir de la pàgina (F5, tancar la pestanya)
+  let desatT = 0; const desaAra = () => { if (!DESA || fi) return; const f = guio.foto(); if (f) desa(f); };
+  addEventListener('pagehide', desaAra); document.addEventListener('visibilitychange', () => { if (document.hidden) desaAra(); });
   (window as any).__gris = { renderer, scene, camera, atm, ter, cami, quadre, resolucio, bruna, guio, veus, bici, lloc, cuina, carrer, zones, dibuix, iri, mesures, bot, toca, vista: (y: number, p: number, d: number) => { yaw = y; pitch = p; dist = d; } };
   // (amb l'objectiu llarg del final no hi ha res a prop: el pla proper s'allunya, i així la presa no parpelleja)
   const posaFov = (f: number) => { if (Math.abs(camera.fov - f) > 0.01) { camera.fov = f; camera.near = f < 40 ? THREE.MathUtils.mapLinear(f, 40, 5, 0.1, 3) : 0.1; camera.updateProjectionMatrix(); } };
@@ -301,6 +311,7 @@ async function main() {
     const A = el('accio'); A.classList.toggle('hi', !!accio && !(bici.muntada && bici.v > 2.5)); if (accio) { const s = T.accions[accio.nom]; if (A.dataset.s !== s) { A.dataset.s = s; A.innerHTML = `<kbd>E</kbd> ${s}`; } }
     el('visera').classList.toggle('hi', guio.intro === 'visera'); if (guio.intro === 'visera' && frame % 6 === 0) pintaVisera(el('visera'), ara());
     el('radio').classList.toggle('hi', guio.radio); el('esquitx').style.opacity = String(guio.esquitx * 0.7);
+    if (DESA && performance.now() - desatT > 2000) { desatT = performance.now(); desaAra(); }
     if (guio.aDins && !bot && !fi) { fi = true; location.assign('presa.html?de=gris'); }
     if (guio.acabat && !fi) { fi = true; document.exitPointerLock?.(); mostraFi(guio, mesures, backend); }
     if (DBG && frame % 10 === 0) { const s = mesures.finestra(); el('mesures').textContent = `${backend} · ${s.fps.toFixed(0)} fps (pitjor ${s.pitjor.toFixed(0)} ms) · ${quadre.vores} ${Math.round(resolucio.grau.mida * 100)}% · ${renderer.info.render.drawCalls} crides · ${bruna.estat} · ${z} · ${guio.onEs}\nx ${bruna.pos.x.toFixed(1)} y ${bruna.pos.y.toFixed(1)} z ${bruna.pos.z.toFixed(1)}${bot ? '\n' + bot.pas + ' ' + bot.avaria : ''}`; }

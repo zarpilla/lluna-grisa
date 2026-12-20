@@ -20,6 +20,7 @@ import { ES, GIR_ESCOLA, type Escola } from './escola';
 import type { Lloc, Zona } from './lloc';
 import type { So } from './so';
 import { T, type Linia, type Tria, type Veus } from './veus';
+import { VERSIO_PARTIDA, type Partida } from './desa';
 
 export interface Accio { id: string; nom: keyof typeof T.accions; on: THREE.Vector3; abast: number; zona: Zona; si: () => boolean; fes: () => void; caixa: Caixa }
 /** El que s'ha de tornar vermell quan es demana una pista: centre, mitges mides i gir. */
@@ -58,17 +59,18 @@ export class Guio {
   private caixaBici!: Caixa;
   private converses = 0;
 
-  constructor(private l: Lloc, private veus: Veus, private so: So, private atm: Atmosfera, private bruna: Bruna, private ant: Antena, private bici: Bici, private esc: Escola, private rac: Racons, private des: Desguas, inici: string | null) {
+  constructor(private l: Lloc, private veus: Veus, private so: So, private atm: Atmosfera, private bruna: Bruna, private ant: Antena, private bici: Bici, private esc: Escola, private rac: Racons, private des: Desguas, inici: string | null, partida: Partida | null = null) {
     this.feAccions();
     this.pintaSobre();
-    if (inici && ['poble', 'casa', 'cuina', 'entrada', 'escola', 'hort', 'presa', 'moll', 'congost', 'final', 'bici'].includes(inici)) { this.fase = 'poble'; this.sobre.add('vella'); this.pintaSobre(); }
+    if (partida) this.restaura(partida);
+    else if (inici && ['poble', 'casa', 'cuina', 'entrada', 'escola', 'hort', 'presa', 'moll', 'congost', 'final', 'bici'].includes(inici)) { this.fase = 'poble'; this.sobre.add('vella'); this.pintaSobre(); }
     else if (inici === 'tornada') { this.fase = 'poble'; this.sobre.add('vella'); this.agafaBona(true); }
     else if (inici === 'acte2') { this.alActe2(); void this.acte2(); }
     else if (inici === 'antena') { this.alActe2(); this.fase = 'antena'; }
     else if (inici === 'goma') { this.alActe2(); this.vist.add('connectada'); this.radio = true; this.fase = 'goma'; }
     else if (inici === 'desguas' || inici === 'porta') { this.alActe2(); this.fuita = false; this.radio = true; this.fase = 'acte3'; this.esc.goma = false; Object.assign(this.ant, { entra: true, purga: false, pressio: 1, corrent: true }); if (inici === 'porta') { des.salta(); this.fase = 'porta'; } }
     else void this.obertura();
-    if (inici) this.l.nau.vestit.visible = true;
+    if (inici || partida) this.l.nau.vestit.visible = true;
   }
   /** Salta al segon acte: el motor va, el dipòsit perd i la nau és a les fosques. */
   private alActe2() { this.fuita = true; this.agafaBona(true); this.sobre.clear(); this.pintaSobre(); }
@@ -97,6 +99,50 @@ export class Guio {
     this.vista = { pos: b.clone().addScaledVector(f, -1.5).setY(b.y + 1.5), a: new THREE.Vector3(-300, 140, -265) }; await espera(1.2); await this.veus.diu('i-sola'); await espera(1.6);
     this.vestit(false); this.bruna.casc = null; this.l.nau.vestit.visible = true; await espera(1.2); this.vista = null; this.intro = null; this.reobre = this.t + 45;
   }
+  // ---- L'autosave (desa.ts) ----
+  /** El que cal per tornar on era, o null si ara passa alguna cosa (una conversa, una escena, l'escala, la bici): llavors val la foto d'abans. */
+  foto(): Partida | null {
+    if (this.intro || this.vista || this.negre || this.finalT >= 0 || this.aDins || this.acabat || this.veus.parlant || this.veus.triant.length || this.bici.muntada || this.bruna.estat !== 'terra' || this.xop > 0) return null;
+    const v = (p: THREE.Vector3): [number, number, number] => [p.x, p.y, p.z], E = this.esc, A = this.ant, D = this.des;
+    return {
+      v: VERSIO_PARTIDA, fase: this.fase, sobre: [...this.sobre], vist: [...this.vist], radio: this.radio, pas: this.pas, aixeta: this.aixeta, pressio: this.pressio,
+      trams: { ...this.trams } as Record<string, number>, t: this.t, tTram: this.tTram, converses: this.converses, provaSegona: this.provaSegona, ambCasc: this.ambCasc, fuita: this.fuita,
+      iri: { pos: v(this.bruna.pos), rumb: this.bruna.rumb }, bici: { pos: v(this.bici.pos), rumb: this.bici.rumb },
+      escola: { aigua: E.aigua, alCarrer: E.alCarrer, alsHorts: E.alsHorts, roda: E.roda, comporta: { ...E.comporta }, oberta: E.oberta, goma: E.goma },
+      antena: { entra: A.entra, purga: A.purga, pressio: A.pressio, corrent: A.corrent, voltes: A.voltes },
+      desguas: { omple: D.omple, igual: D.igual, obert: D.obert, baixat: D.baixat },
+    };
+  }
+  /** Torna a posar-ho tot com era. Les fases que són una conversa o una escena tornen a la d'abans (o la tornen a fer de cap). */
+  private restaura(p: Partida) {
+    const { casa } = this.l, E = this.esc, D = this.des;
+    for (const s of p.sobre) this.sobre.add(s as keyof typeof T.coses); for (const s of p.vist) this.vist.add(s);
+    Object.assign(this, { pas: p.pas, aixeta: p.aixeta, pressio: p.pressio, trams: { ...p.trams }, t: p.t, tTram: p.tTram, converses: p.converses, provaSegona: p.provaSegona, ambCasc: p.ambCasc, fuita: p.fuita, radio: p.radio });
+    this.reobre = this.t + 14;
+    // la casa
+    if (this.vist.has('portaOberta')) { casa.portaCasa.mesh.rotation.y = -1.9; casa.portaCasa.solida(false); }
+    if (this.vist.has('trapa')) { casa.trapa.mesh.rotation.z = -1.75; casa.trapa.solida(false); }
+    if (this.vist.has('armari')) { casa.armari.mesh.rotation.y = -1.7; casa.clau.posa(true); }
+    if (this.vist.has('seca')) casa.ganxo.posa(false);
+    if (this.vist.has('valvula')) { casa.valvula.posa(false); this.l.poble.gota.visible = false; }
+    casa.aixeta.mesh.rotation.y = this.aixeta ? 1.4 : 0;
+    // l'escola, l'antena i el desguàs
+    Object.assign(E, { aigua: p.escola.aigua, alCarrer: p.escola.alCarrer, alsHorts: p.escola.alsHorts, roda: p.escola.roda, comporta: { ...p.escola.comporta }, goma: p.escola.goma }); if (p.escola.oberta) E.obre();
+    Object.assign(this.ant, p.antena);
+    D.omple = p.desguas.omple; D.igual = p.desguas.igual; if (p.desguas.obert) { D.obre(); D.baixat = p.desguas.baixat; }
+    // la fase
+    const f = p.fase as typeof this.fase;
+    if (f === 'conversa') { this.fase = 'nau'; this.radio = false; }
+    else if (f === 'tornada') { this.fase = 'poble'; this.radio = false; }
+    else if (f === 'final') { this.fase = this.sobre.has('bona') ? 'munta' : 'engega'; this.radio = false; }
+    else if (f === 'acte2') void this.acte2();
+    else if (f === 'connecta') void this.connecta();
+    else if (f === 'fiActe2') void this.fiActe2();
+    else this.fase = f;
+    if (this.fase === 'acte3' || this.fase === 'porta') this.l.raigForca.value = 0.6;
+    this.pintaSobre();
+  }
+
   private acabaTram(n: Tram) { if (this.trams[n] === undefined) { this.trams[n] = this.t - this.tTram; this.tTram = this.t; } }
   private veu(id: string, ...l: Linia[]) { const nou = !this.vist.has(id); this.vist.add(id); void this.veus.comenta(...l); if (nou && this.fase === 'conversa') this.veus.retira(); }
 
@@ -326,7 +372,7 @@ export class Guio {
     this.agafaBona(false);
   }
   private agafaBona(muda: boolean) {
-    this.l.casa.valvula.posa(false); this.sobre.add('bona'); this.pintaSobre(); this.pressio = 0; this.pas = false; this.aixeta = false; this.l.poble.gota.visible = false;
+    this.l.casa.valvula.posa(false); this.vist.add('valvula'); this.sobre.add('bona'); this.pintaSobre(); this.pressio = 0; this.pas = false; this.aixeta = false; this.l.poble.gota.visible = false;
     if (!muda) { this.acabaTram('casa'); void this.veus.diu('i-bona', 'i-bona2'); }
   }
 
