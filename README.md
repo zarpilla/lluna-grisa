@@ -69,6 +69,18 @@ La tecla **G** la compara amb les caixes grises, i amb `?dbg`, `[` i `]` hi canv
 - **Les mesures amb WebGPU només valen amb el Chrome de debò i amb finestra.** El Chromium de Playwright hi fa servir SwiftShader (un
   emulador) i perd el dispositiu als pocs segons, però el comptador continua dient 60 fps amb la pantalla en negre.
 
+### El taller, al costat
+
+    npm run taller       # el cou a public/taller (uns 15 minuts amb la RTX 3060); mateixes opcions que la cuina, i --obert (l'armari obert)
+
+- `models/taller.py` fa servir els materials, les formes i el bake de `cuina.py`; al joc, `src/gris/taller.ts` penja de `cuina.ts`.
+  La llum es cou amb la trapa i l'armari oberts. **Si es mou la seva càmera (`CAMERES.taller`), s'ha de recuinar.**
+- Baixada: 5,2 MB. Va a 60 fps (límit de la pantalla) amb la RTX 3060 i amb la Iris Xe.
+- **L'escala**: la física hi té una rampa invisible. Mentre hi és, l'Iri només puja o baixa, pel mig (`main.ts`): els graons sols no es
+  podien pujar, i fregant la paret s'hi encallava. La trapa també s'obre de dins.
+- La cuina es va coure amb un error: els materials que només són a les peces que es mouen (la porta de fora) hi feien una mica de llum.
+  Ja està arreglat a `cuina.py`: si es recou, la llum canviarà una mica.
+
 ### El tros de carrer
 
     npm run carrer       # el cou a public/carrer (uns 10 minuts amb la RTX 3060); amb -- --render carpeta [--rapid] [--nomes faca], renders de control
@@ -102,7 +114,7 @@ marca la canonada, les peces que es toquen i la jaqueta de l'Iri.
 
 - `blender -b -P models/cuina.py -- --dibuix` cou els colors dibuixats de la cuina sobre el `cuina.glb` que hi ha (menys d'un minut; no
   toca la realista). La llum és la mateixa, retallada en quatre tons.
-- El taller encara és de caixes. El primer cop que s'entra a la cuina hi ha una estrebada d'1 s aproximadament (compila els materials).
+- El taller també té els colors dibuixats (`models/taller.py -- --dibuix`). El primer cop que s'entra a la cuina hi ha una estrebada d'1 s aproximadament (compila els materials).
 - Mesures de la cuina (WebGL2 sense límit): Iris Xe, 121–142 fps en tinta i 84–96 en gravat; RTX 3060, més de 300. La partida sencera:
   54 fps de mitjana i 25 fotogrames de més de 50 ms.
 

@@ -18,7 +18,7 @@ export function zona(p: THREE.Vector3, ara: Zona): Zona {
 /** Les càmeres fixes de dins: on són i on miren. */
 export const CAMERES = {
   cuina: { pos: V(CASA.x - 4.4, CASA.y + 2.65, CASA.z + 2.9), mira: V(CASA.x - 0.9, CASA.y + 0.7, CASA.z - 0.9) },
-  taller: { pos: V(CASA.x + 1.15, CASA.y + 2.7, CASA.z + 2.95), mira: V(CASA.x + 3.1, CASA.y + 0.9, CASA.z - 1.0) },
+  taller: { pos: V(CASA.x + 2.0, CASA.y + 2.66, CASA.z + 2.92), mira: V(CASA.x + 2.62, CASA.y + 0.95, CASA.z - 1.0) },
 };
 
 export async function feLloc(scene: THREE.Scene, mon: RAPIER.World, alcada: (x: number, z: number) => number) {
@@ -94,10 +94,12 @@ export async function feLloc(scene: THREE.Scene, mon: RAPIER.World, alcada: (x: 
   b(-0.8, 3, 0, 8.4, 0.25, 7, FOSC); b(4.2, 3, -3.2, 1.6, 0.25, 0.6, FOSC); b(4.2, 3, 1.95, 1.6, 0.25, 3.1, FOSC); b(4.85, 3, -1.25, 0.3, 0.25, 3.3, FOSC);
   const trapa = c.solta(X + 4.05, H + 3.25, Z - 1.25, 1.5, 0.1, 3.5, TOCA, { pivot: [0.75, 0, 0] });
   // l'escala: deu graons plens fins a terra, i l'armari a sota
-  b(4.05, 0, -3.05, 1.3, 2.955, 0.3, MOBLE);
+  c.grup = 'taller'; b(4.05, 0, -3.05, 1.3, 2.955, 0.3, MOBLE);
   for (let i = 0; i < 10; i++) b(4.05, 0, -2.75 + i * 0.3, 1.3, 3.25 - 0.295 * (i + 1), 0.3, i % 2 ? MOBLE : '#6c655f');
   // els graons són massa drets per al controlador: s'hi camina per una rampa invisible que en toca els caires
   { const a = Math.atan2(3.25, 3.305), l = Math.hypot(3.25, 3.305); mon.createCollider(RAPIER.ColliderDesc.cuboid(0.65, 0.05, l / 2).setTranslation(X + 4.05, H + 1.625 - 0.05 * Math.cos(a), Z - 1.2475 - 0.05 * Math.sin(a)).setRotation(new THREE.Quaternion().setFromAxisAngle(V(1, 0, 0), a))); }
+  // i dues parets llises a banda i banda: si no, pujant-hi arrambada, el cap s'encalla a la vora del forat
+  for (const [u, y0, v0, v1] of [[4.69, 0, -2.9, 0.4], [3.41, 1.75, -2.9, -0.5]]) mon.createCollider(RAPIER.ColliderDesc.cuboid(0.03, (3.24 - y0) / 2, (v1 - v0) / 2).setTranslation(X + u, H + (3.24 + y0) / 2, Z + (v0 + v1) / 2).setFriction(0));
   // caixes a fora, al costat (només fan nosa)
   c.grup = 'carrer'; b(5.8, -0.1, 1.2, 1.3, 1.1, 1.3, MOBLE); b(5.7, -0.1, -0.4, 1.2, 2.0, 1.2, MOBLE); c.grup = 'tot';
   // la porta de davant, amb la pols a fora
@@ -120,14 +122,16 @@ export async function feLloc(scene: THREE.Scene, mon: RAPIER.World, alcada: (x: 
   b(-0.9, 0, -0.5, 0.42, 0.45, 0.42, '#6c655f');                                                              // la cadira enretirada
   b(-2.2, 0.76, 0.6, 0.3, 0.03, 0.22, '#e6e2d8', false);                                                      // la llibreta
   // el tub: de la bomba, arran de terra, cap al taller i l'armari de sota l'escala
-  b(-0.15, 0.18, -3.12, 1.7, 0.09, 0.09, TUB, false); c.grup = 'tot'; b(2.1, 0.18, -3.12, 2.6, 0.09, 0.09, TUB, false); b(3.36, 0.18, -2.5, 0.09, 0.09, 1.3, TUB, false);
+  b(-0.15, 0.18, -3.12, 1.7, 0.09, 0.09, TUB, false); c.grup = 'taller'; b(2.1, 0.18, -3.12, 2.6, 0.09, 0.09, TUB, false); b(3.36, 0.18, -2.5, 0.09, 0.09, 1.3, TUB, false);
   // (a l'acabat hi ha una cuina econòmica i un armari que a les caixes no hi eren; només hi ha la física)
   for (const [u, v, w, d] of [[-4.34, -2.1, 0.66, 0.7], [0.5, -1.88, 0.42, 1.28]]) mon.createCollider(RAPIER.ColliderDesc.cuboid(w / 2, 0.5, d / 2).setTranslation(X + u, H + 0.5, Z + v));
   // el taller: banc, prestatge, penjador
   b(1.4, 0, -1.6, 0.7, 0.85, 2.2, MOBLE); b(1.0, 1.5, -1.6, 0.3, 0.05, 1.8, MOBLE, false);
   const capsa = c.solta(X + 1.4, H + 0.85, Z - 2.1, 0.34, 0.24, 0.3, TOCA, { solid: false });
   const ganxo = c.solta(X + 1.02, H + 1.2, Z - 1.1, 0.18, 0.22, 0.18, '#b98b3a', { solid: false });
-  b(2.9, 0, 2.7, 1.6, 1.0, 0.7, MOBLE);
+  b(2.9, 0, 2.7, 1.6, 1.0, 0.7, MOBLE); c.grup = 'tot';
+  // (i aquí el bidó, el tamboret, les caixes i les llaunes)
+  for (const [u, v, w, d, h] of [[2.86, -2.74, 0.5, 0.5, 0.8], [2.16, -2.62, 0.3, 0.3, 0.5], [1.17, 2.03, 0.54, 0.64, 0.7], [4.54, 0.97, 0.28, 0.7, 0.4]]) mon.createCollider(RAPIER.ColliderDesc.cuboid(w / 2, h / 2, d / 2).setTranslation(X + u, H + h / 2, Z + v));
   const armari = c.solta(X + 3.36, H + 0.25, Z - 1.75, 0.06, 1.1, 1.0, TOCA, { solid: false, pivot: [0, 0, -0.5] });
   const clau = c.solta(X + 3.3, H + 0.7, Z - 1.75, 0.08, 0.32, 0.32, '#c0553f', { solid: false, pivot: [0, 0.16, 0] }); clau.posa(false);
   const llumCuina = new THREE.PointLight('#dfe8f2', 0, 11, 1.4), llumTaller = new THREE.PointLight('#dfe8f2', 0, 10, 1.4);

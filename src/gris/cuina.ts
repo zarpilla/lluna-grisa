@@ -1,5 +1,5 @@
 /**
- * La cuina de la bomba amb l'acabat definitiu (models/cuina.py). Substitueix les caixes grises de la mateixa habitació; la física
+ * La cuina de la bomba amb l'acabat definitiu (models/cuina.py); el taller del costat penja d'aquí (taller.ts). Substitueix les caixes grises de la mateixa habitació; la física
  * continua sent la de les caixes.
  *
  * La llum: la indirecta ve cuinada tal com es veu des de la càmera fixa (dues versions, barrejades segons l'aire que queda), i el
@@ -14,55 +14,74 @@ import type { Solta } from './caixes';
 import type { Lloc, Zona } from './lloc';
 import { CASA } from './mides';
 import { AIRE } from './guio';
+import { Taller } from './taller';
 
+const cuinada = (t: Cuinat, k: any) => pow(mix(texture(t.llum1, uv()).rgb, texture(t.llum2, uv()).rgb, k), vec3(3.2)).mul(ESCALA_LLUM);
 const ESCALA_LLUM = 2, EXPOSICIO = { fora: 1.5, ara: 4.6, sec: 5.6 };
+
+/** Les textures cuinades d'una habitació i les formes, per nom. */
+export interface Cuinat { nodes: Map<string, THREE.Mesh>; color: THREE.Texture; normal: THREE.Texture; rug: THREE.Texture; llum1: THREE.Texture; llum2: THREE.Texture; mobils: THREE.Texture }
 
 export class Cuina {
   readonly grup = new THREE.Group();
   /** L'acabat bo (true) o les caixes grises (false). */
   acabat = true;
-  private sec = uniform(0); private guany = uniform(1);
+  readonly sec = uniform(0); private guany = uniform(1);
+  readonly taller = new Taller(this);
   /** Quant estira el buit la cortina (0–1), quan es trenca la finestra (cuina-dibuix.ts). */
   readonly xucla = uniform(0);
   /** Els materials i les textures que cuina-dibuix.ts canvia o aprofita. */
   mats!: Record<'fix' | 'mat' | 'agulla' | 'llauto' | 'cortina' | 'raig' | 'vidre', THREE.Material>;
   tex!: Record<'color' | 'llum1' | 'llum2', THREE.Texture>;
-  readonly roba: { mesh: THREE.Mesh; fora: THREE.Material; dins: THREE.MeshStandardNodeMaterial }[] = [];
+  readonly roba: { mesh: THREE.Mesh; fora: THREE.Material; dins: THREE.MeshStandardNodeMaterial; taller: THREE.MeshStandardNodeMaterial }[] = [];
   private peces: { solta: Solta; meu: THREE.Object3D; seu: THREE.Material }[] = [];
   private invisible = new THREE.MeshBasicNodeMaterial();
   readonly feixos = new THREE.Group(); readonly vidres = new THREE.Group(); sol!: THREE.DirectionalLight;
 
-  constructor(private scene: THREE.Scene, private fora: THREE.Object3D, private atm: Atmosfera, private lloc: Lloc, private renderer: THREE.WebGPURenderer) { this.invisible.visible = false; }
+  private solNomes!: ReturnType<typeof lights>;
 
-  async inicia(bruna: Bruna): Promise<void> {
+  constructor(readonly scene: THREE.Scene, private fora: THREE.Object3D, readonly atm: Atmosfera, readonly lloc: Lloc, private renderer: THREE.WebGPURenderer) { this.invisible.visible = false; }
+
+  async carrega(nom: string): Promise<Cuinat> {
     const T = new THREE.TextureLoader(), aniso = Math.min(8, this.renderer.getMaxAnisotropy());
-    const tex = async (n: string, srgb: boolean) => { const t = await T.loadAsync(`cuina/${n}.webp`); t.flipY = false; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = aniso; return t; };
-    const [glb, color, normal, rug, llum1, llum2, mobils] = await Promise.all([new GLTFLoader().loadAsync('cuina/cuina.glb'), tex('color', true), tex('normal', false), tex('rugositat', false), tex('llum1', false), tex('llum2', false), tex('mobils', true)]);
-    const { atm } = this, nodes = new Map(glb.scene.children.map((o) => [o.name, o as THREE.Mesh]));
-    const solNomes = lights([this.solDins()]);                                  // ni l'hemisferi ni els llums provisionals: ja hi són, cuinats
-    const cuinada = (k: any) => pow(mix(texture(llum1, uv()).rgb, texture(llum2, uv()).rgb, k), vec3(3.2)).mul(ESCALA_LLUM);
+    const tex = async (n: string, srgb: boolean) => { const t = await T.loadAsync(`${nom}/${n}.webp`); t.flipY = false; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = aniso; return t; };
+    const [glb, color, normal, rug, llum1, llum2, mobils] = await Promise.all([new GLTFLoader().loadAsync(`${nom}/${nom}.glb`), tex('color', true), tex('normal', false), tex('rugositat', false), tex('llum1', false), tex('llum2', false), tex('mobils', true)]);
+    return { nodes: new Map(glb.scene.children.map((o) => [o.name, o as THREE.Mesh])), color, normal, rug, llum1, llum2, mobils };
+  }
 
-    const fix = nodes.get('fix')!, m = new THREE.MeshStandardNodeMaterial({ metalness: 0 });
-    m.lightsNode = solNomes; m.fog = false; m.shadowSide = THREE.DoubleSide;
-    m.colorNode = texture(color, uv()).rgb; m.roughnessNode = texture(rug, uv()).r; m.normalNode = normalMap(texture(normal, uv()));
+  /** El material de tot el que no es mou: la llum indirecta cuinada, i el sol directe en temps real. */
+  matFix(t: Cuinat, guany: any): THREE.MeshStandardNodeMaterial {
+    const m = new THREE.MeshStandardNodeMaterial({ metalness: 0 }), { atm } = this;
+    m.lightsNode = this.solNomes; m.fog = false; m.shadowSide = THREE.DoubleSide;
+    m.colorNode = texture(t.color, uv()).rgb; m.roughnessNode = texture(t.rug, uv()).r; m.normalNode = normalMap(texture(t.normal, uv()));
     m.emissiveNode = Fn(() => {
       // l'ombra suau dels peus de l'Iri, també a la llum indirecta
       const d = length(positionWorld.xz.sub(atm.peus.xz)), alt = abs(positionWorld.y.sub(atm.peus.y));
       const omb = sub(1, smoothstep(0.08, 0.62, d)).mul(sub(1, smoothstep(0.05, 0.6, alt))).mul(0.62);
-      return cuinada(this.sec).mul(this.guany).mul(sub(1, omb));
+      return cuinada(t, this.sec).mul(guany).mul(sub(1, omb));
     })();
-    fix.material = m; fix.castShadow = fix.receiveShadow = true; this.grup.add(fix);
-    this.grup.position.set(CASA.x, CASA.y, CASA.z); this.scene.add(this.grup);
+    return m;
+  }
 
-    // el mapa d'entorn: la cuina vista des del mig, amb el cel a les finestres
+  /** El mapa d'entorn: l'habitació vista des del mig, amb el cel a les finestres. */
+  entorn(t: Cuinat, x: number, y: number, z: number): THREE.Texture {
     const es = new THREE.Scene(); es.background = new THREE.Color('#c9d2d8').multiplyScalar(2.2);
-    const mb = new THREE.MeshBasicNodeMaterial({ side: THREE.DoubleSide }); mb.colorNode = cuinada(float(0)); es.add(new THREE.Mesh(fix.geometry, mb));
-    const entorn = new THREE.PMREMGenerator(this.renderer).fromScene(es, 0.02, 0.05, 30, { position: new THREE.Vector3(-1.6, 1.25, -0.7) }).texture;
-    const viu = (c: Partial<THREE.MeshStandardNodeMaterialParameters>) => { const x = new THREE.MeshStandardNodeMaterial(c as any); x.envMap = entorn; x.lightsNode = solNomes; x.fog = false; return x; };
+    const mb = new THREE.MeshBasicNodeMaterial({ side: THREE.DoubleSide }); mb.colorNode = cuinada(t, float(0)); es.add(new THREE.Mesh(t.nodes.get('fix')!.geometry, mb));
+    return new THREE.PMREMGenerator(this.renderer).fromScene(es, 0.02, 0.05, 30, { position: new THREE.Vector3(x, y, z) }).texture;
+  }
+  viu(entorn: THREE.Texture, c: Partial<THREE.MeshStandardNodeMaterialParameters>): THREE.MeshStandardNodeMaterial { const x = new THREE.MeshStandardNodeMaterial(c as any); x.envMap = entorn; x.lightsNode = this.solNomes; x.fog = false; return x; }
+  /** El que es mou penja de la caixa a qui substitueix, i així gira i s'amaga amb ella. */
+  penja(solta: Solta, o: THREE.Object3D): void { o.position.set(CASA.x, CASA.y, CASA.z).sub(solta.mesh.position); solta.mesh.add(o); this.peces.push({ solta, meu: o, seu: solta.mesh.material as THREE.Material }); }
 
-    // el que es mou penja de la caixa a qui substitueix, i així gira i s'amaga amb ella
+  async inicia(bruna: Bruna): Promise<void> {
+    const { atm } = this; this.solNomes = lights([this.solDins()]);              // ni l'hemisferi ni els llums provisionals: ja hi són, cuinats
+    const [t] = await Promise.all([this.carrega('cuina'), this.taller.carrega()]), { nodes, color, llum1, llum2, mobils } = t;
+    const fix = nodes.get('fix')!, m = this.matFix(t, this.guany); fix.material = m; fix.castShadow = fix.receiveShadow = true; this.grup.add(fix);
+    this.grup.position.set(CASA.x, CASA.y, CASA.z); this.scene.add(this.grup);
+    const entorn = this.entorn(t, -1.6, 1.25, -0.7), viu = (c: Partial<THREE.MeshStandardNodeMaterialParameters>) => this.viu(entorn, c), penja = (solta: Solta, o: THREE.Object3D) => this.penja(solta, o);
+    this.taller.inicia();
+
     const C = this.lloc.casa, llauto = viu({ map: mobils, metalness: 0.75, roughness: 0.34 }), mat = viu({ map: mobils, metalness: 0, roughness: 0.75, side: THREE.DoubleSide }), matAgulla = viu({ map: mobils, metalness: 0, roughness: 0.75 });
-    const penja = (solta: Solta, o: THREE.Object3D) => { o.position.set(CASA.x, CASA.y, CASA.z).sub(solta.mesh.position); solta.mesh.add(o); this.peces.push({ solta, meu: o, seu: solta.mesh.material as THREE.Material }); };
     for (const [nom, solta, mt] of [['valvula', C.valvula, llauto], ['aixeta', C.aixeta, llauto], ['agulla', C.agulla, matAgulla], ['porta', C.portaCasa, mat], ['munt', C.polsDins, mat]] as const) {
       const o = nodes.get(nom)!; o.material = mt; o.castShadow = o.receiveShadow = true; penja(solta, o);
     }
@@ -78,23 +97,24 @@ export class Cuina {
     cort.material = mc; cort.castShadow = cort.receiveShadow = true; this.grup.add(cort);
 
     this.feix([-4.82, 1.06, 0.62], [0, 0, -1.24], [0, 0.88, 0], 3.6); this.feix([-3.32, 1.06, 3.36], [1.24, 0, 0], [0, 0.88, 0], 3.2);
+    this.feix([3.42, 3.24, -2.88], [0, 0, 3.26], [1.26, 0, 0], 2.6, this.taller.feixos);
     this.grup.add(this.feixos);
     // els vidres, bruts de pols: el carrer s'hi endevina només com a claror (i així, de dins, el mon de fora no cal dibuixar-lo)
     const vidre = new THREE.MeshBasicNodeMaterial({ side: THREE.DoubleSide, fog: false }), n = mx_noise_float(positionWorld.mul(vec3(3, 2, 3))).mul(0.5).add(0.5);
     vidre.colorNode = mix(this.atm.horitzo.mul(0.62), vec3(0.4, 0.38, 0.35), this.sec).mul(n.mul(0.3).add(0.75)).mul(smoothstep(-0.1, 0.5, uv().y).mul(0.25).add(0.8));
-    for (const [x, y, z, w, h, gir] of [[-2.9, 1.7, -3.365, 1.4, 1, 0], [-2.7, 1.5, 3.365, 1.4, 1, 0], [-4.865, 1.5, 0, 1.4, 1, Math.PI / 2]]) {
+    for (const [x, y, z, w, h, gir] of [[-2.9, 1.7, -3.365, 1.4, 1, 0], [-2.7, 1.5, 3.365, 1.4, 1, 0], [-4.865, 1.5, 0, 1.4, 1, Math.PI / 2], [2, 1.8, -3.365, 1.2, 0.8, 0], [2.6, 1.5, 3.365, 1.2, 1, 0]]) {
       const v = new THREE.Mesh(new THREE.PlaneGeometry(w, h), vidre); v.position.set(x, y, z); v.rotation.y = gir; this.vidres.add(v);
     }
     this.grup.add(this.vidres);
-    // l'Iri té dos vestits: el de fora i el de dins, que rep la llum de la cuina
+    // l'Iri té tres vestits: el de fora i els de dins, que reben la llum de la cuina o la del taller
     bruna.grup.traverse((o) => {
       const x = o as THREE.SkinnedMesh; if (!x.isMesh) return; const a = x.material as THREE.MeshStandardMaterial;
       if (!(a as any).isMeshStandardMaterial) return;                         // (la visera es dibuixa igual a tot arreu)
-      const d = viu({ color: a.color, vertexColors: a.vertexColors, roughness: a.roughness, metalness: a.metalness, map: a.map, normalMap: a.normalMap, roughnessMap: a.roughnessMap, metalnessMap: a.metalnessMap, alphaTest: a.alphaTest, side: a.side });
-      for (const k of ['colorNode', 'roughnessNode'] as const) if ((a as any)[k]) (d as any)[k] = (a as any)[k];
-      this.roba.push({ mesh: x, fora: a, dins: d });
+      const [d, e] = [entorn, this.taller.entorn].map((n) => this.viu(n, { color: a.color, vertexColors: a.vertexColors, roughness: a.roughness, metalness: a.metalness, map: a.map, normalMap: a.normalMap, roughnessMap: a.roughnessMap, metalnessMap: a.metalnessMap, alphaTest: a.alphaTest, side: a.side }));
+      for (const k of ['colorNode', 'roughnessNode'] as const) if ((a as any)[k]) (d as any)[k] = (e as any)[k] = (a as any)[k];
+      this.roba.push({ mesh: x, fora: a, dins: d, taller: e });
     });
-    for (const r of this.roba) r.mesh.material = r.dins;
+    for (const r of this.roba) r.mesh.material = r.dins;                         // (es compila abans de començar)
     this.mats = { fix: m, mat, agulla: matAgulla, llauto, cortina: mc, raig: aigua, vidre };
     this.tex = { color, llum1, llum2 };
   }
@@ -109,7 +129,7 @@ export class Cuina {
   }
 
   /** Un raig de sol dins la pols (sense aire no hi ha pols que suri, i s'apaga): el volum que fa la finestra (cantonada O, costats U i V) al llarg del sol. A cada píxel, quant en travessa. */
-  private feix(O: number[], U: number[], V: number[], llarg: number) {
+  private feix(O: number[], U: number[], V: number[], llarg: number, grup = this.feixos) {
     const o = new THREE.Vector3(...O), u = new THREE.Vector3(...U), v = new THREE.Vector3(...V), d = (this.atm.solDir.value as THREE.Vector3).clone().negate().multiplyScalar(llarg);
     const M = new THREE.Matrix4().makeBasis(u, v, d).setPosition(o.clone().add(new THREE.Vector3(CASA.x, CASA.y, CASA.z))), inv = uniform(M.clone().invert());
     const g = new THREE.BoxGeometry(1, 1, 1).translate(0.5, 0.5, 0.5).applyMatrix4(new THREE.Matrix4().makeBasis(u, v, d).setPosition(o));
@@ -123,29 +143,32 @@ export class Cuina {
       const fi = smoothstep(0, 0.12, q.z).mul(sub(1, smoothstep(0.45, 1, q.z)));
       return this.atm.solColor.mul(sub(1, exp(dins.mul(-0.02)))).mul(pols(positionWorld)).mul(fi).mul(mix(float(1), float(0.06), this.sec));
     })();
-    const mesh = new THREE.Mesh(g, m); mesh.renderOrder = 5; mesh.userData.inv = inv; this.feixos.add(mesh);
+    const mesh = new THREE.Mesh(g, m); mesh.renderOrder = 5; mesh.userData.inv = inv; grup.add(mesh);
     // la pols que hi sura
     const sm = new THREE.SpriteNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }), i = instanceIndex, h = (k: number) => hash(i.add(k * 977));
     const a = h(1).add(sin(time.mul(0.11).add(h(5).mul(40))).mul(0.06)).fract(), b = h(2).add(time.mul(h(6).sub(0.6).mul(0.012))).fract(), c = h(3).mul(0.8).add(0.05);
     sm.positionNode = vec3(...O as [number, number, number]).add(vec3(...U as [number, number, number]).mul(a)).add(vec3(...V as [number, number, number]).mul(b)).add(vec3(d.x, d.y, d.z).mul(c));
     sm.scaleNode = h(4).mul(0.006).add(0.003) as any; const pg = positionGeometry.xy;
     sm.colorNode = this.atm.solColor.mul(sub(1, smoothstep(0.1, 0.5, length(pg)))).mul(sin(time.mul(h(7).add(0.3)).add(h(8).mul(30))).mul(0.5).add(0.5)).mul(sub(1, this.sec)).mul(0.35) as any;
-    const sp = new THREE.Sprite(sm); sp.count = 130; sp.frustumCulled = false; sp.renderOrder = 6; this.feixos.add(sp);
+    const sp = new THREE.Sprite(sm); sp.count = 130; sp.frustumCulled = false; sp.renderOrder = 6; grup.add(sp);
   }
 
   /** Cada fotograma: què es veu, quina llum hi ha i quanta en deixa entrar la càmera. */
   actualitza(z: Zona): void {
-    const { atm, lloc } = this, bo = this.acabat, aCuina = bo && z === 'cuina';
+    const { atm, lloc } = this, bo = this.acabat, dins = bo && z !== 'fora', aTaller = dins && z === 'taller';
     const k = this.sec.value = THREE.MathUtils.smoothstep(AIRE.inici - atm.densitat, 0.05, AIRE.inici - AIRE.final);
-    this.grup.visible = bo; this.feixos.visible = this.vidres.visible = aCuina; this.fora.visible = !aCuina;
+    this.grup.visible = this.taller.grup.visible = bo; this.feixos.visible = dins && !aTaller; this.taller.feixos.visible = aTaller && lloc.casa.trapa.mesh.rotation.z !== 0; this.vidres.visible = dins; this.fora.visible = !dins;
     this.sol.color.copy(atm.sol.color); this.sol.intensity = atm.sol.intensity;
-    const gris = lloc.caixes.malles.get('cuina')!; gris.visible = !bo; lloc.caixes.graella.value = aCuina ? 0 : 1;
+    const t = this.sol.target.position, x = CASA.x + (aTaller ? 2.6 : -2); if (t.x !== x) { t.x = x; this.sol.position.copy(t).addScaledVector(atm.solDir.value as THREE.Vector3, 20); this.sol.updateMatrixWorld(); this.sol.target.updateMatrixWorld(); }
+    for (const n of ['cuina', 'taller']) lloc.caixes.malles.get(n)!.visible = !bo;
+    lloc.caixes.graella.value = dins ? 0 : 1;
     for (const p of this.peces) { p.meu.visible = bo; p.solta.mesh.material = bo ? this.invisible : p.seu; }
-    for (const r of this.roba) { r.mesh.material = aCuina ? r.dins : r.fora; r.dins.envMapIntensity = THREE.MathUtils.lerp(1, 0.3, k); }
-    this.guany.value = z === 'taller' ? 3 : 1;
-    this.renderer.toneMappingExposure = aCuina ? THREE.MathUtils.lerp(EXPOSICIO.ara, EXPOSICIO.sec, k) : EXPOSICIO.fora;
-    // des de la cuina, el taller (encara de caixes) i el carrer només reben una mica d'hemisferi: l'exposició ja és molt més alta
-    if (aCuina) { atm.cel.intensity = 0.3; lloc.casa.llums.cuina.intensity = 0; lloc.casa.llums.taller.intensity = THREE.MathUtils.lerp(3, 1, k); }
+    for (const r of this.roba) { r.mesh.material = aTaller ? r.taller : dins ? r.dins : r.fora; r.dins.envMapIntensity = r.taller.envMapIntensity = THREE.MathUtils.lerp(1, 0.3, k); }
+    // el mapa d'entorn no sap que al racó de l'armari hi ha menys claror que al mig
+    for (const m of [this.taller.mats.mat, this.taller.mats.metall]) (m as THREE.MeshStandardNodeMaterial).envMapIntensity = THREE.MathUtils.lerp(0.55, 0.1, k);
+    (this.mats.cortina as THREE.MeshStandardNodeMaterial).envMapIntensity = THREE.MathUtils.lerp(aTaller ? 0.8 : 1, 0.25, k);
+    this.renderer.toneMappingExposure = dins ? THREE.MathUtils.lerp(EXPOSICIO.ara, EXPOSICIO.sec, k) : EXPOSICIO.fora;
+    if (dins) { atm.cel.intensity = 0.3; lloc.casa.llums.cuina.intensity = lloc.casa.llums.taller.intensity = 0; }
     else atm.posaCel();
   }
 }

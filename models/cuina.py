@@ -25,6 +25,8 @@ random.seed(7)
 LLEU = False                                                       # carrer.py: arestes d'un sol tall a les peces petites
 CAM, MIRA, FOV = (-4.4, 2.65, 2.9), (-.9, .7, -.9), 60
 SOL = Vector((-.78, -.28, .5)).normalized()                       # cap al sol (de main.ts)
+NOM, AMAGA, GUARDA, PAPER = 'cuina', ['munt'], (lambda p: False), (-1.75, 1.64, .30, .40)      # taller.py en fa servir el bake: com es diu, què no hi és mentre es cou, quines cares es queden sempre i on és el paper dibuixat (u, y, ample, alt)
+FES = lambda: fes()
 ESCALA_LLUM = 2.0                                                 # llum1/llum2 desen (radiància / ESCALA) ^ (1 / 3,2): prou passos a les fosques (cuina.ts ho desfà)
 P = lambda u, y, v: Vector((u, -v, y))
 
@@ -546,8 +548,8 @@ def pix(im): a = np.empty(len(im.pixels), np.float32); im.pixels.foreach_get(a);
 def dibuix():
     """Les UV no surten mai iguals, així que no es refà res: cada cara del cuina.glb pren el material de la cara de fes() que té al mateix lloc."""
     from mathutils.bvhtree import BVHTree
-    estil_dibuix(); fes(); ref = {'fix': uneix(FIX, 'r_fix'), **{n: uneix(l, 'r_' + n) for n, l in MOB.items()}}
-    abans = set(S.objects); bpy.ops.import_scene.gltf(filepath=os.path.join(OUT, 'cuina.glb')); nous = {o.name: o for o in S.objects if o not in abans and o.type == 'MESH'}
+    estil_dibuix(); FES(); ref = {'fix': uneix(FIX, 'r_fix'), **{n: uneix(l, 'r_' + n) for n, l in MOB.items()}}
+    abans = set(S.objects); bpy.ops.import_scene.gltf(filepath=os.path.join(OUT, NOM + '.glb')); nous = {o.name: o for o in S.objects if o not in abans and o.type == 'MESH'}
     for n, o in nous.items():
         r = ref[n].data; arbre = BVHTree.FromPolygons([ref[n].matrix_world @ v.co for v in r.vertices], [tuple(p.vertices) for p in r.polygons]); d = o.data; d.uv_layers[0].name = 'bake'; d.materials.clear(); lluny = 0
         for m in r.materials: d.materials.append(m)
@@ -555,7 +557,7 @@ def dibuix():
         for p in d.polygons:
             c = o.matrix_world @ p.center; q = arbre.find_nearest_range(c, .004) or [arbre.find_nearest(c)]; lluny += q[0][3] > .004
             p.material_index = r.polygons[min(q, key=lambda h: round(h[3], 4) - .001 * abs(h[1].dot(p.normal)))[2]].material_index
-        for l in d.loops: q = d.vertices[l.vertex_index].co; w = o.matrix_world @ q; uv.data[l.index].uv = ((w.x + 1.75) / .30, (w.z - 1.64) / .40)
+        for l in d.loops: q = d.vertices[l.vertex_index].co; w = o.matrix_world @ q; uv.data[l.index].uv = ((w.x - PAPER[0]) / PAPER[2], (w.z - PAPER[1]) / PAPER[3])
         print('DIBUIX', n, len(d.polygons), 'cares sense parella:', lluny, flush=True)
     for o in ref.values(): o.hide_render = True
     cycles(4); D = 1024 if RAPID else 4096
@@ -564,19 +566,20 @@ def dibuix():
 
 def main():
     if '--dibuix' in ARGS: return dibuix()
-    fes()
+    FES()
     if '--render' in ARGS:
         mon('--sec' not in ARGS); s = sol(); s.data.energy = 3.1 if '--sec' not in ARGS else 3.8; camera(); cycles(48 if RAPID else 160); S.view_settings.exposure = 1.65
-        for l in MOB['munt']: l.hide_render = True
-        S.render.filepath = os.path.join(ARGS[ARGS.index('--render') + 1], 'cuina.png'); bpy.ops.render.render(write_still=True); return
+        for n in AMAGA:
+            for l in MOB[n]: l.hide_render = True
+        S.render.filepath = os.path.join(ARGS[ARGS.index('--render') + 1], NOM + '.png'); bpy.ops.render.render(write_still=True); return
     os.makedirs(OUT, exist_ok=True)
     tot = uneix(FIX, 'fix'); tapa = uneix(TAPA, 'tapa'); camera(); cycles(16)
     for n, l in MOB.items(): MOB[n] = uneix(l, n)
     # les cares que la càmera no veurà mai, a part: fan ombra i reboten llum, però no es texturen ni s'exporten
     cam = P(*CAM); bpy.ops.object.select_all(action='DESELECT'); tot.select_set(True); bpy.context.view_layer.objects.active = tot
-    for p in tot.data.polygons: p.select = (cam - p.center).dot(p.normal) < -.002
+    for p in tot.data.polygons: p.select = (cam - p.center).dot(p.normal) < -.002 and not GUARDA(p)
     bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_mode(type='FACE'); bpy.ops.object.mode_set(mode='OBJECT')
-    for p in tot.data.polygons: p.select = (cam - p.center).dot(p.normal) < -.002
+    for p in tot.data.polygons: p.select = (cam - p.center).dot(p.normal) < -.002 and not GUARDA(p)
     bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.separate(type='SELECTED'); bpy.ops.object.mode_set(mode='OBJECT')
     ocult = next(o for o in bpy.context.selected_objects if o is not tot); ocult.name = 'ocult'
     desplega([tot], .0014); mobils = list(MOB.values()); desplega(mobils, .004)
@@ -584,14 +587,15 @@ def main():
     col = cuina_([tot], 'color', D, 'EMIT', 'color'); desa(col, 'color.webp', 90); rug = cuina_([tot], 'rugositat', D // 4, 'EMIT', 'rug', 'Non-Color'); desa(rug, 'rugositat.webp', 88)
     nor = cuina_([tot], 'normal', D // 2, 'NORMAL', colorspace='Non-Color', normal_space='TANGENT'); desa(nor, 'normal.webp', 90)
     cm = cuina_(mobils, 'mobils', 1024, 'EMIT', 'color'); desa(cm, 'mobils.webp', 88)
-    MOB['munt'].hide_render = True
+    for m in {s.material for o in mobils for s in o.material_slots}: m.node_tree.links.new(m.node_tree.nodes['bsdf'].outputs[0], m.node_tree.nodes['surt'].inputs[0])      # si no, els materials que només són al que es mou fan llum (la cuina d'ara es va coure així)
+    for n in AMAGA: MOB[n].hide_render = True
     s = sol(); S.render.bake.view_from = 'ACTIVE_CAMERA'
     for k, (aire, esol) in enumerate(((1, 3.1), (0, 3.8)), 1):
         cycles(24 if RAPID else 220); d = D if k == 1 else D // 2
         mon(aire); s.hide_render = True; a = pix(cuina_([tot], f'cel{k}', d, 'COMBINED', flotant=True, pass_filter={'DIRECT', 'INDIRECT', 'DIFFUSE', 'GLOSSY', 'TRANSMISSION', 'EMIT'}))
         mon(aire).inputs[1].default_value = 0; s.hide_render = False; s.data.energy = esol; e = pix(cuina_([tot], f'sol{k}', d, 'COMBINED', flotant=True, pass_filter={'INDIRECT', 'DIFFUSE', 'GLOSSY', 'TRANSMISSION'}))
         x = np.clip(a[..., :3] + e[..., :3], 0, None); print('llum', k, 'mitjana', x.mean(), 'p99', np.percentile(x, 99), flush=True)
-        os.makedirs(os.path.join(AQUI, 'cache'), exist_ok=True); np.save(os.path.join(AQUI, 'cache', f'cuina-llum{k}.npy'), x.astype(np.float16))    # per tornar-la a desar sense recuinar
+        os.makedirs(os.path.join(AQUI, 'cache'), exist_ok=True); np.save(os.path.join(AQUI, 'cache', f'{NOM}-llum{k}.npy'), x.astype(np.float16))    # per tornar-la a desar sense recuinar
         y = np.clip(x / ESCALA_LLUM, 0, 1); y = y ** (1 / 3.2); y += (np.random.default_rng(1).random(y.shape) - .5) / 255
         im = bpy.data.images.new(f'llum{k}', d, d); im.colorspace_settings.name = 'sRGB'; im.pixels.foreach_set(np.concatenate([y, np.ones((d, d, 1))], 2).astype(np.float32).ravel()); desa(im, f'llum{k}.webp', 95)
     # el glb: només formes i UV; les textures les posa el joc
@@ -599,9 +603,10 @@ def main():
     for o in [tot, *mobils]:
         o.data.materials.clear(); o.data.materials.append(nu)
         for uv in [u for u in o.data.uv_layers if u.name != 'bake']: o.data.uv_layers.remove(uv)
-    bpy.ops.object.select_all(action='DESELECT'); [o.select_set(True) for o in [tot, *mobils]]; MOB['munt'].hide_render = False
-    bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, 'cuina.glb'), export_format='GLB', use_selection=True, export_yup=True, export_materials='EXPORT', export_animations=False)
-    print('CUINA cares', len(tot.data.polygons), 'mòbils', sum(len(o.data.polygons) for o in mobils))
+    bpy.ops.object.select_all(action='DESELECT'); [o.select_set(True) for o in [tot, *mobils]]
+    for n in AMAGA: MOB[n].hide_render = False
+    bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, NOM + '.glb'), export_format='GLB', use_selection=True, export_yup=True, export_materials='EXPORT', export_animations=False)
+    print(NOM, 'cares', len(tot.data.polygons), 'mòbils', sum(len(o.data.polygons) for o in mobils))
 
 
 if __name__ == '__main__': main()      # (carrer.py en fa servir les eines)

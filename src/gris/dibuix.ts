@@ -200,7 +200,7 @@ export class Dibuix {
 
   /** Cada fotograma, després de posar la llum i els materials realistes. Torna si ha pintat. */
   pinta(dins: boolean, dt: number): boolean {
-    this.cuina.actualitza(dt, this.actiu); if (this.actiu) this.laCuina.feixos.visible = false;        // (a dins, els feixos els fa el pas final)
+    this.cuina.actualitza(dt, this.actiu); if (this.actiu) this.laCuina.feixos.visible = this.laCuina.taller.feixos.visible = false;        // (a dins, els feixos els fa el pas final)
     if (!this.actiu) return false;
     this.vesteix(this.mats, true);
     const { atm } = this, d = atm.densitat, i = atm.sol.intensity, c = atm.cel.color.clone(), k = atm.cel.intensity, gr = atm.cel.groundColor.clone(), sc = atm.sol.color.clone(), h0 = atm.horitzo.value.clone();

@@ -136,7 +136,16 @@ async function main() {
     if (!dins) yawTecles = yaw;
     let yawE = yawTecles;
     if (bot && guio.finalT < 0) { const r = bot.entrada(dt, z); e = r.e; yawE = r.yaw; if (!dins && (e.x || e.z)) { let d = r.yaw - yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); yaw += d * Math.min(1, dt * 3); } }
-    if (dins) e.maxim = bruna.pos.y > CASA.y + 0.12 ? 1.1 : 2.6;                // (per l'escala, a poc a poc)
+    if (dins) {
+      e.maxim = 2.6;
+      // a l'escala del taller només es puja o es baixa, pel mig: fregant la paret, el controlador s'hi encallava
+      const u = bruna.pos.x - CASA.x, v = bruna.pos.z - CASA.z, h = bruna.pos.y - CASA.y, n = Math.hypot(e.x, e.z);
+      if (n > 0 && u > 3.4 && u < 4.75 && v < 0.65) {
+        const nord = (e.z * Math.cos(yawE) + e.x * Math.sin(yawE)) / n;           // 1: amunt; -1: avall
+        if (h > 0.08 ? Math.abs(nord) > 0.3 : nord > 0.85) { e.x = 0; e.z = 1; yawE = Math.atan2(THREE.MathUtils.clamp((u - 4.05) * 2, -0.6, 0.6), Math.sign(nord)); }
+        else if (h > 0.3) e.x = e.z = 0;
+      }
+    }
     const abans = bruna.pos.clone();
     bruna.pas(dt, e, yawE);
     // no sap nedar: de l'embassament no en passa de la cintura
@@ -160,7 +169,7 @@ async function main() {
     } else if (dins) {
       const k = CAMERES[z as 'cuina']; camera.position.copy(k.pos);
       // segueix una mica la cara, com qui gira el cap
-      camera.lookAt(new THREE.Vector3(bruna.pos.x, bruna.pos.y + 1, bruna.pos.z).lerp(k.mira, 0.72)); posaFov(z === 'cuina' ? 60 : 68);
+      camera.lookAt(new THREE.Vector3(bruna.pos.x, bruna.pos.y + 1, bruna.pos.z).lerp(k.mira, 0.72)); posaFov(z === 'cuina' ? 60 : 57);
     } else {
       posaFov(60);
       mira.lerp(new THREE.Vector3(bruna.pos.x, bruna.pos.y + 1.45, bruna.pos.z), 1 - Math.exp(-dt * 14));

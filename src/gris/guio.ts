@@ -79,9 +79,10 @@ export class Guio {
     const e = ESCALA, alTerrat = () => this.bruna.pos.y > e.dalt.y - 1;
     a('escalaPuja', 'puja', e.peu.clone().add(new THREE.Vector3(-0.3, 1.2, 0)), 'fora', () => !alTerrat() && this.bruna.estat === 'terra', () => this.bruna.puja(e, true), 1.6);
     a('escalaBaixa', 'baixa', e.dalt.clone().add(new THREE.Vector3(0.7, 0.6, 0)), 'fora', () => alTerrat() && this.bruna.estat === 'terra', () => this.bruna.puja(e, false), 1.5);
-    a('trapa', 'trapa', casa.trapa.mesh.position.clone().add(new THREE.Vector3(-0.75, 0, 0)), 'fora', () => !this.vist.has('trapa'), () => {
-      casa.trapa.mesh.rotation.z = -1.75; casa.trapa.solida(false); this.so.cop(160, 0.4, 0.5); this.veu('trapa', 'i-trapa');
-    }, 2.6);
+    const obreTrapa = () => { casa.trapa.mesh.rotation.z = -1.75; casa.trapa.solida(false); this.so.cop(160, 0.4, 0.5); };
+    const trapa = casa.trapa.mesh.position.clone().add(new THREE.Vector3(-0.75, 0, 0));
+    a('trapa', 'trapa', trapa, 'fora', () => !this.vist.has('trapa'), () => { obreTrapa(); this.veu('trapa', 'i-trapa'); }, 2.6);
+    a('trapaDins', 'trapa', trapa.clone().add(new THREE.Vector3(0, -1.2, 0.3)), 'taller', () => !this.vist.has('trapa'), () => { obreTrapa(); this.vist.add('trapa'); }, 1.9);      // des de l'escala
 
     a('llibreta', 'llibreta', casa.llibreta, 'cuina', () => true, () => this.veu('llibreta', 'i-llibreta'));
     a('cadira', 'cadira', casa.cadira, 'cuina', () => true, () => this.veu('cadira', 'i-cadira'), 1.1);

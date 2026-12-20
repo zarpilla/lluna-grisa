@@ -43,23 +43,25 @@ export class CuinaDibuix {
   /** Els materials dibuixats, a `mats` (realista → dibuixat). */
   async inicia(mats: Map<THREE.Material, THREE.Material>, toon: (a: any) => THREE.MeshToonNodeMaterial): Promise<void> {
     const T = new THREE.TextureLoader(), c = this.cuina, { atm } = this;
-    const [col, mob] = await Promise.all(['color_d', 'mobils_d'].map(async (n) => { const t = await T.loadAsync(`cuina/${n}.webp`); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; }));
+    const tl = c.taller, [col, mob, colT, mobT] = await Promise.all(['cuina/color_d', 'cuina/mobils_d', 'taller/color_d', 'taller/mobils_d'].map(async (n) => { const t = await T.loadAsync(`${n}.webp`); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; }));
     const lum = (x: any): any => dot(x, vec3(0.3, 0.59, 0.11) as any), sol = lights([c.sol]), solCel = lights([c.sol, this.hemi, this.clau]);
     this.clau.position.set(-0.75, 0.55, 0.35); this.clau.updateMatrixWorld(); this.clau.target.updateMatrixWorld();
     this.hemi.color.set('#a59bb0'); this.hemi.groundColor.set('#7d7290'); this.hemi.intensity = Math.PI; this.hemi.updateMatrixWorld();          // (no és a l'escena: ningú més no l'actualitza)
 
-    const fix = toon(c.mats.fix); fix.lightsNode = sol; fix.fog = false; fix.colorNode = texture(col, uv()).rgb;
+    const feFix = (orig: THREE.Material, tex: typeof c.tex, col: THREE.Texture, n1: number, n2: number) => {
+    const fix = toon(orig); fix.lightsNode = sol; fix.fog = false; fix.colorNode = texture(col, uv()).rgb;
     fix.emissiveNode = Fn(() => {
       // claror que arriba a cada punt, respecte de la normal de l'habitació (1), amb aire i sense; els mips en treuen el gra
-      const base = max_(lum(texture(c.tex.color, uv()).level(float(2)).rgb), 0.02), E = (t: THREE.Texture, n: number) => lum(pow(texture(t, uv()).level(float(2)).rgb as any, vec3(3.2))).div(base).mul(2).div(n);
-      const e = mix(E(c.tex.llum1, 0.027), E(c.tex.llum2, 0.0085), this.buit(positionWorld)), s = (a: number) => smoothstep(a * 0.96, a * 1.04, e) as any;
+      const base = max_(lum(texture(tex.color, uv()).level(float(2)).rgb), 0.02), E = (t: THREE.Texture, n: number) => lum(pow(texture(t, uv()).level(float(2)).rgb as any, vec3(3.2))).div(base).mul(2).div(n);
+      const e = mix(E(tex.llum1, n1), E(tex.llum2, n2), this.buit(positionWorld)), s = (a: number) => smoothstep(a * 0.96, a * 1.04, e) as any;
       const to = mix(mix(mix(vec3(0.27, 0.24, 0.38), vec3(0.50, 0.45, 0.55), s(0.6)), vec3(0.76, 0.71, 0.70), s(1.25)), vec3(1, 0.97, 0.92), s(3.6));
       return texture(col, uv()).rgb.mul(to).mul(sub(1, smoothstep(0.80, 0.90, contacte(atm.peus)).mul(0.35)));
     })();
-    mats.set(c.mats.fix, fix);
-    const viu = (a: THREE.Material, codi = 1) => { const m = toon(a); m.lightsNode = solCel; m.fog = false; if ((a as any).map) m.map = mob; if (codi < 1) m.mrtNode = marca(codi); mats.set(a, m); return m; };
-    viu(c.mats.llauto, CODI.toca); viu(c.mats.agulla, CODI.toca); viu(c.mats.mat); viu(c.mats.raig); viu(c.mats.cortina);
-    for (const r of c.roba) viu(r.dins, CODI.iri).color.multiplyScalar(1.7);
+    mats.set(orig, fix); };
+    feFix(c.mats.fix, c.tex, col, 0.027, 0.0085); feFix(tl.mats.fix, tl.tex, colT, 0.027, 0.0085);
+    const viu = (a: THREE.Material, codi = 1) => { const m = toon(a); m.lightsNode = solCel; m.fog = false; if ((a as any).map) m.map = (a as any).map === tl.tex.mobils ? mobT : mob; if (codi < 1) m.mrtNode = marca(codi); mats.set(a, m); return m; };
+    viu(c.mats.llauto, CODI.toca); viu(c.mats.agulla, CODI.toca); viu(c.mats.mat); viu(c.mats.raig); viu(c.mats.cortina); viu(tl.mats.mat); viu(tl.mats.metall, CODI.toca);
+    for (const r of c.roba) for (const m of [r.dins, r.taller]) viu(m, CODI.iri).color.multiplyScalar(1.7);
 
     const vidre = new THREE.MeshBasicNodeMaterial({ side: THREE.DoubleSide, fog: false }), dg = uv().x.mul(1.4).add(uv().y), brill = step(float(0.62), dg as any).mul(step(dg, 0.80)).add(step(float(0.88), dg).mul(step(dg, 0.93)));
     vidre.colorNode = mix(cs(0.78, 0.86, 0.83), cs(0.97, 0.97, 0.90), brill); mats.set(c.mats.vidre, vidre);
