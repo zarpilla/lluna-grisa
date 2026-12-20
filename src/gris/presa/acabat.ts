@@ -3,12 +3,16 @@
  * llums cuits. Aquí no hi ha sol ni cel: el color de cada punt és el color cuit per la llum cuita (`_l`, en arrel quadrada i multiplicada per
  * `guany`, que es desfà aquí). Els difusors dels llums brillen sols. L'Iri hi fa una ombra suau als peus.
  *
+ * Les peces que es mouen (portes, rodes, palanques, la gàbia…) són a peces.glb, en coordenades del món i en repòs: cada una es penja de la
+ * seva peça grisa, que deixa de pintar-se, i es mou amb ella. Aquestes sí que tenen llum de debò: els llums del sostre més pròxims a l'Iri.
+ *
  * La tecla G ho compara amb les caixes grises.
  */
 import * as THREE from 'three/webgpu';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { float, length, positionWorld, smoothstep, sub, texture, uniform, uv, vec3 } from 'three/tsl';
 import type { Caixes } from '../caixes';
+import type { Sales } from './sales';
 
 const ATLES = ['baix', 'mig', 'dalt', 'pista'] as const;
 /** El color dels llums (el mateix que a sales.py) i quanta llum fan: 1 = com a Blender. */
@@ -24,11 +28,20 @@ export class AcabatSales {
 
   constructor(private scene: THREE.Scene, private caixes: Caixes) { scene.add(this.grup); }
 
-  async inicia(renderer: THREE.WebGPURenderer): Promise<void> {
+  /** Les peces grises que l'acabat amaga (sense amagar-ne els fills) i els tubs que es queden en un visor curt. */
+  private grises: THREE.Material[] = [];
+  private amagades: THREE.Object3D[] = [];
+  private visors: { m: THREE.Mesh; s: THREE.Vector3 }[] = [];
+  private llums: THREE.PointLight[] = [];
+  private fonts: number[][] = [];
+
+  async inicia(renderer: THREE.WebGPURenderer, s?: Sales): Promise<void> {
     const T = new THREE.TextureLoader(), aniso = Math.min(8, renderer.getMaxAnisotropy());
     const tex = async (n: string, srgb: boolean) => { const t = await T.loadAsync(`sales/${n}.webp`); t.flipY = false; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = aniso; return t; };
     const [glb, info, ...ts] = await Promise.all([new GLTFLoader().loadAsync('sales/sales.glb'), fetch('sales/llum.json').then((r) => r.json()), ...ATLES.flatMap((n) => [tex(n, true), tex(n + '_l', false)])]);
     const nodes = new Map(glb.scene.children.map((o) => [o.name, o as THREE.Mesh]));
+    if (s) await this.peces(s, tex);
+    this.fonts = info.llums ?? [];
     // l'ombra de l'Iri: una taca tova sota els peus, més com més a prop del terra
     const d = positionWorld.sub(this.peus), ombra = sub(1, smoothstep(0.75, 0.1, length(d.xz)).mul(smoothstep(0.7, 0.05, d.y.abs())).mul(0.55));
     ATLES.forEach((n, i) => {
@@ -42,10 +55,51 @@ export class AcabatSales {
     this.posa(true);
   }
 
+  /** Penja cada peça de l'acabat de la seva peça grisa (en repòs: la matriu d'ara és la de feSales). */
+  private async peces(s: Sales, tex: (n: string, srgb: boolean) => Promise<THREE.Texture>): Promise<void> {
+    const [glb, col, rug] = await Promise.all([new GLTFLoader().loadAsync('sales/peces.glb'), tex('peces', true), tex('peces_r', false)]);
+    const m = new THREE.MeshStandardNodeMaterial(); m.colorNode = texture(col, uv()).rgb; m.roughnessNode = texture(rug, uv()).r; m.metalness = 0.15;
+    const art = new Map(glb.scene.children.map((o) => [o.name, o as THREE.Mesh]));
+    const grisa = (o: THREE.Object3D) => { const mt = (o as THREE.Mesh).material as THREE.Material | undefined; if (mt && !this.grises.includes(mt)) this.grises.push(mt); };
+    const penja = (nom: string, on: THREE.Object3D, amaga: THREE.Object3D[] = [on]) => {
+      const a = art.get(nom); if (!a) return; amaga = amaga.slice();
+      on.updateWorldMatrix(true, false); a.applyMatrix4(on.matrixWorld.clone().invert()); a.material = m; a.castShadow = a.receiveShadow = true; on.add(a);
+      for (const o of amaga) if (o instanceof THREE.Mesh) { if (o.material === this.caixes.material) o.material = (this.caixes.material as THREE.Material).clone(); grisa(o); }
+    };
+    for (const k of ['portaFora', 'portaDins', 'portaMenjador', 'portaDalt', 'portaCaseta'] as const) penja(k, s[k].mesh);
+    for (const k of ['rodaA', 'rodaE', 'volant', 'palancaB', 'palancaP', 'fre', 'politja'] as const) penja(k, s[k]);
+    s.palanques.forEach((p, i) => penja('palanca' + i, p));
+    penja('fletxa', s.fletxa, s.fletxa.children);
+    penja('gabia', s.gabia, s.gabia.children.filter((o) => o instanceof THREE.Mesh && (o.material as THREE.MeshStandardNodeMaterial).color?.getHexString() === '7b8087'));
+    penja('dip', s.dip, s.dip.children.filter((o) => o instanceof THREE.Mesh && (o.material as THREE.MeshStandardNodeMaterial).color?.getHexString() === '3c4248'));
+    // els tubs de les bombes ja són a l'acabat: el gris es queda en un visor curt, que encara diu per on passa l'aigua
+    for (const [eix, t] of [['x', s.tubs.entra], ['x', s.tubs.bomba], ['x', s.tubs.surt], ['x', s.tubs.pes], ['y', s.tubs.puja], ['z', s.tubs.fora]] as const) {
+      const g = t.geometry; g.computeBoundingBox(); const l = g.boundingBox!.max[eix] - g.boundingBox!.min[eix], e = new THREE.Vector3(1.12, 1.12, 1.12); e[eix] = Math.min(1, 0.45 / l);
+      this.visors.push({ m: t, s: e });
+    }
+    this.visors[0].s.setScalar(0);
+        // els dipòsits, els abrics i la draga, que ara són fixos a l'acabat
+    const fora = new Set(['6f9aa6', '3a4a63']), draga = new Set(['59636e', '434b54', '6d7680', '33383e']);
+    for (const o of this.scene.children) if (o instanceof THREE.Mesh && o.position.distanceTo(new THREE.Vector3(22.9, 3.6, 2.95)) < 0.01) this.amagades.push(o);   // la panxa de la bomba
+    for (const o of this.scene.children) if (o instanceof THREE.Mesh && fora.has((o.material as THREE.MeshStandardNodeMaterial).color?.getHexString?.())) this.amagades.push(o);
+    for (const o of s.draga.children) if (o instanceof THREE.Mesh && draga.has((o.material as THREE.MeshStandardNodeMaterial).color?.getHexString?.())) this.amagades.push(o);
+    for (let i = 0; i < 4; i++) { const l = new THREE.PointLight(LLUM, 0, 14, 1.6); l.castShadow = false; this.scene.add(l); this.llums.push(l); }
+  }
+
+  /** Els llums del sostre més pròxims a `p` il·luminen les peces que es mouen. */
+  segueix(p: THREE.Vector3): void {
+    if (!this.llums.length) return;
+    const a = this.fonts.map((f) => [(f[0] - p.x) ** 2 + (f[1] - p.y) ** 2 + (f[2] - p.z) ** 2, f] as const).sort((x, y) => x[0] - y[0]);
+    this.llums.forEach((l, i) => { const f = a[i]?.[1]; if (!f || a[i][0] > 400) { l.intensity = 0; return; } l.position.set(f[0], f[1] - 0.3, f[2]); l.intensity = this.bo ? f[5] * 0.05 * this.forca.value : 0; });
+  }
+
   /** L'acabat (true) o les caixes grises (false). */
   posa(bo: boolean): void {
     this.bo = bo; this.grup.visible = bo;
     for (const k of ['tot', 'pista']) { const m = this.caixes.malles.get(k); if (m) m.visible = !bo; }
+    for (const m of this.grises) m.visible = !bo;
+    for (const o of this.amagades) o.visible = !bo;
+    for (const v of this.visors) v.m.scale.copy(bo ? v.s : new THREE.Vector3(1, 1, 1));
   }
   canvia(): void { this.posa(!this.bo); }
 }

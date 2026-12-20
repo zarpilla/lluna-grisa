@@ -304,4 +304,12 @@ cossos de `desguas.ts`.
 `JSON.stringify(__presa.caixes.llista)` de `presa.html`), els hi posa materials de debò i hi afegeix els llums de sostre. La llum dels llums es cou
 (`_l`, no depèn de la càmera) i `src/gris/presa/acabat.ts` hi posa el color. Quatre atles: `baix` (resclosa, bombes, gàbia i túnel), `mig`
 (comptadors i menjador), `dalt` (escales, oficines i caseta) i `pista`. La tecla **G** ho compara amb les caixes; `?gris`, sense l'acabat.
-Encara són les caixes amb materials: falten els objectes de cada sala i les peces que es mouen (portes, rodes, la gàbia), que són les grises de sempre.
+Hi ha també els objectes de cada sala (la bomba, els dipòsits, els abrics, la calaixera, la cuineta, la draga…), cuits amb les sales: les
+caixes grises que fan aquests papers (colors a `MODEL` de `sales.py`) no es couen, i `acabat.ts` amaga les peces grises que els repetien.
+
+    npm run sales -- -- --peces    # les peces que es mouen: public/sales/peces.glb (+ peces.webp, peces_r.webp), un minut
+
+Les peces que es mouen (les cinc portes, les rodes, les palanques, la fletxa, la gàbia, el dipòsit i la politja) són a `peces.glb`, cadascuna
+amb el nom de la seva a `sales.ts`, en coordenades del món i en repòs. `acabat.ts` les penja de la peça grisa (que deixa de pintar-se) i es
+mouen amb ella; tenen llum de debò: els quatre llums de sostre més pròxims a l'Iri. Dels tubs de les bombes, el gris queda en un visor curt,
+que encara diu per on passa l'aigua.
