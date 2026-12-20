@@ -134,7 +134,23 @@ for v in bm.verts:
             if y not in vist: vist.add(y); pila.append(y)
     m=sum((o.matrix_world@x.co for x in c),Vector())/len(c)
     if m.z>1.42 and (m-CC).length<.2 and all(set(k for k,w in x[dl].items() if w>.01)<={S2} for x in c): casc+=[x.index for x in c]
-bm.free(); print('casc',len(casc)); alCasc(o,casc); o=bpy.data.objects['v_visera']; alCasc(o,list(range(len(o.data.vertices))))
+bm.free(); print('casc',len(casc))
+# les plaques dels malucs (dues illes petites a l'altura de la mà) tenien pes a l'avantbraç: quan aixeca els braços (el casc), s'estiraven fins als guants
+bm=bmesh.new(); bm.from_mesh(o.data); vist=set(); PV=o.vertex_groups['Bip01 Pelvis'].index; BR=[o.vertex_groups[f'Bip01 {c} {n}'] for c in 'LR' for n in ('UpperArm','Forearm','Hand') if f'Bip01 {c} {n}' in o.vertex_groups]; np_=0
+for v in bm.verts:
+    if v in vist: continue
+    pila,c=[v],[]; vist.add(v)
+    while pila:
+        x=pila.pop(); c.append(x.index)
+        for e_ in x.link_edges:
+            y=e_.other_vert(x)
+            if y not in vist: vist.add(y); pila.append(y)
+    m=sum((o.matrix_world@o.data.vertices[k].co for k in c),Vector())/len(c)
+    if len(c)<400 and m.z<1.0 and abs(m.x)>.12 and sum(any(g.group==PV and g.weight>.05 for g in o.data.vertices[k].groups) for k in c)>len(c)/2:
+        for q in BR: q.remove(c)
+        np_+=1
+bm.free(); print('plaques',np_)
+alCasc(o,casc); o=bpy.data.objects['v_visera']; alCasc(o,list(range(len(o.data.vertices))))
 for o in ms:
     o.parent=arm; o.matrix_parent_inverse=Wi; m=o.modifiers.new('a','ARMATURE'); m.object=arm
     bpy.context.view_layer.objects.active=o; o.select_set(True)
