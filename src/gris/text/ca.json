@@ -41,6 +41,10 @@
     "gomaAula": "Arrencar la goma", "rodaAula": "Obrir el desguàs", "rodaAulaT": "Tancar el desguàs", "compPuja": "Aixecar la comporta", "compBaixa": "Baixar la comporta", "planta": "Mirar la planta", "pissarra": "Llegir la pissarra", "marcaAula": "Llegir la paret", "tapa": "Tapar el dipòsit",
     "pou": "Tirar-hi una pedra", "campana": "Tocar la campana", "retol": "Llegir el cartell", "avall": "Mirar avall"
   },
+  "retols": {
+    "desguas": ["DESGUÀS DE FONS", "No obrir sense avisar"], "omplir": ["OMPLIR EL TUB"], "comporta": ["COMPORTA"],
+    "galeria": ["ACCÉS A LA GALERIA", "Cota 8,9  ↓"]
+  },
   "coses": { "vella": "vàlvula cremada", "seca": "vàlvula del ganxo", "bona": "vàlvula de la cuina", "goma": "goma de la porta de l'aula" },
   "ui": {
     "radio": "ràdio", "soroll": "…", "titol": "Fi de la prova", "torna": "Torna-hi", "total": "Total",
@@ -279,9 +283,10 @@
     "v-full": ["vet", "I què deien?"],
     "i-full2": ["iri", "Zero."],
     "v-preu": ["vet", "Amb raó és tan cara. Tothom compta que no n'hi ha."],
+    "i-ple-dalt": ["iri", "El llac. Ple fins dalt, i ni una barca."],
     "i-quanta": ["iri", "Vet, d'això que tinc davant en beuria tot Ferrum. Anys."],
     "v-silenci": ["vet", "…No ho diguis gaire fort."],
-    "i-porta-llac": ["iri", "I a la paret de la presa hi ha una porta. Sota l'aigua."],
+    "i-porta-llac": ["iri", "I a la barana hi ha una placa: «Accés a la galeria», amb una fletxa cap a l'aigua. Hi ha una porta, allà sota."],
     "v-porta-llac": ["vet", "Qui fa una porta sota l'aigua?"],
     "i-porta-llac2": ["iri", "Algú que no vol visites."],
     "v-goma3": ["vet", "Escolta: el dipòsit. Busca una porta que hagi d'aguantar aigua. Al voltant, hi tindrà goma."],
@@ -333,6 +338,7 @@
   },
   "pistes": {
     "desguasPresa": "La porta és a sota de l'aigua. Dalt de la presa hi ha d'haver per on buidar-la.",
+    "desPalanca": "Un quadre: «Desguàs de fons». I té una palanca.",
     "desIguala": "La comporta té aigua a una banda i a l'altra no. Si n'hi hagués a totes dues…",
     "desObre": "Les dues agulles marquen igual. Ara sí.",
     "portaPresa": "La porta ja és a l'aire. S'hi ha de baixar per la vora de la presa.",
@@ -374,7 +380,7 @@
     "entra": "El tub blau porta aigua. I la màquina en vol.",
     "omple": "S'està omplint. Un moment.",
     "palanca": "L'agulla és al vermell. Ara sí.",
-    "escola": "Una porta que hagi d'aguantar aigua. La de l'escola és tota negra de goma.",
+    "escola": "Una porta que hagi d'aguantar aigua. Al poble, on n'hi deu haver hagut?",
     "biciEscola": "Cap al poble, i amb la bicicleta hi seré de seguida.",
     "comportes": "Abans d'obrir res, he de decidir cap on ha d'anar l'aigua.",
     "desguas": "Al costat de l'escola hi ha una roda. Per allà es deu buidar.",

@@ -13,7 +13,7 @@ import { ESCALA } from './escala';
 import type { Racons } from './racons';
 import { CASA, NAU, POBLE } from './mides';
 import { GIR_PRESA, aPresa } from './zones';
-import { TOCA_DESGUAS, type Desguas } from './desguas';
+import { TOCA_DESGUAS, VEURE_PLACA, type Desguas } from './desguas';
 import { TOCA, type Antena } from './antena';
 import type { Bici } from './bici';
 import { ES, GIR_ESCOLA, type Escola } from './escola';
@@ -323,13 +323,13 @@ export class Guio {
           return { text: 'antena', on: aPresa(42.4, 29.5, -3.7) };
         }
         if (A.corrent) return { text: 'plat', on: P('maneta') };
-        if (A.purga) return { text: 'purga', on: P('purga') };
         if (!A.entra) return { text: 'entra', on: P('roda') };
+        if (A.purga) return { text: 'purga', on: P('purga') };
         return A.plena ? { text: 'palanca', on: P('palanca') } : { text: 'omple', on: null };
       }
       case 'acte3': {
         const D = this.des, m = TOCA_DESGUAS.palanca; if (Math.hypot(p.x - m.x, p.z - m.z) > 14 || p.y < 20) return this.valBici(p, m) ? { text: 'bici', on: this.bici.on } : { text: 'desguasPresa', on: m };
-        return D.equilibrat ? { text: 'desObre', on: m } : D.omple ? { text: 'omple', on: null } : { text: 'desIguala', on: TOCA_DESGUAS.roda };
+        return D.equilibrat ? { text: 'desObre', on: m } : D.omple ? { text: 'omple', on: null } : this.vist.has('desGruny') ? { text: 'desIguala', on: TOCA_DESGUAS.roda } : { text: 'desPalanca', on: m };      // (de la comporta no en sap res fins que la palanca no gruny)
       }
       case 'porta': return this.vista ? null : { text: 'portaPresa', on: TOCA_DESGUAS.porta };
       default: return { text: 'escolta', on: null };
@@ -445,7 +445,11 @@ export class Guio {
   private async connecta() {
     this.fase = 'connecta'; await espera(1.1); this.radio = true;
     this.vist.add('connectada');
-    await this.veus.diu('v-clara', 'i-clara', 'v-seva', 'i-seva', 'v-que-hi-ha', 'i-full', 'v-full', 'i-full2', 'v-preu', 'i-quanta', 'v-silenci', 'i-porta-llac', 'v-porta-llac', 'i-porta-llac2');
+    await this.veus.diu('v-clara', 'i-clara', 'v-seva', 'i-seva', 'v-que-hi-ha');
+    // el full de la caseta, només si l'ha mirat; i la porta, perquè la placa de la barana es veu (no la porta, que és sota l'aigua)
+    if (this.vist.has('caseta')) await this.veus.diu('i-full', 'v-full', 'i-full2', 'v-preu'); else await this.veus.diu('i-ple-dalt');
+    await this.veus.diu('i-quanta', 'v-silenci');
+    this.vista = { pos: VEURE_PLACA.des, a: VEURE_PLACA.a }; await this.veus.diu('i-porta-llac', 'v-porta-llac', 'i-porta-llac2'); this.vista = null;
     if (!this.esc.goma) await this.veus.diu('v-i-diposit', 'i-ja-goma', 'i-ells', 'v-ells'); else await this.veus.diu('v-goma3', 'i-goma3');
     await this.avis('k-veins', 'k-avisin'); await this.veus.diu('i-megafon', 'v-surt', 'i-surt');
     this.acabaTram('antena'); if (!this.fuita) { void this.fiActe2(); return; }

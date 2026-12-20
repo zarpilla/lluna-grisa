@@ -9,10 +9,14 @@ import { feFil } from '../aigua';
 import { PRESA } from './mides';
 import { GIR_PRESA, RIEROL } from './vall';
 import { aPresa } from './zones';
+import { T } from './veus';
 
 const D = 23.2, K = -4.35, L = 4;
 /** Fins on baixa: l'Iri hi pot caminar, i la porta queda a l'aire. */
 const BUIT = 2.15;
+/** La placa de la galeria (a la barana del costat del llac), en coordenades de la presa des de dalt de la carena. */
+const PLACA = { x: 5.5, y: 0.8, z: 4.0 };
+export const VEURE_PLACA = { a: aPresa(PLACA.x, D + PLACA.y, PLACA.z), des: aPresa(PLACA.x - 1.2, D + 1.65, PLACA.z - 2.2) };
 export const TOCA_DESGUAS = { roda: aPresa(L - 1, D + 1.05, K + 0.3), palanca: aPresa(L + 1, D + 1.05, K + 0.3), porta: aPresa(5.5, 8.9, 3.2) };
 
 export class Desguas {
@@ -30,11 +34,13 @@ export class Desguas {
     // dues agulles en una sola esfera: el llac i el tub
     posa(cil(0.31, 0.06).rotateX(Math.PI / 2), clar, L, 1.2, K + 0.23); posa(new THREE.TorusGeometry(0.31, 0.025, 10, 36), fosc, L, 1.2, K + 0.26);
     for (const [c, w] of [[vermell, 0.035], [fosc, 0.022]] as const) { const p = new THREE.Group(); p.position.set(L, 1.2, K + 0.275 + w * 0.3); const g = new THREE.BoxGeometry(w, 0.25, 0.008); g.translate(0, 0.1, 0); posa(g, c, 0, 0, 0, p); this.grup.add(p); this.agulles.push(p); }
-    this.grup.add(text(['DESGUÀS DE FONS', 'No obrir sense avisar'], L, 0.62, K + 0.215, 0.95, 0.3));
+    this.grup.add(text(T.retols.desguas, L, 0.62, K + 0.215, 0.95, 0.3));
     // la roda que omple el tub, amb la seva canonada, i la palanca del motor
     posa(cil(0.09, 1.0), verd, L - 1, 0.6, K); posa(cil(0.13, 0.2).rotateX(Math.PI / 2), fosc, L - 1, 1.05, K + 0.08); this.roda.position.set(L - 1, 1.05, K + 0.24); this.grup.add(this.roda);
-    posa(new THREE.TorusGeometry(0.2, 0.024, 10, 30), vermell, 0, 0, 0, this.roda); for (const a of [0, 1, 2]) posa(new THREE.BoxGeometry(0.38, 0.026, 0.026), vermell, 0, 0, 0, this.roda).rotation.z = a * Math.PI / 3; this.grup.add(text(['OMPLIR EL TUB'], L - 1, 0.62, K + 0.1, 0.5, 0.1));
-    posa(new THREE.BoxGeometry(0.34, 1.1, 0.3), verd, L + 1, 0.65, K); this.palanca.position.set(L + 1, 1.0, K + 0.17); this.grup.add(this.palanca); posa(cil(0.02, 0.42), fosc, 0, 0.2, 0, this.palanca); posa(new THREE.SphereGeometry(0.05, 14, 10), vermell, 0, 0.42, 0, this.palanca); this.grup.add(text(['COMPORTA'], L + 1, 0.72, K + 0.155, 0.3, 0.09));
+    posa(new THREE.TorusGeometry(0.2, 0.024, 10, 30), vermell, 0, 0, 0, this.roda); for (const a of [0, 1, 2]) posa(new THREE.BoxGeometry(0.38, 0.026, 0.026), vermell, 0, 0, 0, this.roda).rotation.z = a * Math.PI / 3; this.grup.add(text(T.retols.omplir, L - 1, 0.62, K + 0.1, 0.5, 0.1));
+    posa(new THREE.BoxGeometry(0.34, 1.1, 0.3), verd, L + 1, 0.65, K); this.palanca.position.set(L + 1, 1.0, K + 0.17); this.grup.add(this.palanca); posa(cil(0.02, 0.42), fosc, 0, 0.2, 0, this.palanca); posa(new THREE.SphereGeometry(0.05, 14, 10), vermell, 0, 0.42, 0, this.palanca); this.grup.add(text(T.retols.comporta, L + 1, 0.72, K + 0.155, 0.3, 0.09));
+    // a la barana del costat del llac, just a sobre de la porta: és com l'Iri sap que n'hi ha una, sota l'aigua
+    { const pl = text(T.retols.galeria, PLACA.x, PLACA.y, PLACA.z, 0.62, 0.26); pl.rotation.y = Math.PI; this.grup.add(pl); posa(new THREE.BoxGeometry(0.66, 0.3, 0.02), fosc, PLACA.x, PLACA.y, PLACA.z + 0.012); }
     this.pilot = new THREE.Mesh(new THREE.SphereGeometry(0.035, 12, 8), new THREE.MeshBasicNodeMaterial({ color: '#3a1512' })); this.pilot.position.set(L, 1.56, K + 0.22); this.grup.add(this.pilot);
     // el cable del corrent, que ve de l'antena arran de la barana
     const cable = new THREE.CatmullRomCurve3([[L + 0.6, 0.35, K], [L + 2, 0.07, K - 0.2], [12, 0.06, K - 0.2], [21, 0.06, K - 0.15], [31, 0.06, K - 0.2], [38.6, 0.07, K], [39.4, 0.5, K + 0.4]].map(([x, y, z]) => new THREE.Vector3(x, y, z))); posa(new THREE.TubeGeometry(cable, 120, 0.028, 6), m('#1d1f21', 0, 0.7), 0, 0, 0);
