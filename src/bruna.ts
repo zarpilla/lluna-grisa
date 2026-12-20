@@ -32,8 +32,8 @@ export interface Entrada { x: number; z: number; /** només a la prova lliure */
 export interface Escala { peu: THREE.Vector3; dalt: THREE.Vector3; rumb: number; graons: number; barana: number }
 export const PAS = 0.3;                                              // entre graó i graó
 
-/** Una escala de graons. `peu`: a terra, just sota la primera contrapetja i al mig del camí; `dir`: cap on puja. La barana: de l'eix del camí cap a fora i quant fa d'alt a la primera contrapetja. */
-export interface Graons { peu: THREE.Vector3; dir: THREE.Vector3; n: number; alt: number; fons: number; barana: { cap: THREE.Vector3; alt: number } }
+/** Una escala de graons. `peu`: a terra, just sota la primera contrapetja i al mig del camí; `dir`: cap on puja. La barana: de l'eix del camí cap a fora quant fa d'alt a la primera contrapetja i fins on arriba. */
+export interface Graons { peu: THREE.Vector3; dir: THREE.Vector3; n: number; alt: number; fons: number; barana: { cap: THREE.Vector3; alt: number; fi: number } }
 const RECOLZA = 0.58;                                                // quina part de la passa té el peu al graó
 const GRAO = 0.36, PUJA = 0.85;                                      // dels graons a l'eix del cos; m/s a l'escala
 
@@ -374,8 +374,8 @@ export class Bruna {
       P.copy(davant).addScaledVector(esq, s * 0.10).setY(this.peuCau).applyAxisAngle(esq, talo); this.apuntaMon(`${c} Foot`, `${c} Toe0`, P, w); this.giraMon(`${c} Toe0`, esq, -talo * 0.8 * w);
     }
     // la mà de la banda de la barana hi llisca, una mica per davant del cos
-    const b = g.barana, p = w * S(t.d, 0.1, 0.5) * (1 - S(t.d, g.n * g.fons - 0.85, g.n * g.fons - 0.45)); if (p < 0.01) return;
-    const c = b.cap.dot(esq) > 0 ? 'L' : 'R', s = c === 'L' ? 1 : -1, fora = b.cap.clone().normalize(), sg = Math.sign(amunt) || 1, h = t.d + (sg > 0 ? 0.26 : -0.20), pend = g.alt / g.fons * sg;
+    const b = g.barana, sg = Math.sign(amunt) || 1, h = t.d + (sg > 0 ? 0.26 : -0.20), p = w * S(t.d, 0.1, 0.5) * (1 - S(h, b.fi - 0.45, b.fi - 0.05)); if (p < 0.01) return;
+    const c = b.cap.dot(esq) > 0 ? 'L' : 'R', s = c === 'L' ? 1 : -1, fora = b.cap.clone().normalize(), pend = g.alt / g.fons * sg;
     T.copy(g.peu).addScaledVector(g.dir, h).add(b.cap).addScaledVector(fora, -0.02).setY(g.peu.y + b.alt + (h * g.alt) / g.fons + 0.05);
     P.copy(davant).multiplyScalar(sg > 0 ? -0.15 : -1).addScaledVector(fora, 0.25).setY(-1.1); this.doblega(`${c} UpperArm`, `${c} Forearm`, `${c} Hand`, T, P, p);
     const av = davant.clone().setY(pend).normalize(); this.giraMon(`${c} Forearm`, this.eix(`${c} Forearm`, `${c} Hand`), -s * 0.6 * p); this.apuntaMon(`${c} Hand`, `${c} Finger2`, P.copy(av).addScaledVector(fora, 0.35), p); this.giraMon(`${c} Hand`, this.eix(`${c} Hand`, `${c} Finger2`), -s * 0.7 * p);
