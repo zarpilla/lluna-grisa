@@ -31,7 +31,7 @@ export class Racons {
     caixa('retol', 0, -0.5, -4.6, 2.75, 2.9, 0.22); caixa('retol', 0, -0.4, 0.02, 1.95, 1.3, 0.5);
     // el trampolí: la plataforma, la barana de tres costats, les potes amb l'escala i el tauló
     caixa('trampoli', 0, T - 0.1, 0, 1.46, 0.1, 1.46); for (const s of [-1, 1]) { caixa('trampoli', s * 0.68, T, 0, 0.06, 1, 1.34); caixa('trampoli', s * 0.66, -1, 0.66, 0.08, 4, 0.08); caixa('trampoli', s * 0.66, -1, -0.62, 0.08, 4, 0.08); }
-    caixa('trampoli', 0, T, -0.7, 1.4, 1, 0.06); caixa('trampoli', 0, -0.5, -0.74, 0.46, 3.4, 0.04); caixa('trampoli', 0, T - 0.05, 2.1, 0.5, 0.09, 3);
+    caixa('trampoli', 0, T, -0.7, 1.4, 1, 0.06); caixa('trampoli', 0, -0.5, -0.74, 0.46, 3.4, 0.04); caixa('trampoli', 0, T - 0.05, 2.1, 0.5, 0.09, 3); caixa('trampoli', 2.4, -3.2, 8.2, 0.13, 6, 0.13);     // el pal que deia fins on arribava l'aigua
   }
 
   get escala(): Escala { return { peu: this.a('trampoli', 0, 0, -1.12), dalt: this.a('trampoli', 0, T + 0.04, 0.2), rumb: 0, graons: 10, barana: this.y.trampoli + T + 0.95 }; }
