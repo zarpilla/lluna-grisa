@@ -1,5 +1,7 @@
 /** ?bot: juga la prova sencera sola, amb les mateixes tecles que una persona (camina, corre els trossos llargs, toca i tria; torna a la nau i va a la presa amb bicicleta). Serveix per saber que
- *  es pot acabar i per veure quant dura. ?bot=perdut s'equivoca a posta: cable, vàlvula seca, pressió i fletxa al revés. */
+ *  es pot acabar i per veure quant dura. ?bot=perdut s'equivoca a posta: cable, vàlvula seca, pressió i fletxa al revés.
+ *  &fins=FASE s'atura (i posa `arribat`) quan el guió arriba a aquesta fase (nau, treu, poble, munta, acte2, antena, goma, acte3...): per provar
+ *  només el principi d'un canvi sense jugar-ho tot. */
 import * as THREE from 'three/webgpu';
 import type { Bruna, Entrada } from '../bruna';
 import { CASA, NAU, POBLE } from './mides';
@@ -16,6 +18,8 @@ const C = (u: number, v: number, r = 0.35): Pas => ({ ves: [CASA.x + u, CASA.z +
 export class Bot {
   private i = 0; private t = 0; private parat = 0; private passos: Pas[];
   avaria = '';
+  /** ?fins=: la fase on s'atura; `arribat`, quan hi és. */
+  readonly fins = new URLSearchParams(location.search).get('fins'); arribat = false;
   constructor(private b: Bruna, private g: Guio, private v: Veus, private perdut: boolean, accio: (id: string) => boolean) {
     this.prem = accio;
     const n = (id: string): Pas => ({ ves: [g.accions.find((a) => a.id === id)!.on.x, g.accions.find((a) => a.id === id)!.on.z], r: id === 'diposit' ? 2.3 : 1.95 });
@@ -52,6 +56,8 @@ export class Bot {
   entrada(dt: number, _z: Zona): { e: Entrada; yaw: number } {
     const e: Entrada = { x: 0, z: 0, esprint: false, camina: true }; let yaw = 0;
     this.t += dt;
+    if (this.fins && (this.arribat ||= this.g.onEs === this.fins)) return { e, yaw };
+    if (this.g.intro) return { e, yaw };                          // l'obertura (el casc): només mira
     const ops = this.v.triant;
     if (ops.length) {
       const vol: Tria[] = this.perdut ? ['cable', 'cremat', 'gira', 'seca', 'bona', 'motor-f'] : ['gira', 'cremat', 'goma', 'bona', 'motor-f'];

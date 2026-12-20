@@ -27,6 +27,7 @@ De moment, edificis de caixes i so provisional, tret de la cuina de la bomba i l
     npm run gris         # cou la vall a public/mon-gris (no és al git)
     npm run dev          # http://localhost:5210/gris.html
     node proves/gris.mjs bot|perdut [carpeta]    # la juga sola i en treu captures
+    node proves/gris.mjs bot /tmp/gris treu      # només fins que el guió arriba a una fase (aquí, treure la vàlvula)
 
 **Com es mou:** camina (1,5 m/s) i, amb **Maj**, corre (4,2). Amb **BloqMaj** corre sempre, i llavors Maj fa caminar. Ni salta ni s'enfila per les parets: al terrat de la casa de la bomba s'hi puja per
 l'escala de mà (`src/gris/escala.ts`, **E** per pujar i per baixar), i les mans i els peus van als graons de debò (`aLEscala`, a `bruna.ts`).
