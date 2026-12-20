@@ -134,6 +134,7 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
   terra(1, 18, 12); sostre(1, 18, 15.4); pX(18, 12, 15.4, 0, FONS, [4.1, 5.7, 2.3]); pX(0.7, 12, 15.4, 0, FONS, [3.7, 6.2, 2.6]); pZ(-G, 12, 15.4, 1, 18); pZ(FONS, 12, 15.4, 1, 18);
   for (const [x0, x1] of [[1, 9], [10.4, 18]]) { cx(x0, x1, 12, 12.9, 3.5, 3.6, FERRO); cx(x0, x1, 14.6, 15.4, 3.5, 3.6, FERRO); vidre(scene, x1 - x0, 1.7, V((x0 + x1) / 2, 13.75, 3.55), 0, 0.82, 0.22); const s = solta(x0, x1, 12.9, 14.6, 3.5, 3.6, FERRO); s.mesh.visible = false; }
   cx(9, 10.4, 14.4, 15.4, 3.5, 3.6, FERRO);
+  cx(1.2, 2.9, 12, 12.9, 0, 0.65, '#d2cdbf');                                                                  // la cuineta del menjador
   cx(4.6, 9.6, 12.7, 12.78, 1, 2.4, FUSTA); cx(4.8, 5, 12, 12.7, 1.2, 2.2, FUSTA); cx(9.2, 9.4, 12, 12.7, 1.2, 2.2, FUSTA);
   for (const [x, z] of [[7.4, 1.35], [8.5, 2.05]]) { peca(scene, new THREE.CylinderGeometry(0.15, 0.1, 0.07, 20), '#e9e4d8', V(x, 12.82, z)); peca(scene, cil(0.135, 0.01, 'y'), '#c07a35', V(x, 12.853, z)); peca(scene, new THREE.BoxGeometry(0.2, 0.01, 0.03), '#cfd3d6', V(x + 0.3, 12.79, z)); cx(x - 0.2, x + 0.2, 12, 12.45, z < 1.7 ? 0.35 : 2.6, z < 1.7 ? 0.75 : 3.0, FUSTA); }
 
@@ -144,6 +145,7 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
   cx(7.9, 14.1, 16.4, 17.25, 1.9, 4.3, '#4b4f54'); const llum = new THREE.Mesh(new THREE.PlaneGeometry(6, 2.2).rotateX(-Math.PI / 2), new THREE.MeshBasicNodeMaterial({ color: 0xf3ead0 })); llum.position.set(11, 17.26, 3.1); scene.add(llum);
   const vidres = [0, 1, 2].map((i) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(4, 1.9).rotateX(-Math.PI / 2), new THREE.MeshBasicNodeMaterial({ map: planol(i), transparent: true, depthWrite: false })); m.position.set(11, 17.28 + i * 0.012, 3.1); m.renderOrder = 2 + i; scene.add(m); return m; });
   const nanses = [9.4, 11, 12.6].map((x) => peca(scene, new THREE.BoxGeometry(0.3, 0.07, 0.07), TOCA, V(x, 17.3, 4.36)));
+  cx(7.3, 15.7, 16.4, 17.45, 0, 0.45, '#7a6a52');                                                            // la calaixera de plànols, a tocar de la paret
   for (let i = 0; i < 2; i++) { cx(2.2 + i * 2.6, 4.2 + i * 2.6, 16.4, 17.3, 0.5, 1.7, FUSTA); cx(2.2 + i * 2.6, 4.2 + i * 2.6, 17.3, 17.34, 0.4, 1.8, '#e6dfcd', false); }
   // al fons hi treballa algú, darrere d'una mampara glaçada
   vidre(scene, FONS, 2.6, V(16, 17.75, FONS / 2), Math.PI / 2, 0.86, 0.3); { const s = solta(15.9, 16.1, 16.4, 20, 0, FONS, FERRO); s.mesh.visible = false; } cx(15.95, 16.05, 16.4, 16.5, 0, FONS, FERRO, false); cx(15.95, 16.05, 19, 19.08, 0, FONS, FERRO, false);
@@ -175,7 +177,7 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
 
   b.fes();
   for (const m of [invisible, portaFora, portaDins]) m.mesh.receiveShadow = true;
-  return { portaFora, portaDins, aigua1, rodaA, palancaB, volant, tubs, rodaE, palancaP, fletxa, nivell, gabia, fre, cadena, dip, dipAigua, cables, politja, terraGabia, reixes, agulles, iA, iB, iC, palanques, timbre, portaMenjador, ull, ombraPorta, passen, vidres, nanses, llum, escriu, portaDalt, portaCaseta, exterior, llac };
+  return { portaFora, portaDins, aigua1, rodaA, palancaB, volant, tubs, rodaE, palancaP, fletxa, nivell, gabia, fre, cadena, dip, dipAigua, cables, politja, terraGabia, reixes, agulles, iA, iB, iC, palanques, timbre, portaMenjador, ull, ombraPorta, passen, vidres, nanses, llum, escriu, portaDalt, portaCaseta, exterior, llac, draga };
 }
 
 /** Un dels tres vidres de la taula de llum: la panxa, la tromba, i les mides. Cada un sol no diu res. */

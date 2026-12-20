@@ -31,7 +31,7 @@ const engega = () => { so.engega(); if (!new URLSearchParams(location.search).ha
 // ---- La llum: un focus al sostre que la segueix, i una mica d'ambient ----
 const ambient = new THREE.HemisphereLight(0xdfe4ea, 0x5a5148, 0.85), focus = new THREE.SpotLight(0xffe6c4, 60, 16, 1.05, 0.85, 1.6), omple = new THREE.PointLight(0xc9dcf0, 14, 18, 1.5);
 // ---- L'acabat definitiu (models/sales.py); ?gris, les caixes; la tecla G canvia ----
-const art = new AcabatSales(scene, caixes); if (!Q.has('gris')) await art.inicia(renderer);
+const art = new AcabatSales(scene, caixes); if (!Q.has('gris')) await art.inicia(renderer, s);
 focus.castShadow = true; focus.shadow.mapSize.set(1024, 1024); focus.shadow.bias = -0.0006; focus.shadow.normalBias = 0.02; focus.shadow.camera.near = 0.3; scene.add(ambient, focus, focus.target, omple);
 
 const bruna = new Bruna(mon, Q.has('bruna') ? 'bruna' : 'iri-real');
@@ -239,7 +239,7 @@ function desaAra(): void {
 }
 addEventListener('pagehide', desaAra); document.addEventListener('visibilitychange', () => { if (document.hidden) desaAra(); });
 (window as any).__presa = { e, bruna, veus, toca, prova, camera, scene, s, caixes, accions, zona: () => zonaAra, fi: () => acabat };
-el('estat').remove(); el('foscor').classList.add('fora');
+el('estat').remove(); if (Q.has('inici')) el('foscor').style.transition = 'opacity .8s'; el('foscor').classList.add('fora');      // (el fos llarg, només quan s'hi arriba des de la vall)
 
 await renderer.setAnimationLoop(() => {
   rellotge.update(); const dt = Math.min(rellotge.getDelta(), 0.05); ara += dt; if (++frame === 120) confia();
@@ -260,7 +260,7 @@ await renderer.setAnimationLoop(() => {
   zonaAra = z; arriba(z); if (frame % 15 === 0) musica.posa(['menjador', 'sopa', 'amagada', 'caseta', 'escala2'].includes(z) ? 'dins' : 'kessel'); musica.actualitza(false); camera.lookAt(cap); const f = k.fov ?? 57; if (f !== fov) { camera.fov = fov = f; camera.updateProjectionMatrix(); }
   yawFix = Math.atan2(k.pos.x - mira.x, k.pos.z - mira.z);
   // la llum: a prop del sostre de la sala on és
-  art.peus.value.copy(bruna.pos);
+  art.peus.value.copy(bruna.pos); art.segueix(bruna.pos);
   const p = bruna.pos, alt = p.x > 39 ? 2.6 : z === 'bombes' && p.x > 15.5 ? 5.5 : 3.1; focus.position.lerp(V(p.x + (p.x > 39 ? 0.6 : 1.1), p.y + alt, clamp(p.z - 0.5, 1, 5)), frame < 3 ? 1 : 1 - Math.exp(-dt * 4)); focus.target.position.set(p.x - 0.3, p.y, clamp(p.z - 0.4, 0.8, 5)); focus.intensity = alt > 4 ? 130 : 52; omple.position.copy(camera.position);
 
   if (DESA && ara - desatT > 2) { desatT = ara; desaAra(); }

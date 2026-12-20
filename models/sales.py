@@ -31,7 +31,9 @@ CAIXES = json.load(open(os.path.join(AQUI, 'sales.json')))
 rnd = random.Random(11)
 FONS = 6.2
 TONS = {'#8d8a82': 'mur', '#6f6c66': 'terra', '#9a978f': 'sostre', '#5b626a': 'ferro', '#a08a68': 'fusta', '#5c5546': 'llot', '#7c8a78': 'bomba',
-        '#23211e': 'negre', '#55524c': 'tauler', '#66707a': 'armari', '#4b4f54': 'tauler', '#e6dfcd': 'paper'}
+        '#23211e': 'negre', '#55524c': 'tauler', '#66707a': 'armari', '#4b4f54': 'tauler', '#e6dfcd': 'paper', '#d2cdbf': 'esmalt', '#7a6a52': 'armari'}
+# les caixes que fan de cos (el joc hi topa) però que aquí es fan de debò: la bomba, l'armari, la taula de llum, la calaixera i la consola de la caseta
+MODEL = {'#7c8a78', '#66707a', '#4b4f54', '#7a6a52'}
 # cada caixa, a un dels atles segons on és: els de baix (la resclosa, les bombes, la gàbia i el túnel), el mig (comptadors i menjador),
 # dalt (escales, oficines i caseta) i la pista (només es veu de lluny, darrere d'un vidre)
 def atles_de(x, y, z, grup):
@@ -41,7 +43,7 @@ def atles_de(x, y, z, grup):
     return 'dalt'
 ATLES = {'baix': [], 'mig': [], 'dalt': [], 'pista': []}
 DIFUSORS = []      # el vidre dels llums: no es cou, el joc el fa brillar
-MIDES = {'baix': 4096, 'mig': 4096, 'dalt': 4096, 'pista': 1024}      # el color; la llum, la meitat
+MIDES = {'baix': 4096, 'mig': 4096, 'dalt': 4096, 'pista': 2048}      # el color; la llum, la meitat
 LLUMS = []          # (x, y, z, ample, fons, potència): els llums de sostre; el joc no els fa servir (són cuits)
 
 
@@ -91,6 +93,10 @@ def mats():
     g = G('xapa'); x, y, z = g.xyz(); r1 = g.op('SINE', g.op('MULTIPLY', g.op('ADD', x, y), 95.)); r2 = g.op('SINE', g.op('MULTIPLY', g.op('SUBTRACT', x, y), 95.))
     bump = g.op('MULTIPLY', g.rampa(r1, .55, .9), g.rampa(r2, .55, .9)); n = g.soroll(4, 8, .7); col = g.mes(g.rampa(n, .3, .7), '#3e4246', '#575c60'); col = g.mes(g.op('MULTIPLY', bump, .4), col, '#7c8084')
     col = g.mes(g.op('MULTIPLY', g.rampa(g.soroll(1.5, 6), .55, .7), .6), col, '#6a4128'); M['xapa'] = g.fi(col, .5, bump, .0015, .6, pols=.4)
+    pintat('portaf', '#5a2c22', '#6e3a2c', '#2e1f18', q=.45, rug=.55)
+    pintat('abric', '#2d3a4f', '#3a4a63', '#1d2430', gasta=None, q=.2, rug=.45); pintat('abric2', '#8a6a2c', '#a5823a', '#4a3a20', gasta=None, q=.2, rug=.45)
+    g = G('goma'); n = g.soroll(8, 6); M['goma'] = g.fi(g.mes(n, '#191918', '#262523'), .55, n, .001, pols=.6)
+    pintat('draga', '#56606a', '#6a747e', '#3b2a22', q=.35, rug=.5); pintat('draga2', '#3e454d', '#4c545c', '#3b2a22', q=.3, rug=.5)
     g = G('pintura'); n = g.soroll(3, 6); M['pintura'] = g.fi(g.mes(g.rampa(n, .3, .7), '#2f3431', '#3e4440'), .7, n, .0004, brut=.3, pols=.3)
     g = G('franja'); x, y, z = g.xyz(); f = g.rampa(g.op('SINE', g.op('MULTIPLY', g.op('ADD', x, y), 22.)), -.05, .05); n = g.soroll(5, 8, .7)
     col = g.mes(f, '#1f1e1c', '#c19a34'); col = g.mes(g.rampa(n, .62, .7), col, '#6d6a62'); M['franja'] = g.fi(col, .7, n, .0004, pols=.5)
@@ -132,6 +138,7 @@ def caixes():
     """Les caixes de sales.json, cadascuna amb el seu material i al seu atles."""
     for x, y, z, w, h, d, col, solida, gir, grup in CAIXES:
         if graó(x, y, z, d, col, solida): continue
+        if col in MODEL or (col == '#5b626a' and abs(x + 16.2) < .05 and abs(z - 5.3) < .05): continue
         mat = TONS.get(col, 'mur'); at = atles_de(x, y + h / 2, z, grup)
         o = b(x, y, z, w, h, d, mat, bisell=.01 if mat in ('mur', 'terra', 'sostre') else .006, gir=gir, on=ATLES[at])
         sol_ = y if mat == 'mur' and h > 1.5 else y - 1
@@ -236,12 +243,209 @@ def canonades():
     for x in range(41, 100, 3): b(x, 9.27, 5.13, .03, .55, .03, 'ferro', bisell=.003, on=ATLES['baix'])
 
 
+def cil(x, y, z, r, l, eix, mat, at, n=24):
+    """Un cilindre de radi r i llargada l, que comença a (x, y, z) i va cap a +eix ('x', 'y' o 'z')."""
+    e = {'x': (1, 0, 0), 'y': (0, 1, 0), 'z': (0, 0, 1)}[eix]; return C.torn(x, y, z, [(0, 0), (r, 0), (r, l), (0, l)], mat, n, e, ATLES[at])
+
+
+def anell(x, y, z, r, eix, mat, at, gruix=.03, ample=.04):
+    e = {'x': (1, 0, 0), 'y': (0, 1, 0), 'z': (0, 0, 1)}[eix]; return C.torn(x, y, z, [(r - .01, 0), (r + gruix, 0), (r + gruix, ample), (r - .01, ample)], mat, 32, e, ATLES[at])
+
+
+def objectes():
+    A = 'baix'
+    # ---- la bomba gran: la voluta (de cara, eix z), les brides amb cargols, els peus i les boques ----
+    cil(22.9, 3.6, .95, .95, 1.8, 'z', 'bomba', A, 48)
+    for zz in (.93, 2.72):
+        anell(22.9, 3.6, zz, .95, 'z', 'bomba', A, .07, .05)
+        for k in range(18): a = k * math.tau / 18; cil(22.9 + math.cos(a) * .99, 3.6 + math.sin(a) * .99, zz - .02, .022, .09, 'z', 'acer', A, 8)
+    for xx in (22.15, 23.65): b(xx, 2.5, 1.85, .3, .3, 1.5, 'bomba', on=ATLES[A])
+    for x0, s_ in ((21.68, 1), (23.86, -1)):
+        cil(x0 if s_ > 0 else 23.86, 3, 2, .23, .26, 'x', 'bomba', A); anell(x0 if s_ > 0 else 24.08, 3, 2, .22, 'x', 'bomba', A, .07, .04)
+    b(22.9, 4.2, 2.74, .5, .3, .02, 'llauto', bisell=.003, on=ATLES[A])                    # la placa
+    # ---- els dos dipòsits: virolles, cèrcols, cúpula, boca d'home i una escala de gat ----
+    for x in (17.5, 28.5):
+        C.torn(x, 2, 1.0, [(0, 0), (1.15, 0), (1.15, 6.0), (1.05, 6.3), (.75, 6.55), (0, 6.65)], 'tub', 40, None, ATLES[A])
+        for y in (2.6, 3.8, 5.0, 6.2, 7.4): anell(x, y, 1.0, 1.15, 'y', 'tub', A, .025, .05)
+        cil(x + .4, 8.45, 1.0, .25, .12, 'y', 'tub', A); anell(x + .4, 8.55, 1.0, .25, 'y', 'acer', A, .04, .03)
+        for xx in (x - .22, x + .22): b(xx, 4.2, 2.3, .04, 4.3, .04, 'ferro', bisell=.004, on=ATLES[A])
+        for y in np.arange(4.4, 8.4, .3): b(x, y, 2.3, .44, .03, .03, 'ferro', bisell=.003, on=ATLES[A])
+        for y in (4.6, 7.8): b(x, y, 2.22, .52, .04, .16, 'ferro', bisell=.003, on=ATLES[A])
+    # ---- els tubs de les bombes (el joc hi posa un visor de vidre al mig, que diu si hi passa aigua) i la vàlvula de tres vies ----
+    for x0, x1 in ((17.5, 19.5), (19.5, 21.7), (24.1, 26.3), (26.3, 31.9)):
+        cil(x0, 3, 2, .2, x1 - x0, 'x', 'tub', A, 28)
+        for xx in (x0 + .05, x1 - .09): anell(xx, 3, 2, .2, 'x', 'tub', A, .05, .04)
+    cil(31.9, 2.8, 2, .2, 7.8, 'y', 'tub', A, 28); cil(26.3, 3, 0, .2, 2, 'z', 'tub', A, 28); anell(26.3, 3, 1.6, .2, 'z', 'tub', A, .05, .04)
+    bm = bmesh.new(); bmesh.ops.create_uvsphere(bm, u_segments=24, v_segments=14, radius=.34); bm.transform(Matrix.Translation(P(26.3, 3, 2))); obj('vàlvula', bm, 'tub', True, ATLES[A])
+    cil(26.3, 3, 2.1, .12, .2, 'z', 'ferro', A, 16)
+    # ---- la resclosa: tres abrics penjats (un groc) i botes de goma a sota ----
+    for k, zz in enumerate((.65, 1.65, 2.15)):
+        mat = 'abric2' if k == 1 else 'abric'
+        b(9.8, 7.62, zz, .16, .98, .40, mat, bisell=.05, sacs=.012, on=ATLES[A]); b(9.8, 8.5, zz, .2, .14, .46, mat, bisell=.05, sacs=.01, on=ATLES[A])
+        for s_ in (-1, 1): b(9.79, 7.75, zz + s_ * .23, .12, .75, .1, mat, bisell=.04, sacs=.01, gir=0, on=ATLES[A])
+        b(9.88, 8.42, zz, .1, .22, .24, mat, bisell=.05, sacs=.01, on=ATLES[A])                # la caputxa, plegada a l'esquena
+    for k, zz in enumerate((.55, 1.1, 1.6, 2.3)):
+        for s_ in (-.07, .07):
+            q = zz + s_; C.torn(9.6 - k * .05, 7.0, q, [(0, 0), (.06, 0), (.065, .02), (.06, .33), (.065, .35), (0, .35)], 'goma', 14, None, ATLES[A]); b(9.53 - k * .05, 7.0, q, .16, .07, .1, 'goma', bisell=.02, on=ATLES[A])
+    # ---- la gàbia: les guies de ferro, de dalt a baix ----
+    for x in (35.17, 37.53):
+        for zz in (.66, 5.32): b(x, 1.2, zz, .12, 17.4, .1, 'ferro', bisell=.005, on=ATLES[A]); b(x, 1.2, zz, .03, 17.4, .16, 'ferro', bisell=.003, on=ATLES[A])
+    # ---- els comptadors: l'armari d'amagar-se (dues portes, maneta, reixeta) ----
+    M_ = 'mig'
+    b(29.2, 12.04, 4.65, 2.4, 1.72, .6, 'armari', on=ATLES[M_]); b(29.2, 12, 4.65, 2.3, .06, .55, 'negre', on=ATLES[M_])
+    for xx in (28.62, 29.78):
+        b(xx, 12.15, 4.34, 1.12, 1.55, .025, 'armari', bisell=.008, on=ATLES[M_])
+        for y in np.arange(13.25, 13.6, .06): b(xx, y, 4.325, .6, .018, .012, 'negre', bisell=.002, on=ATLES[M_])
+    for xx in (29.12, 29.28): b(xx, 12.75, 4.31, .03, .22, .03, 'acer', bisell=.006, on=ATLES[M_])
+    # ---- el menjador: la cuineta, l'olla, el pa, les cadires amb respatller i un prestatge ----
+    for xx in (1.65, 2.45): C.torn(xx, 12.65, .4, [(0, 0), (.16, 0), (.16, .015), (.1, .02), (0, .02)], 'negre', 20, None, ATLES[M_])
+    b(2.05, 12.66, .69, 1.7, .06, .03, 'acer', bisell=.004, on=ATLES[M_])
+    C.torn(6.3, 12.78, 1.7, [(0, 0), (.17, 0), (.18, .02), (.18, .2), (.19, .21), (0, .21)], 'acer', 28, None, ATLES[M_]); cil(6.3, 12.99, 1.7, .025, .04, 'y', 'negre', M_, 10)
+    b(5.5, 12.78, 1.45, .32, .1, .16, 'palla', bisell=.04, sacs=.006, on=ATLES[M_]); C.torn(9.1, 12.78, 1.6, [(0, 0), (.07, 0), (.075, .18), (.05, .22), (0, .22)], 'esmalt', 16, None, ATLES[M_])
+    for x, zz in ((7.4, .37), (8.5, 2.98)): b(x, 12.45, zz, .4, .55, .04, 'fusta', on=ATLES[M_])
+    b(4.5, 13.7, .16, 3.0, .04, .3, 'fusta', on=ATLES[M_])
+    for k in range(7): C.torn(3.2 + k * .42, 13.74, .15, [(0, 0), (.06, 0), (.065, .14), (.04, .17), (0, .17)], 'esmalt' if k % 2 else 'vidre', 14, None, ATLES[M_])
+    # ---- les oficines: la calaixera de plànols, la taula de llum, flexos als escriptoris ----
+    D = 'dalt'
+    b(11.5, 16.4, .22, 8.4, 1.05, .45, 'armari', on=ATLES[D])
+    for k in range(8):
+        for f in range(7): b(7.85 + k * 1.05, 16.52 + f * .13, .455, 1.0, .11, .02, 'armari', bisell=.006, on=ATLES[D]); b(7.85 + k * 1.05, 16.57 + f * .13, .475, .16, .025, .025, 'acer', bisell=.006, on=ATLES[D])
+    for xx in (7.95, 14.05):
+        for zz in (1.95, 4.25): b(xx, 16.4, zz, .08, .78, .08, 'ferro', bisell=.006, on=ATLES[D])
+    b(11, 17.1, 3.1, 6.2, .15, 2.4, 'ferro', on=ATLES[D]); b(11, 16.55, 3.1, 6.0, .04, 2.2, 'ferro', on=ATLES[D])
+    for x in (3.9, 6.5):
+        C.torn(x, 17.34, .75, [(0, 0), (.08, 0), (.08, .02), (0, .03)], 'negre', 16, None, ATLES[D]); tub([(x, 17.36, .75), (x - .05, 17.75, .9), (x - .25, 17.82, 1.05)], .01, 'negre', on=ATLES[D], rodo=.02)
+        C.torn(x - .27, 17.68, 1.07, [(.0, .15), (.05, .15), (.11, 0), (.12, -.005), (.0, -.005)], 'esmalt', 18, None, ATLES[D])
+    # ---- la caseta: la consola, inclinada, amb botons i dos rellotges ----
+    b(-16.2, 23.2, 5.3, .8, .8, .8, 'armari', on=ATLES[D]); b(-16.2, 23.98, 5.25, .8, .06, .9, 'tauler', tomba=-.35, on=ATLES[D])
+    for k in range(6): C.torn(-16.45 + (k % 3) * .25, 24.05, 4.95 + (k // 3) * .25, [(0, 0), (.03, 0), (.03, .03), (0, .03)], 'vermell' if k == 1 else 'esmalt', 10, None, ATLES[D])
+    # ---- la pista: la draga petita (casc, pont, la tromba plegada i les potes) ----
+    P_ = 'pista'; dr = []
+    bm = bmesh.new(); bmesh.ops.create_uvsphere(bm, u_segments=48, v_segments=24, radius=1); bm.transform(Matrix.Diagonal((11, 5, 3.6, 1))); dr.append(obj('casc', bm, 'draga', True, ATLES[P_]))
+    dr.append(C.b(1.5, 3.2, 0, 6, 1.6, 3.4, 'draga2', bisell=.15, on=ATLES[P_])); dr.append(C.b(2.5, 4.8, 0, 2.6, .9, 2.2, 'draga2', bisell=.1, on=ATLES[P_]))
+    dr.append(C.torn(5, 1.5, -4.5, [(0, 0), (1.5, 0), (1.5, 9), (0, 9)], 'draga2', 32, (0, 0, 1), ATLES[P_]))
+    dr.append(C.torn(-9, -1, 0, [(2.4, 0), (2.2, 3), (1.6, 6), (.9, 8.5), (0, 8.6)], 'draga2', 32, (-1, 0, 0), ATLES[P_]))
+    for x in (-6, 6):
+        for zz in (-3.5, 3.5): dr.append(C.torn(x, -7.1, zz, [(0, 0), (.9, 0), (.9, .2), (.25, .4), (.25, 5.4), (0, 5.4)], 'draga2', 20, None, ATLES[P_]))
+    for k in range(-9, 10, 3): dr.append(C.b(k, -.1, 0, .06, .2, 10.1, 'draga2', bisell=.02, on=ATLES[P_]))
+    Z.recta(dr, (0, -.95, 0), (137, 9, 2))
+
+
+PECES = {}
+
+
+def peca(nom):
+    PECES.setdefault(nom, []); return PECES[nom]
+
+
+def porta(nom, x0, x1, y0, y1, z0, z1, fin=None):
+    """Una porta de planxa: el full, els reforços de les dues cares, la maneta i, si cal, el marc d'una finestra (y0, y1, a0, a1)."""
+    L = peca(nom); prim = 'x' if x1 - x0 < z1 - z0 else 'z'; gx, gz = (x1 - x0, z1 - z0)
+    b((x0 + x1) / 2, y0, (z0 + z1) / 2, gx, y1 - y0, gz, 'portaf', bisell=.012, on=L)
+    for s_ in (-1, 1):
+        c = ((x0 + x1) / 2 + s_ * (gx / 2 + .012), (z0 + z1) / 2) if prim == 'x' else ((x0 + x1) / 2, (z0 + z1) / 2 + s_ * (gz / 2 + .012))
+        ample = (z1 - z0) if prim == 'x' else (x1 - x0)
+        for y in (y0 + .12, (y0 + y1) / 2, y1 - .12):
+            if fin and fin[0] - .1 < y < fin[1] + .1: continue
+            b(c[0], y - .04, c[1], *((.03, .08, ample - .1) if prim == 'x' else (ample - .1, .08, .03)), 'portaf', bisell=.008, on=L)
+        for a in (-1, 1):
+            q = (c[0], c[1] + a * (ample / 2 - .06)) if prim == 'x' else (c[0] + a * (ample / 2 - .06), c[1])
+            b(q[0], y0 + .02, q[1], *((.03, y1 - y0 - .04, .07) if prim == 'x' else (.07, y1 - y0 - .04, .03)), 'portaf', bisell=.008, on=L)
+        m = (c[0] + (s_ * .04 if prim == 'x' else 0), c[1] - (ample / 2 - .18) + (s_ * .04 if prim == 'z' else 0)) if prim == 'x' else (c[0] - (ample / 2 - .18), c[1] + s_ * .04)
+        b(m[0], y0 + 1.0, m[1], .04, .26, .04, 'acer', bisell=.01, on=L)
+        if fin:
+            f0, f1, a0, a1 = fin
+            for yy in (f0 - .04, f1): b(c[0], yy, (a0 + a1) / 2, .04, .05, a1 - a0 + .1, 'acer', bisell=.006, on=L)
+            for aa in (a0 - .05, a1 + .05): b(c[0], f0 - .04, aa, .04, f1 - f0 + .09, .05, 'acer', bisell=.006, on=L)
+
+
+def roda(nom, x, y, z, r, eix, mat='vermell'):
+    """Una roda de maniobra: la llanta, cinc radis, el botó del mig i una maneta."""
+    L = peca(nom); e = {'x': (1, 0, 0), 'z': (0, 0, 1)}[eix]
+    q = lambda a: (x, y + math.sin(a) * r, z + math.cos(a) * r) if eix == 'x' else (x + math.cos(a) * r, y + math.sin(a) * r, z)
+    tub([q(k * math.tau / 40) for k in range(41)], .03 * (r / .24) ** .5, mat, on=L, rodo=.001, n=10)
+    for k in range(5):
+        a = k * math.tau / 5; d = (math.cos(a) * r, math.sin(a) * r)
+        q = (x, y + d[1], z + d[0]) if eix == 'x' else (x + d[0], y + d[1], z)
+        tub([(x, y, z), q], .014 * (r / .24) ** .5, mat, on=L, rodo=.001, n=8)
+    C.torn(x - (.04 if eix == 'x' else 0), y, z - (.04 if eix == 'z' else 0), [(0, 0), (.05, 0), (.05, .08), (0, .08)], 'acer', 16, e, L)
+    q = (x + .04, y, z + r) if eix == 'x' else (x + r, y, z + .04); C.torn(*q, [(0, 0), (.018, 0), (.018, .12), (0, .12)], 'negre', 10, e, L)
+
+
+def palanca(nom, x, y, z, h):
+    """Una palanca: la barra, la bola de dalt i el casquet de baix (gira pel mig, com al joc)."""
+    L = peca(nom); C.torn(x, y - h / 2, z, [(0, 0), (.018, 0), (.018, h), (0, h)], 'acer', 12, None, L)
+    bm = bmesh.new(); bmesh.ops.create_uvsphere(bm, u_segments=16, v_segments=10, radius=.045); bm.transform(Matrix.Translation(P(x, y + h / 2, z))); obj('bola', bm, 'vermell', True, L)
+    C.torn(x, y - h / 2, z, [(0, 0), (.035, 0), (.035, .07), (0, .07)], 'negre', 12, None, L)
+
+
+def fa_peces():
+    porta('portaFora', 2.7, 8.3, 7, 10.7, .02, .16); porta('portaDins', 10.02, 10.16, 7, 9.35, 3.2, 5)
+    porta('portaMenjador', 19.75, 19.9, 12, 14.35, 4.05, 5.75, (13.25, 14.05, 4.45, 5.35)); porta('portaDalt', -6.36, -6.24, 16.4, 18.75, .45, 2.15); porta('portaCaseta', -20.86, -20.74, 23.2, 25.55, 2.35, 4.05)
+    roda('rodaA', 1.2, 8.1, 2.5, .24, 'x'); roda('rodaE', 19.5, 3.35, 2.3, .24, 'z'); roda('volant', 22.9, 3.6, 3.25, .576, 'z', 'ferro')
+    palanca('palancaB', 8.9, 8.2, 5.9, .5); palanca('palancaP', 30.3, 3.4, 2.4, .6); palanca('fre', 37.3, 1.15, 1.7, .55)
+    for i, x in enumerate((24, 26.5, 29.6)): palanca('palanca' + str(i), x, 12.75, .5, .4)
+    L = peca('fletxa'); b(26.3, 3.3, 2.25, .55, .1, .03, 'groc', bisell=.01, on=L)
+    bm = bmesh.new(); vs = [bm.verts.new(P(*q)) for q in ((26.55, 3.25, 2.24), (26.55, 3.45, 2.24), (26.75, 3.35, 2.24), (26.55, 3.25, 2.27), (26.55, 3.45, 2.27), (26.75, 3.35, 2.27))]
+    bm.faces.new(vs[:3]); bm.faces.new(vs[3:][::-1]); [bm.faces.new((vs[a], vs[b_], vs[b_ + 3], vs[a + 3])) for a, b_ in ((0, 1), (1, 2), (2, 0))]; bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:]); obj('cap', bm, 'groc', on=L)
+    # la gàbia: el terra de xapa, quatre pals, el marc de dalt, la tela de les bandes i l'enganx del cable
+    L = peca('gabia'); b(36.35, -.12, 3.1, 2.4, .12, 4.3, 'xapa', bisell=.01, on=L)
+    for x in (35.18, 37.52):
+        for zz in (1, 5.2): b(x, 0, zz, .08, 2.7, .08, 'ferro', bisell=.006, on=L)
+    for zz in (1, 5.2): b(36.35, 2.66, zz, 2.42, .08, .08, 'ferro', bisell=.006, on=L)
+    for x in (35.18, 37.52): b(x, 2.66, 3.1, .08, .08, 4.28, 'ferro', bisell=.006, on=L)
+    for y in (.5, 1.0): b(36.35, y, 1, 2.4, .04, .04, 'ferro', bisell=.004, on=L); b(36.35, y, 5.2, 2.4, .04, .04, 'ferro', bisell=.004, on=L); b(37.52, y, 2.2, .04, .04, 2.4, 'ferro', bisell=.004, on=L)
+    for x in np.arange(35.3, 37.45, .12): b(x, 0, 1, .012, 1.0, .012, 'ferro', bisell=0, on=L); b(x, 0, 5.2, .012, 1.0, .012, 'ferro', bisell=0, on=L)
+    b(36.35, 2.7, 2.1, .3, .25, .3, 'ferro', on=L)
+    # el contrapès: el marc del dipòsit (el vidre i l'aigua són del joc)
+    L = peca('dip')
+    for x in (37.7, 38.9):
+        for zz in (1.15, 3.05): b(x, 0, zz, .06, 2, .06, 'ferro', bisell=.005, on=L)
+    for y in (-.03, 1.97):
+        for zz in (1.15, 3.05): b(38.3, y, zz, 1.26, .06, .06, 'ferro', bisell=.005, on=L)
+        for x in (37.7, 38.9): b(x, y, 2.1, .06, .06, 1.96, 'ferro', bisell=.005, on=L)
+    b(38.3, 2.0, 2.1, .3, .25, .3, 'ferro', on=L)
+    # la politja: llanta amb gola, sis radis i el boixó
+    L = peca('politja')
+    for zz, rr in ((2.02, .95), (2.18, .95)): tub([(37.32 + math.cos(k * math.tau / 48) * rr, 17.2 + math.sin(k * math.tau / 48) * rr, zz) for k in range(49)], .035, 'ferro', on=L, rodo=.001, n=10)
+    tub([(37.32 + math.cos(k * math.tau / 48) * .9, 17.2 + math.sin(k * math.tau / 48) * .9, 2.1) for k in range(49)], .07, 'ferro', on=L, rodo=.001, n=10)
+    for k in range(6): a = k * math.tau / 6; tub([(37.32, 17.2, 2.1), (37.32 + math.cos(a) * .9, 17.2 + math.sin(a) * .9, 2.1)], .03, 'ferro', on=L, rodo=.001, n=8)
+    C.torn(37.32, 17.2, 1.95, [(0, 0), (.12, 0), (.12, .3), (0, .3)], 'acer', 20, (0, 0, 1), L)
+
+
+def cou_peces():
+    """--peces: les peces que es mouen, cada una amb el seu nom, en un sol atles de color (peces.webp); la llum la posa el joc."""
+    os.makedirs(OUT, exist_ok=True); C.OUT = OUT; noms = list(PECES)
+    # tot en una malla per desplegar i coure (com les sales), i després es torna a partir per peces (atribut `peca` de cada cara)
+    for i, nom in enumerate(noms):
+        o = C.uneix(PECES[nom], nom); at = o.data.attributes.new('peca', 'INT', 'FACE'); at.data.foreach_set('value', [i] * len(o.data.polygons)); PECES[nom] = o
+    tot = C.uneix([PECES[n] for n in noms], 'peces'); tot.data.attributes.new('sol', 'FLOAT', 'POINT')
+    desplega(tot, .004); d = 512 if RAPID else 2048; C.cycles(16)
+    C.desa(C.cuina_([tot], 'peces', d, 'EMIT', 'color'), 'peces.webp', 90); C.desa(C.cuina_([tot], 'peces_r', d // 2, 'EMIT', 'rug', 'Non-Color'), 'peces_r.webp', 90)
+    tots = []
+    for i, nom in reversed(list(enumerate(noms))):
+        bpy.ops.object.select_all(action='DESELECT'); tot.select_set(True); bpy.context.view_layer.objects.active = tot
+        if i == 0: tot.name = tot.data.name = nom; tots.append(tot); break
+        abans = set(bpy.data.objects); bpy.ops.object.mode_set(mode='EDIT'); bm = bmesh.from_edit_mesh(tot.data); lay = bm.faces.layers.int['peca']
+        for f in bm.faces: f.select_set(f[lay] == i)
+        bmesh.update_edit_mesh(tot.data); bpy.ops.mesh.separate(type='SELECTED'); bpy.ops.object.mode_set(mode='OBJECT')
+        nou = (set(bpy.data.objects) - abans).pop(); nou.name = nou.data.name = nom; tots.append(nou)
+    nu = bpy.data.materials.new('nu'); bpy.ops.object.select_all(action='DESELECT')
+    for o in tots:
+        o.data.materials.clear(); o.data.materials.append(nu); o.select_set(True)
+        for q in [q for q in o.data.uv_layers if q.name != 'bake']: o.data.uv_layers.remove(q)
+        for at in [at.name for at in o.data.attributes if at.name in ('sol', 'loc', 'peca')]: o.data.attributes.remove(o.data.attributes[at])
+    bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, 'peces.glb'), export_format='GLB', use_selection=True, export_yup=True, export_materials='EXPORT', export_animations=False)
+    print('PECES', {o.name: len(o.data.polygons) for o in tots}, flush=True)
+
+
 def vesteix():
     for eix, on_, y0, a0, a1, h in PORTES: marc(eix, on_, y0, a0, a1, h, atles_de(on_, y0 + 1, a0, 'tot'))
     for x0, x1, sost, z in SOSTRES: tubs(x0, x1, sost, z, atles_de((x0 + x1) / 2, sost - .5, z, 'tot'))
     for t, x, y, z, m, c in RETOLS: retol(t, x, y, z, m, c, atles_de(x, y, z, 'tot'))
     for (peu, n, alt, fons, z0, z1), at in zip(ESCALES, ('baix', 'dalt', 'dalt')): escala(peu, n, alt, fons, z0, z1, at)
     canonades()
+    objectes()
     franja(15.22, 15.48, 7, 0, 4.1, 'baix'); franja(15.22, 15.48, 7, 5.7, FONS, 'baix'); franja(-5.25, -5.0, 16.4, 4.15, 5.75, 'dalt'); franja(-14.9, -14.65, 23.2, .5, 2.1, 'dalt')
 
 
@@ -333,6 +537,7 @@ def imatges():
 
 
 def main():
+    if '--peces' in ARGS: mats(); fa_peces(); return cou_peces()
     mats(); caixes(); llums(); vesteix(); neteja()
     print('peces', {k: len(v) for k, v in ATLES.items()}, flush=True)
     if '--render' in ARGS: return imatges()
