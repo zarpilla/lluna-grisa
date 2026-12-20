@@ -256,6 +256,12 @@ Quatre coses per trobar que no calen per avançar: un pou entre la nau i el pobl
 camí, i un trampolí en una bassa seca. El codi és a `src/gris/racons.ts`, els llocs a `RACONS` (`src/gris/mides.ts`) i el model a
 `models/racons.py` (`npm run racons`, un minut). El pou, la barca i el cartell diuen una altra cosa quan el llac ja ha baixat.
 
+## La música
+
+Sintetitzada, amb el tema d'Aigua Verne (el mateix món): `python3 eines/musica.py` fa `public/so/musica/*.ogg` (cal numpy i ffmpeg). Cinc ambients
+(vall, poble, dins, presa, kessel), cadascun amb un fons que sona sempre fluix i un tema que entra de tant en tant i se'n va (`src/gris/musica.ts`).
+`main.ts` (`triaMusica`) tria l'ambient per on és l'Iri i per la fase; a la presa, `presa/main.ts`. Tecla M: l'apaga o l'encén (es recorda); `?sensemusica`.
+
 ## L'obertura
 
 Sense `?inici=`, el joc comença dins del casc (`Guio.obertura`, `intro: 'visera'`): la càmera als ulls de l'Iri (`Bruna.ull`), la visera i els

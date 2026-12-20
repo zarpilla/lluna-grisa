@@ -11,6 +11,7 @@ import { creaRenderer } from '../../motor';
 import { Caixes } from '../caixes';
 import { IriReal } from '../iri-real';
 import { So } from '../so';
+import { Musica } from '../musica';
 import { T, Veus } from '../veus';
 import { ESCALES, feSales } from './sales';
 import { AcabatSales } from './acabat';
@@ -24,7 +25,8 @@ type Zona = 'resclosa' | 'bombes' | 'gabia' | 'tunel' | 'vidre' | 'comptadors' |
 const { renderer, confia } = await creaRenderer();
 await RAPIER.init();
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(57, innerWidth / innerHeight, 0.1, 400); scene.background = new THREE.Color('#0b0d10');
-const mon = new RAPIER.World({ x: 0, y: -9.81, z: 0 }), caixes = new Caixes(scene, mon), s = feSales(scene, caixes), veus = new Veus(), so = new So();
+const mon = new RAPIER.World({ x: 0, y: -9.81, z: 0 }), caixes = new Caixes(scene, mon), s = feSales(scene, caixes), veus = new Veus(), so = new So(), musica = new Musica();
+const engega = () => { so.engega(); if (!new URLSearchParams(location.search).has('sensemusica')) musica.engega(); };
 
 // ---- La llum: un focus al sostre que la segueix, i una mica d'ambient ----
 const ambient = new THREE.HemisphereLight(0xdfe4ea, 0x5a5148, 0.85), focus = new THREE.SpotLight(0xffe6c4, 60, 16, 1.05, 0.85, 1.6), omple = new THREE.PointLight(0xc9dcf0, 14, 18, 1.5);
@@ -135,13 +137,13 @@ const toca = (id?: string): boolean => { const a = id ? accions.find((x) => x.id
 const potTocar = (a: Accio) => a.si() && e.final < 0 && e.gent !== 'passen' && quieta() && Math.hypot(a.on.x - bruna.pos.x, a.on.z - bruna.pos.z) < a.abast && (!a.on.y || Math.abs(a.on.y - bruna.pos.y - 1) < 1.6);
 for (const n of ['keydown', 'keyup', 'mousemove'] as const) window.addEventListener(n, (v) => { bloqMaj = v.getModifierState('CapsLock'); });
 window.addEventListener('keydown', (v) => {
-  so.engega(); tecles.add(v.code); if (v.repeat) return;
+  engega(); tecles.add(v.code); if (v.repeat) return;
   if (v.code === 'KeyG') art.canvia();
   if (v.code === 'KeyE' && !toca()) veus.avanca(); if (v.code === 'Enter') veus.avanca();
   if (v.code === 'KeyQ') { const p = pista(); if (performance.now() < pistaFi) pistaFi = 0; else if (p) { el('pista').textContent = T.pistes[p]; pistaFi = performance.now() + 7000; } }
 });
 window.addEventListener('keyup', (v) => tecles.delete(v.code)); window.addEventListener('blur', () => tecles.clear());
-renderer.domElement.addEventListener('mousedown', () => { so.engega(); veus.avanca(); });
+renderer.domElement.addEventListener('mousedown', () => { engega(); veus.avanca(); });
 window.addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
 
 /** En una escala de graons: cap on va (1 amunt, -1 avall, 0 quieta), o null si no n'hi ha cap a tocar. */
@@ -255,7 +257,7 @@ await renderer.setAnimationLoop(() => {
 
   const z = zona(bruna.pos), k = CAMERES[z](bruna.pos), mira = V(bruna.pos.x, bruna.pos.y + 1, bruna.pos.z).lerp(k.mira, k.q);
   if (z !== zonaAra || frame < 3) { camera.position.copy(k.pos); cap.copy(mira); } else { camera.position.lerp(k.pos, 1 - Math.exp(-dt * 5)); if (z === 'gabia') camera.position.copy(k.pos); cap.lerp(mira, z === 'gabia' ? 1 : 1 - Math.exp(-dt * 7)); }
-  zonaAra = z; arriba(z); camera.lookAt(cap); const f = k.fov ?? 57; if (f !== fov) { camera.fov = fov = f; camera.updateProjectionMatrix(); }
+  zonaAra = z; arriba(z); if (frame % 15 === 0) musica.posa(['menjador', 'sopa', 'amagada', 'caseta', 'escala2'].includes(z) ? 'dins' : 'kessel'); musica.actualitza(false); camera.lookAt(cap); const f = k.fov ?? 57; if (f !== fov) { camera.fov = fov = f; camera.updateProjectionMatrix(); }
   yawFix = Math.atan2(k.pos.x - mira.x, k.pos.z - mira.z);
   // la llum: a prop del sostre de la sala on és
   art.peus.value.copy(bruna.pos);

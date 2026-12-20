@@ -1,0 +1,169 @@
+#!/usr/bin/env python3
+"""
+La música de la vall, a public/so/musica/ (.ogg, estèreo). Tot sintetitzat i sempre igual: el tema d'Aigua Verne (el mateix món que
+Cota 90), lent i lluny. El vent i l'aigua ja els fa el joc (src/gris/so.ts): aquí només hi ha música, i poca.
+
+Cada ambient té dues capes que duren el mateix (16 compassos, 58 s): `<ambient>-fons`, que sona sempre molt fluix, i `<ambient>-tema`,
+que el joc fa entrar de tant en tant i després deixa anar (src/gris/musica.ts). Cap ambient no explica res que encara no hagi passat.
+
+    python3 eines/musica.py [vall poble ...]        (cal numpy i ffmpeg)
+"""
+import subprocess
+import sys
+import tempfile
+import wave
+from pathlib import Path
+
+from instruments import *
+
+OUT = Path(__file__).resolve().parent.parent / 'public' / 'so' / 'musica'
+N = 16
+DUR = N * COMPAS
+MENOR = ACORDS[:8]
+MAJOR = ACORDS_MAJOR[:8]
+
+
+def capa(f, humit=0.5, cua=3.5, fosc=3200):
+    rng = np.random.default_rng(sum(map(ord, f.__name__)))
+    p = Pista(DUR); f(p, rng)
+    return reverb(p.lr, cua / 3, cua, humit, rng, fosc)
+
+
+def llargs(p, rng, so, vol, acords=MENOR, octava=0, pan=0.6, atac=2.2, veus=(0, 1, 2, 3)):
+    for i, (_, v) in enumerate(acords):
+        d = 2 * COMPAS + 3
+        for j in veus:
+            p.posa(so(midi(v[j] + 12 * octava), d, rng) * env(d, atac, 3.2), 2 * i * COMPAS, pan=-pan + 2 * pan * j / 3, vol=vol)
+
+
+def baixos(p, vol, acords=MENOR, octava=0):
+    for i, (b, _) in enumerate(acords):
+        d = 2 * COMPAS + 2
+        p.posa(osc(midi(b + 12 * octava), d) * env(d, 1.2, 2.5), 2 * i * COMPAS, vol=vol)
+
+
+def canta(p, so, vol, octava=0, pan=0.0, eco=0.35, major=False, frases=(0, 1), cada=None):
+    for c, e, nota, dur in MELODIA:
+        if c // 8 not in frases or (cada and c not in cada):
+            continue
+        nota += (A_MAJOR.get(nota % 12, 0) if major else 0) + 12 * octava
+        x = so(midi(nota), dur * CORXERA + 0.9)
+        p.posa(x, quan(c, e), pan=pan, vol=vol)
+        for k in (1, 2):
+            p.posa(x, quan(c, e) + 3 * k * CORXERA, pan=-pan if k % 2 else pan, vol=vol * eco ** k)
+
+
+def arpegi(p, so, vol, acords=MENOR, dibuix=(0, 2, 1, 3, 2, 1), octava=0, d=1.6, pan=0.4, cada=1, rng=None, falta=0.0):
+    for c in range(N):
+        _, v = acords[c // 2]
+        for k in range(0, 8, cada):
+            if rng is not None and rng.uniform() < falta:
+                continue
+            n = v[dibuix[(k // cada + c) % len(dibuix)]] + 12 * octava
+            p.posa(so(midi(n), d), quan(c, k), pan=pan * np.sin(c * 2 + k), vol=vol * (1 if k % 4 == 0 else 0.7))
+
+
+def gotes(p, rng, prob, vol):
+    for c in range(N):
+        if rng.uniform() < prob:
+            x = np.arange(int(SR * 0.09)) / SR
+            p.posa(osc(np.linspace(1600, 850, len(x)), 0.09) * env(0.09, 0.001, 0.02, 0.025), quan(c, rng.integers(0, 8)), pan=rng.uniform(-0.8, 0.8), vol=vol)
+
+
+# ─── La vall: fora, de dia ───────────────────────────────────────────────────
+
+def vall_fons(p, rng):
+    """Fora: cordes molt llargues en major, gairebé un acord sol, i un bordó."""
+    baixos(p, 0.07, MAJOR, octava=-1); llargs(p, rng, cordes, 0.020, MAJOR, atac=4)
+
+
+def vall_tema(p, rng):
+    """La guitarra que punteja a poc a poc i el tema al xiulet, lluny."""
+    arpegi(p, lambda f, d: guitarra(f, d, 0.45), 0.085, MAJOR, cada=2, octava=-1, d=2.4, rng=rng, falta=0.2); canta(p, xiulet, 0.032, pan=0.25, major=True, eco=0.4)
+
+
+# ─── El poble: carrers buits ─────────────────────────────────────────────────
+
+def poble_fons(p, rng):
+    """Les campanes del poble, que ningú no toca: cordes fosques i alguna gota."""
+    baixos(p, 0.08); llargs(p, rng, cordes, 0.015, atac=3)
+    for c, n in ((0, 52), (6, 55), (12, 47)):
+        p.posa(band(campana(midi(n + 12), 6), 160, 3600), quan(c, 0), pan=0.5, vol=0.035)
+    gotes(p, rng, 0.3, 0.025)
+
+
+def poble_tema(p, rng):
+    """Un piano sol, en una casa buida."""
+    canta(p, piano, 0.09, pan=-0.15, eco=0.25)
+    for c in range(N):
+        _, v = MENOR[c // 2]
+        p.posa(piano(midi(v[c % 4] - 12), 3), quan(c, 0), pan=0.2, vol=0.055)
+
+
+# ─── Dins de les cases ───────────────────────────────────────────────────────
+
+def dins_fons(p, rng):
+    """A dins: un pad que gairebé no se sent i la gota d'una aixeta."""
+    llargs(p, rng, pad, 0.012, octava=-1); baixos(p, 0.05); gotes(p, rng, 0.5, 0.03)
+
+
+def dins_tema(p, rng):
+    """El piano elèctric, a trossos, com si fos d'una altra casa."""
+    arpegi(p, rhodes, 0.03, cada=2, d=1.6, rng=rng, falta=0.4); canta(p, vibrafon, 0.035, pan=0.3, frases=(0,))
+
+
+# ─── La presa i el camí de dalt ──────────────────────────────────────────────
+
+def presa_fons(p, rng):
+    """Formigó i altura: un contrabaix lent i un pad fosc."""
+    llargs(p, rng, pad, 0.014)
+    for c in range(0, N, 2):
+        b = MENOR[c // 2][0]
+        p.posa(contrabaix(midi(b - (12 if b > 40 else 0)), 1.6), quan(c, 0), vol=0.11)
+
+
+def presa_tema(p, rng):
+    """El vibràfon amb el tema, i el contrabaix que camina."""
+    for c in range(N):
+        b = MENOR[c // 2][0]
+        for e, n in ((0, 0), (3, 7), (6, 12)):
+            p.posa(contrabaix(midi(b + n - (12 if b > 40 else 0)), 0.9), quan(c, e), vol=0.10)
+    canta(p, vibrafon, 0.05, pan=-0.3)
+
+
+# ─── La Kessel: el raig, i quan ella hi toca ─────────────────────────────────
+
+def kessel_fons(p, rng):
+    """Fred: un pols molt greu i puntets de màquina, lluny."""
+    llargs(p, rng, sinte, 0.010); baixos(p, 0.07)
+    for c in range(N):
+        for k in (0, 4):
+            p.posa(osc(46, 0.3) * env(0.3, 0.01, 0.1, 0.08), quan(c, k), vol=0.08 if k == 0 else 0.04)
+        for _ in range(2):
+            p.posa(bip(midi(rng.choice([83, 86, 88, 91])), 0.12), quan(c, rng.integers(0, 16) / 2), pan=rng.uniform(-0.9, 0.9), vol=0.006)
+
+
+def kessel_tema(p, rng):
+    """El tema amb un theremin: hi ha alguna cosa que mira."""
+    arpegi(p, lambda f, d: band(osc(f, d, 'saw'), 100, 1400) * env(d, 0.004, 0.1, 0.2), 0.02, cada=1, d=0.6, dibuix=(0, 2, 3, 1, 2, 0, 3, 2)); canta(p, theremin, 0.032, octava=-1, pan=-0.2)
+
+
+CAPES = {'-'.join(f.__name__.rsplit('_', 1)): f for f in (vall_fons, vall_tema, poble_fons, poble_tema, dins_fons, dins_tema, presa_fons, presa_tema, kessel_fons, kessel_tema)}
+SALA = {'vall': (0.6, 5, 3600), 'poble': (0.8, 5, 2400), 'dins': (0.5, 2.5, 3000), 'presa': (0.7, 5, 3000), 'kessel': (0.7, 5, 3200)}
+
+
+def escriu(nom, lr):
+    lr = lr - lr.mean(axis=1, keepdims=True); lr = lr * (0.075 if nom.endswith('fons') else 0.07) / np.sqrt(np.mean(lr ** 2)); lr = np.tanh(lr / 0.9) * 0.9
+    with tempfile.NamedTemporaryFile(suffix='.wav') as tmp:
+        with wave.open(tmp.name, 'wb') as w:
+            w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR); w.writeframes((np.clip(lr.T, -1, 1) * 32767).astype('<i2').tobytes())
+        subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-i', tmp.name, '-c:a', 'libopus', '-b:a', '64k', str(OUT / f'{nom}.ogg')], check=True)
+    print(f'  {nom}: {lr.shape[1] / SR:.1f} s, pic {np.max(np.abs(lr)):.2f}')
+
+
+if __name__ == '__main__':
+    OUT.mkdir(parents=True, exist_ok=True); tria = set(sys.argv[1:])
+    for nom, f in CAPES.items():
+        a = nom.split('-')[0]
+        if not tria or a in tria or nom in tria:
+            escriu(nom, capa(f, *SALA[a]))

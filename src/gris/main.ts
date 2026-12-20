@@ -28,6 +28,7 @@ import { AIRE, Guio, type Accio, type Pista } from './guio';
 import { CASA, NAU, POBLE, SOLC } from './mides';
 import { Veus, T } from './veus';
 import { So } from './so';
+import { Musica, type Ambient } from './musica';
 import { Bot } from './bot';
 import { desa, esborra, esborraPresa, llegeix } from './desa';
 import { Cuina } from './cuina';
@@ -117,6 +118,7 @@ async function main() {
   el('estat').textContent = PARTIDA ? 'Clica per continuar\n\n(N: comença de nou)' : 'Clica per començar';
   const deNou = (ev: KeyboardEvent) => { if (ev.code === 'KeyN' && PARTIDA) { esborra(); location.reload(); } }; window.addEventListener('keydown', deNou);
   if (!ambBot && !Q.has('auto')) await new Promise<void>((r) => window.addEventListener('pointerdown', () => r(), { once: true }));
+  const musica = new Musica(); musica.volum = localStorage.getItem('tebia-musica') === '0' ? 0 : 1; if (!Q.has('sensemusica')) musica.engega();
   so.engega(); if (!ambBot && !Q.has('auto')) void renderer.domElement.requestPointerLock();
   window.removeEventListener('keydown', deNou); el('estat').remove(); requestAnimationFrame(() => el('foscor').classList.add('fora'));
   const guio = new Guio(lloc, veus, so, atm, bruna, zones.antena, bici, zones.escola, zones.racons, desguas, INICI === 'aula' ? 'goma' : INICI, PARTIDA);
@@ -165,6 +167,7 @@ async function main() {
     if (e.code === 'KeyE' && !(bici.muntada && veus.avanca()) && !toca()) veus.avanca();
     if (e.code === 'Space' && bici.muntada) so.timbre();
     if (e.code === 'KeyQ') void demanaPista();
+    if (e.code === 'KeyM') { musica.posaVolum(musica.volum ? 0 : 1); localStorage.setItem('tebia-musica', String(musica.volum)); }
     if (e.code === 'KeyG') cuina.acabat = !cuina.acabat;                        // compara l'acabat amb les caixes grises
     if (e.code === 'KeyV' && !pista && !canviant) void dibuix.seguent(e.shiftKey ? -1 : 1).then((n) => { cartell.textContent = n; cartell.style.opacity = '1'; clearTimeout(cartellFi); cartellFi = window.setTimeout(() => (cartell.style.opacity = '0'), 1800); });      // l'estil següent
     if (e.code === 'KeyH' && iri) iri.posa(!iri.casc);                           // l'Iri realista: la caçadora, o el vestit amb casc
@@ -189,7 +192,7 @@ async function main() {
   // l'autosave: cada 2 s, i en sortir de la pàgina (F5, tancar la pestanya)
   let desatT = 0; const desaAra = () => { if (!DESA || fi) return; const f = guio.foto(); if (f) desa(f); };
   addEventListener('pagehide', desaAra); document.addEventListener('visibilitychange', () => { if (document.hidden) desaAra(); });
-  (window as any).__gris = { renderer, scene, camera, atm, ter, cami, quadre, resolucio, bruna, guio, veus, bici, lloc, cuina, carrer, zones, dibuix, iri, mesures, bot, toca, vista: (y: number, p: number, d: number) => { yaw = y; pitch = p; dist = d; } };
+  (window as any).__gris = { musica, renderer, scene, camera, atm, ter, cami, quadre, resolucio, bruna, guio, veus, bici, lloc, cuina, carrer, zones, dibuix, iri, mesures, bot, toca, vista: (y: number, p: number, d: number) => { yaw = y; pitch = p; dist = d; } };
   // (amb l'objectiu llarg del final no hi ha res a prop: el pla proper s'allunya, i així la presa no parpelleja)
   const posaFov = (f: number) => { if (Math.abs(camera.fov - f) > 0.01) { camera.fov = f; camera.near = f < 40 ? THREE.MathUtils.mapLinear(f, 40, 5, 0.1, 3) : 0.1; camera.updateProjectionMatrix(); } };
 
@@ -301,6 +304,8 @@ async function main() {
 
     ter.actualitza(camera.position, bruna.pos); if (frame % 15 === 0) roques.actualitza(bruna.pos);
     herba?.actualitza(camera.position); atm.segueix(bruna.pos, camera);
+    // la música: on és i què passa (la Kessel, quan ella hi toca); el tema no entra mentre es parla o hi ha una escena
+    if (frame % 15 === 0) musica.posa(triaMusica(guio, z, bruna.pos)); musica.actualitza(!!(guio.intro || guio.vista || guio.radio));
     so.aire(dins && dibuix.actiu ? 1 - THREE.MathUtils.smoothstep(dibuix.cuina.radi.value as number, 1, 6.5) : 1);
     pintaPista();
     resolucio.pas(dtReal * 1000, frame < 180 || ter.pendents > 0 || canviant);
@@ -316,6 +321,14 @@ async function main() {
     if (guio.acabat && !fi) { fi = true; document.exitPointerLock?.(); mostraFi(guio, mesures, backend); }
     if (DBG && frame % 10 === 0) { const s = mesures.finestra(); el('mesures').textContent = `${backend} · ${s.fps.toFixed(0)} fps (pitjor ${s.pitjor.toFixed(0)} ms) · ${quadre.vores} ${Math.round(resolucio.grau.mida * 100)}% · ${renderer.info.render.drawCalls} crides · ${bruna.estat} · ${z} · ${guio.onEs}\nx ${bruna.pos.x.toFixed(1)} y ${bruna.pos.y.toFixed(1)} z ${bruna.pos.z.toFixed(1)}${bot ? '\n' + bot.pas + ' ' + bot.avaria : ''}`; }
   });
+}
+
+function triaMusica(g: Guio, z: Zona, p: THREE.Vector3): Ambient {
+  if (g.onEs === 'acte3' || g.onEs === 'porta' || g.finalT >= 0) return 'kessel';
+  if (z !== 'fora') return 'dins';
+  if (Math.hypot(p.x - POBLE.x, p.z - POBLE.z) < 75) return 'poble';
+  if (Math.hypot(p.x - 268, p.z + 242) < 130 || p.y > 20 && p.x > 150) return 'presa';
+  return 'vall';
 }
 
 const dirCam = (y: number, p: number) => new THREE.Vector3(Math.sin(y) * Math.cos(p), -Math.sin(p), Math.cos(y) * Math.cos(p));
