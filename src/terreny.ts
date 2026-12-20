@@ -32,7 +32,7 @@ export class Terreny {
   /** aigua.bin: on hi ha embassament (r), on hi ha rierol (g) i l'alçada del fons (b, en metres). */
   private aiguaTex: THREE.DataTexture | null = null; private aiguaDades: Uint16Array | null = null;
   /** Un camí (el de la vall: gris/cami-joc.ts). `dist`: les distàncies amb signe als dos trams; `trepitjat`: on les rodes han pelat l'herba (0–1); `baixa`: on l'herba és curta (0–1). */
-  cami: { trepitjat: (xz: any) => any; baixa: (xz: any) => any } | null = null;
+  cami: { aprop: (xz: any) => any; trepitjat: (xz: any) => any; baixa: (xz: any) => any } | null = null;
   readonly prop = { tex: null as THREE.DataTexture | null, origen: uniform(new THREE.Vector2()), mida: 0, centre: '', llesta: uniform(0) };
   /** Mesures de la prova: quant triga cada tros des que es demana fins que es veu. */
   readonly temps: number[] = [];
@@ -83,38 +83,42 @@ export class Terreny {
     const m = new THREE.MeshStandardNodeMaterial({ roughness: 0.92, metalness: 0 });
     const atm = this.atm;
     m.colorNode = Fn(() => {
-      const p = positionWorld, pla = normalWorld.y;
-      const gran = mx_fractal_noise_float(p.xz.mul(0.012), 3).mul(0.5).add(0.5);
-      const fi = mx_noise_float(p.xz.mul(0.9)).mul(0.5).add(0.5);
+      // (cada soroll es calcula només on es veu: el terreny omple mitja pantalla)
+      const p = positionWorld, pla = normalWorld.y.toVar(), xz = p.xz.toVar();
+      const gran = mx_fractal_noise_float(xz.mul(0.012), 3).mul(0.5).add(0.5).toVar();
+      const fi = mx_noise_float(xz.mul(0.9)).mul(0.5).add(0.5).toVar();
       // l'herba es torna groga quan l'aire marxa
       const verd = mix(cs(0.20, 0.25, 0.10), cs(0.34, 0.33, 0.14), gran);
       const sec = mix(cs(0.42, 0.34, 0.20), cs(0.50, 0.42, 0.26), gran);
-      const herba = mix(sec, verd, smoothstep(0.15, 0.85, atm.d));
-      const terra = mix(cs(0.33, 0.25, 0.18), cs(0.42, 0.33, 0.24), fi);
-      const roca = mix(cs(0.33, 0.30, 0.29), cs(0.47, 0.42, 0.38), mx_fractal_noise_float(vec3(p.x.mul(0.15), p.y.mul(0.6), p.z.mul(0.15)), 3).mul(0.5).add(0.5));
-      let c = mix(terra, herba, prat(p.xz).mul(0.85).add(fi.mul(0.15)));
-      c = mix(roca, c, smoothstep(0.72, 0.84, pla));
+      const herba = mix(sec, verd, smoothstep(0.15, 0.85, atm.d)).toVar();
+      const terra = mix(cs(0.33, 0.25, 0.18), cs(0.42, 0.33, 0.24), fi).toVar();
+      const c = vec3(0).toVar(), quantPla = smoothstep(0.72, 0.84, pla).toVar();
+      If(quantPla.greaterThan(0), () => { c.assign(mix(terra, herba, prat(xz).mul(0.85).add(fi.mul(0.15)))); });
+      If(quantPla.lessThan(1), () => { c.assign(mix(mix(cs(0.33, 0.30, 0.29), cs(0.47, 0.42, 0.38), mx_fractal_noise_float(vec3(p.x.mul(0.15), p.y.mul(0.6), p.z.mul(0.15)), 3).mul(0.5).add(0.5)), c, quantPla)); });
       // el camí: terra trepitjada a les roderes i herba curta al mig i als marges
-      if (this.cami) {
-        const gra = mx_noise_float(p.xz.mul(5.5)).mul(0.5).add(0.5), pols = mix(cs(0.43, 0.38, 0.31), cs(0.56, 0.50, 0.42), gra.mul(0.5).add(fi.mul(0.5)));
-        c = mix(c, mix(herba, terra, fi.mul(0.5)).mul(1.06), this.cami.baixa(p.xz).mul(0.6)); c = mix(c, pols, this.cami.trepitjat(p.xz));
-      }
+      const cami = this.cami;
+      if (cami) If(cami.aprop(xz), () => {
+        const gra = mx_noise_float(xz.mul(5.5)).mul(0.5).add(0.5), pols = mix(cs(0.43, 0.38, 0.31), cs(0.56, 0.50, 0.42), gra.mul(0.5).add(fi.mul(0.5)));
+        c.assign(mix(c, mix(herba, terra, fi.mul(0.5)).mul(1.06), cami.baixa(xz).mul(0.6))); c.assign(mix(c, pols, cami.trepitjat(xz)));
+      });
       // la salina: el fons del llac, blanc i trencat
       const L = this.info.llac;
-      const llac = this.llac(p.xz), riu = this.riu(p.xz);
-      const sal = llac.mul(baixa(L.fons + 0.6, L.fons + 2.5, p.y));
-      const crosta = mix(cs(0.80, 0.77, 0.71), cs(0.93, 0.91, 0.86), smoothstep(0.45, 0.55, mx_noise_float(p.xz.mul(0.35)).mul(0.5).add(0.5)));
-      c = mix(c, crosta, sal);
+      const llac = this.llac(xz).toVar(), riu = this.riu(xz).toVar();
+      const sal = llac.mul(baixa(L.fons + 0.6, L.fons + 2.5, p.y)).toVar();
+      If(sal.greaterThan(0), () => { c.assign(mix(c, mix(cs(0.80, 0.77, 0.71), cs(0.93, 0.91, 0.86), smoothstep(0.45, 0.55, mx_noise_float(xz.mul(0.35)).mul(0.5).add(0.5))), sal)); });
       // mullat sota l'aigua i a la vora
-      const mullat = baixa(atm.aigua.sub(0.2), atm.aigua.add(0.4), p.y); c = c.mul(mix(float(1), float(0.55), this.info.aigua ? mullat.mul(llac) : mullat));
+      const mullat = baixa(atm.aigua.sub(0.2), atm.aigua.add(0.4), p.y); c.mulAssign(mix(float(1), float(0.55), this.info.aigua ? mullat.mul(llac) : mullat));
       // la llera: còdols i sorra fosca, i verda a la vora del rierol
-      if (this.info.aigua) { const gr = mx_noise_float(p.xz.mul(7)).mul(0.5).add(mx_noise_float(p.xz.mul(17)).mul(0.35)).add(mx_noise_float(p.xz.mul(1.1)).mul(0.3)), pedra = mix(cs(0.34, 0.32, 0.29), cs(0.56, 0.53, 0.48), gr.add(0.5)); c = mix(c, mix(pedra, cs(0.30, 0.34, 0.20), smoothstep(0.25, 0.6, riu).mul(baixa(0.6, 0.85, riu)).mul(fi)), smoothstep(0.1, 0.5, riu).mul(0.85).mul(smoothstep(0.80, 0.92, pla))).mul(mix(float(1), float(0.6), smoothstep(0.6, 1, riu).mul(smoothstep(0.80, 0.92, pla)))); }
+      if (this.info.aigua) If(riu.greaterThan(0.1), () => {
+        const gr = mx_noise_float(xz.mul(7)).mul(0.5).add(mx_noise_float(xz.mul(17)).mul(0.35)).add(mx_noise_float(xz.mul(1.1)).mul(0.3)), pedra = mix(cs(0.34, 0.32, 0.29), cs(0.56, 0.53, 0.48), gr.add(0.5)), q = smoothstep(0.80, 0.92, pla);
+        c.assign(mix(c, mix(pedra, cs(0.30, 0.34, 0.20), smoothstep(0.25, 0.6, riu).mul(baixa(0.6, 0.85, riu)).mul(fi)), smoothstep(0.1, 0.5, riu).mul(0.85).mul(q)).mul(mix(float(1), float(0.6), smoothstep(0.6, 1, riu).mul(q))));
+      });
       // l'ombra de contacte sota la Bruna
-      c = c.mul(float(1).sub(contacte(atm.peus).mul(0.6)));
-      c = atm.tenyeix(c);
+      c.mulAssign(float(1).sub(contacte(atm.peus).mul(0.6)));
+      c.assign(atm.tenyeix(c));
       // el poble: terra de pols, trepitjada (el mateix to que la plaça de models/carrer.py)
       const S = atm.paleta.senseHerba;
-      if (S) c = mix(mix(cs(0.44, 0.42, 0.38), cs(0.56, 0.535, 0.49), fi.mul(0.6).add(gran.mul(0.4))).mul(float(1).sub(contacte(atm.peus).mul(0.6))), c, smoothstep(S[2] - 4, S[3] + 6, length(p.xz.sub(vec2(S[0], S[1]))).add(mx_noise_float(p.xz.mul(0.08)).mul(9))));
+      if (S) If(length(xz.sub(vec2(S[0], S[1]))).lessThan(S[3] + 16), () => { c.assign(mix(mix(cs(0.44, 0.42, 0.38), cs(0.56, 0.535, 0.49), fi.mul(0.6).add(gran.mul(0.4))).mul(float(1).sub(contacte(atm.peus).mul(0.6))), c, smoothstep(S[2] - 4, S[3] + 6, length(xz.sub(vec2(S[0], S[1]))).add(mx_noise_float(xz.mul(0.08)).mul(9))))); });
       return c;
     })();
     m.roughnessNode = Fn(() => { const b = baixa(this.atm.aigua.sub(0.1), this.atm.aigua.add(0.3), positionWorld.y); return mix(float(0.95), float(0.55), this.info.aigua ? b.mul(this.llac(positionWorld.xz)) : b); })();

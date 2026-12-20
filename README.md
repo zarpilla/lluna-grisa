@@ -210,6 +210,18 @@ d'humit a sec pel camí. Pantalla de 1600×900, backend WebGL2, en aquest portà
   de mocap per enfilar-se, saltar, nedar i el patí (Rocketbox no en té), i una llum de retrat per a les converses (la cara a contrallum queda fosca). El pas per damunt
   de la vora encara no s'ha provat.
 
+## El rendiment (gris.html)
+
+- **Les ombres, per torns** ([src/atmosfera.ts](src/atmosfera.ts)): la cascada de prop es pinta a cada fotograma, la del mig un de cada dos i la de lluny
+  un de cada quatre (totes alhora si la càmera salta o gira de cop). Amb això i el terreny, que només calcula cada soroll on es veu
+  ([src/terreny.ts](src/terreny.ts)), una Intel Iris Xe triga un 20% menys per fotograma amb la mateixa imatge.
+- **La qualitat s'adapta** ([src/gris/quadre.ts](src/gris/quadre.ts)): si no s'arriba a 60 fps, primer se suavitzen les vores amb FXAA en lloc de
+  quatre mostres per píxel, i després es pinta al 85, al 72 i al 60%. Puja a poc a poc quan torna a anar bé. Amb `?dbg` es veu a quin grau va.
+  `?resfixa` l'atura i `?vores=mostres` o `?vores=fxaa` fixen les vores. L'FXAA no és el normal perquè trenca els cables i les cordes.
+- **Materials simples de lluny:** provats a les cases i descartats, no s'hi guanyava res que es pogués mesurar.
+- **Memòria:** una partida ocupa uns 2,8 GB a la gràfica, gairebé tot textures. Amb dues o tres alhora en una targeta de 6 GB s'omple, i alguns
+  materials es queden amb la llum encallada (terreny negre o malva). No mesuris res amb més d'una partida oberta.
+
 ## Les pistes (tecla Q, a gris.html)
 
 Durant nou segons el món es veu en gravat. En vermell només hi ha el que es pot tocar ara (`caixa` de cada acció, a `src/gris/guio.ts`), un

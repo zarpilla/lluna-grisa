@@ -34,6 +34,7 @@ import { SOLC, Zones, aPresa } from './zones';
 import { feEscala } from './escala';
 import { Bici } from './bici';
 import { aEscola } from './escola';
+import { Quadre, Resolucio } from './quadre';
 import { Cami } from './cami-joc';
 import { IriReal } from './iri-real';
 import { Dibuix, ESTILS, type Estil } from './dibuix';
@@ -171,10 +172,11 @@ async function main() {
   window.addEventListener('wheel', (e) => { dist = THREE.MathUtils.clamp(dist + e.deltaY * 0.004, 2.5, 9); });
   window.addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
 
+  const quadre = new Quadre(renderer, scene, camera, Q.get('vores')), resolucio = new Resolucio(renderer, quadre); quadre.prepara(); resolucio.fixa = Q.has('resfixa');
   const mesures = new Mesures(), rellotge = new THREE.Timer(), mira = bruna.pos.clone().setY(bruna.pos.y + 1.45);
   const tall = { pos: new THREE.Vector3(), mira: new THREE.Vector3() };
   let frame = 0, yawTecles = yaw, yawFix = 0, fi = false, pitchCam = pitch, distCam = dist;
-  (window as any).__gris = { renderer, scene, camera, atm, ter, cami, bruna, guio, veus, bici, lloc, cuina, carrer, zones, dibuix, iri, mesures, bot, toca, vista: (y: number, p: number, d: number) => { yaw = y; pitch = p; dist = d; } };
+  (window as any).__gris = { renderer, scene, camera, atm, ter, cami, quadre, resolucio, bruna, guio, veus, bici, lloc, cuina, carrer, zones, dibuix, iri, mesures, bot, toca, vista: (y: number, p: number, d: number) => { yaw = y; pitch = p; dist = d; } };
   // (amb l'objectiu llarg del final no hi ha res a prop: el pla proper s'allunya, i així la presa no parpelleja)
   const posaFov = (f: number) => { if (Math.abs(camera.fov - f) > 0.01) { camera.fov = f; camera.near = f < 40 ? THREE.MathUtils.mapLinear(f, 40, 5, 0.1, 3) : 0.1; camera.updateProjectionMatrix(); } };
 
@@ -279,17 +281,18 @@ async function main() {
     carrer.actualitza(cuina.acabat); zones.actualitza(cuina.acabat);
 
     ter.actualitza(camera.position, bruna.pos); if (frame % 15 === 0) roques.actualitza(bruna.pos);
-    herba?.actualitza(camera.position); atm.segueix(bruna.pos);
+    herba?.actualitza(camera.position); atm.segueix(bruna.pos, camera);
     so.aire(dins && dibuix.actiu ? 1 - THREE.MathUtils.smoothstep(dibuix.cuina.radi.value as number, 1, 6.5) : 1);
     pintaPista();
-    if (!dibuix.pinta(dins, dt)) renderer.render(scene, camera);
+    resolucio.pas(dtReal * 1000, frame < 180 || ter.pendents > 0 || canviant);
+    if (!dibuix.pinta(dins, dt)) quadre.pinta();
 
     // ---- El que es llegeix ----
     accio = guio.tria(z);
     const A = el('accio'); A.classList.toggle('hi', !!accio && !(bici.muntada && bici.v > 2.5)); if (accio) { const s = T.accions[accio.nom]; if (A.dataset.s !== s) { A.dataset.s = s; A.innerHTML = `<kbd>E</kbd> ${s}`; } }
     el('radio').classList.toggle('hi', guio.radio); el('esquitx').style.opacity = String(guio.esquitx * 0.7);
     if (guio.acabat && !fi) { fi = true; document.exitPointerLock?.(); mostraFi(guio, mesures, backend); }
-    if (DBG && frame % 10 === 0) { const s = mesures.finestra(); el('mesures').textContent = `${backend} · ${s.fps.toFixed(0)} fps (pitjor ${s.pitjor.toFixed(0)} ms) · ${renderer.info.render.drawCalls} crides · ${bruna.estat} · ${z} · ${guio.onEs}\nx ${bruna.pos.x.toFixed(1)} y ${bruna.pos.y.toFixed(1)} z ${bruna.pos.z.toFixed(1)}${bot ? '\n' + bot.pas + ' ' + bot.avaria : ''}`; }
+    if (DBG && frame % 10 === 0) { const s = mesures.finestra(); el('mesures').textContent = `${backend} · ${s.fps.toFixed(0)} fps (pitjor ${s.pitjor.toFixed(0)} ms) · ${quadre.vores} ${Math.round(resolucio.grau.mida * 100)}% · ${renderer.info.render.drawCalls} crides · ${bruna.estat} · ${z} · ${guio.onEs}\nx ${bruna.pos.x.toFixed(1)} y ${bruna.pos.y.toFixed(1)} z ${bruna.pos.z.toFixed(1)}${bot ? '\n' + bot.pas + ' ' + bot.avaria : ''}`; }
   });
 }
 

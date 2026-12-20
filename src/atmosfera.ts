@@ -104,8 +104,22 @@ export class Atmosfera {
     this.cel.groundColor.set('#6b5a48').lerp(new THREE.Color('#1a1512'), k);
   }
 
+  private torn = 0; private vistes: { pos: THREE.Vector3; gir: THREE.Quaternion }[] = [];
+  /** Redibuixar les tres cascades cada cop era gairebé la meitat del fotograma. La de prop, on hi ha la gent, es fa sempre; la del mig, un de cada dos
+   * fotogrames, i la de lluny, un de cada quatre, i mai totes tres alhora. Si la càmera fa un salt, es refan. */
+  private tornsOmbra(camera: THREE.Camera): void {
+    this.torn++;
+    this.csm.lights.forEach(({ shadow: s }, i) => {
+      if (!s || !i) return; s.autoUpdate = false;
+      const v = (this.vistes[i] ??= { pos: new THREE.Vector3(1e9), gir: new THREE.Quaternion() }), salt = v.pos.distanceToSquared(camera.position) > (i === 1 ? 1 : 16) || v.gir.angleTo(camera.quaternion) > 0.12;
+      if (!salt && (i === 1 ? this.torn % 2 : this.torn % 4 !== 1)) return;
+      s.needsUpdate = true; v.pos.copy(camera.position); v.gir.copy(camera.quaternion);
+    });
+  }
+
   /** El sol segueix qui juga (les cascades les col·loca el CSM); `p` són els peus de la Bruna (l'ombra de contacte). */
-  segueix(p: THREE.Vector3): void {
+  segueix(p: THREE.Vector3, camera?: THREE.Camera): void {
+    if (camera) this.tornsOmbra(camera);
     const d = this.solDir.value as THREE.Vector3;
     // (enganxat a la graella de texels, perquè les ombres no tremolin en caminar)
     const pas = 140 / 2048, x = Math.round(p.x / pas) * pas, z = Math.round(p.z / pas) * pas;

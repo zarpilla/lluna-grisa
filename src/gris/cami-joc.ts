@@ -3,7 +3,7 @@
  * es guarden en una textura petita de la caixa del camí, i els prats, que són soroll de la GPU, es llegeixen un cop en començar.
  */
 import * as THREE from 'three/webgpu';
-import { Fn, abs, float, length, max, mx_noise_float, texture, uv, vec2, vec4 } from 'three/tsl';
+import { Fn, abs, float, length, max, min, mx_noise_float, texture, uv, vec2, vec4 } from 'three/tsl';
 import { CAIXA, LLUNY, alCami, alTram } from './cami';
 import { POBLE, RACONS } from './mides';
 
@@ -33,6 +33,8 @@ export class Cami {
     const d = this.dist(xz), n = mx_noise_float(xz.mul(1.7)).mul(0.10).add(mx_noise_float(xz.mul(0.35)).mul(0.12)), rodera = (u: any) => baixa(0.13, 0.36, abs(u.add(n).sub(0.72)));
     return max(rodera(d.x), rodera(d.y)).mul(mx_noise_float(xz.mul(2.9)).mul(0.22).add(0.86));
   };
+  /** Si hi ha res del camí o d'un racó a prop: fora d'aquí, `trepitjat` i `baixa` són 0 i no cal calcular-los. */
+  aprop = (xz: any): any => { const d = this.dist(xz); let c: any = min(d.x, d.y).lessThan(5); for (const r of Object.values(RACONS)) c = c.or(length(xz.sub(vec2(r.x, r.z))).lessThan(r.r + 2)); return c; };
   baixa = (xz: any): any => { const d = this.dist(xz), n = mx_noise_float(xz.mul(0.22)).mul(0.7); let c: any = max(baixa(1.7, 3.6, d.x.add(n)), baixa(1.4, 3, d.y.add(n)));
     for (const r of Object.values(RACONS)) c = max(c, baixa(r.r - 0.8, r.r + 1, length(xz.sub(vec2(r.x, r.z))).add(n.mul(0.6))));      // i al voltant dels racons
     return c; };
