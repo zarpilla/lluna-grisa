@@ -3,6 +3,7 @@
  * l'alçada de la vall i z va del llac (0) al riu (6,2). Aquí hi ha el que no canvia, i les peces que el joc mou.
  */
 import * as THREE from 'three/webgpu';
+import { T } from '../veus';
 import type { Graons } from '../../bruna';
 import { Caixes, type Solta } from '../caixes';
 
@@ -93,8 +94,8 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
   const rodaE = roda(scene, V(19.5, 3.35, 2.3)), palancaP = peca(scene, new THREE.BoxGeometry(0.07, 0.6, 0.07), TOCA, V(30.3, 3.4, 2.4));
   cx(30.1, 30.5, 2, 3.2, 2.2, 2.45, FERRO);
   const fletxa = new THREE.Group(); fletxa.position.set(26.3, 3.35, 2.25); scene.add(fletxa); { const m = new THREE.MeshStandardNodeMaterial({ color: new THREE.Color(TOCA) }), a = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.1, 0.06), m), p = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.26, 4).rotateZ(-Math.PI / 2), m); p.position.x = 0.4; fletxa.add(a, p); }
-  placa(scene, 'ENTRADA', V(19.5, 3.95, 2.15), 0.9, 0.24); placa(scene, 'A FORA     MUNTACÀRREGUES', V(26.3, 4.1, 2.15), 2.2, 0.26, { px: 34 }); placa(scene, 'BOMBA', V(30.3, 4.05, 2.3), 0.8, 0.24);
-  cx(32.2, 32.5, 2, 4.2, 0.3, 0.6, '#23211e', false); const nivell = peca(scene, new THREE.BoxGeometry(0.2, 1, 0.06), '#4fb0c8', V(32.0, 3, 1)); nivell.position.set(32.35, 2.1, 0.64); placa(scene, 'DIPÒSIT', V(32.35, 4.35, 0.6), 0.6, 0.2);
+  placa(scene, T.retols.entrada, V(19.5, 3.95, 2.15), 0.9, 0.24); placa(scene, T.retols.aFora, V(26.3, 4.1, 2.15), 2.2, 0.26, { px: 34 }); placa(scene, T.retols.bomba, V(30.3, 4.05, 2.3), 0.8, 0.24);
+  cx(32.2, 32.5, 2, 4.2, 0.3, 0.6, '#23211e', false); const nivell = peca(scene, new THREE.BoxGeometry(0.2, 1, 0.06), '#4fb0c8', V(32.0, 3, 1)); nivell.position.set(32.35, 2.1, 0.64); placa(scene, T.retols.diposit, V(32.35, 4.35, 0.6), 0.6, 0.2);
   pas(33.3, 35, 2, 2.4, 4.4);
 
   // ---- El muntacàrregues: la gàbia, el cable i el dipòsit ----
@@ -106,7 +107,7 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
     t(2.4, 0.12, 4.3, 36.35, -0.06, 3.1); for (const x of [35.18, 37.52]) for (const z of [1, 5.2]) t(0.07, 2.7, 0.07, x, 1.35, z); for (const z of [1, 5.2]) t(2.4, 0.07, 0.07, 36.35, 2.7, z); for (const x of [35.18, 37.52]) t(0.07, 0.07, 4.2, x, 2.7, 3.1);
     for (const y of [0.5, 1]) { t(2.4, 0.04, 0.04, 36.35, y, 1); t(2.4, 0.04, 0.04, 36.35, y, 5.2); t(0.04, 0.04, 2.4, 37.52, y, 2.2); } }
   const fre = peca(gabia, new THREE.BoxGeometry(0.06, 0.55, 0.06), TOCA, V(37.3, 1.15, 1.7)), cadena = peca(gabia, cil(0.02, 1.2, 'y'), TOCA, V(36.2, 1.9, 1.1)); peca(gabia, new THREE.SphereGeometry(0.07), TOCA, V(36.2, 1.3, 1.1));
-  placa(gabia, 'FRE', V(37.46, 1.7, 1.7), 0.4, 0.18, { ry: -Math.PI / 2 });
+  placa(gabia, T.retols.fre, V(37.46, 1.7, 1.7), 0.4, 0.18, { ry: -Math.PI / 2 });
   const dip = new THREE.Group(); scene.add(dip); { const m = new THREE.MeshStandardNodeMaterial({ color: new THREE.Color('#56707a'), transparent: true, opacity: 0.42, depthWrite: false }), c = new THREE.Mesh(new THREE.BoxGeometry(1.2, 2, 1.9), m); c.position.set(38.3, 1, 2.1); dip.add(c); for (const y of [0, 2]) { const a = new THREE.Mesh(new THREE.BoxGeometry(1.28, 0.08, 1.98), new THREE.MeshStandardNodeMaterial({ color: 0x3c4248 })); a.position.set(38.3, y, 2.1); dip.add(a); } }
   const dipAigua = peca(dip, new THREE.BoxGeometry(1.1, 1, 1.8), '#3d8ba0', V(38.3, 0, 2.1));
   const cables = [peca(scene, cil(0.025, 1, 'y'), '#2a2d30', V(36.35, 0, 2.1)), peca(scene, cil(0.025, 1, 'y'), '#2a2d30', V(38.3, 0, 2.1))], politja = peca(scene, new THREE.TorusGeometry(0.95, 0.07, 8, 40), FERRO, V(37.32, 17.2, 2.1));
@@ -121,10 +122,10 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
   cx(21, 32.4, 12, 12.5, 0, 0.55, FERRO); cx(21, 32.4, 12.5, 15, 0, 0.25, '#55524c');
   const agulles: { m: THREE.Mesh; v: number }[] = [];
   const rellotge = (x: number, y: number, r: number, nom: string, v: number) => { const c = peca(scene, cil(r, 0.1, 'z'), '#ece6d6', V(x, y, 0.3)); c.castShadow = false; peca(scene, new THREE.TorusGeometry(r, 0.03, 8, 32), '#33363a', V(x, y, 0.34)); const g = new THREE.BoxGeometry(0.03, r * 0.8, 0.02); g.translate(0, r * 0.36, 0); agulles.push({ m: peca(scene, g, '#a8321f', V(x, y, 0.37)), v }); placa(scene, nom, V(x, y - r - 0.13, 0.28), Math.max(0.7, r * 1.8), 0.17, { px: nom.length > 10 ? 52 : 80 }); return agulles.length - 1; };
-  const iA = rellotge(24, 13.75, 0.3, 'POU QUIMETA', 1), iB = rellotge(26.5, 13.75, 0.3, 'POU CAN ROS', 0.7), iC = rellotge(29.6, 14.05, 0.62, 'AQUA', 4);
-  rellotge(22, 14.1, 0.5, 'FERRUM', 2.5); rellotge(31.6, 14.1, 0.4, 'TERRA-2', 2); for (let i = 0; i < 5; i++) rellotge([23.1, 25.2, 25.2, 27.8, 27.8][i], [14.6, 14.6, 13.4, 14.6, 13.4][i], 0.2, ['POU 11', 'POU 12', 'POU 14', 'POU 15', 'POU 16'][i], 0.4 + i * 0.2);
+  const iA = rellotge(24, 13.75, 0.3, T.retols.pouQuimeta, 1), iB = rellotge(26.5, 13.75, 0.3, T.retols.pouCanRos, 0.7), iC = rellotge(29.6, 14.05, 0.62, T.retols.aqua, 4);
+  rellotge(22, 14.1, 0.5, T.retols.ferrum, 2.5); rellotge(31.6, 14.1, 0.4, T.retols.terra2, 2); for (let i = 0; i < 5; i++) rellotge([23.1, 25.2, 25.2, 27.8, 27.8][i], [14.6, 14.6, 13.4, 14.6, 13.4][i], 0.2, `${T.retols.pou} ${[11, 12, 14, 15, 16][i]}`, 0.4 + i * 0.2);
   const palanques = [24, 26.5, 29.6].map((x) => peca(scene, new THREE.BoxGeometry(0.06, 0.4, 0.06), TOCA, V(x, 12.75, 0.5)));
-  placa(scene, "SI S'ATURA AQUA, AVISEU.\nSI S'ATURA UN POU, NO CAL.", V(20.03, 14, 2.3), 2.3, 0.75, { ry: Math.PI / 2 });
+  placa(scene, T.retols.avis, V(20.03, 14, 2.3), 2.3, 0.75, { ry: Math.PI / 2 });
   cx(28, 30.4, 12, 13.8, 4.35, 4.95, '#66707a'); const timbre = peca(scene, new THREE.SphereGeometry(0.13), '#6b2a1e', V(20.1, 14.75, 4.9));
   const portaMenjador = solta(19.75, 19.9, 12, 14.35, 4.05, 5.75, '#a4553f'), ull = vidre(scene, 0.9, 0.8, V(20.02, 13.65, 4.9), Math.PI / 2, 0.95, 0.9), ombraPorta = ombra(scene, false); ombraPorta.position.set(20.04, 13.5, 4.9); ombraPorta.rotation.y = Math.PI / 2; ombraPorta.scale.set(0.5, 0.42, 1);
   const passen = [ombra(scene, false), ombra(scene, false)]; for (const o of passen) { o.rotation.y = Math.PI; o.scale.setScalar(1.45); o.visible = false; }
@@ -187,6 +188,6 @@ function planol(i: number): THREE.CanvasTexture {
   g.globalAlpha = 0.35; g.strokeRect(12, 12, 2024, 948); g.globalAlpha = 1;
   if (i === 0) { e(1180, 430, 620, 210); e(1180, 430, 540, 160, Math.PI, 2 * Math.PI); l(1500, 260, 1620, 120, 1780, 120, 1720, 330); for (const x of [900, 1060, 1220, 1380]) e(x, 440, 52, 52); }
   if (i === 1) { l(575, 390, 420, 400, 330, 480, 310, 620, 250, 880); l(580, 480, 470, 480, 415, 530, 395, 640, 370, 880); e(310, 885, 110, 28); for (const y of [560, 660, 760]) l(305 - (y - 560) * 0.18, y, 400 - (y - 560) * 0.1, y); l(640, 430, 848, 440); l(1432, 440, 1700, 430); g.beginPath(); g.moveTo(330, 830); g.lineTo(310, 780); g.lineTo(290, 830); g.fill(); }
-  if (i === 2) { g.lineWidth = 3; l(250, 60, 1800, 60); l(250, 40, 250, 80); l(1800, 40, 1800, 80); g.fillText('512 m', 960, 48); l(1900, 220, 1900, 900); g.fillText('A', 892, 560); g.fillText('B', 1052, 560); g.fillText('C', 1212, 560); g.fillText('D', 1372, 560); l(1180, 640, 1180, 760); g.fillText('DRAGA', 1120, 810); g.fillText('PROJECCIÓ. ORIGINAL: AL NUCLI.', 1230, 920); }
+  if (i === 2) { g.lineWidth = 3; l(250, 60, 1800, 60); l(250, 40, 250, 80); l(1800, 40, 1800, 80); g.fillText('512 m', 960, 48); l(1900, 220, 1900, 900); g.fillText('A', 892, 560); g.fillText('B', 1052, 560); g.fillText('C', 1212, 560); g.fillText('D', 1372, 560); l(1180, 640, 1180, 760); g.fillText(T.retols.draga, 1120, 810); g.fillText(T.retols.projeccio, 1230, 920); }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
 }

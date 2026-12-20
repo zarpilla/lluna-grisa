@@ -239,7 +239,7 @@ function desaAra(): void {
 }
 addEventListener('pagehide', desaAra); document.addEventListener('visibilitychange', () => { if (document.hidden) desaAra(); });
 (window as any).__presa = { e, bruna, veus, toca, prova, camera, scene, s, caixes, accions, zona: () => zonaAra, fi: () => acabat };
-el('estat').remove(); if (Q.has('inici')) el('foscor').style.transition = 'opacity .8s'; el('foscor').classList.add('fora');      // (el fos llarg, només quan s'hi arriba des de la vall)
+el('ajuda').innerHTML = T.ui.ajudaPresa; el('estat').remove(); if (Q.has('inici')) el('foscor').style.transition = 'opacity .8s'; el('foscor').classList.add('fora');      // (el fos llarg, només quan s'hi arriba des de la vall)
 
 await renderer.setAnimationLoop(() => {
   rellotge.update(); const dt = Math.min(rellotge.getDelta(), 0.05); ara += dt; if (++frame === 120) confia();

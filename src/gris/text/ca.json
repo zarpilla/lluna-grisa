@@ -43,10 +43,18 @@
   },
   "retols": {
     "desguas": ["DESGUÀS DE FONS", "No obrir sense avisar"], "omplir": ["OMPLIR EL TUB"], "comporta": ["COMPORTA"],
-    "galeria": ["ACCÉS A LA GALERIA", "Cota 8,9  ↓"]
+    "galeria": ["ACCÉS A LA GALERIA", "Cota 8,9  ↓"],
+    "entrada": "ENTRADA", "aFora": "A FORA     MUNTACÀRREGUES", "bomba": "BOMBA", "diposit": "DIPÒSIT", "fre": "FRE",
+    "pouQuimeta": "POU QUIMETA", "pouCanRos": "POU CAN ROS", "aqua": "AQUA", "ferrum": "FERRUM", "terra2": "TERRA-2", "pou": "POU",
+    "avis": "SI S'ATURA AQUA, AVISEU.\nSI S'ATURA UN POU, NO CAL.", "draga": "DRAGA", "projeccio": "PROJECCIÓ. ORIGINAL: AL NUCLI."
   },
   "coses": { "vella": "vàlvula cremada", "seca": "vàlvula del ganxo", "bona": "vàlvula de la cuina", "goma": "goma de la porta de l'aula" },
   "ui": {
+    "carregant": "Carregant…", "preparant": "Preparant la prova…", "compilant": "Compilant els shaders…", "clica": "Clica per començar", "continua": "Clica per continuar\n\n(N: comença de nou)", "error": "Error: ",
+    "ajuda": "Ratolí: mirar · <b>WASD</b>: moure's · <b>Maj</b>: córrer (<b>BloqMaj</b>: sempre)<br><b>E</b>: tocar i passar el text · <b>1–5</b>: respondre · <b>Q</b>: una pista · <b>Espai</b>: el timbre · <b>M</b>: la música",
+    "ajudaPresa": "<b>WASD</b>: moure's · <b>Maj</b>: córrer (<b>BloqMaj</b>: sempre)<br><b>E</b>: tocar i passar el text · <b>Q</b>: una pista · <b>M</b>: la música",
+    "visera": { "pressio": "PRESSIÓ EXT.", "o2": "O₂ EXT.", "temp": "TEMP. EXT.", "co2": "CO₂", "respirable": "EXTERIOR RESPIRABLE", "sistemes": "SISTEMES…", "mesurant": "MESURANT L'EXTERIOR…" },
+    "mitjana": "fps de mitjana", "estrebades": "estrebades",
     "radio": "ràdio", "soroll": "…", "titol": "Fi de la prova", "torna": "Torna-hi", "total": "Total",
     "trams": { "nau": "A la nau, fins que es talla la ràdio", "cami": "El camí, fins a ser dins la casa", "casa": "La casa, fins a tenir la vàlvula", "tornada": "La tornada", "final": "Muntar-la i el final", "antena": "L'antena", "escola": "L'escola, fins a tenir la goma", "tapar": "Tapar el dipòsit i el final", "desguas": "El desguàs, fins a la porta" }
   },

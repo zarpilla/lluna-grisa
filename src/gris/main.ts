@@ -64,7 +64,8 @@ const INICIS: Record<string, [x: number, z: number, yaw: number]> = { entrada: [
 const DALT: Record<string, number> = { antena: 23.25, desguas: 23.25, aula: CASA.y + 0.05 };
 
 async function main() {
-  el('estat').textContent = 'Preparant la prova…';
+  el('ajuda').innerHTML = T.ui.ajuda;                  // (els textos, tots a text/ca.json)
+  el('estat').textContent = T.ui.preparant;
   await RAPIER.init();
   const { renderer, backend, confia } = await creaRenderer();
   renderer.toneMappingExposure = 1.5;
@@ -107,7 +108,7 @@ async function main() {
   const desguas = new Desguas(fora, fisica, atm);
   const dibuix = new Dibuix(renderer, scene, camera, fora, atm, ter, carrer, cuina, zones); const estil = Q.get('estil'); if (estil) { if (estil in ESTILS) dibuix.estil = estil as Estil; await dibuix.posa(true); }
   const cartell = document.createElement('div'); cartell.style.cssText = 'position:fixed;top:16px;left:50%;transform:translateX(-50%);padding:6px 16px;background:#1b1a1ecc;color:#fff;font:600 18px system-ui;border-radius:6px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:9'; document.body.append(cartell); let cartellFi = 0;
-  el('estat').textContent = 'Compilant els shaders…';
+  el('estat').textContent = T.ui.compilant;
   await cami.mesura(renderer);
   await renderer.compileAsync(scene, camera);
   if (!estil) await dibuix.prepara();
@@ -115,7 +116,7 @@ async function main() {
   const veus = new Veus(), so = new So();
   // ---- Comença amb un clic: cal per al ratolí i per al so ----
   const ambBot = Q.has('bot');
-  el('estat').textContent = PARTIDA ? 'Clica per continuar\n\n(N: comença de nou)' : 'Clica per començar';
+  el('estat').textContent = PARTIDA ? T.ui.continua : T.ui.clica;
   const deNou = (ev: KeyboardEvent) => { if (ev.code === 'KeyN' && PARTIDA) { esborra(); location.reload(); } }; window.addEventListener('keydown', deNou);
   if (!ambBot && !Q.has('auto')) await new Promise<void>((r) => window.addEventListener('pointerdown', () => r(), { once: true }));
   const musica = new Musica(); musica.volum = localStorage.getItem('tebia-musica') === '0' ? 0 : 1; if (!Q.has('sensemusica')) musica.engega();
@@ -338,17 +339,18 @@ function mostraFi(g: Guio, m: Mesures, backend: string) {
   const mmss = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
   const files = (Object.keys(T.ui.trams) as (keyof typeof T.ui.trams)[]).filter((k) => g.trams[k] !== undefined);
   const total = files.reduce((a, k) => a + g.trams[k]!, 0), r = m.resum();
-  el('fi').innerHTML = `<h1>${T.ui.titol}</h1><table>${files.map((k) => `<tr><td>${T.ui.trams[k]}</td><td>${mmss(g.trams[k]!)}</td></tr>`).join('')}<tr><th>${T.ui.total}</th><th>${mmss(total)}</th></tr></table><p>${backend} · ${r.fps_mitjana} fps de mitjana · ${r.estrebades_50ms} estrebades</p><button onclick="location.reload()">${T.ui.torna}</button>`;
+  el('fi').innerHTML = `<h1>${T.ui.titol}</h1><table>${files.map((k) => `<tr><td>${T.ui.trams[k]}</td><td>${mmss(g.trams[k]!)}</td></tr>`).join('')}<tr><th>${T.ui.total}</th><th>${mmss(total)}</th></tr></table><p>${backend} · ${r.fps_mitjana} ${T.ui.mitjana} · ${r.estrebades_50ms} ${T.ui.estrebades}</p><button onclick="location.reload()">${T.ui.torna}</button>`;
   el('fi').classList.add('hi');
   (window as any).__gris.resultat = { trams: g.trams, total, ...r, backend };
 }
 
-main().catch((e) => { const s = document.getElementById('estat'); if (s) s.textContent = 'Error: ' + (e?.message ?? e); console.error(e); });
+main().catch((e) => { const s = document.getElementById('estat'); if (s) s.textContent = T.ui.error + (e?.message ?? e); console.error(e); });
 
 /** Els números de la visera: el vestit mesura fora i, a poc a poc, tot es posa verd. */
 const iniciVisera = performance.now() / 1000; const ara = () => performance.now() / 1000 - iniciVisera;
 function pintaVisera(d: HTMLElement, t: number): void {
+  const V = T.ui.visera;
   const k = Math.min(1, Math.max(0, (t - 2) / 9)), n = (a: number, b: number, dec = 1) => (a + (b - a) * k + (k < 1 ? (Math.random() - 0.5) * 0.04 * Math.abs(b - a + 1) : 0)).toFixed(dec).replace('.', ',');
   const fila = (nom: string, v: string, bo: boolean) => `<div class="${bo ? 'bo' : ''}"><span>${nom}</span><b>${v}</b></div>`;
-  d.querySelector('.dades')!.innerHTML = fila('PRESSIÓ EXT.', `${n(0, 0.94, 2)} bar`, k > 0.55) + fila('O₂ EXT.', `${n(0, 20.3)} %`, k > 0.8) + fila('TEMP. EXT.', `${n(-60, 9, 0)} °C`, k > 0.4) + fila('CO₂', `${n(0, 0.04, 2)} %`, k > 0.7) + `<p>${k >= 1 ? 'EXTERIOR RESPIRABLE' : t < 2 ? 'SISTEMES…' : 'MESURANT L\'EXTERIOR…'}</p>`;
+  d.querySelector('.dades')!.innerHTML = fila(V.pressio, `${n(0, 0.94, 2)} bar`, k > 0.55) + fila(V.o2, `${n(0, 20.3)} %`, k > 0.8) + fila(V.temp, `${n(-60, 9, 0)} °C`, k > 0.4) + fila(V.co2, `${n(0, 0.04, 2)} %`, k > 0.7) + `<p>${k >= 1 ? V.respirable : t < 2 ? V.sistemes : V.mesurant}</p>`;
 }
