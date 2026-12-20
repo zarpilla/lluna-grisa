@@ -372,9 +372,9 @@ export class Bruna {
     }
     // la mà de la banda de la barana hi llisca, una mica per davant del cos
     const b = g.barana, p = w * S(t.d, 0.1, 0.5) * (1 - S(t.d, g.n * g.fons - 0.85, g.n * g.fons - 0.45)); if (p < 0.01) return;
-    const c = b.cap.dot(esq) > 0 ? 'L' : 'R', s = c === 'L' ? 1 : -1, fora = b.cap.clone().normalize(), sg = Math.sign(amunt) || 1, h = t.d + (sg > 0 ? 0.04 : -0.20), pend = g.alt / g.fons * sg;
+    const c = b.cap.dot(esq) > 0 ? 'L' : 'R', s = c === 'L' ? 1 : -1, fora = b.cap.clone().normalize(), sg = Math.sign(amunt) || 1, h = t.d + (sg > 0 ? 0.26 : -0.20), pend = g.alt / g.fons * sg;
     T.copy(g.peu).addScaledVector(g.dir, h).add(b.cap).addScaledVector(fora, -0.02).setY(g.peu.y + b.alt + (h * g.alt) / g.fons + 0.05);
-    P.copy(davant).multiplyScalar(-1).addScaledVector(fora, 0.25).setY(-1.1); this.doblega(`${c} UpperArm`, `${c} Forearm`, `${c} Hand`, T, P, p);
+    P.copy(davant).multiplyScalar(sg > 0 ? -0.15 : -1).addScaledVector(fora, 0.25).setY(-1.1); this.doblega(`${c} UpperArm`, `${c} Forearm`, `${c} Hand`, T, P, p);
     const av = davant.clone().setY(pend).normalize(); this.giraMon(`${c} Forearm`, this.eix(`${c} Forearm`, `${c} Hand`), -s * 0.6 * p); this.apuntaMon(`${c} Hand`, `${c} Finger2`, P.copy(av).addScaledVector(fora, 0.35), p); this.giraMon(`${c} Hand`, this.eix(`${c} Hand`, `${c} Finger2`), -s * 0.7 * p);
     for (const i of [1, 2, 3, 4]) { this.apuntaMon(`${c} Finger${i}`, `${c} Finger${i}1`, P.copy(av).multiplyScalar(0.5).add(fora).setY(P.y - 0.35), p); this.apuntaMon(`${c} Finger${i}1`, `${c} Finger${i}2`, P.copy(av).multiplyScalar(0.2).addScaledVector(fora, 0.2).setY(-1), p); }
   }

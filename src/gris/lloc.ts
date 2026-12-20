@@ -23,7 +23,7 @@ export const CAMERES = {
 };
 
 /** L'escala del taller: onze graons, l'últim ja és el terrat. Es puja arran de la barana. */
-export const GRAONS: Graons = { peu: V(CASA.x + 4.24, CASA.y, CASA.z + 0.1), dir: V(0, 0, -1), n: 11, alt: 0.2955, fons: 0.3, barana: { cap: V(0.36, 0, 0), alt: 0.993 } };
+export const GRAONS: Graons = { peu: V(CASA.x + 4.17, CASA.y, CASA.z + 0.1), dir: V(0, 0, -1), n: 11, alt: 0.2955, fons: 0.3, barana: { cap: V(0.43, 0, 0), alt: 0.993 } };
 
 export async function feLloc(scene: THREE.Scene, mon: RAPIER.World, alcada: (x: number, z: number) => number) {
   const c = new Caixes(scene, mon);
