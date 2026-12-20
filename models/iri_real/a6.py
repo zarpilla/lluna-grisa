@@ -72,7 +72,31 @@ def mig(z): q=[W@v for v in tv if abs(tz(v)-z)<.02]; return sum(q,Vector())/len(
 J=[mig(z1-.035-(z1-.035-z0-.006)*i/NT) for i in range(NT+1)]; J.append(J[-1]+(J[-1]-J[-2])*.4)
 bpy.ops.object.select_all(action='DESELECT'); bpy.context.view_layer.objects.active=arm; arm.select_set(True); bpy.ops.object.mode_set(mode='EDIT'); eb=arm.data.edit_bones; ant_=eb['Bip01 Head']
 for i in range(NT+1): e=eb.new(f'Trena{i+1}'); e.head=Wi@J[i]; e.tail=Wi@J[i+1]; e.parent=ant_; ant_=e
+# ulls i parpelles: un os a cada globus i un altre, al mateix lloc, per a la parpella de dalt (src/bruna.ts, ulls)
+MIG=.01535; CU={c:Vector((MIG+q*.02875,-.1598,1.4862)) for c,q in (('L',1),('R',-1))}; RU=.01515
+for c in CU:
+    for n in ('Ull','Parpella'): e=eb.new(n+c); e.head=Wi@CU[c]; e.tail=Wi@(CU[c]+Vector((0,-.02,0))); e.parent=eb['Bip01 Head']
 bpy.ops.object.mode_set(mode='OBJECT')
+def corba(x,P): return next((a[1]+(b[1]-a[1])*(x-a[0])/(b[0]-a[0]) for a,b in zip(P,P[1:]) if a[0]<=x<=b[0]),P[0][1] if x<P[0][0] else P[-1][1])
+DALT=[(-.95,-10),(-.7,-2),(-.5,4),(-.3,8),(-.1,9),(.3,9),(.5,8),(.7,3),(.95,-6)]; BAIX=[(-.95,-12),(-.7,-17),(-.5,-19.5),(-.3,-21.5),(.3,-22),(.5,-20.5),(.7,-14.5),(.95,-8)]   # vores de l'ull obert, en graus, segons x
+TANCA=30
+def ull(o,pes):
+    for c,C in CU.items():
+        G=o.vertex_groups.new(name=('Ull' if o.name=='ulls' else 'Parpella')+c); H=o.vertex_groups['Bip01 Head']
+        for v in o.data.vertices:
+            d=v.co-C; d.x*=1 if c=='L' else -1; w=pes(d)
+            if w<=.002: continue
+            for q in o.vertex_groups: q.remove([v.index])
+            G.add([v.index],w,'REPLACE')
+            if w<1: H.add([v.index],1-w,'REPLACE')
+def parpella(d):                                              # 1 a la vora, 0 al plec; als racons baixa menys, perquè l'ull hi es mes estret
+    x=d.x/RU; r=d.length/RU; a=math.degrees(math.atan2(d.z,-d.y)); u,l=corba(x,DALT),corba(x,BAIX)
+    if d.y>0 or r>1.9 or abs(x)>1.1 or a<(u+l)/2 or a>u+18 or r>1.5: return 0
+    t=max(0,min(1,(a-u-3)/14)); return (1-t*t*(3-2*t))*max(0,u-l-1)/TANCA
+def pestanya(d):
+    x=max(-.95,min(.95,d.x/RU)); a=math.degrees(math.atan2(d.z,-d.y)); u,l=corba(x,DALT),corba(x,BAIX)
+    return max(0,u-l-1)/TANCA if abs(d.x)<.028 and a>(u+l)/2 else 0
+ull(bpy.data.objects['ulls'],lambda d:1 if abs(d.x)<.02 else 0); ull(bpy.data.objects['cap'],parpella); ull(bpy.data.objects['pestanyes'],pestanya)
 def penja(o,vs):
     for q in o.vertex_groups: q.remove(vs)
     G=[o.vertex_groups.get(n) or o.vertex_groups.new(name=n) for n in ['Bip01 Head']+[f'Trena{i+1}' for i in range(NT)]]

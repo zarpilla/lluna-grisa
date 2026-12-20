@@ -15,6 +15,7 @@
 import * as THREE from 'three/webgpu';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { Trena } from './trena';
+import { Mirada } from './mirada';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 export const GRAVETAT = Number(new URLSearchParams(location.search).get('g') ?? 3.4);
@@ -63,6 +64,7 @@ export class Bruna {
   private noAgafa = 0;                              // després d'esgotar-se, una estona sense poder-se agafar
   private ossos = new Map<string, THREE.Bone>();
   private trena: Trena | null = null;
+  private ulls: Mirada | null = null;
   private mixer!: THREE.AnimationMixer;
   private accions = new Map<string, THREE.AnimationAction>();
   private info!: Info;
@@ -80,7 +82,7 @@ export class Bruna {
       if ((o as THREE.Mesh).isMesh) { o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; }
       if ((o as THREE.Bone).isBone) this.ossos.set(o.name.replace(/^Bip01_?/, '').replace(/_/g, ' ').trim(), o as THREE.Bone);
     });
-    this.grup.updateMatrixWorld(true); this.trena = Trena.de(this.ossos);
+    this.grup.updateMatrixWorld(true); this.trena = Trena.de(this.ossos); this.ulls = Mirada.de(g, this.ossos);
     { const p = this.ossos.get('L Foot')!.getWorldPosition(new THREE.Vector3()), d = this.ossos.get('L Toe0')!.getWorldPosition(new THREE.Vector3()); this.peuAlt = p.y; this.peuLlarg = Math.hypot(d.x - p.x, d.z - p.z); this.peuCau = (d.y - p.y) / this.peuLlarg; }
     this.mixer = new THREE.AnimationMixer(g);
     for (const clip of gltf.animations) this.accions.set(clip.name, this.mixer.clipAction(clip));
@@ -340,6 +342,7 @@ export class Bruna {
       const d = this.gest.on.clone().sub(this.pos).setY(this.gest.on.y - this.pos.y - 1.3).applyQuaternion(this.grup.quaternion.clone().invert()).normalize();
       this.apunta('R UpperArm', 'R Forearm', d.x - 0.15, d.y - 0.25, d.z, w); this.apunta('R Forearm', 'R Hand', d.x, d.y + 0.1, d.z, w);
     }
+    if (this.ulls) { this.grup.updateMatrixWorld(true); this.ulls.pas(dt, 1 - Math.min(1, v / 2)); }
     if (this.trena) {
       const { p } = this.trena; this.grup.updateMatrixWorld(true); this.trena.pas(dt);
       for (let i = 0; i < p.length - 1; i++) this.apuntaMon(`Trena${i + 1}`, `Trena${i + 2}`, DIR.subVectors(p[i + 1], p[i]), 1);
