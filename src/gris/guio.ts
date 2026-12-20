@@ -12,6 +12,7 @@ import { ESCALA } from './escala';
 import { CASA, NAU, POBLE } from './mides';
 import { GIR_PRESA, aPresa } from './zones';
 import { TOCA, type Antena } from './antena';
+import type { Bici } from './bici';
 import type { Lloc, Zona } from './lloc';
 import type { So } from './so';
 import { T, type Linia, type Tria, type Veus } from './veus';
@@ -46,13 +47,14 @@ export class Guio {
   fuita = false;
   private fase: 'nau' | 'conversa' | 'treu' | 'poble' | 'tornada' | 'munta' | 'engega' | 'final' | 'acte2' | 'antena' | 'connecta' = 'nau';
   private t = 0; private tTram = 0; private gotaT = 0; private gotaY = 0; private xop = 0; private reobre = 0; private provaSegona = false;
+  private caixaBici!: Caixa;
   private converses = 0; private aigua0 = 0;
 
-  constructor(private l: Lloc, private veus: Veus, private so: So, private atm: Atmosfera, private bruna: Bruna, private ant: Antena, inici: string | null) {
+  constructor(private l: Lloc, private veus: Veus, private so: So, private atm: Atmosfera, private bruna: Bruna, private ant: Antena, private bici: Bici, inici: string | null) {
     this.aigua0 = atm.aigua.value as number;
     this.feAccions();
     this.pintaSobre();
-    if (inici && ['poble', 'casa', 'cuina', 'entrada', 'escola', 'hort', 'presa', 'moll', 'congost', 'final'].includes(inici)) { this.fase = 'poble'; this.sobre.add('vella'); this.pintaSobre(); }
+    if (inici && ['poble', 'casa', 'cuina', 'entrada', 'escola', 'hort', 'presa', 'moll', 'congost', 'final', 'bici'].includes(inici)) { this.fase = 'poble'; this.sobre.add('vella'); this.pintaSobre(); }
     else if (inici === 'tornada') { this.fase = 'poble'; this.sobre.add('vella'); this.agafaBona(true); }
     else if (inici === 'acte2') { this.alActe2(); void this.acte2(); }
     else if (inici === 'antena') { this.alActe2(); this.fase = 'antena'; }
@@ -89,6 +91,8 @@ export class Guio {
     a('tauler', 'tauler', poble.tauler, 'fora', () => true, () => this.veu('tauler', 'i-tauler'), 2, [1.15, 0.6, 0.25]);
     a('gota', 'gota', poble.aixeta, 'fora', () => !this.sobre.has('bona'), () => this.veu('gota', 'i-gota'), 2, [0.25, 0.3, 0.4]);
     this.fePresa(a); this.feAntena(a);
+    const bi = this.bici; a('bici', 'bici', bi.on, 'fora', () => !bi.muntada && this.bruna.estat === 'terra', () => { bi.puja(); if (!this.vist.has('bici')) { this.vist.add('bici'); if (!this.veus.parlant) void this.veus.comenta('i-bici'); } }, 1.5, [0.3, 0.55, 0.95], 0, bi.centre); this.caixaBici = this.accions.at(-1)!.caixa;
+    a('biciBaixa', 'biciBaixa', bi.on, 'fora', () => bi.muntada, () => bi.baixa(), 3);
 
     const p = casa.portaCasa.mesh.position.clone().add(new THREE.Vector3(0.55, 0, 0));
     a('portaFora', 'portaFora', p.clone().add(new THREE.Vector3(0, 0, 0.9)), 'fora', () => !this.vist.has('portaOberta'), () => { this.so.cop(200, 0.15, 0.4); this.veu('porta', 'i-porta', 'i-porta2'); }, 2.6, [0.6, 1.1, 0.2], 0, p.clone().setY(CASA.y + 1.05));
@@ -168,7 +172,11 @@ export class Guio {
       case 'poble': break;
       case 'antena': {
         const A = this.ant, P = (k: keyof typeof TOCA) => { const [x, y, z] = TOCA[k]; return aPresa(x, y, z); }, m = aPresa(40, 24.5, -3);
-        if (Math.hypot(p.x - m.x, p.z - m.z) > 14 || p.y < 20) return { text: 'antena', on: aPresa(42.4, 29.5, -3.7) };
+        if (Math.hypot(p.x - m.x, p.z - m.z) > 14 || p.y < 20) {
+          const c = this.bici.pos, lluny = Math.hypot(p.x - m.x, p.z - m.z);       // si la bicicleta ve de pas, primer la bicicleta
+          if (!this.bici.muntada && lluny > 150 && Math.hypot(p.x - c.x, p.z - c.z) < lluny && Math.hypot(c.x - m.x, c.z - m.z) < lluny + 20) return { text: 'bici', on: this.bici.on };
+          return { text: 'antena', on: aPresa(42.4, 29.5, -3.7) };
+        }
         if (A.corrent) return { text: 'plat', on: P('maneta') };
         if (A.purga) return { text: 'purga', on: P('purga') };
         if (!A.entra) return { text: 'entra', on: P('roda') };
@@ -312,7 +320,7 @@ export class Guio {
     }
     // l'antena
     const A = this.ant, dA = aPresa(39, 24, -3.7).distanceTo(b), prop = zona === 'fora' ? Math.max(0, 1 - dA / 18) : 0, plat = A.corrent && this.fase === 'antena' ? prop * (1 - A.falten * 0.1) : 0;
-    A.actualitza(dt);
+    A.actualitza(dt); this.caixaBici.gir = this.bici.rumb; this.so.bici(dt, this.bici.muntada ? this.bici.v : 0, this.bici.pedala);
     this.so.ambient(dt, { vent: this.atm.vent.value as number, dins: zona !== 'fora', bomba: zona !== 'fora' && this.pas ? 1 : 0, radio: Math.max(this.radio ? 1 : 0, plat * 1.6), aigua: (this.aixeta && this.pressio > 0 && zona !== 'fora') || this.xop > 0 ? 1 : A.raja ? prop : 0, motor: Math.max(this.motor * (this.fase === 'final' || aLaNau ? 1 : 0), A.corrent ? prop * 0.7 : 0),
       passes: this.bruna.estat === 'graons' ? Math.abs(this.bruna.vel.y) * 2.4 : this.bruna.estat === 'terra' ? Math.hypot(this.bruna.vel.x, this.bruna.vel.z) : 0 });
   }
@@ -322,6 +330,7 @@ export class Guio {
   /** El que es pot tocar ara: el més a prop de davant. */
   tria(zona: Zona): Accio | null {
     if (this.finalT >= 0) return null;
+    if (this.bici.muntada) return this.accions.find((a) => a.id === 'biciBaixa')!;
     const p = this.bruna.pos, r = this.bruna.rumb; let millor: Accio | null = null, m = Infinity;
     for (const a of this.accions) {
       if (a.zona !== zona || !a.si()) continue;
@@ -332,7 +341,7 @@ export class Guio {
     }
     return millor;
   }
-  toca(a: Accio): void { this.bruna.allarga(a.on); this.so.cop(1500, 0.04, 0.12); a.fes(); }
+  toca(a: Accio): void { if (!a.id.startsWith('bici')) this.bruna.allarga(a.on); this.so.cop(1500, 0.04, 0.12); a.fes(); }
 
   private pintaSobre() { document.getElementById('sobre')!.innerHTML = [...this.sobre].map((s) => `<span>${T.coses[s]}</span>`).join(''); }
 }

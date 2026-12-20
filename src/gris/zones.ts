@@ -11,6 +11,7 @@ import type { Lloc } from './lloc';
 import { CASA, MOLL, NAU, PRESA } from './mides';
 import { GIR_PRESA } from './vall';
 import { Antena } from './antena';
+import type { Bici, Peca } from './bici';
 
 /** El solc: cap on apunta (com a nau.py) i fins on arriba. */
 export const SOLC = { gir: 0.35, de: -7, a: 33, ample: 6.5 };
@@ -95,6 +96,10 @@ export class Zones {
     g.position.set(PRESA.x, 0, PRESA.z); this.antena.munta(p('antena'), { roda: p('roda'), purga: p('purga'), agulla: p('agulla'), palanca: p('palanca'), cap: p('cap'), maneta: p('maneta') }); this.fora.add(g);
     const gir = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), GIR_PRESA);
     for (const [x, w, h, d] of [[37.0, 3.2, 1.4, 0.5], [39.55, 1.6, 1.8, 1.4], [40.6, 0.8, 2, 0.5], [42.4, 1.3, 2.2, 1.3]]) { const q = aPresa(x, 23.2 + h / 2, -3.7); this.mon.createCollider(RAPIER.ColliderDesc.cuboid(w / 2, h / 2, d / 2).setTranslation(q.x, q.y, q.z).setRotation(gir).setFriction(0.8)); }
+  }
+
+  async feBici(bici: Bici): Promise<void> {
+    const { peça, mats: [m] } = await this.carrega('bici', ['bici']); bici.munta(Object.fromEntries((['quadre', 'direccio', 'roda_d', 'roda_t', 'bieles', 'pedal_e', 'pedal_d'] as Peca[]).map((n) => [n, peça(n, m)])) as Record<Peca, THREE.Mesh>); this.fora.add(bici.grup);
   }
 
   actualitza(bo: boolean): void {

@@ -224,6 +224,13 @@ La forma és a `src/gris/vall.ts`: un riu que entra per l'oest, omple l'embassam
 quina alçada és el fons: en surten la riba, la transparència de l'aigua, l'herba i la llera. `public/mon-gris` no és a git: **després de
 canviar la vall, o en clonar el repo, cal `npm run gris`** (mig minut). L'embarcador és a `models/moll.py` (`npm run moll`).
 
+## La bicicleta
+
+A la porta de la casa de bombes (`src/gris/bici.ts`, model `models/bici.py`, `npm run bici`, 15 segons). E per pujar-hi i per baixar, Maj per córrer, Espai per al
+timbre, i es queda on es deixa. Va amb la mateixa càpsula de quan va a peu (`Bruna.mouBici`); dos raigs, un per roda, en donen l'alçada i el
+pendent, i `Bruna.animaBici` posa els peus als pedals i les mans al manillar. A pas normal fa 7 m/s, corrent 10,5, i a les baixades fins a 13; a
+les pujades en perd. `?inici=bici` comença al costat, i `?bici` la posa allà on es comenci (amb `?inici=` que sigui).
+
 ## L'acte 2: l'antena de dalt de la presa
 
 El guió és a `_esbossos/tebia/guio.md`. El rellotge de la història és l'aigua (`atm.nivell`, `NIVELL` a `src/gris/guio.ts`); l'aire ja no baixa.

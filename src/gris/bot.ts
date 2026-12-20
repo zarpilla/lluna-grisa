@@ -1,4 +1,4 @@
-/** ?bot: juga la prova sencera sola, amb les mateixes tecles que una persona (camina, corre els trossos llargs, toca i tria). Serveix per saber que
+/** ?bot: juga la prova sencera sola, amb les mateixes tecles que una persona (camina, corre els trossos llargs, toca i tria; torna a la nau i va a la presa amb bicicleta). Serveix per saber que
  *  es pot acabar i per veure quant dura. ?bot=perdut s'equivoca a posta: cable, vàlvula seca, pressió i fletxa al revés. */
 import type { Bruna, Entrada } from '../bruna';
 import { CASA, NAU, POBLE } from './mides';
@@ -7,7 +7,7 @@ import { aPresa } from './zones';
 import type { Tria, Veus } from './veus';
 import type { Zona } from './lloc';
 
-type Pas = { ves: [number, number]; r?: number } | { toca: string } | { fase: string } | { espera: number } | { si: () => boolean };
+type Pas = { ves: [number, number]; r?: number } | { aBici: true } | { toca: string } | { fase: string } | { espera: number } | { si: () => boolean };
 const C = (u: number, v: number, r = 0.35): Pas => ({ ves: [CASA.x + u, CASA.z + v], r });
 
 export class Bot {
@@ -21,14 +21,15 @@ export class Bot {
       ? [C(2.0, -0.6), { toca: 'ganxo' }, { toca: 'ganxoAgafa' }, C(0.8, 0.9, 0.2), C(-1.1, -1.9), { toca: 'bomba' }, { toca: 'bombaTreu' }, C(0.8, 0.9, 0.2), C(2.6, -0.9), { toca: 'armari' }, { toca: 'clauTanca' }, C(0.8, 0.9, 0.2), C(-1.1, -1.9), { toca: 'bombaTreu' }, C(-2.9, -2.0), { toca: 'aixetaObre' }]
       : [C(2.0, -1.8), { toca: 'capsa' }, C(2.6, -0.9), { toca: 'armari' }, { toca: 'clauTanca' }, C(0.8, 0.9, 0.2), C(-1.1, -1.9), { toca: 'bomba' }, C(-2.9, -2.0), { toca: 'aixetaObre' }];
     const P = (l: number, k: number, r = 0.4): Pas => { const p = aPresa(l, 0, k); return { ves: [p.x, p.z], r }; };
-    const antena: Pas[] = [{ ves: [NAU.x - 4, NAU.z - 12], r: 2 }, { ves: [40, 60], r: 4 }, { ves: [110, -55], r: 4 }, { ves: [200, -50], r: 4 }, { ves: [285, -80], r: 4 }, { ves: [345, -125], r: 4 }, P(96, 0, 2), P(50, 0, 1.5), P(42.4, -1.6),
+    const puja: Pas[] = [{ aBici: true }, { toca: 'bici' }, { espera: 0.8 }], baixa: Pas[] = [{ toca: 'biciBaixa' }, { si: () => b.estat === 'terra' }];
+    const antena: Pas[] = [...puja, { ves: [40, 60], r: 4 }, { ves: [110, -55], r: 4 }, { ves: [200, -50], r: 4 }, { ves: [285, -80], r: 4 }, { ves: [345, -125], r: 4 }, P(98, 0, 6), P(88, 0, 2), P(74, 0, 2), P(62, 0, 2), P(50, 0, 2.5), ...baixa, P(42.4, -1.6),
       ...(perdut ? [{ toca: 'maneta' }, P(40.6, -2.1), { toca: 'palanca' }, P(36.6, -2.1), { toca: 'rodaObre' }, { espera: 3 }] as Pas[] : []), P(37.7, -2.1), { toca: 'purgaTanca' }, ...(perdut ? [] : [P(36.6, -2.1), { toca: 'rodaObre' }] as Pas[]), P(40.6, -2.1), { si: () => g.pistaId === 'palanca' }, { toca: 'palanca' }, P(42.4, -1.8),
       ...Array.from({ length: perdut ? 4 : 5 }, (): Pas[] => [{ espera: 1.6 }, { toca: 'maneta' }]).flat()];
     this.passos = [
       { espera: 5 }, n('diposit'), { toca: 'diposit' }, n('motor'), { toca: 'motor' }, { ves: [NAU.x + 1, NAU.z + 7] }, { ves: [NAU.x - 6, NAU.z + 4] }, { ves: [NAU.x - 6, NAU.z - 1] }, n('engega'), { toca: 'engega' }, { ves: [NAU.x - 5, NAU.z - 1] }, n('agulla'), { fase: 'treu' }, { toca: 'treu' }, { si: () => !g.radio },
       { ves: [POBLE.x - 9.8, POBLE.z + 62], r: 1.5 }, { ves: [POBLE.x - 10, POBLE.z + 40], r: 3 }, { ves: [POBLE.x - 6, POBLE.z + 10.6], r: 0.5 }, { toca: 'tauler' }, { ves: [POBLE.x - 3.5, POBLE.z + 10.6], r: 1 }, { ves: [POBLE.x + 1.2, POBLE.z + 4.2], r: 0.6 }, { toca: 'gota' }, { ves: [POBLE.x + 4, POBLE.z], r: 1 },
-      ...casa, ...regs, { si: () => g.pressio === 0 }, C(-1.1, -1.9), { toca: 'bombaTreu' }, C(-0.3, 2.2), { toca: 'portaDins' }, { espera: 1 }, C(-0.2, 5, 0.6),
-      { ves: [POBLE.x - 4, POBLE.z], r: 1 }, { ves: [POBLE.x - 10.5, POBLE.z + 7], r: 1 }, { ves: [POBLE.x - 10.5, POBLE.z + 14], r: 1.5 }, { ves: [POBLE.x - 9.8, POBLE.z + 44], r: 1 }, { ves: [POBLE.x - 9.8, POBLE.z + 62], r: 2 }, { ves: [NAU.x - 4, NAU.z - 12], r: 2 }, { ves: [NAU.x - 5, NAU.z - 1] }, n('agulla'), { fase: 'munta' }, { toca: 'munta' }, { fase: 'engega' }, n('engega'), { toca: 'engega' }, { fase: 'antena' }, ...antena, { si: () => g.acabat },
+      ...casa, ...regs, { si: () => g.pressio === 0 }, C(-1.1, -1.9), { toca: 'bombaTreu' }, C(-0.3, 2.2), { toca: 'portaDins' }, { espera: 1 }, C(-0.2, 5, 0.6), ...puja,
+      { ves: [POBLE.x - 4, POBLE.z], r: 1.5 }, { ves: [POBLE.x - 10.5, POBLE.z + 7], r: 1.5 }, { ves: [POBLE.x - 10.5, POBLE.z + 14], r: 1.5 }, { ves: [POBLE.x - 9.8, POBLE.z + 44], r: 2 }, { ves: [POBLE.x - 9.8, POBLE.z + 62], r: 2 }, { ves: [NAU.x - 4, NAU.z - 12], r: 2 }, ...baixa, { ves: [NAU.x - 5, NAU.z - 1] }, n('agulla'), { fase: 'munta' }, { toca: 'munta' }, { fase: 'engega' }, n('engega'), { toca: 'engega' }, { fase: 'antena' }, ...antena, { si: () => g.acabat },
     ];
   }
   private prem: (id: string) => boolean;
@@ -51,9 +52,9 @@ export class Bot {
     else if ('fase' in p) { if (this.g.onEs === p.fase) seguent(); }
     else if ('toca' in p) { if (this.prem(p.toca)) seguent(); else if (this.t > 4) this.avaria = `no troba «${p.toca}»`; }
     else {
-      const dx = p.ves[0] - this.b.pos.x, dz = p.ves[1] - this.b.pos.z, d = Math.hypot(dx, dz);
-      if (d < (p.r ?? 0.5)) seguent(); else { yaw = Math.atan2(-dx, -dz); e.z = 1; e.camina = d < 6; }
-      this.parat = this.t; if (this.parat > 120) this.avaria = `no arriba a ${p.ves} (és a ${this.b.pos.x.toFixed(1)}, ${this.b.pos.y.toFixed(1)}, ${this.b.pos.z.toFixed(1)})`;
+      const on = this.g.accions.find((a) => a.id === 'bici')!.on, [x, z] = 'ves' in p ? p.ves : [on.x, on.z], dx = x - this.b.pos.x, dz = z - this.b.pos.z, d = Math.hypot(dx, dz);
+      if (d < ('ves' in p ? p.r ?? 0.5 : 1.4)) seguent(); else { yaw = Math.atan2(-dx, -dz); e.z = 1; e.camina = d < (this.b.estat === 'bici' ? 14 : 6); }
+      this.parat = this.t; if (this.parat > 120) this.avaria = `no arriba a ${[x, z].map(Math.round)} (és a ${this.b.pos.x.toFixed(1)}, ${this.b.pos.y.toFixed(1)}, ${this.b.pos.z.toFixed(1)})`;
     }
     return { e, yaw };
   }

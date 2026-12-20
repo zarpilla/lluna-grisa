@@ -1,7 +1,7 @@
 /** So provisional, sintetitzat: vent (puja i baixa amb l'aire), passes, gota, ràdio, bomba i clics. Sense música. */
 export class So {
   private c: AudioContext | null = null;
-  private ventG!: GainNode; private ventF!: BiquadFilterNode; private bombaG!: GainNode; private radioG!: GainNode; private aiguaG!: GainNode; private motorG!: GainNode;
+  private ventG!: GainNode; private ventF!: BiquadFilterNode; private bombaG!: GainNode; private radioG!: GainNode; private aiguaG!: GainNode; private motorG!: GainNode; private rodaG!: GainNode; private clicT = 0;
   private tot!: BiquadFilterNode; private totG!: GainNode;
   private soroll!: AudioBuffer; private passa = 0;
 
@@ -15,7 +15,7 @@ export class So {
       const b = c.createBiquadFilter(); b.type = tipus; b.frequency.value = f; b.Q.value = q;
       const g = c.createGain(); g.gain.value = 0; s.connect(b).connect(g).connect(sortida); s.start(); return [g, b];
     };
-    [this.ventG, this.ventF] = capa('lowpass', 320, 0.8); [this.radioG] = capa('bandpass', 2100, 1.5); [this.aiguaG] = capa('bandpass', 3200, 0.7);
+    [this.ventG, this.ventF] = capa('lowpass', 320, 0.8); [this.radioG] = capa('bandpass', 2100, 1.5); [this.aiguaG] = capa('bandpass', 3200, 0.7); [this.rodaG] = capa('bandpass', 620, 0.6);
     const to = (f: number) => { const o = c.createOscillator(), g = c.createGain(); o.type = 'triangle'; o.frequency.value = f; g.gain.value = 0; o.connect(g).connect(sortida); o.start(); return g; };
     this.bombaG = to(58); this.motorG = to(92);
   }
@@ -29,6 +29,12 @@ export class So {
     this.a(this.bombaG, o.bomba * (Math.sin(t * 7) > 0.2 ? 0.16 : 0.01), 0.04); this.a(this.radioG, o.radio * 0.05); this.a(this.aiguaG, o.aigua * 0.12); this.a(this.motorG, o.motor * 0.1, 0.5);
     if (o.passes > 0.3) { this.passa += dt * (0.9 + o.passes * 0.42); if (this.passa > 1) { this.passa = 0; this.cop(o.dins ? 420 : 900, 0.07, 0.1); } }
   }
+  /** La bicicleta: les rodes a terra; pedalant, la cadena, i deixant-se anar, el tic-tic del pinyó. */
+  bici(dt: number, v: number, pedala: boolean): void {
+    if (!this.c) return; this.a(this.rodaG, Math.min(1, v / 9) * 0.11); if (v < 0.8) return;
+    this.clicT += dt * (pedala ? v * 0.38 : v * 2.6); if (this.clicT > 1) { this.clicT %= 1; if (pedala) this.cop(1500, 0.06, 0.05); else this.cop(4200, 0.012, 0.10); }
+  }
+  timbre(): void { for (const t of [0, 130]) setTimeout(() => { this.to(2350, 2340, 0.7, 0.13); this.to(3720, 3700, 0.4, 0.06); }, t); }
   /** Quant d'aire hi ha per sentir-hi (1 tot, 0 gens): sense aire només arriba el que vibra pels peus. */
   aire(k: number): void { this.k = k; if (!this.c) return; const t = this.c.currentTime; this.tot.frequency.setTargetAtTime(180 * Math.pow(110, k), t, 0.1); this.totG.gain.setTargetAtTime(0.12 + 0.38 * k, t, 0.1); }
   private k = 1;

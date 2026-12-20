@@ -287,15 +287,6 @@ def parra(f, x0, y, on_, n, on):
 def cercle(c, r, eix, k=26): return [tuple(Vector(c) + Vector((math.cos(a) * eix[0] * r, math.sin(a) * r, math.cos(a) * eix[1] * r))) for a in [2 * math.pi * i / k for i in range(k + 1)]]
 
 
-def bicicleta(u, v, on):
-    e = (1, 0); y = Y0 + .33; D, E = (u - .52, y, v), (u + .52, y, v); cx = lambda a, h, z=0.: (u + a, Y0 + h, v - .10 * (h - .33) + z)
-    for q in (D, E):
-        tub(cercle(q, .31, e), .016, 'negre', on, .01, 8); tub(cercle(q, .285, e), .009, 'zinc', on, .01, 6)
-        for k in range(10): a = k * math.pi / 10; tub([tuple(Vector(q) + Vector((math.cos(a) * .28 * s, math.sin(a) * .28 * s, 0))) for s in (-1, 1)], .0016, 'acer', on, n=4)
-    for A, B in (((-.05, .30), (-.18, .80)), ((-.05, .30), (.36, .72)), ((-.16, .74), (.35, .80)), ((-.52, .33), (-.05, .30)), ((-.52, .33), (-.16, .74)), ((.52, .33), (.34, .86))): tub([cx(*A), cx(*B)], .015, 'p_blau', on, n=9)
-    b(*cx(-.2, .81), .24, .05, .12, 'negre', .02, on=on); tub([cx(.34, .86), cx(.33, .95), cx(.30, .97, .24), cx(.18, .95, .26)], .011, 'acer', on, .04); tub([cx(.33, .95), cx(.30, .97, -.2), cx(.18, .95, -.22)], .011, 'acer', on, .04)
-
-
 def test(u, v, on, r=.17, planta=True):
     torn(u, Y0, v, [(r * .7, 0), (r, .26), (r * 1.1, .27), (r * 1.1, .31), (r * .92, .31), (r * .88, .25), (0, .25)], 'teula', 22, None, on)
     if planta:
@@ -334,10 +325,10 @@ def bomba():
     tub([(-3.5, 4.0, -1.25), (-3.5, 4.0, -.9), (-3.5, 3.33, -.9), (-5.10, 3.33, -.9), (-5.10, .25, -.9), (-5.10, .25, -3.0)], .035, 'tub', PROP, .09)
     for y in (2.6, 1.4, .5): w.b(-.9, y, 5.04, .12, .05, .1, 'tub', .006)
     tub([(4.72, 3.0, 3.58), (4.72, .12, 3.58), (4.72, .03, 3.70)], .042, 'zinc', PROP, .1)
-    # vida: un banc, la bicicleta, testos, una parra seca, un càntir
+    # vida: un banc, testos, una parra seca, un càntir
     for x in (-3.5, -1.95): b(x, Y0, 3.95, .07, .45, .34, 'fusta_y', .008, on=PROP)
     for k in range(3): b(-2.72, .35, 3.82 + k * .125, 1.9, .035, .115, 'fusta_u', .006, on=PROP, sacs=.004)
-    torn(-3.3, .385, 3.95, [(.05, 0), (.10, .07), (.11, .14), (.06, .22), (.035, .25), (.045, .29), (.03, .29), (.02, .25), (0, .24)], 'teula', 22, None, PROP); bicicleta(2.75, 3.86, PROP)
+    torn(-3.3, .385, 3.95, [(.05, 0), (.10, .07), (.11, .14), (.06, .22), (.035, .25), (.045, .29), (.03, .29), (.02, .25), (0, .24)], 'teula', 22, None, PROP)      # (la bicicleta és a part: bici.py)
     test(.98, 3.85, PROP); test(1.35, 3.75, PROP, .13); test(-1.38, 3.78, PROP, .15); test(-5.35, 3.2, PROP, .2); parra(f, -4.55, 2.95, 3.512, 11, PROP); parra(w, 3.1, 2.9, 5.012, 7, PROP)
     caixot(5.8, -.1, 1.2, 1.3, 1.1, 1.3, .02); caixot(5.7, -.1, -.4, 1.2, 1.1, 1.2, -.03); caixot(5.7, 1.0, -.4, 1.1, .9, 1.1, .05)
     for k, (a, b0, o, q) in enumerate(((-4.8, -1.2, 3.5, .30), (-3.2, 3.2, 5., .34), (-4.8, 4.8, 3.5, .5), (-3.2, 3.2, 5., .36))): duna(f.costat([0, 1, 2, 3][k]), a, b0, o + e, q, 1.1, PROP, sem=k * 3.7 + 1)

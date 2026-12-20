@@ -7,7 +7,7 @@
     "capsa": "Mirar la capsa", "ganxo": "Mirar la vàlvula del ganxo", "ganxoAgafa": "Endur-se-la", "armari": "Obrir l'armari", "clauTanca": "Tancar la clau de pas", "clauObre": "Obrir la clau de pas",
     "aixetaObre": "Obrir l'aixeta", "aixetaTanca": "Tancar l'aixeta", "bomba": "Mirar la bomba", "bombaTreu": "Afluixar la vàlvula",
     "caseta": "Mirar per la finestra", "comporta": "Girar el volant", "vall": "Mirar la vall",
-    "antena": "Mirar l'antena", "rodaObre": "Obrir l'aigua", "rodaTanca": "Tancar l'aigua", "purgaTanca": "Tancar la purga", "purgaObre": "Obrir la purga", "palanca": "Pujar la palanca", "maneta": "Girar la manovella"
+    "antena": "Mirar l'antena", "rodaObre": "Obrir l'aigua", "rodaTanca": "Tancar l'aigua", "purgaTanca": "Tancar la purga", "purgaObre": "Obrir la purga", "palanca": "Pujar la palanca", "maneta": "Girar la manovella", "bici": "Pujar a la bicicleta", "biciBaixa": "Baixar"
   },
   "coses": { "vella": "vàlvula cremada", "seca": "vàlvula del ganxo", "bona": "vàlvula de la cuina" },
   "ui": {
@@ -60,6 +60,7 @@
     "i-porta": ["iri", "Tancada amb baldó. Per dins."],
     "i-porta2": ["iri", "I llavors, per on va sortir?"],
     "i-trapa": ["iri", "Per aquí. Hola? …No cal que surti ningú, eh."],
+    "i-bici": ["iri", "Només és un préstec. Te la torno."],
     "i-baldo": ["iri", "Au, la pols també volia entrar."],
     "i-cadira": ["iri", "Tres cadires a lloc i una d'enretirada. Algú va ser l'últim."],
     "i-llibreta": ["iri", "«Si la de la plaça goteja, no toqueu la bomba: vol dir que va.»"],
@@ -177,6 +178,7 @@
     "munta": "La nova va on hi havia la vella.",
     "engega": "Ara, a engegar.",
     "antena": "Dalt de la presa hi ha una antena. Si la Vet no em sent amb la meva, em sentirà amb aquella.",
+    "bici": "La presa és lluny. Amb la bicicleta hi seré de seguida.",
     "purga": "Tot el que hi entri s'escaparà per la purga.",
     "entra": "El tub blau porta aigua. I la màquina en vol.",
     "omple": "S'està omplint. Un moment.",

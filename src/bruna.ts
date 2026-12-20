@@ -25,7 +25,7 @@ const ENFILA = 1.5, RESIST = 10;                                     // m/s a la
 const SOLA = 0.03;                                                   // el controlador la deixa 3 cm amunt del terra (l'offset): el model hi baixa
 const PARET = 0.62;                                                  // normal.y per sota de la qual és paret (52°, on ja no hi pot caminar)
 
-export type Estat = 'terra' | 'aire' | 'paret' | 'pujant' | 'escala' | 'graons';
+export type Estat = 'terra' | 'aire' | 'paret' | 'pujant' | 'escala' | 'graons' | 'bici';
 export interface Entrada { x: number; z: number; /** només a la prova lliure */ salta?: boolean; esprint: boolean; camina: boolean; /** velocitat màxima (m/s), als interiors */ maxim?: number }
 
 /** Una escala de mà: on posa els peus per començar, on queda dreta a dalt, cap on mira, quants graons té i fins on arriba la barana. */
@@ -34,6 +34,8 @@ export const PAS = 0.3;                                              // entre gr
 
 /** Una escala de graons. `peu`: a terra, just sota la primera contrapetja i al mig del camí; `dir`: cap on puja. La barana: de l'eix del camí cap a fora quant fa d'alt a la primera contrapetja i fins on arriba. */
 export interface Graons { peu: THREE.Vector3; dir: THREE.Vector3; n: number; alt: number; fons: number; barana: { cap: THREE.Vector3; alt: number; fi: number } }
+/** Dalt de la bicicleta (gris/bici.ts): on han d'anar el cul, les mans i els pedals (esquerra i dreta, al món), com està inclinada, quant hi és ja (w, 0–1) i quant té el peu esquerre a terra. */
+export interface Muntada { seient: THREE.Vector3; mans: [THREE.Vector3, THREE.Vector3]; pedals: [THREE.Vector3, THREE.Vector3]; gir: THREE.Quaternion; w: number; peu: number; terra: THREE.Vector3; talo: [number, number] }
 const RECOLZA = 0.58;                                                // quina part de la passa té el peu al graó
 const GRAO = 0.36, PUJA = 0.85;                                      // dels graons a l'eix del cos; m/s a l'escala
 
@@ -329,7 +331,7 @@ export class Bruna {
     this.accions.get('aire')!.setEffectiveWeight(this.pesAire);
     this.mixer.update(0);
     this.grup.position.copy(this.pos).y -= SOLA;
-    this.grup.rotation.y = this.rumb;
+    this.grup.rotation.set(0, this.rumb, 0);
     this.cos.position.set(0, 0, this.lliure ? this.pesParet * 0.12 : 0);
     this.cos.rotation.x = 0;
     this.mira(dt, v); this.relaxa(1 - this.pesParet);
@@ -342,11 +344,50 @@ export class Bruna {
       const d = this.gest.on.clone().sub(this.pos).setY(this.gest.on.y - this.pos.y - 1.3).applyQuaternion(this.grup.quaternion.clone().invert()).normalize();
       this.apunta('R UpperArm', 'R Forearm', d.x - 0.15, d.y - 0.25, d.z, w); this.apunta('R Forearm', 'R Hand', d.x, d.y + 0.1, d.z, w);
     }
+    this.acaba(dt, v);
+  }
+  /** El que va després de la pose: els ulls i la trena. */
+  private acaba(dt: number, v: number): void {
     if (this.ulls) { this.grup.updateMatrixWorld(true); this.ulls.pas(dt, 1 - Math.min(1, v / 2)); }
     if (this.trena) {
       const { p } = this.trena; this.grup.updateMatrixWorld(true); this.trena.pas(dt);
       for (let i = 0; i < p.length - 1; i++) this.apuntaMon(`Trena${i + 1}`, `Trena${i + 2}`, DIR.subVectors(p[i + 1], p[i]), 1);
     }
+  }
+
+  // ---- La bicicleta ----
+  posaBici(p: THREE.Vector3, dt: number): void {
+    this.estat = 'bici'; this.gest.t = 1; this.vel.copy(p).sub(this.pos).divideScalar(Math.max(dt, 1e-4)); this.pos.copy(p); const q = { x: p.x, y: p.y + ALCADA / 2, z: p.z }; this.body.setNextKinematicTranslation(q); this.body.setTranslation(q, true);
+  }
+  /** Mou el cos a una velocitat horitzontal, arran de terra. */
+  mouBici(dt: number, vx: number, vz: number): void {
+    this.estat = 'bici'; this.vel.set(vx, this.kcc.computedGrounded() ? -1 : Math.max(-20, this.vel.y - 9 * dt), vz);
+    this.kcc.computeColliderMovement(this.col, this.vel.clone().multiplyScalar(dt), RAPIER.QueryFilterFlags.EXCLUDE_SENSORS); const m = this.kcc.computedMovement(), t = this.body.translation();
+    this.body.setNextKinematicTranslation({ x: t.x + m.x, y: t.y + m.y, z: t.z + m.z }); this.pos.set(t.x + m.x, t.y + m.y - ALCADA / 2, t.z + m.z);
+  }
+  /** Asseguda: el cos parteix de la pose dreta, es doblega endavant, i les mans i els peus van on toca. */
+  animaBici(dt: number, m: Muntada): void {
+    const { w } = m; this.velSuau = 0; this.rellotge += dt; this.pesAire = this.pesParet = this.pesGraons = 0;
+    for (const a of this.accions.values()) a.setEffectiveWeight(0);
+    const d = this.accions.get('dreta')!; d.setEffectiveWeight(1); d.time = (d.time + dt) % this.info.dreta.durada; this.mixer.update(0);
+    this.grup.position.copy(this.pos).y -= SOLA; this.grup.quaternion.setFromAxisAngle(Y, this.rumb).slerp(m.gir, w); this.cos.position.set(0, 0, 0); this.cos.rotation.x = 0; this.grup.updateMatrixWorld(true);
+    const pelvis = this.ossos.get('Pelvis')!.getWorldPosition(new THREE.Vector3()), q = this.grup.quaternion.clone().invert();
+    this.cos.position.copy(m.seient).sub(pelvis).applyQuaternion(q).multiplyScalar(w); this.grup.updateMatrixWorld(true);
+    const esq = new THREE.Vector3(1, 0, 0).applyQuaternion(this.grup.quaternion), davant = new THREE.Vector3(0, 0, 1).applyQuaternion(this.grup.quaternion), amunt = new THREE.Vector3(0, 1, 0).applyQuaternion(this.grup.quaternion), T = new THREE.Vector3(), P = new THREE.Vector3();
+    this.giraMon('Pelvis', esq, 0.14 * w); this.giraMon('Spine', esq, 0.10 * w); this.giraMon('Spine1', esq, 0.08 * w); this.giraMon('Neck', esq, -0.16 * w); this.giraMon('Head', esq, -0.12 * w); this.relaxa(1);
+    for (const [c, s, i] of [['L', 1, 0], ['R', -1, 1]] as const) {
+      // la part davantera del peu, al pedal; parada, l'esquerre a terra
+      const t = m.talo[i], peu = i ? 0 : m.peu, L = this.peuLlarg;
+      T.copy(m.pedals[i]).addScaledVector(davant, -L * 0.85 * Math.cos(t)).addScaledVector(amunt, this.peuAlt - 0.01 - L * 0.85 * Math.sin(t));
+      if (peu > 0.01) T.lerp(P.copy(m.terra).setY(m.terra.y + this.peuAlt), peu);
+      P.copy(davant).addScaledVector(esq, s * THREE.MathUtils.lerp(0.12, 0.4, peu)).addScaledVector(amunt, 0.2); this.doblega(`${c} Thigh`, `${c} Calf`, `${c} Foot`, T, P, w);
+      P.copy(davant).addScaledVector(esq, s * 0.08).addScaledVector(amunt, this.peuCau).applyAxisAngle(esq, -t * (1 - peu)); this.apuntaMon(`${c} Foot`, `${c} Toe0`, P, w);
+      // les mans, tancades als punys del manillar
+      T.copy(m.mans[i]).addScaledVector(davant, -0.075).addScaledVector(amunt, 0.04); P.copy(amunt).multiplyScalar(-1).addScaledVector(esq, s * 0.65).addScaledVector(davant, -0.35); this.doblega(`${c} UpperArm`, `${c} Forearm`, `${c} Hand`, T, P, w);
+      P.copy(davant).addScaledVector(amunt, -0.22).addScaledVector(esq, -s * 0.12); this.apuntaMon(`${c} Hand`, `${c} Finger2`, P, w);
+      for (const k of [1, 2, 3, 4]) { P.copy(davant).multiplyScalar(0.7).addScaledVector(amunt, -0.8); this.apuntaMon(`${c} Finger${k}`, `${c} Finger${k}1`, P, w); P.copy(davant).multiplyScalar(-0.7).addScaledVector(amunt, -0.7); this.apuntaMon(`${c} Finger${k}1`, `${c} Finger${k}2`, P, w); }
+    }
+    this.acaba(dt, 2);
   }
 
   /** A quina part de la passa és un peu (0: l'esquerre) i a quin graó s'està: es dedueix d'on és el cos, i així val amunt i avall. */
