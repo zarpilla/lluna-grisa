@@ -12,8 +12,8 @@ import { aPresa } from './zones';
 import { T } from './veus';
 
 const D = 23.2, K = -4.35, L = 4;
-/** Fins on baixa: l'Iri hi pot caminar, i la porta queda a l'aire. */
-const BUIT = 2.15;
+/** Fins on baixa: per sota del fons (2), i així queda el fang a la vista i no una làmina d'aigua blanca. L'Iri hi pot caminar, i la porta queda a l'aire. */
+const BUIT = 1.2;
 /** La placa de la galeria (a la barana del costat del llac), en coordenades de la presa des de dalt de la carena. */
 const PLACA = { x: 5.5, y: 0.8, z: 4.0 };
 export const VEURE_PLACA = { a: aPresa(PLACA.x, D + PLACA.y, PLACA.z), des: aPresa(PLACA.x - 1.2, D + 1.65, PLACA.z - 2.2) };

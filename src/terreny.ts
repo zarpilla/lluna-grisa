@@ -105,7 +105,12 @@ export class Terreny {
       const L = this.info.llac;
       const llac = this.llac(xz).toVar(), riu = this.riu(xz).toVar();
       const sal = llac.mul(baixa(L.fons + 0.6, L.fons + 2.5, p.y)).toVar();
-      If(sal.greaterThan(0), () => { c.assign(mix(c, mix(cs(0.80, 0.77, 0.71), cs(0.93, 0.91, 0.86), smoothstep(0.45, 0.55, mx_noise_float(xz.mul(0.35)).mul(0.5).add(0.5))), sal)); });
+      // (a la vall de la Gris, el llac s'acaba de buidar: fang de llim, fosc i encara moll, amb bassals i clapes que s'assequen)
+      if (this.info.aigua) If(sal.greaterThan(0), () => {
+        const g1 = mx_noise_float(xz.mul(0.35)).mul(0.5).add(0.5), g2 = mx_noise_float(xz.mul(2.3)).mul(0.5).add(0.5), sec = smoothstep(0.55, 0.75, g1.mul(0.7).add(g2.mul(0.3)));
+        c.assign(mix(c, mix(mix(cs(0.17, 0.155, 0.13), cs(0.24, 0.22, 0.185), g2), cs(0.36, 0.33, 0.28), sec), sal));
+      });
+      else If(sal.greaterThan(0), () => { c.assign(mix(c, mix(cs(0.80, 0.77, 0.71), cs(0.93, 0.91, 0.86), smoothstep(0.45, 0.55, mx_noise_float(xz.mul(0.35)).mul(0.5).add(0.5))), sal)); });
       // mullat sota l'aigua i a la vora
       const mullat = baixa(atm.aigua.sub(0.2), atm.aigua.add(0.4), p.y); c.mulAssign(mix(float(1), float(0.55), this.info.aigua ? mullat.mul(llac) : mullat));
       // la llera: còdols i sorra fosca, i verda a la vora del rierol
@@ -121,7 +126,12 @@ export class Terreny {
       if (S) If(length(xz.sub(vec2(S[0], S[1]))).lessThan(S[3] + 16), () => { c.assign(mix(mix(cs(0.44, 0.42, 0.38), cs(0.56, 0.535, 0.49), fi.mul(0.6).add(gran.mul(0.4))).mul(float(1).sub(contacte(atm.peus).mul(0.6))), c, smoothstep(S[2] - 4, S[3] + 6, length(xz.sub(vec2(S[0], S[1]))).add(mx_noise_float(xz.mul(0.08)).mul(9))))); });
       return c;
     })();
-    m.roughnessNode = Fn(() => { const b = baixa(this.atm.aigua.sub(0.1), this.atm.aigua.add(0.3), positionWorld.y); return mix(float(0.95), float(0.55), this.info.aigua ? b.mul(this.llac(positionWorld.xz)) : b); })();
+    m.roughnessNode = Fn(() => {
+      const b = baixa(this.atm.aigua.sub(0.1), this.atm.aigua.add(0.3), positionWorld.y); if (!this.info.aigua) return mix(float(0.95), float(0.55), b);
+      // el llim del fons buidat encara brilla una mica, menys a les clapes seques
+      const L = this.info.llac, l = this.llac(positionWorld.xz), fang = l.mul(baixa(L.fons + 0.6, L.fons + 2.5, positionWorld.y)), sec = smoothstep(0.55, 0.75, mx_noise_float(positionWorld.xz.mul(0.35)).mul(0.35).add(mx_noise_float(positionWorld.xz.mul(2.3)).mul(0.15)).add(0.5));
+      return mix(mix(float(0.95), mix(float(0.45), float(0.9), sec), fang), float(0.55), b.mul(l));
+    })();
     if (lluny) {
       const { n, tros, mida } = this.info;
       const mask = texture(this.mascara);
