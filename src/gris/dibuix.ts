@@ -53,7 +53,7 @@ export class Dibuix {
   /** Carrega el que cal el primer cop. */
   async posa(si: boolean): Promise<void> {
     if (si && !this.llest) await this.inicia();
-    const aire = si && this.estil === 'refugi' ? AIRE.final : AIRE.inici; if (aire !== this.aire) { this.aire = aire; this.atm.posa(aire); }      // «refugi»: a fora ja no n'hi ha
+    const aire = si && this.estil === 'refugi' ? AIRE.sense : AIRE.inici; if (aire !== this.aire) { this.aire = aire; this.atm.posa(aire); }      // «refugi»: a fora ja no n'hi ha
     if (this.actiu === si) return;
     this.actiu = si; this.atm.biaix = si ? 3 : 1; if (!si) { this.vesteix(this.tornar); this.atm.posa(this.atm.densitat); }
   }

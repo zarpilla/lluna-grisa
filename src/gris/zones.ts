@@ -10,6 +10,7 @@ import type { Acabat } from './acabat';
 import type { Lloc } from './lloc';
 import { CASA, MOLL, NAU, PRESA } from './mides';
 import { GIR_PRESA } from './vall';
+import { Antena } from './antena';
 
 /** El solc: cap on apunta (com a nau.py) i fins on arriba. */
 export const SOLC = { gir: 0.35, de: -7, a: 33, ample: 6.5 };
@@ -19,13 +20,13 @@ export { GIR_PRESA };
 type Alcada = (x: number, z: number) => number;
 
 export class Zones {
-  readonly nau = new THREE.Group(); readonly presa = new THREE.Group(); readonly poble = new THREE.Group(); readonly moll = new THREE.Group();
+  readonly nau = new THREE.Group(); readonly presa = new THREE.Group(); readonly poble = new THREE.Group(); readonly moll = new THREE.Group(); readonly antena = new Antena();
   /** Per a la versió dibuixada (dibuix.ts). */
   readonly peces: { mat: THREE.MeshStandardNodeMaterial; dibuix: string; llum: THREE.Texture }[] = [];
 
   constructor(private fora: THREE.Object3D, private ac: Acabat, private lloc: Lloc, private mon: RAPIER.World, private renderer: THREE.WebGPURenderer) {}
 
-  async inicia(alcada: Alcada): Promise<void> { await Promise.all([this.feNau(alcada), this.fePresa(), this.fePoble(), this.feMoll()]); }
+  async inicia(alcada: Alcada): Promise<void> { await Promise.all([this.feNau(alcada), this.fePresa(), this.fePoble(), this.feMoll(), this.feAntena()]); }
 
   private async carrega(zona: string, atles: string[]) {
     const T = new THREE.TextureLoader(), aniso = Math.min(8, this.renderer.getMaxAnisotropy());
@@ -88,8 +89,16 @@ export class Zones {
     this.mon.createCollider(RAPIER.ColliderDesc.trimesh(new Float32Array(xoc.geometry.attributes.position.array), new Uint32Array(xoc.geometry.index!.array)).setTranslation(MOLL.x, 0, MOLL.z).setFriction(0.8));
   }
 
+  /** L'antena de dalt de la presa (models/antena.py i antena.ts). */
+  private async feAntena(): Promise<void> {
+    const { peça, mats: [m] } = await this.carrega('antena', ['antena']), g = this.antena.grup, p = (n: string) => peça(n, m);
+    g.position.set(PRESA.x, 0, PRESA.z); this.antena.munta(p('antena'), { roda: p('roda'), purga: p('purga'), agulla: p('agulla'), palanca: p('palanca'), cap: p('cap'), maneta: p('maneta') }); this.fora.add(g);
+    const gir = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), GIR_PRESA);
+    for (const [x, w, h, d] of [[37.0, 3.2, 1.4, 0.5], [39.55, 1.6, 1.8, 1.4], [40.6, 0.8, 2, 0.5], [42.4, 1.3, 2.2, 1.3]]) { const q = aPresa(x, 23.2 + h / 2, -3.7); this.mon.createCollider(RAPIER.ColliderDesc.cuboid(w / 2, h / 2, d / 2).setTranslation(q.x, q.y, q.z).setRotation(gir).setFriction(0.8)); }
+  }
+
   actualitza(bo: boolean): void {
-    this.nau.visible = this.presa.visible = this.poble.visible = this.moll.visible = bo;
+    this.nau.visible = this.presa.visible = this.poble.visible = this.moll.visible = this.antena.grup.visible = bo;
     for (const n of ['nau', 'presa']) { const m = this.lloc.caixes.malles.get(n); if (m) m.visible = !bo; }
     for (const m of this.lloc.nau.velles) m.visible = !bo;
   }

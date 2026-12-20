@@ -56,6 +56,23 @@ def imatges(vistes, sol=3.1):
         c.angle = math.radians(f); o.location = P(*a); o.rotation_euler = (P(*q) - P(*a)).to_track_quat('-Z', 'Y').to_euler(); S.render.filepath = os.path.join(ARGS[ARGS.index('--render') + 1], nom + '.png'); bpy.ops.render.render(write_still=True)
 
 
+def ajunta(parts):
+    """Unes quantes malles que es mouen per separat, ajuntades per desplegar-les i coure-les (si es couen una darrere l'altra, el marge de cada
+    una trepitja les anteriors). `cou` les torna a separar en exportar. parts: {nom: objectes}"""
+    for i, k in enumerate(parts): parts[k] = o = C.uneix(parts[k], k); o.data.attributes.new('part', 'INT', 'FACE').data.foreach_set('value', [i] * len(o.data.polygons))
+    noms = list(parts); tot = C.uneix(list(parts.values()), 'tot'); tot['parts'] = ','.join(noms); return tot
+
+
+def separa(tot):
+    surt = []
+    for i, k in enumerate(tot['parts'].split(',')):
+        o = tot.copy(); o.data = tot.data.copy(); S.collection.objects.link(o); bm = bmesh.new(); bm.from_mesh(o.data); l = bm.faces.layers.int['part']
+        bmesh.ops.delete(bm, geom=[f for f in bm.faces if f[l] != i], context='FACES'); bm.to_mesh(o.data); bm.free(); o.data.attributes.remove(o.data.attributes['part']); del o['parts']; surt.append(o)
+    noms = tot['parts'].split(','); bpy.data.objects.remove(tot)
+    for o, k in zip(surt, noms): o.name = o.data.name = k
+    return surt
+
+
 def cou(nom, atles, mats, sense=(), marge=.0009):
     """atles: {nom: (objectes units, mida, uv pròpies o None)}; sense: els que només s'exporten (els vidres). Les malles han de portar ja el nom."""
     C.OUT = K.OUT = os.path.join(C.AQUI, '..', 'public', nom); os.makedirs(C.OUT, exist_ok=True)
@@ -75,7 +92,7 @@ def cou(nom, atles, mats, sense=(), marge=.0009):
         for q in (o.material_slots if o.type == 'MESH' else ()): q.material = M[abans[q.material]]
     C.cycles(4)
     for n, (objs, d, _) in atles.items(): C.desa(C.cuina_(objs, n + '_d', (d // 4 if RAPID else d) // 2, 'EMIT', 'color'), n + '_d.webp', 90)
-    nu = bpy.data.materials.new('nu'); tots = [o for objs, _, _ in atles.values() for o in objs] + list(sense)
+    nu = bpy.data.materials.new('nu'); tots = [p for objs, _, _ in atles.values() for o in objs for p in (separa(o) if 'parts' in o else [o])] + list(sense)
     bpy.ops.object.select_all(action='DESELECT')
     for o in tots:
         o.hide_render = False; o.data.materials.clear(); o.data.materials.append(nu); o.select_set(True)

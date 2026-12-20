@@ -1,6 +1,6 @@
 /**
  * L'Iri a la Lluna Gris: la prova de 10 minuts, amb caixes grises i el model de la Bruna (pla a _esbossos/tebia/pla-gris.md).
- *   ?inici=poble|casa|cuina|tornada   comença més endavant; entrada|escola|hort|presa|moll|congost, a cada zona, i final, al pla final (INICIS)
+ *   ?inici=poble|casa|cuina|tornada   comença més endavant; entrada|escola|hort|presa|moll|congost, a cada zona, i final, al pla final; acte2 i antena, al segon acte (INICIS)
  *   ?bot, ?bot=perdut           la juga sola (bot.ts)
  *   ?dbg                        mesures en pantalla, i [ i ] canvien l'aire
  *   tecla Q                     una pista: uns segons en gravat, amb el que es pot tocar en vermell i un cercle on s'ha d'anar (guio.pista)
@@ -46,7 +46,9 @@ const GRIS: Paleta = {
 
 /** On comença cada ?inici de les zones: x, z i cap on mira (la càmera, a l'esquena). */
 const RAIG = [[6.1, 2.5], [6.6, 2.5], [6.9, 2.4], [7.2, 2.1], [7.45, 1.65], [7.6, 1.15], [7.7, 0.7]];      // l'aigua que cau del desguàs: metres enrere de la presa i alçada
-const INICIS: Record<string, [x: number, z: number, yaw: number]> = { entrada: [10, 26, 0], escola: [33, -44, -1], hort: [-13, -31, 1.5], presa: [358, -178, 1.1], moll: [32, -146, 0.1], congost: [318, -330, 2.7], final: [NAU.x - 2.5, NAU.z - 4, 0] };
+const INICIS: Record<string, [x: number, z: number, yaw: number]> = { entrada: [10, 26, 0], escola: [33, -44, -1], hort: [-13, -31, 1.5], presa: [358, -178, 1.1], moll: [32, -146, 0.1], congost: [318, -330, 2.7], final: [NAU.x - 2.5, NAU.z - 4, 0], acte2: [NAU.x - 2.5, NAU.z - 4, 0], antena: [308.2, -212.5, 0.75] };
+/** Els que són dalt de la presa: l'alçada no és la del terreny. */
+const DALT: Record<string, number> = { antena: 23.25 };
 
 async function main() {
   el('estat').textContent = 'Preparant la prova…';
@@ -72,7 +74,7 @@ async function main() {
     if (ter.pendents === 0 && ter.trossos.size > 40 && !Number.isNaN(ter.alcada(on.x, on.z)) && !Number.isNaN(ter.alcada(NAU.x, NAU.z))) break;
     await new Promise((r) => setTimeout(r, 30));
   }
-  on.y = INICI === 'cuina' ? CASA.y + 0.02 : ter.alcada(on.x, on.z) + 0.3;
+  on.y = INICI && INICI in DALT ? DALT[INICI] : INICI === 'cuina' ? CASA.y + 0.02 : ter.alcada(on.x, on.z) + 0.3;
   const lloc = await feLloc(scene, fisica, (x, z) => ter.alcada(x, z));
   feEscala(fora);
   const real = !Q.has('estil') && Q.get('iri') !== 'vella', bruna = new Bruna(fisica, real ? 'iri-real' : 'iri'); await bruna.inicia(scene, on); bruna.rumb = Math.PI + (zonaIni?.[2] ?? 0);
@@ -81,6 +83,12 @@ async function main() {
   const cuina = new Cuina(scene, fora, atm, lloc, renderer); await cuina.inicia(bruna);
   const carrer = new Carrer(fora, atm, lloc, renderer); await carrer.inicia();
   const zones = new Zones(fora, carrer.acabat, lloc, fisica, renderer); await zones.inicia((x, z) => ter.alcada(x, z));
+  // l'aigua que surt: per la purga de l'antena, darrere la presa, i pel dipòsit de la nau, falda avall
+  zones.antena.raig = feFil([[5.62, 23.82], [6.1, 23.75], [6.6, 23.5], [7.1, 22.9], [7.6, 21.9], [8.1, 20.4], [8.6, 18.2], [9.2, 14.5], [9.7, 10]].map(([d, y]) => { const p = aPresa(37.7, y, -d); return { x: p.x, y: p.y, z: p.z, w: 0.1 }; }), atm, 0.03);
+  const aNau = (l: number, k: number) => ({ x: NAU.x + l * Math.cos(SOLC.gir) + k * Math.sin(SOLC.gir), z: NAU.z - l * Math.sin(SOLC.gir) + k * Math.cos(SOLC.gir) }), terra = (l: number, k: number) => { const q = aNau(l, k); return { ...q, y: ter.alcada(q.x, q.z) }; };
+  const raja = [0, 0.1, 0.22, 0.32, 0.38].map((d, i) => ({ ...aNau(0.62, 3.02 + d), y: terra(0.62, 3.1).y + [1.12, 1.08, 0.85, 0.5, 0][i] + 0.3, w: 0.05 }));
+  const corre = ([[0.62, 3.15], [0.85, 4.1], [1.9, 4.9], [3.2, 4.4], [3.7, 3], [3.8, 1], [3.6, -2], [3.2, -5], [2.6, -8], [2.9, -12], [2.4, -17], [2.8, -23], [2.2, -30]] as const).map(([l, k], i) => { const q = terra(l, k); return { ...q, y: q.y + 0.42, w: [0.06, 0.5, 0.55, 0.4][i] ?? 0.28 }; });
+  const fuita = new THREE.Group(); fuita.add(feFil(raja, atm, 0.03), feFil(corre, atm, 0.1)); fora.add(zones.antena.raig, fuita);
   const dibuix = new Dibuix(renderer, scene, camera, fora, atm, ter, carrer, cuina, zones); const estil = Q.get('estil'); if (estil) { if (estil in ESTILS) dibuix.estil = estil as Estil; await dibuix.posa(true); }
   const cartell = document.createElement('div'); cartell.style.cssText = 'position:fixed;top:16px;left:50%;transform:translateX(-50%);padding:6px 16px;background:#1b1a1ecc;color:#fff;font:600 18px system-ui;border-radius:6px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:9'; document.body.append(cartell); let cartellFi = 0;
   el('estat').textContent = 'Compilant els shaders…';
@@ -94,7 +102,7 @@ async function main() {
   if (!ambBot && !Q.has('auto')) await new Promise<void>((r) => window.addEventListener('pointerdown', () => r(), { once: true }));
   so.engega(); if (!ambBot && !Q.has('auto')) void renderer.domElement.requestPointerLock();
   el('estat').remove(); requestAnimationFrame(() => el('foscor').classList.add('fora'));
-  const guio = new Guio(lloc, veus, so, atm, bruna, INICI);
+  const guio = new Guio(lloc, veus, so, atm, bruna, zones.antena, INICI);
 
   if (INICI === 'final') guio.finalT = 0;
 
@@ -160,6 +168,7 @@ async function main() {
   // (amb l'objectiu llarg del final no hi ha res a prop: el pla proper s'allunya, i així la presa no parpelleja)
   const posaFov = (f: number) => { if (Math.abs(camera.fov - f) > 0.01) { camera.fov = f; camera.near = f < 40 ? THREE.MathUtils.mapLinear(f, 40, 5, 0.1, 3) : 0.1; camera.updateProjectionMatrix(); } };
 
+  const boira = atm.boiraFar.value as number; let llarg = false;
   const premuda: { tecla: string; sentit: -1 | 0 | 1 } = { tecla: '', sentit: 0 };
   /** A l'escala del taller només es puja o es baixa: cap on va (1 amunt, -1 avall, 0 quieta), o null si no hi és. */
   const graons = (e: Entrada, yaw: number): -1 | 0 | 1 | null => {
@@ -206,11 +215,11 @@ async function main() {
     const tope = bruna.pos.x > 300 && bruna.pos.z < -330 ? 640 : 560;          // (al congost, l'esllavissada és més enllà)
     if (Math.hypot(bruna.pos.x, bruna.pos.z) > tope && Math.hypot(bruna.pos.x, bruna.pos.z) > Math.hypot(abans.x, abans.z)) bruna.teletransporta(abans);   // la vall s'acaba aquí (provisional)
     fisica.step();
-    guio.pas_(dt, z);
+    guio.pas_(dt, z); fuita.visible = guio.fuita; el('foscor').classList.toggle('negre', guio.negre);
 
     // ---- La càmera ----
     if (guio.finalT >= 0) {
-      // el final: primer el cel i el raig (que s'apaguen) i després la presa, acostant-s'hi amb l'objectiu mentre baixa l'aigua
+      // el final: primer el raig (que s'encén) i després la presa, acostant-s'hi amb l'objectiu mentre baixa l'aigua
       const t = guio.finalT, s = THREE.MathUtils.smoothstep(t, 0, 3), baixa = THREE.MathUtils.smoothstep(t, 9, 13), zoom = THREE.MathUtils.smoothstep(t, 10, 17);
       if (t < 0.1) { tall.pos.copy(camera.position); tall.mira.copy(mira); }
       const a = lloc.portaPresa, b = bruna.pos, d = new THREE.Vector3(a.x - b.x, 0, a.z - b.z).normalize();
@@ -219,14 +228,14 @@ async function main() {
       camera.position.lerpVectors(tall.pos, new THREE.Vector3(b.x + d.x * lluny - d.z * costat, b.y + 2.3, b.z + d.z * lluny + d.x * costat), s);
       camera.position.y = Math.max(camera.position.y, ter.alcada(camera.position.x, camera.position.z) + 0.5);
       const cel = camera.position.clone().add(new THREE.Vector3(-180, 190, -500));
-      camera.lookAt(new THREE.Vector3().lerpVectors(tall.mira, cel, s).lerp(a, baixa)); posaFov(THREE.MathUtils.lerp(60, 5, zoom));
+      camera.lookAt(new THREE.Vector3().lerpVectors(tall.mira, cel, s).lerp(a, baixa)); posaFov(THREE.MathUtils.lerp(60, 5, zoom)); llarg = true; atm.boiraFar.value = THREE.MathUtils.lerp(boira, 3200, zoom);      // (amb l'objectiu llarg, la boira ho rentaria tot)
       bruna.rumb = Math.atan2(d.x, d.z);
     } else if (dins) {
       const k = CAMERES[z as 'cuina']; camera.position.copy(k.pos);
       // segueix una mica la cara, com qui gira el cap
       camera.lookAt(new THREE.Vector3(bruna.pos.x, bruna.pos.y + 1, bruna.pos.z).lerp(k.mira, 0.72)); posaFov(z === 'cuina' ? 60 : 57);
     } else {
-      posaFov(60);
+      posaFov(60); if (llarg) { llarg = false; atm.boiraFar.value = boira; }
       mira.lerp(new THREE.Vector3(bruna.pos.x, bruna.pos.y + 1.45, bruna.pos.z), 1 - Math.exp(-dt * 14));
       // si alguna cosa la deixaria massa a prop (enganxada a la nau o a una paret), puja i mira des de dalt
       let millor = { p: pitch, d: -1 };

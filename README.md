@@ -223,3 +223,10 @@ La forma és a `src/gris/vall.ts`: un riu que entra per l'oest, omple l'embassam
 `_esbossos/tebia/planol`, proposta A). `eines/cou-gris.ts` en fa el terreny i `aigua.bin`, que diu on hi ha embassament, on hi ha rierol i a
 quina alçada és el fons: en surten la riba, la transparència de l'aigua, l'herba i la llera. `public/mon-gris` no és a git: **després de
 canviar la vall, o en clonar el repo, cal `npm run gris`** (mig minut). L'embarcador és a `models/moll.py` (`npm run moll`).
+
+## L'acte 2: l'antena de dalt de la presa
+
+El guió és a `_esbossos/tebia/guio.md`. El rellotge de la història és l'aigua (`atm.nivell`, `NIVELL` a `src/gris/guio.ts`); l'aire ja no baixa.
+Després del final de l'acte 1, el dipòsit perd i la Vet se sent poca estona: cal l'antena (`src/gris/antena.ts`, model `models/antena.py`,
+`npm run antena`). `?inici=acte2` comença a la nau i `?inici=antena`, dalt de la presa. La prova s'acaba quan la Vet se sent bé; l'escola encara
+no és feta. Les peces que es mouen es couen juntes (`Z.ajunta`): si es couen una darrere l'altra, el marge de cada una trepitja les altres.

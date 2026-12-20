@@ -29,6 +29,8 @@ export const TEBIA: Paleta = {
 
 export class Atmosfera {
   densitat = 1;
+  /** El nivell de l'aigua (m), si el mana la història i no l'aire. */
+  nivell: number | null = null;
   readonly zenit = uniform(new THREE.Color());
   readonly horitzo = uniform(new THREE.Color());
   readonly solDir = uniform(new THREE.Vector3(0.5, 0.42, -0.6).normalize());
@@ -93,7 +95,7 @@ export class Atmosfera {
     this.nuvols.value = THREE.MathUtils.lerp(HUMIT.nuvols, SEC.nuvols, Math.min(1, k * 1.4));
     this.boiraNear.value = THREE.MathUtils.lerp(HUMIT.boira[0], SEC.boira[0], k);
     this.boiraFar.value = THREE.MathUtils.lerp(HUMIT.boira[1], SEC.boira[1], k);
-    this.aigua.value = THREE.MathUtils.lerp(HUMIT.aigua, SEC.aigua, k);
+    this.aigua.value = this.nivell ?? THREE.MathUtils.lerp(HUMIT.aigua, SEC.aigua, k);
     this.sol.intensity = THREE.MathUtils.lerp(HUMIT.sol, SEC.sol, k);
     this.sol.color.copy(this.solColor.value as THREE.Color);
     // sense aire, l'ombra no rep llum del cel: les ombres es tornen negres

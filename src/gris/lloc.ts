@@ -1,6 +1,7 @@
 /** La vall feta amb caixes grises: la nau, el poble, la casa de la bomba, la presa i el raig de la Draga. */
 import * as THREE from 'three/webgpu';
 import RAPIER from '@dimforge/rapier3d-compat';
+import { abs, cameraPosition, dot, normalWorld, normalize, positionWorld, sin, smoothstep, time, uniform } from 'three/tsl';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import type { Graons } from '../bruna';
 import { Caixes } from './caixes';
@@ -156,7 +157,10 @@ export async function feLloc(scene: THREE.Scene, mon: RAPIER.World, alcada: (x: 
 
   // ---- El raig de la Draga, lluny ----
   const raigDraga = new THREE.Mesh(new THREE.CylinderGeometry(150, 14, 3200, 20, 1, true),
-    new THREE.MeshBasicNodeMaterial({ color: '#ff5a48', transparent: true, opacity: 0.3, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }));
+    new THREE.MeshBasicNodeMaterial({ color: '#ff4632', transparent: true, depthWrite: false, fog: false }));
+  // tou de les vores i esvaït cap amunt; `raigForca` (0–1) és quant xucla
+  const raigForca = uniform(0.35), cara = abs(dot(normalize(cameraPosition.sub(positionWorld)), normalWorld));
+  raigDraga.material.opacityNode = smoothstep(0.05, 0.95, cara).mul(smoothstep(3000, 500, positionWorld.y)).mul(raigForca).mul(sin(positionWorld.y.mul(0.02).sub(time.mul(5))).mul(0.12).add(0.88));
   raigDraga.position.set(-1100, 1600, -2500); raigDraga.rotation.z = 0.08; scene.add(raigDraga);
 
   c.fes();
@@ -164,7 +168,7 @@ export async function feLloc(scene: THREE.Scene, mon: RAPIER.World, alcada: (x: 
     nau: { engega: aNau(-0.75, 0.15, -1.7), motor: aNau(1.35, 0.2, 1.7), agulla: aNau(-0.75, 0.1, -0.35), diposit: aNau(0.3, 0.1, 1.35), centre: V(NAU.x, yNau, NAU.z), llums, velles },
     poble: { girs: { plats: plats.gir, botiga: botiga.gir, escola: escola.gir }, plats: plats.finestra, botiga: botiga.porta, escola: escola.finestra, tauler: V(P.x - 6, T + 1.4, P.z + 9.1), aixeta: aixetaPlaca, gota },
     casa: { trapa, portaCasa, pols, polsDins, aixeta, raig, valvula, agulla, capsa, ganxo, armari, clau, llibreta: V(X - 2.2, H + 0.8, Z + 0.6), cadira: V(X - 0.9, H + 0.5, Z - 0.5), llums: { cuina: llumCuina, taller: llumTaller } },
-    portaPresa, caixes: c,
+    portaPresa, raigForca, caixes: c,
   };
 }
 export type Lloc = Awaited<ReturnType<typeof feLloc>>;

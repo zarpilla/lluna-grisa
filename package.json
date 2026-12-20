@@ -19,7 +19,8 @@
     "nau": "${BLENDER:-$HOME/.local/opt/blender-5.2.5-linux-x64/blender} -b -P models/nau.py",
     "presa": "${BLENDER:-$HOME/.local/opt/blender-5.2.5-linux-x64/blender} -b -P models/presa.py",
     "poble": "${BLENDER:-$HOME/.local/opt/blender-5.2.5-linux-x64/blender} -b -P models/poble.py",
-    "moll": "${BLENDER:-$HOME/.local/opt/blender-5.2.5-linux-x64/blender} -b -P models/moll.py"
+    "moll": "${BLENDER:-$HOME/.local/opt/blender-5.2.5-linux-x64/blender} -b -P models/moll.py",
+    "antena": "${BLENDER:-$HOME/.local/opt/blender-5.2.5-linux-x64/blender} -b -P models/antena.py"
   },
   "dependencies": {
     "@dimforge/rapier3d-compat": "0.21.0",

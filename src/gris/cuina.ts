@@ -156,7 +156,7 @@ export class Cuina {
   /** Cada fotograma: què es veu, quina llum hi ha i quanta en deixa entrar la càmera. */
   actualitza(z: Zona): void {
     const { atm, lloc } = this, bo = this.acabat, dins = bo && z !== 'fora', aTaller = dins && z === 'taller';
-    const k = this.sec.value = THREE.MathUtils.smoothstep(AIRE.inici - atm.densitat, 0.05, AIRE.inici - AIRE.final);
+    const k = this.sec.value = THREE.MathUtils.smoothstep(AIRE.inici - atm.densitat, 0.05, AIRE.inici - AIRE.sense);
     this.grup.visible = this.taller.grup.visible = bo; this.feixos.visible = dins && !aTaller; this.taller.feixos.visible = aTaller && lloc.casa.trapa.mesh.rotation.z !== 0; this.vidres.visible = dins; this.fora.visible = !dins;
     this.sol.color.copy(atm.sol.color); this.sol.intensity = atm.sol.intensity;
     const t = this.sol.target.position, x = CASA.x + (aTaller ? 2.6 : -2); if (t.x !== x) { t.x = x; this.sol.position.copy(t).addScaledVector(atm.solDir.value as THREE.Vector3, 20); this.sol.updateMatrixWorld(); this.sol.target.updateMatrixWorld(); }
