@@ -47,7 +47,7 @@ export class Guio {
   /** Quan és cert, la càmera mira la presa (el final). */
   finalT = -1;
   /** Una altra càmera, mentre passa una cosa lluny: d'on i cap on mira. */
-  vista: { pos: THREE.Vector3; a: THREE.Vector3; /** l'exposició: el darrere de la presa és a l'ombra */ llum?: number } | null = null;
+  vista: { pos: THREE.Vector3; a: THREE.Vector3; /** l'exposició: el darrere de la presa és a l'ombra */ llum?: number; /** l'obertura (per defecte, 50): petita per mirar lluny */ fov?: number } | null = null;
   /** S'ha acabat la vall: la història continua dins de la presa. */
   aDins = false;
   /** La pantalla, en negre (entre el final d'un acte i el següent). */
@@ -440,7 +440,9 @@ export class Guio {
   private async acte2() {
     this.fase = 'acte2'; this.radio = true; await espera(1.6);
     await this.veus.diu('v-puja', 'i-mullats', 'v-plou', 'i-fuita', 'v-ple', 'i-ple', 'v-obert', 'i-sense', 'v-goma2');
-    this.radio = false; await espera(0.6); await this.veus.diu('i-tall3', 'i-antena2'); this.fase = 'antena';
+    this.radio = false; await espera(0.6); await this.veus.diu('i-tall3');
+    // l'antena de la presa es veu des d'aquí, amb un objectiu llarg: la diu quan es veu, no abans
+    this.vista = { pos: this.bruna.pos.clone().setY(this.bruna.pos.y + 1.6), a: aPresa(41.4, 27, -3.3), fov: 5 }; await espera(1.2); await this.veus.diu('i-antena2'); await espera(0.8); this.vista = null; this.fase = 'antena';
   }
   private async connecta() {
     this.fase = 'connecta'; await espera(1.1); this.radio = true;

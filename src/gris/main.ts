@@ -271,7 +271,7 @@ async function main() {
       // dins del casc, o ja sense: des dels ulls; el ratolí mira, o mira on diu el guió
       bruna.grup.updateMatrixWorld(true); const ull = bruna.ull(); bruna.grup.visible = false; camera.position.copy(ull); camera.lookAt(guio.intro === 'ulls' && guio.vista ? guio.vista.a : ull.clone().sub(dirCam(yaw, pitch))); posaFov(64);
     } else if (guio.vista) {
-      bruna.grup.visible = true; camera.position.copy(guio.vista.pos); camera.lookAt(guio.vista.a); posaFov(50);
+      bruna.grup.visible = true; camera.position.copy(guio.vista.pos); camera.lookAt(guio.vista.a); posaFov(guio.vista.fov ?? 50);
     } else if (dins) {
       const k = CAMERES[z as 'cuina']; camera.position.copy(k.pos);
       // segueix una mica la cara, com qui gira el cap
