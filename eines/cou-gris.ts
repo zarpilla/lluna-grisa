@@ -3,7 +3,7 @@
  *   npm run gris   → public/mon-gris   (i aigua.bin: on hi ha embassament, on hi ha rierol i el fons, per a l'aigua i els colors del terreny)
  */
 import { readFileSync, writeFileSync } from 'node:fs';
-import { NAU, POBLE, EMBASSAMENT as L, MOLL, PRESA } from '../src/gris/mides.ts';
+import { NAU, SOLC, POBLE, EMBASSAMENT as L, MOLL, PRESA } from '../src/gris/mides.ts';
 import { ESLLAVISSADES, alRierol, alcada, dePresa } from '../src/gris/vall.ts';
 import { alCami } from '../src/gris/cami.ts';
 import { cou } from './cou-mon.ts';
@@ -37,6 +37,8 @@ cou({ dir: 'mon-gris', alcada, mida: MIDA, lluny: { mida: 4096, n: 257 }, llac: 
   // (a dalt dels penya-segats, no: de lluny el terreny hi perd detall i semblaria que suren)
   evita: (x, z) => a_prop(x, z, POBLE, 85) || a_prop(x, z, NAU, 18) || a_prop(x, z, PRESA, 70) || a_prop(x, z, MOLL, 20) || alRierol(x, z) < 5 || ple[cel(x, z)] > 0 || visual(x, z) || alcada(x, z) > 55 || pendent(x, z) > 0.6 });
 writeFileSync(new URL('../public/mon-gris/aigua.bin', import.meta.url), surt);
-// (les roques que trepitjarien el camí es treuen després, perquè les altres es quedin on eren)
-const R = new URL('../public/mon-gris/roques.json', import.meta.url), roques = JSON.parse(readFileSync(R, 'utf8')) as number[][], queden = roques.filter((r) => alCami(r[0], r[2]) > r[3] * 1.1 + 2.5);
-writeFileSync(R, JSON.stringify(queden)); console.log('roques tretes del camí:', roques.length - queden.length);
+/** El solc de la nau, amb el paracaigudes al final: s'allarga més enllà del que ja evita la nau. */
+const alSolc = (x: number, z: number, r: number) => { const s = Math.sin(SOLC.gir), c = Math.cos(SOLC.gir), dx = x - NAU.x, dz = z - NAU.z, lat = Math.abs(dx * c - dz * s), llarg = dx * s + dz * c; return lat < SOLC.ample + r && llarg > SOLC.de - r && llarg < SOLC.a + r; };
+// (les roques que trepitjarien el camí o el solc es treuen després, perquè les altres es quedin on eren)
+const R = new URL('../public/mon-gris/roques.json', import.meta.url), roques = JSON.parse(readFileSync(R, 'utf8')) as number[][], queden = roques.filter((r) => alCami(r[0], r[2]) > r[3] * 1.1 + 2.5 && !alSolc(r[0], r[2], r[3] * 1.4));
+writeFileSync(R, JSON.stringify(queden)); console.log('roques tretes del camí i del solc:', roques.length - queden.length);

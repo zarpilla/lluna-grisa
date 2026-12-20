@@ -1,5 +1,7 @@
 /** On és cada cosa a la vall (metres; x a l'est, z al sud). Ho comparteixen el joc i el forn del món (eines/cou-gris.ts). */
 export const NAU = { x: -40, z: 230 };
+/** El solc: cap on apunta (com a nau.py) i fins on arriba. */
+export const SOLC = { gir: 0.35, de: -7, a: 33, ample: 6.5 };
 export const POBLE = { x: 20, z: -40 };
 export const TERRA_POBLE = 15;
 /** L'embassament: la caixa on hi pot haver aigua (la riba surt del terreny: vall.ts). */

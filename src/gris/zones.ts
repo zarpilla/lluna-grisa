@@ -8,7 +8,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { abs, cos, max, mx_noise_float, positionWorld, sin, smoothstep, sub, texture, uv, vec2 } from 'three/tsl';
 import type { Acabat } from './acabat';
 import type { Lloc } from './lloc';
-import { CASA, MOLL, NAU, PRESA } from './mides';
+import { CASA, MOLL, NAU, PRESA, SOLC } from './mides';
 import { GIR_PRESA } from './vall';
 import { Antena } from './antena';
 import type { Bici, Peca } from './bici';
@@ -16,8 +16,6 @@ import { Escola, PECES_ESCOLA, type PecaEscola } from './escola';
 import { Racons, type Raco } from './racons';
 import type { Atmosfera } from '../atmosfera';
 
-/** El solc: cap on apunta (com a nau.py) i fins on arriba. */
-export const SOLC = { gir: 0.35, de: -7, a: 33, ample: 6.5 };
 /** D'un punt de la presa (com a presa.py: x al llarg, z cap al llac) al món. */
 export const aPresa = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z).applyAxisAngle(new THREE.Vector3(0, 1, 0), GIR_PRESA).add(new THREE.Vector3(PRESA.x, 0, PRESA.z));
 export { GIR_PRESA };
