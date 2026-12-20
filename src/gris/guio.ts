@@ -68,6 +68,7 @@ export class Guio {
     else if (inici === 'goma') { this.alActe2(); this.vist.add('connectada'); this.radio = true; this.fase = 'goma'; }
     else if (inici === 'desguas' || inici === 'porta') { this.alActe2(); this.fuita = false; this.radio = true; this.fase = 'acte3'; this.esc.goma = false; Object.assign(this.ant, { entra: true, purga: false, pressio: 1, corrent: true }); if (inici === 'porta') { des.salta(); this.fase = 'porta'; } }
     else void this.obertura();
+    if (inici) this.l.nau.vestit.visible = true;
   }
   /** Salta al segon acte: el motor va, el dipòsit perd i la nau és a les fosques. */
   private alActe2() { this.fuita = true; this.agafaBona(true); this.sobre.clear(); this.pintaSobre(); }
@@ -76,7 +77,26 @@ export class Guio {
   /** Què toca fer ara (per a la prova automàtica). */
   get pistaId(): string | undefined { return this.pista('fora')?.text; }
 
-  private async obertura() { await espera(2.5); await this.veus.diu('i-desperta'); await espera(1.2); await this.veus.diu('i-crida'); }
+  /** El començament: dins del casc (primera persona, amb els números de la visera), la Vet, el casc fora i el vestit, fora de càmera. */
+  intro: 'visera' | 'casc' | null = null;
+  /** Per posar el vestit (true) o la caçadora: ho fa main.ts, amb l'Iri realista. */
+  vestit: ((casc: boolean) => void) | null = null;
+  private ambCasc = false;
+  private async obertura() {
+    await espera(0);                                   // (main.ts encara ha de dir si hi ha vestit)
+    if (!this.vestit) { this.l.nau.vestit.visible = true; await espera(2.5); await this.veus.diu('i-desperta'); await espera(1.2); await this.veus.diu('i-crida'); return; }
+    this.ambCasc = true; this.intro = 'visera'; this.vestit(true); await espera(3);
+    await this.veus.diu('i-desperta'); await espera(1); await this.veus.diu('i-crida'); await espera(1.4); this.radio = true;
+    await this.veus.diu('v-hola', 'i-hola', 'v-aterrat', 'i-respira', 'v-respira', 'i-respira2', 'v-casc');
+    // es treu el casc: la càmera, de cara
+    const b = this.bruna.pos, f = new THREE.Vector3(Math.sin(this.bruna.rumb), 0, Math.cos(this.bruna.rumb)), dr = new THREE.Vector3(-f.z, 0, f.x);
+    this.intro = 'casc'; this.vista = { pos: b.clone().addScaledVector(f, 2.1).addScaledVector(dr, 0.7).setY(b.y + 1.55), a: b.clone().setY(b.y + 1.35) };
+    this.bruna.casc = 0; const t0 = this.t; while (this.t - t0 < 3.4) { this.bruna.casc = (this.t - t0) / 3.4; await espera(0.02); } this.bruna.casc = 1; this.so.cop(900, 0.15, 0.2);
+    await this.veus.diu('i-olor', 'v-perdre', 'i-perdre'); this.radio = false;
+    // el vestit, fora de càmera: mentre es mira el raig
+    this.vista = { pos: b.clone().addScaledVector(f, -1.5).setY(b.y + 1.5), a: new THREE.Vector3(-300, 140, -265) }; await espera(1.2); await this.veus.diu('i-sola'); await espera(1.6);
+    this.vestit(false); this.bruna.casc = null; this.l.nau.vestit.visible = true; await espera(1.2); this.vista = null; this.intro = null; this.reobre = this.t + 45;
+  }
   private acabaTram(n: Tram) { if (this.trams[n] === undefined) { this.trams[n] = this.t - this.tTram; this.tTram = this.t; } }
   private veu(id: string, ...l: Linia[]) { const nou = !this.vist.has(id); this.vist.add(id); void this.veus.comenta(...l); if (nou && this.fase === 'conversa') this.veus.retira(); }
 
@@ -313,7 +333,7 @@ export class Guio {
   // ---- Les converses ----
   private async primera() {
     this.fase = 'conversa'; this.radio = true; this.converses++;
-    if (this.converses === 1) await this.veus.diu('v-hola', 'i-hola', 'v-aterrat', 'i-respira', 'v-respira', 'i-respira2', 'v-que-fa'); else await this.veus.diu('v-torna-hi');
+    if (this.converses === 1 && !this.ambCasc) await this.veus.diu('v-hola', 'i-hola', 'v-aterrat', 'i-respira', 'v-respira', 'i-respira2', 'v-que-fa'); else await this.veus.diu('v-torna-hi');
     const dit = new Set<string>();
     while (!(this.vist.has('dit-gira') && this.vist.has('dit-goma'))) {
       const ops = (['gira', 'cremat', 'diposit', 'agulla'] as const).filter((o) => this.vist.has(o) && !dit.has(o) && !this.vist.has('dit-' + (o === 'cremat' ? 'goma' : o)));
@@ -404,7 +424,7 @@ export class Guio {
     this.t += dt; const b = this.bruna.pos, { casa, poble } = this.l;
     const aLaNau = Math.hypot(b.x - NAU.x, b.z - NAU.z) < 16;
     // la ràdio: la primera passada, quan ja ha mirat la nau (o al cap d'una estona); la segona, quan torna amb alguna cosa
-    if (this.fase === 'nau' && aLaNau && this.t > this.reobre && (this.converses ? this.vist.size : this.vist.size >= 2 || this.t > 50)) void this.primera();
+    if (this.fase === 'nau' && !this.intro && aLaNau && this.t > this.reobre && (this.converses ? this.vist.size : this.vist.size >= 2 || this.t > 50)) void this.primera();
     if (this.fase === 'poble' && aLaNau && !this.radio && (this.sobre.has('bona') || (this.sobre.has('seca') && !this.provaSegona))) void this.segona();
     if (zona !== 'fora') this.acabaTram('cami');
     if (zona === 'fora' && this.sobre.has('bona') && !this.vist.has('parada') && this.fase === 'poble' && this.trams.casa !== undefined && Math.hypot(b.x - POBLE.x, b.z - POBLE.z) < 17) { this.vist.add('parada'); void this.veus.diu('i-parada', 'i-parada2'); }
@@ -447,7 +467,7 @@ export class Guio {
 
   /** El que es pot tocar ara: el més a prop de davant. */
   tria(zona: Zona): Accio | null {
-    if (this.finalT >= 0 || this.vista || this.negre) return null;
+    if (this.finalT >= 0 || this.vista || this.negre || this.intro) return null;
     if (this.bici.muntada) return this.accions.find((a) => a.id === 'biciBaixa')!;
     const p = this.bruna.pos, r = this.bruna.rumb; let millor: Accio | null = null, m = Infinity;
     for (const a of this.accions) {

@@ -113,6 +113,7 @@ async function main() {
   so.engega(); if (!ambBot && !Q.has('auto')) void renderer.domElement.requestPointerLock();
   el('estat').remove(); requestAnimationFrame(() => el('foscor').classList.add('fora'));
   const guio = new Guio(lloc, veus, so, atm, bruna, zones.antena, bici, zones.escola, zones.racons, desguas, INICI === 'aula' ? 'goma' : INICI);
+  if (iri) guio.vestit = (casc) => iri.posa(casc);
   if (INICI === 'aula') { zones.escola.aigua = 0; zones.escola.alsHorts = 1; zones.escola.obre(); }
 
   if (INICI === 'final') guio.finalT = 0;
@@ -212,7 +213,7 @@ async function main() {
 
     const t = (...c: string[]) => (c.some((x) => tecles.has(x)) ? 1 : 0);
     let e: Entrada = { z: t('KeyW', 'ArrowUp') - t('KeyS', 'ArrowDown'), x: t('KeyD', 'ArrowRight') - t('KeyA', 'ArrowLeft'), esprint: false, camina: bloqMaj === !!t('ShiftLeft', 'ShiftRight') };   // camina; amb Maj, corre. Amb BloqMaj, al revés
-    if (guio.finalT >= 0 || guio.vista || guio.aDins) e = { x: 0, z: 0, esprint: false, camina: true };
+    if (guio.finalT >= 0 || guio.vista || guio.aDins || guio.intro) e = { x: 0, z: 0, esprint: false, camina: true };
     // a dins, la càmera no es mou: el rumb de les tecles es guarda mentre es premen, perquè un canvi d'habitació no les giri
     if (dins) { const k = CAMERES[z as 'cuina']; yawFix = Math.atan2(k.pos.x - k.mira.x, k.pos.z - k.mira.z); }
     if (!e.x && !e.z || !dins && yawTecles !== yawFix) yawTecles = dins ? yawFix : yaw;
@@ -251,8 +252,11 @@ async function main() {
       const cel = camera.position.clone().add(new THREE.Vector3(-180, 190, -500));
       camera.lookAt(new THREE.Vector3().lerpVectors(tall.mira, cel, s).lerp(a, baixa)); posaFov(THREE.MathUtils.lerp(60, 5, zoom)); llarg = true; atm.boiraFar.value = THREE.MathUtils.lerp(boira, 3200, zoom);      // (amb l'objectiu llarg, la boira ho rentaria tot)
       bruna.rumb = Math.atan2(d.x, d.z);
+    } else if (guio.intro === 'visera') {
+      // dins del casc: des dels ulls, i el ratolí mira
+      bruna.grup.updateMatrixWorld(true); const ull = bruna.ull(); bruna.grup.visible = false; camera.position.copy(ull); camera.lookAt(ull.clone().sub(dirCam(yaw, pitch))); posaFov(64);
     } else if (guio.vista) {
-      camera.position.copy(guio.vista.pos); camera.lookAt(guio.vista.a); posaFov(50);
+      bruna.grup.visible = true; camera.position.copy(guio.vista.pos); camera.lookAt(guio.vista.a); posaFov(50);
     } else if (dins) {
       const k = CAMERES[z as 'cuina']; camera.position.copy(k.pos);
       // segueix una mica la cara, com qui gira el cap
@@ -295,6 +299,7 @@ async function main() {
     // ---- El que es llegeix ----
     accio = guio.tria(z);
     const A = el('accio'); A.classList.toggle('hi', !!accio && !(bici.muntada && bici.v > 2.5)); if (accio) { const s = T.accions[accio.nom]; if (A.dataset.s !== s) { A.dataset.s = s; A.innerHTML = `<kbd>E</kbd> ${s}`; } }
+    el('visera').classList.toggle('hi', guio.intro === 'visera'); if (guio.intro === 'visera' && frame % 6 === 0) pintaVisera(el('visera'), ara());
     el('radio').classList.toggle('hi', guio.radio); el('esquitx').style.opacity = String(guio.esquitx * 0.7);
     if (guio.aDins && !bot && !fi) { fi = true; location.assign('presa.html?de=gris'); }
     if (guio.acabat && !fi) { fi = true; document.exitPointerLock?.(); mostraFi(guio, mesures, backend); }
@@ -314,3 +319,11 @@ function mostraFi(g: Guio, m: Mesures, backend: string) {
 }
 
 main().catch((e) => { const s = document.getElementById('estat'); if (s) s.textContent = 'Error: ' + (e?.message ?? e); console.error(e); });
+
+/** Els números de la visera: el vestit mesura fora i, a poc a poc, tot es posa verd. */
+const iniciVisera = performance.now() / 1000; const ara = () => performance.now() / 1000 - iniciVisera;
+function pintaVisera(d: HTMLElement, t: number): void {
+  const k = Math.min(1, Math.max(0, (t - 2) / 9)), n = (a: number, b: number, dec = 1) => (a + (b - a) * k + (k < 1 ? (Math.random() - 0.5) * 0.04 * Math.abs(b - a + 1) : 0)).toFixed(dec).replace('.', ',');
+  const fila = (nom: string, v: string, bo: boolean) => `<div class="${bo ? 'bo' : ''}"><span>${nom}</span><b>${v}</b></div>`;
+  d.querySelector('.dades')!.innerHTML = fila('PRESSIÓ EXT.', `${n(0, 0.94, 2)} bar`, k > 0.55) + fila('O₂ EXT.', `${n(0, 20.3)} %`, k > 0.8) + fila('TEMP. EXT.', `${n(-60, 9, 0)} °C`, k > 0.4) + fila('CO₂', `${n(0, 0.04, 2)} %`, k > 0.7) + `<p>${k >= 1 ? 'EXTERIOR RESPIRABLE' : t < 2 ? 'SISTEMES…' : 'MESURANT L\'EXTERIOR…'}</p>`;
+}

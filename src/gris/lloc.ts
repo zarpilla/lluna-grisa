@@ -172,9 +172,16 @@ export async function feLloc(scene: THREE.Scene, mon: RAPIER.World, alcada: (x: 
     boira.material.opacityNode = smoothstep(0.1, 1, cara).pow(1.6).mul(soroll).mul(cauQuant).mul(0.75).clamp(0, 1); boira.position.set(-210, 12, -265); boira.scale.set(w, h, w); boira.renderOrder = 2; scene.add(boira);
   }
 
+  // ---- El vestit, plegat a terra al costat de la nau, amb el casc a sobre (es veu quan l'Iri se l'ha tret) ----
+  const vestit = new THREE.Group(), vm = (c: string, r = 0.75) => new THREE.MeshStandardNodeMaterial({ color: new THREE.Color(c), roughness: r });
+  { const x = NAU.x + 4.7, z = NAU.z + 7.6, y = alcada(x, z); vestit.position.set(x, y, z); vestit.rotation.y = 0.5;
+    const p = (g: THREE.BufferGeometry, m: THREE.Material, px: number, py: number, pz: number, ry = 0) => { const o = new THREE.Mesh(g, m); o.position.set(px, py, pz); o.rotation.y = ry; o.castShadow = o.receiveShadow = true; vestit.add(o); };
+    p(new THREE.BoxGeometry(0.62, 0.13, 0.46), vm('#b8814c'), 0, 0.065, 0); p(new THREE.BoxGeometry(0.55, 0.11, 0.4), vm('#a87545'), 0.02, 0.18, 0.01, 0.12); p(new THREE.BoxGeometry(0.5, 0.05, 0.06), vm('#5b5f63', 0.5), 0, 0.245, -0.12, 0.12);
+    p(new THREE.SphereGeometry(0.17, 24, 16).scale(1, 1.08, 1.12), vm('#e3dfd3', 0.45), -0.48, 0.17, 0.12, 0.9); p(new THREE.SphereGeometry(0.15, 24, 12, 0, Math.PI, 0, Math.PI * 0.62).scale(1, 1.06, 1.12), vm('#2a2117', 0.08), -0.48, 0.19, 0.12, 0.9 - Math.PI / 2); }
+  vestit.visible = false; scene.add(vestit);
   c.fes();
   return {
-    nau: { engega: aNau(-0.75, 0.15, -1.7), motor: aNau(1.35, 0.2, 1.7), agulla: aNau(-0.75, 0.1, -0.35), diposit: aNau(0.3, 0.1, 1.35), centre: V(NAU.x, yNau, NAU.z), llums, velles },
+    nau: { engega: aNau(-0.75, 0.15, -1.7), motor: aNau(1.35, 0.2, 1.7), agulla: aNau(-0.75, 0.1, -0.35), diposit: aNau(0.3, 0.1, 1.35), centre: V(NAU.x, yNau, NAU.z), llums, velles, vestit },
     poble: { girs: { plats: plats.gir, botiga: botiga.gir, escola: escola.gir }, plats: plats.finestra, botiga: botiga.porta, escola: escola.finestra, tauler: V(P.x - 6, T + 1.4, P.z + 9.1), aixeta: aixetaPlaca, gota },
     casa: { trapa, portaCasa, aixeta, raig, valvula, agulla, capsa, ganxo, armari, clau, llibreta: V(X - 2.2, H + 0.8, Z + 0.6), cadira: V(X - 0.9, H + 0.5, Z - 0.5), llums: { cuina: llumCuina, taller: llumTaller } },
     portaPresa, raigForca, caixes: c,

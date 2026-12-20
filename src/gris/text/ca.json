@@ -47,6 +47,11 @@
     "trams": { "nau": "A la nau, fins que es talla la ràdio", "cami": "El camí, fins a ser dins la casa", "casa": "La casa, fins a tenir la vàlvula", "tornada": "La tornada", "final": "Muntar-la i el final", "antena": "L'antena", "escola": "L'escola, fins a tenir la goma", "tapar": "Tapar el dipòsit i el final", "desguas": "El desguàs, fins a la porta" }
   },
   "linies": {
+    "v-casc": ["vet", "Iri. Ni se t'acudeixi."],
+    "i-olor": ["iri", "…Fa olor de pols. I d'aigua."],
+    "v-perdre": ["vet", "Passo per sobre i aviat et perdré. Mira què té la nau, i a la propera passada m'ho dius."],
+    "i-perdre": ["iri", "Entesos."],
+    "i-sola": ["iri", "I ara, fora el vestit. Aquí no em veu ningú."],
     "v-sota": ["vet", "I com penses arribar a una porta que és a sota de l'aigua?"],
     "i-sota": ["iri", "Traient l'aigua."],
     "v-sota2": ["vet", "…Quina aigua?"],
@@ -142,7 +147,7 @@
     "v-hola": ["vet", "…ri? Iri! Digue'm que ets tu i no la caixa negra."],
     "i-hola": ["iri", "Soc jo. He aterrat."],
     "v-aterrat": ["vet", "D'això en direm aterrar, entesos. El casc, el portes posat?"],
-    "i-respira": ["iri", "No. S'hi respira."],
+    "i-respira": ["iri", "Sí. Però el vestit diu que fora s'hi respira."],
     "v-respira": ["vet", "A la Lluna Gris no s'hi respira, Iri."],
     "i-respira2": ["iri", "Doncs en aquesta vall no els ho han dit."],
     "v-que-fa": ["vet", "Ja en parlarem. Passo per sobre i aviat et perdré. Què fa, la nau?"],

@@ -255,6 +255,13 @@ Quatre coses per trobar que no calen per avançar: un pou entre la nau i el pobl
 camí, i un trampolí en una bassa seca. El codi és a `src/gris/racons.ts`, els llocs a `RACONS` (`src/gris/mides.ts`) i el model a
 `models/racons.py` (`npm run racons`, un minut). El pou, la barca i el cartell diuen una altra cosa quan el llac ja ha baixat.
 
+## L'obertura
+
+Sense `?inici=`, el joc comença dins del casc (`Guio.obertura`, `intro: 'visera'`): la càmera als ulls de l'Iri (`Bruna.ull`), la visera i els
+números del vestit (`#visera`, `pintaVisera` a `src/gris/main.ts`). Després es treu el casc de cara: l'os `Casc` (fill de l'esquena, `models/iri_real/a6.py`)
+porta la closca, el marc, les orelles, el llum i la visera, i `Bruna.casc` (0–1) l'aixeca amb les dues mans (`treuCasc`). El vestit es treu fora de càmera
+i queda plegat al costat de la nau (`lloc.nau.vestit`). Amb `?inici=` o sense l'Iri realista, comença com abans.
+
 ## El raig i els avisos
 
 El raig aboca aigua robada al mig de l'embassament. Normalment només és llum; quan descarrega (`raigForca` per sobre de 0,4, `src/gris/lloc.ts`)

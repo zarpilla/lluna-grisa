@@ -32,10 +32,15 @@
   #fi { position: fixed; inset: 0; display: none; place-content: center; justify-items: center; background: rgba(11, 13, 16, .9); z-index: 4; } #fi.hi { display: grid; }
   #fi td, #fi th { padding: 4px 16px; text-align: left; } #fi td:last-child, #fi th:last-child { text-align: right; font-variant-numeric: tabular-nums; } #fi p { opacity: .65; font-size: 14px; }
   #fi button { font: inherit; color: inherit; background: #2b3138; border: 1px solid #59636d; border-radius: 6px; padding: 8px 20px; cursor: pointer; }
+  #visera { inset: 0; background: radial-gradient(ellipse 72% 78% at 50% 46%, transparent 62%, rgba(18, 14, 8, .55) 80%, #0b0a08 96%); transition: opacity .6s; }
+  #visera::before { content: ""; position: absolute; inset: 0; background: linear-gradient(170deg, rgba(255, 214, 150, .10), transparent 45%, rgba(255, 190, 110, .08)); }
+  #visera .dades { position: absolute; left: 13vw; top: 18vh; font: 500 14px/1.6 ui-monospace, monospace; color: #ffb35c; text-shadow: 0 0 6px rgba(255, 150, 60, .6); opacity: .85; }
+  #visera .dades div { display: flex; gap: 18px; justify-content: space-between; width: 230px; } #visera .dades .bo { color: #8dffb0; text-shadow: 0 0 6px rgba(100, 255, 160, .5); }
+  #visera .dades p { margin: 8px 0 0; letter-spacing: .12em; }
 </style>
 </head>
 <body>
-<div id="foscor"></div><div id="esquitx"></div>
+<div id="visera" class="hud"><div class="dades"></div></div><div id="foscor"></div><div id="esquitx"></div>
 <div id="paper"></div><div id="pista" class="hud"></div>
 <div id="on" class="hud"><svg viewBox="-46 -46 92 92"><path class="cercle" d="M-6 -33 C-27 -33 -38 -14 -34 6 C-30 27 -10 37 10 33 C31 28 38 8 33 -11 C28 -29 8 -38 -13 -31"/><g class="fletxa"><path d="M-30 2 C-12 -3 8 3 28 0"/><path d="M10 -16 C16 -8 22 -3 29 0 C21 4 15 10 11 17"/></g></svg><span></span></div>
 <div id="estat">Carregant…</div>

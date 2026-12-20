@@ -59,6 +59,9 @@ export class Bruna {
   aDins = false;
   private gest = { t: 1, on: new THREE.Vector3() };   // allarga el braç cap a un punt (agafar, obrir): t de 0 a 1
   rumb = 0;                                  // cap on mira (radians, 0 = +z)
+  /** Treure's el casc: de 0 a 1 (null, si no). Les mans hi van, el desenrosca, l'aixeca i el baixa fins a la panxa, i allà el té. */
+  casc: number | null = null;
+  private cascRepos: { p: THREE.Vector3; q: THREE.Quaternion } | null = null;
   private normal = new THREE.Vector3();             // de la paret on és
   private pujada = { t: 0, de: new THREE.Vector3(), a: new THREE.Vector3() };
   private saltAbans = false;
@@ -84,6 +87,7 @@ export class Bruna {
       if ((o as THREE.Mesh).isMesh) { o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; }
       if ((o as THREE.Bone).isBone) this.ossos.set(o.name.replace(/^Bip01_?/, '').replace(/_/g, ' ').trim(), o as THREE.Bone);
     });
+    { const c = this.ossos.get('Casc'); if (c) this.cascRepos = { p: c.position.clone(), q: c.quaternion.clone() }; }
     this.grup.updateMatrixWorld(true); this.trena = Trena.de(this.ossos); this.ulls = Mirada.de(g, this.ossos);
     { const p = this.ossos.get('L Foot')!.getWorldPosition(new THREE.Vector3()), d = this.ossos.get('L Toe0')!.getWorldPosition(new THREE.Vector3()); this.peuAlt = p.y; this.peuLlarg = Math.hypot(d.x - p.x, d.z - p.z); this.peuCau = (d.y - p.y) / this.peuLlarg; }
     this.mixer = new THREE.AnimationMixer(g);
@@ -337,6 +341,7 @@ export class Bruna {
     this.mira(dt, v); this.relaxa(1 - this.pesParet);
     if (this.tram && this.pesGraons > 0.01) this.alsGraons(this.pesGraons); else if (!enGraons) this.tram = null;
     if (this.pesParet > 0.01) { if (this.lliure) this.enfila(this.pesParet); else if (this.esc) this.aLEscala(this.esc.e, this.pesParet); }
+    this.treuCasc();
     if (this.gest.t < 1) {
       this.gest.t = Math.min(1, this.gest.t + dt / 0.9);
       const w = Math.sin(this.gest.t * Math.PI);
@@ -345,6 +350,27 @@ export class Bruna {
       this.apunta('R UpperArm', 'R Forearm', d.x - 0.15, d.y - 0.25, d.z, w); this.apunta('R Forearm', 'R Hand', d.x, d.y + 0.1, d.z, w);
     }
     this.acaba(dt, v);
+  }
+  /** On té els ulls (al món): per a la càmera de dins del casc. */
+  ull(): THREE.Vector3 { const c = this.ossos.get('Head'); return c ? c.localToWorld(new THREE.Vector3(0, 0, 0)).add(new THREE.Vector3(0, 0.1, 0)).addScaledVector(new THREE.Vector3(Math.sin(this.rumb), 0, Math.cos(this.rumb)), 0.1) : this.pos.clone().setY(this.pos.y + 1.55); }
+  /** El casc a les mans (`casc`, 0–1). El casc és un os sol, fill de l'esquena: aquí es posa al món, i les mans l'agafen pels costats. */
+  private treuCasc(): void {
+    const os = this.ossos.get('Casc'), r = this.cascRepos; if (!os || !r) return;
+    os.position.copy(r.p); os.quaternion.copy(r.q); const t = this.casc; if (t === null) return;
+    const s = (a: number, b: number) => THREE.MathUtils.smootherstep(t, a, b), mans = s(0, 0.22) * (1 - s(0.96, 1.2) * 0);
+    const gir = s(0.22, 0.34) * 0.4 - s(0.6, 0.85) * 0.4, amunt = s(0.22, 0.34) * 0.02 + s(0.34, 0.6) * 0.3 - s(0.6, 0.88) * 0.62, endavant = s(0.34, 0.6) * 0.14 + s(0.6, 0.88) * 0.2, inclina = s(0.6, 0.88) * 0.25;
+    this.grup.updateMatrixWorld(true);
+    const P0 = os.getWorldPosition(new THREE.Vector3()), Q0 = os.getWorldQuaternion(new THREE.Quaternion()), G = this.grup.quaternion;
+    const R = new THREE.Quaternion().setFromEuler(new THREE.Euler(inclina, gir, 0, 'YXZ')), Qd = G.clone().multiply(R).multiply(G.clone().invert()).multiply(Q0);
+    const D = P0.clone().add(new THREE.Vector3(0, amunt, endavant).applyQuaternion(G));
+    const pare = os.parent!; pare.updateMatrixWorld(true); os.position.copy(pare.worldToLocal(D.clone())); os.quaternion.copy(pare.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(Qd)); os.updateMatrixWorld(true);
+    // les mans, als dos costats del casc (el centre de l'os és una mica per sota del de la closca)
+    const g = new THREE.Quaternion().setFromAxisAngle(Y, this.rumb + gir);
+    for (const [c, k] of [['L', 1], ['R', -1]] as const) {
+      const ma = D.clone().add(new THREE.Vector3(k * 0.2, 0.0, -0.01).applyQuaternion(g)), pol = new THREE.Vector3(k * 1, -1, -0.4).applyQuaternion(g);
+      this.doblega(`${c} UpperArm`, `${c} Forearm`, `${c} Hand`, ma, pol, mans);
+      this.apuntaMon(`${c} Hand`, `${c} Finger2`, D.clone().sub(ma).add(new THREE.Vector3(0, 0.12, 0)), mans);
+    }
   }
   /** El que va després de la pose: els ulls i la trena. */
   private acaba(dt: number, v: number): void {

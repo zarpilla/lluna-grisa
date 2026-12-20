@@ -116,6 +116,25 @@ for v in bm.verts:
             if y not in vist: vist.add(y); pila.append(y)
     if len(c)==84: gomes.append(c)
 bm.free(); print('goma',len(gomes),[[round(x,3) for x in o.data.vertices[c[0]].co] for c in gomes],'trena',[[round(x,3) for x in j] for j in J]); penja(o,gomes[0])
+# el casc: un os propi, fill de l'esquena, perquè es pugui treure (src/bruna.ts, casc). Són les illes de v_roba que només van amb l'esquena i
+# són a l'altura del cap (la closca, el marc, les orelles i el llum; el coll es queda), i la visera sencera
+bpy.ops.object.select_all(action='DESELECT'); bpy.context.view_layer.objects.active=arm; arm.select_set(True); bpy.ops.object.mode_set(mode='EDIT'); eb=arm.data.edit_bones
+CC=Vector((0,-.07,1.50)); e=eb.new('Casc'); e.head=Wi@CC; e.tail=Wi@(CC+Vector((0,0,.15))); e.parent=eb['Bip01 Spine2']; bpy.ops.object.mode_set(mode='OBJECT')
+def alCasc(o,vs):
+    for q in o.vertex_groups: q.remove(vs)
+    (o.vertex_groups.get('Casc') or o.vertex_groups.new(name='Casc')).add(vs,1,'REPLACE')
+o=bpy.data.objects['v_roba']; bm=bmesh.new(); bm.from_mesh(o.data); bm.verts.ensure_lookup_table(); dl=bm.verts.layers.deform.active; vist=set(); casc=[]; S2=o.vertex_groups['Bip01 Spine2'].index
+for v in bm.verts:
+    if v in vist: continue
+    pila,c=[v],[]; vist.add(v)
+    while pila:
+        x=pila.pop(); c.append(x)
+        for e_ in x.link_edges:
+            y=e_.other_vert(x)
+            if y not in vist: vist.add(y); pila.append(y)
+    m=sum((o.matrix_world@x.co for x in c),Vector())/len(c)
+    if m.z>1.42 and (m-CC).length<.2 and all(set(k for k,w in x[dl].items() if w>.01)<={S2} for x in c): casc+=[x.index for x in c]
+bm.free(); print('casc',len(casc)); alCasc(o,casc); o=bpy.data.objects['v_visera']; alCasc(o,list(range(len(o.data.vertices))))
 for o in ms:
     o.parent=arm; o.matrix_parent_inverse=Wi; m=o.modifiers.new('a','ARMATURE'); m.object=arm
     bpy.context.view_layer.objects.active=o; o.select_set(True)
