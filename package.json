@@ -18,6 +18,7 @@
     "carrer": "${BLENDER:-$HOME/.local/opt/blender-5.2.5-linux-x64/blender} -b -P models/carrer.py",
     "nau": "${BLENDER:-$HOME/.local/opt/blender-5.2.5-linux-x64/blender} -b -P models/nau.py",
     "presa": "${BLENDER:-$HOME/.local/opt/blender-5.2.5-linux-x64/blender} -b -P models/presa.py",
+    "sales": "${BLENDER:-$HOME/.local/opt/blender-5.2.5-linux-x64/blender} -b -P models/sales.py",
     "poble": "${BLENDER:-$HOME/.local/opt/blender-5.2.5-linux-x64/blender} -b -P models/poble.py",
     "racons": "${BLENDER:-$HOME/.local/opt/blender-5.2.5-linux-x64/blender} -b -P models/racons.py",
     "moll": "${BLENDER:-$HOME/.local/opt/blender-5.2.5-linux-x64/blender} -b -P models/moll.py",

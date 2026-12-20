@@ -295,3 +295,13 @@ S'hi arriba des de la vall: quan s'acaba l'acte 2, l'Iri obre el desguàs de dal
 de sota porta a `presa.html`. `gris.html?inici=desguas` comença dalt de la presa i `?inici=porta`, amb el llac ja buit. La comporta no s'obre fins
 que el tub és ple: les dues agulles han de marcar igual. Si es canvia la porta o la seva escala a `models/presa.py`, s'han de canviar també els
 cossos de `desguas.ts`.
+
+### L'acabat de les sales
+
+    npm run sales        # el cou a public/sales (uns 8 minuts amb la RTX 3060); amb -- --render carpeta [--rapid] [--nomes resclosa,bombes], vistes de control
+
+`models/sales.py` llegeix les caixes fixes de `models/sales.json` (les mateixes que el joc; si canvien a `sales.ts`, s'ha de tornar a treure
+`JSON.stringify(__presa.caixes.llista)` de `presa.html`), els hi posa materials de debò i hi afegeix els llums de sostre. La llum dels llums es cou
+(`_l`, no depèn de la càmera) i `src/gris/presa/acabat.ts` hi posa el color. Quatre atles: `baix` (resclosa, bombes, gàbia i túnel), `mig`
+(comptadors i menjador), `dalt` (escales, oficines i caseta) i `pista`. La tecla **G** ho compara amb les caixes; `?gris`, sense l'acabat.
+Encara són les caixes amb materials: falten els objectes de cada sala i les peces que es mouen (portes, rodes, la gàbia), que són les grises de sempre.

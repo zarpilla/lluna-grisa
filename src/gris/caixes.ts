@@ -25,6 +25,8 @@ export class Caixes {
   /** La graella d'1 m: 1 o 0. */
   readonly graella = uniform(1);
   readonly material = new THREE.MeshStandardNodeMaterial({ roughness: 0.9, metalness: 0 });
+  /** Totes les caixes fixes, per fer-ne l'acabat a Blender (models/sales.py les llegeix): x, y, z (el centre de la base), w, h, d, color, sòlida, gir, grup. */
+  readonly llista: [number, number, number, number, number, number, string, boolean, number, string][] = [];
 
   constructor(private scene: THREE.Scene, private mon: RAPIER.World) {
     this.material.colorNode = Fn(() => {
@@ -40,7 +42,7 @@ export class Caixes {
   posa(x: number, y: number, z: number, w: number, h: number, d: number, color: string, o: Opcions = {}): void {
     const g = geometria(w, h, d, color);
     g.applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(x, y + h / 2, z), new THREE.Quaternion().setFromAxisAngle(Y, o.gir ?? 0), new THREE.Vector3(1, 1, 1)));
-    (this.geos.get(this.grup) ?? this.geos.set(this.grup, []).get(this.grup)!).push(g);
+    (this.geos.get(this.grup) ?? this.geos.set(this.grup, []).get(this.grup)!).push(g); this.llista.push([x, y, z, w, h, d, color, o.solid !== false, o.gir ?? 0, this.grup]);
     if (o.solid !== false) this.cos(x, y, z, w, h, d, o.gir ?? 0);
   }
 

@@ -13,6 +13,7 @@ import { IriReal } from '../iri-real';
 import { So } from '../so';
 import { T, Veus } from '../veus';
 import { ESCALES, feSales } from './sales';
+import { AcabatSales } from './acabat';
 import { desaPresa, esborraPresa, llegeixPresa } from '../desa';
 
 const Q = new URLSearchParams(location.search), el = (id: string) => document.getElementById(id)!, V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
@@ -27,6 +28,8 @@ const mon = new RAPIER.World({ x: 0, y: -9.81, z: 0 }), caixes = new Caixes(scen
 
 // ---- La llum: un focus al sostre que la segueix, i una mica d'ambient ----
 const ambient = new THREE.HemisphereLight(0xdfe4ea, 0x5a5148, 0.85), focus = new THREE.SpotLight(0xffe6c4, 60, 16, 1.05, 0.85, 1.6), omple = new THREE.PointLight(0xc9dcf0, 14, 18, 1.5);
+// ---- L'acabat definitiu (models/sales.py); ?gris, les caixes; la tecla G canvia ----
+const art = new AcabatSales(scene, caixes); if (!Q.has('gris')) await art.inicia(renderer);
 focus.castShadow = true; focus.shadow.mapSize.set(1024, 1024); focus.shadow.bias = -0.0006; focus.shadow.normalBias = 0.02; focus.shadow.camera.near = 0.3; scene.add(ambient, focus, focus.target, omple);
 
 const bruna = new Bruna(mon, Q.has('bruna') ? 'bruna' : 'iri-real');
@@ -133,6 +136,7 @@ const potTocar = (a: Accio) => a.si() && e.final < 0 && e.gent !== 'passen' && q
 for (const n of ['keydown', 'keyup', 'mousemove'] as const) window.addEventListener(n, (v) => { bloqMaj = v.getModifierState('CapsLock'); });
 window.addEventListener('keydown', (v) => {
   so.engega(); tecles.add(v.code); if (v.repeat) return;
+  if (v.code === 'KeyG') art.canvia();
   if (v.code === 'KeyE' && !toca()) veus.avanca(); if (v.code === 'Enter') veus.avanca();
   if (v.code === 'KeyQ') { const p = pista(); if (performance.now() < pistaFi) pistaFi = 0; else if (p) { el('pista').textContent = T.pistes[p]; pistaFi = performance.now() + 7000; } }
 });
@@ -232,7 +236,7 @@ function desaAra(): void {
   const b = bruna.pos; desaPresa({ v: 1, e: { ...e, pou: [...e.pou], vidres: [...e.vidres] }, fet: [...fet], iri: { pos: [b.x, b.y, b.z], rumb: bruna.rumb } });
 }
 addEventListener('pagehide', desaAra); document.addEventListener('visibilitychange', () => { if (document.hidden) desaAra(); });
-(window as any).__presa = { e, bruna, veus, toca, prova, camera, scene, s, accions, zona: () => zonaAra, fi: () => acabat };
+(window as any).__presa = { e, bruna, veus, toca, prova, camera, scene, s, caixes, accions, zona: () => zonaAra, fi: () => acabat };
 el('estat').remove(); el('foscor').classList.add('fora');
 
 await renderer.setAnimationLoop(() => {
@@ -254,6 +258,7 @@ await renderer.setAnimationLoop(() => {
   zonaAra = z; arriba(z); camera.lookAt(cap); const f = k.fov ?? 57; if (f !== fov) { camera.fov = fov = f; camera.updateProjectionMatrix(); }
   yawFix = Math.atan2(k.pos.x - mira.x, k.pos.z - mira.z);
   // la llum: a prop del sostre de la sala on és
+  art.peus.value.copy(bruna.pos);
   const p = bruna.pos, alt = p.x > 39 ? 2.6 : z === 'bombes' && p.x > 15.5 ? 5.5 : 3.1; focus.position.lerp(V(p.x + (p.x > 39 ? 0.6 : 1.1), p.y + alt, clamp(p.z - 0.5, 1, 5)), frame < 3 ? 1 : 1 - Math.exp(-dt * 4)); focus.target.position.set(p.x - 0.3, p.y, clamp(p.z - 0.4, 0.8, 5)); focus.intensity = alt > 4 ? 130 : 52; omple.position.copy(camera.position);
 
   if (DESA && ara - desatT > 2) { desatT = ara; desaAra(); }
