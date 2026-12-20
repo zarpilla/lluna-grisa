@@ -26,7 +26,7 @@
   #on path { stroke-dasharray: 300; animation: traça .7s ease-out; } @keyframes traça { from { stroke-dashoffset: 300; } to { stroke-dashoffset: 0; } }
   #on .fletxa { display: none; } #on.fora .fletxa { display: block; } #on.fora .cercle { display: none; }
   #on span { position: absolute; top: 48px; left: -60px; width: 120px; text-align: center; font: 600 15px system-ui; color: #1c1a21; text-shadow: 0 0 3px #ede3cc, 0 0 3px #ede3cc, 0 0 3px #ede3cc; }
-  #paper { position: fixed; inset: 0; background: #ede3cc; opacity: 0; pointer-events: none; transition: opacity .35s; } #paper.hi { opacity: 1; transition: none; }
+  #paper { position: fixed; inset: 0; background: #ede3cc; opacity: 0; pointer-events: none; transition: opacity .45s ease-out; } #paper.hi { opacity: .92; transition: opacity .14s ease-in; }
   #mesures { position: fixed; left: 12px; top: 10px; margin: 0; font: 12px/1.4 ui-monospace, monospace; text-shadow: 0 1px 3px #000; }
   #ajuda { position: fixed; right: 20px; bottom: 20px; font-size: 14px; opacity: .75; text-align: right; text-shadow: 0 1px 3px #000; animation: marxa 1s 40s forwards; } @keyframes marxa { to { opacity: 0; } }
   #fi { position: fixed; inset: 0; display: none; place-content: center; justify-items: center; background: rgba(11, 13, 16, .9); z-index: 4; } #fi.hi { display: grid; }

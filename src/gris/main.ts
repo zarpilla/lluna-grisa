@@ -133,15 +133,16 @@ async function main() {
 
   // ---- Les pistes ----
   const ONS = el('on'), PISTA = 9; let pista: { p: Pista; fi: number; abans: { actiu: boolean; estil: Estil } } | null = null, canviant = false;
-  const paper = () => { el('paper').classList.add('hi'); requestAnimationFrame(() => requestAnimationFrame(() => el('paper').classList.remove('hi'))); };
+  /** El canvi d'estil, tapat amb un full de paper que entra i surt fos (si fos de cop, faria pampallugues). */
+  const paper = async (fes: () => Promise<void>) => { const p = el('paper'); p.classList.add('hi'); await new Promise((r) => setTimeout(r, 150)); await fes(); requestAnimationFrame(() => requestAnimationFrame(() => p.classList.remove('hi'))); };
   const tancaPista = async () => {
     if (!pista || canviant) return; canviant = true; const { abans } = pista; pista = null; el('pista').classList.remove('hi'); ONS.classList.remove('hi');
-    paper(); dibuix.pista.value = 0; dibuix.estil = abans.estil; await dibuix.posa(abans.actiu); canviant = false;
+    await paper(async () => { dibuix.pista.value = 0; dibuix.estil = abans.estil; await dibuix.posa(abans.actiu); }); canviant = false;
   };
   const demanaPista = async () => {
     if (pista) return tancaPista();
     const p = guio.pista(zonaAra); if (!p || canviant) return; canviant = true;
-    const abans = { actiu: dibuix.actiu, estil: dibuix.estil }; dibuix.estil = 'gravat'; await dibuix.posa(true); paper(); dibuix.pista.value = 1;
+    const abans = { actiu: dibuix.actiu, estil: dibuix.estil }; await paper(async () => { dibuix.estil = 'gravat'; await dibuix.posa(true); dibuix.pista.value = 1; });
     pista = { p, fi: performance.now() + PISTA * 1000, abans }; canviant = false;
   };
   /** Cada fotograma: el que es pot tocar ara i on cau l'objectiu a la pantalla (si no s'hi veu, una fletxa a la vora). */
