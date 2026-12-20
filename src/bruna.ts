@@ -9,7 +9,8 @@
  * moment de vol; a la paret, els braços i les cames es posen per programa (`apunta`).
  *
  * Estats: a terra, a l'aire, a la paret, «pujant» (el moment de passar per damunt de la vora quan
- * s'acaba la paret) i «escala» (fa sola tot el tros: s'hi acosta, puja o baixa, i en surt).
+ * s'acaba la paret), «escala» (de mà; fa sola tot el tros: s'hi acosta, puja o baixa, i en surt) i «graons» (una escala de
+ * casa: es mou per la línia de l'escala i posa cada peu al seu graó; `pasGraons`).
  */
 import * as THREE from 'three/webgpu';
 import RAPIER from '@dimforge/rapier3d-compat';
@@ -23,16 +24,20 @@ const ENFILA = 1.5, RESIST = 10;                                     // m/s a la
 const SOLA = 0.03;                                                   // el controlador la deixa 3 cm amunt del terra (l'offset): el model hi baixa
 const PARET = 0.62;                                                  // normal.y per sota de la qual és paret (52°, on ja no hi pot caminar)
 
-export type Estat = 'terra' | 'aire' | 'paret' | 'pujant' | 'escala';
+export type Estat = 'terra' | 'aire' | 'paret' | 'pujant' | 'escala' | 'graons';
 export interface Entrada { x: number; z: number; /** només a la prova lliure */ salta?: boolean; esprint: boolean; camina: boolean; /** velocitat màxima (m/s), als interiors */ maxim?: number }
 
 /** Una escala de mà: on posa els peus per començar, on queda dreta a dalt, cap on mira, quants graons té i fins on arriba la barana. */
 export interface Escala { peu: THREE.Vector3; dalt: THREE.Vector3; rumb: number; graons: number; barana: number }
 export const PAS = 0.3;                                              // entre graó i graó
+
+/** Una escala de graons. `peu`: a terra, just sota la primera contrapetja i al mig del camí; `dir`: cap on puja. La barana: de l'eix del camí cap a fora i quant fa d'alt a la primera contrapetja. */
+export interface Graons { peu: THREE.Vector3; dir: THREE.Vector3; n: number; alt: number; fons: number; barana: { cap: THREE.Vector3; alt: number } }
+const RECOLZA = 0.58;                                                // quina part de la passa té el peu al graó
 const GRAO = 0.36, PUJA = 0.85;                                      // dels graons a l'eix del cos; m/s a l'escala
 
 const Y = new THREE.Vector3(0, 1, 0);
-const LOCO = ['dreta', 'camina', 'corre', 'esprinta'] as const;
+const LOCO = ['dreta', 'camina', 'corre', 'esprinta'] as const, MANERES = ['camina', 'camina2', 'camina3'] as const;   // (les maneres de caminar es van barrejant)
 type Info = Record<string, { velocitat: number; durada: number; esquerre: number; vol: number }>;
 const Q = new THREE.Quaternion(), Q2 = new THREE.Quaternion(), A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3();
 
@@ -45,6 +50,8 @@ export class Bruna {
   resistencia = RESIST;
   readonly resistMax = RESIST;
   private esc: { e: Escala; amunt: boolean; pas: 0 | 1 | 2; t: number; de: THREE.Vector3; rumb: number; fi?: () => void } | null = null;
+  private tram: { g: Graons; d: number; v: number; s: number; costat: THREE.Vector3; dy: number; parell: number; on: number | null } | null = null;
+  private pesGraons = 0; private peuAlt = 0.09; private peuLlarg = 0.13; private peuCau = -0.5; private rellotge = Math.random() * 100;
   /** Als interiors ni s'enfila ni salta. */
   aDins = false;
   private gest = { t: 1, on: new THREE.Vector3() };   // allarga el braç cap a un punt (agafar, obrir): t de 0 a 1
@@ -74,6 +81,7 @@ export class Bruna {
       if ((o as THREE.Bone).isBone) this.ossos.set(o.name.replace(/^Bip01_?/, '').replace(/_/g, ' ').trim(), o as THREE.Bone);
     });
     this.grup.updateMatrixWorld(true); this.trena = Trena.de(this.ossos);
+    { const p = this.ossos.get('L Foot')!.getWorldPosition(new THREE.Vector3()), d = this.ossos.get('L Toe0')!.getWorldPosition(new THREE.Vector3()); this.peuAlt = p.y; this.peuLlarg = Math.hypot(d.x - p.x, d.z - p.z); this.peuCau = (d.y - p.y) / this.peuLlarg; }
     this.mixer = new THREE.AnimationMixer(g);
     for (const clip of gltf.animations) this.accions.set(clip.name, this.mixer.clipAction(clip));
     const corre = gltf.animations.find((c) => c.name === 'corre')!.clone(); corre.name = 'aire';
@@ -123,6 +131,34 @@ export class Bruna {
     if (k < 1) return;
     s.t = 0; s.de.copy(this.pos);
     if (s.pas === (s.amunt ? 2 : 1)) { this.estat = 'terra'; this.vel.set(0, 0, 0); this.esc = null; s.fi?.(); } else s.pas++;
+  }
+
+  /** On és, en metres al llarg d'una escala de graons (0: la primera contrapetja). */
+  llarg(g: Graons): number { return (this.pos.x - g.peu.x) * g.dir.x + (this.pos.z - g.peu.z) * g.dir.z; }
+
+  /** Puja (1), baixa (-1) o s'atura (0) en una escala de graons. Quan s'atura, acaba la passa: sempre queda amb un peu a cada graó. */
+  pasGraons(dt: number, g: Graons, sentit: -1 | 0 | 1, corre: boolean, fins = Infinity): void {
+    const alçada = (d: number) => g.peu.y + SOLA + g.alt * THREE.MathUtils.clamp((d + g.fons / 2) / g.fons, 0, g.n), cim = g.n * g.fons - 0.1;
+    if (this.estat !== 'graons' || !this.tram) {
+      const d = this.llarg(g), costat = this.pos.clone().sub(g.peu).addScaledVector(g.dir, -d).setY(0), amunt = Math.sin(this.rumb) * g.dir.x + Math.cos(this.rumb) * g.dir.z > 0;
+      // comença amb el peu que li toca segons la passa que portava
+      const fe = fraccio((d + g.fons / 2) / (2 * g.fons) + RECOLZA / 2), vol = amunt ? this.fase : fraccio(RECOLZA - this.fase);
+      this.tram = { g, d, v: (this.vel.x * g.dir.x + this.vel.z * g.dir.z) * 0.5, s: 0, costat, dy: this.pos.y - alçada(d), parell: Math.abs(fraccio(fe - vol + 0.5) - 0.5) > 0.25 ? 1 : 0, on: null }; this.estat = 'graons'; this.gest.t = 1;
+    }
+    const t = this.tram, max = corre ? 0.95 : 0.6;
+    if (sentit) { t.s = sentit; t.on = null; }
+    const volRumb = Math.atan2(g.dir.x * t.s, g.dir.z * t.s); if (t.s) this.rumb = girVers(this.rumb, volRumb, dt * 7);
+    let obj = sentit * max * (t.s ? Math.max(0, Math.cos(this.rumb - volRumb)) : 1);
+    if (!sentit) {                                                   // fins al proper lloc on té tots dos peus posats
+      const k = t.d / g.fons + t.v * 0.3; t.on ??= (t.v > 0.05 ? Math.ceil(k) : t.v < -0.05 ? Math.floor(k) : Math.round(k)) * g.fons; obj = THREE.MathUtils.clamp((t.on - t.d) * 5, -0.5, 0.5);
+    }
+    if (t.d >= fins && obj > 0) obj = 0;
+    t.v += (obj - t.v) * (1 - Math.exp(-dt * 10)); t.d += t.v * dt; t.costat.multiplyScalar(Math.exp(-dt * 3)); t.dy *= Math.exp(-dt * 10);
+    const abans = this.pos.clone(); this.pos.copy(g.peu).addScaledVector(g.dir, t.d).add(t.costat).setY(alçada(t.d) + t.dy);
+    this.vel.copy(this.pos).sub(abans).divideScalar(Math.max(dt, 1e-4));
+    this.body.setNextKinematicTranslation({ x: this.pos.x, y: this.pos.y + ALCADA / 2, z: this.pos.z });
+    if (t.d < -0.3 && t.s < 0 || t.d > cim && t.s > 0) { this.estat = 'terra'; this.vel.setY(0); }
+    this.anima(dt);
   }
 
   /** `yaw`: cap on mira la càmera, per fer les tecles relatives a la càmera. */
@@ -253,7 +289,8 @@ export class Bruna {
   // ---- L'animació ----
 
   private anima(dt: number): void {
-    const hv = Math.hypot(this.vel.x, this.vel.z), aGraons = this.esc?.pas === 1, terra = this.estat === 'terra' || (this.estat === 'escala' && !aGraons);
+    const enGraons = this.estat === 'graons'; this.pesGraons += ((enGraons ? 1 : 0) - this.pesGraons) * (1 - Math.exp(-dt * 9));
+    const hv = enGraons ? Math.min(1.2, Math.abs(this.tram!.v) * 2.2) : Math.hypot(this.vel.x, this.vel.z), aGraons = this.esc?.pas === 1, terra = this.estat === 'terra' || enGraons || (this.estat === 'escala' && !aGraons);
     this.velSuau += ((terra ? hv : 0) - this.velSuau) * Math.min(1, dt * 8);
     const v = this.velSuau, I = this.info;
     // pesos de la locomoció: entre les dues animacions més properes per velocitat
@@ -268,8 +305,12 @@ export class Bruna {
     for (const n of LOCO) { const w = pes.get(n)!; if (n === 'dreta') continue; vb += w * I[n].velocitat; fq += w / I[n].durada; }
     const enrere = this.esc && !this.esc.amunt ? -1 : 1;
     if (vb > 0.05) this.fase = (this.fase + 1 + enrere * dt * fq * Math.min(1.6, v / vb) / Math.max(0.05, 1 - pes.get('dreta')!)) % 1;
-    for (const n of LOCO) {
-      const a = this.accions.get(n)!;
+    if (enGraons) {                                                  // els braços van amb les cames de l'escala
+      const f = this.passaGraons(0).f, vol = Math.cos(this.rumb) * this.tram!.g.dir.z + Math.sin(this.rumb) * this.tram!.g.dir.x > 0 ? f : fraccio(RECOLZA - f);
+      this.fase = fraccio(this.fase + (fraccio(vol - this.fase + 0.5) - 0.5) * (1 - Math.exp(-dt * 12)));
+    }
+    for (const n of [...LOCO, 'camina2', 'camina3']) {
+      const a = this.accions.get(n); if (!a) continue;
       a.time = n === 'dreta' ? (a.time + dt) % I.dreta.durada : ((this.fase + I[n].esquerre) % 1) * I[n].durada;
     }
     // a l'aire, el moment de vol de córrer; a la paret, la pose dreta i a sobre els braços i les cames
@@ -278,12 +319,19 @@ export class Bruna {
     this.pesParet += ((paret ? 1 : 0) - this.pesParet) * Math.min(1, dt * 10);
     this.accions.get('aire')!.time = I.corre.vol;
     const resta = (1 - this.pesAire) * (1 - this.pesParet);
-    for (const n of LOCO) this.accions.get(n)!.setEffectiveWeight(pes.get(n)! * resta + (n === 'dreta' ? this.pesParet * (1 - this.pesAire) : 0));
+    // cap passa no és igual que l'altra: tres maneres de caminar que es barregen a poc a poc, sense repetir-se
+    this.rellotge += dt; const x = this.rellotge, ona = (a: number, b: number, c: number) => 0.5 + 0.5 * Math.sin(x * a + c) * Math.cos(x * b + c * 2.3);
+    const m2 = this.accions.has('camina2') ? 0.6 * ona(0.53, 0.19, 1) : 0, m3 = this.accions.has('camina3') ? 0.7 * ona(0.37, 0.23, 4) * (1 - m2) : 0;
+    for (const n of LOCO) this.accions.get(n)!.setEffectiveWeight(pes.get(n)! * resta * (n === 'camina' ? 1 - m2 - m3 : 1) + (n === 'dreta' ? this.pesParet * (1 - this.pesAire) : 0));
+    this.accions.get('camina2')?.setEffectiveWeight(pes.get('camina')! * resta * m2); this.accions.get('camina3')?.setEffectiveWeight(pes.get('camina')! * resta * m3);
     this.accions.get('aire')!.setEffectiveWeight(this.pesAire);
     this.mixer.update(0);
     this.grup.position.copy(this.pos).y -= SOLA;
     this.grup.rotation.y = this.rumb;
     this.cos.position.set(0, 0, this.lliure ? this.pesParet * 0.12 : 0);
+    this.cos.rotation.x = 0;
+    this.mira(dt, v); this.relaxa(1 - this.pesParet);
+    if (this.tram && this.pesGraons > 0.01) this.alsGraons(this.pesGraons); else if (!enGraons) this.tram = null;
     if (this.pesParet > 0.01) { if (this.lliure) this.enfila(this.pesParet); else if (this.esc) this.aLEscala(this.esc.e, this.pesParet); }
     if (this.gest.t < 1) {
       this.gest.t = Math.min(1, this.gest.t + dt / 0.9);
@@ -297,6 +345,59 @@ export class Bruna {
       for (let i = 0; i < p.length - 1; i++) this.apuntaMon(`Trena${i + 1}`, `Trena${i + 2}`, DIR.subVectors(p[i + 1], p[i]), 1);
     }
   }
+
+  /** A quina part de la passa és un peu (0: l'esquerre) i a quin graó s'està: es dedueix d'on és el cos, i així val amunt i avall. */
+  private passaGraons(peu: 0 | 1): { k: number; f: number } {
+    const { g, d, parell } = this.tram!, j = peu ^ parell, u = (d + g.fons / 2 - g.fons * j) / (2 * g.fons) + RECOLZA / 2, n = Math.floor(u); return { k: 2 * n + j, f: u - n };
+  }
+
+  /** L'escala de casa: cada peu pla al mig del seu graó, el taló que se n'aixeca, i la mà a la barana. */
+  private alsGraons(w: number): void {
+    const t = this.tram!, { g } = t; if (this.estat !== 'graons') t.d = this.llarg(g);
+    const S = THREE.MathUtils.smoothstep, r = this.rumb, davant = new THREE.Vector3(Math.sin(r), 0, Math.cos(r)), esq = new THREE.Vector3(Math.cos(r), 0, -Math.sin(r)), amunt = davant.dot(g.dir), mou = Math.min(1, Math.abs(t.v) / 0.5);
+    // el cos: una mica ajupit, més alt quan passa per damunt del peu; amunt s'inclina endavant
+    this.cos.position.y = w * ((amunt > 0 ? -0.08 : -0.095) + 0.026 * Math.cos((2 * Math.PI * (t.d + g.fons / 2)) / g.fons));
+    this.cos.rotation.x = w * (-0.01 + 0.14 * Math.max(0, amunt) * (0.35 + 0.65 * mou)); this.cos.position.z = -0.06 * w * Math.max(0, amunt);
+    this.grup.updateMatrixWorld(true);
+    const graoY = (k: number) => g.peu.y + g.alt * THREE.MathUtils.clamp(k, 0, g.n), T = new THREE.Vector3(), P = new THREE.Vector3();
+    for (const [c, s, peu] of [['L', 1, 0], ['R', -1, 1]] as const) {
+      const { k, f } = this.passaGraons(peu), m = Math.max(0, (f - RECOLZA) / (1 - RECOLZA));
+      const x = (k + 2 * S(m, 0.05, 0.97)) * g.fons - g.fons / 2, y = THREE.MathUtils.lerp(graoY(k), graoY(k + 2), S(m, 0, 0.72)) + 0.05 * Math.sin(m * Math.PI);
+      const talo = 0.5 * S(f, 0.38, RECOLZA) * (1 - S(m, 0.05, 0.6));
+      // la punta del peu és el que es queda al graó; el turmell hi gira al voltant
+      const L = this.peuLlarg, punta = P.copy(g.peu).addScaledVector(g.dir, x).addScaledVector(davant, L - 0.07).addScaledVector(esq, s * 0.085 + (this.pos.x - g.peu.x) * esq.x + (this.pos.z - g.peu.z) * esq.z);
+      T.copy(punta).addScaledVector(davant, -L * Math.cos(talo) + this.peuAlt * Math.sin(talo) * 0.4).setY(y + this.peuAlt + L * Math.sin(talo));
+      P.copy(davant).addScaledVector(esq, s * 0.14); this.doblega(`${c} Thigh`, `${c} Calf`, `${c} Foot`, T, P, w);
+      P.copy(davant).addScaledVector(esq, s * 0.10).setY(this.peuCau).applyAxisAngle(esq, talo); this.apuntaMon(`${c} Foot`, `${c} Toe0`, P, w); this.giraMon(`${c} Toe0`, esq, -talo * 0.8 * w);
+    }
+    // la mà de la banda de la barana hi llisca, una mica per davant del cos
+    const b = g.barana, p = w * S(t.d, 0.1, 0.5) * (1 - S(t.d, g.n * g.fons - 0.85, g.n * g.fons - 0.45)); if (p < 0.01) return;
+    const c = b.cap.dot(esq) > 0 ? 'L' : 'R', s = c === 'L' ? 1 : -1, fora = b.cap.clone().normalize(), sg = Math.sign(amunt) || 1, h = t.d + (sg > 0 ? 0.04 : -0.20), pend = g.alt / g.fons * sg;
+    T.copy(g.peu).addScaledVector(g.dir, h).add(b.cap).addScaledVector(fora, -0.02).setY(g.peu.y + b.alt + (h * g.alt) / g.fons + 0.05);
+    P.copy(davant).multiplyScalar(-1).addScaledVector(fora, 0.25).setY(-1.1); this.doblega(`${c} UpperArm`, `${c} Forearm`, `${c} Hand`, T, P, p);
+    const av = davant.clone().setY(pend).normalize(); this.giraMon(`${c} Forearm`, this.eix(`${c} Forearm`, `${c} Hand`), -s * 0.6 * p); this.apuntaMon(`${c} Hand`, `${c} Finger2`, P.copy(av).addScaledVector(fora, 0.35), p); this.giraMon(`${c} Hand`, this.eix(`${c} Hand`, `${c} Finger2`), -s * 0.7 * p);
+    for (const i of [1, 2, 3, 4]) { this.apuntaMon(`${c} Finger${i}`, `${c} Finger${i}1`, P.copy(av).multiplyScalar(0.5).add(fora).setY(P.y - 0.35), p); this.apuntaMon(`${c} Finger${i}1`, `${c} Finger${i}2`, P.copy(av).multiplyScalar(0.2).addScaledVector(fora, 0.2).setY(-1), p); }
+  }
+
+  /** Mentre camina, el cap no va clavat: mira una mica cap aquí i cap allà. */
+  private mira(_dt: number, v: number): void {
+    const x = this.rellotge, w = Math.min(1, v) * (1 - THREE.MathUtils.smoothstep(v, 2, 3.5)) * (1 - this.pesParet), g = (Math.sin(x * 0.41) * Math.sin(x * 0.17 + 1) * 0.30 + Math.sin(x * 0.93 + 2) * 0.04) * w; if (w < 0.01) return;
+    this.grup.updateMatrixWorld(true); this.giraMon('Neck', Y, g * 0.45); this.giraMon('Head', Y, g * 0.55);
+    this.giraMon('Head', DIR2.set(Math.cos(this.rumb), 0, -Math.sin(this.rumb)), (0.03 + Math.sin(x * 0.29 + 5) * 0.05) * w);
+  }
+  /** Els dits, mig plegats: els de la captura van estirats com una pala. */
+  private relaxa(w: number): void {
+    if (w < 0.01) return; this.grup.updateMatrixWorld(true);
+    for (const [c, s] of [['L', 1], ['R', -1]] as const) {
+      const palma = DIR2.set(Math.cos(this.rumb) * -s, 0, Math.sin(this.rumb) * s), d = this.eix(`${c} Hand`, `${c} Finger2`);
+      for (const i of [1, 2, 3, 4]) for (const [a, b, k] of [[`${c} Finger${i}`, `${c} Finger${i}1`, 0.28 + i * 0.05], [`${c} Finger${i}1`, `${c} Finger${i}2`, 0.85 + i * 0.10]] as const) this.apuntaMon(a, b, DIR.copy(d).addScaledVector(palma, k), w * 0.85);
+    }
+  }
+  /** Gira un os al voltant d'un eix del món. */
+  private giraMon(nom: string, eix: THREE.Vector3, angle: number): void {
+    const o = this.ossos.get(nom); if (!o) return; Q2.setFromAxisAngle(eix, angle); o.getWorldQuaternion(TMP); o.parent!.getWorldQuaternion(PARE).invert(); o.quaternion.copy(PARE.multiply(Q2).multiply(TMP)); o.updateMatrixWorld(true);
+  }
+  private eix(a: string, b: string): THREE.Vector3 { return this.ossos.get(b)!.getWorldPosition(new THREE.Vector3()).sub(this.ossos.get(a)!.getWorldPosition(A)).normalize(); }
 
   /** Les mans i els peus als graons de debò: cada un s'hi està mentre el cos passa i salta al de dos graons més amunt, en creu. */
   private aLEscala(e: Escala, w: number): void {
@@ -359,7 +460,8 @@ export class Bruna {
   }
 }
 
-const DIR = new THREE.Vector3(), TMP = new THREE.Quaternion(), PARE = new THREE.Quaternion();
+const fraccio = (x: number) => x - Math.floor(x);
+const DIR2 = new THREE.Vector3(), DIR = new THREE.Vector3(), TMP = new THREE.Quaternion(), PARE = new THREE.Quaternion();
 
 function girVers(a: number, b: number, k: number): number {
   let d = b - a; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2;

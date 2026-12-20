@@ -203,7 +203,7 @@ export class Guio {
       // l'aigua baixa més tard que el cel, quan la càmera ja mira la presa
       this.atm.aigua.value = THREE.MathUtils.lerp(abans, this.atm.aigua.value as number, S(this.finalT, 11, 18)); }
     this.so.ambient(dt, { vent: this.atm.vent.value as number, dins: zona !== 'fora', bomba: zona !== 'fora' && this.pas ? 1 : 0, radio: this.radio ? 1 : 0, aigua: (this.aixeta && this.pressio > 0 && zona !== 'fora') || this.xop > 0 ? 1 : 0, motor: this.motor,
-      passes: this.bruna.estat === 'terra' ? Math.hypot(this.bruna.vel.x, this.bruna.vel.z) : 0 });
+      passes: this.bruna.estat === 'graons' ? Math.abs(this.bruna.vel.y) * 2.4 : this.bruna.estat === 'terra' ? Math.hypot(this.bruna.vel.x, this.bruna.vel.z) : 0 });
   }
   /** L'esquitx de la bomba: quant (0–1) tapa la pantalla. */
   get esquitx(): number { return Math.min(1, this.xop); }

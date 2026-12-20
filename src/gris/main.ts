@@ -19,7 +19,7 @@ import { Bruna, type Entrada } from '../bruna';
 import { Mesures } from '../mesures';
 import { creaRenderer } from '../motor';
 import { feAigua } from '../aigua';
-import { CAMERES, feLloc, zona, type Zona } from './lloc';
+import { CAMERES, GRAONS, feLloc, zona, type Zona } from './lloc';
 import { AIRE, Guio, type Accio } from './guio';
 import { CASA, NAU, POBLE } from './mides';
 import { Veus, T } from './veus';
@@ -118,6 +118,24 @@ async function main() {
   (window as any).__gris = { renderer, scene, camera, atm, ter, bruna, guio, veus, lloc, cuina, carrer, dibuix, iri, mesures, bot, toca, vista: (y: number, p: number, d: number) => { yaw = y; pitch = p; dist = d; } };
   const posaFov = (f: number) => { if (Math.abs(camera.fov - f) > 0.01) { camera.fov = f; camera.updateProjectionMatrix(); } };
 
+  const premuda: { tecla: string; sentit: -1 | 0 | 1 } = { tecla: '', sentit: 0 };
+  /** A l'escala del taller només es puja o es baixa: cap on va (1 amunt, -1 avall, 0 quieta), o null si no hi és. */
+  const graons = (e: Entrada, yaw: number): -1 | 0 | 1 | null => {
+    const u = bruna.pos.x - CASA.x, h = bruna.pos.y - CASA.y, d = bruna.llarg(GRAONS), n = Math.hypot(e.x, e.z), hi = bruna.estat === 'graons';
+    const nord = n ? (e.z * Math.cos(yaw) + e.x * Math.sin(yaw)) / n : 0;
+    const oest = e.z * Math.sin(yaw) - e.x * Math.cos(yaw) > 0.1;                    // cap al banc: des dels primers graons, en diagonal, en surt
+    if (!hi) {
+      if (u < 3.4 || u > 4.75 || d < -0.6 || d > 3.6) return null;
+      const peu = h < 0.2 && nord > (oest ? 0.85 : 0.3),      // (cap a la dreta no hi ha res més que l'escala)
+         mig = h > (oest && nord < 0.85 ? 0.45 : 0.2) && h < 3.1 && d < 2.95, dalt = h > 3.1 && nord < -0.5 && lloc.casa.trapa.mesh.rotation.z !== 0;
+      if (!peu && !mig && !dalt) return null;
+    }
+    // mentre no canvia de tecles, continua cap al mateix lloc, encara que a mitja escala canviï la càmera
+    const sentit = d < 0.6 && oest && nord < 0.85 ? -1 : nord > 0.3 ? 1 : nord < -0.3 || n > 0 && d < 0.6 ? -1 : 0, tecla = `${e.x},${e.z}`;      // (a baix de tot, cap als costats també en surt)
+    if (!hi || bot || tecla !== premuda.tecla || !n) { premuda.tecla = tecla; premuda.sentit = sentit; }
+    return premuda.sentit;
+  };
+
   renderer.setAnimationLoop(() => {
     rellotge.update();
     const dtReal = rellotge.getDelta(), dt = Math.min(dtReal, 1 / 20);
@@ -136,19 +154,10 @@ async function main() {
     if (!dins) yawTecles = yaw;
     let yawE = yawTecles;
     if (bot && guio.finalT < 0) { const r = bot.entrada(dt, z); e = r.e; yawE = r.yaw; if (!dins && (e.x || e.z)) { let d = r.yaw - yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); yaw += d * Math.min(1, dt * 3); } }
-    if (dins) {
-      e.maxim = 2.6;
-      // a l'escala del taller només es puja o es baixa, pel mig: fregant la paret, el controlador s'hi encallava
-      const u = bruna.pos.x - CASA.x, v = bruna.pos.z - CASA.z, h = bruna.pos.y - CASA.y, n = Math.hypot(e.x, e.z);
-      if (n > 0 && u > 3.4 && u < 4.75 && v < 0.65) {
-        const nord = (e.z * Math.cos(yawE) + e.x * Math.sin(yawE)) / n;           // 1: amunt; -1: avall
-        const oest = e.z * Math.sin(yawE) - e.x * Math.cos(yawE) > 0;             // als primers graons, en diagonal cap al banc, en surt
-        if (h > 0.45 || h > 0.08 && !oest ? Math.abs(nord) > 0.3 : nord > 0.85 || h > 0.08 && nord < -0.3) { e.x = 0; e.z = 1; yawE = Math.atan2(THREE.MathUtils.clamp((u - 4.05) * 2, -0.6, 0.6), Math.sign(nord)); }
-        else if (h > 0.45) e.x = e.z = 0;
-      }
-    }
+    if (dins) e.maxim = 2.6;
     const abans = bruna.pos.clone();
-    bruna.pas(dt, e, yawE);
+    const g = guio.finalT < 0 ? graons(e, yawE) : null;
+    if (g !== null) bruna.pasGraons(dt, GRAONS, g, !e.camina, lloc.casa.trapa.mesh.rotation.z === 0 ? 1.2 : Infinity); else bruna.pas(dt, e, yawE);
     // no sap nedar: de l'embassament no en passa de la cintura
     const fondo = (atm.aigua.value as number) - 0.9;
     if (!dins && bruna.pos.y < fondo && bruna.pos.y < abans.y && Math.hypot(bruna.pos.x - ter.info.llac.x, bruna.pos.z - ter.info.llac.z) < 200) bruna.teletransporta(abans);

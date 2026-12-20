@@ -50,6 +50,10 @@ La prova vella del món obert (`index.html`) encara salta i s'enfila (`lliure`).
 
 La partida sencera del bot (RTX 3060, WebGL2): 60 fps de mitjana i cap fotograma de més de 50 ms; 5:16 sense dubtar i 5:52 equivocant-se a posta (amb el caminar i l'escala de mà, 2026-12-20: 5:55 i 6:32, corrent els trossos llargs).
 
+**Com camina:** barreja a poc a poc tres captures (`f_walk_neutral`, `f_walk_fast_01` i `f_walk_self-assured`), perquè no hi hagi dues
+passes iguals; el cap mira una mica cap als costats i els dits van mig plegats (`mira` i `relaxa`, a `bruna.ts`). La d'abans,
+`f_walk_neutral_01`, gairebé no movia els braços.
+
 ### La cuina de la bomba, amb l'acabat definitiu
 
     npm run cuina        # la cou a public/cuina (uns 20 minuts amb la RTX 3060); amb -- --render carpeta [--rapid] [--sec], render de control
@@ -76,8 +80,9 @@ La tecla **G** la compara amb les caixes grises, i amb `?dbg`, `[` i `]` hi canv
 - `models/taller.py` fa servir els materials, les formes i el bake de `cuina.py`; al joc, `src/gris/taller.ts` penja de `cuina.ts`.
   La llum es cou amb la trapa i l'armari oberts. **Si es mou la seva càmera (`CAMERES.taller`), s'ha de recuinar.**
 - Baixada: 5,2 MB. Va a 60 fps (límit de la pantalla) amb la RTX 3060 i amb la Iris Xe.
-- **L'escala**: la física hi té una rampa invisible. Mentre hi és, l'Iri només puja o baixa, pel mig (`main.ts`): els graons sols no es
-  podien pujar, i fregant la paret s'hi encallava. La trapa també s'obre de dins.
+- **L'escala**: mentre hi és, l'Iri només puja, baixa o s'atura (`graons` a `main.ts`, mides a `GRAONS` de `lloc.ts`). `pasGraons`
+  (`bruna.ts`) la mou per la línia de l'escala i posa cada peu al seu graó i la mà a la barana; aturada, acaba la passa. No és captura
+  de moviment: Rocketbox no en té cap d'escales. A sota hi ha una rampa invisible, per si hi cau. La trapa també s'obre de dins.
 - La cuina es va coure amb un error: els materials que només són a les peces que es mouen (la porta de fora) hi feien una mica de llum.
   Ja està arreglat a `cuina.py`: si es recou, la llum canviarà una mica.
 

@@ -6,10 +6,22 @@
   "vol": 12.233
  },
  "camina": {
-  "velocitat": 1.106,
+  "velocitat": 1.18,
+  "durada": 1.233,
+  "esquerre": 0.243,
+  "vol": 0.2
+ },
+ "camina2": {
+  "velocitat": 1.395,
+  "durada": 1.033,
+  "esquerre": 0.226,
+  "vol": 0.733
+ },
+ "camina3": {
+  "velocitat": 1.051,
   "durada": 1.2,
   "esquerre": 0.25,
-  "vol": 0.867
+  "vol": 0.2
  },
  "corre": {
   "velocitat": 2.877,

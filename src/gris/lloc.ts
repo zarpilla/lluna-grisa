@@ -2,6 +2,7 @@
 import * as THREE from 'three/webgpu';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import type { Graons } from '../bruna';
 import { Caixes } from './caixes';
 import { CASA, NAU, POBLE, PRESA, TERRA_POBLE } from './mides';
 
@@ -20,6 +21,9 @@ export const CAMERES = {
   cuina: { pos: V(CASA.x - 4.4, CASA.y + 2.65, CASA.z + 2.9), mira: V(CASA.x - 0.9, CASA.y + 0.7, CASA.z - 0.9) },
   taller: { pos: V(CASA.x + 2.0, CASA.y + 2.66, CASA.z + 2.92), mira: V(CASA.x + 2.62, CASA.y + 0.95, CASA.z - 1.0) },
 };
+
+/** L'escala del taller: onze graons, l'últim ja és el terrat. Es puja arran de la barana. */
+export const GRAONS: Graons = { peu: V(CASA.x + 4.24, CASA.y, CASA.z + 0.1), dir: V(0, 0, -1), n: 11, alt: 0.2955, fons: 0.3, barana: { cap: V(0.36, 0, 0), alt: 0.993 } };
 
 export async function feLloc(scene: THREE.Scene, mon: RAPIER.World, alcada: (x: number, z: number) => number) {
   const c = new Caixes(scene, mon);
