@@ -1,6 +1,6 @@
 /**
  * L'Iri a la Lluna Gris: la prova de 10 minuts, amb caixes grises i el model de la Bruna (pla a _esbossos/tebia/pla-gris.md).
- *   ?inici=poble|casa|cuina|tornada   comença més endavant
+ *   ?inici=poble|casa|cuina|tornada   comença més endavant; entrada|escola|hort|presa, a cada zona, i final, al pla final (INICIS)
  *   ?bot, ?bot=perdut           la juga sola (bot.ts)
  *   ?dbg                        mesures en pantalla, i [ i ] canvien l'aire
  *   tecla G                     la cuina i el carrer acabats, o les caixes grises
@@ -42,6 +42,9 @@ const GRIS: Paleta = {
   solc: { x: NAU.x, z: NAU.z, gir: SOLC.gir, de: SOLC.de + 3.5, a: SOLC.a - 2.5, ample: [1.7, 3.8] },
 };
 
+/** On comença cada ?inici de les zones: x, z i cap on mira (la càmera, a l'esquena). */
+const INICIS: Record<string, [x: number, z: number, yaw: number]> = { entrada: [10, 26, 0], escola: [33, -44, -1], hort: [-13, -31, 1.5], presa: [187, -295, -2.15], final: [NAU.x - 2.5, NAU.z - 4, 0] };
+
 async function main() {
   el('estat').textContent = 'Preparant la prova…';
   await RAPIER.init();
@@ -58,7 +61,8 @@ async function main() {
   (atm.solDir.value as THREE.Vector3).set(-0.78, 0.5, 0.28).normalize();          // de ponent i de darrere: la vall i la presa, il·luminades
   atm.posa(AIRE.inici);
 
-  const on = INICI === 'poble' ? new THREE.Vector3(POBLE.x - 8, 0, POBLE.z + 22) : INICI === 'casa' ? new THREE.Vector3(CASA.x + 1, 0, CASA.z + 6) : INICI === 'cuina' ? new THREE.Vector3(CASA.x - 0.3, 0, CASA.z + 1.6) : INICI === 'tornada' ? new THREE.Vector3(NAU.x, 0, NAU.z - 24) : new THREE.Vector3(NAU.x + 3.5, 0, NAU.z + 7);
+  const zonaIni = INICI ? INICIS[INICI] : undefined;
+  const on = zonaIni ? new THREE.Vector3(zonaIni[0], 0, zonaIni[1]) : INICI === 'poble' ? new THREE.Vector3(POBLE.x - 8, 0, POBLE.z + 22) : INICI === 'casa' ? new THREE.Vector3(CASA.x + 1, 0, CASA.z + 6) : INICI === 'cuina' ? new THREE.Vector3(CASA.x - 0.3, 0, CASA.z + 1.6) : INICI === 'tornada' ? new THREE.Vector3(NAU.x, 0, NAU.z - 24) : new THREE.Vector3(NAU.x + 3.5, 0, NAU.z + 7);
   camera.position.set(on.x, 80, on.z);
   while (true) {
     ter.actualitza(camera.position, on);
@@ -68,7 +72,7 @@ async function main() {
   on.y = INICI === 'cuina' ? CASA.y + 0.02 : ter.alcada(on.x, on.z) + 0.3;
   const lloc = await feLloc(scene, fisica, (x, z) => ter.alcada(x, z));
   feEscala(fora);
-  const real = !Q.has('estil') && Q.get('iri') !== 'vella', bruna = new Bruna(fisica, real ? 'iri-real' : 'iri'); await bruna.inicia(scene, on); bruna.rumb = Math.PI;
+  const real = !Q.has('estil') && Q.get('iri') !== 'vella', bruna = new Bruna(fisica, real ? 'iri-real' : 'iri'); await bruna.inicia(scene, on); bruna.rumb = Math.PI + (zonaIni?.[2] ?? 0);
   const iri = real ? new IriReal() : null; if (iri) { iri.casc = Q.has('casc'); await iri.inicia(bruna, atm, renderer); }
   roques.actualitza(bruna.pos); fisica.step();
   const cuina = new Cuina(scene, fora, atm, lloc, renderer); await cuina.inicia(bruna);
@@ -88,6 +92,8 @@ async function main() {
   el('estat').remove(); requestAnimationFrame(() => el('foscor').classList.add('fora'));
   const guio = new Guio(lloc, veus, so, atm, bruna, INICI);
 
+  if (INICI === 'final') guio.finalT = 0;
+
   let accio: Accio | null = null, zonaAra: Zona = 'fora';
   const toca = (id?: string): boolean => { if (!accio || (id && accio.id !== id)) { if (!id) return false; const a = guio.accions.find((x) => x.id === id)!; if (a.zona !== zonaAra || !a.si() || Math.hypot(a.on.x - bruna.pos.x, a.on.z - bruna.pos.z) > a.abast) return false; guio.toca(a); return true; } guio.toca(accio); return true; };
   const bot = ambBot ? new Bot(bruna, guio, veus, Q.get('bot') === 'perdut', toca) : null;
@@ -106,7 +112,7 @@ async function main() {
   });
   window.addEventListener('keyup', (e) => tecles.delete(e.code));
   window.addEventListener('blur', () => tecles.clear());
-  let yaw = 0.15, pitch = -0.14, dist = 5;
+  let yaw = zonaIni?.[2] ?? 0.15, pitch = -0.14, dist = 5;
   renderer.domElement.addEventListener('mousedown', () => { if (document.pointerLockElement) veus.avanca(); else if (!guio.acabat) void renderer.domElement.requestPointerLock(); });
   window.addEventListener('mousemove', (e) => {
     if (document.pointerLockElement !== renderer.domElement) return;

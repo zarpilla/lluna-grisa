@@ -39,7 +39,7 @@ export class Guio {
     this.aigua0 = atm.aigua.value as number;
     this.feAccions();
     this.pintaSobre();
-    if (inici === 'poble' || inici === 'casa' || inici === 'cuina') { this.fase = 'poble'; this.sobre.add('vella'); this.pintaSobre(); }
+    if (inici && ['poble', 'casa', 'cuina', 'entrada', 'escola', 'hort', 'presa', 'final'].includes(inici)) { this.fase = 'poble'; this.sobre.add('vella'); this.pintaSobre(); }
     else if (inici === 'tornada') { this.fase = 'poble'; this.sobre.add('vella'); this.agafaBona(true); }
     else void this.obertura();
   }
