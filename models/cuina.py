@@ -561,7 +561,7 @@ def dibuix():
         print('DIBUIX', n, len(d.polygons), 'cares sense parella:', lluny, flush=True)
     for o in ref.values(): o.hide_render = True
     cycles(4); D = 1024 if RAPID else 4096
-    desa(cuina_([nous['fix']], 'color_d', D, 'EMIT', 'color'), 'color_d.webp', 90); desa(cuina_([o for n, o in nous.items() if n != 'fix'], 'mobils_d', 1024, 'EMIT', 'color'), 'mobils_d.webp', 90)
+    desa(cuina_([nous['fix']], 'color_d', D // 2, 'EMIT', 'color'), 'color_d.webp', 90); desa(cuina_([o for n, o in nous.items() if n != 'fix'], 'mobils_d', 1024, 'EMIT', 'color'), 'mobils_d.webp', 90)
 
 
 def main():

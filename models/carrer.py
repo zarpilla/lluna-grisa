@@ -427,7 +427,7 @@ def main():
         if nom == 'prop': C.desa(C.cuina_(o, 'prop_r', D // 4, 'EMIT', 'rug', 'Non-Color'), 'prop_r.webp', 88)
         llum(o, nom + '_l', ll, so)
     dibuixa(); C.cycles(4)
-    for nom, o, d in (('prop', [prop, trapa], D), ('terra', [terra], D), ('fons', [fons], D // 2)): C.desa(C.cuina_(o, nom + '_d', d, 'EMIT', 'color'), nom + '_d.webp', 90)
+    for nom, o, d in (('prop', [prop, trapa], D // 2), ('terra', [terra], D // 2), ('fons', [fons], D // 2)): C.desa(C.cuina_(o, nom + '_d', d, 'EMIT', 'color'), nom + '_d.webp', 90)
     nu = bpy.data.materials.new('nu'); tots = [prop, trapa, fons, terra]
     for o in tots:
         o.data.materials.clear(); o.data.materials.append(nu)

@@ -219,7 +219,7 @@ d'humit a sec pel camí. Pantalla de 1600×900, backend WebGL2, en aquest portà
   quatre mostres per píxel, i després es pinta al 85, al 72 i al 60%. Puja a poc a poc quan torna a anar bé. Amb `?dbg` es veu a quin grau va.
   `?resfixa` l'atura i `?vores=mostres` o `?vores=fxaa` fixen les vores. L'FXAA no és el normal perquè trenca els cables i les cordes.
 - **Materials simples de lluny:** provats a les cases i descartats, no s'hi guanyava res que es pogués mesurar.
-- **Memòria:** una partida ocupa uns 2,8 GB a la gràfica, gairebé tot textures. Amb dues o tres alhora en una targeta de 6 GB s'omple, i alguns
+- **Memòria:** una partida ocupa uns 2,5 GB a la gràfica, gairebé tot textures (les de 4096, 85 MB cada una; les del dibuix, `*_d`, a 2048 com a molt). Amb dues o tres alhora en una targeta de 6 GB s'omple, i alguns
   materials es queden amb la llum encallada (terreny negre o malva). No mesuris res amb més d'una partida oberta.
 
 ## Les pistes (tecla Q, a gris.html)
