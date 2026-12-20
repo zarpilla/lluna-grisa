@@ -130,7 +130,7 @@ export class Terreny {
       const b = baixa(this.atm.aigua.sub(0.1), this.atm.aigua.add(0.3), positionWorld.y); if (!this.info.aigua) return mix(float(0.95), float(0.55), b);
       // el llim del fons buidat encara brilla una mica, menys a les clapes seques
       const L = this.info.llac, l = this.llac(positionWorld.xz), fang = l.mul(baixa(L.fons + 0.6, L.fons + 2.5, positionWorld.y)), sec = smoothstep(0.55, 0.75, mx_noise_float(positionWorld.xz.mul(0.35)).mul(0.35).add(mx_noise_float(positionWorld.xz.mul(2.3)).mul(0.15)).add(0.5));
-      return mix(mix(float(0.95), mix(float(0.45), float(0.9), sec), fang), float(0.55), b.mul(l));
+      return mix(mix(float(0.95), mix(float(0.74), float(0.92), sec), fang), float(0.55), b.mul(l));
     })();
     if (lluny) {
       const { n, tros, mida } = this.info;

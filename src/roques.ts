@@ -63,9 +63,9 @@ export class Roques {
   get ambFisica(): number { return this.cossos.size; }
 }
 
-/** Una roca de mida 1: una esfera deformada, aixafada i amb cares planes (com si s'hagués partit). */
+/** Una roca de mida 1: una esfera deformada, aixafada i amb cares planes (com si s'hagués partit), d'arestes gastades. */
 function forma(f: number): THREE.BufferGeometry {
-  let g: THREE.BufferGeometry = new THREE.IcosahedronGeometry(1, 3);
+  let g: THREE.BufferGeometry = new THREE.IcosahedronGeometry(1, 4);
   g.deleteAttribute('normal'); g.deleteAttribute('uv');
   g = mergeVertices(g);
   const n = simplex(100 + f), p = g.attributes.position as THREE.BufferAttribute, v = new THREE.Vector3();
@@ -80,7 +80,7 @@ function forma(f: number): THREE.BufferGeometry {
     v.x *= llarg; v.y = v.y * aixafa; if (v.y < -0.25) v.y = -0.25 - (v.y + 0.25) * 0.15;
     p.setXYZ(i, v.x, v.y, v.z);
   }
-  g = g.toNonIndexed();
+  // normals suaus (la malla indexada): amb normals per cara, de prop es veia de polígons; els talls ja fan les cares planes
   g.computeVertexNormals();
   return g;
 }
