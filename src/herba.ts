@@ -64,13 +64,14 @@ export class Herba {
       return smoothstep(K.ample[0], K.ample[1], length(vec2(qx.mul(c).sub(qz.mul(s)), ll.sub(clamp(ll, K.de, K.a)))));
     })();
     const clapa = S ? prat(vec2(bx, bz)).mul(smoothstep(S[2], S[3], length(vec2(bx, bz).sub(vec2(S[0], S[1]))))) : prat(vec2(bx, bz));
-    const lloc = baixa(0.45, 0.75, pend).mul(sub(1, ter.llac(vec2(bx, bz), 0.85, 1.15).mul(ter.info.aigua ? baixa(11.5, 13, terra) : float(1)))).mul(ter.info.aigua ? baixa(0.35, 0.75, ter.riu(vec2(bx, bz))) : smoothstep(atm.aigua.add(0.2), atm.aigua.add(0.8), terra)).mul(clapa).mul(franja).mul(llesta).mul(select(terra.greaterThan(-500), float(1), float(0)));
+    const cami = ter.cami ? mix(float(1), float(0.34), ter.cami.baixa(vec2(bx, bz))).mul(sub(1, smoothstep(0.25, 0.7, ter.cami.trepitjat(vec2(bx, bz))))) : float(1);      // curta al voltant del camí, i gens a les roderes
+    const lloc = baixa(0.45, 0.75, pend).mul(sub(1, ter.llac(vec2(bx, bz), 0.85, 1.15).mul(ter.info.aigua ? baixa(11.5, 13, terra) : float(1)))).mul(ter.info.aigua ? baixa(0.35, 0.75, ter.riu(vec2(bx, bz))) : smoothstep(atm.aigua.add(0.2), atm.aigua.add(0.8), terra)).mul(clapa).mul(franja).mul(cami).mul(llesta).mul(select(terra.greaterThan(-500), float(1), float(0)));
     // de lluny, menys brins però més amples (el total de verd es manté)
     const lluny = baixa(18, 48, dist);
     const queda = rnd.lessThan(max(lluny, 0.12)).toFloat().mul(baixa(44, 51, dist));
     const viu = mix(float(0.55), float(1), atm.d);
     const alt = mix(float(0.28), float(0.7), mx_cell_noise_float(vec2(bx, bz).mul(3.1))).mul(viu).mul(lloc).mul(queda).mul(mix(float(0.75), float(1.15), clapa));
-    const ample = float(0.045).mul(mix(float(2.2), float(1), lluny));
+    const ample = float(0.045).mul(mix(float(0.4), float(1), smoothstep(0.3, 0.9, cami))).mul(mix(float(2.2), float(1), lluny));
 
     m.positionNode = Fn(() => {
       const p = positionGeometry, t = p.y;

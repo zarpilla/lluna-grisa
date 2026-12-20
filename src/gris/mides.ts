@@ -9,3 +9,5 @@ export const MOLL = { x: 30, z: -157 };
 export const PRESA = { x: 268, z: -242 };
 /** La casa de la bomba: el centre, i la cara de davant (sud) mira a la plaça. 10 × 7 m, un pis de 3 m i terrat. */
 export const CASA = { x: 20, z: -62, y: TERRA_POBLE + 0.1 };
+/** Els racons, fora de la història (racons.ts), i fins on s'hi ha trepitjat l'herba. */
+export const RACONS = { pou: { x: 5, z: 118, r: 2.6 }, barca: { x: 308, z: -84, r: 3 }, retol: { x: 130, z: -45.4, r: 2.4 }, trampoli: { x: 268, z: -2, r: 2.2 } };

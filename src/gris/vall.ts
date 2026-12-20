@@ -4,6 +4,7 @@
  */
 import { simplex, fbm, ridged, smooth, mix } from '../soroll';
 import { NAU, POBLE, PRESA, TERRA_POBLE } from './mides';
+import { rasant } from './cami';
 
 /** Un punt del riu: x, z, alçada del fons, mitja amplada del fons i amplada dels marges. */
 type P = [x: number, z: number, y: number, w: number, m: number];
@@ -60,7 +61,7 @@ function base(x: number, z: number, q: Q): number {
   return h + smooth(84, 150, Math.abs(p.llarg)) * (1 - smooth(20, 95, Math.abs(p.llac + 12))) * 26;
 }
 const H_NAU = base(NAU.x, NAU.z, alRiu(NAU.x, NAU.z));
-export function alcada(x: number, z: number): number {
+function natural(x: number, z: number): number {
   const q = alRiu(x, z), so = fbm(n3, x / 70, z / 70, 3);
   let h = base(x, z, q);
   h = Math.min(h, mix(q.y + fbm(n2, x / 60, z / 60, 2) * 0.25 + fbm(n1, x / 9, z / 9, 2) * 0.12, h, smooth(0, q.m, q.e * (1 + so * 0.35) + so * 5)));
@@ -72,4 +73,9 @@ export function alcada(x: number, z: number): number {
   h = mix(h, TERRA_POBLE, 1 - smooth(62, 100, Math.hypot(x - POBLE.x, z - POBLE.z)));
   h = mix(h, H_NAU, 1 - smooth(7, 22, Math.hypot(x - NAU.x, z - NAU.z)));
   return Math.min(554, h);
+}
+let cami: ReturnType<typeof rasant> | null = null;
+/** El terreny acabat: amb el camí aplanat (no s'hi fa res a sota de la riba, perquè l'aigua no hi entri). */
+export function alcada(x: number, z: number): number {
+  const h = natural(x, z), c = (cami ??= rasant(natural))(x, z); return c ? mix(h, Math.max(c.y, 14.9), c.k) : h;
 }

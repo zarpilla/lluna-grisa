@@ -9,6 +9,7 @@ import * as THREE from 'three/webgpu';
 import type { Atmosfera } from '../atmosfera';
 import type { Bruna } from '../bruna';
 import { ESCALA } from './escala';
+import type { Racons } from './racons';
 import { CASA, NAU, POBLE } from './mides';
 import { GIR_PRESA, aPresa } from './zones';
 import { TOCA, type Antena } from './antena';
@@ -53,7 +54,7 @@ export class Guio {
   private baixa = { de: 0, a: NIVELL.acte1, raig: [0.35, 0.95] };
   private converses = 0;
 
-  constructor(private l: Lloc, private veus: Veus, private so: So, private atm: Atmosfera, private bruna: Bruna, private ant: Antena, private bici: Bici, private esc: Escola, inici: string | null) {
+  constructor(private l: Lloc, private veus: Veus, private so: So, private atm: Atmosfera, private bruna: Bruna, private ant: Antena, private bici: Bici, private esc: Escola, private rac: Racons, inici: string | null) {
     this.baixa.de = atm.aigua.value as number;
     this.feAccions();
     this.pintaSobre();
@@ -96,14 +97,14 @@ export class Guio {
     this.feEscola(a);
     a('tauler', 'tauler', poble.tauler, 'fora', () => true, () => this.veu('tauler', 'i-tauler'), 2, [1.15, 0.6, 0.25]);
     a('gota', 'gota', poble.aixeta, 'fora', () => !this.sobre.has('bona'), () => this.veu('gota', 'i-gota'), 2, [0.25, 0.3, 0.4]);
-    this.fePresa(a); this.feAntena(a);
+    this.fePresa(a); this.feAntena(a); this.feRacons(a);
     const bi = this.bici; a('bici', 'bici', bi.on, 'fora', () => !bi.muntada && this.bruna.estat === 'terra', () => { bi.puja(); if (!this.vist.has('bici')) { this.vist.add('bici'); if (!this.veus.parlant) void this.veus.comenta('i-bici'); } }, 1.5, [0.3, 0.55, 0.95], 0, bi.centre); this.caixaBici = this.accions.at(-1)!.caixa;
     a('biciBaixa', 'biciBaixa', bi.on, 'fora', () => bi.muntada, () => bi.baixa(), 3);
 
     const p = casa.portaCasa.mesh.position.clone().add(new THREE.Vector3(0.55, 0, 0));
     a('portaFora', 'portaFora', p.clone().add(new THREE.Vector3(0, 0, 0.9)), 'fora', () => !this.vist.has('portaOberta'), () => { this.so.cop(200, 0.15, 0.4); this.veu('porta', 'i-porta', 'i-porta2'); }, 2.6, [0.6, 1.1, 0.2], 0, p.clone().setY(CASA.y + 1.05));
     a('portaDins', 'portaDins', p, 'cuina', () => !this.vist.has('portaOberta'), () => {
-      casa.portaCasa.mesh.rotation.y = -1.9; casa.portaCasa.solida(false); casa.pols.forEach((x) => x.posa(false)); casa.polsDins.posa(true);
+      casa.portaCasa.mesh.rotation.y = -1.9; casa.portaCasa.solida(false);
       this.so.cop(300, 0.7, 0.4); this.veu('portaOberta', 'i-baldo');
     }, 1.7, [0.6, 1.1, 0.2], 0, p.clone().setY(CASA.y + 1.05));
     // l'escala de mà: l'única manera de pujar al terrat
@@ -128,6 +129,21 @@ export class Guio {
     a('clauTanca', 'clauTanca', casa.clau.mesh.position, 'taller', () => this.vist.has('armari') && this.pas, () => this.giraClau(false));
     a('clauObre', 'clauObre', casa.clau.mesh.position, 'taller', () => this.vist.has('armari') && !this.pas && !this.sobre.has('bona'), () => this.giraClau(true));
   }
+
+  /** Els racons: no calen per acabar. El que hi diu canvia quan el llac ja ha baixat. */
+  private feRacons(a: (id: string, nom: Accio['nom'], on: THREE.Vector3, zona: Zona, si: () => boolean, fes: () => void, abast: number, m: Caixa['m'], gir: number, c?: THREE.Vector3) => unknown) {
+    const R = this.rac, e = R.escala, baix = () => (this.atm.aigua.value as number) < 9, dalt = () => R.dalt(this.bruna.pos);
+    a('pou', 'pou', R.a('pou', 0, 1, 0), 'fora', () => !this.pedra, () => {
+      const b = baix(); this.pedra = true; this.vist.add('pou');       // la pedra triga més com més avall és l'aigua
+      setTimeout(() => { this.so.gota(1); this.so.cop(b ? 420 : 620, 0.5, b ? 0.12 : 0.28); }, b ? 3200 : 1500); setTimeout(() => { this.pedra = false; void this.veus.comenta(b ? 'i-pou-baix' : 'i-pou'); }, b ? 3700 : 2000);
+    }, 2.3, [0.95, 0.5, 0.95], 0, R.a('pou', 0, 0.5, 0));
+    a('campana', 'campana', R.a('barca', 0, 1.6, 1.8), 'fora', () => true, () => { this.so.to(1180, 1172, 1.8, 0.16); this.so.to(2810, 2795, 0.9, 0.07); this.so.to(590, 588, 2.2, 0.06); this.veu('campana', baix() ? 'i-campana-baix' : 'i-campana'); }, 2, [0.14, 0.2, 0.14], 0, R.a('barca', 0, 1.68, 1.74));
+    a('retol', 'retol', R.a('retol', 0, 1.7, -4.2), 'fora', () => true, () => this.veu('retol', baix() ? 'i-retol-baix' : 'i-retol'), 3, [1.4, 0.72, 0.1], 0, R.a('retol', 0, 1.65, -4.55));
+    a('trampoliPuja', 'puja', e.peu.clone().add(new THREE.Vector3(0, 1.2, 0.2)), 'fora', () => !dalt() && this.bruna.estat === 'terra', () => this.bruna.puja(e, true), 1.5, [0.24, 1.9, 0.14], 0, R.a('trampoli', 0, 1.9, -0.76));
+    a('trampoliBaixa', 'baixa', R.a('trampoli', 0, 3.9, -0.5), 'fora', () => dalt() && this.bruna.estat === 'terra', () => { this.alTrampoli = false; this.bruna.puja(e, false); }, 1.2, [0.24, 0.5, 0.2], 0, R.a('trampoli', 0, 3.5, -0.5));
+    a('trampoli', 'avall', R.a('trampoli', 0, 3.9, 3.2), 'fora', dalt, () => this.veu('trampoli', 'i-trampoli'), 1.5, [0.24, 0.04, 0.6], 0, R.a('trampoli', 0, 3.05, 3.0));
+  }
+  private pedra = false; private alTrampoli = false;
 
   /** Dalt de la presa: no cal per acabar, però explica què s'hi feia. */
   private fePresa(a: (id: string, nom: Accio['nom'], on: THREE.Vector3, zona: Zona, si: () => boolean, fes: () => void, abast: number, m: Caixa['m'], gir: number, c?: THREE.Vector3) => unknown) {
@@ -358,6 +374,9 @@ export class Guio {
     if (this.fase === 'poble' && aLaNau && !this.radio && (this.sobre.has('bona') || (this.sobre.has('seca') && !this.provaSegona))) void this.segona();
     if (zona !== 'fora') this.acabaTram('cami');
     if (zona === 'fora' && this.sobre.has('bona') && !this.vist.has('parada') && this.fase === 'poble' && this.trams.casa !== undefined && Math.hypot(b.x - POBLE.x, b.z - POBLE.z) < 17) { this.vist.add('parada'); void this.veus.diu('i-parada', 'i-parada2'); }
+
+    // si baixa del trampolí sense fer servir l'escala
+    if (this.bruna.estat === 'terra') { if (this.rac.dalt(b)) this.alTrampoli = true; else if (this.alTrampoli) { this.alTrampoli = false; this.so.cop(180, 0.2, 0.4); this.veu('salt', 'i-salt'); } }
 
     // l'aigua de la casa
     const abans = this.pressio;

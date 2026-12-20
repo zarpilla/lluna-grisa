@@ -19,7 +19,7 @@ export class Carrer {
   acabat!: Acabat;
   private peces: { solta: Solta; meu: THREE.Object3D; seu: THREE.Material }[] = [];
   /** Per a la versió dibuixada (dibuix.ts): els materials i la llum cuinada. */
-  mats!: Record<'prop' | 'fons' | 'mig' | 'vora' | 'duna', THREE.MeshStandardNodeMaterial> & Record<'propL' | 'fonsL' | 'terraL', THREE.Texture>;
+  mats!: Record<'prop' | 'fons' | 'mig' | 'vora', THREE.MeshStandardNodeMaterial> & Record<'propL' | 'fonsL' | 'terraL', THREE.Texture>;
   private invisible = new THREE.MeshBasicNodeMaterial();
 
   constructor(fora: THREE.Object3D, private atm: Atmosfera, private lloc: Lloc, private renderer: THREE.WebGPURenderer) {
@@ -34,7 +34,7 @@ export class Carrer {
     detall.wrapS = detall.wrapT = THREE.RepeatWrapping;
     const nodes = new Map(glb.scene.children.map((o) => [o.name, o as THREE.Mesh]));
 
-    const ac = this.acabat = new Acabat(atm, detall), gra = ac.gra, material = ac.material;
+    const ac = this.acabat = new Acabat(atm, detall), material = ac.material;
     const posa = (nom: string, m: THREE.Material, ombra = true) => { const o = nodes.get(nom)!; o.material = m; o.castShadow = ombra; o.receiveShadow = true; return o; };
     const mp = material(prop, propL, propN, texture(propR, uv()).r, 1);
     const mf = material(fons, fonsL, null, float(0.9), 1); this.grup.add(posa('prop', mp), posa('fons', mf));
@@ -54,11 +54,12 @@ export class Carrer {
     // el que es mou penja de la caixa a qui substitueix
     const penja = (solta: Solta, o: THREE.Object3D) => { o.position.set(CASA.x, CASA.y, CASA.z).sub(solta.mesh.position); solta.mesh.add(o); this.peces.push({ solta, meu: o, seu: solta.mesh.material as THREE.Material }); };
     const C = this.lloc.casa; penja(C.trapa, posa('trapa', mp));
-    const md = new THREE.MeshStandardNodeMaterial({ roughness: 0.97 }), gd: any = gra().toVar();
-    md.colorNode = mix(vec3(0.185, 0.17, 0.148), vec3(0.29, 0.268, 0.235), mx_noise_float(positionWorld.mul(2.2)).mul(0.5).add(0.5)).mul(gd.w.mul(0.25).add(1)); md.normalNode = normalize(cameraViewMatrix.transformDirection(normalWorld).sub(cameraViewMatrix.mul(vec4(gd.xyz.mul(0.4), 0)).xyz));
-    penja(C.pols[0], posa('duna', md)); for (const x of C.pols.slice(1)) this.peces.push({ solta: x, meu: new THREE.Group(), seu: x.mesh.material as THREE.Material });
 
-    this.mats = { prop: mp, fons: mf, mig, vora: mt, duna: md, propL, fonsL, terraL };
+    // el llindar de la porta: tapa el gruix del terra de la cuina
+    const pedra = new THREE.MeshStandardNodeMaterial({ roughness: 0.95 }); pedra.colorNode = mix(vec3(0.15, 0.137, 0.12), vec3(0.235, 0.217, 0.19), mx_noise_float(positionWorld.mul(9)).mul(0.5).add(0.5));
+    const llindar = new THREE.Mesh(new THREE.BoxGeometry(1.14, 0.17, 0.24), pedra); llindar.position.set(-0.2, -0.055, 3.42); llindar.receiveShadow = true; this.grup.add(llindar);
+
+    this.mats = { prop: mp, fons: mf, mig, vora: mt, propL, fonsL, terraL };
     this.vidres(); this.banderoles();
   }
 

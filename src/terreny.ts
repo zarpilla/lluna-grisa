@@ -31,12 +31,15 @@ export class Terreny {
   /** Les alçades del voltant (3×3 trossos), per a l'herba. */
   /** aigua.bin: on hi ha embassament (r), on hi ha rierol (g) i l'alçada del fons (b, en metres). */
   private aiguaTex: THREE.DataTexture | null = null; private aiguaDades: Uint16Array | null = null;
+  /** Un camí (el de la vall: gris/cami-joc.ts). `dist`: les distàncies amb signe als dos trams; `trepitjat`: on les rodes han pelat l'herba (0–1); `baixa`: on l'herba és curta (0–1). */
+  cami: { trepitjat: (xz: any) => any; baixa: (xz: any) => any } | null = null;
   readonly prop = { tex: null as THREE.DataTexture | null, origen: uniform(new THREE.Vector2()), mida: 0, centre: '', llesta: uniform(0) };
   /** Mesures de la prova: quant triga cada tros des que es demana fins que es veu. */
   readonly temps: number[] = [];
   carregats = 0;
 
-  constructor(private scene: THREE.Scene, private atm: Atmosfera, private mon: RAPIER.World, private dir = 'mon') {
+  constructor(private scene: THREE.Scene, private atm: Atmosfera, private mon: RAPIER.World, private dir = 'mon', cami: Terreny['cami'] = null) {
+    this.cami = cami;
   }
 
   async inicia(): Promise<void> {
@@ -91,6 +94,11 @@ export class Terreny {
       const roca = mix(cs(0.33, 0.30, 0.29), cs(0.47, 0.42, 0.38), mx_fractal_noise_float(vec3(p.x.mul(0.15), p.y.mul(0.6), p.z.mul(0.15)), 3).mul(0.5).add(0.5));
       let c = mix(terra, herba, prat(p.xz).mul(0.85).add(fi.mul(0.15)));
       c = mix(roca, c, smoothstep(0.72, 0.84, pla));
+      // el camí: terra trepitjada a les roderes i herba curta al mig i als marges
+      if (this.cami) {
+        const gra = mx_noise_float(p.xz.mul(5.5)).mul(0.5).add(0.5), pols = mix(cs(0.43, 0.38, 0.31), cs(0.56, 0.50, 0.42), gra.mul(0.5).add(fi.mul(0.5)));
+        c = mix(c, mix(herba, terra, fi.mul(0.5)).mul(1.06), this.cami.baixa(p.xz).mul(0.6)); c = mix(c, pols, this.cami.trepitjat(p.xz));
+      }
       // la salina: el fons del llac, blanc i trencat
       const L = this.info.llac;
       const llac = this.llac(p.xz), riu = this.riu(p.xz);

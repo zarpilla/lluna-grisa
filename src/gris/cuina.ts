@@ -82,7 +82,7 @@ export class Cuina {
     this.taller.inicia();
 
     const C = this.lloc.casa, llauto = viu({ map: mobils, metalness: 0.75, roughness: 0.34 }), mat = viu({ map: mobils, metalness: 0, roughness: 0.75, side: THREE.DoubleSide }), matAgulla = viu({ map: mobils, metalness: 0, roughness: 0.75 });
-    for (const [nom, solta, mt] of [['valvula', C.valvula, llauto], ['aixeta', C.aixeta, llauto], ['agulla', C.agulla, matAgulla], ['porta', C.portaCasa, mat], ['munt', C.polsDins, mat]] as const) {
+    for (const [nom, solta, mt] of [['valvula', C.valvula, llauto], ['aixeta', C.aixeta, llauto], ['agulla', C.agulla, matAgulla], ['porta', C.portaCasa, mat]] as const) {
       const o = nodes.get(nom)!; o.material = mt; o.castShadow = o.receiveShadow = true; penja(solta, o);
     }
     const aigua = viu({ color: '#dff2f8', roughness: 0.05, transparent: true, opacity: 0.7 }), raig = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.013, 0.3, 10), aigua); const g = new THREE.Group(); raig.position.set(-3.1, 0.85, -2.79); g.add(raig); penja(C.raig, g);

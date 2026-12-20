@@ -75,16 +75,17 @@ export class Bici {
     const wMax = M.lerp(2.7, 1.15, M.clamp(this.v / 9, 0, 1)) * M.clamp(0.55 + this.v / 1.6, 0, 1), volGir = vull && !enrere ? M.clamp(dif * 3.2, -wMax, wMax) : 0;
     this.gir += (volGir - this.gir) * (1 - Math.exp(-dt * 7)); this.rumb = VOLTA(this.rumb + this.gir * dt);
     // la velocitat
-    const sp = Math.sin(this.pendent), sostre = Math.min(e.maxim ?? Infinity, (e.camina ? 7 : 10.5) * M.clamp(1 - sp * 1.5, 0.3, 1.3)) * Math.max(0.22, Math.cos(dif));
+    const sp = Math.sin(this.pendent), sostre = Math.min(e.maxim ?? Infinity, (e.camina ? 7 : 10.5) * (e.terra ?? 1) * M.clamp(1 - sp * 1.5, 0.3, 1.3)) * Math.max(0.22, Math.cos(dif));
     this.pedala = vull && !enrere && this.v < sostre + 0.2;
-    let a = this.frena || enrere ? -8 : this.pedala ? (sostre - this.v) * 1.3 + 0.4 : vull ? -1.2 : -0.9 - this.v * 0.05; if (a > 3.2) a = 3.2;
+    let a = this.frena || enrere ? -8 : this.pedala ? (sostre - this.v) * 1.3 + 0.4 : (vull ? -1.2 : -0.9 - this.v * 0.05) - Math.max(0, 1 - (e.terra ?? 1)) * this.v * 0.55;      // (l'herba alta frena fins i tot de baixada)
+    if (a > 3.2) a = 3.2;
     this.v = M.clamp(this.v + (a - (this.v > 0.4 ? sp * 5.5 : 0)) * dt, 0, 13);
     if (this.pedala) this.v = Math.max(this.v, 0.8);                  // l'empenta amb el peu (més a poc a poc, la càpsula no es mou)
     // una paret al davant: la roda hi arriba abans que el cos
     const s = Math.sin(this.rumb), c = Math.cos(this.rumb), h = this.mon.castRayAndGetNormal(new RAPIER.Ray({ x: this.pos.x, y: this.pos.y + 0.75, z: this.pos.z }, { x: s, y: Math.max(0, sp), z: c }), 1.6, true, RAPIER.QueryFilterFlags.EXCLUDE_KINEMATIC);
     if (h && h.normal.y < 0.6) this.v = Math.min(this.v, Math.max(0, (h.timeOfImpact - 0.95) * 7));
     const de = b.pos.clone(); b.mouBici(dt, s * this.v, c * this.v);
-    const fet = ((b.pos.x - de.x) * s + (b.pos.z - de.z) * c) / Math.max(dt, 1e-4); if (this.v > 1 && fet < this.v * 0.55) this.v = Math.max(0, fet);
+    const fet = ((b.pos.x - de.x) * s + (b.pos.z - de.z) * c) / Math.max(dt, 1e-4); if (this.v > 1 && fet < this.v * 0.55) this.v = Math.max(0, fet, this.v - 22 * dt);      // (un sol fotograma encallat gairebé no es nota)
     this.pos.copy(b.pos); if (Math.abs(this.y - this.pos.y) > 1) this.y = this.pos.y; this.assenta(1 - Math.exp(-dt * 13));
     this.rodat += this.v * dt / R; if (this.pedala) this.volta += Math.max(this.v, 0.8) * dt / DESENVOLUPA * Math.PI * 2;
     // aturada, posa el peu esquerre a terra i s'hi recolza

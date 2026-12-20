@@ -34,6 +34,7 @@ import { SOLC, Zones, aPresa } from './zones';
 import { feEscala } from './escala';
 import { Bici } from './bici';
 import { aEscola } from './escola';
+import { Cami } from './cami-joc';
 import { IriReal } from './iri-real';
 import { Dibuix, ESTILS, type Estil } from './dibuix';
 
@@ -60,7 +61,7 @@ async function main() {
   renderer.toneMappingExposure = 1.5;
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.1, 6000);
   const fisica = new RAPIER.World({ x: 0, y: 0, z: 0 });
-  const atm = new Atmosfera(scene, GRIS), fora = new THREE.Group() as unknown as THREE.Scene, ter = new Terreny(fora, atm, fisica, 'mon-gris');
+  const atm = new Atmosfera(scene, GRIS), fora = new THREE.Group() as unknown as THREE.Scene, cami = new Cami(), ter = new Terreny(fora, atm, fisica, 'mon-gris', cami);
   await ter.inicia();
   const roques = new Roques(fora, atm, fisica, 'mon-gris'); await roques.inicia();
   const N = Number(Q.get('herba') ?? 512), herba = N > 0 ? new Herba(atm, ter, N, 102.4 / N) : null;
@@ -97,6 +98,7 @@ async function main() {
   const dibuix = new Dibuix(renderer, scene, camera, fora, atm, ter, carrer, cuina, zones); const estil = Q.get('estil'); if (estil) { if (estil in ESTILS) dibuix.estil = estil as Estil; await dibuix.posa(true); }
   const cartell = document.createElement('div'); cartell.style.cssText = 'position:fixed;top:16px;left:50%;transform:translateX(-50%);padding:6px 16px;background:#1b1a1ecc;color:#fff;font:600 18px system-ui;border-radius:6px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:9'; document.body.append(cartell); let cartellFi = 0;
   el('estat').textContent = 'Compilant els shaders…';
+  await cami.mesura(renderer);
   await renderer.compileAsync(scene, camera);
   if (!estil) await dibuix.prepara();
 
@@ -107,7 +109,7 @@ async function main() {
   if (!ambBot && !Q.has('auto')) await new Promise<void>((r) => window.addEventListener('pointerdown', () => r(), { once: true }));
   so.engega(); if (!ambBot && !Q.has('auto')) void renderer.domElement.requestPointerLock();
   el('estat').remove(); requestAnimationFrame(() => el('foscor').classList.add('fora'));
-  const guio = new Guio(lloc, veus, so, atm, bruna, zones.antena, bici, zones.escola, INICI === 'aula' ? 'goma' : INICI);
+  const guio = new Guio(lloc, veus, so, atm, bruna, zones.antena, bici, zones.escola, zones.racons, INICI === 'aula' ? 'goma' : INICI);
   if (INICI === 'aula') { zones.escola.aigua = 0; zones.escola.alsHorts = 1; zones.escola.obre(); }
 
   if (INICI === 'final') guio.finalT = 0;
@@ -143,7 +145,8 @@ async function main() {
     const m = on.distanceTo(bruna.pos); ONS.querySelector('span')!.textContent = m > 12 ? `${Math.round(m / 5) * 5} m` : '';
   };
 
-  const tecles = new Set<string>();
+  const tecles = new Set<string>(); let bloqMaj = false;
+  for (const n of ['keydown', 'keyup', 'mousemove'] as const) window.addEventListener(n, (e) => { bloqMaj = e.getModifierState('CapsLock'); });
   window.addEventListener('keydown', (e) => {
     tecles.add(e.code); if (e.repeat) return;
     const n = /^(?:Digit|Numpad)([1-9])$/.exec(e.code); if (n) veus.numero(Number(n[1]));
@@ -171,7 +174,7 @@ async function main() {
   const mesures = new Mesures(), rellotge = new THREE.Timer(), mira = bruna.pos.clone().setY(bruna.pos.y + 1.45);
   const tall = { pos: new THREE.Vector3(), mira: new THREE.Vector3() };
   let frame = 0, yawTecles = yaw, yawFix = 0, fi = false, pitchCam = pitch, distCam = dist;
-  (window as any).__gris = { renderer, scene, camera, atm, ter, bruna, guio, veus, bici, lloc, cuina, carrer, zones, dibuix, iri, mesures, bot, toca, vista: (y: number, p: number, d: number) => { yaw = y; pitch = p; dist = d; } };
+  (window as any).__gris = { renderer, scene, camera, atm, ter, cami, bruna, guio, veus, bici, lloc, cuina, carrer, zones, dibuix, iri, mesures, bot, toca, vista: (y: number, p: number, d: number) => { yaw = y; pitch = p; dist = d; } };
   // (amb l'objectiu llarg del final no hi ha res a prop: el pla proper s'allunya, i així la presa no parpelleja)
   const posaFov = (f: number) => { if (Math.abs(camera.fov - f) > 0.01) { camera.fov = f; camera.near = f < 40 ? THREE.MathUtils.mapLinear(f, 40, 5, 0.1, 3) : 0.1; camera.updateProjectionMatrix(); } };
 
@@ -204,7 +207,7 @@ async function main() {
     const dins = z !== 'fora'; bruna.aDins = dins;
 
     const t = (...c: string[]) => (c.some((x) => tecles.has(x)) ? 1 : 0);
-    let e: Entrada = { z: t('KeyW', 'ArrowUp') - t('KeyS', 'ArrowDown'), x: t('KeyD', 'ArrowRight') - t('KeyA', 'ArrowLeft'), esprint: false, camina: !t('ShiftLeft', 'ShiftRight') };   // camina; amb Maj, corre
+    let e: Entrada = { z: t('KeyW', 'ArrowUp') - t('KeyS', 'ArrowDown'), x: t('KeyD', 'ArrowRight') - t('KeyA', 'ArrowLeft'), esprint: false, camina: bloqMaj === !!t('ShiftLeft', 'ShiftRight') };   // camina; amb Maj, corre. Amb BloqMaj, al revés
     if (guio.finalT >= 0) e = { x: 0, z: 0, esprint: false, camina: true };
     // a dins, la càmera no es mou: el rumb de les tecles es guarda mentre es premen, perquè un canvi d'habitació no les giri
     if (dins) { const k = CAMERES[z as 'cuina']; yawFix = Math.atan2(k.pos.x - k.mira.x, k.pos.z - k.mira.z); }
@@ -213,6 +216,7 @@ async function main() {
     let yawE = yawTecles;
     if (bot && guio.finalT < 0) { const r = bot.entrada(dt, z); e = r.e; yawE = r.yaw; if (!dins && (e.x || e.z)) { let d = r.yaw - yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); yaw += d * Math.min(1, dt * 3); } }
     if (dins) e.maxim = 2.6;
+    e.terra = dins ? 1 : cami.terra(bruna.pos.x, bruna.pos.z, bici.muntada, dt);
     const abans = bruna.pos.clone();
     const g = guio.finalT < 0 && !bici.muntada ? graons(e, yawE) : null;
     if (bici.muntada) {

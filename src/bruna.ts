@@ -26,7 +26,7 @@ const SOLA = 0.03;                                                   // el contr
 const PARET = 0.62;                                                  // normal.y per sota de la qual és paret (52°, on ja no hi pot caminar)
 
 export type Estat = 'terra' | 'aire' | 'paret' | 'pujant' | 'escala' | 'graons' | 'bici';
-export interface Entrada { x: number; z: number; /** només a la prova lliure */ salta?: boolean; esprint: boolean; camina: boolean; /** velocitat màxima (m/s), als interiors */ maxim?: number }
+export interface Entrada { x: number; z: number; /** només a la prova lliure */ salta?: boolean; esprint: boolean; camina: boolean; /** com frena el terra: 1, normal */ terra?: number; /** velocitat màxima (m/s), als interiors */ maxim?: number }
 
 /** Una escala de mà: on posa els peus per començar, on queda dreta a dalt, cap on mira, quants graons té i fins on arriba la barana. */
 export interface Escala { peu: THREE.Vector3; dalt: THREE.Vector3; rumb: number; graons: number; barana: number }
@@ -207,7 +207,7 @@ export class Bruna {
       this.faseParet += (Math.abs(iy) + Math.abs(ix) * 0.7) * dt * 1.6;
     } else {
       const terra = this.estat === 'terra';
-      const max = Math.min(e.maxim ?? Infinity, e.camina ? CAMINA : e.esprint ? ESPRINT : CORRE);
+      const max = Math.min(e.maxim ?? Infinity, (e.camina ? CAMINA : e.esprint ? ESPRINT : CORRE) * (e.terra ?? 1));
       const obj = vol.clone().multiplyScalar(max);
       const acc = terra ? 30 : 6;
       const hv = new THREE.Vector3(this.vel.x, 0, this.vel.z);
@@ -362,7 +362,16 @@ export class Bruna {
   /** Mou el cos a una velocitat horitzontal, arran de terra. */
   mouBici(dt: number, vx: number, vz: number): void {
     this.estat = 'bici'; this.vel.set(vx, this.kcc.computedGrounded() ? -1 : Math.max(-20, this.vel.y - 9 * dt), vz);
-    this.kcc.computeColliderMovement(this.col, this.vel.clone().multiplyScalar(dt), RAPIER.QueryFilterFlags.EXCLUDE_SENSORS); const m = this.kcc.computedMovement(), t = this.body.translation();
+    // de tant en tant, en un terreny pla i sense res al davant, el controlador diu que no s'hi passa (s'enganxa en una aresta del terra): si ha avançat
+    // poc, ho torna a provar uns centímetres més amunt. Contra una paret de debò tampoc no hi passa, i llavors sí que s'atura
+    const vull = this.vel.clone().multiplyScalar(dt), t = this.body.translation(), F = RAPIER.QueryFilterFlags.EXCLUDE_SENSORS, lluny = Math.hypot(vull.x, vull.z);
+    this.kcc.computeColliderMovement(this.col, vull, F); let m = this.kcc.computedMovement();
+    for (const puja of [0.02, 0.06]) {
+      if (lluny < 0.01 || Math.hypot(m.x, m.z) > lluny * 0.55) break;
+      this.kcc.computeColliderMovement(this.col, { x: 0, y: puja, z: 0 }, F); const a = this.kcc.computedMovement(), de = this.col.translation();
+      this.col.setTranslation({ x: de.x + a.x, y: de.y + a.y, z: de.z + a.z }); this.kcc.computeColliderMovement(this.col, { x: vull.x, y: 0, z: vull.z }, F); const b = this.kcc.computedMovement(); this.col.setTranslation(de);
+      if (Math.hypot(b.x, b.z) > Math.hypot(m.x, m.z)) m = { x: a.x + b.x, y: a.y + b.y, z: a.z + b.z };
+    }
     this.body.setNextKinematicTranslation({ x: t.x + m.x, y: t.y + m.y, z: t.z + m.z }); this.pos.set(t.x + m.x, t.y + m.y - ALCADA / 2, t.z + m.z);
   }
   /** Asseguda: el cos parteix de la pose dreta, es doblega endavant, i les mans i els peus van on toca. */

@@ -13,6 +13,7 @@ import { GIR_PRESA } from './vall';
 import { Antena } from './antena';
 import type { Bici, Peca } from './bici';
 import { Escola, PECES_ESCOLA, type PecaEscola } from './escola';
+import { Racons, type Raco } from './racons';
 import type { Atmosfera } from '../atmosfera';
 
 /** El solc: cap on apunta (com a nau.py) i fins on arriba. */
@@ -23,13 +24,13 @@ export { GIR_PRESA };
 type Alcada = (x: number, z: number) => number;
 
 export class Zones {
-  readonly nau = new THREE.Group(); readonly presa = new THREE.Group(); readonly poble = new THREE.Group(); readonly moll = new THREE.Group(); readonly antena = new Antena(); readonly escola: Escola;
+  readonly nau = new THREE.Group(); readonly presa = new THREE.Group(); readonly poble = new THREE.Group(); readonly moll = new THREE.Group(); readonly antena = new Antena(); readonly escola: Escola; readonly racons = new Racons();
   /** Per a la versió dibuixada (dibuix.ts). */
   readonly peces: { mat: THREE.MeshStandardNodeMaterial; dibuix: string; llum: THREE.Texture }[] = [];
 
   constructor(private fora: THREE.Object3D, private ac: Acabat, private lloc: Lloc, private mon: RAPIER.World, private renderer: THREE.WebGPURenderer, atm: Atmosfera) { this.escola = new Escola(atm, mon); }
 
-  async inicia(alcada: Alcada): Promise<void> { await Promise.all([this.feNau(alcada), this.fePresa(), this.fePoble(), this.feMoll(), this.feAntena(), this.feEscola()]); }
+  async inicia(alcada: Alcada): Promise<void> { await Promise.all([this.feNau(alcada), this.fePresa(), this.fePoble(), this.feMoll(), this.feAntena(), this.feEscola(), this.feRacons(alcada)]); }
 
   private async carrega(zona: string, atles: string[]) {
     const T = new THREE.TextureLoader(), aniso = Math.min(8, this.renderer.getMaxAnisotropy());
@@ -107,12 +108,17 @@ export class Zones {
     e.submergeix(ma); e.rega(mh); e.aclareix(mm); e.munta([peça('fora', mf), peça('aula', ma), peça('hort', mh)], Object.fromEntries(PECES_ESCOLA.map((n) => [n, peça(n, mm)])) as Record<PecaEscola, THREE.Mesh>, this.ac.vidre()); this.fora.add(e.grup);
   }
 
+  /** Els racons, fora de la història (models/racons.py i racons.ts). */
+  private async feRacons(alcada: Alcada): Promise<void> {
+    const { peça, mats: [m] } = await this.carrega('racons', ['racons']); this.racons.munta(Object.fromEntries((['pou', 'barca', 'retol', 'trampoli'] as Raco[]).map((n) => [n, peça(n, m)])) as Record<Raco, THREE.Mesh>, alcada, this.mon); this.fora.add(this.racons.grup);
+  }
+
   async feBici(bici: Bici): Promise<void> {
     const { peça, mats: [m] } = await this.carrega('bici', ['bici']); bici.munta(Object.fromEntries((['quadre', 'direccio', 'roda_d', 'roda_t', 'bieles', 'pedal_e', 'pedal_d'] as Peca[]).map((n) => [n, peça(n, m)])) as Record<Peca, THREE.Mesh>); this.fora.add(bici.grup);
   }
 
   actualitza(bo: boolean): void {
-    this.nau.visible = this.presa.visible = this.poble.visible = this.moll.visible = this.antena.grup.visible = this.escola.grup.visible = bo;
+    this.nau.visible = this.presa.visible = this.poble.visible = this.moll.visible = this.antena.grup.visible = this.escola.grup.visible = this.racons.grup.visible = bo;
     for (const n of ['nau', 'presa']) { const m = this.lloc.caixes.malles.get(n); if (m) m.visible = !bo; }
     for (const m of this.lloc.nau.velles) m.visible = !bo;
   }

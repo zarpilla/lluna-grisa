@@ -108,10 +108,8 @@ export async function feLloc(scene: THREE.Scene, mon: RAPIER.World, alcada: (x: 
   for (const [u, y0, v0, v1] of [[4.69, 0, -2.9, 0.4], [3.41, 1.75, -2.9, -0.5]]) mon.createCollider(RAPIER.ColliderDesc.cuboid(0.03, (3.24 - y0) / 2, (v1 - v0) / 2).setTranslation(X + u, H + (3.24 + y0) / 2, Z + (v0 + v1) / 2).setFriction(0));
   // caixes a fora, al costat (només fan nosa)
   c.grup = 'carrer'; b(5.8, -0.1, 1.2, 1.3, 1.1, 1.3, MOBLE); b(5.7, -0.1, -0.4, 1.2, 2.0, 1.2, MOBLE); c.grup = 'tot';
-  // la porta de davant, amb la pols a fora
+  // la porta de davant
   const portaCasa = c.solta(X - 0.2, H, Z + 3.35, 1.1, 2.1, 0.1, TOCA, { pivot: [-0.55, 0, 0] });
-  const pols = [0, 1, 2].map((k) => c.solta(X - 0.2, H - 0.1, Z + 3.85 + k * 0.5, 2.6 + k * 0.5, 1.15 - k * 0.36, 0.7, '#a7a6a2'));
-  const polsDins = c.solta(X - 0.2, H, Z + 3.0, 1.5, 0.12, 1.4, '#a7a6a2'); polsDins.posa(false);
 
   c.grup = 'cuina';
   // la cuina: pica, bomba, taula, cadires
@@ -167,7 +165,7 @@ export async function feLloc(scene: THREE.Scene, mon: RAPIER.World, alcada: (x: 
   return {
     nau: { engega: aNau(-0.75, 0.15, -1.7), motor: aNau(1.35, 0.2, 1.7), agulla: aNau(-0.75, 0.1, -0.35), diposit: aNau(0.3, 0.1, 1.35), centre: V(NAU.x, yNau, NAU.z), llums, velles },
     poble: { girs: { plats: plats.gir, botiga: botiga.gir, escola: escola.gir }, plats: plats.finestra, botiga: botiga.porta, escola: escola.finestra, tauler: V(P.x - 6, T + 1.4, P.z + 9.1), aixeta: aixetaPlaca, gota },
-    casa: { trapa, portaCasa, pols, polsDins, aixeta, raig, valvula, agulla, capsa, ganxo, armari, clau, llibreta: V(X - 2.2, H + 0.8, Z + 0.6), cadira: V(X - 0.9, H + 0.5, Z - 0.5), llums: { cuina: llumCuina, taller: llumTaller } },
+    casa: { trapa, portaCasa, aixeta, raig, valvula, agulla, capsa, ganxo, armari, clau, llibreta: V(X - 2.2, H + 0.8, Z + 0.6), cadira: V(X - 0.9, H + 0.5, Z - 0.5), llums: { cuina: llumCuina, taller: llumTaller } },
     portaPresa, raigForca, caixes: c,
   };
 }

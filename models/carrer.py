@@ -24,7 +24,7 @@ ARGS, RAPID = C.ARGS, C.RAPID
 C.LLEU = True
 OUT = C.OUT = os.path.join(C.AQUI, '..', 'public', 'carrer')
 Y0 = -.1                                                            # el terra del poble
-PROP, TERRA, FONS, TRAPA, DUNA, TAPA = [], [], [], [], [], []
+PROP, TERRA, FONS, TRAPA, TAPA = [], [], [], [], []
 PLA_T = (-20., 20., -6., 30.)                                       # el tros de terra: u0, u1, v0, v1
 rnd = random.Random(11)
 
@@ -333,8 +333,6 @@ def bomba():
     caixot(5.8, -.1, 1.2, 1.3, 1.1, 1.3, .02); caixot(5.7, -.1, -.4, 1.2, 1.1, 1.2, -.03); caixot(5.7, 1.0, -.4, 1.1, .9, 1.1, .05)
     for k, (a, b0, o, q) in enumerate(((-4.8, -1.2, 3.5, .30), (-3.2, 3.2, 5., .34), (-4.8, 4.8, 3.5, .5), (-3.2, 3.2, 5., .36))): duna(f.costat([0, 1, 2, 3][k]), a, b0, o + e, q, 1.1, PROP, sem=k * 3.7 + 1)
     duna(f, 1.6, 4.8, 3.5 + e, .22, .9, PROP, sem=9)
-    # la pols que tapa la porta (s'aparta): el joc li posa el material
-    duna(f, -2.0, 1.6, 3.46, 1.75, 2.1, DUNA, sem=21, ona=.22)
 
 
 def placa():
@@ -418,7 +416,7 @@ def main():
             o.location = P(*a); o.rotation_euler = (P(*q) - P(*a)).to_track_quat('-Z', 'Y').to_euler(); S.render.filepath = os.path.join(ARGS[ARGS.index('--render') + 1], nom + '.png'); bpy.ops.render.render(write_still=True)
         return
     os.makedirs(OUT, exist_ok=True)
-    detall(); prop, trapa, fons, terra, dun = C.uneix(PROP, 'prop'), C.uneix(TRAPA, 'trapa'), C.uneix(FONS, 'fons'), C.uneix(TERRA, 'terra'), C.uneix(DUNA, 'duna'); C.uneix(TAPA, 'tapa'); dun.hide_render = True
+    detall(); prop, trapa, fons, terra = C.uneix(PROP, 'prop'), C.uneix(TRAPA, 'trapa'), C.uneix(FONS, 'fons'), C.uneix(TERRA, 'terra'); C.uneix(TAPA, 'tapa')
     C.desplega([prop, trapa], .0009); C.desplega([fons], .0012)
     uv = terra.data.uv_layers.new(name='bake'); u0, u1, v0, v1 = PLA_T
     for l in terra.data.loops: q = terra.data.vertices[l.vertex_index].co; uv.data[l.index].uv = ((q.x - u0) / (u1 - u0), (q.y + v1) / (v1 - v0))
@@ -430,7 +428,7 @@ def main():
         llum(o, nom + '_l', ll, so)
     dibuixa(); C.cycles(4)
     for nom, o, d in (('prop', [prop, trapa], D), ('terra', [terra], D), ('fons', [fons], D // 2)): C.desa(C.cuina_(o, nom + '_d', d, 'EMIT', 'color'), nom + '_d.webp', 90)
-    nu = bpy.data.materials.new('nu'); tots = [prop, trapa, fons, terra, dun]; dun.hide_render = False
+    nu = bpy.data.materials.new('nu'); tots = [prop, trapa, fons, terra]
     for o in tots:
         o.data.materials.clear(); o.data.materials.append(nu)
         for q in [q for q in o.data.uv_layers if q.name != 'bake']: o.data.uv_layers.remove(q)

@@ -2,9 +2,10 @@
  * Cou la vall de la Lluna Gris: la forma és a src/gris/vall.ts i les posicions a src/gris/mides.ts, les mateixes que fa servir el joc.
  *   npm run gris   → public/mon-gris   (i aigua.bin: on hi ha embassament, on hi ha rierol i el fons, per a l'aigua i els colors del terreny)
  */
-import { writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { NAU, POBLE, EMBASSAMENT as L, MOLL, PRESA } from '../src/gris/mides.ts';
 import { ESLLAVISSADES, alRierol, alcada, dePresa } from '../src/gris/vall.ts';
+import { alCami } from '../src/gris/cami.ts';
 import { cou } from './cou-mon.ts';
 
 const MIDA = 1536, n = 512, pas = MIDA / n;
@@ -36,3 +37,6 @@ cou({ dir: 'mon-gris', alcada, mida: MIDA, lluny: { mida: 4096, n: 257 }, llac: 
   // (a dalt dels penya-segats, no: de lluny el terreny hi perd detall i semblaria que suren)
   evita: (x, z) => a_prop(x, z, POBLE, 85) || a_prop(x, z, NAU, 18) || a_prop(x, z, PRESA, 70) || a_prop(x, z, MOLL, 20) || alRierol(x, z) < 5 || ple[cel(x, z)] > 0 || visual(x, z) || alcada(x, z) > 55 || pendent(x, z) > 0.6 });
 writeFileSync(new URL('../public/mon-gris/aigua.bin', import.meta.url), surt);
+// (les roques que trepitjarien el camí es treuen després, perquè les altres es quedin on eren)
+const R = new URL('../public/mon-gris/roques.json', import.meta.url), roques = JSON.parse(readFileSync(R, 'utf8')) as number[][], queden = roques.filter((r) => alCami(r[0], r[2]) > r[3] * 1.1 + 2.5);
+writeFileSync(R, JSON.stringify(queden)); console.log('roques tretes del camí:', roques.length - queden.length);

@@ -107,7 +107,6 @@ export class Dibuix {
     });
     const mt = this.toon(this.ter.material); mt.colorNode = colTer(); this.mats.set(this.ter.material, mt);
     const ll = this.ter.lluny.material as THREE.MeshStandardNodeMaterial, ml = this.toon(ll); ml.colorNode = (ll.colorNode as any).mul(0).add(colTer()); this.mats.set(ll, ml);      // (el seu colorNode també descarta els trossos carregats)
-    const md = this.toon(C.mats.duna); md.colorNode = cs(0.79, 0.725, 0.625); md.normalNode = null; this.mats.set(C.mats.duna, md);
     // el cel: bandes i núvols retallats
     const cel = this.scene.children.find((o) => (o as THREE.Mesh).material === atm.celMat) as THREE.Mesh, mc = new THREE.MeshBasicNodeMaterial({ side: THREE.BackSide, depthWrite: false, fog: false });
     mc.colorNode = Fn(() => {

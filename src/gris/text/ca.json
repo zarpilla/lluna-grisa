@@ -8,7 +8,8 @@
     "aixetaObre": "Obrir l'aixeta", "aixetaTanca": "Tancar l'aixeta", "bomba": "Mirar la bomba", "bombaTreu": "Afluixar la vàlvula",
     "caseta": "Mirar per la finestra", "comporta": "Girar el volant", "vall": "Mirar la vall",
     "antena": "Mirar l'antena", "rodaObre": "Obrir l'aigua", "rodaTanca": "Tancar l'aigua", "purgaTanca": "Tancar la purga", "purgaObre": "Obrir la purga", "palanca": "Pujar la palanca", "maneta": "Girar la manovella", "bici": "Pujar a la bicicleta", "biciBaixa": "Baixar",
-    "gomaAula": "Arrencar la goma", "rodaAula": "Obrir el desguàs", "rodaAulaT": "Tancar el desguàs", "compPuja": "Aixecar la comporta", "compBaixa": "Baixar la comporta", "planta": "Mirar la planta", "pissarra": "Llegir la pissarra", "marcaAula": "Llegir la paret", "tapa": "Tapar el dipòsit"
+    "gomaAula": "Arrencar la goma", "rodaAula": "Obrir el desguàs", "rodaAulaT": "Tancar el desguàs", "compPuja": "Aixecar la comporta", "compBaixa": "Baixar la comporta", "planta": "Mirar la planta", "pissarra": "Llegir la pissarra", "marcaAula": "Llegir la paret", "tapa": "Tapar el dipòsit",
+    "pou": "Tirar-hi una pedra", "campana": "Tocar la campana", "retol": "Llegir el cartell", "avall": "Mirar avall"
   },
   "coses": { "vella": "vàlvula cremada", "seca": "vàlvula del ganxo", "bona": "vàlvula de la cuina", "goma": "goma de la porta de l'aula" },
   "ui": {
@@ -63,8 +64,16 @@
     "i-porta": ["iri", "Tancada amb baldó. Per dins."],
     "i-porta2": ["iri", "I llavors, per on va sortir?"],
     "i-trapa": ["iri", "Per aquí. Hola? …No cal que surti ningú, eh."],
+    "i-pou": ["iri", "Un, dos… Xap. Al fons n'hi ha."],
+    "i-pou-baix": ["iri", "Un, dos, tres, quatre… Xap. Cada cop és més avall."],
+    "i-campana": ["iri", "«La Puntual», aquí dalt. O el llac era més gran, o algú tenia molta fe."],
+    "i-campana-baix": ["iri", "Toco i no ve ningú. L'aigua tampoc."],
+    "i-retol": ["iri", "«Aquí no hi ha aigua.» I un banc per seure a mirar-se-la."],
+    "i-retol-baix": ["iri", "«Aquí no hi ha aigua.» Un parell de dies més i tindran raó."],
+    "i-trampoli": ["iri", "Tres metres. I a baix, herba."],
+    "i-salt": ["iri", "Ho havia de provar."],
     "i-bici": ["iri", "Només és un préstec. Te la torno."],
-    "i-baldo": ["iri", "Au, la pols també volia entrar."],
+    "i-baldo": ["iri", "Au. Ara ja puc sortir com una persona."],
     "i-cadira": ["iri", "Tres cadires a lloc i una d'enretirada. Algú va ser l'últim."],
     "i-llibreta": ["iri", "«Si la de la plaça goteja, no toqueu la bomba: vol dir que va.»"],
     "i-capsa": ["iri", "Nova, encara amb el paper. La rosca és el doble de gruixuda que la de la vella."],

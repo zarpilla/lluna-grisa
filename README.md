@@ -28,7 +28,7 @@ De moment, edificis de caixes i so provisional, tret de la cuina de la bomba i l
     npm run dev          # http://localhost:5210/gris.html
     node proves/gris.mjs bot|perdut [carpeta]    # la juga sola i en treu captures
 
-**Com es mou:** camina (1,5 m/s) i, amb **Maj**, corre (4,2). Ni salta ni s'enfila per les parets: al terrat de la casa de la bomba s'hi puja per
+**Com es mou:** camina (1,5 m/s) i, amb **Maj**, corre (4,2). Amb **BloqMaj** corre sempre, i llavors Maj fa caminar. Ni salta ni s'enfila per les parets: al terrat de la casa de la bomba s'hi puja per
 l'escala de mà (`src/gris/escala.ts`, **E** per pujar i per baixar), i les mans i els peus van als graons de debò (`aLEscala`, a `bruna.ts`).
 La prova vella del món obert (`index.html`) encara salta i s'enfila (`lliure`).
 
@@ -230,6 +230,18 @@ A la porta de la casa de bombes (`src/gris/bici.ts`, model `models/bici.py`, `np
 timbre, i es queda on es deixa. Va amb la mateixa càpsula de quan va a peu (`Bruna.mouBici`); dos raigs, un per roda, en donen l'alçada i el
 pendent, i `Bruna.animaBici` posa els peus als pedals i les mans al manillar. A pas normal fa 7 m/s, corrent 10,5, i a les baixades fins a 13; a
 les pujades en perd. `?inici=bici` comença al costat, i `?bici` la posa allà on es comenci (amb `?inici=` que sigui).
+
+## El camí
+
+Del poble a la presa, per la riba (430 m), amb un trencall a l'embarcador. El traçat és a `src/gris/cami.ts`: el forn (`npm run gris`) hi aplana el
+terreny i en treu les roques, i `src/gris/cami-joc.ts` hi posa les roderes i l'herba curta i diu com s'hi corre (`VEL`): al camí, un 8% més a peu i un
+15% més amb bicicleta; a l'herba alta, un 13% i un 32% menys. **Si es canvia el traçat, cal `npm run gris`.**
+
+## Els racons
+
+Quatre coses per trobar que no calen per avançar: un pou entre la nau i el poble, un cartell de la Kessel amb un banc i una barca a la vora del
+camí, i un trampolí en una bassa seca. El codi és a `src/gris/racons.ts`, els llocs a `RACONS` (`src/gris/mides.ts`) i el model a
+`models/racons.py` (`npm run racons`, un minut). El pou, la barca i el cartell diuen una altra cosa quan el llac ja ha baixat.
 
 ## L'acte 2: l'antena de dalt de la presa
 

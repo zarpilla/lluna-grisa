@@ -1,9 +1,11 @@
 /** ?bot: juga la prova sencera sola, amb les mateixes tecles que una persona (camina, corre els trossos llargs, toca i tria; torna a la nau i va a la presa amb bicicleta). Serveix per saber que
  *  es pot acabar i per veure quant dura. ?bot=perdut s'equivoca a posta: cable, vàlvula seca, pressió i fletxa al revés. */
+import * as THREE from 'three/webgpu';
 import type { Bruna, Entrada } from '../bruna';
 import { CASA, NAU, POBLE } from './mides';
 import type { Guio } from './guio';
 import { aPresa } from './zones';
+import { CAMINS } from './cami';
 import { aEscola } from './escola';
 import type { Tria, Veus } from './veus';
 import type { Zona } from './lloc';
@@ -23,12 +25,13 @@ export class Bot {
       : [C(2.0, -1.8), { toca: 'capsa' }, C(2.6, -0.9), { toca: 'armari' }, { toca: 'clauTanca' }, C(0.8, 0.9, 0.2), C(-1.1, -1.9), { toca: 'bomba' }, C(-2.9, -2.0), { toca: 'aixetaObre' }];
     const P = (l: number, k: number, r = 0.4): Pas => { const p = aPresa(l, 0, k); return { ves: [p.x, p.z], r }; };
     const puja: Pas[] = [{ aBici: true }, { toca: 'bici' }, { espera: 0.8 }], baixa: Pas[] = [{ toca: 'biciBaixa' }, { si: () => b.estat === 'terra' }];
-    const antena: Pas[] = [...puja, { ves: [40, 60], r: 4 }, { ves: [110, -55], r: 4 }, { ves: [200, -50], r: 4 }, { ves: [285, -80], r: 4 }, { ves: [345, -125], r: 4 }, P(98, 0, 6), P(88, 0, 2), P(74, 0, 2), P(62, 0, 2), P(50, 0, 2.5), ...baixa, P(42.4, -1.6),
+    const cami: Pas[] = CAMINS[0].filter((_, i) => i >= 12 && i % 5 === 0).map(([x, z]) => ({ ves: [x, z], r: 2.5 }));      // (el camí, des de la sortida del poble)
+    const antena: Pas[] = [...puja, { ves: [40, 60], r: 4 }, ...cami, P(98, 0, 4), P(88, 0, 2), P(74, 0, 2), P(62, 0, 2), P(50, 0, 2.5), ...baixa, P(42.4, -1.6),
       ...(perdut ? [{ toca: 'maneta' }, P(40.6, -2.1), { toca: 'palanca' }, P(36.6, -2.1), { toca: 'rodaObre' }, { espera: 3 }] as Pas[] : []), P(37.7, -2.1), { toca: 'purgaTanca' }, ...(perdut ? [] : [P(36.6, -2.1), { toca: 'rodaObre' }] as Pas[]), P(40.6, -2.1), { si: () => g.pistaId === 'palanca' }, { toca: 'palanca' }, P(42.4, -1.8),
       ...Array.from({ length: perdut ? 4 : 5 }, (): Pas[] => [{ espera: 1.6 }, { toca: 'maneta' }]).flat()];
     // l'escola: buidar l'aula (el perdut, primer cap al carrer), la goma de la porta, i a la nau
     const E = (x: number, z: number, r = 0.4): Pas => { const p = aEscola(x, 0, z); return { ves: [p.x, p.z], r }; };
-    const escola: Pas[] = [P(50, 0, 1), ...puja, P(62, 0, 2), P(74, 0, 2), P(88, 0, 2), P(98, 0, 4), { ves: [345, -125], r: 5 }, { ves: [285, -80], r: 5 }, { ves: [200, -50], r: 5 }, { ves: [110, -45], r: 5 }, E(24, 9, 3), E(11, 10, 2), ...baixa,
+    const escola: Pas[] = [P(50, 0, 1), ...puja, P(62, 0, 2), P(74, 0, 2), P(88, 0, 2), P(98, 0, 4), ...[...cami].reverse(), E(24, 9, 3), E(11, 10, 2), ...baixa,
       ...(perdut ? [E(-3.0, 5.2), { toca: 'portaAula' }] as Pas[] : []), E(9.3, 5.6, 0.6), ...(perdut ? [E(9.1, 2.9, 0.3), E(9.35, 2.0, 0.3), { toca: 'hortsPuja' }, { toca: 'hortsBaixa' }] as Pas[] : [E(9.1, 2.9, 0.3), { toca: 'carrerBaixa' }, E(9.6, 1.9, 0.3), { toca: 'hortsPuja' }] as Pas[]),
       E(9.2, 0.2, 0.3), E(7.8, 0.1, 0.3), { toca: 'rodaAula' }, ...(perdut ? [{ espera: 5 }, { toca: 'rodaAulaT' }, { espera: 2 }, { toca: 'rodaAula' }] as Pas[] : []), { si: () => g.aulaBuida }, E(9.2, 0.2, 0.3), E(9.6, 2.6, 0.4), E(9.3, 5.6, 0.6), E(-3.0, 5.2), { toca: 'portaAula' }, { espera: 1.5 }, E(-3.08, 3, 0.3), E(-1.8, -2.2), { toca: 'marcaAula' }, { espera: 3 }, E(-1.8, 2.7), E(5.0, 2.9), E(5.2, 1.5), { toca: 'pissarra' }, { espera: 3 }, E(5.0, 2.9), E(-1.8, 2.7), E(-3.08, 2.9, 0.3), E(-3.08, 5.2), { toca: 'gomaAula' },
       ...puja, E(11, 12, 2), { ves: [35, -36.5], r: 1.2 }, { ves: [30, -35], r: 1.5 }, { ves: [POBLE.x + 1, POBLE.z + 7], r: 1.5 }, { ves: [POBLE.x - 10.5, POBLE.z + 7], r: 1.5 }, { ves: [POBLE.x - 10.5, POBLE.z + 14], r: 1.5 }, { ves: [POBLE.x - 9.8, POBLE.z + 44], r: 2 }, { ves: [POBLE.x - 9.8, POBLE.z + 62], r: 2 }, { ves: [NAU.x - 4, NAU.z - 12], r: 2.5 }, ...baixa, { ves: [NAU.x - 6, NAU.z + 4] }, { ves: [NAU.x + 1, NAU.z + 7] }, n('diposit'), { toca: 'tapa' }];
@@ -39,6 +42,7 @@ export class Bot {
       { ves: [POBLE.x - 4, POBLE.z], r: 1.5 }, { ves: [POBLE.x - 10.5, POBLE.z + 7], r: 1.5 }, { ves: [POBLE.x - 10.5, POBLE.z + 14], r: 1.5 }, { ves: [POBLE.x - 9.8, POBLE.z + 44], r: 2 }, { ves: [POBLE.x - 9.8, POBLE.z + 62], r: 2 }, { ves: [NAU.x - 4, NAU.z - 12], r: 2 }, ...baixa, { ves: [NAU.x - 5, NAU.z - 1] }, n('agulla'), { fase: 'munta' }, { toca: 'munta' }, { fase: 'engega' }, n('engega'), { toca: 'engega' }, { fase: 'antena' }, ...antena, { fase: 'goma' }, ...escola, { si: () => g.acabat },
     ];
   }
+  private ref = { p: new THREE.Vector3(), t: 0 }; private costat = 0; private banda = 1;
   private prem: (id: string) => boolean;
   get pas(): string { return `${this.i}/${this.passos.length} ${JSON.stringify(this.passos[this.i] ?? 'fi')}`; }
 
@@ -61,6 +65,9 @@ export class Bot {
     else {
       const on = this.g.accions.find((a) => a.id === 'bici')!.on, [x, z] = 'ves' in p ? p.ves : [on.x, on.z], dx = x - this.b.pos.x, dz = z - this.b.pos.z, d = Math.hypot(dx, dz);
       if (d < ('ves' in p ? p.r ?? 0.5 : 1.4)) seguent(); else { yaw = Math.atan2(-dx, -dz); e.z = 1; e.camina = d < (this.b.estat === 'bici' ? 14 : 6); }
+      // si no avança (la bicicleta aparcada al mig, per exemple), fa un tros de costat
+      if (this.b.pos.distanceTo(this.ref.p) > 0.5) { this.ref.p.copy(this.b.pos); this.ref.t = this.t; } else if (this.t < this.ref.t) this.ref.t = this.t; else if (this.t - this.ref.t > 2.5 && this.b.estat === 'terra') { this.costat = 1.1; this.banda *= -1; this.ref.t = this.t; }
+      if (this.costat > 0 && e.z) { this.costat -= dt; yaw += this.banda * 1.5; }
       this.parat = this.t; if (this.parat > 120) this.avaria = `no arriba a ${[x, z].map(Math.round)} (és a ${this.b.pos.x.toFixed(1)}, ${this.b.pos.y.toFixed(1)}, ${this.b.pos.z.toFixed(1)})`;
     }
     return { e, yaw };
