@@ -9,6 +9,8 @@ import { contacte } from '../tsl';
 
 export class Acabat {
   private cel: any = uniform(new THREE.Color()); private sol: any = uniform(new THREE.Color()); private solNomes: any;
+  /** Quant s'ha abaixat el llum de cel que reben els personatges (a dins de l'aula): el que és cuinat no el nota. */
+  menys = 1;
 
   constructor(private atm: Atmosfera, private detall: THREE.Texture) { detall.wrapS = detall.wrapT = THREE.RepeatWrapping; this.solNomes = lights([atm.sol]); }
 
@@ -43,6 +45,6 @@ export class Acabat {
 
   actualitza(): void {
     const { atm } = this;
-    this.cel.value.copy(atm.cel.color).multiplyScalar(atm.cel.intensity / Math.PI); this.sol.value.copy(atm.sol.color).multiplyScalar(atm.sol.intensity / Math.PI);
+    this.cel.value.copy(atm.cel.color).multiplyScalar(atm.cel.intensity / this.menys / Math.PI); this.sol.value.copy(atm.sol.color).multiplyScalar(atm.sol.intensity / Math.PI);
   }
 }

@@ -7,12 +7,13 @@
     "capsa": "Mirar la capsa", "ganxo": "Mirar la vàlvula del ganxo", "ganxoAgafa": "Endur-se-la", "armari": "Obrir l'armari", "clauTanca": "Tancar la clau de pas", "clauObre": "Obrir la clau de pas",
     "aixetaObre": "Obrir l'aixeta", "aixetaTanca": "Tancar l'aixeta", "bomba": "Mirar la bomba", "bombaTreu": "Afluixar la vàlvula",
     "caseta": "Mirar per la finestra", "comporta": "Girar el volant", "vall": "Mirar la vall",
-    "antena": "Mirar l'antena", "rodaObre": "Obrir l'aigua", "rodaTanca": "Tancar l'aigua", "purgaTanca": "Tancar la purga", "purgaObre": "Obrir la purga", "palanca": "Pujar la palanca", "maneta": "Girar la manovella", "bici": "Pujar a la bicicleta", "biciBaixa": "Baixar"
+    "antena": "Mirar l'antena", "rodaObre": "Obrir l'aigua", "rodaTanca": "Tancar l'aigua", "purgaTanca": "Tancar la purga", "purgaObre": "Obrir la purga", "palanca": "Pujar la palanca", "maneta": "Girar la manovella", "bici": "Pujar a la bicicleta", "biciBaixa": "Baixar",
+    "gomaAula": "Arrencar la goma", "rodaAula": "Obrir el desguàs", "rodaAulaT": "Tancar el desguàs", "compPuja": "Aixecar la comporta", "compBaixa": "Baixar la comporta", "planta": "Mirar la planta", "pissarra": "Llegir la pissarra", "marcaAula": "Llegir la paret", "tapa": "Tapar el dipòsit"
   },
-  "coses": { "vella": "vàlvula cremada", "seca": "vàlvula del ganxo", "bona": "vàlvula de la cuina" },
+  "coses": { "vella": "vàlvula cremada", "seca": "vàlvula del ganxo", "bona": "vàlvula de la cuina", "goma": "goma de la porta de l'aula" },
   "ui": {
     "radio": "ràdio", "soroll": "…", "titol": "Fi de la prova", "torna": "Torna-hi", "total": "Total",
-    "trams": { "nau": "A la nau, fins que es talla la ràdio", "cami": "El camí, fins a ser dins la casa", "casa": "La casa, fins a tenir la vàlvula", "tornada": "La tornada", "final": "Muntar-la i el final", "antena": "L'antena" }
+    "trams": { "nau": "A la nau, fins que es talla la ràdio", "cami": "El camí, fins a ser dins la casa", "casa": "La casa, fins a tenir la vàlvula", "tornada": "La tornada", "final": "Muntar-la i el final", "antena": "L'antena", "escola": "L'escola, fins a tenir la goma", "tapar": "Tapar el dipòsit i el final" }
   },
   "linies": {
     "i-desperta": ["iri", "Sencera. Jo, vull dir."],
@@ -54,6 +55,8 @@
     "i-plats": ["iri", "Quatre plats a l'escorredor. Qui renta els plats, el dia que marxa?"],
     "i-botiga": ["iri", "«Torno de seguida.» La tinta ja és groga."],
     "i-escola": ["iri", "A la pissarra hi ha els deures per dilluns."],
+    "i-escola2": ["iri", "I tres barques de joguina que es mouen."],
+    "i-escola3": ["iri", "…És plena. D'aigua. Fins a mig vidre."],
     "i-tauler": ["iri", "«Trasllat voluntari per manca d'aigua. Obligatori a partir de dijous.» Signat: Kessel S.A."],
     "i-gota": ["iri", "Encara goteja. Algú l'hi deu fer arribar."],
 
@@ -153,7 +156,44 @@
     "k-avisin": ["kessel", "Els recordem que aquí no hi ha aigua. Si en veuen, avisin."],
     "i-megafon": ["iri", "Ha sonat pels altaveus. Per tota la vall."],
     "v-surt": ["vet", "Saben que hi ets. Goma, aigua, i cap amunt."],
-    "i-surt": ["iri", "Goma, aigua, i cap amunt."]
+    "i-surt": ["iri", "Goma, aigua, i cap amunt."],
+
+    "i-porta-aula": ["iri", "No cedeix. L'empenyen de dins."],
+    "i-porta-aula2": ["iri", "I al voltant hi ha tres dits de goma negra."],
+    "i-comp-horts": ["iri", "«Horts.» Amb lletra de nen."],
+    "i-carrer": ["iri", "Se'n va carrer avall. La pols se la beu."],
+    "i-horts": ["iri", "Cap als horts. Algú ja ho tenia pensat."],
+    "i-mig": ["iri", "La meitat als horts, i la meitat a la pols."],
+    "i-enlloc": ["iri", "La pica és plena. No té per on anar."],
+    "i-buida-horts": ["iri", "Ja està. S'ho han begut tot."],
+    "i-buida-horts2": ["iri", "Fa olor de terra mullada. No sabia que en recordava."],
+    "i-buida-carrer": ["iri", "Ja està. Era l'última que quedava al poble."],
+    "i-buida-carrer2": ["iri", "…I l'he llençada jo."],
+    "i-planta": ["iri", "Tot sec, i una de verda."],
+    "i-planta2": ["iri", "Alguna cosa deu degotar fins aquí."],
+    "i-planta3": ["iri", "Au, beu. Que ja no n'hi ha més."],
+    "i-aula": ["iri", "Permís."],
+    "i-pissarra": ["iri", "«Per dilluns: dibuixeu un riu.»"],
+    "i-pissarra2": ["iri", "El model, el tenien a classe."],
+    "i-marca": ["iri", "«Aquesta no l'han comptada.»"],
+    "i-marca2": ["iri", "La ratlla és a l'alçada dels meus ulls. N'hi van ficar a galledes."],
+    "i-goma-aula": ["iri", "Goma de pneumàtic. Encara és tova."],
+    "i-ells": ["iri", "La Kessel amaga un llac. I ells, una aula."],
+    "v-ells": ["vet", "…Cadascú amaga el que pot."],
+    "v-serveix": ["vet", "I la goma, serveix?"],
+    "i-aguantat": ["iri", "Ha aguantat més que ells."],
+    "v-i-diposit": ["vet", "Escolta: i el dipòsit?"],
+    "i-ja-goma": ["iri", "Ja tinc goma. Era al voltant de la porta de l'escola."],
+    "i-tapat": ["iri", "Tapat. I ben buit."],
+    "i-tapat2": ["iri", "Ara hauria de dir-ho a la Vet. Si em sentís."],
+    "v-que-falta": ["vet", "Motor, sí. Dipòsit, sí. Aigua?"],
+    "k-previst": ["kessel", "Kessel S.A. informa: la retirada de l'aigua que no hi ha va segons el previst."],
+    "k-queixes": ["kessel", "Les queixes, per escrit i amb tinta. Gràcies."],
+    "i-llac2": ["iri", "N'hi havia un llac, fa una estona."],
+    "v-fa": ["vet", "I ara?"],
+    "i-toll": ["iri", "Ara és un toll."],
+    "v-porta2": ["vet", "I la porta de la presa?"],
+    "i-a-peu": ["iri", "Gairebé s'hi arriba a peu."]
   },
   "pistes": {
     "toca": "Encara hi ha coses de la nau que no he tocat.",
@@ -183,6 +223,14 @@
     "entra": "El tub blau porta aigua. I la màquina en vol.",
     "omple": "S'està omplint. Un moment.",
     "palanca": "L'agulla és al vermell. Ara sí.",
+    "escola": "Una porta que hagi d'aguantar aigua. La de l'escola és tota negra de goma.",
+    "biciEscola": "Cap al poble, i amb la bicicleta hi seré de seguida.",
+    "comportes": "Abans d'obrir res, he de decidir cap on ha d'anar l'aigua.",
+    "desguas": "Al costat de l'escola hi ha una roda. Per allà es deu buidar.",
+    "buidaAula": "S'està buidant. Un moment.",
+    "portaAula": "Ja no hi ha aigua que empenyi la porta.",
+    "gomaAula": "La goma és al voltant de la porta.",
+    "tapa": "Ja tinc la goma. Cap al dipòsit de la nau.",
     "plat": "Té corrent. Ara ha de mirar cap on és la Vet."
   },
   "tries": {

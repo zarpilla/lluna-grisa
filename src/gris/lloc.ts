@@ -52,15 +52,15 @@ export async function feLloc(scene: THREE.Scene, mon: RAPIER.World, alcada: (x: 
   // ---- El poble: cases tancades al voltant de la plaça ----
   c.grup = 'carrer';                                     // (les caixes que carrer.ts amaga quan hi ha l'acabat bo)
   const T = TERRA_POBLE, P = POBLE;
-  const porta = (x: number, z: number, gir: number, w: number, h: number, d: number, extra?: string) => {
-    c.posa(x, T - 0.5, z, w, h + 0.5, d, GRIS, { gir }); c.posa(x, T + h, z, w + 0.5, 0.25, d + 0.5, FOSC, { gir });
+  const porta = (x: number, z: number, gir: number, w: number, h: number, d: number, extra?: string, solid = true) => {
+    c.posa(x, T - 0.5, z, w, h + 0.5, d, GRIS, { gir, solid }); c.posa(x, T + h, z, w + 0.5, 0.25, d + 0.5, FOSC, { gir, solid });
     const f = (dx: number, dy: number) => V(dx, dy, d / 2 + 0.04).applyAxisAngle(V(0, 1, 0), gir).add(V(x, T, z));
     const a = f(-w * 0.22, 0), b = f(w * 0.22, 1);
     c.posa(a.x, T, a.z, 1.1, 2.1, 0.12, extra ?? FOSC, { gir, solid: false }); c.posa(b.x, T + 1, b.z, 1.4, 1, 0.12, '#2d3238', { gir, solid: false });
     return { porta: a.setY(T + 1.2), finestra: b.setY(T + 1.4), gir };
   };
-  const casa = (x: number, z: number, w: number, h: number, d: number, extra?: string) => porta(x, z, Math.atan2(P.x - x, P.z - z), w, h, d, extra);
-  const plats = casa(-2, -50, 8, 3.1, 7), botiga = casa(1, -26, 9, 3.4, 7, '#8a5a4a'), escola = casa(47, -52, 14, 4.2, 8);
+  const casa = (x: number, z: number, w: number, h: number, d: number, extra?: string, solid = true) => porta(x, z, Math.atan2(P.x - x, P.z - z), w, h, d, extra, solid);
+  const plats = casa(-2, -50, 8, 3.1, 7), botiga = casa(1, -26, 9, 3.4, 7, '#8a5a4a'), escola = casa(47, -52, 14, 4.2, 8, undefined, false);      // (l'escola és oberta: la física és la d'escola.py)
   casa(42, -26, 8, 3, 7); casa(24, -8, 9, 5.8, 7); casa(-24, -62, 7, 3, 7); casa(-22, -32, 9, 3.2, 7); casa(44, -80, 8, 3.3, 7); casa(2, -86, 9, 3, 8);
   // la cisterna i l'aixeta de la plaça
   c.posa(P.x, T - 0.2, P.z, 4.4, 1.1, 4.4, CLAR, { solid: false });

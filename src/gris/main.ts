@@ -1,6 +1,6 @@
 /**
  * L'Iri a la Lluna Gris: la prova de 10 minuts, amb caixes grises i el model de la Bruna (pla a _esbossos/tebia/pla-gris.md).
- *   ?inici=poble|casa|cuina|tornada   comença més endavant; entrada|escola|hort|presa|moll|congost, a cada zona, i final, al pla final; acte2 i antena, al segon acte (INICIS)
+ *   ?inici=poble|casa|cuina|tornada   comença més endavant; entrada|escola|hort|presa|moll|congost, a cada zona, i final, al pla final; acte2 antena i goma (l'escola), al segon acte (INICIS); aula, a dins de l'escola buida
  *   ?inici=bici, ?bici          al costat de la bicicleta, o amb la bicicleta allà on es comenci
  *   ?bot, ?bot=perdut           la juga sola (bot.ts)
  *   ?dbg                        mesures en pantalla, i [ i ] canvien l'aire
@@ -33,6 +33,7 @@ import { Carrer } from './carrer';
 import { SOLC, Zones, aPresa } from './zones';
 import { feEscala } from './escala';
 import { Bici } from './bici';
+import { aEscola } from './escola';
 import { IriReal } from './iri-real';
 import { Dibuix, ESTILS, type Estil } from './dibuix';
 
@@ -48,9 +49,9 @@ const GRIS: Paleta = {
 
 /** On comença cada ?inici de les zones: x, z i cap on mira (la càmera, a l'esquena). */
 const RAIG = [[6.1, 2.5], [6.6, 2.5], [6.9, 2.4], [7.2, 2.1], [7.45, 1.65], [7.6, 1.15], [7.7, 0.7]];      // l'aigua que cau del desguàs: metres enrere de la presa i alçada
-const INICIS: Record<string, [x: number, z: number, yaw: number]> = { entrada: [10, 26, 0], escola: [33, -44, -1], hort: [-13, -31, 1.5], presa: [358, -178, 1.1], moll: [32, -146, 0.1], congost: [318, -330, 2.7], final: [NAU.x - 6, NAU.z - 1, 0], acte2: [NAU.x - 6, NAU.z - 1, 0], antena: [308.2, -212.5, 0.75], bici: [CASA.x + 2.9, CASA.z + 5.2, 0] };
+const INICIS: Record<string, [x: number, z: number, yaw: number]> = { entrada: [10, 26, 0], escola: [33, -44, -1], hort: [-13, -31, 1.5], presa: [358, -178, 1.1], moll: [32, -146, 0.1], congost: [318, -330, 2.7], final: [NAU.x - 6, NAU.z - 1, 0], acte2: [NAU.x - 6, NAU.z - 1, 0], antena: [308.2, -212.5, 0.75], bici: [CASA.x + 2.9, CASA.z + 5.2, 0], goma: [36, -43, -1], aula: [aEscola(-3.1, 0, 2.2).x, aEscola(-3.1, 0, 2.2).z, -2.1] };
 /** Els que són dalt de la presa: l'alçada no és la del terreny. */
-const DALT: Record<string, number> = { antena: 23.25 };
+const DALT: Record<string, number> = { antena: 23.25, aula: CASA.y + 0.05 };
 
 async function main() {
   el('estat').textContent = 'Preparant la prova…';
@@ -84,7 +85,7 @@ async function main() {
   roques.actualitza(bruna.pos); fisica.step();
   const cuina = new Cuina(scene, fora, atm, lloc, renderer); await cuina.inicia(bruna);
   const carrer = new Carrer(fora, atm, lloc, renderer); await carrer.inicia();
-  const zones = new Zones(fora, carrer.acabat, lloc, fisica, renderer); await zones.inicia((x, z) => ter.alcada(x, z));
+  const zones = new Zones(fora, carrer.acabat, lloc, fisica, renderer, atm); await zones.inicia((x, z) => ter.alcada(x, z));
   const bici = new Bici(fisica, bruna); await zones.feBici(bici); fisica.step();
   if (Q.has('bici')) bici.aparca(on.clone().add(new THREE.Vector3(1.1, 0, -0.6)), bruna.rumb); else bici.aparca(new THREE.Vector3(CASA.x + 2.75, CASA.y, CASA.z + 4.02), Math.PI / 2);
   // l'aigua que surt: per la purga de l'antena, darrere la presa, i pel dipòsit de la nau, falda avall
@@ -106,7 +107,8 @@ async function main() {
   if (!ambBot && !Q.has('auto')) await new Promise<void>((r) => window.addEventListener('pointerdown', () => r(), { once: true }));
   so.engega(); if (!ambBot && !Q.has('auto')) void renderer.domElement.requestPointerLock();
   el('estat').remove(); requestAnimationFrame(() => el('foscor').classList.add('fora'));
-  const guio = new Guio(lloc, veus, so, atm, bruna, zones.antena, bici, INICI);
+  const guio = new Guio(lloc, veus, so, atm, bruna, zones.antena, bici, zones.escola, INICI === 'aula' ? 'goma' : INICI);
+  if (INICI === 'aula') { zones.escola.aigua = 0; zones.escola.alsHorts = 1; zones.escola.obre(); }
 
   if (INICI === 'final') guio.finalT = 0;
 
@@ -173,7 +175,7 @@ async function main() {
   // (amb l'objectiu llarg del final no hi ha res a prop: el pla proper s'allunya, i així la presa no parpelleja)
   const posaFov = (f: number) => { if (Math.abs(camera.fov - f) > 0.01) { camera.fov = f; camera.near = f < 40 ? THREE.MathUtils.mapLinear(f, 40, 5, 0.1, 3) : 0.1; camera.updateProjectionMatrix(); } };
 
-  const boira = atm.boiraFar.value as number; let llarg = false, anant = 0;
+  const boira = atm.boiraFar.value as number; let llarg = false, anant = 0, aula = INICI === 'aula' ? 1 : 0;
   const premuda: { tecla: string; sentit: -1 | 0 | 1 } = { tecla: '', sentit: 0 };
   /** A l'escala del taller només es puja o es baixa: cap on va (1 amunt, -1 avall, 0 quieta), o null si no hi és. */
   const graons = (e: Entrada, yaw: number): -1 | 0 | 1 | null => {
@@ -223,7 +225,7 @@ async function main() {
     if (!dins && bruna.pos.y < fondo && bruna.pos.y < abans.y && ter.esLlac(bruna.pos.x, bruna.pos.z)) bruna.teletransporta(abans);
     const tope = bruna.pos.x > 300 && bruna.pos.z < -330 ? 640 : 560;          // (al congost, l'esllavissada és més enllà)
     if (Math.hypot(bruna.pos.x, bruna.pos.z) > tope && Math.hypot(bruna.pos.x, bruna.pos.z) > Math.hypot(abans.x, abans.z)) bruna.teletransporta(abans);   // la vall s'acaba aquí (provisional)
-    if (bici.muntada && zona(bruna.pos, 'fora') !== 'fora') bruna.teletransporta(abans);      // a dins de casa, no
+    if (bici.muntada && (zona(bruna.pos, 'fora') !== 'fora' || zones.escola.dins(bruna.pos))) bruna.teletransporta(abans);      // a dins de casa, no
     if (bici.muntada && bruna.estat === 'terra') { bruna.estat = 'bici'; bici.v = 0; }
     fisica.step();
     guio.pas_(dt, z); fuita.visible = guio.fuita; el('foscor').classList.toggle('negre', guio.negre);
@@ -254,7 +256,7 @@ async function main() {
       for (const p of [pitch, pitch - 0.35, pitch - 0.7, -1.25]) {
         const q = Math.max(-1.25, p), r = dirCam(yaw, q), hit = fisica.castRay(new RAPIER.Ray(mira, r), distA + 0.3, true, RAPIER.QueryFilterFlags.EXCLUDE_KINEMATIC);
         const d = hit ? Math.max(0.8, hit.timeOfImpact - 0.3) : distA;
-        if (d > millor.d + 0.2) millor = { p: q, d }; if (d > 2.4) break;
+        if (d > millor.d + 0.2) millor = { p: q, d }; if (d > (aula > 0.5 ? 1.5 : 2.4)) break;
       }
       pitchCam += (millor.p - pitchCam) * (millor.p === pitch ? 1 - Math.exp(-dt * 12) : 1 - Math.exp(-dt * 7));
       if (Math.abs(pitchCam - pitch) < 0.02) pitchCam = pitch;
@@ -267,7 +269,10 @@ async function main() {
     }
     lloc.casa.llums.cuina.intensity = dins ? 9 : 0; lloc.casa.llums.taller.intensity = dins ? 9 : 0;
     if (DBG && guio.finalT < 0) { if (tecles.has('BracketLeft')) atm.posa(atm.densitat - dt * 0.2); if (tecles.has('BracketRight')) atm.posa(atm.densitat + dt * 0.2); }
-    cuina.actualitza(z); carrer.actualitza(cuina.acabat); zones.actualitza(cuina.acabat);
+    cuina.actualitza(z);
+    // a l'aula hi arriba menys cel que a fora, i els ulls s'hi acostumen
+    aula += ((!dins && zones.escola.dins(bruna.pos) ? 1 : 0) - aula) * (1 - Math.exp(-dt * 2.2)); carrer.acabat.menys = THREE.MathUtils.lerp(1, 0.42, aula); if (!dins) { atm.cel.intensity *= carrer.acabat.menys; renderer.toneMappingExposure *= THREE.MathUtils.lerp(1, 1.5, aula); }
+    carrer.actualitza(cuina.acabat); zones.actualitza(cuina.acabat);
 
     ter.actualitza(camera.position, bruna.pos); if (frame % 15 === 0) roques.actualitza(bruna.pos);
     herba?.actualitza(camera.position); atm.segueix(bruna.pos);

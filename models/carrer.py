@@ -378,7 +378,7 @@ def fes():
     mats(); bomba(); placa(); gir = lambda x, z: math.atan2(20 - x, -40 - z)
     casa(-2 - 20, -50 + 62, gir(-2, -50), 8, 3.1, 7, 'ocrefac', 'p_blau', 'plats', on=PROP)
     f = casa(13.3, -.2, 0, 8, 3.5, 7, 'blaufac', 'p_coral', 'caigut', on=PROP); f.b(.0, 2.42, 3.56, 2.3, .5, .05, 'p_crem', .01); f.text('FORN', 0, 2.67, 3.59, .42, 'lletrafosca')
-    for x, z, w, h, d, m, p, q in ALTRES: casa(x - 20, z + 62, gir(x, z), w, h, d, m, p, q, on=FONS)
+    for x, z, w, h, d, m, p, q in ALTRES: casa(x - 20, z + 62, gir(x, z), w, h, d, m, p, q, on=TAPA if x == 47 else FONS)      # (l'escola és a part, escola.py: aquí només hi fa ombra)
     u0, u1, v0, v1 = PLA_T; pla((u0, Y0 + .012, v0), (u1, Y0 + .012, v0), (u1, Y0 + .012, v1), (u0, Y0 + .012, v1), 'terrapla', TERRA)
     if TERRA[-1].data.polygons[0].normal.z < 0: TERRA[-1].data.flip_normals()
     # el que només hi és per a la llum: la vall i el volum de dins de les cases
@@ -398,12 +398,13 @@ def detall():
     im = bpy.data.images.new('detall', n, n); im.colorspace_settings.name = 'sRGB'; im.pixels.foreach_set(np.concatenate([np.clip(a, 0, 1), np.ones((n, n, 1))], 2).astype(np.float32).ravel()); C.desa(im, 'detall.webp', 92)
 
 
-def llum(objs, nom, mida, sol):
-    k = dict(flotant=True, marge=10); C.cycles(24 if RAPID else 192)
+def llum(objs, nom, mida, sol, mostres=192, guany=1.):
+    """`guany`: els interiors són molt foscos, i es desen multiplicats (el joc ho desfà)."""
+    k = dict(flotant=True, marge=10); C.cycles(24 if RAPID else mostres)
     cel(1); sol.hide_render = True; a = C.pix(C.cuina_(objs, nom + '_cel', mida, 'DIFFUSE', pass_filter={'DIRECT', 'INDIRECT'}, **k))[..., :3].mean(2)
     cel(0); sol.hide_render = False; sol.data.energy = math.pi; sol.data.color = (1, 1, 1); e = C.pix(C.cuina_(objs, nom + '_sol', mida, 'DIFFUSE', pass_filter={'INDIRECT'}, **k))[..., :3].mean(2)
     print('llum', nom, 'cel', a[a > 0].mean(), 'rebots', e[e > 0].mean(), 'p99', np.percentile(e, 99), flush=True)
-    y = np.stack([np.clip(a, 0, 1) ** .5, np.clip(e, 0, 1) ** .5, np.zeros_like(a), np.ones_like(a)], 2).astype(np.float32)
+    y = np.stack([np.clip(a * guany, 0, 1) ** .5, np.clip(e * guany, 0, 1) ** .5, np.zeros_like(a), np.ones_like(a)], 2).astype(np.float32)
     im = bpy.data.images.new(nom, mida, mida); im.colorspace_settings.name = 'sRGB'; im.pixels.foreach_set(y.ravel()); C.desa(im, nom + '.webp', 93)
 
 

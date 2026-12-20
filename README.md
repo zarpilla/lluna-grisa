@@ -235,5 +235,14 @@ les pujades en perd. `?inici=bici` comença al costat, i `?bici` la posa allà o
 
 El guió és a `_esbossos/tebia/guio.md`. El rellotge de la història és l'aigua (`atm.nivell`, `NIVELL` a `src/gris/guio.ts`); l'aire ja no baixa.
 Després del final de l'acte 1, el dipòsit perd i la Vet se sent poca estona: cal l'antena (`src/gris/antena.ts`, model `models/antena.py`,
-`npm run antena`). `?inici=acte2` comença a la nau i `?inici=antena`, dalt de la presa. La prova s'acaba quan la Vet se sent bé; l'escola encara
-no és feta. Les peces que es mouen es couen juntes (`Z.ajunta`): si es couen una darrere l'altra, el marge de cada una trepitja les altres.
+`npm run antena`). `?inici=acte2` comença a la nau i `?inici=antena`, dalt de la presa. Les peces que es mouen es couen juntes (`Z.ajunta`): si es couen una darrere l'altra, el marge de cada una trepitja les altres.
+
+## L'acte 2: l'escola
+
+L'aula és plena d'aigua i la goma que cal és al voltant de la porta. El codi és a `src/gris/escola.ts`, i el model, a `models/escola.py`
+(`npm run escola`, uns 6 minuts amb la RTX 3060; la cou a `public/escola`). La roda del costat buida l'aula en una pica amb dues comportes: cap al
+carrer (es perd) o cap als horts dels nens. Triar malament no barra el pas. `?inici=goma` comença davant de l'escola i `?inici=aula`, a dins, ja
+buida. L'antena i l'escola es poden fer en qualsevol ordre. La prova s'acaba quan el dipòsit és tapat i la Vet se sent bé.
+
+La llum de l'aula es cou amb més mostres i multiplicada per 8 (`llums` a `Z.cou`), perquè a dins n'hi ha molt poca i en 8 bits feia gra; el joc
+ho desfà amb `clar`. `models/carrer.py` hi té una tapa en lloc de l'escola perquè faci ombra: si es mou l'edifici, s'han de coure tots dos.

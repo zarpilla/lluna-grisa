@@ -73,8 +73,8 @@ def separa(tot):
     return surt
 
 
-def cou(nom, atles, mats, sense=(), marge=.0009):
-    """atles: {nom: (objectes units, mida, uv pròpies o None)}; sense: els que només s'exporten (els vidres). Les malles han de portar ja el nom."""
+def cou(nom, atles, mats, sense=(), marge=.0009, llums={}):
+    """atles: {nom: (objectes units, mida, uv pròpies o None)}; sense: els que només s'exporten (els vidres). llums: {nom: (mostres, guany)}. Les malles han de portar ja el nom."""
     C.OUT = K.OUT = os.path.join(C.AQUI, '..', 'public', nom); os.makedirs(C.OUT, exist_ok=True)
     for n, (objs, _, uv) in atles.items():
         if uv is None: C.desplega(objs, marge); continue
@@ -86,7 +86,7 @@ def cou(nom, atles, mats, sense=(), marge=.0009):
     for n, (objs, d, _) in atles.items():
         d = d // 4 if RAPID else d; C.cycles(16); C.desa(C.cuina_(objs, n, d, 'EMIT', 'color'), n + '.webp', 88)
         C.desa(C.cuina_(objs, n + '_n', d // 2, 'NORMAL', colorspace='Non-Color', normal_space='TANGENT'), n + '_n.webp', 88); C.desa(C.cuina_(objs, n + '_r', d // 4, 'EMIT', 'rug', 'Non-Color'), n + '_r.webp', 88)
-        K.llum(objs, n + '_l', d // 2, so)
+        K.llum(objs, n + '_l', d // 2, so, *llums.get(n, ()))
     abans = {m: k for k, m in M.items()}; K.DIBUIX = True; C.estil_dibuix(); mats()
     for o in S.objects:
         for q in (o.material_slots if o.type == 'MESH' else ()): q.material = M[abans[q.material]]

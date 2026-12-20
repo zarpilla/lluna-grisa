@@ -6,9 +6,9 @@ import type { Fil } from './gris/vall';
 import { cs } from './tsl';
 
 /** El cel que es reflecteix a l'aigua, vist des d'on és la càmera: rasant, l'horitzó; de prop, a sobre, gairebé res. */
-const reflex = (atm: Atmosfera, n: any) => { const v = normalize(cameraPosition.sub(positionWorld)), c = max(dot(v, n), 0), f = sub(1, c).pow(5).mul(0.9).add(0.03); return { f, cel: mix(atm.horitzo as any, atm.zenit as any, smoothstep(0, 0.6, c)).mul(0.62) }; };
+export const reflex = (atm: Atmosfera, n: any) => { const v = normalize(cameraPosition.sub(positionWorld)), c = max(dot(v, n), 0), f = sub(1, c).pow(5).mul(0.9).add(0.03); return { f, cel: mix(atm.horitzo as any, atm.zenit as any, smoothstep(0, 0.6, c)).mul(0.62) }; };
 /** Les ones: un pendent petit que s'esvaeix de lluny (si no, parpelleja). */
-const ones = (xz: any, amb: any, vel: any = 1) => {
+export const ones = (xz: any, amb: any, vel: any = 1) => {
   const t: any = time.mul(vel), g = (p: any): any => mx_noise_float(vec3(p, t.mul(0.5))).add(mx_noise_float(vec3(p.mul(2.7).add(7) as any, t.mul(0.9))).mul(0.5)), e = 0.12, p = xz.mul(0.55), a: any = g(p);
   return normalize(vec3(a.sub(g(p.add(vec2(e, 0)))).mul(amb), float(e * 6), a.sub(g(p.add(vec2(0, e)))).mul(amb)));
 };

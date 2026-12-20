@@ -12,6 +12,8 @@ import { CASA, MOLL, NAU, PRESA } from './mides';
 import { GIR_PRESA } from './vall';
 import { Antena } from './antena';
 import type { Bici, Peca } from './bici';
+import { Escola, PECES_ESCOLA, type PecaEscola } from './escola';
+import type { Atmosfera } from '../atmosfera';
 
 /** El solc: cap on apunta (com a nau.py) i fins on arriba. */
 export const SOLC = { gir: 0.35, de: -7, a: 33, ample: 6.5 };
@@ -21,13 +23,13 @@ export { GIR_PRESA };
 type Alcada = (x: number, z: number) => number;
 
 export class Zones {
-  readonly nau = new THREE.Group(); readonly presa = new THREE.Group(); readonly poble = new THREE.Group(); readonly moll = new THREE.Group(); readonly antena = new Antena();
+  readonly nau = new THREE.Group(); readonly presa = new THREE.Group(); readonly poble = new THREE.Group(); readonly moll = new THREE.Group(); readonly antena = new Antena(); readonly escola: Escola;
   /** Per a la versió dibuixada (dibuix.ts). */
   readonly peces: { mat: THREE.MeshStandardNodeMaterial; dibuix: string; llum: THREE.Texture }[] = [];
 
-  constructor(private fora: THREE.Object3D, private ac: Acabat, private lloc: Lloc, private mon: RAPIER.World, private renderer: THREE.WebGPURenderer) {}
+  constructor(private fora: THREE.Object3D, private ac: Acabat, private lloc: Lloc, private mon: RAPIER.World, private renderer: THREE.WebGPURenderer, atm: Atmosfera) { this.escola = new Escola(atm, mon); }
 
-  async inicia(alcada: Alcada): Promise<void> { await Promise.all([this.feNau(alcada), this.fePresa(), this.fePoble(), this.feMoll(), this.feAntena()]); }
+  async inicia(alcada: Alcada): Promise<void> { await Promise.all([this.feNau(alcada), this.fePresa(), this.fePoble(), this.feMoll(), this.feAntena(), this.feEscola()]); }
 
   private async carrega(zona: string, atles: string[]) {
     const T = new THREE.TextureLoader(), aniso = Math.min(8, this.renderer.getMaxAnisotropy());
@@ -98,12 +100,19 @@ export class Zones {
     for (const [x, w, h, d] of [[37.0, 3.2, 1.4, 0.5], [39.55, 1.6, 1.8, 1.4], [40.6, 0.8, 2, 0.5], [42.4, 1.3, 2.2, 1.3]]) { const q = aPresa(x, 23.2 + h / 2, -3.7); this.mon.createCollider(RAPIER.ColliderDesc.cuboid(w / 2, h / 2, d / 2).setTranslation(q.x, q.y, q.z).setRotation(gir).setFriction(0.8)); }
   }
 
+  /** L'escola, el desguàs i l'hort (models/escola.py i escola.ts). */
+  private async feEscola(): Promise<void> {
+    const { peça, mats: [mf, ma, mh, mm] } = await this.carrega('escola', ['fora', 'aula', 'hort', 'mob']), xoc = peça('xoc', mf), e = this.escola;
+    this.mon.createCollider(RAPIER.ColliderDesc.trimesh(new Float32Array(xoc.geometry.attributes.position.array), new Uint32Array(xoc.geometry.index!.array)).setTranslation(CASA.x, CASA.y, CASA.z).setFriction(0.8));
+    e.submergeix(ma); e.rega(mh); e.aclareix(mm); e.munta([peça('fora', mf), peça('aula', ma), peça('hort', mh)], Object.fromEntries(PECES_ESCOLA.map((n) => [n, peça(n, mm)])) as Record<PecaEscola, THREE.Mesh>, this.ac.vidre()); this.fora.add(e.grup);
+  }
+
   async feBici(bici: Bici): Promise<void> {
     const { peça, mats: [m] } = await this.carrega('bici', ['bici']); bici.munta(Object.fromEntries((['quadre', 'direccio', 'roda_d', 'roda_t', 'bieles', 'pedal_e', 'pedal_d'] as Peca[]).map((n) => [n, peça(n, m)])) as Record<Peca, THREE.Mesh>); this.fora.add(bici.grup);
   }
 
   actualitza(bo: boolean): void {
-    this.nau.visible = this.presa.visible = this.poble.visible = this.moll.visible = this.antena.grup.visible = bo;
+    this.nau.visible = this.presa.visible = this.poble.visible = this.moll.visible = this.antena.grup.visible = this.escola.grup.visible = bo;
     for (const n of ['nau', 'presa']) { const m = this.lloc.caixes.malles.get(n); if (m) m.visible = !bo; }
     for (const m of this.lloc.nau.velles) m.visible = !bo;
   }
