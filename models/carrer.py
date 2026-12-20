@@ -18,6 +18,7 @@ import numpy as np
 from mathutils import Vector, Matrix, noise
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import cuina as C
+from textos import text
 from cuina import G, M, P, S, b, torn, tub, tela, pla, obj, lin, hx
 
 ARGS, RAPID = C.ARGS, C.RAPID
@@ -351,8 +352,8 @@ def placa():
     # el tauler de la Kessel
     g = F(-6, 31, 0, PROP)
     for x in (-1, 1): g.b(x, Y0 - .2, 0, .11, 2.35, .11, 'fusta_y', .01)
-    g.b(0, .78, .05, 2.24, 1.14, .05, 'cartell', .008); g.b(0, 1.93, .05, 2.4, .05, .14, 'ferro', .01); g.text('KESSEL S.A.', 0, 1.74, .078, .17, 'lletra'); g.b(0, 1.60, .077, 1.9, .012, .004, 'lletra', 0)
-    g.text('TRASLLAT VOLUNTARI', 0, 1.42, .078, .155, 'lletra'); g.text('OBLIGATORI A PARTIR DE DIJOUS', 0, 1.22, .078, .095, 'lletra'); g.b(-.62, .86, .078, .36, .26, .003, 'paper', 0); g.b(-.15, .85, .078, .3, .27, .003, 'paper', 0); g.b(.6, .88, .078, .5, .2, .003, 'paper', 0)
+    g.b(0, .78, .05, 2.24, 1.14, .05, 'cartell', .008); g.b(0, 1.93, .05, 2.4, .05, .14, 'ferro', .01); g.text(text('kessel'), 0, 1.74, .078, .17, 'lletra'); g.b(0, 1.60, .077, 1.9, .012, .004, 'lletra', 0)
+    g.text(text('trasllat'), 0, 1.42, .078, .155, 'lletra'); g.text(text('obligatori'), 0, 1.22, .078, .095, 'lletra'); g.b(-.62, .86, .078, .36, .26, .003, 'paper', 0); g.b(-.15, .85, .078, .3, .27, .003, 'paper', 0); g.b(.6, .88, .078, .5, .2, .003, 'paper', 0)
     arbre(5.5, 15., PROP)
     # el pal i els cables
     pu, pv = -6.5, 8.; torn(pu, Y0 - .3, pv, [(.12, 0), (.11, 3), (.085, 7.1), (0, 7.12)], 'escorca', 12, None, PROP); b(pu, 6.3, pv, 1.3, .09, .09, 'fusta_u', .01, gir=.5, on=PROP)
@@ -375,7 +376,7 @@ ALTRES = [(1, -26, 9, 3.4, 7, 'corall', 'p_crem', 'porticons'), (47, -52, 14, 4.
 def fes():
     mats(); bomba(); placa(); gir = lambda x, z: math.atan2(20 - x, -40 - z)
     casa(-2 - 20, -50 + 62, gir(-2, -50), 8, 3.1, 7, 'ocrefac', 'p_blau', 'plats', on=PROP)
-    f = casa(13.3, -.2, 0, 8, 3.5, 7, 'blaufac', 'p_coral', 'caigut', on=PROP); f.b(.0, 2.42, 3.56, 2.3, .5, .05, 'p_crem', .01); f.text('FORN', 0, 2.67, 3.59, .42, 'lletrafosca')
+    f = casa(13.3, -.2, 0, 8, 3.5, 7, 'blaufac', 'p_coral', 'caigut', on=PROP); f.b(.0, 2.42, 3.56, 2.3, .5, .05, 'p_crem', .01); f.text(text('forn'), 0, 2.67, 3.59, .42, 'lletrafosca')
     for x, z, w, h, d, m, p, q in ALTRES: casa(x - 20, z + 62, gir(x, z), w, h, d, m, p, q, on=TAPA if x == 47 else FONS)      # (l'escola és a part, escola.py: aquí només hi fa ombra)
     u0, u1, v0, v1 = PLA_T; pla((u0, Y0 + .012, v0), (u1, Y0 + .012, v0), (u1, Y0 + .012, v1), (u0, Y0 + .012, v1), 'terrapla', TERRA)
     if TERRA[-1].data.polygons[0].normal.z < 0: TERRA[-1].data.flip_normals()
