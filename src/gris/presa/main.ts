@@ -47,8 +47,8 @@ const quieta = () => e.desti === null, aGabia = (p = bruna.pos) => p.x > 35.15 &
 const accions: Accio[] = [
   { id: 'penjadors', nom: () => 'prPenjadors', on: V(9.8, 8.6, 1.6), abast: 1.5, si: () => true, fes: () => L('pr-penjadors', 'pr-penjadors2', 'pr-penjadors3') },
   { id: 'portaFora', nom: () => (e.foraObj ? 'prObre' : 'prTanca'), on: V(8.9, 8.2, 5.9), abast: 1.3, si: () => e.dins < 0.5, fes: () => { e.foraObj = 1 - e.foraObj; so.cop(180, 0.9, 0.4); if (e.foraObj) C('pr-tancada'); } },
-  { id: 'desguas', nom: () => (e.desguas ? 'prDesguasT' : 'prDesguas'), on: V(1.2, 8.1, 2.5), abast: 1.3, si: () => e.dins < 0.5, fes: () => { e.desguas = !e.desguas; if (e.desguas && !e.foraObj) C('pr-entra-surt'); } },
-  { id: 'portaDins', nom: () => 'prPorta', on: V(10, 8, 4.1), abast: 1.2, si: () => e.dins < 0.5, fes: () => C('pr-dins') },
+  { id: 'desguas', nom: () => (e.desguas ? 'prDesguasT' : 'prDesguas'), on: V(1.2, 8.1, 2.5), abast: 1.3, si: () => e.dins < 0.5, fes: () => { e.desguas = !e.desguas; if (e.desguas && !e.foraObj && e.aigua > 0) C('pr-entra-surt'); } },
+  { id: 'portaDins', nom: () => 'prPorta', on: V(10, 8, 4.1), abast: 1.2, si: () => e.dins < 0.5, fes: () => C(e.aigua > 0 ? 'pr-dins' : 'pr-dins2') },
 
   { id: 'entrada', nom: () => (e.entrada ? 'prEntradaT' : 'prEntradaO'), on: V(19.5, 3.35, 2.3), abast: 1.4, si: () => true, fes: () => { e.entrada = !e.entrada; if (!e.entrada) C('pr-tallada'); else rumbAigua(); } },
   { id: 'fletxa', nom: () => 'prFletxa', on: V(26.3, 3.35, 2.25), abast: 1.4, si: () => true, fes: () => { if (e.entrada) { so.cop(240, 0.15, 0.4); C('pr-pressio'); } else { e.fletxa = !e.fletxa; C(e.fletxa ? 'pr-fletxa-pes' : 'pr-fletxa-riu'); } } },
@@ -156,7 +156,8 @@ const color = (m: THREE.Mesh, c: string) => (m.material as THREE.MeshStandardNod
 function mou(dt: number): void {
   // la resclosa
   e.fora = damp(e.fora, e.foraObj, 1.6, dt); const tancada = e.fora > 0.97; s.portaFora.mesh.position.y = 8.85 + (1 - e.fora) * 3.55; s.portaFora.solida(e.foraObj > 0);
-  if (e.desguas && tancada && e.aigua > 0) { e.aigua = Math.max(0, e.aigua - dt * 0.085); if (!e.aigua) { e.dins = 1; so.cop(260, 0.6, 0.4); L('pr-seca'); } } else if (!tancada && !e.desguas) e.aigua = damp(e.aigua, 0.45, 0.8, dt);
+  if (e.desguas) e.aigua = Math.max(0, e.aigua - dt * 0.085);
+  if (tancada && !e.aigua && !e.dins) { e.dins = 1; so.cop(260, 0.6, 0.4); L('pr-seca'); }
   s.aigua1.position.y = 7 + e.aigua; s.aigua1.visible = e.aigua > 0.005; s.rodaA.rotation.z = damp(s.rodaA.rotation.z, e.desguas ? 4 : 0, 3, dt); s.palancaB.rotation.x = damp(s.palancaB.rotation.x, e.foraObj ? 0.6 : -0.6, 8, dt);
   s.portaDins.solida(e.dins < 0.5); s.portaDins.mesh.position.z = damp(s.portaDins.mesh.position.z, 4.1 - e.dins * 1.75, 2, dt);
   // les bombes

@@ -1,0 +1,74 @@
+/**
+ * El desguàs de fons de la presa (acte 3). La comporta té el llac a una banda i el tub buit a l'altra, i així no hi ha motor que la mogui: primer
+ * s'ha d'omplir el tub amb la roda petita, fins que les dues agulles marquin igual. Llavors s'obre, el llac baixa i surten el replà i la porta.
+ */
+import * as THREE from 'three/webgpu';
+import RAPIER from '@dimforge/rapier3d-compat';
+import type { Atmosfera } from '../atmosfera';
+import { feFil } from '../aigua';
+import { PRESA } from './mides';
+import { GIR_PRESA, RIEROL } from './vall';
+import { aPresa } from './zones';
+
+const D = 23.2, K = -4.35, L = 4;
+/** Fins on baixa: l'Iri hi pot caminar, i la porta queda a l'aire. */
+const BUIT = 2.15;
+export const TOCA_DESGUAS = { roda: aPresa(L - 1, D + 1.05, K + 0.3), palanca: aPresa(L + 1, D + 1.05, K + 0.3), porta: aPresa(5.5, 8.9, 3.2) };
+
+export class Desguas {
+  readonly grup = new THREE.Group(); private raja = new THREE.Group();
+  /** La roda petita: omple el tub. */
+  omple = false; igual = 0; obert = false; baixat = 0;
+  private ple = 0; private t = 0; private roda = new THREE.Group(); private palanca = new THREE.Group(); private agulles: THREE.Object3D[] = []; private pilot: THREE.Mesh;
+
+  constructor(fora: THREE.Object3D, mon: RAPIER.World, private atm: Atmosfera) {
+    const m = (c: string, metalness = 0.3, roughness = 0.6) => new THREE.MeshStandardNodeMaterial({ color: new THREE.Color(c), metalness, roughness }), verd = m('#4c5f5c'), fosc = m('#2f3335', 0.6), vermell = m('#8e3524'), clar = m('#cfc8b4', 0, 0.8);
+    const posa = (g: THREE.BufferGeometry, mat: THREE.Material, x: number, y: number, z: number, pare: THREE.Object3D = this.grup) => { const o = new THREE.Mesh(g, mat); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; pare.add(o); return o; }, cil = (r: number, h: number) => new THREE.CylinderGeometry(r, r, h, 20);
+    this.grup.position.set(PRESA.x, D, PRESA.z); this.grup.rotation.y = GIR_PRESA; fora.add(this.grup);
+    // el quadre, amb el sòcol i la visera
+    posa(new THREE.BoxGeometry(3.1, 0.16, 0.8), m('#8b877d', 0, 0.95), L, 0.08, K); posa(new THREE.BoxGeometry(1.2, 1.5, 0.42), verd, L, 0.9, K); posa(new THREE.BoxGeometry(1.36, 0.06, 0.62), fosc, L, 1.68, K + 0.06);
+    // dues agulles en una sola esfera: el llac i el tub
+    posa(cil(0.31, 0.06).rotateX(Math.PI / 2), clar, L, 1.2, K + 0.23); posa(new THREE.TorusGeometry(0.31, 0.025, 10, 36), fosc, L, 1.2, K + 0.26);
+    for (const [c, w] of [[vermell, 0.035], [fosc, 0.022]] as const) { const p = new THREE.Group(); p.position.set(L, 1.2, K + 0.275 + w * 0.3); const g = new THREE.BoxGeometry(w, 0.25, 0.008); g.translate(0, 0.1, 0); posa(g, c, 0, 0, 0, p); this.grup.add(p); this.agulles.push(p); }
+    this.grup.add(text(['DESGUÀS DE FONS', 'No obrir sense avisar'], L, 0.62, K + 0.215, 0.95, 0.3));
+    // la roda que omple el tub, amb la seva canonada, i la palanca del motor
+    posa(cil(0.09, 1.0), verd, L - 1, 0.6, K); posa(cil(0.13, 0.2).rotateX(Math.PI / 2), fosc, L - 1, 1.05, K + 0.08); this.roda.position.set(L - 1, 1.05, K + 0.24); this.grup.add(this.roda);
+    posa(new THREE.TorusGeometry(0.2, 0.024, 10, 30), vermell, 0, 0, 0, this.roda); for (const a of [0, 1, 2]) posa(new THREE.BoxGeometry(0.38, 0.026, 0.026), vermell, 0, 0, 0, this.roda).rotation.z = a * Math.PI / 3; this.grup.add(text(['OMPLIR EL TUB'], L - 1, 0.62, K + 0.1, 0.5, 0.1));
+    posa(new THREE.BoxGeometry(0.34, 1.1, 0.3), verd, L + 1, 0.65, K); this.palanca.position.set(L + 1, 1.0, K + 0.17); this.grup.add(this.palanca); posa(cil(0.02, 0.42), fosc, 0, 0.2, 0, this.palanca); posa(new THREE.SphereGeometry(0.05, 14, 10), vermell, 0, 0.42, 0, this.palanca); this.grup.add(text(['COMPORTA'], L + 1, 0.72, K + 0.155, 0.3, 0.09));
+    this.pilot = new THREE.Mesh(new THREE.SphereGeometry(0.035, 12, 8), new THREE.MeshBasicNodeMaterial({ color: '#3a1512' })); this.pilot.position.set(L, 1.56, K + 0.22); this.grup.add(this.pilot);
+    // el cable del corrent, que ve de l'antena arran de la barana
+    const cable = new THREE.CatmullRomCurve3([[L + 0.6, 0.35, K], [L + 2, 0.07, K - 0.2], [12, 0.06, K - 0.2], [21, 0.06, K - 0.15], [31, 0.06, K - 0.2], [38.6, 0.07, K], [39.4, 0.5, K + 0.4]].map(([x, y, z]) => new THREE.Vector3(x, y, z))); posa(new THREE.TubeGeometry(cable, 120, 0.028, 6), m('#1d1f21', 0, 0.7), 0, 0, 0);
+    const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), GIR_PRESA), solid = (x: number, y: number, z: number, w: number, h: number, d: number, gz = 0) => { const p = aPresa(x, y, z), c = RAPIER.ColliderDesc.cuboid(w / 2, h / 2, d / 2).setTranslation(p.x, p.y, p.z).setFriction(0.8).setRotation(q.clone().multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), gz))); mon.createCollider(c); };
+    solid(L, D + 0.85, K, 3.1, 1.7, 0.7);
+    // a baix, el replà de la porta i la seva escala (mides de presa.py): 17 graons de 27 cm, en rampa
+    solid(5.5, 6.7, 6.6, 6.4, 0.5, 2.6); solid(2.4, 7.4, 7.0, 0.1, 1.2, 1.9); solid(5.5, 7.5, 7.8, 6.2, 1.2, 0.1);
+    for (const s of [-1, 1]) solid(5.5 + s * 3.35, 9.4, 4.6, 1.3, 5, 1.6); solid(5.5, 6.7, 4.6, 5.4, 0.5, 1.6);             // els muntants i el llindar
+    const a = Math.atan(0.27 / 0.42), n = 17 * 0.42; solid(8.75 + n / 2 + 0.5, 6.72 - 17 * 0.27 / 2 - 0.12 - 0.5 * Math.tan(a), 6.7, (n + 1) / Math.cos(a) + 0.1, 0.3, 1.9, -a); solid(9 + n / 2, 5.2, 7.72, n, 4.6, 0.08);
+    posa(new THREE.BoxGeometry(0.5, 0.7, 1.9), m('#77736a', 0, 0.95), 16.35, 1.54 - D, 6.7);      // el fons ha baixat: un graó més
+    // el que raja pel darrere, i el riu que en fa
+    for (const x of [-2.5, 0, 2.5]) this.raja.add(feFil([[6.1, 2.9], [7.4, 2.95], [9, 2.75], [10.8, 2.2], [12.4, 1.4], [13.6, 0.5], [14.2, -0.1]].map(([d, y], i) => { const p = aPresa(x, y, -d); return { x: p.x, y: p.y + 0.3, z: p.z, w: 0.6 + i * 0.14 }; }), atm, 0.12));
+    this.raja.add(feFil(RIEROL.map((p) => ({ ...p, y: p.y + 0.75, w: p.w * 1.7 + 1 })), atm)); this.raja.visible = false; fora.add(this.raja);
+    this.actualitza(0, false);
+  }
+
+  /** Les dues agulles marquen igual. */
+  get equilibrat(): boolean { return this.igual > 0.97; }
+  obre(): void { this.obert = true; this.ple = this.atm.aigua.value as number; this.raja.visible = true; }
+  /** Torna el llac al seu lloc o el deixa buit del tot (per començar a mitges). */
+  salta(): void { this.omple = true; this.igual = 1; this.obre(); this.baixat = 1; }
+
+  actualitza(dt: number, corrent: boolean): void {
+    this.t += dt; this.igual = THREE.MathUtils.clamp(this.igual + (this.omple ? dt / 6 : -dt / 2.5), 0, 1);
+    if (this.obert) { this.baixat = Math.min(1, this.baixat + dt / 16); const n = THREE.MathUtils.lerp(this.ple, BUIT, THREE.MathUtils.smootherstep(this.baixat, 0, 1)); this.atm.nivell = n; this.atm.aigua.value = n; }
+    const cap = (o: THREE.Object3D, k: 'x' | 'z', a: number, v: number) => { const d = a - o.rotation[k]; o.rotation[k] += Math.sign(d) * Math.min(Math.abs(d), v * dt); };
+    cap(this.roda, 'z', this.omple ? -Math.PI * 3 : 0, 7); cap(this.palanca, 'x', this.obert ? 0.9 : -0.35, 5);
+    const g = (k: number) => 2.2 - k * 4.1, llac = this.obert ? 1 - 0.85 * this.baixat : 0.86; this.agulles[0].rotation.z = g(llac); this.agulles[1].rotation.z = g(this.igual * llac) + (this.omple && !this.equilibrat ? Math.sin(this.t * 21) * 0.03 : 0);
+    (this.pilot.material as THREE.MeshBasicNodeMaterial).color.set(!corrent ? '#3a1512' : this.equilibrat ? '#8dff9a' : '#ffb347').multiplyScalar(corrent ? 1.8 : 1);
+  }
+}
+
+function text(ls: string[], x: number, y: number, z: number, w: number, h: number): THREE.Mesh {
+  const c = document.createElement('canvas'); c.width = 512; c.height = Math.round(512 * h / w); const g = c.getContext('2d')!; g.fillStyle = '#d8d0ba'; g.fillRect(0, 0, c.width, c.height); g.fillStyle = '#2a2723'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  ls.forEach((l, i) => { let p = c.height / (ls.length + 0.5) * (i ? 0.66 : 0.9); g.font = `600 ${p}px system-ui, sans-serif`; const a = g.measureText(l).width; if (a > 470) { p *= 470 / a; g.font = `600 ${p}px system-ui, sans-serif`; } g.fillText(l, 256, c.height * (i + 0.5) / ls.length); });
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; const o = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardNodeMaterial({ map: t, roughness: 0.85 })); o.position.set(x, y, z); o.receiveShadow = true; return o;
+}

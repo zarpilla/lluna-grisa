@@ -282,3 +282,8 @@ ho desfà amb `clar`. `models/carrer.py` hi té una tapa en lloc de l'escola per
 Les set sales de dins de la presa, en caixes grises i en una pàgina a part, sense la vall: `src/gris/presa/sales.ts` (les parets i les peces) i
 `src/gris/presa/main.ts` (els trencaclosques, les càmeres i la gent). S'hi pot començar a qualsevol sala amb `?inici=` `resclosa`, `bombes`,
 `gabia`, `tunel`, `comptadors`, `menjador`, `oficines` o `caseta`. La gent de la Kessel no es veu mai: són ombres (`ombra()`) i veus.
+
+S'hi arriba des de la vall: quan s'acaba l'acte 2, l'Iri obre el desguàs de dalt de la presa (`src/gris/desguas.ts`), el llac baixa a 2,15 m i la porta
+de sota porta a `presa.html`. `gris.html?inici=desguas` comença dalt de la presa i `?inici=porta`, amb el llac ja buit. La comporta no s'obre fins
+que el tub és ple: les dues agulles han de marcar igual. Si es canvia la porta o la seva escala a `models/presa.py`, s'han de canviar també els
+cossos de `desguas.ts`.
