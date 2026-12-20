@@ -238,6 +238,7 @@ async function main() {
     if (dins) e.maxim = 2.6;
     e.terra = dins ? 1 : cami.terra(bruna.pos.x, bruna.pos.z, bici.muntada, dt);
     const abans = bruna.pos.clone();
+    bruna.quietaFixa = veus.parlant || veus.triant.length > 0;   // durant les converses, sense variants de quieta
     const g = guio.finalT < 0 && !bici.muntada ? graons(e, yawE) : null;
     if (bici.muntada) {
       bici.pas(dt, e, yawE);

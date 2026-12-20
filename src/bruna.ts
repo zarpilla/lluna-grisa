@@ -59,6 +59,8 @@ export class Bruna {
   aDins = false;
   /** Quieta una estona, de tant en tant fa una altra manera d'estar dreta (dreta2…: canvia el pes, mira al voltant, respira) i torna a la de sempre. */
   private quieta = { t: 0, proper: 9, n: '', u: 0, w: 0, fins: 0 };
+  /** Sense variants de quieta (durant les converses: res que distregui). */
+  quietaFixa = false;
   private gest = { t: 1, on: new THREE.Vector3() };   // allarga el braç cap a un punt (agafar, obrir): t de 0 a 1
   rumb = 0;                                  // cap on mira (radians, 0 = +z)
   /** Treure's el casc: de 0 a 1 (null, si no). Les mans hi van, el desenrosca, l'aixeca i el baixa fins a la panxa, i allà el té. */
@@ -406,7 +408,7 @@ export class Bruna {
   private variaQuieta(dt: number, pd: number): void {
     const q = this.quieta, I = this.info as Record<string, { durada: number }>, totes = ['dreta2', 'dreta3', 'dreta4', 'dreta5'].filter((n) => this.accions.has(n));
     if (!totes.length) return;
-    const quieta = pd > 0.9 && this.estat === 'terra' && this.casc === null;
+    const quieta = pd > 0.9 && this.estat === 'terra' && this.casc === null && !this.quietaFixa;
     q.t = quieta ? q.t + dt : 0;
     if (!q.n && quieta && q.t > q.proper) {
       const n = totes.filter((x) => x !== q.n)[Math.floor(Math.random() * totes.length)] ?? totes[0];

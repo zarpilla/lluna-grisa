@@ -252,6 +252,7 @@ await renderer.setAnimationLoop(() => {
   if (!n.x && !n.z) yaw = yawFix;
   let y = yaw; if (prova.va && !puja && e.gent !== 'passen' && e.final < 0) { const d = prova.va.clone().sub(bruna.pos).setY(0); if (d.length() > 0.12) { y = Math.atan2(-d.x, -d.z); n = { x: 0, z: 1, esprint: false, camina: !prova.corre }; } }
   n.maxim = zonaAra === 'tunel' ? 4.2 : 2.6; if (bruna.pos.y < 7.5 && bruna.pos.x < 10) n.terra = 1 - e.aigua;
+  bruna.quietaFixa = veus.parlant || veus.triant.length > 0;
   const g = graons(n, y); if (g !== null && escalaAra) bruna.pasGraons(dt, escalaAra, g, !n.camina); else { if (puja) bruna.teletransporta(bruna.pos.clone().setY(e.y + 0.03)); bruna.pas(dt, n, y); }
   mon.timestep = Math.max(dt, 1e-3); mon.step();
 
