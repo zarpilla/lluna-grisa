@@ -1,0 +1,190 @@
+/**
+ * Les sales de dins de la presa, en caixes grises (el plànol: _esbossos/tebia/presa/). x va al llarg de la presa (0, el mig), y és
+ * l'alçada de la vall i z va del llac (0) al riu (6,2). Aquí hi ha el que no canvia, i les peces que el joc mou.
+ */
+import * as THREE from 'three/webgpu';
+import type { Graons } from '../../bruna';
+import { Caixes, type Solta } from '../caixes';
+
+export const FONS = 6.2, PISOS = [2, 7, 12] as const;
+const MUR = '#8d8a82', TERRA = '#6f6c66', SOSTRE = '#9a978f', FERRO = '#5b626a', FUSTA = '#a08a68', TOCA = '#c8452e';
+const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+
+/** Una escala recta que puja cap a -x. */
+const escala = (x: number, y: number, z: number, n: number, alt: number, fons: number, costat: number): Graons =>
+  ({ peu: V(x, y, z), dir: V(-1, 0, 0), n, alt, fons, barana: { cap: V(0, 0, costat), alt: 0.95, fi: n * fons } });
+export const ESCALES: Graons[] = [
+  escala(21.6, 2, 4.9, 27, 5 / 27, 6.1 / 27, 0.7),          // de les bombes a la passera
+  escala(1, 12, 4.95, 24, 4.4 / 24, 0.25, 0.8),             // del menjador a les oficines
+  escala(-6.2, 16.4, 1.3, 37, 6.8 / 37, 8.7 / 37, 0.75),    // de les oficines a la caseta
+];
+
+/** Un text pintat en una placa. */
+export function placa(scene: THREE.Object3D, text: string, p: THREE.Vector3, w: number, h: number, o: { rx?: number; ry?: number; fons?: string; tinta?: string; px?: number } = {}): THREE.Mesh {
+  const c = document.createElement('canvas'); c.width = 512; c.height = Math.round(512 * h / w); const g = c.getContext('2d')!;
+  g.fillStyle = o.fons ?? '#e6dfcd'; g.fillRect(0, 0, c.width, c.height); g.fillStyle = o.tinta ?? '#23211e'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  const ls = text.split('\n'); let px = o.px ?? Math.min(c.height / (ls.length + 0.6), 70); g.font = `600 ${px}px system-ui, sans-serif`; const ample = Math.max(...ls.map((l) => g.measureText(l).width)); if (ample > c.width * 0.92) { px *= c.width * 0.92 / ample; g.font = `600 ${px}px system-ui, sans-serif`; } ls.forEach((l, i) => g.fillText(l, c.width / 2, c.height / 2 + (i - (ls.length - 1) / 2) * px * 1.2));
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardNodeMaterial({ map: t, roughness: 0.9 })); m.position.copy(p); m.rotation.set(o.rx ?? 0, o.ry ?? 0, 0); scene.add(m); return m;
+}
+
+/** La gent de la Kessel no es veu mai: només una ombra desenfocada. Dreta o asseguda. */
+export function ombra(scene: THREE.Object3D, seu: boolean): THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicNodeMaterial> {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 384; const g = c.getContext('2d')!; g.filter = 'blur(9px)'; g.fillStyle = '#000';
+  g.beginPath(); g.ellipse(128, 74, 34, 43, 0, 0, 7); g.fill(); g.fillRect(114, 100, 28, 40); g.beginPath(); g.roundRect(66, 128, 124, seu ? 250 : 170, 44); g.fill();
+  if (!seu) { g.fillRect(82, 260, 38, 124); g.fillRect(136, 260, 38, 124); }
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(1.25, 1.88), new THREE.MeshBasicNodeMaterial({ map: new THREE.CanvasTexture(c), transparent: true, opacity: 0.72, depthWrite: false, side: THREE.DoubleSide })); m.renderOrder = 4; scene.add(m); return m;
+}
+
+/** Una peça que canvia de color o de lloc, sense fer nosa. */
+export function peca(scene: THREE.Object3D, geo: THREE.BufferGeometry, color: string, p: THREE.Vector3): THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardNodeMaterial> {
+  const m = new THREE.Mesh(geo, new THREE.MeshStandardNodeMaterial({ color: new THREE.Color(color), roughness: 0.7 })); m.position.copy(p); m.castShadow = m.receiveShadow = true; scene.add(m); return m;
+}
+const roda = (scene: THREE.Object3D, p: THREE.Vector3, ry = 0) => { const g = new THREE.TorusGeometry(0.24, 0.035, 8, 24), m = peca(scene, g, TOCA, p); for (const a of [0, Math.PI / 2]) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.04, 0.04), m.material); b.rotation.z = a; m.add(b); } m.rotation.order = 'YXZ'; m.rotation.y = ry; return m; };
+const vidre = (scene: THREE.Object3D, w: number, h: number, p: THREE.Vector3, ry: number, opacity: number, llum = 0) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardNodeMaterial({ color: 0xdfe6e2, emissive: 0xffe2b0, emissiveIntensity: llum, transparent: true, opacity, side: THREE.DoubleSide, roughness: 0.35, depthWrite: false })); m.position.copy(p); m.rotation.y = ry; m.renderOrder = 2; scene.add(m); return m; };
+const cil = (r: number, l: number, eix: 'x' | 'y' | 'z') => { const g = new THREE.CylinderGeometry(r, r, l, 18); if (eix === 'x') g.rotateZ(Math.PI / 2); if (eix === 'z') g.rotateX(Math.PI / 2); return g; };
+
+export type Sales = ReturnType<typeof feSales>;
+export function feSales(scene: THREE.Scene, b: Caixes) {
+  /** Una caixa pels seus límits. */
+  const cx = (x0: number, x1: number, y0: number, y1: number, z0: number, z1: number, c: string, solid = true) => { if (x1 > x0 && y1 > y0 && z1 > z0) b.posa((x0 + x1) / 2, y0, (z0 + z1) / 2, x1 - x0, y1 - y0, z1 - z0, c, { solid }); };
+  const solta = (x0: number, x1: number, y0: number, y1: number, z0: number, z1: number, c: string): Solta => b.solta((x0 + x1) / 2, y0, (z0 + z1) / 2, x1 - x0, y1 - y0, z1 - z0, c);
+  const G = 0.3;
+  /** Una paret que talla x (o z), amb un forat fins a `h` si cal. */
+  const pX = (x: number, y0: number, y1: number, z0: number, z1: number, f?: [number, number, number]) => { if (!f) return cx(x, x + G, y0, y1, z0, z1, MUR); cx(x, x + G, y0, y1, z0, f[0], MUR); cx(x, x + G, y0, y1, f[1], z1, MUR); cx(x, x + G, y0 + f[2], y1, f[0], f[1], MUR); };
+  const pZ = (z: number, y0: number, y1: number, x0: number, x1: number, f?: [number, number, number]) => { if (!f) return cx(x0, x1, y0, y1, z, z + G, MUR); cx(x0, f[0], y0, y1, z, z + G, MUR); cx(f[1], x1, y0, y1, z, z + G, MUR); cx(f[0], f[1], y0 + f[2], y1, z, z + G, MUR); };
+  const terra = (x0: number, x1: number, y: number, z0 = 0, z1 = FONS) => cx(x0, x1, y - G, y, z0, z1, TERRA);
+  const sostre = (x0: number, x1: number, y: number, z0 = 0, z1 = FONS) => cx(x0, x1, y, y + G, z0, z1, SOSTRE);
+  /** Un pas entre dues sales. */
+  const pas = (x0: number, x1: number, y: number, z0: number, z1: number, h = 2.4) => { terra(x0, x1, y, z0, z1); sostre(x0, x1, y + h, z0, z1); pZ(z0 - G, y, y + h, x0, x1); pZ(z1, y, y + h, x0, x1); };
+  const graons = (g: Graons, z0: number, z1: number) => { for (let i = 0; i < g.n; i++) cx(g.peu.x - (i + 1) * g.fons, g.peu.x - i * g.fons, g.peu.y + i * g.alt - 0.16, g.peu.y + (i + 1) * g.alt, z0, z1, FERRO, false); };
+  /** Una barana recta: dos tubs, i un cos que no deixa passar. */
+  const barana = (a: THREE.Vector3, c: THREE.Vector3) => {
+    const l = a.distanceTo(c), q = new THREE.Quaternion().setFromUnitVectors(V(1, 0, 0), c.clone().sub(a).normalize());
+    for (const h of [0.5, 0.95]) { const m = peca(scene, cil(0.022, l, 'x'), '#3c4248', a.clone().lerp(c, 0.5).setY((a.y + c.y) / 2 + h)); m.quaternion.copy(q); }
+    const n = Math.max(1, Math.round(l / 1.2)); for (let i = 0; i <= n; i++) peca(scene, cil(0.018, 0.95, 'y'), '#3c4248', a.clone().lerp(c, i / n).add(V(0, 0.475, 0)));
+    if (a.y === c.y) b.solta((a.x + c.x) / 2, a.y, (a.z + c.z) / 2, Math.abs(a.x - c.x) + 0.06, 1, Math.abs(a.z - c.z) + 0.06, FERRO).mesh.visible = false;
+  };
+  const aigua = (x0: number, x1: number, z0: number, z1: number, y: number) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, z1 - z0).rotateX(-Math.PI / 2), new THREE.MeshStandardNodeMaterial({ color: 0x2f5a66, roughness: 0.12, transparent: true, opacity: 0.78 })); m.position.set((x0 + x1) / 2, y, (z0 + z1) / 2); m.receiveShadow = true; scene.add(m); return m; };
+
+  // ---- 1 · La resclosa: la porta de fora (cap al llac) és a la paret del fons ----
+  terra(0.5, 10, 7); cx(2.8, 8.2, 6.7, 7, -6, 0, '#5c5546'); sostre(1, 10, 11.1); pX(0.7, 7, 11.1, 0, FONS); pX(10, 7, 11.1, 0, FONS, [3.3, 4.9, 2.3]); pZ(-G, 7, 11.1, 1, 10, [2.8, 8.2, 3.6]); pZ(FONS, 7, 11.1, 1, 10);
+  const invisible = solta(2.8, 8.2, 7, 11, -1.4, -1.2, MUR); invisible.mesh.visible = false;                     // enfora no s'hi torna
+  const fora = new THREE.Mesh(new THREE.PlaneGeometry(40, 20), new THREE.MeshBasicNodeMaterial({ color: 0x8d98a0 })); fora.position.set(5.5, 12, -14); scene.add(fora);
+  const portaFora = solta(2.7, 8.3, 7, 10.7, 0.02, 0.16, '#a4553f'), portaDins = solta(10.02, 10.16, 7, 9.35, 3.2, 5, '#a4553f');
+  const aigua1 = aigua(1, 10, 0, FONS, 7.45);
+  cx(9.86, 9.98, 8.75, 8.85, 0.4, 2.9, FUSTA, false);
+  for (let i = 0; i < 5; i++) { const z = 0.65 + i * 0.5; placa(scene, String(i + 1), V(9.84, 8.95, z), 0.16, 0.16, { ry: -Math.PI / 2, px: 380 }); peca(scene, cil(0.015, 0.12, 'x'), '#3c4248', V(9.82, 8.72, z)); if (i !== 1 && i !== 4) peca(scene, new THREE.BoxGeometry(0.16, 1.05, 0.4), '#3a4a63', V(9.82, 8.15, z)); }
+  const rodaA = roda(scene, V(1.2, 8.1, 2.5), Math.PI / 2); cx(1, 1.12, 7, 8.1, 2.4, 2.6, FERRO, false);
+  const palancaB = peca(scene, new THREE.BoxGeometry(0.06, 0.5, 0.06), TOCA, V(8.9, 8.2, 5.9)); cx(8.6, 9.2, 7.7, 8.7, 6.0, FONS, FERRO, false);
+  pas(10.3, 12, 7, 3.3, 4.9);
+
+  // ---- 2 · Les bombes: dos pisos i una passera ----
+  terra(12, 33, 2); sostre(12, 33, 10.6); pX(11.7, 2, 10.6, 0, FONS, [3.3, 4.9, 99]); cx(11.7, 12, 2, 7, 3.3, 4.9, MUR); cx(11.7, 12, 9.4, 10.6, 3.3, 4.9, MUR); pX(33, 2, 10.6, 0, FONS, [2.4, 4.4, 2.4]); pZ(-G, 2, 10.6, 12, 33); pZ(FONS, 2, 10.6, 12, 33);
+  cx(11.7, 15.5, 6.8, 7, 0, FONS, FERRO);
+  barana(V(15.45, 7, 0), V(15.45, 7, 4.1)); barana(V(15.45, 7, 5.7), V(15.45, 7, FONS)); graons(ESCALES[0], 4.2, 5.6); barana(V(21.5, 2.1, 4.2), V(15.5, 7, 4.2)); barana(V(21.5, 2.1, 5.6), V(15.5, 7, 5.6));
+  { const s = solta(15.5, 20, 2, 5, 4.1, 5.7, MUR); s.mesh.visible = false; }                                   // sota l'escala no s'hi passa
+  for (const x of [17.5, 28.5]) { peca(scene, cil(1.15, 6.4, 'y'), '#6f9aa6', V(x, 5.2, 1.0)); cx(x - 1, x + 1, 2, 4, 0, 2, MUR); }
+  cx(21.2, 24.6, 2, 2.5, 0.6, 3.1, FERRO); cx(21.6, 24.2, 2.5, 4.6, 0.9, 2.8, '#7c8a78'); peca(scene, cil(0.8, 0.5, 'z'), FERRO, V(22.9, 3.6, 2.95));
+  const volant = roda(scene, V(22.9, 3.6, 3.25)); volant.scale.setScalar(2.4);
+  const tub = (x0: number, x1: number) => peca(scene, cil(0.2, x1 - x0, 'x'), FERRO, V((x0 + x1) / 2, 3, 2));
+  const tubs = { entra: tub(17.5, 19.5), bomba: tub(19.5, 21.7), surt: tub(24.1, 26.3), pes: tub(26.3, 31.9), puja: peca(scene, cil(0.2, 7.6, 'y'), FERRO, V(31.9, 6.8, 2)), fora: peca(scene, cil(0.2, 2, 'z'), FERRO, V(26.3, 3, 1)) };
+  cx(17.5, 19.6, 2, 3.2, 1.8, 2.2, MUR); cx(24.4, 31.9, 2, 2.8, 1.85, 2.15, MUR);
+  const rodaE = roda(scene, V(19.5, 3.35, 2.3)), palancaP = peca(scene, new THREE.BoxGeometry(0.07, 0.6, 0.07), TOCA, V(30.3, 3.4, 2.4));
+  cx(30.1, 30.5, 2, 3.2, 2.2, 2.45, FERRO);
+  const fletxa = new THREE.Group(); fletxa.position.set(26.3, 3.35, 2.25); scene.add(fletxa); { const m = new THREE.MeshStandardNodeMaterial({ color: new THREE.Color(TOCA) }), a = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.1, 0.06), m), p = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.26, 4).rotateZ(-Math.PI / 2), m); p.position.x = 0.4; fletxa.add(a, p); }
+  placa(scene, 'ENTRADA', V(19.5, 3.95, 2.15), 0.9, 0.24); placa(scene, 'A FORA     MUNTACÀRREGUES', V(26.3, 4.1, 2.15), 2.2, 0.26, { px: 34 }); placa(scene, 'BOMBA', V(30.3, 4.05, 2.3), 0.8, 0.24);
+  cx(32.2, 32.5, 2, 4.2, 0.3, 0.6, '#23211e', false); const nivell = peca(scene, new THREE.BoxGeometry(0.2, 1, 0.06), '#4fb0c8', V(32.0, 3, 1)); nivell.position.set(32.35, 2.1, 0.64); placa(scene, 'DIPÒSIT', V(32.35, 4.35, 0.6), 0.6, 0.2);
+  pas(33.3, 35, 2, 2.4, 4.4);
+
+  // ---- El muntacàrregues: la gàbia, el cable i el dipòsit ----
+  terra(34.7, 39.3, 1.2, 0.4, 5.6); sostre(34.7, 39.3, 18.6, 0.4, 5.6); pZ(0.3, 1.2, 18.6, 34.7, 39.3); pZ(5.4, 1.2, 18.6, 34.7, 39.3);
+  const forats = (x: number, ys: number[], z0: number, z1: number) => { cx(x, x + G, 1.2, 18.6, 0.5, z0, MUR); cx(x, x + G, 1.2, 18.6, z1, 5.5, MUR); let y = 1.2; for (const f of [...ys, 18.6]) { cx(x, x + G, y, f, z0, z1, MUR); y = f + 2.4; } };
+  forats(34.7, [2, 12], 2.4, 4.4); forats(39, [7], 3.5, 5.2); cx(37.6, 39, 6.8, 7, 3.4, 5.4, FERRO); barana(V(37.65, 7, 3.45), V(39, 7, 3.45));
+  const gabia = new THREE.Group(); scene.add(gabia);
+  { const f = new THREE.MeshStandardNodeMaterial({ color: new THREE.Color('#7b8087'), roughness: 0.6 }), t = (w: number, h: number, d: number, x: number, y: number, z: number) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), f); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; gabia.add(m); };
+    t(2.4, 0.12, 4.3, 36.35, -0.06, 3.1); for (const x of [35.18, 37.52]) for (const z of [1, 5.2]) t(0.07, 2.7, 0.07, x, 1.35, z); for (const z of [1, 5.2]) t(2.4, 0.07, 0.07, 36.35, 2.7, z); for (const x of [35.18, 37.52]) t(0.07, 0.07, 4.2, x, 2.7, 3.1);
+    for (const y of [0.5, 1]) { t(2.4, 0.04, 0.04, 36.35, y, 1); t(2.4, 0.04, 0.04, 36.35, y, 5.2); t(0.04, 0.04, 2.4, 37.52, y, 2.2); } }
+  const fre = peca(gabia, new THREE.BoxGeometry(0.06, 0.55, 0.06), TOCA, V(37.3, 1.15, 1.7)), cadena = peca(gabia, cil(0.02, 1.2, 'y'), TOCA, V(36.2, 1.9, 1.1)); peca(gabia, new THREE.SphereGeometry(0.07), TOCA, V(36.2, 1.3, 1.1));
+  placa(gabia, 'FRE', V(37.46, 1.7, 1.7), 0.4, 0.18, { ry: -Math.PI / 2 });
+  const dip = new THREE.Group(); scene.add(dip); { const m = new THREE.MeshStandardNodeMaterial({ color: new THREE.Color('#56707a'), transparent: true, opacity: 0.42, depthWrite: false }), c = new THREE.Mesh(new THREE.BoxGeometry(1.2, 2, 1.9), m); c.position.set(38.3, 1, 2.1); dip.add(c); for (const y of [0, 2]) { const a = new THREE.Mesh(new THREE.BoxGeometry(1.28, 0.08, 1.98), new THREE.MeshStandardNodeMaterial({ color: 0x3c4248 })); a.position.set(38.3, y, 2.1); dip.add(a); } }
+  const dipAigua = peca(dip, new THREE.BoxGeometry(1.1, 1, 1.8), '#3d8ba0', V(38.3, 0, 2.1));
+  const cables = [peca(scene, cil(0.025, 1, 'y'), '#2a2d30', V(36.35, 0, 2.1)), peca(scene, cil(0.025, 1, 'y'), '#2a2d30', V(38.3, 0, 2.1))], politja = peca(scene, new THREE.TorusGeometry(0.95, 0.07, 8, 40), FERRO, V(37.32, 17.2, 2.1));
+  const terraGabia = b.solta(36.35, 0, 3.1, 2.6, 0.2, 4.5, FERRO); terraGabia.mesh.visible = false;
+  const limits = [solta(35.1, 35.2, 1, 19, 0.6, 2.4, MUR), solta(35.1, 35.2, 1, 19, 4.4, 5.4, MUR), solta(37.5, 37.6, 1, 19, 0.6, 3.5, MUR)]; for (const l of limits) l.mesh.visible = false;
+  const reixa = (x: number, y: number, z0: number, z1: number) => { const s = solta(x, x + 0.06, y, y + 2.4, z0, z1, FERRO); s.mesh.visible = false; const g = new THREE.Group(); for (let z = z0; z <= z1 + 0.01; z += 0.2) peca(g, cil(0.016, 2.3, 'y'), '#3c4248', V(x, y + 1.15, z)); scene.add(g); return { posa: (si: boolean) => { s.solida(si); g.visible = si; } }; };
+  const reixes = [reixa(34.85, 2, 2.4, 4.4), reixa(37.62, 7, 3.5, 5.2), reixa(34.85, 12, 2.4, 4.4)];
+  pas(33.3, 35, 12, 2.4, 4.4);
+
+  // ---- 3 · Els comptadors, i l'armari per amagar-s'hi ----
+  terra(20, 33, 12); sostre(20, 33, 15.4); pX(33, 12, 15.4, 0, FONS, [2.4, 4.4, 2.4]); pX(19.7, 12, 15.4, 0, FONS, [4.1, 5.7, 2.3]); pZ(-G, 12, 15.4, 20, 33); pZ(FONS, 12, 15.4, 20, 33);
+  cx(21, 32.4, 12, 12.5, 0, 0.55, FERRO); cx(21, 32.4, 12.5, 15, 0, 0.25, '#55524c');
+  const agulles: { m: THREE.Mesh; v: number }[] = [];
+  const rellotge = (x: number, y: number, r: number, nom: string, v: number) => { const c = peca(scene, cil(r, 0.1, 'z'), '#ece6d6', V(x, y, 0.3)); c.castShadow = false; peca(scene, new THREE.TorusGeometry(r, 0.03, 8, 32), '#33363a', V(x, y, 0.34)); const g = new THREE.BoxGeometry(0.03, r * 0.8, 0.02); g.translate(0, r * 0.36, 0); agulles.push({ m: peca(scene, g, '#a8321f', V(x, y, 0.37)), v }); placa(scene, nom, V(x, y - r - 0.13, 0.28), Math.max(0.7, r * 1.8), 0.17, { px: nom.length > 10 ? 52 : 80 }); return agulles.length - 1; };
+  const iA = rellotge(24, 13.75, 0.3, 'POU QUIMETA', 1), iB = rellotge(26.5, 13.75, 0.3, 'POU CAN ROS', 0.7), iC = rellotge(29.6, 14.05, 0.62, 'AQUA', 4);
+  rellotge(22, 14.1, 0.5, 'FERRUM', 2.5); rellotge(31.6, 14.1, 0.4, 'TERRA-2', 2); for (let i = 0; i < 5; i++) rellotge([23.1, 25.2, 25.2, 27.8, 27.8][i], [14.6, 14.6, 13.4, 14.6, 13.4][i], 0.2, ['POU 11', 'POU 12', 'POU 14', 'POU 15', 'POU 16'][i], 0.4 + i * 0.2);
+  const palanques = [24, 26.5, 29.6].map((x) => peca(scene, new THREE.BoxGeometry(0.06, 0.4, 0.06), TOCA, V(x, 12.75, 0.5)));
+  placa(scene, "SI S'ATURA AQUA, AVISEU.\nSI S'ATURA UN POU, NO CAL.", V(20.03, 14, 2.3), 2.3, 0.75, { ry: Math.PI / 2 });
+  cx(28, 30.4, 12, 13.8, 4.35, 4.95, '#66707a'); const timbre = peca(scene, new THREE.SphereGeometry(0.13), '#6b2a1e', V(20.1, 14.75, 4.9));
+  const portaMenjador = solta(19.75, 19.9, 12, 14.35, 4.05, 5.75, '#a4553f'), ull = vidre(scene, 0.9, 0.8, V(20.02, 13.65, 4.9), Math.PI / 2, 0.95, 0.9), ombraPorta = ombra(scene, false); ombraPorta.position.set(20.04, 13.5, 4.9); ombraPorta.rotation.y = Math.PI / 2; ombraPorta.scale.set(0.5, 0.42, 1);
+  const passen = [ombra(scene, false), ombra(scene, false)]; for (const o of passen) { o.rotation.y = Math.PI; o.scale.setScalar(1.45); o.visible = false; }
+  pas(18.3, 19.7, 12, 4.1, 5.7, 2.4);
+
+  // ---- 5 · El menjador, darrere d'un vidre glaçat ----
+  terra(1, 18, 12); sostre(1, 18, 15.4); pX(18, 12, 15.4, 0, FONS, [4.1, 5.7, 2.3]); pX(0.7, 12, 15.4, 0, FONS, [3.7, 6.2, 2.6]); pZ(-G, 12, 15.4, 1, 18); pZ(FONS, 12, 15.4, 1, 18);
+  for (const [x0, x1] of [[1, 9], [10.4, 18]]) { cx(x0, x1, 12, 12.9, 3.5, 3.6, FERRO); cx(x0, x1, 14.6, 15.4, 3.5, 3.6, FERRO); vidre(scene, x1 - x0, 1.7, V((x0 + x1) / 2, 13.75, 3.55), 0, 0.82, 0.22); const s = solta(x0, x1, 12.9, 14.6, 3.5, 3.6, FERRO); s.mesh.visible = false; }
+  cx(9, 10.4, 14.4, 15.4, 3.5, 3.6, FERRO);
+  cx(4.6, 9.6, 12.7, 12.78, 1, 2.4, FUSTA); cx(4.8, 5, 12, 12.7, 1.2, 2.2, FUSTA); cx(9.2, 9.4, 12, 12.7, 1.2, 2.2, FUSTA);
+  for (const [x, z] of [[7.4, 1.35], [8.5, 2.05]]) { peca(scene, new THREE.CylinderGeometry(0.15, 0.1, 0.07, 20), '#e9e4d8', V(x, 12.82, z)); peca(scene, cil(0.135, 0.01, 'y'), '#c07a35', V(x, 12.853, z)); peca(scene, new THREE.BoxGeometry(0.2, 0.01, 0.03), '#cfd3d6', V(x + 0.3, 12.79, z)); cx(x - 0.2, x + 0.2, 12, 12.45, z < 1.7 ? 0.35 : 2.6, z < 1.7 ? 0.75 : 3.0, FUSTA); }
+
+  // ---- L'escala, el replà i 6 · les oficines ----
+  graons(ESCALES[1], 4.15, 5.75); pZ(FONS, 12, 20, -6.2, 1); pZ(3.5, 12, 16.4, -6.2, 0.7); barana(V(1, 12.1, 4.12), V(-5, 16.45, 4.12)); barana(V(1, 12.1, 5.8), V(-5, 16.45, 5.8));
+  cx(-6.2, -5, 16.1, 16.4, 3.5, FONS, TERRA); cx(-6.2, 0, 16.1, 16.4, 0, 3.8, TERRA); cx(0, 24, 15.7, 16.4, 0, FONS, TERRA); barana(V(-4.95, 16.4, 3.75), V(-0.05, 16.4, 3.75)); barana(V(0.05, 16.4, 3.75), V(0.05, 16.4, FONS));
+  sostre(-6.2, 24, 20); pZ(-G, 16.4, 20, -6.2, 24); pZ(FONS, 16.4, 20, 1, 24); pX(24, 16.4, 20, 0, FONS); cx(-6.5, -6.2, 12, 16.4, 0, FONS, MUR); pX(-6.5, 16.4, 20, 0, FONS, [0.5, 2.1, 2.3]);
+  cx(7.9, 14.1, 16.4, 17.25, 1.9, 4.3, '#4b4f54'); const llum = new THREE.Mesh(new THREE.PlaneGeometry(6, 2.2).rotateX(-Math.PI / 2), new THREE.MeshBasicNodeMaterial({ color: 0xf3ead0 })); llum.position.set(11, 17.26, 3.1); scene.add(llum);
+  const vidres = [0, 1, 2].map((i) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(4, 1.9).rotateX(-Math.PI / 2), new THREE.MeshBasicNodeMaterial({ map: planol(i), transparent: true, depthWrite: false })); m.position.set(11, 17.28 + i * 0.012, 3.1); m.renderOrder = 2 + i; scene.add(m); return m; });
+  const nanses = [9.4, 11, 12.6].map((x) => peca(scene, new THREE.BoxGeometry(0.3, 0.07, 0.07), TOCA, V(x, 17.3, 4.36)));
+  for (let i = 0; i < 2; i++) { cx(2.2 + i * 2.6, 4.2 + i * 2.6, 16.4, 17.3, 0.5, 1.7, FUSTA); cx(2.2 + i * 2.6, 4.2 + i * 2.6, 17.3, 17.34, 0.4, 1.8, '#e6dfcd', false); }
+  // al fons hi treballa algú, darrere d'una mampara glaçada
+  vidre(scene, FONS, 2.6, V(16, 17.75, FONS / 2), Math.PI / 2, 0.86, 0.3); { const s = solta(15.9, 16.1, 16.4, 20, 0, FONS, FERRO); s.mesh.visible = false; } cx(15.95, 16.05, 16.4, 16.5, 0, FONS, FERRO, false); cx(15.95, 16.05, 19, 19.08, 0, FONS, FERRO, false);
+  const escriu = ombra(scene, true); escriu.position.set(15.94, 17.35, 2.6); escriu.rotation.y = -Math.PI / 2;
+  const portaDalt = solta(-6.36, -6.24, 16.4, 18.75, 0.45, 2.15, '#a4553f');
+
+  // ---- L'escala de dalt i 7 · la caseta ----
+  graons(ESCALES[2], 0.5, 2.1); pZ(0.1, 16.4, 26.2, -14.9, -6.5); pZ(2.2, 16.4, 26.2, -14.9, -6.5); cx(-15, -6.5, 26.2, 26.5, 0, 2.5, SOSTRE); cx(-6.5, -6.2, 20, 26.2, 0, 2.5, MUR); barana(V(-6.4, 16.6, 2.08), V(-14.9, 23.2, 2.08));
+  terra(-20.7, -14.9, 23.2); sostre(-20.7, -14.9, 26.2); pX(-14.9, 23.2, 26.2, 0, FONS, [0.5, 2.1, 2.6]); pX(-21, 23.2, 26.2, 0, FONS, [2.4, 4, 2.3]); pZ(-G, 23.2, 26.2, -20.7, -14.9); pZ(FONS, 23.2, 26.2, -20.7, -14.9, [-18.8, -17.4, 99]); cx(-18.8, -17.4, 23.2, 24.2, FONS, FONS + G, MUR); cx(-18.8, -17.4, 25.3, 26.2, FONS, FONS + G, MUR);
+  cx(-18.6, -18.1, 23.2, 23.65, 4.6, 5.1, FUSTA); cx(-16.6, -15.8, 23.2, 24.1, 4.9, 5.7, FERRO); const portaCaseta = solta(-20.86, -20.74, 23.2, 25.55, 2.35, 4.05, '#a4553f'); barana(V(-15, 23.2, 2.3), V(-15.02, 23.2, 2.3));
+
+  // ---- 4 · El túnel i la pista, que només es veu darrere d'un vidre ----
+  pas(39.3, 100, 7, 3.5, 5.2, 2.8); terra(100, 108.3, 7, 0.5, 8.2); sostre(100, 108.3, 9.8, 0.5, 8.2); pZ(0.2, 7, 9.8, 100, 108.3); pZ(8.2, 7, 9.8, 100, 108.3); pX(99.7, 7, 9.8, 0.5, 8.2, [3.5, 5.2, 2.8]); for (let x = 42; x < 108; x += 6) peca(scene, new THREE.BoxGeometry(0.8, 0.05, 0.2), '#ffe9c0', V(x, 9.77, 4.35)).material.emissive.set(0xffd9a0);
+  { const s = solta(107.9, 108, 7, 9.8, 0.5, 8.2, MUR); s.mesh.visible = false; } vidre(scene, 7.7, 2.8, V(107.95, 8.4, 4.35), Math.PI / 2, 0.1); cx(107.9, 108, 7, 7.8, 0.5, 8.2, FERRO, false);
+  b.grup = 'pista';
+  cx(108.3, 160, 1.7, 2, -20, 28, TERRA, false); cx(108.3, 160, 22, 22.3, -20, 28, SOSTRE, false); cx(160, 160.3, 2, 22, -20, 28, MUR, false); cx(108.3, 160, 2, 22, -20.3, -20, MUR, false); cx(108.3, 160, 2, 22, 28, 28.3, MUR, false);
+  // la draga petita: la panxa, la tromba plegada i les potes
+  const draga = new THREE.Group(); draga.position.set(137, 9, 2); draga.rotation.y = -0.95; scene.add(draga); { const l = new THREE.PointLight(0xffe2b8, 900, 70, 1.6); l.position.set(124, 20, 10); scene.add(l); }
+  peca(draga, new THREE.SphereGeometry(1, 32, 20).scale(11, 3.6, 5), '#59636e', V(0, 0, 0)); peca(draga, cil(1.5, 9, 'z'), '#434b54', V(5, 1.5, 0)); peca(draga, new THREE.ConeGeometry(2.2, 7, 24).rotateZ(-Math.PI / 2), '#6d7680', V(-12.5, -1, 0)); peca(draga, new THREE.TorusGeometry(2.3, 0.18, 10, 40).rotateY(Math.PI / 2), TOCA, V(-15.8, -1, 0));
+  for (const x of [-6, 6]) for (const z of [-3.5, 3.5]) peca(draga, cil(0.25, 5.4, 'y'), '#33383e', V(x, -4.4, z));
+  placa(draga, '04', V(-2, 0.6, 4.95), 4, 1.5, { fons: '#59636e', tinta: '#e6dfcd' });
+  b.grup = 'tot';
+
+  // ---- Des de fora, per al final: el mur i l'aigua que ha pujat ----
+  const exterior = new THREE.Group(); exterior.visible = false; scene.add(exterior);
+  { const mur = new THREE.MeshStandardNodeMaterial({ color: new THREE.Color(MUR), roughness: 0.95 }), x = (w: number, h: number, d: number, p: THREE.Vector3, m: THREE.Material = mur) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.copy(p); exterior.add(o); return o; };
+    x(150, 30, 8, V(0, 8.2, 503)); x(6, 3.2, 6.6, V(-18, 24.8, 503)); x(6.6, 0.3, 7.2, V(-18, 26.5, 503)); x(5.4, 4, 0.3, V(5.5, 9, 498.9), new THREE.MeshStandardNodeMaterial({ color: 0xa4553f })); }
+  const llac = aigua(-75, 75, 300, 499, 5); exterior.add(llac);
+
+  b.fes();
+  for (const m of [invisible, portaFora, portaDins]) m.mesh.receiveShadow = true;
+  return { portaFora, portaDins, aigua1, rodaA, palancaB, volant, tubs, rodaE, palancaP, fletxa, nivell, gabia, fre, cadena, dip, dipAigua, cables, politja, terraGabia, reixes, agulles, iA, iB, iC, palanques, timbre, portaMenjador, ull, ombraPorta, passen, vidres, nanses, llum, escriu, portaDalt, portaCaseta, exterior, llac };
+}
+
+/** Un dels tres vidres de la taula de llum: la panxa, la tromba, i les mides. Cada un sol no diu res. */
+function planol(i: number): THREE.CanvasTexture {
+  const c = document.createElement('canvas'); c.width = 2048; c.height = 972; const g = c.getContext('2d')!; g.lineWidth = 6; g.lineCap = 'round'; g.strokeStyle = g.fillStyle = ['#1f3f66', '#8a2f1e', '#23211e'][i]; g.font = '34px ui-monospace, monospace';
+  const l = (...p: number[]) => { g.beginPath(); g.moveTo(p[0], p[1]); for (let k = 2; k < p.length; k += 2) g.lineTo(p[k], p[k + 1]); g.stroke(); }, e = (x: number, y: number, a: number, b: number, d = 0, f = 7) => { g.beginPath(); g.ellipse(x, y, a, b, 0, d, f); g.stroke(); };
+  g.globalAlpha = 0.35; g.strokeRect(12, 12, 2024, 948); g.globalAlpha = 1;
+  if (i === 0) { e(1180, 430, 620, 210); e(1180, 430, 540, 160, Math.PI, 2 * Math.PI); l(1500, 260, 1620, 120, 1780, 120, 1720, 330); for (const x of [900, 1060, 1220, 1380]) e(x, 440, 52, 52); }
+  if (i === 1) { l(575, 390, 420, 400, 330, 480, 310, 620, 250, 880); l(580, 480, 470, 480, 415, 530, 395, 640, 370, 880); e(310, 885, 110, 28); for (const y of [560, 660, 760]) l(305 - (y - 560) * 0.18, y, 400 - (y - 560) * 0.1, y); l(640, 430, 848, 440); l(1432, 440, 1700, 430); g.beginPath(); g.moveTo(330, 830); g.lineTo(310, 780); g.lineTo(290, 830); g.fill(); }
+  if (i === 2) { g.lineWidth = 3; l(250, 60, 1800, 60); l(250, 40, 250, 80); l(1800, 40, 1800, 80); g.fillText('512 m', 960, 48); l(1900, 220, 1900, 900); g.fillText('A', 892, 560); g.fillText('B', 1052, 560); g.fillText('C', 1212, 560); g.fillText('D', 1372, 560); l(1180, 640, 1180, 760); g.fillText('DRAGA', 1120, 810); g.fillText('PROJECCIÓ. ORIGINAL: AL NUCLI.', 1230, 920); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
+}

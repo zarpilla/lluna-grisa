@@ -276,3 +276,9 @@ buida. L'antena i l'escola es poden fer en qualsevol ordre. La prova s'acaba qua
 
 La llum de l'aula es cou amb més mostres i multiplicada per 8 (`llums` a `Z.cou`), perquè a dins n'hi ha molt poca i en 8 bits feia gra; el joc
 ho desfà amb `clar`. `models/carrer.py` hi té una tapa en lloc de l'escola perquè faci ombra: si es mou l'edifici, s'han de coure tots dos.
+
+## Dins de la presa (`presa.html`)
+
+Les set sales de dins de la presa, en caixes grises i en una pàgina a part, sense la vall: `src/gris/presa/sales.ts` (les parets i les peces) i
+`src/gris/presa/main.ts` (els trencaclosques, les càmeres i la gent). S'hi pot començar a qualsevol sala amb `?inici=` `resclosa`, `bombes`,
+`gabia`, `tunel`, `comptadors`, `menjador`, `oficines` o `caseta`. La gent de la Kessel no es veu mai: són ombres (`ombra()`) i veus.
