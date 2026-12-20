@@ -262,9 +262,9 @@ async function main() {
       const cel = camera.position.clone().add(new THREE.Vector3(-180, 190, -500));
       camera.lookAt(new THREE.Vector3().lerpVectors(tall.mira, cel, s).lerp(a, baixa)); posaFov(THREE.MathUtils.lerp(60, 5, zoom)); llarg = true; atm.boiraFar.value = THREE.MathUtils.lerp(boira, 3200, zoom);      // (amb l'objectiu llarg, la boira ho rentaria tot)
       bruna.rumb = Math.atan2(d.x, d.z);
-    } else if (guio.intro === 'visera') {
-      // dins del casc: des dels ulls, i el ratolí mira
-      bruna.grup.updateMatrixWorld(true); const ull = bruna.ull(); bruna.grup.visible = false; camera.position.copy(ull); camera.lookAt(ull.clone().sub(dirCam(yaw, pitch))); posaFov(64);
+    } else if (guio.intro === 'visera' || guio.intro === 'ulls') {
+      // dins del casc, o ja sense: des dels ulls; el ratolí mira, o mira on diu el guió
+      bruna.grup.updateMatrixWorld(true); const ull = bruna.ull(); bruna.grup.visible = false; camera.position.copy(ull); camera.lookAt(guio.intro === 'ulls' && guio.vista ? guio.vista.a : ull.clone().sub(dirCam(yaw, pitch))); posaFov(64);
     } else if (guio.vista) {
       bruna.grup.visible = true; camera.position.copy(guio.vista.pos); camera.lookAt(guio.vista.a); posaFov(50);
     } else if (dins) {

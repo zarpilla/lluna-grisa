@@ -80,7 +80,7 @@ export class Guio {
   get pistaId(): string | undefined { return this.pista('fora')?.text; }
 
   /** El començament: dins del casc (primera persona, amb els números de la visera), la Vet, el casc fora i el vestit, fora de càmera. */
-  intro: 'visera' | 'casc' | null = null;
+  intro: 'visera' | 'casc' | 'ulls' | null = null;
   /** Per posar el vestit (true) o la caçadora: ho fa main.ts, amb l'Iri realista. */
   vestit: ((casc: boolean) => void) | null = null;
   private ambCasc = false;
@@ -96,8 +96,11 @@ export class Guio {
     this.bruna.casc = 0; const t0 = this.t; while (this.t - t0 < 3.4) { this.bruna.casc = (this.t - t0) / 3.4; await espera(0.02); } this.bruna.casc = 1; this.so.cop(900, 0.15, 0.2);
     await this.veus.diu('i-olor', 'v-perdre', 'i-perdre'); this.radio = false;
     // el vestit, fora de càmera: mentre es mira el raig
-    this.vista = { pos: b.clone().addScaledVector(f, -1.5).setY(b.y + 1.5), a: new THREE.Vector3(-300, 140, -265) }; await espera(1.2); await this.veus.diu('i-sola'); await espera(1.6);
-    this.vestit(false); this.bruna.casc = null; this.l.nau.vestit.visible = true; await espera(1.2); this.vista = null; this.intro = null; this.reobre = this.t + 45;
+    // (des dels seus ulls, sense la visera: així no es veu el vestit de darrere; quan ja va de carrer, sí)
+    this.intro = 'ulls'; this.vista = { pos: b.clone(), a: new THREE.Vector3(-300, 140, -265) }; await espera(1.2); await this.veus.diu('i-sola'); await espera(1.2);
+    this.negre = true; await espera(0.8); this.vestit(false); this.bruna.casc = null; this.l.nau.vestit.visible = true;
+    this.intro = 'casc'; this.vista = { pos: b.clone().addScaledVector(f, -2.6).addScaledVector(dr, -0.8).setY(b.y + 1.7), a: b.clone().addScaledVector(f, 2).setY(b.y + 1.1) }; await espera(0.3); this.negre = false;
+    await espera(2.4); this.vista = null; this.intro = null; this.reobre = this.t + 45;
   }
   // ---- L'autosave (desa.ts) ----
   /** El que cal per tornar on era, o null si ara passa alguna cosa (una conversa, una escena, l'escala, la bici): llavors val la foto d'abans. */
