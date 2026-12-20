@@ -3,7 +3,7 @@
   "accions": {
     "engega": "Engegar", "motor": "Ensumar el motor", "agulla": "Mirar l'agulla", "diposit": "Picar el dipòsit", "treu": "Treure la vàlvula vella", "munta": "Muntar la vàlvula",
     "plats": "Mirar per la finestra", "botiga": "Llegir el paper", "escola": "Mirar per la finestra", "tauler": "Llegir el tauler", "gota": "Mirar l'aixeta",
-    "portaFora": "Obrir", "trapa": "Obrir la trapa", "portaDins": "Treure el baldó", "llibreta": "Llegir la llibreta", "cadira": "Mirar la cadira",
+    "portaFora": "Obrir", "trapa": "Obrir la trapa", "puja": "Pujar", "baixa": "Baixar", "portaDins": "Treure el baldó", "llibreta": "Llegir la llibreta", "cadira": "Mirar la cadira",
     "capsa": "Mirar la capsa", "ganxo": "Mirar la vàlvula del ganxo", "ganxoAgafa": "Endur-se-la", "armari": "Obrir l'armari", "clauTanca": "Tancar la clau de pas", "clauObre": "Obrir la clau de pas",
     "aixetaObre": "Obrir l'aixeta", "aixetaTanca": "Tancar l'aixeta", "bomba": "Mirar la bomba", "bombaTreu": "Afluixar la vàlvula"
   },

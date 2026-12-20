@@ -8,6 +8,7 @@
 import * as THREE from 'three/webgpu';
 import type { Atmosfera } from '../atmosfera';
 import type { Bruna } from '../bruna';
+import { ESCALA } from './escala';
 import { NAU, POBLE } from './mides';
 import type { Lloc, Zona } from './lloc';
 import type { So } from './so';
@@ -49,7 +50,7 @@ export class Guio {
   private veu(id: string, ...l: Linia[]) { const nou = !this.vist.has(id); this.vist.add(id); void this.veus.comenta(...l); if (nou && this.fase === 'conversa') this.veus.retira(); }
 
   private feAccions() {
-    const { nau, poble, casa } = this.l, N = 1.9;
+    const { nau, poble, casa } = this.l, N = 2.2;
     const a = (id: string, nom: Accio['nom'], on: THREE.Vector3, zona: Zona, si: () => boolean, fes: () => void, abast = 1.7) => this.accions.push({ id, nom, on, zona, si, fes, abast });
     const alaNau = () => this.fase === 'nau' || this.fase === 'conversa';
     a('engega', 'engega', nau.engega, 'fora', () => alaNau() || this.fase === 'engega', () => {
@@ -74,6 +75,10 @@ export class Guio {
       casa.portaCasa.mesh.rotation.y = -1.9; casa.portaCasa.solida(false); casa.pols.forEach((x) => x.posa(false)); casa.polsDins.posa(true);
       this.so.cop(300, 0.7, 0.4); this.veu('portaOberta', 'i-baldo');
     });
+    // l'escala de mà: l'única manera de pujar al terrat
+    const e = ESCALA, alTerrat = () => this.bruna.pos.y > e.dalt.y - 1;
+    a('escalaPuja', 'puja', e.peu.clone().add(new THREE.Vector3(-0.3, 1.2, 0)), 'fora', () => !alTerrat() && this.bruna.estat === 'terra', () => this.bruna.puja(e, true), 1.6);
+    a('escalaBaixa', 'baixa', e.dalt.clone().add(new THREE.Vector3(0.7, 0.6, 0)), 'fora', () => alTerrat() && this.bruna.estat === 'terra', () => this.bruna.puja(e, false), 1.5);
     a('trapa', 'trapa', casa.trapa.mesh.position.clone().add(new THREE.Vector3(-0.75, 0, 0)), 'fora', () => !this.vist.has('trapa'), () => {
       casa.trapa.mesh.rotation.z = -1.75; casa.trapa.solida(false); this.so.cop(160, 0.4, 0.5); this.veu('trapa', 'i-trapa');
     }, 2.6);
@@ -87,7 +92,7 @@ export class Guio {
     a('capsa', 'capsa', casa.capsa.mesh.position, 'taller', () => true, () => this.veu('capsa', 'i-capsa'));
     a('ganxo', 'ganxo', casa.ganxo.mesh.position, 'taller', () => !this.vist.has('ganxo'), () => this.veu('ganxo', 'i-ganxo'));
     a('ganxoAgafa', 'ganxoAgafa', casa.ganxo.mesh.position, 'taller', () => this.vist.has('ganxo') && !this.sobre.has('seca'), () => { casa.ganxo.posa(false); this.sobre.add('seca'); this.pintaSobre(); this.veu('seca', 'i-ganxo-pren'); });
-    a('armari', 'armari', casa.armari.mesh.position, 'taller', () => !this.vist.has('armari'), () => { casa.armari.mesh.rotation.y = -1.7; casa.clau.posa(true); this.so.cop(500, 0.12, 0.3); this.veu('armari', 'i-armari'); });
+    a('armari', 'armari', casa.armari.mesh.position.clone().add(new THREE.Vector3(0, 0, 0.5)), 'taller', () => !this.vist.has('armari'), () => { casa.armari.mesh.rotation.y = -1.7; casa.clau.posa(true); this.so.cop(500, 0.12, 0.3); this.veu('armari', 'i-armari'); });
     a('clauTanca', 'clauTanca', casa.clau.mesh.position, 'taller', () => this.vist.has('armari') && this.pas, () => this.giraClau(false));
     a('clauObre', 'clauObre', casa.clau.mesh.position, 'taller', () => this.vist.has('armari') && !this.pas && !this.sobre.has('bona'), () => this.giraClau(true));
   }

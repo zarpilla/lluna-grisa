@@ -1,9 +1,25 @@
 import json,os
 from PIL import Image,ImageDraw,ImageFilter
 B=os.path.expanduser('~/.cache/tebia-tmp/mh/'); O='/home/jordi/Documents/work/malaherbasoft/tebia/public/iri/'; os.makedirs(O,exist_ok=True)
+import numpy as np
+def omple(im,bo):
+    """on la cuina no ha trobat res (rugositat 0: aixelles i plecs), hi posa el que hi ha al voltant"""
+    A=np.asarray(im,float); A=A.reshape(A.shape[0],A.shape[1],-1); niv=[(A*bo[...,None],bo.astype(float))]
+    while niv[-1][0].shape[0]>4:
+        a,w=niv[-1]; s=lambda x:x[0::2,0::2]+x[1::2,0::2]+x[0::2,1::2]+x[1::2,1::2]; niv.append((s(a),s(w)))
+    a,w=niv[-1]; r=a/np.maximum(w,1e-6)[...,None]
+    for a,w in niv[-2::-1]:
+        g=np.repeat(np.repeat(r,2,0),2,1); k=np.clip(w,0,1)[...,None]; r=np.where(k>0,a/np.maximum(w,1e-6)[...,None],g)
+    return Image.fromarray(np.clip(r+.5,0,255).astype('uint8').squeeze())
+def dreta(im,top=.62):
+    """els plecs tancats de la simulacio donen normals gairebe de costat, que reflecteixen el cel com un mirall: cap passa de 38 graus"""
+    n=np.asarray(im,float)/127.5-1; l=np.linalg.norm(n,axis=2,keepdims=True); n/=np.maximum(l,1e-3); xy=n[...,:2]; m=np.linalg.norm(xy,axis=2,keepdims=True); m=np.where(n[...,2:]<0,1.,m); xy=xy*np.minimum(1,top/np.maximum(m,1e-3)); z=np.sqrt(np.maximum(0,1-(xy**2).sum(2,keepdims=True)))
+    return Image.fromarray(np.clip((np.concatenate([xy,z],2)+1)*127.5+.5,0,255).astype('uint8'))
 for p in 'jv':
-    Image.open(B+f'cuinat/{p}_color.png').convert('RGB').save(O+f'{p}_color.webp',quality=88); Image.open(B+f'cuinat/{p}_nrm.png').convert('RGB').save(O+f'{p}_nrm.webp',quality=90)
-    r=Image.open(B+f'cuinat/{p}_rug.png').convert('L'); m=Image.open(B+f'cuinat/{p}_met.png').convert('L'); Image.merge('RGB',(Image.new('L',r.size,255),r,m)).save(O+f'{p}_orm.webp',quality=85)
+    o=lambda n,m: Image.open(B+f'cuinat/{p}_{n}.png').convert(m)
+    r=o('rug','L'); bo=np.asarray(r)>8; print(p,'sense cuinar',round(100*(1-bo.mean()),1),'%')
+    omple(o('color','RGB'),bo).save(O+f'{p}_color.webp',quality=88); dreta(omple(o('nrm','RGB'),bo)).save(O+f'{p}_nrm.webp',quality=90)
+    Image.merge('RGB',(Image.new('L',r.size,255),omple(r,bo),omple(o('met','L'),bo))).save(O+f'{p}_orm.webp',quality=85)
 # ---- la pell: hi van pintats el fons del cabell (aixi no hi ha forats entre els blens) i les celles, pel a pel
 import numpy as np
 import sys,types; sys.path.insert(0,B); m=open(B+'cabell.py').read(); e={'np':np}; exec(m[m.index('LINIA='):m.index('def fes(')],e); dins=e['dins']

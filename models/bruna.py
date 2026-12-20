@@ -16,7 +16,7 @@ dreta, camina, corre, esprinta (en el lloc: el moviment de l'arrel es treu).
 """
 import math, os, sys
 import bpy, bmesh
-from mathutils import Vector, Matrix, noise
+from mathutils import Vector, Matrix, Quaternion, noise
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 CACHE = os.path.join(AQUI, 'cache')
@@ -533,6 +533,7 @@ def animacions(arm):
     rest = {b.name: b.matrix_local.copy() for b in arm.data.bones}
     Wi = arm.matrix_world.inverted()
     for pb in arm.pose.bones: pb.rotation_mode = 'QUATERNION'
+    ZERO = Quaternion((0, 0, 1), math.radians(90))                        # (els objectes de Rocketbox són girats -90° quan està dreta)
     for nom, (fitxer, rang) in ANIMS.items():
         abans = set(bpy.data.objects)
         bpy.ops.import_scene.fbx(filepath=os.path.join(CACHE, 'anim', fitxer + '.fbx'))
@@ -547,13 +548,13 @@ def animacions(arm):
             sc.frame_set(f)
             pe, pd = (aa.matrix_world @ aa.pose.bones[f'Bip01 {c} Foot'].matrix.translation for c in 'LR')
             mesura.append((f, aa.matrix_world.translation.copy(), pe, pd))
-            pos = {}
+            pos = {}; D = ZERO @ aa.matrix_world.to_quaternion()      # la inclinació i el balanceig dels malucs són a l'objecte, no als ossos
             for b in ossos:
                 n = b.name; pa = aa.pose.bones[n]
-                R = pa.matrix.to_quaternion()
+                R = D @ pa.matrix.to_quaternion()
                 if b.parent is None or b.parent.name not in pos:
                     w = aa.matrix_world @ pa.matrix.translation            # al món, amb l'objecte
-                    t = pa.matrix.translation.copy()                       # a l'esquelet de l'animació
+                    t = D @ pa.matrix.translation                       # a l'esquelet de l'animació
                     t.z = (Wi @ Vector((0, 0, w.z))).z                    # alçada: la del món
                     base = rest[n]
                 else:

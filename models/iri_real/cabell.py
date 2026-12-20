@@ -122,5 +122,5 @@ def fes(cos,recolza,joc=False):
         for k in range(6): t=k/5; cam.append((p+Vector((0,0,-ln*t))+dv*(.004*math.sin(t*3) if punta else .009*t*t)+Vector((noise.noise(Vector((i,t*2,0))),noise.noise(Vector((i,t*2,4))),0))*.006*t,dv))
         cinta(cam,.007 if punta else .003,random.randrange(3) if punta else 3)
     pt=obj('puntes')
-    bpy.ops.mesh.primitive_torus_add(major_radius=.0085,minor_radius=.0035,major_segments=14,minor_segments=6,location=ce[int(.895*N)]); go=bpy.context.object; go.name='goma'
+    bpy.ops.mesh.primitive_torus_add(major_radius=.0085,minor_radius=.0035,major_segments=14,minor_segments=6,location=ce[int(.895*N)]); go=bpy.context.object; go.name='goma'; go.data.transform(go.matrix_world); go.matrix_world=Matrix()
     return cb,tr,pt,go

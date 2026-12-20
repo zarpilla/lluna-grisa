@@ -1,6 +1,6 @@
 # etapa 6: les dues robes i els moviments en un sol fitxer
 import bpy,sys,os,json,math
-from mathutils import Vector,Matrix
+from mathutils import Vector,Matrix,Quaternion
 B=os.path.expanduser('~/.cache/tebia-tmp/mh/'); R='/home/jordi/Documents/work/malaherbasoft/tebia/'; CACHE=R+'models/cache/'; OUT=R+'public/models/'
 bpy.ops.wm.open_mainfile(filepath=B+'e5-j.blend'); sc=bpy.context.scene; MAPA=json.loads(sc['mapa']); FI=sc['fi']
 with bpy.data.libraries.load(B+'e5-v.blend') as (a,b): b.objects=[n for n in a.objects if n.startswith('v_')]
@@ -30,19 +30,33 @@ while pend:
 rest={b.name:b.matrix_local.copy() for b in arm.data.bones}; P0=W@rest['Bip01 Pelvis'].translation
 for pb in arm.pose.bones: pb.rotation_mode='QUATERNION'
 arm.animation_data_create(); ref=None; sc.render.fps=30
-LEG=None
+# els peus de MakeHuman miren 11 graus mes endins que els de Rocketbox, i les botes 4 mes: s'obren des del maluc (i el genoll hi va) i al turmell
+OBRE={'dreta':(2,8),'camina':(2,8),'corre':(5,13),'esprinta':(5,10)}
+def cadena(Q,t0):
+    pos={}
+    for b in orde:
+        if b.name=='Bip01 Pelvis' or b.parent is None or b.parent.name not in pos: t,base=t0,rest[b.name]
+        else: base=pos[b.parent.name]@rest[b.parent.name].inverted()@rest[b.name]; t=base.translation
+        pos[b.name]=Matrix.LocRotScale(t,Q[b.name],Vector((1,1,1)))
+    return pos
+def gira(eix,graus): return Quaternion(eix.normalized(),math.radians(graus))
 for nom,fx in ANIMS.items():
     abans=set(bpy.data.objects); bpy.ops.import_scene.fbx(filepath=CACHE+f'anim/{fx}.fbx'); sc.render.fps=30; nous=set(bpy.data.objects)-abans; aa=next(o for o in nous if o.type=='ARMATURE'); f0,f1=(int(x) for x in aa.animation_data.action.frame_range)
     act=bpy.data.actions.new(nom); act.use_fake_user=True; arm.animation_data.action=act; mes=[]
-    if ref is None: sc.frame_set(FI); pa=aa.pose.bones['Bip01 Pelvis']; ref=(pa.matrix.translation.copy(),(aa.matrix_world@pa.matrix.translation).z); k=P0.z/ref[1]; print('cames',k)
+    rot=lambda: aa.matrix_world.to_quaternion(); pel=lambda: aa.matrix_world@aa.pose.bones['Bip01 Pelvis'].matrix.translation
+    if ref is None: sc.frame_set(FI); ref=(pel(),rot().inverted()); k=P0.z/ref[0].z; print('cames',k)
+    sc.frame_set(f0); p0=pel(); sc.frame_set(f1); viatge=pel()-p0; viatge.z=0
     for fr in range(f0,f1+1):
-        sc.frame_set(fr); pe,pd=(aa.matrix_world@aa.pose.bones[f'Bip01 {c} Foot'].matrix.translation for c in 'LR'); mes.append((fr,aa.matrix_world.translation.copy(),pe,pd)); pos={}
+        sc.frame_set(fr); D=ref[1]@rot(); pe,pd=(aa.matrix_world@aa.pose.bones[f'Bip01 {c} Foot'].matrix.translation for c in 'LR'); mes.append((fr,aa.matrix_world.translation.copy(),pe,pd)); 
+        Q={b.name:D@aa.pose.bones[b.name].matrix.to_quaternion() for b in orde}      # la inclinacio i el balanceig dels malucs (D) son a l'objecte de Rocketbox, no als ossos
+        d=pel()-viatge*((fr-f0)/(f1-f0))-ref[0]; t0=Wi@Vector((P0.x+d.x*k,P0.y+d.y*k,P0.z+d.z*k)); pos=cadena(Q,t0)
+        for c,sg in (('L',1),('R',-1)):
+            N=lambda n:f'Bip01 {c} {n}'; h,g,p=(pos[N(n)].translation for n in ('Thigh','Calf','Foot')); g1=gira(h-p,sg*OBRE[nom][0]); g2=gira(g1@(g-p),sg*OBRE[nom][1])
+            for n in ('Thigh','Calf','Foot','Toe0'): Q[N(n)]=(g2@g1 if n in ('Foot','Toe0') else g1)@Q[N(n)]
+        pos=cadena(Q,t0)
         for b in orde:
-            pa=aa.pose.bones[b.name]; q=pa.matrix.to_quaternion()
-            if b.name=='Bip01 Pelvis' or b.parent is None or b.parent.name not in pos:
-                d=W.to_3x3()@(pa.matrix.translation-ref[0]); w=(aa.matrix_world@pa.matrix.translation).z; t=Wi@Vector((P0.x+d.x*k,P0.y+d.y*k,P0.z+(w-ref[1])*k)); base=rest[b.name]
-            else: base=pos[b.parent.name]@rest[b.parent.name].inverted()@rest[b.name]; t=base.translation
-            M=Matrix.LocRotScale(t,q,Vector((1,1,1))); pos[b.name]=M; bs=base.inverted()@M; pb=arm.pose.bones[b.name]; qq=bs.to_quaternion()
+            M=pos[b.name]; base=rest[b.name] if b.name=='Bip01 Pelvis' or b.parent is None or b.parent.name not in pos else pos[b.parent.name]@rest[b.parent.name].inverted()@rest[b.name]
+            pb=arm.pose.bones[b.name]; bs=base.inverted()@M; qq=bs.to_quaternion()
             if fr>f0 and qq.dot(ant[b.name])<0: qq=-qq
             if fr==f0 and b is orde[0]: ant={}
             ant[b.name]=qq.copy(); pb.rotation_quaternion=qq; pb.keyframe_insert('rotation_quaternion',frame=fr-f0+1)
@@ -52,6 +66,32 @@ for nom,fx in ANIMS.items():
     INFO[nom]={'velocitat':round(av.length/dur*k,3),'durada':round(dur,3),'esquerre':round((esq[0]-f0)/(f1-f0),3),'vol':round((vol[0]-f0)/30,3)}
     tr=arm.animation_data.nla_tracks.new(); tr.name=nom; tr.strips.new(nom,1,act); arm.animation_data.action=None
 for pb in arm.pose.bones: pb.location=(0,0,0); pb.rotation_quaternion=(1,0,0,0)
+# la trena: cinc ossos (i un a la punta) que el joc mou amb fisica (src/trena.ts). El primer penja del cap
+tv=[W.inverted()@v.co for v in bpy.data.objects['j_trena'].data.vertices]; tz=lambda v:(W@v).z; z1=max(map(tz,tv)); z0=min(map(tz,tv)); NT=5
+def mig(z): q=[W@v for v in tv if abs(tz(v)-z)<.02]; return sum(q,Vector())/len(q)
+J=[mig(z1-.035-(z1-.035-z0-.006)*i/NT) for i in range(NT+1)]; J.append(J[-1]+(J[-1]-J[-2])*.4)
+bpy.ops.object.select_all(action='DESELECT'); bpy.context.view_layer.objects.active=arm; arm.select_set(True); bpy.ops.object.mode_set(mode='EDIT'); eb=arm.data.edit_bones; ant_=eb['Bip01 Head']
+for i in range(NT+1): e=eb.new(f'Trena{i+1}'); e.head=Wi@J[i]; e.tail=Wi@J[i+1]; e.parent=ant_; ant_=e
+bpy.ops.object.mode_set(mode='OBJECT')
+def penja(o,vs):
+    for q in o.vertex_groups: q.remove(vs)
+    G=[o.vertex_groups.get(n) or o.vertex_groups.new(name=n) for n in ['Bip01 Head']+[f'Trena{i+1}' for i in range(NT)]]
+    for i in vs:
+        c=o.data.vertices[i].co; z=c.z; k=max(-.5,min(NT-.501,next((j+(J[j].z-z)/(J[j].z-J[j+1].z) for j in range(NT) if z>J[j+1].z),NT-.501))); c_=max(0,k+.5); j=int(c_); f=c_-j; f=f*f*(3-2*f); G[j].add([i],1-f,'REPLACE')
+        if f>0: G[min(NT,j+1)].add([i],f,'ADD')
+for n in ('j_trena','j_puntes'): o=bpy.data.objects[n]; penja(o,list(range(len(o.data.vertices))))
+# la goma es dins de la malla de la roba: es l'illa de 84 vertexs
+o=bpy.data.objects['j_roba']; bm=bmesh.new(); bm.from_mesh(o.data); vist=set(); gomes=[]
+for v in bm.verts:
+    if v in vist: continue
+    pila,c=[v],[]; vist.add(v)
+    while pila:
+        x=pila.pop(); c.append(x.index)
+        for e in x.link_edges:
+            y=e.other_vert(x)
+            if y not in vist: vist.add(y); pila.append(y)
+    if len(c)==84: gomes.append(c)
+bm.free(); print('goma',len(gomes),[[round(x,3) for x in o.data.vertices[c[0]].co] for c in gomes],'trena',[[round(x,3) for x in j] for j in J]); penja(o,gomes[0])
 for o in ms:
     o.parent=arm; o.matrix_parent_inverse=Wi; m=o.modifiers.new('a','ARMATURE'); m.object=arm
     bpy.context.view_layer.objects.active=o; o.select_set(True)

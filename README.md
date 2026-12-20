@@ -28,12 +28,16 @@ De moment, edificis de caixes i so provisional, tret de la cuina de la bomba i l
     npm run dev          # http://localhost:5210/gris.html
     node proves/gris.mjs bot|perdut [carpeta]    # la juga sola i en treu captures
 
+**Com es mou:** camina (1,5 m/s) i, amb **Maj**, corre (4,2). Ni salta ni s'enfila per les parets: al terrat de la casa de la bomba s'hi puja per
+l'escala de mà (`src/gris/escala.ts`, **E** per pujar i per baixar), i les mans i els peus van als graons de debò (`aLEscala`, a `bruna.ts`).
+La prova vella del món obert (`index.html`) encara salta i s'enfila (`lliure`).
+
 `?inici=poble|casa|cuina|tornada` comença més endavant, `?dbg` ensenya les mesures, `?bot` la juga a la pantalla. Al final surt quant ha durat cada tram.
 
 - `src/gris/guio.ts`: què es pot tocar, les converses i el trencaclosques. `text/ca.json`: tot el que es diu.
 - `src/gris/lloc.ts`: la vall amb caixes i les càmeres fixes de dins. `mides.ts`: on és cada cosa (també ho fa servir `eines/cou-gris.ts`).
 - **Per resoldre:** la Llavor hi és a 1,6 vegades el model (uns 6,7 m; el cànon de Vesper en diu 3,4), perquè l'Iri hi càpiga; el límit
-  de la vall és un cercle invisible de 560 m, perquè els penya-segats es poden anar enfilant amb paciència; i agafar coses és el braç posat per programa.
+  de la vall encara és un cercle invisible de 560 m; i agafar coses és el braç posat per programa.
 
 **Mesures (2026-12-19, 1600×900, 512² brins, quiet i sense límit de vsync on ho diu):**
 
@@ -44,7 +48,7 @@ De moment, edificis de caixes i so provisional, tret de la cuina de la bomba i l
 | Iris Xe, WebGPU (Chrome amb finestra, límit de 60) | 37 fps | 60 fps |
 | RTX 3060, WebGPU (Chrome amb finestra i ANGLE sobre Vulkan, límit de 60) | — | 60 fps |
 
-La partida sencera del bot (RTX 3060, WebGL2): 60 fps de mitjana i cap fotograma de més de 50 ms; 5:16 sense dubtar i 5:52 equivocant-se a posta.
+La partida sencera del bot (RTX 3060, WebGL2): 60 fps de mitjana i cap fotograma de més de 50 ms; 5:16 sense dubtar i 5:52 equivocant-se a posta (amb el caminar i l'escala de mà, 2026-12-20: 5:55 i 6:32, corrent els trossos llargs).
 
 ### La cuina de la bomba, amb l'acabat definitiu
 

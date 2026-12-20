@@ -27,6 +27,7 @@ import { So } from './so';
 import { Bot } from './bot';
 import { Cuina } from './cuina';
 import { Carrer } from './carrer';
+import { feEscala } from './escala';
 import { IriReal } from './iri-real';
 import { Dibuix, ESTILS, type Estil } from './dibuix';
 
@@ -64,6 +65,7 @@ async function main() {
   }
   on.y = INICI === 'cuina' ? CASA.y + 0.02 : ter.alcada(on.x, on.z) + 0.3;
   const lloc = await feLloc(scene, fisica, (x, z) => ter.alcada(x, z));
+  feEscala(fora);
   const real = !Q.has('estil') && Q.get('iri') !== 'vella', bruna = new Bruna(fisica, real ? 'iri-real' : 'iri'); await bruna.inicia(scene, on); bruna.rumb = Math.PI;
   const iri = real ? new IriReal() : null; if (iri) { iri.casc = Q.has('casc'); await iri.inicia(bruna, atm, renderer); }
   roques.actualitza(bruna.pos); fisica.step();
@@ -126,8 +128,8 @@ async function main() {
     const dins = z !== 'fora'; bruna.aDins = dins;
 
     const t = (...c: string[]) => (c.some((x) => tecles.has(x)) ? 1 : 0);
-    let e: Entrada = { z: t('KeyW', 'ArrowUp') - t('KeyS', 'ArrowDown'), x: t('KeyD', 'ArrowRight') - t('KeyA', 'ArrowLeft'), salta: !!t('Space'), esprint: !!t('ShiftLeft', 'ShiftRight'), camina: !!t('KeyC') };
-    if (guio.finalT >= 0) e = { x: 0, z: 0, salta: false, esprint: false, camina: false };
+    let e: Entrada = { z: t('KeyW', 'ArrowUp') - t('KeyS', 'ArrowDown'), x: t('KeyD', 'ArrowRight') - t('KeyA', 'ArrowLeft'), esprint: false, camina: !t('ShiftLeft', 'ShiftRight') };   // camina; amb Maj, corre
+    if (guio.finalT >= 0) e = { x: 0, z: 0, esprint: false, camina: true };
     // a dins, la càmera no es mou: el rumb de les tecles es guarda mentre es premen, perquè un canvi d'habitació no les giri
     if (dins) { const k = CAMERES[z as 'cuina']; yawFix = Math.atan2(k.pos.x - k.mira.x, k.pos.z - k.mira.z); }
     if (!e.x && !e.z || !dins && yawTecles !== yawFix) yawTecles = dins ? yawFix : yaw;

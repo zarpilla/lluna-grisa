@@ -19,3 +19,9 @@ Ordre (`bash run.sh <script> …`):
 - MIT: animacions de Microsoft Rocketbox.
 
 Els paquets baixats (`packs/`, `tex/`) no són al git.
+
+## Els moviments (`a6.py`)
+
+Rocketbox desa la inclinació i el balanceig dels malucs a l'objecte, no als ossos: si no s'hi compta, camina 13° inclinada endavant. I els peus de
+MakeHuman miren 11° més endins que els de Rocketbox: `OBRE` els obre, per a cada moviment, des del maluc i al turmell.
+La trena té sis ossos propis (`Trena1`…`Trena6`, els posa `a6.py`) i la mou el joc, amb física: `src/trena.ts`.
