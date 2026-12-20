@@ -22,7 +22,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import zona as Z
 import cuina as C
 import carrer as K
-from cuina import G, M, P, S, b, obj
+from cuina import G, M, P, S, b, obj, tub
 
 AQUI = os.path.dirname(os.path.abspath(__file__)); OUT = os.path.join(AQUI, '..', 'public', 'sales')
 ARGS, RAPID = C.ARGS, C.RAPID
@@ -52,14 +52,14 @@ def mats():
         a = g.n('ShaderNodeAttribute', attribute_name='sol'); return g.op('SUBTRACT', g.xyz()[2], a.outputs['Fac'])
     def encofrat(g, x, z, n):
         """Les marques de les taules de l'encofrat: franges horitzontals de 20 cm i juntes cada 2,4 m."""
-        f = g.op('ABSOLUTE', g.op('SUBTRACT', g.op('FRACT', g.op('DIVIDE', g.op('ADD', z, g.op('MULTIPLY', n, .02)), .2)), .5))
+        f = g.op('ABSOLUTE', g.op('SUBTRACT', g.op('FRACT', g.op('DIVIDE', g.op('ADD', z, g.op('MULTIPLY', n, .02)), .3)), .5))
         t = g.rampa(f, .47, .5)
         j = g.rampa(g.op('ABSOLUTE', g.op('SUBTRACT', g.op('FRACT', g.op('DIVIDE', g.op('ADD', g.xyz()[0], g.xyz()[1]), 2.4)), .5)), .493, .499)
         return t, j
     # les parets: formigó encofrat, emblanquinat a dalt (pelat), un sòcol verd fosc a baix amb una ratlla, i humitat que puja del terra
     g = G('mur'); x, y, z = g.xyz(); h = sol(g); n1, n2, n3 = g.soroll(.7, 6), g.soroll(3.2, 8, .7), g.soroll(14, 4)
     fo = g.mes(g.rampa(n1, .3, .7), '#7b776f', '#99948a'); fo = g.mes(g.rampa(n2, .5, .75, 0, .45), fo, '#5f5b54')
-    t, j = encofrat(g, x, z, n2); fo = g.mes(g.op('MULTIPLY', t, .28), fo, '#4f4b45'); fo = g.mes(g.op('MULTIPLY', j, .5), fo, '#45423d')
+    t, j = encofrat(g, x, z, n2); fo = g.mes(g.op('MULTIPLY', t, .12), fo, '#4f4b45'); fo = g.mes(g.op('MULTIPLY', j, .3), fo, '#45423d')
     calc = g.mes(n1, '#c9c4b6', '#dcd7ca'); pela = g.rampa(g.op('ADD', g.soroll(2.4, 8, .7), g.op('MULTIPLY', g.rampa(h, 1.4, 3.6), -.18)), .60, .63)
     dalt = g.mes(pela, calc, fo)
     socol = g.mes(n1, '#46594f', '#56695d'); socol = g.mes(g.rampa(g.soroll(4, 8, .7), .62, .66), socol, fo)
@@ -88,6 +88,9 @@ def mats():
     g = G('llot'); n = g.soroll(2, 7, .7); M['llot'] = g.fi(g.mes(g.rampa(n, .3, .7), '#3e3d33', '#575446'), .35, n, .01, brut=.4, pols=0)
     g = G('llum'); M['llum'] = g.fi(g.mes(.0, '#f2e6cf', '#f2e6cf'), .4, pols=0, brut=0); t = g.t; t.nodes['bsdf'].inputs['Emission Color'].default_value = (1, .86, .66, 1); t.nodes['bsdf'].inputs['Emission Strength'].default_value = 6
     M['fusta'] = M['fusta_u']
+    g = G('pintura'); n = g.soroll(3, 6); M['pintura'] = g.fi(g.mes(g.rampa(n, .3, .7), '#2f3431', '#3e4440'), .7, n, .0004, brut=.3, pols=.3)
+    g = G('franja'); x, y, z = g.xyz(); f = g.rampa(g.op('SINE', g.op('MULTIPLY', g.op('ADD', x, y), 22.)), -.05, .05); n = g.soroll(5, 8, .7)
+    col = g.mes(f, '#1f1e1c', '#c19a34'); col = g.mes(g.rampa(n, .62, .7), col, '#6d6a62'); M['franja'] = g.fi(col, .7, n, .0004, pols=.5)
 
 
 def caixes():
@@ -116,12 +119,63 @@ def llums():
     for x in (22.5, 26.5, 30.5): llum(x, 15.4, 3.1)                                           # 3 · els comptadors
     for x in (3, 7, 11, 15): llum(x, 15.4, 1.75, 1.2, .22, 45)                                # 5 · el menjador
     for x in (5, 13): llum(x, 15.4, 4.9, 1., .22, 30)                                          # (el passadís)
-    for x in (-3.5, 3, 18, 21.5): llum(x, 20, 3.1, 1.2, .22, 45)                              # 6 · les oficines
+    for x in (-3.5, 3, 7.5, 14.5, 18, 21.5): llum(x, 20, 3.1, 1.2, .22, 65)                  # 6 · les oficines
+    llum(11, 20, 3.1, 1.6, .3, 50)                                                             # (la taula de llum)
     llum(-17.8, 26.2, 3.1, 1., .22, 40)                                                        # 7 · la caseta
     llum(-10, 26.2, 1.15, .8, .2, 25, 'dalt')                                                  # (l'escala de dalt)
     for x in range(42, 99, 6): llum(x, 9.8, 4.35, .7, .16, 18, 'baix')                        # 4 · el túnel
     llum(104, 9.8, 4.35, 1.2, .22, 45, 'baix')
     for x, z in ((120, -6), (120, 14), (145, -6), (145, 14)): llum(x, 22, z, 3, .6, 4000, 'pista')
+
+
+# ---- El que vesteix les sales: marcs a les portes, tubs pel sostre, caixes de llum, rètols i franges ----
+PORTES = [('x', 10, 7, 3.3, 4.9, 2.3), ('x', 11.7, 7, 3.3, 4.9, 2.4), ('x', 33, 2, 2.4, 4.4, 2.4), ('x', 34.7, 2, 2.4, 4.4, 2.4), ('x', 34.7, 12, 2.4, 4.4, 2.4),
+          ('x', 39, 7, 3.5, 5.2, 2.4), ('x', 33, 12, 2.4, 4.4, 2.4), ('x', 19.7, 12, 4.1, 5.7, 2.3), ('x', 18, 12, 4.1, 5.7, 2.3), ('x', .7, 12, 3.7, 6.2, 2.6),
+          ('x', -6.5, 16.4, .5, 2.1, 2.3), ('x', -14.9, 23.2, .5, 2.1, 2.6), ('x', -21, 23.2, 2.4, 4, 2.3), ('x', 99.7, 7, 3.5, 5.2, 2.8), ('z', -.3, 7, 2.8, 8.2, 3.6)]
+# (x0, x1, sostre, z del tub): les sales llargues, amb dos tubs a tocar de la paret del llac
+SOSTRES = [(1, 10, 11.1, .3), (12, 33, 10.6, .3), (20, 33, 15.4, .3), (1, 18, 15.4, .3), (-6.2, 24, 20, .3), (39.3, 99.7, 9.8, 3.68), (-20.7, -14.9, 26.2, .3), (100, 108, 9.8, .8)]
+# (text, x, y, z, mida, cap on mira): la pintura de les parets
+RETOLS = [('COTA 7', 9.1, 9.7, 0, .28, 'z'), ('SALA DE BOMBES', 25.5, 8.7, 0, .5, 'z'), ('COTA 2', 13.4, 4.6, 0, .34, 'z'), ('MENJADOR', 9.6, 14.75, 0, .36, 'z'),
+          ('OFICINES · COTA 16', 6, 19.25, 0, .34, 'z'), ('CASETA', -17.8, 25.5, 0, .3, 'z'), ('PISTA', 60, 9.0, 3.5, .3, 'z'), ('PISTA', 84, 9.0, 3.5, .3, 'z'),
+          ('MUNTACÀRREGUES', 30.5, 9.2, 0, .3, 'z'), ('NO ES POT OBRIR AMB AIGUA', 5.5, 10.75, 0, .17, 'z')]
+
+
+def marc(eix, on_, y0, a0, a1, h, at):
+    """El marc de ferro d'una porta, a les dues cares de la paret (que fa 0,3)."""
+    c = on_ + .15
+    for a in (a0 - .045, a1 + .045):
+        b(*(c, y0, a) if eix == 'x' else (a, y0, c), *((.38, h + .09, .09) if eix == 'x' else (.09, h + .09, .38)), 'ferro', on=ATLES[at])
+    m = (a0 + a1) / 2; L = a1 - a0 + .18
+    b(*(c, y0 + h, m) if eix == 'x' else (m, y0 + h, c), *((.38, .09, L) if eix == 'x' else (L, .09, .38)), 'ferro', on=ATLES[at])
+    for s_ in (-1, 1):                                                       # la caixa de l'interruptor, a cada cara
+        q = c + s_ * .19
+        b(*(q, y0 + 1.25, a1 + .32) if eix == 'x' else (a1 + .32, y0 + 1.25, q), *((.06, .2, .14) if eix == 'x' else (.14, .2, .06)), 'armari', on=ATLES[at])
+
+
+def tubs(x0, x1, sost, z, at):
+    for k, (r, dz, dy, mat) in enumerate(((.075, 0, .25, 'ferro'), (.045, .22, .2, 'bomba'))):
+        y = sost - dy - .02; tub([(x0 + .15, y, z + dz), (x1 - .15, y, z + dz)], r, mat, on=ATLES[at])
+        x = x0 + .9 + k * .3
+        while x < x1 - .5:
+            b(x, y, z + dz, .05, sost - y, .04, 'ferro', bisell=.004, on=ATLES[at]); b(x, y - r - .02, z + dz, .05, .02, 2.2 * r, 'ferro', bisell=.004, on=ATLES[at]); x += 2.1
+
+
+def retol(text, x, y, z, mida, cap, at):
+    cu = bpy.data.curves.new('t', 'FONT'); cu.body = text; cu.size = mida; cu.align_x = 'CENTER'; cu.align_y = 'CENTER'; cu.extrude = .0015; cu.resolution_u = 3
+    o = bpy.data.objects.new('t', cu); S.collection.objects.link(o); dg = bpy.context.evaluated_depsgraph_get(); bm = bmesh.new(); bm.from_mesh(o.evaluated_get(dg).to_mesh()); bpy.data.objects.remove(o)
+    rot = Matrix.Rotation(math.pi / 2, 4, 'X'); bm.transform(Matrix.Translation(P(x, y, z + .006)) @ rot); bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    ATLES[at].append(obj('t', bm, 'pintura'))
+
+
+def franja(x0, x1, y, z0, z1, at):
+    b((x0 + x1) / 2, y, (z0 + z1) / 2, x1 - x0, .004, z1 - z0, 'franja', bisell=0, on=ATLES[at])
+
+
+def vesteix():
+    for eix, on_, y0, a0, a1, h in PORTES: marc(eix, on_, y0, a0, a1, h, atles_de(on_, y0 + 1, a0, 'tot'))
+    for x0, x1, sost, z in SOSTRES: tubs(x0, x1, sost, z, atles_de((x0 + x1) / 2, sost - .5, z, 'tot'))
+    for t, x, y, z, m, c in RETOLS: retol(t, x, y, z, m, c, atles_de(x, y, z, 'tot'))
+    franja(15.22, 15.48, 7, 0, 4.1, 'baix'); franja(15.22, 15.48, 7, 5.7, FONS, 'baix'); franja(-5.25, -5.0, 16.4, 4.15, 5.75, 'dalt'); franja(-14.9, -14.65, 23.2, .5, 2.1, 'dalt')
 
 
 def neteja():
@@ -212,7 +266,7 @@ def imatges():
 
 
 def main():
-    mats(); caixes(); llums(); neteja()
+    mats(); caixes(); llums(); vesteix(); neteja()
     print('peces', {k: len(v) for k, v in ATLES.items()}, flush=True)
     if '--render' in ARGS: return imatges()
     cou()
