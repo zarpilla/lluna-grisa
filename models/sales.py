@@ -88,14 +88,50 @@ def mats():
     g = G('llot'); n = g.soroll(2, 7, .7); M['llot'] = g.fi(g.mes(g.rampa(n, .3, .7), '#3e3d33', '#575446'), .35, n, .01, brut=.4, pols=0)
     g = G('llum'); M['llum'] = g.fi(g.mes(.0, '#f2e6cf', '#f2e6cf'), .4, pols=0, brut=0); t = g.t; t.nodes['bsdf'].inputs['Emission Color'].default_value = (1, .86, .66, 1); t.nodes['bsdf'].inputs['Emission Strength'].default_value = 6
     M['fusta'] = M['fusta_u']
+    g = G('xapa'); x, y, z = g.xyz(); r1 = g.op('SINE', g.op('MULTIPLY', g.op('ADD', x, y), 95.)); r2 = g.op('SINE', g.op('MULTIPLY', g.op('SUBTRACT', x, y), 95.))
+    bump = g.op('MULTIPLY', g.rampa(r1, .55, .9), g.rampa(r2, .55, .9)); n = g.soroll(4, 8, .7); col = g.mes(g.rampa(n, .3, .7), '#3e4246', '#575c60'); col = g.mes(g.op('MULTIPLY', bump, .4), col, '#7c8084')
+    col = g.mes(g.op('MULTIPLY', g.rampa(g.soroll(1.5, 6), .55, .7), .6), col, '#6a4128'); M['xapa'] = g.fi(col, .5, bump, .0015, .6, pols=.4)
     g = G('pintura'); n = g.soroll(3, 6); M['pintura'] = g.fi(g.mes(g.rampa(n, .3, .7), '#2f3431', '#3e4440'), .7, n, .0004, brut=.3, pols=.3)
     g = G('franja'); x, y, z = g.xyz(); f = g.rampa(g.op('SINE', g.op('MULTIPLY', g.op('ADD', x, y), 22.)), -.05, .05); n = g.soroll(5, 8, .7)
     col = g.mes(f, '#1f1e1c', '#c19a34'); col = g.mes(g.rampa(n, .62, .7), col, '#6d6a62'); M['franja'] = g.fi(col, .7, n, .0004, pols=.5)
 
 
+# les escales de sales.ts (ESCALES i graons()): peu (x, y, z), quants graons, alt i fons de cada un, i d'on a on van de través
+ESCALES = [((21.6, 2, 4.9), 27, 5 / 27, 6.1 / 27, 4.2, 5.6), ((1, 12, 4.95), 24, 4.4 / 24, .25, 4.15, 5.75), ((-6.2, 16.4, 1.3), 37, 6.8 / 37, 8.7 / 37, .5, 2.1)]
+
+
+def graó(x, y, z, d, col, solida):
+    if solida or col != '#5b626a': return False
+    for (px, py, pz), n, alt, fons, z0, z1 in ESCALES:
+        if abs(d - (z1 - z0)) < .01 and abs(z - (z0 + z1) / 2) < .01 and px - n * fons - .01 < x < px + .01: return True
+    return False
+
+
+def caixa(punts, mat, at):
+    """Una peça de vuit cantons (three: x, y, z), en ordre: els quatre de sota i els quatre de sobre."""
+    bm = bmesh.new(); vs = [bm.verts.new(P(*q)) for q in punts]
+    for f in ((0, 1, 2, 3), (7, 6, 5, 4), (0, 4, 5, 1), (1, 5, 6, 2), (2, 6, 7, 3), (3, 7, 4, 0)): bm.faces.new([vs[i] for i in f])
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:]); return obj('z', bm, mat, on=ATLES[at])
+
+
+def escala(peu, n, alt, fons, z0, z1, at):
+    """Una escala de ferro: dues zanques de planxa, els graons de xapa estriada (sense contrapetja) i un replà a dalt si cal."""
+    px, py, pz = peu
+    for i in range(n):
+        x = px - (i + .5) * fons; y = py + (i + 1) * alt
+        b(x, y - .035, (z0 + z1) / 2, fons + .015, .035, z1 - z0 - .03, 'xapa', bisell=.003, on=ATLES[at])
+        b(px - (i + 1) * fons + .025, y - .085, (z0 + z1) / 2, .05, .05, z1 - z0 - .03, 'ferro', bisell=.003, on=ATLES[at])          # la costella de sota
+    for zz in (z0 - .015, z1 + .015):                                     # les zanques, de terra fins a dalt
+        a, c = (px + .05, py), (px - n * fons, py + n * alt); h_, t = .30, .012
+        pts = [(a[0], a[1], zz - t), (c[0], c[1] - h_, zz - t), (c[0], c[1] - h_, zz + t), (a[0], a[1], zz + t)]
+        pts += [(a[0] - .25, a[1] + .02 + .25 * alt / fons, zz - t), (c[0], c[1] + .05, zz - t), (c[0], c[1] + .05, zz + t), (a[0] - .25, a[1] + .02 + .25 * alt / fons, zz + t)]
+        caixa([pts[0], pts[1], pts[2], pts[3], pts[4], pts[5], pts[6], pts[7]], 'ferro', at)
+
+
 def caixes():
     """Les caixes de sales.json, cadascuna amb el seu material i al seu atles."""
     for x, y, z, w, h, d, col, solida, gir, grup in CAIXES:
+        if graó(x, y, z, d, col, solida): continue
         mat = TONS.get(col, 'mur'); at = atles_de(x, y + h / 2, z, grup)
         o = b(x, y, z, w, h, d, mat, bisell=.01 if mat in ('mur', 'terra', 'sostre') else .006, gir=gir, on=ATLES[at])
         sol_ = y if mat == 'mur' and h > 1.5 else y - 1
@@ -171,10 +207,41 @@ def franja(x0, x1, y, z0, z1, at):
     b((x0 + x1) / 2, y, (z0 + z1) / 2, x1 - x0, .004, z1 - z0, 'franja', bisell=0, on=ATLES[at])
 
 
+def brides(punts, r, mat, at, cada=2.8):
+    """Les brides d'un tub recte: un anell una mica més gros cada `cada` metres."""
+    for A, B in zip(punts, punts[1:]):
+        A, B = Vector(A), Vector(B); L = (B - A).length; k = cada / 2
+        while k < L - .3:
+            q = A.lerp(B, k / L); d = (B - A).normalized() * .025; tub([tuple(q - d), tuple(q + d)], r * 1.45, 'ferro', on=ATLES[at]); k += cada
+
+
+def canonades():
+    # les bombes: quatre baixants de la paret del llac fins al tub del sostre, amb un colze
+    for x in (13, 20.4, 25.3, 31.4):
+        ps = [(x, 2, .3), (x, 10.1, .3), (x + .6, 10.31, .3)]; tub(ps, .085, 'bomba', on=ATLES['baix'], rodo=.35); brides(ps[:2], .085, 'bomba', 'baix', 2.2)
+        b(x, 2, .3, .34, .08, .34, 'ferro', on=ATLES['baix'])                                   # el peu
+    ps = [(12.3, 9.05, .22), (32.7, 9.05, .22)]; tub(ps, .06, 'ferro', on=ATLES['baix']); brides(ps, .06, 'ferro', 'baix', 3.1)
+    for x in range(13, 33, 2): b(x, 8.9, .1, .04, .3, .2, 'ferro', bisell=.003, on=ATLES['baix'])
+    # els comptadors: de cada rellotge en surt un tub de coure cap al sostre
+    for x, y, r in ((24, 13.75, .3), (26.5, 13.75, .3), (29.6, 14.05, .62), (22, 14.1, .5), (31.6, 14.1, .4), (23.1, 14.6, .2), (25.2, 14.6, .2), (27.8, 14.6, .2)):
+        tub([(x, y + r - .02, .27), (x, 15.0, .27), (x, 15.15, .12), (x, 15.4, .12)], .018, 'coure', on=ATLES['mig'], rodo=.08)
+    # el menjador i les oficines: el tub de la calefacció, arran de terra, i els seus suports
+    for x0, x1, y, at in ((1.2, 17.8, 12.14, 'mig'), (-6, 23.8, 16.54, 'dalt')):
+        for dz in (.12, .22): tub([(x0, y + dz - .12, dz), (x1, y + dz - .12, dz)], .028, 'ferro', on=ATLES[at])
+        x = x0 + .6
+        while x < x1: b(x, y - .14, .15, .04, .14 + .12, .05, 'ferro', bisell=.003, on=ATLES[at]); x += 1.8
+    # el túnel: una safata de cables a la paret del riu, amb tres cables
+    b(69.5, 9.25, 5.06, 60.4, .02, .26, 'ferro', bisell=.004, on=ATLES['baix']); b(69.5, 9.25, 4.94, 60.4, .07, .015, 'ferro', bisell=.003, on=ATLES['baix'])
+    for k, dz in enumerate((.0, .05, .1)): tub([(39.5, 9.29 + .006 * k, 5.0 + dz), (99.6, 9.29 + .006 * k, 5.0 + dz)], .016, 'negre', on=ATLES['baix'])
+    for x in range(41, 100, 3): b(x, 9.27, 5.13, .03, .55, .03, 'ferro', bisell=.003, on=ATLES['baix'])
+
+
 def vesteix():
     for eix, on_, y0, a0, a1, h in PORTES: marc(eix, on_, y0, a0, a1, h, atles_de(on_, y0 + 1, a0, 'tot'))
     for x0, x1, sost, z in SOSTRES: tubs(x0, x1, sost, z, atles_de((x0 + x1) / 2, sost - .5, z, 'tot'))
     for t, x, y, z, m, c in RETOLS: retol(t, x, y, z, m, c, atles_de(x, y, z, 'tot'))
+    for (peu, n, alt, fons, z0, z1), at in zip(ESCALES, ('baix', 'dalt', 'dalt')): escala(peu, n, alt, fons, z0, z1, at)
+    canonades()
     franja(15.22, 15.48, 7, 0, 4.1, 'baix'); franja(15.22, 15.48, 7, 5.7, FONS, 'baix'); franja(-5.25, -5.0, 16.4, 4.15, 5.75, 'dalt'); franja(-14.9, -14.65, 23.2, .5, 2.1, 'dalt')
 
 
