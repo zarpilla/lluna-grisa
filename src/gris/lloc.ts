@@ -56,7 +56,7 @@ export async function feLloc(scene: THREE.Scene, mon: RAPIER.World, alcada: (x: 
     const f = (dx: number, dy: number) => V(dx, dy, d / 2 + 0.04).applyAxisAngle(V(0, 1, 0), gir).add(V(x, T, z));
     const a = f(-w * 0.22, 0), b = f(w * 0.22, 1);
     c.posa(a.x, T, a.z, 1.1, 2.1, 0.12, extra ?? FOSC, { gir, solid: false }); c.posa(b.x, T + 1, b.z, 1.4, 1, 0.12, '#2d3238', { gir, solid: false });
-    return { porta: a.setY(T + 1.2), finestra: b.setY(T + 1.4) };
+    return { porta: a.setY(T + 1.2), finestra: b.setY(T + 1.4), gir };
   };
   const casa = (x: number, z: number, w: number, h: number, d: number, extra?: string) => porta(x, z, Math.atan2(P.x - x, P.z - z), w, h, d, extra);
   const plats = casa(-2, -50, 8, 3.1, 7), botiga = casa(1, -26, 9, 3.4, 7, '#8a5a4a'), escola = casa(47, -52, 14, 4.2, 8);
@@ -162,7 +162,7 @@ export async function feLloc(scene: THREE.Scene, mon: RAPIER.World, alcada: (x: 
   c.fes();
   return {
     nau: { engega: aNau(-0.75, 0.15, -1.7), motor: aNau(1.35, 0.2, 1.7), agulla: aNau(-0.75, 0.1, -0.35), diposit: aNau(0.3, 0.1, 1.35), centre: V(NAU.x, yNau, NAU.z), llums, velles },
-    poble: { plats: plats.finestra, botiga: botiga.porta, escola: escola.finestra, tauler: V(P.x - 6, T + 1.4, P.z + 9.1), aixeta: aixetaPlaca, gota },
+    poble: { girs: { plats: plats.gir, botiga: botiga.gir, escola: escola.gir }, plats: plats.finestra, botiga: botiga.porta, escola: escola.finestra, tauler: V(P.x - 6, T + 1.4, P.z + 9.1), aixeta: aixetaPlaca, gota },
     casa: { trapa, portaCasa, pols, polsDins, aixeta, raig, valvula, agulla, capsa, ganxo, armari, clau, llibreta: V(X - 2.2, H + 0.8, Z + 0.6), cadira: V(X - 0.9, H + 0.5, Z - 0.5), llums: { cuina: llumCuina, taller: llumTaller } },
     portaPresa, caixes: c,
   };

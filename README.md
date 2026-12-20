@@ -209,3 +209,10 @@ d'humit a sec pel camí. Pantalla de 1600×900, backend WebGL2, en aquest portà
 - **Per fer:** la demo d'1 km amb WebGPU, amb calma (les dues primeres passades han donat 55 i 136 fps), i WebGPU en un altre ordinador (Windows o Mac); textures de prop a la roca; animacions
   de mocap per enfilar-se, saltar, nedar i el patí (Rocketbox no en té), i una llum de retrat per a les converses (la cara a contrallum queda fosca). El pas per damunt
   de la vora encara no s'ha provat.
+
+## Les pistes (tecla Q, a gris.html)
+
+Durant nou segons el món es veu en gravat. En vermell només hi ha el que es pot tocar ara (`caixa` de cada acció, a `src/gris/guio.ts`), un
+cercle o una fletxa marquen on s'ha d'anar i l'Iri en diu una frase (`pistes`, a `src/gris/text/ca.json`). Què toca a cada moment ho decideix
+`Guio.pista`: si s'afegeix un objectiu, cal afegir-hi la pista. Els shaders del gravat es compilen en carregar (`Dibuix.prepara`).
+Amb la tecla V, el gravat continua com sempre: el vermell ve del color de les coses.

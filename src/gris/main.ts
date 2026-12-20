@@ -3,6 +3,7 @@
  *   ?inici=poble|casa|cuina|tornada   comença més endavant; entrada|escola|hort|presa, a cada zona, i final, al pla final (INICIS)
  *   ?bot, ?bot=perdut           la juga sola (bot.ts)
  *   ?dbg                        mesures en pantalla, i [ i ] canvien l'aire
+ *   tecla Q                     una pista: uns segons en gravat, amb el que es pot tocar en vermell i un cercle on s'ha d'anar (guio.pista)
  *   tecla G                     la cuina i el carrer acabats, o les caixes grises
  *   tecla V, ?estil=refugi, tinta o gravat   els estils de dibuix (dibuix.ts); Maj+V, enrere
  *   tecla T                     trenca la finestra de la cuina i l'aire s'escapa (cuina-dibuix.ts); una altra T, la torna a posar
@@ -20,7 +21,7 @@ import { Mesures } from '../mesures';
 import { creaRenderer } from '../motor';
 import { feAigua } from '../aigua';
 import { CAMERES, GRAONS, feLloc, zona, type Zona } from './lloc';
-import { AIRE, Guio, type Accio } from './guio';
+import { AIRE, Guio, type Accio, type Pista } from './guio';
 import { CASA, NAU, POBLE } from './mides';
 import { Veus, T } from './veus';
 import { So } from './so';
@@ -82,6 +83,7 @@ async function main() {
   const cartell = document.createElement('div'); cartell.style.cssText = 'position:fixed;top:16px;left:50%;transform:translateX(-50%);padding:6px 16px;background:#1b1a1ecc;color:#fff;font:600 18px system-ui;border-radius:6px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:9'; document.body.append(cartell); let cartellFi = 0;
   el('estat').textContent = 'Compilant els shaders…';
   await renderer.compileAsync(scene, camera);
+  if (!estil) await dibuix.prepara();
 
   const veus = new Veus(), so = new So();
   // ---- Comença amb un clic: cal per al ratolí i per al so ----
@@ -98,16 +100,44 @@ async function main() {
   const toca = (id?: string): boolean => { if (!accio || (id && accio.id !== id)) { if (!id) return false; const a = guio.accions.find((x) => x.id === id)!; if (a.zona !== zonaAra || !a.si() || Math.hypot(a.on.x - bruna.pos.x, a.on.z - bruna.pos.z) > a.abast) return false; guio.toca(a); return true; } guio.toca(accio); return true; };
   const bot = ambBot ? new Bot(bruna, guio, veus, Q.get('bot') === 'perdut', toca) : null;
 
+  // ---- Les pistes ----
+  const ONS = el('on'), PISTA = 9; let pista: { p: Pista; fi: number; abans: { actiu: boolean; estil: Estil } } | null = null, canviant = false;
+  const paper = () => { el('paper').classList.add('hi'); requestAnimationFrame(() => requestAnimationFrame(() => el('paper').classList.remove('hi'))); };
+  const tancaPista = async () => {
+    if (!pista || canviant) return; canviant = true; const { abans } = pista; pista = null; el('pista').classList.remove('hi'); ONS.classList.remove('hi');
+    paper(); dibuix.pista.value = 0; dibuix.estil = abans.estil; await dibuix.posa(abans.actiu); canviant = false;
+  };
+  const demanaPista = async () => {
+    if (pista) return tancaPista();
+    const p = guio.pista(zonaAra); if (!p || canviant) return; canviant = true;
+    const abans = { actiu: dibuix.actiu, estil: dibuix.estil }; dibuix.estil = 'gravat'; await dibuix.posa(true); paper(); dibuix.pista.value = 1;
+    pista = { p, fi: performance.now() + PISTA * 1000, abans }; canviant = false;
+  };
+  /** Cada fotograma: el que es pot tocar ara i on cau l'objectiu a la pantalla (si no s'hi veu, una fletxa a la vora). */
+  const pintaPista = () => {
+    if (!pista) return; if (guio.finalT >= 0 || performance.now() > pista.fi) { void tancaPista(); return; }
+    pista.p = guio.pista(zonaAra) ?? pista.p; const { text, on, tub } = pista.p;
+    dibuix.pistaTub.value = tub ? 1 : 0; dibuix.marca(guio.accions.filter((a) => a.zona === zonaAra && a.si()).map((a) => a.caixa), bruna.pos);
+    const t = el('pista'); if (t.dataset.s !== text) { t.dataset.s = text; t.textContent = T.pistes[text]; } t.classList.add('hi');
+    ONS.classList.toggle('hi', !!on); if (!on) return;
+    camera.updateMatrixWorld(); const q = on.clone().applyMatrix4(camera.matrixWorldInverse), darrere = q.z > -0.1, W = innerWidth, H = innerHeight, k = H / 2 / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) / Math.max(0.1, Math.abs(q.z));
+    let x = q.x * k, y = -q.y * k; const fora = darrere || Math.abs(x) > W / 2 - 60 || Math.abs(y) > H / 2 - 60;
+    if (fora) { if (darrere) y = Math.max(y, H * 0.1); const s = Math.min((W / 2 - 70) / Math.max(1, Math.abs(x)), (H / 2 - 110) / Math.max(1, Math.abs(y))); x *= s; y *= s; }
+    ONS.classList.toggle('fora', fora); ONS.style.transform = `translate(${W / 2 + x}px, ${H / 2 + y}px)`; (ONS.querySelector('.fletxa') as SVGElement).style.transform = `rotate(${Math.atan2(y, x)}rad)`;
+    const m = on.distanceTo(bruna.pos); ONS.querySelector('span')!.textContent = m > 12 ? `${Math.round(m / 5) * 5} m` : '';
+  };
+
   const tecles = new Set<string>();
   window.addEventListener('keydown', (e) => {
     tecles.add(e.code); if (e.repeat) return;
     const n = /^(?:Digit|Numpad)([1-9])$/.exec(e.code); if (n) veus.numero(Number(n[1]));
     // E: si hi ha res a tocar, ho toca; si no, passa la línia
     if (e.code === 'KeyE' && !toca()) veus.avanca();
+    if (e.code === 'KeyQ') void demanaPista();
     if (e.code === 'KeyG') cuina.acabat = !cuina.acabat;                        // compara l'acabat amb les caixes grises
-    if (e.code === 'KeyV') void dibuix.seguent(e.shiftKey ? -1 : 1).then((n) => { cartell.textContent = n; cartell.style.opacity = '1'; clearTimeout(cartellFi); cartellFi = window.setTimeout(() => (cartell.style.opacity = '0'), 1800); });      // l'estil següent
+    if (e.code === 'KeyV' && !pista && !canviant) void dibuix.seguent(e.shiftKey ? -1 : 1).then((n) => { cartell.textContent = n; cartell.style.opacity = '1'; clearTimeout(cartellFi); cartellFi = window.setTimeout(() => (cartell.style.opacity = '0'), 1800); });      // l'estil següent
     if (e.code === 'KeyH' && iri) iri.posa(!iri.casc);                           // l'Iri realista: la caçadora, o el vestit amb casc
-    if (e.code === 'KeyT') void (async () => { if (!dibuix.actiu || dibuix.estil === 'gravat') { dibuix.estil = 'refugi'; await dibuix.posa(true); } const si = !dibuix.cuina.trencada; dibuix.cuina.trenca(si); if (si) so.finestra(); })();      // trenca la finestra de la cuina, o la torna a posar
+    if (e.code === 'KeyT' && !pista && !canviant) void (async () => { if (!dibuix.actiu || dibuix.estil === 'gravat') { dibuix.estil = 'refugi'; await dibuix.posa(true); } const si = !dibuix.cuina.trencada; dibuix.cuina.trenca(si); if (si) so.finestra(); })();      // trenca la finestra de la cuina, o la torna a posar
     if (e.code === 'Enter') veus.avanca();
   });
   window.addEventListener('keyup', (e) => tecles.delete(e.code));
@@ -218,6 +248,7 @@ async function main() {
     ter.actualitza(camera.position, bruna.pos); if (frame % 15 === 0) roques.actualitza(bruna.pos);
     herba?.actualitza(camera.position); atm.segueix(bruna.pos);
     so.aire(dins && dibuix.actiu ? 1 - THREE.MathUtils.smoothstep(dibuix.cuina.radi.value as number, 1, 6.5) : 1);
+    pintaPista();
     if (!dibuix.pinta(dins, dt)) renderer.render(scene, camera);
 
     // ---- El que es llegeix ----

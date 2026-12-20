@@ -5,7 +5,8 @@
     "plats": "Mirar per la finestra", "botiga": "Llegir el paper", "escola": "Mirar per la finestra", "tauler": "Llegir el tauler", "gota": "Mirar l'aixeta",
     "portaFora": "Obrir", "trapa": "Obrir la trapa", "puja": "Pujar", "baixa": "Baixar", "portaDins": "Treure el baldó", "llibreta": "Llegir la llibreta", "cadira": "Mirar la cadira",
     "capsa": "Mirar la capsa", "ganxo": "Mirar la vàlvula del ganxo", "ganxoAgafa": "Endur-se-la", "armari": "Obrir l'armari", "clauTanca": "Tancar la clau de pas", "clauObre": "Obrir la clau de pas",
-    "aixetaObre": "Obrir l'aixeta", "aixetaTanca": "Tancar l'aixeta", "bomba": "Mirar la bomba", "bombaTreu": "Afluixar la vàlvula"
+    "aixetaObre": "Obrir l'aixeta", "aixetaTanca": "Tancar l'aixeta", "bomba": "Mirar la bomba", "bombaTreu": "Afluixar la vàlvula",
+    "caseta": "Mirar per la finestra", "comporta": "Girar el volant", "vall": "Mirar la vall"
   },
   "coses": { "vella": "vàlvula cremada", "seca": "vàlvula del ganxo", "bona": "vàlvula de la cuina" },
   "ui": {
@@ -71,6 +72,13 @@
     "i-parada": ["iri", "La gota ha parat."],
     "i-parada2": ["iri", "…He estat jo."],
 
+    "i-caseta": ["iri", "Una cadira, una estufa i un full: «Nivell d'avui. Nivell de demà.» El de demà sempre és més baix."],
+    "i-caseta2": ["iri", "I no s'equivocaven mai."],
+    "i-comporta": ["iri", "No gira. L'han soldat."],
+    "i-comporta2": ["iri", "Oberta."],
+    "i-vall": ["iri", "La nau, el poble i l'aigua. Des d'aquí s'ho miraven cada dia."],
+    "i-vall2": ["iri", "Hi ha unes marques a la paret. L'aigua arribava fins aquí dalt."],
+
     "v-segona": ["vet", "Iri? Torno a ser a sobre. Què portes?"],
     "v-prem": ["vet", "Prem-li la goma. Què fa?"],
     "i-cruix": ["iri", "Cruix."],
@@ -93,6 +101,29 @@
     "i-aigua": ["iri", "L'aigua ha baixat. A la presa hi ha una porta que abans no hi era."],
     "v-porta": ["vet", "Les portes no surten, Iri. Les tapen."],
     "i-kessel": ["iri", "Doncs algú va tapar la de la Kessel."]
+  },
+  "pistes": {
+    "toca": "Encara hi ha coses de la nau que no he tocat.",
+    "espera": "A la nau ja ho he tocat tot. Ara cal que la Vet torni a passar.",
+    "respon": "La Vet espera que li respongui.",
+    "escolta": "Ara escoltem.",
+    "nau": "La nau. Primer he de saber què té.",
+    "treu": "La vàlvula vella és a sota l'agulla.",
+    "poble": "Al poble hi ha d'haver algun lloc on l'aigua pugi.",
+    "gota": "Alguna cosa goteja, a la plaça.",
+    "casa": "Si a la plaça hi arriba aigua, algú l'hi empeny. Aquella casa.",
+    "escala": "Per la porta, no. Però les cases també tenen sostre.",
+    "trapa": "Una trapa. Qui es deixa una trapa?",
+    "bomba": "Se sent bategar una cosa, a la cuina.",
+    "tub": "Cal que no hi entri aigua. El tub ve d'algun lloc.",
+    "clau": "La roda vermella talla l'aigua.",
+    "aixeta": "Ja no n'entra, però a dins encara n'hi ha. Que surti per la pica.",
+    "buida": "S'està buidant. Un moment.",
+    "afluixa": "L'agulla és a zero. Ara sí.",
+    "surt": "Ja la tinc. Cap a la nau.",
+    "torna": "La tinc. La nau és allà dalt.",
+    "munta": "La nova va on hi havia la vella.",
+    "engega": "Ara, a engegar."
   },
   "tries": {
     "gira": "Gira, però en buit.", "cremat": "Fa olor de cremat.", "diposit": "El dipòsit és ple.", "agulla": "L'agulla és a zero i tremola.", "nose": "No ho sé. Fa mala cara.",

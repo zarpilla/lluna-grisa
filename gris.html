@@ -21,6 +21,12 @@
   #tries { list-style: none; margin: 10px auto 0; padding: 10px 18px; text-align: left; width: fit-content; background: rgba(11, 13, 16, .72); border-radius: 8px; } #tries li { padding: 3px 0; } #tries:not(.hi) { display: none; }
   #radio { right: 22px; top: 18px; color: #b9aeff; } #radio::before { content: "●"; margin-right: 7px; }
   #sobre { position: fixed; left: 20px; bottom: 20px; display: flex; gap: 8px; font-size: 15px; } #sobre span { background: rgba(11, 13, 16, .62); border-left: 3px solid #d9a441; padding: 3px 10px; }
+  #pista { left: 50%; top: 7vh; transform: translateX(-50%) rotate(-.6deg); max-width: 80vw; padding: 9px 22px; background: #ede3cc; color: #1c1a21; border: 2px solid #1c1a21; font: italic 22px/1.35 Georgia, "Times New Roman", serif; text-shadow: none; }
+  #on { left: 0; top: 0; width: 0; height: 0; color: #cc3f26; } #on svg { position: absolute; left: -46px; top: -46px; width: 92px; height: 92px; overflow: visible; fill: none; stroke: currentColor; stroke-width: 4; stroke-linecap: round; filter: drop-shadow(0 0 2px #ede3cc) drop-shadow(0 0 2px #ede3cc); }
+  #on path { stroke-dasharray: 300; animation: traça .7s ease-out; } @keyframes traça { from { stroke-dashoffset: 300; } to { stroke-dashoffset: 0; } }
+  #on .fletxa { display: none; } #on.fora .fletxa { display: block; } #on.fora .cercle { display: none; }
+  #on span { position: absolute; top: 48px; left: -60px; width: 120px; text-align: center; font: 600 15px system-ui; color: #1c1a21; text-shadow: 0 0 3px #ede3cc, 0 0 3px #ede3cc, 0 0 3px #ede3cc; }
+  #paper { position: fixed; inset: 0; background: #ede3cc; opacity: 0; pointer-events: none; transition: opacity .35s; } #paper.hi { opacity: 1; transition: none; }
   #mesures { position: fixed; left: 12px; top: 10px; margin: 0; font: 12px/1.4 ui-monospace, monospace; text-shadow: 0 1px 3px #000; }
   #ajuda { position: fixed; right: 20px; bottom: 20px; font-size: 14px; opacity: .75; text-align: right; text-shadow: 0 1px 3px #000; animation: marxa 1s 40s forwards; } @keyframes marxa { to { opacity: 0; } }
   #fi { position: fixed; inset: 0; display: none; place-content: center; justify-items: center; background: rgba(11, 13, 16, .9); z-index: 4; } #fi.hi { display: grid; }
@@ -30,12 +36,14 @@
 </head>
 <body>
 <div id="foscor"></div><div id="esquitx"></div>
+<div id="paper"></div><div id="pista" class="hud"></div>
+<div id="on" class="hud"><svg viewBox="-46 -46 92 92"><path class="cercle" d="M-6 -33 C-27 -33 -38 -14 -34 6 C-30 27 -10 37 10 33 C31 28 38 8 33 -11 C28 -29 8 -38 -13 -31"/><g class="fletxa"><path d="M-30 2 C-12 -3 8 3 28 0"/><path d="M10 -16 C16 -8 22 -3 29 0 C21 4 15 10 11 17"/></g></svg><span></span></div>
 <div id="estat">Carregant…</div>
 <div id="accio" class="hud"></div>
 <div id="baix"><div id="peu" class="hud"></div><ul id="tries" class="hud"></ul></div>
 <div id="radio" class="hud">Vet</div>
 <div id="sobre"></div>
-<div id="ajuda">Ratolí: mirar · <b>WASD</b>: moure's · <b>Maj</b>: córrer<br><b>E</b>: tocar i passar el text · <b>1–5</b>: respondre</div>
+<div id="ajuda">Ratolí: mirar · <b>WASD</b>: moure's · <b>Maj</b>: córrer<br><b>E</b>: tocar i passar el text · <b>1–5</b>: respondre · <b>Q</b>: una pista</div>
 <pre id="mesures"></pre>
 <div id="fi"></div>
 <script type="module" src="/src/gris/main.ts"></script>

@@ -12,6 +12,10 @@ import { CASA, NAU, PRESA } from './mides';
 
 /** El solc: cap on apunta (com a nau.py) i fins on arriba. */
 export const SOLC = { gir: 0.35, de: -7, a: 33, ample: 6.5 };
+const GIR_PRESA = Math.atan2(NAU.x - PRESA.x, NAU.z - PRESA.z);
+/** D'un punt de la presa (com a presa.py: x al llarg, z cap al llac) al món. */
+export const aPresa = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z).applyAxisAngle(new THREE.Vector3(0, 1, 0), GIR_PRESA).add(new THREE.Vector3(PRESA.x, 0, PRESA.z));
+export { GIR_PRESA };
 type Alcada = (x: number, z: number) => number;
 
 export class Zones {
@@ -56,6 +60,14 @@ export class Zones {
     const { peça, mats: [mm, mt] } = await this.carrega('presa', ['mur', 'talus']), talus = peça('talus', mt);
     this.presa.position.set(PRESA.x, 0, PRESA.z); this.presa.add(peça('mur', mm), talus); this.fora.add(this.presa);      // (ja ve girada)
     this.mon.createCollider(RAPIER.ColliderDesc.trimesh(new Float32Array(talus.geometry.attributes.position.array), new Uint32Array(talus.geometry.index!.array)).setTranslation(PRESA.x, 0, PRESA.z).setFriction(0.8));
+    // dalt s'hi passeja: la coronació, l'ampit i la barana, la caseta, els cargols de les comportes, els fanals i la grua (mides de presa.py)
+    const gir = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), GIR_PRESA), T = 23.2;
+    const solid = (x: number, y: number, z: number, w: number, h: number, d: number) => { const p = aPresa(x, y + h / 2, z); this.mon.createCollider(RAPIER.ColliderDesc.cuboid(w / 2, h / 2, d / 2).setTranslation(p.x, p.y, p.z).setRotation(gir).setFriction(0.8)); };
+    solid(0, T - 0.55, 0, 97, 0.55, 10.6); solid(0, T, 4.95, 97, 1.35, 0.35); solid(0, T, -4.9, 97, 1.2, 0.12);
+    solid(-16.5, T, -0.4, 8.5, 4.2, 5.2); solid(-16.5, T + 4.2, -0.4, 9.7, 0.35, 6.6);
+    for (const x of [-27.5, -16.5]) solid(x, T, 4.2, 3.9, 1.1, 1.5);
+    for (const x of [-44, -33, 0, 22, 33, 44]) solid(x, T, 4.4, 0.16, 4.6, 0.16);
+    for (const x of [24.2, 30.8]) { for (const z of [-3.2, 3.2]) solid(x, T, z, 0.3, 5, 0.3); solid(x, T, -2.4, 0.3, 1.9, 1.7); }
   }
 
   /** L'entrada del poble i els patis (models/poble.py). `xoc`: les caixes que fan nosa. */

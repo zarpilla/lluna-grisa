@@ -9,12 +9,17 @@ import * as THREE from 'three/webgpu';
 import type { Atmosfera } from '../atmosfera';
 import type { Bruna } from '../bruna';
 import { ESCALA } from './escala';
-import { NAU, POBLE } from './mides';
+import { CASA, NAU, POBLE } from './mides';
+import { GIR_PRESA, aPresa } from './zones';
 import type { Lloc, Zona } from './lloc';
 import type { So } from './so';
 import { T, type Linia, type Tria, type Veus } from './veus';
 
-export interface Accio { id: string; nom: keyof typeof T.accions; on: THREE.Vector3; abast: number; zona: Zona; si: () => boolean; fes: () => void }
+export interface Accio { id: string; nom: keyof typeof T.accions; on: THREE.Vector3; abast: number; zona: Zona; si: () => boolean; fes: () => void; caixa: Caixa }
+/** El que s'ha de tornar vermell quan es demana una pista: centre, mitges mides i gir. */
+export interface Caixa { c: THREE.Vector3; m: [number, number, number]; gir: number }
+/** On s'ha d'anar ara i què en pensa l'Iri. Sense `on`, no cal anar enlloc. */
+export interface Pista { text: keyof typeof T.pistes; on: THREE.Vector3 | null; tub?: boolean }
 export type Tram = keyof typeof T.ui.trams;
 export const AIRE = { inici: 0.85, final: 0.4 };
 const espera = (s: number) => new Promise<void>((r) => setTimeout(r, s * 1000));
@@ -50,42 +55,44 @@ export class Guio {
   private veu(id: string, ...l: Linia[]) { const nou = !this.vist.has(id); this.vist.add(id); void this.veus.comenta(...l); if (nou && this.fase === 'conversa') this.veus.retira(); }
 
   private feAccions() {
-    const { nau, poble, casa } = this.l, N = 2.2;
-    const a = (id: string, nom: Accio['nom'], on: THREE.Vector3, zona: Zona, si: () => boolean, fes: () => void, abast = 1.7) => this.accions.push({ id, nom, on, zona, si, fes, abast });
+    const { nau, poble, casa } = this.l, N = 2.2, GN = 0.35, PN: Caixa['m'] = [0.28, 0.28, 0.28], FI: Caixa['m'] = [0.75, 0.55, 0.22];
+    const a = (id: string, nom: Accio['nom'], on: THREE.Vector3, zona: Zona, si: () => boolean, fes: () => void, abast = 1.7, m: Caixa['m'] = [0.2, 0.2, 0.2], gir = 0, c = on) => this.accions.push({ id, nom, on, zona, si, fes, abast, caixa: { c, m, gir } });
+    const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
     const alaNau = () => this.fase === 'nau' || this.fase === 'conversa';
     a('engega', 'engega', nau.engega, 'fora', () => alaNau() || this.fase === 'engega', () => {
       if (this.fase === 'engega') { void this.final(); return; }
       this.so.to(60, 190, 1.2, 0.2); this.veu('gira', 'i-engega');
-    }, N);
-    a('motor', 'motor', nau.motor, 'fora', alaNau, () => this.veu('cremat', 'i-motor'), N);
-    a('agulla', 'agulla', nau.agulla, 'fora', alaNau, () => this.veu('agulla', 'i-agulla'), N);
-    a('diposit', 'diposit', nau.diposit, 'fora', alaNau, () => { this.so.to(150, 120, 0.5, 0.3); this.veu('diposit', 'i-diposit'); }, N + 0.3);
-    a('treu', 'treu', nau.agulla, 'fora', () => this.fase === 'treu', () => void this.trauVella(), N);
-    a('munta', 'munta', nau.agulla, 'fora', () => this.fase === 'munta', () => void this.munta(), N);
+    }, N, PN, GN);
+    a('motor', 'motor', nau.motor, 'fora', alaNau, () => this.veu('cremat', 'i-motor'), N, [0.55, 0.5, 0.7], GN);
+    a('agulla', 'agulla', nau.agulla, 'fora', alaNau, () => this.veu('agulla', 'i-agulla'), N, PN, GN);
+    a('diposit', 'diposit', nau.diposit, 'fora', alaNau, () => { this.so.to(150, 120, 0.5, 0.3); this.veu('diposit', 'i-diposit'); }, N + 0.3, [0.5, 0.5, 0.6], GN);
+    a('treu', 'treu', nau.agulla, 'fora', () => this.fase === 'treu', () => void this.trauVella(), N, PN, GN);
+    a('munta', 'munta', nau.agulla, 'fora', () => this.fase === 'munta', () => void this.munta(), N, PN, GN);
 
-    a('plats', 'plats', poble.plats, 'fora', () => true, () => this.veu('plats', 'i-plats'), 2);
-    a('botiga', 'botiga', poble.botiga, 'fora', () => true, () => this.veu('botiga', 'i-botiga'), 2);
-    a('escola', 'escola', poble.escola, 'fora', () => true, () => this.veu('escola', 'i-escola'), 2);
-    a('tauler', 'tauler', poble.tauler, 'fora', () => true, () => this.veu('tauler', 'i-tauler'), 2);
-    a('gota', 'gota', poble.aixeta, 'fora', () => !this.sobre.has('bona'), () => this.veu('gota', 'i-gota'), 2);
+    a('plats', 'plats', poble.plats, 'fora', () => true, () => this.veu('plats', 'i-plats'), 2, FI, poble.girs.plats);
+    a('botiga', 'botiga', poble.botiga, 'fora', () => true, () => this.veu('botiga', 'i-botiga'), 2, [0.6, 1.1, 0.25], poble.girs.botiga);
+    a('escola', 'escola', poble.escola, 'fora', () => true, () => this.veu('escola', 'i-escola'), 2, FI, poble.girs.escola);
+    a('tauler', 'tauler', poble.tauler, 'fora', () => true, () => this.veu('tauler', 'i-tauler'), 2, [1.15, 0.6, 0.25]);
+    a('gota', 'gota', poble.aixeta, 'fora', () => !this.sobre.has('bona'), () => this.veu('gota', 'i-gota'), 2, [0.25, 0.3, 0.4]);
+    this.fePresa(a);
 
     const p = casa.portaCasa.mesh.position.clone().add(new THREE.Vector3(0.55, 0, 0));
-    a('portaFora', 'portaFora', p.clone().add(new THREE.Vector3(0, 0, 0.9)), 'fora', () => !this.vist.has('portaOberta'), () => { this.so.cop(200, 0.15, 0.4); this.veu('porta', 'i-porta', 'i-porta2'); }, 2.6);
+    a('portaFora', 'portaFora', p.clone().add(new THREE.Vector3(0, 0, 0.9)), 'fora', () => !this.vist.has('portaOberta'), () => { this.so.cop(200, 0.15, 0.4); this.veu('porta', 'i-porta', 'i-porta2'); }, 2.6, [0.6, 1.1, 0.2], 0, p.clone().setY(CASA.y + 1.05));
     a('portaDins', 'portaDins', p, 'cuina', () => !this.vist.has('portaOberta'), () => {
       casa.portaCasa.mesh.rotation.y = -1.9; casa.portaCasa.solida(false); casa.pols.forEach((x) => x.posa(false)); casa.polsDins.posa(true);
       this.so.cop(300, 0.7, 0.4); this.veu('portaOberta', 'i-baldo');
-    });
+    }, 1.7, [0.6, 1.1, 0.2], 0, p.clone().setY(CASA.y + 1.05));
     // l'escala de mà: l'única manera de pujar al terrat
     const e = ESCALA, alTerrat = () => this.bruna.pos.y > e.dalt.y - 1;
-    a('escalaPuja', 'puja', e.peu.clone().add(new THREE.Vector3(-0.3, 1.2, 0)), 'fora', () => !alTerrat() && this.bruna.estat === 'terra', () => this.bruna.puja(e, true), 1.6);
-    a('escalaBaixa', 'baixa', e.dalt.clone().add(new THREE.Vector3(0.7, 0.6, 0)), 'fora', () => alTerrat() && this.bruna.estat === 'terra', () => this.bruna.puja(e, false), 1.5);
+    a('escalaPuja', 'puja', e.peu.clone().add(new THREE.Vector3(-0.3, 1.2, 0)), 'fora', () => !alTerrat() && this.bruna.estat === 'terra', () => this.bruna.puja(e, true), 1.6, [0.16, 2.15, 0.3], 0, V(e.peu.x - 0.3, e.peu.y + 2.28, e.peu.z));
+    a('escalaBaixa', 'baixa', e.dalt.clone().add(new THREE.Vector3(0.7, 0.6, 0)), 'fora', () => alTerrat() && this.bruna.estat === 'terra', () => this.bruna.puja(e, false), 1.5, [0.45, 0.55, 0.3], 0, V(e.peu.x - 0.7, e.dalt.y + 0.5, e.peu.z));
     const obreTrapa = () => { casa.trapa.mesh.rotation.z = -1.75; casa.trapa.solida(false); this.so.cop(160, 0.4, 0.5); };
     const trapa = casa.trapa.mesh.position.clone().add(new THREE.Vector3(-0.75, 0, 0));
-    a('trapa', 'trapa', trapa, 'fora', () => !this.vist.has('trapa'), () => { obreTrapa(); this.veu('trapa', 'i-trapa'); }, 2.6);
-    a('trapaDins', 'trapa', trapa.clone().add(new THREE.Vector3(0, -1.2, 0.3)), 'taller', () => !this.vist.has('trapa'), () => { obreTrapa(); this.vist.add('trapa'); }, 1.9);      // des de l'escala
+    a('trapa', 'trapa', trapa, 'fora', () => !this.vist.has('trapa'), () => { obreTrapa(); this.veu('trapa', 'i-trapa'); }, 2.6, [0.85, 0.2, 1.8]);
+    a('trapaDins', 'trapa', trapa.clone().add(new THREE.Vector3(0, -1.2, 0.3)), 'taller', () => !this.vist.has('trapa'), () => { obreTrapa(); this.vist.add('trapa'); }, 1.9, [0.8, 0.15, 1.75], 0, trapa);      // des de l'escala
 
-    a('llibreta', 'llibreta', casa.llibreta, 'cuina', () => true, () => this.veu('llibreta', 'i-llibreta'));
-    a('cadira', 'cadira', casa.cadira, 'cuina', () => true, () => this.veu('cadira', 'i-cadira'), 1.1);
+    a('llibreta', 'llibreta', casa.llibreta, 'cuina', () => true, () => this.veu('llibreta', 'i-llibreta'), 1.7, [0.2, 0.04, 0.16], 0, casa.llibreta.clone().setY(CASA.y + 0.812));
+    a('cadira', 'cadira', casa.cadira, 'cuina', () => true, () => this.veu('cadira', 'i-cadira'), 1.1, [0.28, 0.5, 0.28]);
     a('bomba', 'bomba', casa.valvula.mesh.position, 'cuina', () => !this.vist.has('bomba'), () => this.veu('bomba', 'i-bomba'));
     a('bombaTreu', 'bombaTreu', casa.valvula.mesh.position, 'cuina', () => this.vist.has('bomba') && !this.sobre.has('bona'), () => this.afluixa());
     a('aixetaObre', 'aixetaObre', casa.aixeta.mesh.position, 'cuina', () => !this.aixeta, () => this.giraAixeta(true));
@@ -93,9 +100,50 @@ export class Guio {
     a('capsa', 'capsa', casa.capsa.mesh.position, 'taller', () => true, () => this.veu('capsa', 'i-capsa'));
     a('ganxo', 'ganxo', casa.ganxo.mesh.position, 'taller', () => !this.vist.has('ganxo'), () => this.veu('ganxo', 'i-ganxo'));
     a('ganxoAgafa', 'ganxoAgafa', casa.ganxo.mesh.position, 'taller', () => this.vist.has('ganxo') && !this.sobre.has('seca'), () => { casa.ganxo.posa(false); this.sobre.add('seca'); this.pintaSobre(); this.veu('seca', 'i-ganxo-pren'); });
-    a('armari', 'armari', casa.armari.mesh.position.clone().add(new THREE.Vector3(0, 0, 0.5)), 'taller', () => !this.vist.has('armari'), () => { casa.armari.mesh.rotation.y = -1.7; casa.clau.posa(true); this.so.cop(500, 0.12, 0.3); this.veu('armari', 'i-armari'); });
+    a('armari', 'armari', casa.armari.mesh.position.clone().add(new THREE.Vector3(0, 0, 0.5)), 'taller', () => !this.vist.has('armari'), () => { casa.armari.mesh.rotation.y = -1.7; casa.clau.posa(true); this.so.cop(500, 0.12, 0.3); this.veu('armari', 'i-armari'); }, 1.7, [0.1, 0.6, 0.52], 0, V(CASA.x + 3.36, CASA.y + 0.8, CASA.z - 1.75));
     a('clauTanca', 'clauTanca', casa.clau.mesh.position, 'taller', () => this.vist.has('armari') && this.pas, () => this.giraClau(false));
     a('clauObre', 'clauObre', casa.clau.mesh.position, 'taller', () => this.vist.has('armari') && !this.pas && !this.sobre.has('bona'), () => this.giraClau(true));
+  }
+
+  /** Dalt de la presa: no cal per acabar, però explica què s'hi feia. */
+  private fePresa(a: (id: string, nom: Accio['nom'], on: THREE.Vector3, zona: Zona, si: () => boolean, fes: () => void, abast: number, m: Caixa['m'], gir: number, c?: THREE.Vector3) => unknown) {
+    a('caseta', 'caseta', aPresa(-12.2, 24.9, -0.4), 'fora', () => true, () => this.veu('caseta', 'i-caseta', 'i-caseta2'), 2.1, [0.25, 0.76, 1.31], GIR_PRESA, aPresa(-12.2, 25.45, -0.4));
+    a('comporta', 'comporta', aPresa(-29, 24.1, 4), 'fora', () => true, () => { this.so.cop(220, 0.3, 0.4); this.veu('comporta', 'i-comporta', 'i-comporta2'); }, 2.2, [0.5, 0.5, 0.14], GIR_PRESA, aPresa(-29, 23.8, 3.3));
+    a('vall', 'vall', aPresa(5.5, 24.3, 4.8), 'fora', () => true, () => this.veu('vall', 'i-vall', 'i-vall2'), 1.9, [1.15, 0.12, 0.2], GIR_PRESA, aPresa(5.5, 24.5, 4.95));
+  }
+
+  // ---- Les pistes ----
+  /** On s'ha d'anar ara. Una cosa cada vegada, i mai per endavant. */
+  pista(zona: Zona): Pista | null {
+    if (this.finalT >= 0 || this.acabat) return null;
+    const { nau, poble, casa } = this.l, v = this.vist, p = this.bruna.pos, aLaNau = Math.hypot(p.x - NAU.x, p.z - NAU.z) < 16, sostre = nau.centre.clone().setY(nau.centre.y + 2);
+    // de dins estant, per on s'ha de passar per arribar a l'altra habitació o a fora
+    const passa = new THREE.Vector3(CASA.x + 0.8, CASA.y + 1.2, CASA.z + 0.9), porta = casa.portaCasa.mesh.position.clone().add(new THREE.Vector3(0.55, 1.1, 0));
+    const a = (z: Zona, on: THREE.Vector3) => (zona === z || zona === 'fora' ? on : passa), surt = () => (zona === 'taller' ? passa : porta);
+    if (this.veus.triant.length && !(this.fase === 'conversa' && this.veus.triant[0] === 'nose')) return { text: 'respon', on: null };
+    switch (this.fase) {
+      case 'nau': case 'conversa': {
+        const que = ([['gira', nau.engega], ['cremat', nau.motor], ['agulla', nau.agulla], ['diposit', nau.diposit]] as const).find(([k]) => !v.has(k));
+        return aLaNau ? { text: que ? 'toca' : 'espera', on: que?.[1] ?? null } : { text: 'nau', on: sostre };
+      }
+      case 'treu': return { text: 'treu', on: nau.agulla };
+      case 'munta': return { text: 'munta', on: nau.agulla };
+      case 'engega': return { text: 'engega', on: nau.engega };
+      case 'poble': break;
+      default: return { text: 'escolta', on: null };
+    }
+    if (this.sobre.has('bona')) return zona === 'fora' ? { text: 'torna', on: sostre } : { text: 'surt', on: surt() };
+    if (zona === 'fora') {
+      if (v.has('portaOberta')) return { text: 'bomba', on: porta };
+      if (p.y > CASA.y + 2.5 && Math.abs(p.x - CASA.x) < 5.5 && Math.abs(p.z - CASA.z) < 4) return { text: 'trapa', on: casa.trapa.mesh.position.clone().add(new THREE.Vector3(-0.75, 0, v.has('trapa') ? 1.6 : 0)) };
+      if (v.has('porta')) return { text: 'escala', on: new THREE.Vector3(ESCALA.peu.x - 0.36, ESCALA.peu.y + 1.5, ESCALA.peu.z) };
+      if (v.has('gota')) return { text: 'casa', on: porta };
+      return Math.hypot(p.x - POBLE.x, p.z - POBLE.z) > 45 ? { text: 'poble', on: poble.aixeta } : { text: 'gota', on: poble.aixeta };
+    }
+    if (!v.has('bomba')) return { text: 'bomba', on: a('cuina', casa.valvula.mesh.position) };
+    if (this.pas) return v.has('armari') ? { text: 'clau', on: a('taller', casa.clau.mesh.position), tub: true } : { text: 'tub', on: a('taller', new THREE.Vector3(CASA.x + 3.36, CASA.y + 0.8, CASA.z - 1.75)), tub: true };
+    if (this.pressio > 0.05) return this.aixeta ? { text: 'buida', on: null } : { text: 'aixeta', on: a('cuina', casa.aixeta.mesh.position) };
+    return { text: 'afluixa', on: a('cuina', casa.valvula.mesh.position) };
   }
 
   // ---- La casa ----

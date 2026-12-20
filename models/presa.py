@@ -134,14 +134,14 @@ def maquinaria():
         for j in range(5 if k != -3 else 4): q.b(0, 2.7 + j * 1., 4.62, 5.6, .22, .30, 'comporta', .03)
         for x in (-1.9, 0, 1.9): q.b(x, 2.3, 4.6, .24, 4.9 if k != -3 else 3.7, .22, 'comporta', .03)
         for s in (-1, 1): tub([(k * 11 + 5.5 + s * 1.5, 7., 4.75), (k * 11 + 5.5 + s * 1.5, TOP + .6, 4.75)], .10, 'ferral', MUR, n=10)
-        for s in (-1, 1): b(k * 11 + 5.5 + s * 1.5, TOP + .2, 4.2, .9, 1.1, 1.5, 'comporta', .06, on=MUR); torn(k * 11 + 5.5 + s * 1.5, TOP + .85, 5.0, [(.5, 0), (.5, .06), (.42, .06), (.42, .0)], 'groc', 22, (0, 0, 1), MUR)
+        for s in (-1, 1): b(k * 11 + 5.5 + s * 1.5, TOP + .2, 4.2, .9, 1.1, 1.5, 'comporta', .06, on=MUR); c = (k * 11 + 5.5 + s * 1.5, TOP + .8); tub([(c[0] + math.cos(a) * .40, c[1] + math.sin(a) * .40, 3.28) for a in [2 * math.pi * j / 24 for j in range(25)]], .035, 'groc', MUR, .01, 8); [tub([(c[0] - math.cos(a) * .4, c[1] - math.sin(a) * .4, 3.28), (c[0] + math.cos(a) * .4, c[1] + math.sin(a) * .4, 3.28)], .022, 'groc', MUR, n=6) for a in (.4, 1.45, 2.5)]; tub([(*c, 3.24), (*c, 3.5)], .05, 'ferral', MUR, n=8)
         b(k * 11 + 5.5, TOP + .55, 4.0, 2.2, .35, .4, 'ferral', .03, on=MUR)
     # les preses de la dreta: reixes i canonades que s'enduien l'aigua
     for x, y in ((17.5, 5.4), (28.5, 5.4)):
         torn(x, y, 3.9, [(1.75, 0), (1.75, .9), (1.95, .9), (1.95, 1.25), (1.45, 1.25), (1.40, .3), (0, .3)], 'ferral', 36, (0, 0, 1), MUR)
         for k in range(16): a = 2 * math.pi * k / 16; torn(x + math.cos(a) * 1.7, y + math.sin(a) * 1.7, 5.1, [(.11, 0), (.11, .14), (0, .16)], 'ferral', 6, (0, 0, 1), MUR)
         for k in range(-3, 4): h = math.sqrt(1.4 ** 2 - (k * .4) ** 2); b(x + k * .4, y - h, 5.02, .07, 2 * h, .12, 'ferral', 0, on=MUR)
-    tub([(35.5, TOP + 1.2, 5.6), (35.5, 14, 5.6), (35.5, 1.5, 5.6)], .62, 'comporta', MUR, .2, 24); tub([(35.5, TOP + 1.2, 5.6), (35.5, TOP + 2.4, 5.6), (35.5, TOP + 2.4, -7.)], .62, 'comporta', MUR, 1.2, 24)
+    tub([(35.5, TOP + 1.2, 5.6), (35.5, 14, 5.6), (35.5, 1.5, 5.6)], .62, 'comporta', MUR, .2, 24); tub([(35.5, TOP + 1.2, 5.6), (35.5, TOP + 3.6, 5.6), (35.5, TOP + 3.6, -7.)], .62, 'comporta', MUR, 1.2, 24)
     for y in (4, 8, 12, 16, 20): torn(35.5, y, 5.6, [(.64, 0), (.80, .01), (.80, .28), (.64, .3)], 'ferral', 24, None, MUR); b(35.5, y + .02, 4.6, 1.9, .24, 1.6, 'ferral', .03, on=MUR)
     for s in (-1, 1): tub([(44.5 + s * .25, 1.5, 4.35), (44.5 + s * .25, TOP + 1.3, 4.35)], .035, 'ferral', MUR, n=6)           # l'escala de gat
     for k in range(56): b(44.5, 2. + k * .38, 4.35, .5, .035, .035, 'ferral', 0, on=MUR)
@@ -160,6 +160,11 @@ def maquinaria():
     b(27.5, y + 6.1, 2.2, 8.6, .55, .4, 'groc', .03, on=MUR); b(27.5, y + 6.1, -2.2, 8.6, .55, .4, 'groc', .03, on=MUR); b(26.2, y + 6.5, .8, 1.5, .9, 5.4, 'ferral', .05, on=MUR); tub([(26.2, y + 6.4, 3.3), (26.2, y - 3.8, 6.2)], .035, 'ferral', MUR, n=6); tub([(26.2, y + 6.4, 3.3), (26.2, y + 6.4, 6.2), (26.2, y - 4.2, 6.2)], .035, 'ferral', MUR, n=6); b(26.2, y - 4.9, 6.2, .5, .7, .35, 'groc', .08, on=MUR)
 
 
+def carena(x, x1, y1):
+    """L'alçada del camí de dalt del talús: arrenca arran de la coronació (hi ha de poder passar l'Iri) i baixa fins a la falda."""
+    return TOP + .2 + (y1 - TOP - .2) * max(0, (x - 48.6) / (x1 - 48.6)) ** .9
+
+
 def talussos():
     """Els dos talussos d'escullera, de la punta de la presa a la falda."""
     for s, x1, y1 in ((-1, 94, 12.5), (1, 92, 13.5)):
@@ -167,7 +172,7 @@ def talussos():
         for j in range(nz + 1):
             t = j / nz * 2 - 1; V.append([])
             for i in range(nx + 1):
-                x = 36. + (x1 - 36.) * i / nx; c = TOP - .2 + (y1 - TOP) * max(0, (x - 48) / (x1 - 48)) ** .9; ample = 4.6 * (1 - .4 * i / nx); z = t * (ample + 28); la = math.hypot(max(0, abs(z) - ample), max(0, 49.5 - x) * 2.4); y = c - la * .72 + (1.1 * noise.noise(Vector((x * .22 * s, z * .22, 1))) + .5 * noise.noise(Vector((x * .8 * s, z * .8, 5)))) * min(1, la / 2)
+                x = 36. + (x1 - 36.) * i / nx; x = 48.6 if abs(x - 48.6) < (x1 - 36.) / nx / 2 else x; c = carena(x, x1, y1); ample = 4.6 * (1 - .4 * i / nx); z = t * (ample + 28); la = math.hypot(max(0, abs(z) - ample), max(0, 48.6 - x) * 2.4); y = c - la * .72 + (1.1 * noise.noise(Vector((x * .22 * s, z * .22, 1))) + .5 * noise.noise(Vector((x * .8 * s, z * .8, 5)))) * min(1, la / 2)
                 V[-1].append(bm.verts.new(P(s * x, max(-2, y), z)))
         for j in range(nz):
             for i in range(nx): bm.faces.new((V[j][i], V[j + 1][i], V[j + 1][i + 1], V[j][i + 1]))
@@ -175,8 +180,8 @@ def talussos():
         if sum(f.normal.z for f in bm.faces) < 0: bmesh.ops.reverse_faces(bm, faces=bm.faces[:])
         obj('talus', bm, 'talus', True, TALUS)
         for k in range(300):
-            x = 38 + (x1 - 40) * rnd.random() ** 1.2; c = TOP - .2 + (y1 - TOP) * max(0, (x - 48) / (x1 - 48)) ** .9; la = rnd.random() ** .8 * 24; y = c - math.hypot(la, max(0, 49.5 - x) * 2.4) * .72
-            if y > 1.6: bloc(s * x, y, 3.8 + la, rnd.uniform(.5, 1.5))
+            x = 38 + (x1 - 40) * rnd.random() ** 1.2; c = carena(x, x1, y1); la = rnd.random() ** .8 * 24; y = c - math.hypot(la, max(0, 48.6 - x) * 2.4) * .72
+            if y > 1.6: r = rnd.uniform(.5, 1.5); bloc(s * x, y, 4.6 * (1 - .4 * (x - 36) / (x1 - 36)) + r * 1.1 + la, r)
     for k in range(60): bloc(rnd.uniform(-46, 46), 2.05, 6.2 + abs(rnd.gauss(0, 4)), rnd.uniform(.2, .8))
 
 
@@ -202,7 +207,7 @@ def main():
     Z.posa(MUR + TALUS, POSE)
     if '--render' in Z.ARGS:
         q = lambda x, y, z: tuple(POSE @ Vector((x, y, z)))
-        Z.imatges({'tot': (q(-25, 14, 120), q(0, 13, 0), 50), 'porta': (q(-6, 5, 30), q(6, 9, 0), 42), 'final': (q(0, 48, 560), q(5.5, 9.3, 5), 5), 'dalt': (q(-40, 29, 24), q(-12, 22, 0), 50)}); return
+        Z.imatges({'tot': (q(-25, 14, 120), q(0, 13, 0), 50), 'porta': (q(-6, 5, 30), q(6, 9, 0), 42), 'final': (q(0, 48, 560), q(5.5, 9.3, 5), 5), 'dalt': (q(-40, 29, 24), q(-12, 22, 0), 50), 'cami': (q(64, 23.5, 1), q(30, 24, 0), 60), 'cami2': (q(-64, 23.5, 1), q(-30, 24, 0), 60), 'sobre': (q(8, 25, 1.5), q(40, 24, 0), 60)}); return
     Z.cou('presa', {'mur': ([C.uneix(MUR, 'mur')], 4096, None), 'talus': ([C.uneix(TALUS, 'talus')], 2048, None)}, mats, marge=.0007)
 
 

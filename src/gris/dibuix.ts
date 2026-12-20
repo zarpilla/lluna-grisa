@@ -6,7 +6,7 @@
  * models/carrer.py (`*_d.webp`). La cuina és a cuina-dibuix.ts.
  */
 import * as THREE from 'three/webgpu';
-import { Fn, abs, cameraPosition, diffuseColor, dot, exp2, float, floor, fract, fwidth, lights, log2, max, min, mix, mrt, mx_noise_float, normalView, normalWorld, normalize, output, pass, positionWorld, pow, renderOutput, screenUV, screenSize, smoothstep, sub, texture, uniform, uv, vec2, vec3, vec4 } from 'three/tsl';
+import { Fn, abs, cameraPosition, diffuseColor, dot, exp2, float, floor, fract, fwidth, lights, log2, max, min, mix, mrt, mx_noise_float, normalView, normalWorld, normalize, output, pass, positionWorld, pow, renderOutput, screenUV, screenSize, smoothstep, sub, texture, uniform, uniformArray, uv, vec2, vec3, vec4 } from 'three/tsl';
 import { fxaa } from 'three/addons/tsl/display/FXAANode.js';
 import type { Atmosfera } from '../atmosfera';
 import type { Terreny } from '../terreny';
@@ -16,11 +16,12 @@ import type { Cuina } from './cuina';
 import type { Zones } from './zones';
 import { CODI, CuinaDibuix, marca } from './cuina-dibuix';
 import { CASA } from './mides';
-import { AIRE } from './guio';
+import { AIRE, type Caixa } from './guio';
 import { POBLE } from './mides';
 
 const sat = (c: any, k: any) => mix(vec3(dot(c, vec3(0.3, 0.55, 0.15))), c, k);
 
+const CAIXES = 12;
 /** Els estils: tots surten de la mateixa imatge (color, color sense llum, normal i profunditat); només canvia el pas final. */
 export const ESTILS = { refugi: 'Gravat a fora, tinta a dins', tinta: 'Tinta', gravat: 'Gravat' };
 export type Estil = keyof typeof ESTILS;
@@ -33,6 +34,9 @@ export class Dibuix {
   private tubs = {} as Record<'tinta' | 'gravat' | 'cuina', THREE.RenderPipeline>;
   private iriPx: any = uniform(new THREE.Vector2()); private near = uniform(0.1); private totGravat = uniform(0);
   private llest = false;
+  /** Pistes: 1 mentre se'n mostra una. Llavors el vermell del gravat no ve del color de les coses, sinó d'aquestes caixes: el que es pot tocar. */
+  readonly pista = uniform(0); /** 1 si la pista és seguir el tub de la cuina. */ readonly pistaTub = uniform(0);
+  private caixes = { on: uniformArray(Array.from({ length: CAIXES }, () => new THREE.Vector4()), 'vec4') as any, mida: uniformArray(Array.from({ length: CAIXES }, () => new THREE.Vector4()), 'vec4') as any };
   private mats = new Map<THREE.Material, THREE.Material>();
   private tornar = new Map<THREE.Material, THREE.Material>();
   private to!: THREE.DataTexture;
@@ -52,6 +56,23 @@ export class Dibuix {
     const aire = si && this.estil === 'refugi' ? AIRE.final : AIRE.inici; if (aire !== this.aire) { this.aire = aire; this.atm.posa(aire); }      // «refugi»: a fora ja no n'hi ha
     if (this.actiu === si) return;
     this.actiu = si; this.atm.biaix = si ? 3 : 1; if (!si) { this.vesteix(this.tornar); this.atm.posa(this.atm.densitat); }
+  }
+
+  /** El que s'ha de veure vermell (les més properes a `p`). */
+  marca(quines: Caixa[], p: THREE.Vector3): void {
+    const q = [...quines].sort((a, b) => a.c.distanceToSquared(p) - b.c.distanceToSquared(p)).slice(0, CAIXES);
+    for (let i = 0; i < CAIXES; i++) { const k = q[i], a = this.caixes.on.array[i] as THREE.Vector4, b = this.caixes.mida.array[i] as THREE.Vector4; if (k) { a.set(k.c.x, k.c.y, k.c.z, k.gir); b.set(...k.m, 1); } else b.set(0, 0, 0, 0); }
+  }
+
+  /** Ho deixa tot carregat i compilat, perquè la primera pista no s'encalli. */
+  async prepara(): Promise<void> {
+    if (this.actiu) return;
+    const e = this.estil; this.estil = 'gravat'; await this.posa(true);
+    // tot a la vista un fotograma: si no, cada cosa es compilaria el primer cop que es mira
+    const com: [THREE.Object3D, boolean, boolean][] = []; this.scene.traverse((o) => { com.push([o, o.visible, o.frustumCulled]); o.visible = true; o.frustumCulled = false; });
+    this.pinta(false, 0); this.tubs.cuina.render();
+    for (const [o, v, f] of com) { o.visible = v; o.frustumCulled = f; }
+    await this.posa(false); this.estil = e;
   }
 
   private async inicia(): Promise<void> {
@@ -135,6 +156,9 @@ export class Dibuix {
     const D1 = vec3(0.7, 0.77, 0.7), D2 = vec3(0.7, -0.63, -0.7), P1 = vec2(0.7, 0.7), P2 = vec2(0.7, -0.7), TINTA = cs(0.11, 0.10, 0.13), VERMELL = cs(0.80, 0.27, 0.17);
     const vermellor = (c: any) => smoothstep(0.13, 0.17, c.r.sub(c.g.max(c.b)));
 
+    /** 1 dins d'alguna de les caixes del que es pot tocar. */
+    const tocable = (p: any) => { let r: any = float(0); for (let i = 0; i < CAIXES; i++) { const o = this.caixes.on.element(i), m = this.caixes.mida.element(i), q = p.sub(o.xyz), c = o.w.cos(), s = o.w.sin(), l = vec3(q.x.mul(c).sub(q.z.mul(s)), q.y, q.x.mul(s).add(q.z.mul(c))), f = abs(l).sub(m.xyz); r = max(r, f.x.max(f.y).max(f.z).lessThan(0).select(m.w, 0)); } return r.mul(sub(1, es(CODI.iri))); };
+
     const fets = {
       tinta: () => mix(sat(c0.sample(q0).rgb, 1.12).mul(gra(0.35, 0.018).add(1)), cs(0.16, 0.12, 0.16), linia(1.1, 0.95, 0.55).mul(0.88)),
 
@@ -145,9 +169,9 @@ export class Dibuix {
         const t1 = fosc.mul(0.55).sub(0.08).add(ombra.mul(mix(float(0.75), float(0.34), ple))).clamp(0, 1), t2 = fosc.mul(0.8).sub(0.45).add(ombra.mul(0.22)).clamp(0, 1);
         const A = ratlles(p, D1, P1, 190)(t1), B = ratlles(p, D2, P2, 190)(t2);
         const cel = mix(sub(1, smoothstep(0.35, 0.6, lum(c))), smoothstep(0.80, 0.90, lum(c)).oneMinus().mul(smoothstep(0.30, 0.36, abs(fract(q0.y.mul(screenSize.y).div(w).div(6).add(mx_noise_float(vec3(q0.mul(vec2(3, 6)), 2)).mul(0.8))).sub(0.5)))), ple);
-        const paper = cs(0.93, 0.89, 0.80).mul(gra(0.3, 0.03).add(1)), verm = vermellor(c).mul(sub(1, esCel)).mul(baixa(60, 140, d)).mul(k.a);
+        const paper = cs(0.93, 0.89, 0.80).mul(gra(0.3, 0.03).add(1)), verm = mix(vermellor(c).mul(sub(1, esCel)).mul(baixa(60, 140, d)).mul(k.a), tocable(p), this.pista);
         const base = mix(paper, VERMELL, verm.mul(0.9));
-        return mix(base, TINTA, max(mix(max(A, B), cel, esCel), linia(0.8, 1.05, 0.9)).mul(0.95));
+        return mix(base, TINTA, max(mix(max(A, B), cel, esCel), linia(0.8, 1.05, 0.9)).mul(sub(0.95, verm.mul(this.pista).mul(0.4))));
       },
 
       // a dins: tinta on hi ha aire i gravat on no. La llum ja ve en tons; aquí només se'n fa color o ratlla
@@ -158,7 +182,7 @@ export class Dibuix {
         const feix = this.cuina.feixos(mon.mul(vec4(0, 0, 0, 1)).xyz, p).mul(0.15), color = mix(mix(sat(c, 1.12).mul(gra(0.35, 0.018).add(1)), cs(0.16, 0.12, 0.16), traç.mul(0.88)), cs(1, 0.93, 0.74), feix);
 
         const llum = lum(c).div(max(lum(k.rgb), 0.004)), fosc = sub(1, lum(v));
-        const canonada = smoothstep(0.30, 0.36, v.b.sub(v.r)).mul(smoothstep(CASA.y + 2.12, CASA.y + 2.08, p.y)).mul(smoothstep(CASA.x + 0.62, CASA.x + 0.60, p.x)), verm = max(max(toca, canonada), vermellor(v).mul(iri).mul(smoothstep(0.30, 0.40, fosc)));
+        const canonada = smoothstep(0.30, 0.36, v.b.sub(v.r)).mul(smoothstep(CASA.y + 2.12, CASA.y + 2.08, p.y)).mul(smoothstep(CASA.x + 0.62, CASA.x + 0.60, p.x)), verm = mix(max(max(toca, canonada), vermellor(v).mul(iri).mul(smoothstep(0.30, 0.40, fosc))), max(tocable(p), canonada.mul(this.pistaTub)), this.pista);
         // sense aire no hi ha claror que s'escampi: el que no toca la finestra queda gairebé negre
         const t1 = sub(1.0, llum).mul(1.45).add(fosc.mul(0.25)).sub(0.12).clamp(0, 0.9), t2 = sub(0.66, llum).mul(2.1).add(fosc.mul(0.30)).sub(0.06).clamp(0, 0.85), ple_ = max(smoothstep(0.74, 0.78, fosc), smoothstep(0.36, 0.33, llum).mul(0.93)).mul(sub(1, verm.mul(0.75)));
         const paper = cs(0.93, 0.89, 0.80).mul(gra(0.3, 0.03).add(1)), r1 = ratlles(p, D1, P1, 230), r2 = ratlles(p, D2, P2, 230);
