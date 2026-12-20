@@ -29,7 +29,7 @@ import { CASA, NAU, POBLE, SOLC } from './mides';
 import { Veus, T } from './veus';
 import { So } from './so';
 import { Bot } from './bot';
-import { desa, esborra, llegeix } from './desa';
+import { desa, esborra, esborraPresa, llegeix } from './desa';
 import { Cuina } from './cuina';
 import { Carrer } from './carrer';
 import { Zones, aPresa } from './zones';
@@ -312,7 +312,7 @@ async function main() {
     el('visera').classList.toggle('hi', guio.intro === 'visera'); if (guio.intro === 'visera' && frame % 6 === 0) pintaVisera(el('visera'), ara());
     el('radio').classList.toggle('hi', guio.radio); el('esquitx').style.opacity = String(guio.esquitx * 0.7);
     if (DESA && performance.now() - desatT > 2000) { desatT = performance.now(); desaAra(); }
-    if (guio.aDins && !bot && !fi) { fi = true; location.assign('presa.html?de=gris'); }
+    if (guio.aDins && !bot && !fi) { fi = true; esborraPresa(); location.assign('presa.html?de=gris'); }
     if (guio.acabat && !fi) { fi = true; document.exitPointerLock?.(); mostraFi(guio, mesures, backend); }
     if (DBG && frame % 10 === 0) { const s = mesures.finestra(); el('mesures').textContent = `${backend} · ${s.fps.toFixed(0)} fps (pitjor ${s.pitjor.toFixed(0)} ms) · ${quadre.vores} ${Math.round(resolucio.grau.mida * 100)}% · ${renderer.info.render.drawCalls} crides · ${bruna.estat} · ${z} · ${guio.onEs}\nx ${bruna.pos.x.toFixed(1)} y ${bruna.pos.y.toFixed(1)} z ${bruna.pos.z.toFixed(1)}${bot ? '\n' + bot.pas + ' ' + bot.avaria : ''}`; }
   });

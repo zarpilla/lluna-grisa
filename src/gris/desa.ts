@@ -1,10 +1,10 @@
 /**
  * L'autosave: el joc es desa sol cada parell de segons, i un F5 torna allà on era. Només es desa quan no passa res (cap conversa, escena,
  * escala ni bicicleta): si es recarrega a mitges d'una cosa, es torna just abans i es pot tornar a fer. El joc no té atzucacs, i amb això n'hi ha prou.
- * De moment només la vall (gris.html): dins de la presa (presa.html, caixes grises), un F5 torna a l'entrada.
+ * La vall (gris.html) i la presa (presa.html) es desen a part: entrar a la presa des de la vall la comença de zero, i acabar-la n'esborra la partida.
  * Amb ?inici= o ?bot no es llegeix ni es desa (són proves); ?nou l'esborra i comença de zero, i a la pantalla de començar, la tecla N també.
  */
-const CLAU = 'tebia-gris', VERSIO = 1;
+const CLAU = 'tebia-gris', CLAU_PRESA = 'tebia-presa', VERSIO = 1;
 
 type V3 = [number, number, number];
 export interface Partida {
@@ -22,5 +22,14 @@ export function llegeix(): Partida | null {
   try { const p = JSON.parse(localStorage.getItem(CLAU) ?? 'null') as Partida | null; return p && p.v === VERSIO ? p : null; } catch { return null; }
 }
 export function desa(p: Partida): void { try { localStorage.setItem(CLAU, JSON.stringify(p)); } catch { /* sense lloc: es juga igual */ } }
-export function esborra(): void { try { localStorage.removeItem(CLAU); } catch { /* res */ } }
+export function esborra(): void { try { localStorage.removeItem(CLAU); localStorage.removeItem(CLAU_PRESA); } catch { /* res */ } }
 export const VERSIO_PARTIDA = VERSIO;
+
+// ---- La presa ----
+/** L'estat de presa/main.ts (`e`), els comentaris ja dits i on és l'Iri. */
+export interface PartidaPresa { v: number; e: Record<string, unknown>; fet: string[]; iri: { pos: V3; rumb: number } }
+export function llegeixPresa(): PartidaPresa | null {
+  try { const p = JSON.parse(localStorage.getItem(CLAU_PRESA) ?? 'null') as PartidaPresa | null; return p && p.v === VERSIO ? p : null; } catch { return null; }
+}
+export function desaPresa(p: PartidaPresa): void { try { localStorage.setItem(CLAU_PRESA, JSON.stringify(p)); } catch { /* res */ } }
+export function esborraPresa(): void { try { localStorage.removeItem(CLAU_PRESA); } catch { /* res */ } }
