@@ -7,16 +7,16 @@
  */
 import * as THREE from 'three/webgpu';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { Fn, abs, attribute, cameraPosition, cameraViewMatrix, dot, float, lights, max, mix, mx_noise_float, normalMap, normalWorld, normalize, positionLocal, positionWorld, pow, reflect, select, sin, smoothstep, sub, texture, time, uniform, uv, vec2, vec3, vec4 } from 'three/tsl';
+import { Fn, abs, attribute, cameraViewMatrix, float, max, mix, mx_noise_float, normalWorld, normalize, positionLocal, positionWorld, sin, smoothstep, texture, time, uv, vec2, vec3, vec4 } from 'three/tsl';
 import type { Atmosfera } from '../atmosfera';
-import { contacte } from '../tsl';
+import { Acabat } from './acabat';
 import type { Solta } from './caixes';
 import type { Lloc } from './lloc';
 import { CASA } from './mides';
 
 export class Carrer {
   readonly grup = new THREE.Group();
-  private cel: any = uniform(new THREE.Color()); private sol: any = uniform(new THREE.Color());
+  acabat!: Acabat;
   private peces: { solta: Solta; meu: THREE.Object3D; seu: THREE.Material }[] = [];
   /** Per a la versió dibuixada (dibuix.ts): els materials i la llum cuinada. */
   mats!: Record<'prop' | 'fons' | 'mig' | 'vora' | 'duna', THREE.MeshStandardNodeMaterial> & Record<'propL' | 'fonsL' | 'terraL', THREE.Texture>;
@@ -32,25 +32,9 @@ export class Carrer {
     const [glb, prop, propN, propR, propL, terra, terraN, terraL, fons, fonsL, detall] = await Promise.all([new GLTFLoader().loadAsync('carrer/carrer.glb'),
       tex('prop', true), tex('prop_n'), tex('prop_r'), tex('prop_l'), tex('terra', true), tex('terra_n'), tex('terra_l'), tex('fons', true), tex('fons_l'), tex('detall')]);
     detall.wrapS = detall.wrapT = THREE.RepeatWrapping;
-    const nodes = new Map(glb.scene.children.map((o) => [o.name, o as THREE.Mesh])), solNomes = lights([atm.sol]);
+    const nodes = new Map(glb.scene.children.map((o) => [o.name, o as THREE.Mesh]));
 
-    /** El gra fi, projectat per la cara que més mira cada punt: pendent al món (xyz) i alçada (w). S'esvaeix amb la distància. */
-    const gra = Fn(() => {
-      const p = positionWorld, n = abs(normalWorld), dalt = n.y.greaterThan(0.6), est = n.x.greaterThan(n.z);
-      const q = select(dalt, p.xz, select(est, p.zy, p.xy)), s = texture(detall, q.mul(0.9)).mul(2).sub(1), f = sub(1, smoothstep(5, 22, positionWorld.sub(cameraPosition).length()));
-      const v = select(dalt, vec3(s.x, 0, s.y), select(est, vec3(0, s.y, s.x), vec3(s.x, s.y, 0)));
-      return vec4(v.mul(f), s.z.mul(f));
-    });
-    const material = (color: THREE.Texture, llum: THREE.Texture, normal: THREE.Texture | null, rug: any, k: number) => {
-      const m = new THREE.MeshStandardNodeMaterial({ metalness: 0 }); m.lightsNode = solNomes; m.shadowSide = THREE.DoubleSide;
-      const g: any = gra().mul(smoothstep(0.5, 0.9, rug).mul(0.85).add(0.15)).toVar(), base: any = texture(color, uv()).rgb.mul(g.w.mul(0.18 * k).add(1)).mul(sub(1, contacte(atm.peus).mul(0.6)));
-      m.colorNode = base; m.roughnessNode = rug;
-      const n: any = normal ? normalMap(texture(normal, uv())) : cameraViewMatrix.transformDirection(normalWorld);
-      m.normalNode = normalize(n.sub(cameraViewMatrix.mul(vec4(g.xyz.mul(0.26 * k), 0)).xyz));
-      const l = texture(llum, uv());
-      m.emissiveNode = base.mul(l.r.mul(l.r).mul(this.cel).add(l.g.mul(l.g).mul(this.sol).mul(vec3(1, 0.95, 0.87))));
-      return m;
-    };
+    const ac = this.acabat = new Acabat(atm, detall), gra = ac.gra, material = ac.material;
     const posa = (nom: string, m: THREE.Material, ombra = true) => { const o = nodes.get(nom)!; o.material = m; o.castShadow = ombra; o.receiveShadow = true; return o; };
     const mp = material(prop, propL, propN, texture(propR, uv()).r, 1);
     const mf = material(fons, fonsL, null, float(0.9), 1); this.grup.add(posa('prop', mp), posa('fons', mf));
@@ -80,10 +64,7 @@ export class Carrer {
 
   /** Els vidres: hi reflecteix el cel, més com més de costat es miren, i la pols els fa mig opacs. */
   private vidres() {
-    const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide }), { atm } = this;
-    const v = normalize(positionWorld.sub(cameraPosition)), c = abs(dot(v, normalWorld)), r = reflect(v, normalWorld), br = mx_noise_float(positionWorld.mul(vec3(2, 1.4, 2))).mul(0.5).add(0.5).mul(sub(1, smoothstep(0, 0.9, uv().y)).mul(0.5).add(0.5));
-    const reflex = mix(vec3(0.12, 0.115, 0.105), mix(atm.horitzo, atm.zenit, smoothstep(0.02, 0.7, r.y)), smoothstep(-0.03, 0.05, r.y)), f = pow(sub(1, c), 4).mul(0.85).add(0.10), pols = br.mul(0.15);
-    m.colorNode = mix(reflex, vec3(0.30, 0.285, 0.26).mul(this.cel.add(this.sol.mul(0.12))), pols.div(f.add(pols))); m.opacityNode = f.add(pols).min(1);
+    const m = this.acabat.vidre();
     const gp = Math.atan2(22, 10);                                         // la casa dels plats (lloc.ts): de cara a la plaça
     for (const [x, y, z, w, gir] of [[-2.7, 1.5, 3.412, 1.4, 0], [-4.912, 1.5, 0, 1.4, -Math.PI / 2], [-2.9, 1.7, -3.412, 1.4, Math.PI], [-22 + 1.76 * Math.cos(gp) + 3.385 * Math.sin(gp), 1.4, 12 - 1.76 * Math.sin(gp) + 3.385 * Math.cos(gp), 1.4, gp]]) {
       const o = new THREE.Mesh(new THREE.PlaneGeometry(w, 1), m); o.position.set(x, y, z); o.rotation.y = gir; o.renderOrder = 2; this.grup.add(o);
@@ -116,8 +97,8 @@ export class Carrer {
 
   /** Cada fotograma: l'acabat bo o les caixes, i la llum de l'aire d'ara. */
   actualitza(bo: boolean): void {
-    const { atm } = this; this.grup.visible = bo; this.lloc.caixes.malles.get('carrer')!.visible = !bo;
+    this.grup.visible = bo; this.lloc.caixes.malles.get('carrer')!.visible = !bo;
     for (const p of this.peces) { p.meu.visible = bo; p.solta.mesh.material = bo ? this.invisible : p.seu; }
-    this.cel.value.copy(atm.cel.color).multiplyScalar(atm.cel.intensity / Math.PI); this.sol.value.copy(atm.sol.color).multiplyScalar(atm.sol.intensity / Math.PI);
+    this.acabat.actualitza();
   }
 }

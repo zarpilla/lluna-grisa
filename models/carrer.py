@@ -1,5 +1,5 @@
 """
-Un tros de carrer de Cendrosa amb l'acabat definitiu: la casa de la bomba per fora, la veïna, la casa dels plats, la cisterna i el terra.
+Un tros de carrer del poble amb l'acabat definitiu: la casa de la bomba per fora, la veïna, la casa dels plats, la cisterna i el terra.
 
     blender -b -P models/carrer.py -- --render carpeta [--rapid]   imatges de control (Cycles) des de l'alçada dels ulls
     blender -b -P models/carrer.py                                 public/carrer: carrer.glb i les textures

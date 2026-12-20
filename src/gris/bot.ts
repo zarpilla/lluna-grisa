@@ -21,9 +21,9 @@ export class Bot {
       : [C(2.0, -1.8), { toca: 'capsa' }, C(2.6, -0.9), { toca: 'armari' }, { toca: 'clauTanca' }, C(0.8, 0.9, 0.2), C(-1.1, -1.9), { toca: 'bomba' }, C(-2.9, -2.0), { toca: 'aixetaObre' }];
     this.passos = [
       { espera: 5 }, n('diposit'), { toca: 'diposit' }, n('motor'), { toca: 'motor' }, { ves: [NAU.x + 1, NAU.z + 7] }, { ves: [NAU.x - 6, NAU.z + 4] }, { ves: [NAU.x - 6, NAU.z - 1] }, n('engega'), { toca: 'engega' }, { ves: [NAU.x - 5, NAU.z - 1] }, n('agulla'), { fase: 'treu' }, { toca: 'treu' }, { si: () => !g.radio },
-      { ves: [POBLE.x - 10, POBLE.z + 40], r: 3 }, { ves: [POBLE.x - 6, POBLE.z + 10.6], r: 0.5 }, { toca: 'tauler' }, { ves: [POBLE.x - 3.5, POBLE.z + 10.6], r: 1 }, { ves: [POBLE.x + 1.2, POBLE.z + 4.2], r: 0.6 }, { toca: 'gota' }, { ves: [POBLE.x + 4, POBLE.z], r: 1 },
+      { ves: [POBLE.x - 9.8, POBLE.z + 62], r: 1.5 }, { ves: [POBLE.x - 10, POBLE.z + 40], r: 3 }, { ves: [POBLE.x - 6, POBLE.z + 10.6], r: 0.5 }, { toca: 'tauler' }, { ves: [POBLE.x - 3.5, POBLE.z + 10.6], r: 1 }, { ves: [POBLE.x + 1.2, POBLE.z + 4.2], r: 0.6 }, { toca: 'gota' }, { ves: [POBLE.x + 4, POBLE.z], r: 1 },
       ...casa, ...regs, { si: () => g.pressio === 0 }, C(-1.1, -1.9), { toca: 'bombaTreu' }, C(-0.3, 2.2), { toca: 'portaDins' }, { espera: 1 }, C(-0.2, 5, 0.6),
-      { ves: [POBLE.x - 4, POBLE.z], r: 1 }, { ves: [POBLE.x - 10.5, POBLE.z + 7], r: 1 }, { ves: [POBLE.x - 10.5, POBLE.z + 14], r: 1.5 }, { ves: [POBLE.x - 10, POBLE.z + 40], r: 3 }, { ves: [NAU.x - 4, NAU.z - 12], r: 2 }, { ves: [NAU.x - 5, NAU.z - 1] }, n('agulla'), { fase: 'munta' }, { toca: 'munta' }, { fase: 'engega' }, n('engega'), { toca: 'engega' }, { si: () => g.acabat },
+      { ves: [POBLE.x - 4, POBLE.z], r: 1 }, { ves: [POBLE.x - 10.5, POBLE.z + 7], r: 1 }, { ves: [POBLE.x - 10.5, POBLE.z + 14], r: 1.5 }, { ves: [POBLE.x - 9.8, POBLE.z + 44], r: 1 }, { ves: [POBLE.x - 9.8, POBLE.z + 62], r: 2 }, { ves: [NAU.x - 4, NAU.z - 12], r: 2 }, { ves: [NAU.x - 5, NAU.z - 1] }, n('agulla'), { fase: 'munta' }, { toca: 'munta' }, { fase: 'engega' }, n('engega'), { toca: 'engega' }, { si: () => g.acabat },
     ];
   }
   private prem: (id: string) => boolean;

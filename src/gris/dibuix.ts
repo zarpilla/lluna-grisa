@@ -13,6 +13,7 @@ import type { Terreny } from '../terreny';
 import { cs, baixa, prat, contacte } from '../tsl';
 import type { Carrer } from './carrer';
 import type { Cuina } from './cuina';
+import type { Zones } from './zones';
 import { CODI, CuinaDibuix, marca } from './cuina-dibuix';
 import { CASA } from './mides';
 import { AIRE } from './guio';
@@ -30,14 +31,14 @@ export class Dibuix {
   cuina: CuinaDibuix;
   private aire = AIRE.inici;
   private tubs = {} as Record<'tinta' | 'gravat' | 'cuina', THREE.RenderPipeline>;
-  private iriPx: any = uniform(new THREE.Vector2()); private totGravat = uniform(0);
+  private iriPx: any = uniform(new THREE.Vector2()); private near = uniform(0.1); private totGravat = uniform(0);
   private llest = false;
   private mats = new Map<THREE.Material, THREE.Material>();
   private tornar = new Map<THREE.Material, THREE.Material>();
   private to!: THREE.DataTexture;
   private ombra: any = uniform(new THREE.Color());
 
-  constructor(private renderer: THREE.WebGPURenderer, private scene: THREE.Scene, private camera: THREE.PerspectiveCamera, private fora: THREE.Object3D, private atm: Atmosfera, private ter: Terreny, private carrer: Carrer, private laCuina: Cuina) { this.cuina = new CuinaDibuix(laCuina, atm); }
+  constructor(private renderer: THREE.WebGPURenderer, private scene: THREE.Scene, private camera: THREE.PerspectiveCamera, private fora: THREE.Object3D, private atm: Atmosfera, private ter: Terreny, private carrer: Carrer, private laCuina: Cuina, private zones: Zones) { this.cuina = new CuinaDibuix(laCuina, atm); }
 
   /** El següent estil, amb el realista al mig de la volta. Torna el nom. */
   async seguent(pas = 1): Promise<string> {
@@ -57,11 +58,12 @@ export class Dibuix {
     const T = new THREE.TextureLoader(), { atm } = this, g = new Uint8Array(64).map((_, i) => (i < 34 ? 0 : 255));      // llum o ombra, res al mig
     this.to = new THREE.DataTexture(g, 64, 1, THREE.RedFormat); this.to.minFilter = this.to.magFilter = THREE.LinearFilter; this.to.needsUpdate = true;
     const [prop, terra, fons] = await Promise.all(['prop', 'terra', 'fons'].map(async (n) => { const t = await T.loadAsync(`carrer/${n}_d.webp`); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; }));
+    const zones = await Promise.all(this.zones.peces.map(async (q) => { const t = await T.loadAsync(q.dibuix + '.webp'); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return [q.mat, t, q.llum]; }));
     const C = this.carrer, nomes = lights([atm.sol]);
 
     /** Ratlles curtes de ploma, per als racons on arriba poc cel: al món, en diagonal. */
     const trama = Fn(() => { const p = positionWorld, d = p.x.add(p.y).add(p.z).mul(13), q = abs(fract(d.add(mx_noise_float(p.mul(1.7)).mul(0.5))).sub(0.5)); return smoothstep(0.30, 0.38, q); });
-    for (const [orig, tex, llum] of [[C.mats.prop, prop, C.mats.propL], [C.mats.fons, fons, C.mats.fonsL], [C.mats.mig, terra, C.mats.terraL], [C.mats.vora, terra, C.mats.terraL]] as [THREE.MeshStandardNodeMaterial, THREE.Texture, THREE.Texture][]) {
+    for (const [orig, tex, llum] of [[C.mats.prop, prop, C.mats.propL], [C.mats.fons, fons, C.mats.fonsL], [C.mats.mig, terra, C.mats.terraL], [C.mats.vora, terra, C.mats.terraL], ...zones] as [THREE.MeshStandardNodeMaterial, THREE.Texture, THREE.Texture][]) {
       const m = this.toon(orig), col: any = sat(texture(tex, uv()).rgb, 0.8).mul(sub(1, smoothstep(0.80, 0.90, contacte(atm.peus)).mul(0.3))), l: any = texture(llum, uv()).r;
       m.colorNode = col; m.lightsNode = nomes;
       const clar = smoothstep(0.50, 0.53, l).mul(0.22).add(0.78), rat = trama().mul(sub(1, smoothstep(0.42, 0.46, l))).mul(0.35);
@@ -101,7 +103,7 @@ export class Dibuix {
 
     const pa = pass(this.scene, this.camera, { samples: 0 }); pa.setMRT(mrt({ output, normal: vec4(normalView.mul(0.5).add(0.5), 1), tinta: vec4(diffuseColor.rgb, 1) }));
     const c0: any = pa.getTextureNode('output'), n0: any = pa.getTextureNode('normal'), k0: any = pa.getTextureNode('tinta'), zt: any = pa.getTextureNode('depth');
-    const near = uniform(this.camera.near), far = uniform(this.camera.far), pInv: any = uniform(this.camera.projectionMatrixInverse), mon: any = uniform(this.camera.matrixWorld);
+    const near = this.near, far = uniform(this.camera.far), pInv: any = uniform(this.camera.projectionMatrixInverse), mon: any = uniform(this.camera.matrixWorld);
     const dist = (q: any) => near.mul(far).div(far.sub(zt.sample(q).r.mul(far.sub(near))));                       // profunditat (0–1) a metres
     const px = vec2(1).div(screenSize), w = screenSize.y.div(900), q0 = screenUV, lum = (c: any) => dot(c, vec3(0.3, 0.59, 0.11));
     /** On hi ha línia (0–1). `tr`: tremolor, `g`: gruix, `taques`: pes de les vores de color. */
@@ -208,7 +210,7 @@ export class Dibuix {
     atm.sol.intensity = THREE.MathUtils.lerp(2.5, 2.05, d); atm.sol.color.set('#ffedcf'); this.ombra.value.set('#8f8cc0').multiplyScalar(THREE.MathUtils.lerp(0.1, 1.02, THREE.MathUtils.smoothstep(d, 0.15, 0.85)));
     atm.cel.color.copy(this.ombra.value); atm.cel.groundColor.copy(this.ombra.value); atm.cel.intensity = Math.PI; (atm.horitzo.value as THREE.Color).set('#cfc9c6').lerp(new THREE.Color('#57545f'), 1 - d);
     this.laCuina.sol.intensity = 1.45; this.laCuina.sol.color.set('#ffedcf'); this.totGravat.value = this.estil === 'gravat' ? 1 : 0;
-    this.camera.updateMatrixWorld(); const pi = (atm.peus.value as THREE.Vector3).clone().project(this.camera), mida = this.renderer.getDrawingBufferSize(new THREE.Vector2()); (this.iriPx.value as THREE.Vector2).set((pi.x * 0.5 + 0.5) * mida.x, (0.5 - pi.y * 0.5) * mida.y);
+    this.near.value = this.camera.near; this.camera.updateMatrixWorld(); const pi = (atm.peus.value as THREE.Vector3).clone().project(this.camera), mida = this.renderer.getDrawingBufferSize(new THREE.Vector2()); (this.iriPx.value as THREE.Vector2).set((pi.x * 0.5 + 0.5) * mida.x, (0.5 - pi.y * 0.5) * mida.y);
     this.tubs[dins ? 'cuina' : this.estil === 'tinta' ? 'tinta' : 'gravat'].render();
     atm.sol.intensity = i; atm.sol.color.copy(sc); atm.cel.color.copy(c); atm.cel.groundColor.copy(gr); atm.cel.intensity = k; (atm.horitzo.value as THREE.Color).copy(h0 as THREE.Color);
     return true;

@@ -27,6 +27,7 @@ import { So } from './so';
 import { Bot } from './bot';
 import { Cuina } from './cuina';
 import { Carrer } from './carrer';
+import { SOLC, Zones } from './zones';
 import { feEscala } from './escala';
 import { IriReal } from './iri-real';
 import { Dibuix, ESTILS, type Estil } from './dibuix';
@@ -38,6 +39,7 @@ const GRIS: Paleta = {
   humit: { zenit: C('#56687f'), horitzo: C('#bcc6cd'), sol: 2.9, cel: 1.2, boira: [30, 1150], vent: 1, nuvols: 0.6, aigua: 14, solColor: C('#ffecd0') },
   sec: { zenit: C('#04060b'), horitzo: C('#7f8a94'), sol: 4.2, cel: 0.2, boira: [600, 6000], vent: 0.04, nuvols: 0, aigua: 0, solColor: C('#ffffff') },
   ferrum: false, tint: { gris: 0.72, color: [0.95, 1, 1.07] }, senseHerba: [POBLE.x, POBLE.z, 36, 62],
+  solc: { x: NAU.x, z: NAU.z, gir: SOLC.gir, de: SOLC.de + 3.5, a: SOLC.a - 2.5, ample: [1.7, 3.8] },
 };
 
 async function main() {
@@ -71,7 +73,8 @@ async function main() {
   roques.actualitza(bruna.pos); fisica.step();
   const cuina = new Cuina(scene, fora, atm, lloc, renderer); await cuina.inicia(bruna);
   const carrer = new Carrer(fora, atm, lloc, renderer); await carrer.inicia();
-  const dibuix = new Dibuix(renderer, scene, camera, fora, atm, ter, carrer, cuina); const estil = Q.get('estil'); if (estil) { if (estil in ESTILS) dibuix.estil = estil as Estil; await dibuix.posa(true); }
+  const zones = new Zones(fora, carrer.acabat, lloc, fisica, renderer); await zones.inicia((x, z) => ter.alcada(x, z));
+  const dibuix = new Dibuix(renderer, scene, camera, fora, atm, ter, carrer, cuina, zones); const estil = Q.get('estil'); if (estil) { if (estil in ESTILS) dibuix.estil = estil as Estil; await dibuix.posa(true); }
   const cartell = document.createElement('div'); cartell.style.cssText = 'position:fixed;top:16px;left:50%;transform:translateX(-50%);padding:6px 16px;background:#1b1a1ecc;color:#fff;font:600 18px system-ui;border-radius:6px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:9'; document.body.append(cartell); let cartellFi = 0;
   el('estat').textContent = 'Compilant els shaders…';
   await renderer.compileAsync(scene, camera);
@@ -115,8 +118,9 @@ async function main() {
   const mesures = new Mesures(), rellotge = new THREE.Timer(), mira = bruna.pos.clone().setY(bruna.pos.y + 1.45);
   const tall = { pos: new THREE.Vector3(), mira: new THREE.Vector3() };
   let frame = 0, yawTecles = yaw, yawFix = 0, fi = false, pitchCam = pitch, distCam = dist;
-  (window as any).__gris = { renderer, scene, camera, atm, ter, bruna, guio, veus, lloc, cuina, carrer, dibuix, iri, mesures, bot, toca, vista: (y: number, p: number, d: number) => { yaw = y; pitch = p; dist = d; } };
-  const posaFov = (f: number) => { if (Math.abs(camera.fov - f) > 0.01) { camera.fov = f; camera.updateProjectionMatrix(); } };
+  (window as any).__gris = { renderer, scene, camera, atm, ter, bruna, guio, veus, lloc, cuina, carrer, zones, dibuix, iri, mesures, bot, toca, vista: (y: number, p: number, d: number) => { yaw = y; pitch = p; dist = d; } };
+  // (amb l'objectiu llarg del final no hi ha res a prop: el pla proper s'allunya, i així la presa no parpelleja)
+  const posaFov = (f: number) => { if (Math.abs(camera.fov - f) > 0.01) { camera.fov = f; camera.near = f < 40 ? THREE.MathUtils.mapLinear(f, 40, 5, 0.1, 3) : 0.1; camera.updateProjectionMatrix(); } };
 
   const premuda: { tecla: string; sentit: -1 | 0 | 1 } = { tecla: '', sentit: 0 };
   /** A l'escala del taller només es puja o es baixa: cap on va (1 amunt, -1 avall, 0 quieta), o null si no hi és. */
@@ -171,7 +175,9 @@ async function main() {
       const t = guio.finalT, s = THREE.MathUtils.smoothstep(t, 0, 3), baixa = THREE.MathUtils.smoothstep(t, 9, 13), zoom = THREE.MathUtils.smoothstep(t, 10, 17);
       if (t < 0.1) { tall.pos.copy(camera.position); tall.mira.copy(mira); }
       const a = lloc.portaPresa, b = bruna.pos, d = new THREE.Vector3(a.x - b.x, 0, a.z - b.z).normalize();
-      camera.position.lerpVectors(tall.pos, new THREE.Vector3(b.x - d.x * 3.2 - d.z * 1.3, b.y + 2.3, b.z - d.z * 3.2 + d.x * 1.3), s);
+      // pel costat on no hi ha la nau (la carlinga oberta taparia la presa), i avançant fins a deixar l'Iri enrere
+      const costat = (NAU.x - b.x) * -d.z + (NAU.z - b.z) * d.x > 0 ? -1.6 : 1.6, lluny = THREE.MathUtils.lerp(-3.2, 1.5, baixa);
+      camera.position.lerpVectors(tall.pos, new THREE.Vector3(b.x + d.x * lluny - d.z * costat, b.y + 2.3, b.z + d.z * lluny + d.x * costat), s);
       camera.position.y = Math.max(camera.position.y, ter.alcada(camera.position.x, camera.position.z) + 0.5);
       const cel = camera.position.clone().add(new THREE.Vector3(-180, 190, -500));
       camera.lookAt(new THREE.Vector3().lerpVectors(tall.mira, cel, s).lerp(a, baixa)); posaFov(THREE.MathUtils.lerp(60, 5, zoom));
@@ -201,7 +207,7 @@ async function main() {
     }
     lloc.casa.llums.cuina.intensity = dins ? 9 : 0; lloc.casa.llums.taller.intensity = dins ? 9 : 0;
     if (DBG && guio.finalT < 0) { if (tecles.has('BracketLeft')) atm.posa(atm.densitat - dt * 0.2); if (tecles.has('BracketRight')) atm.posa(atm.densitat + dt * 0.2); }
-    cuina.actualitza(z); carrer.actualitza(cuina.acabat);
+    cuina.actualitza(z); carrer.actualitza(cuina.acabat); zones.actualitza(cuina.acabat);
 
     ter.actualitza(camera.position, bruna.pos); if (frame % 15 === 0) roques.actualitza(bruna.pos);
     herba?.actualitza(camera.position); atm.segueix(bruna.pos);

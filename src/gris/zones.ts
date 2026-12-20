@@ -1,0 +1,73 @@
+/**
+ * Les zones soltes de la vall amb l'acabat definitiu: la Llavor clavada a la falda, amb el solc (models/nau.py), la presa
+ * (models/presa.py) i l'entrada i els patis del poble (models/poble.py). Substitueixen les caixes de lloc.ts (tecla G).
+ */
+import * as THREE from 'three/webgpu';
+import RAPIER from '@dimforge/rapier3d-compat';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { abs, cos, max, mx_noise_float, positionWorld, sin, smoothstep, sub, texture, uv, vec2 } from 'three/tsl';
+import type { Acabat } from './acabat';
+import type { Lloc } from './lloc';
+import { CASA, NAU, PRESA } from './mides';
+
+/** El solc: cap on apunta (com a nau.py) i fins on arriba. */
+export const SOLC = { gir: 0.35, de: -7, a: 33, ample: 6.5 };
+type Alcada = (x: number, z: number) => number;
+
+export class Zones {
+  readonly nau = new THREE.Group(); readonly presa = new THREE.Group(); readonly poble = new THREE.Group();
+  /** Per a la versió dibuixada (dibuix.ts). */
+  readonly peces: { mat: THREE.MeshStandardNodeMaterial; dibuix: string; llum: THREE.Texture }[] = [];
+
+  constructor(private fora: THREE.Object3D, private ac: Acabat, private lloc: Lloc, private mon: RAPIER.World, private renderer: THREE.WebGPURenderer) {}
+
+  async inicia(alcada: Alcada): Promise<void> { await Promise.all([this.feNau(alcada), this.fePresa(), this.fePoble()]); }
+
+  private async carrega(zona: string, atles: string[]) {
+    const T = new THREE.TextureLoader(), aniso = Math.min(8, this.renderer.getMaxAnisotropy());
+    const tex = async (n: string, srgb = false) => { const t = await T.loadAsync(`${zona}/${n}.webp`); t.flipY = false; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = aniso; return t; };
+    const [glb, ...mats] = await Promise.all([new GLTFLoader().loadAsync(`${zona}/${zona}.glb`), ...atles.map(async (n) => {
+      const [c, no, r, l] = await Promise.all([tex(n, true), tex(n + '_n'), tex(n + '_r'), tex(n + '_l')]), mat = this.ac.material(c, l, no, texture(r, uv()).r, 1);
+      this.peces.push({ mat, dibuix: `${zona}/${n}_d`, llum: l }); return mat;
+    })]);
+    const peça = (n: string, m: THREE.Material, ombra = true) => { const o = glb.scene.getObjectByName(n) as THREE.Mesh; o.material = m; o.castShadow = ombra; o.receiveShadow = true; return o; };
+    return { peça, mats };
+  }
+
+  private async feNau(alcada: Alcada): Promise<void> {
+    const { peça, mats: [mn, mr, ms, mg] } = await this.carrega('nau', ['nau', 'runa', 'solc', 'gra']), y0 = alcada(NAU.x, NAU.z);
+    this.nau.position.set(NAU.x, y0, NAU.z); this.fora.add(this.nau);
+    const solc = peça('solc', ms, false), runa = peça('runa', mr), gra = peça('gra', mg), vidre = peça('vidre', this.ac.vidre(new THREE.Color(0.10, 0.30, 0.27), 0.24), false);
+    vidre.renderOrder = 3; vidre.receiveShadow = false; this.nau.add(peça('nau', mn), runa, gra, solc, vidre);
+    // el terra i la runa són plans: segueixen el terreny
+    for (const o of [solc, runa, gra]) {
+      const p = o.geometry.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, p.getY(i) + alcada(NAU.x + p.getX(i), NAU.z + p.getZ(i)) - y0);
+      o.geometry.computeBoundingSphere(); o.geometry.computeBoundingBox();
+      if (o !== gra) this.mon.createCollider(RAPIER.ColliderDesc.trimesh(new Float32Array(p.array), new Uint32Array(o.geometry.index!.array)).setTranslation(NAU.x, y0, NAU.z).setFriction(0.8));
+    }
+    // la vora del solc es fon amb el prat
+    const q = positionWorld.xz.sub(vec2(NAU.x, NAU.z)), s = Math.sin(SOLC.gir), c = Math.cos(SOLC.gir), lat = abs(q.x.mul(c).sub(q.y.mul(s))), llarg = q.x.mul(s).add(q.y.mul(c));
+    const dins = max(lat.sub(SOLC.ample), abs(llarg.sub((SOLC.a + SOLC.de) / 2)).sub((SOLC.a - SOLC.de) / 2)).negate();
+    ms.transparent = true; ms.polygonOffset = true; ms.polygonOffsetFactor = -1; ms.polygonOffsetUnits = -4; solc.renderOrder = 1;
+    ms.opacityNode = smoothstep(0.3, 3.4, dins.add(mx_noise_float(positionWorld.xz.mul(0.6)).mul(1.1)).add(mx_noise_float(positionWorld.xz.mul(2.6)).mul(0.6)));
+  }
+
+  private async fePresa(): Promise<void> {
+    const { peça, mats: [mm, mt] } = await this.carrega('presa', ['mur', 'talus']), talus = peça('talus', mt);
+    this.presa.position.set(PRESA.x, 0, PRESA.z); this.presa.add(peça('mur', mm), talus); this.fora.add(this.presa);      // (ja ve girada)
+    this.mon.createCollider(RAPIER.ColliderDesc.trimesh(new Float32Array(talus.geometry.attributes.position.array), new Uint32Array(talus.geometry.index!.array)).setTranslation(PRESA.x, 0, PRESA.z).setFriction(0.8));
+  }
+
+  /** L'entrada del poble i els patis (models/poble.py). `xoc`: les caixes que fan nosa. */
+  private async fePoble(): Promise<void> {
+    const { peça, mats: [m] } = await this.carrega('poble', ['poble']), xoc = peça('xoc', m);
+    this.poble.position.set(CASA.x, CASA.y, CASA.z); this.poble.add(peça('poble', m)); this.fora.add(this.poble);
+    this.mon.createCollider(RAPIER.ColliderDesc.trimesh(new Float32Array(xoc.geometry.attributes.position.array), new Uint32Array(xoc.geometry.index!.array)).setTranslation(CASA.x, CASA.y, CASA.z).setFriction(0.8));
+  }
+
+  actualitza(bo: boolean): void {
+    this.nau.visible = this.presa.visible = this.poble.visible = bo;
+    for (const n of ['nau', 'presa']) { const m = this.lloc.caixes.malles.get(n); if (m) m.visible = !bo; }
+    for (const m of this.lloc.nau.velles) m.visible = !bo;
+  }
+}

@@ -1,5 +1,5 @@
 """
-La cuina de la bomba (Cendrosa): la primera habitació amb l'acabat definitiu. Formes simples, materials i llum de debò.
+La cuina de la bomba: la primera habitació amb l'acabat definitiu. Formes simples, materials i llum de debò.
 
     blender -b -P models/cuina.py -- --render carpeta     una imatge de control des de la càmera del joc (Cycles)
     blender -b -P models/cuina.py                         cuina.glb i les textures (uns minuts de GPU)

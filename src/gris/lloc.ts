@@ -31,12 +31,12 @@ export async function feLloc(scene: THREE.Scene, mon: RAPIER.World, alcada: (x: 
   // ---- La Llavor, clavada de morro (el model de Vesper; més gran que al cànon perquè l'Iri hi càpiga: vegeu el README) ----
   const yNau = alcada(NAU.x, NAU.z), nau = (await new GLTFLoader().loadAsync('models/llavor.glb')).scene;
   nau.scale.setScalar(1.6); nau.position.set(NAU.x, yNau + 0.75, NAU.z); nau.rotation.set(-0.16, 0.35, 0.12, 'YXZ');
-  const llums: THREE.Mesh[] = [];
+  const llums: THREE.Mesh[] = [], velles: THREE.Mesh[] = [];
   nau.traverse((o) => {
     const m = o as THREE.Mesh; if (!m.isMesh) return;
     m.castShadow = m.receiveShadow = true;
     if (/flama/.test(m.name)) m.visible = false;
-    if (/llum/.test(m.name)) { llums.push(m); m.visible = false; }
+    if (/llum/.test(m.name)) { llums.push(m); m.visible = false; } else if (m.visible) velles.push(m);      // (velles: zones.ts les canvia per la nau bona)
   });
   scene.add(nau); nau.updateMatrixWorld(true);
   const aNau = (x: number, y: number, z: number) => nau.localToWorld(V(x, y, z));
@@ -45,7 +45,8 @@ export async function feLloc(scene: THREE.Scene, mon: RAPIER.World, alcada: (x: 
     mon.createCollider(RAPIER.ColliderDesc.cuboid(w * 1.6, h * 1.6, ((z1 - z0) / 2) * 1.6).setTranslation(p.x, p.y, p.z).setRotation(q));
   }
   // el solc que ha fet en caure, i runa
-  for (let k = 0; k < 9; k++) { const z = NAU.z + 6 + k * 2.6, x = NAU.x + 2 + k * 1.0; c.posa(x + (k % 2 ? 1.4 : -1.4), alcada(x, z) - 0.25, z, 0.8 + (k % 3) * 0.3, 0.6, 1.5, FOSC, { gir: 0.4 + k }); }
+  c.grup = 'nau';
+  for (let k = 0; k < 9; k++) { const z = NAU.z + 6 + k * 2.6, x = NAU.x + 2 + k * 1.0; c.posa(x + (k % 2 ? 1.4 : -1.4), alcada(x, z) - 0.25, z, 0.8 + (k % 3) * 0.3, 0.6, 1.5, FOSC, { gir: 0.4 + k, solid: false }); }
 
   // ---- El poble: cases tancades al voltant de la plaça ----
   c.grup = 'carrer';                                     // (les caixes que carrer.ts amaga quan hi ha l'acabat bo)
@@ -142,12 +143,15 @@ export async function feLloc(scene: THREE.Scene, mon: RAPIER.World, alcada: (x: 
   llumCuina.position.set(X - 2.2, H + 2.5, Z + 0.2); llumTaller.position.set(X + 2.6, H + 2.5, Z + 0.8); scene.add(llumCuina, llumTaller);
 
   // ---- La presa, amb la porta que ara és a sota de l'aigua ----
+  c.grup = 'presa';
   const gir = Math.atan2(NAU.x - PRESA.x, NAU.z - PRESA.z), d = (dx: number, dz: number) => V(dx, 0, dz).applyAxisAngle(V(0, 1, 0), gir).add(V(PRESA.x, 0, PRESA.z));
   const pr = (dx: number, y: number, dz: number, w: number, h: number, g: number, col: string) => { const p = d(dx, dz); c.posa(p.x, y, p.z, w, h, g, col, { gir }); };
   pr(0, -6, 0, 96, 29, 8, GRIS); for (let k = -4; k <= 4; k++) pr(k * 11, -6, 4.3, 1.4, 29, 1.2, FOSC);
-  pr(5.5, 6.9, 4.6, 8, 5, 1.6, CLAR); pr(5.5, 7, 5.2, 5.4, 4.1, 0.6, '#14181c');
-  const far = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.45, 0.4), new THREE.MeshBasicNodeMaterial({ color: new THREE.Color('#ff4a36').multiplyScalar(2.5), fog: false }));
-  far.position.copy(d(5.5, 5.6)).setY(11.45); far.rotation.y = gir; scene.add(far);
+  pr(5.5, 6.9, 4.6, 8, 5, 1.6, CLAR); pr(5.5, 7, 5.2, 5.4, 4.1, 0.6, '#14181c'); c.grup = 'tot';
+  for (const s of [-1, 1]) {                                // els dos llums de sobre la porta
+    const far = new THREE.Mesh(new THREE.SphereGeometry(0.24, 16, 10), new THREE.MeshBasicNodeMaterial({ color: new THREE.Color('#ff4a36').multiplyScalar(2.5), fog: false }));
+    far.position.copy(d(5.5 + s * 2.2, 5.85)).setY(11.62); scene.add(far);
+  }
   const portaPresa = d(5.5, 5.4).setY(9.3);
 
   // ---- El raig de la Draga, lluny ----
@@ -157,7 +161,7 @@ export async function feLloc(scene: THREE.Scene, mon: RAPIER.World, alcada: (x: 
 
   c.fes();
   return {
-    nau: { engega: aNau(-0.75, 0.15, -1.7), motor: aNau(1.35, 0.2, 1.7), agulla: aNau(-0.75, 0.1, -0.35), diposit: aNau(0.3, 0.1, 1.35), centre: V(NAU.x, yNau, NAU.z), llums },
+    nau: { engega: aNau(-0.75, 0.15, -1.7), motor: aNau(1.35, 0.2, 1.7), agulla: aNau(-0.75, 0.1, -0.35), diposit: aNau(0.3, 0.1, 1.35), centre: V(NAU.x, yNau, NAU.z), llums, velles },
     poble: { plats: plats.finestra, botiga: botiga.porta, escola: escola.finestra, tauler: V(P.x - 6, T + 1.4, P.z + 9.1), aixeta: aixetaPlaca, gota },
     casa: { trapa, portaCasa, pols, polsDins, aixeta, raig, valvula, agulla, capsa, ganxo, armari, clau, llibreta: V(X - 2.2, H + 0.8, Z + 0.6), cadira: V(X - 0.9, H + 0.5, Z - 0.5), llums: { cuina: llumCuina, taller: llumTaller } },
     portaPresa, caixes: c,

@@ -18,6 +18,8 @@ export interface Paleta {
   ferrum: boolean;                                        // si Ferrum es veu al cel
   tint?: { gris: number; color: [number, number, number] };   // quant s'apaguen els colors del terreny, i cap a quin to
   senseHerba?: [x: number, z: number, dins: number, fora: number];
+  /** Una franja sense herba: des de (x, z), cap a (sin gir, cos gir), entre `de` i `a` metres. */
+  solc?: { x: number; z: number; gir: number; de: number; a: number; ample: [dins: number, fora: number] };
 }
 export const TEBIA: Paleta = {
   humit: { zenit: C('#5d63a8'), horitzo: C('#d2c6de'), sol: 3.2, cel: 1.25, boira: [120, 3200], vent: 1, nuvols: 0.62, aigua: 6.5, solColor: C('#fff1dc') },
