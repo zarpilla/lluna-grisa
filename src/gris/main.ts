@@ -142,8 +142,9 @@ async function main() {
       const u = bruna.pos.x - CASA.x, v = bruna.pos.z - CASA.z, h = bruna.pos.y - CASA.y, n = Math.hypot(e.x, e.z);
       if (n > 0 && u > 3.4 && u < 4.75 && v < 0.65) {
         const nord = (e.z * Math.cos(yawE) + e.x * Math.sin(yawE)) / n;           // 1: amunt; -1: avall
-        if (h > 0.08 ? Math.abs(nord) > 0.3 : nord > 0.85) { e.x = 0; e.z = 1; yawE = Math.atan2(THREE.MathUtils.clamp((u - 4.05) * 2, -0.6, 0.6), Math.sign(nord)); }
-        else if (h > 0.3) e.x = e.z = 0;
+        const oest = e.z * Math.sin(yawE) - e.x * Math.cos(yawE) > 0;             // als primers graons, en diagonal cap al banc, en surt
+        if (h > 0.45 || h > 0.08 && !oest ? Math.abs(nord) > 0.3 : nord > 0.85 || h > 0.08 && nord < -0.3) { e.x = 0; e.z = 1; yawE = Math.atan2(THREE.MathUtils.clamp((u - 4.05) * 2, -0.6, 0.6), Math.sign(nord)); }
+        else if (h > 0.45) e.x = e.z = 0;
       }
     }
     const abans = bruna.pos.clone();
