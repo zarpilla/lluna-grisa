@@ -18,6 +18,8 @@ const D = 23.2, K = -4.35, L = 4;
 export const DALT = D;
 /** Fins on baixa: per sota del fons (2), i així queda el fang a la vista i no una làmina d'aigua blanca. L'Iri hi pot caminar, i la porta queda a l'aire. */
 const BUIT = 1.2;
+/** Quants segons triga a buidar-se: prou perquè passin coses mentrestant (1394, guio.ts mentreBaixa). */
+const BAIXA = 150;
 /** La placa de la galeria (a la barana del costat del llac), en coordenades de la presa des de dalt de la carena. */
 const PLACA = { x: 5.5, y: 0.8, z: 4.0 };
 export const VEURE_PLACA = { a: aPresa(PLACA.x, D + PLACA.y, PLACA.z), des: aPresa(PLACA.x - 1.2, D + 1.65, PLACA.z - 2.2) };
@@ -78,7 +80,7 @@ export class Desguas {
 
   actualitza(dt: number, corrent: boolean): void {
     this.t += dt; this.igual = THREE.MathUtils.clamp(this.igual + (this.omple ? dt / 6 : -dt / 2.5), 0, 1);
-    if (this.obert) { this.baixat = Math.min(1, this.baixat + dt / 16); const n = THREE.MathUtils.lerp(this.ple, BUIT, THREE.MathUtils.smootherstep(this.baixat, 0, 1)); this.atm.nivell = n; this.atm.aigua.value = n; }
+    if (this.obert) { this.baixat = Math.min(1, this.baixat + dt / BAIXA); const n = THREE.MathUtils.lerp(this.ple, BUIT, THREE.MathUtils.smootherstep(this.baixat, 0, 1)); this.atm.nivell = n; this.atm.aigua.value = n; }
     const cap = (o: THREE.Object3D, k: 'x' | 'z', a: number, v: number) => { const d = a - o.rotation[k]; o.rotation[k] += Math.sign(d) * Math.min(Math.abs(d), v * dt); };
     cap(this.roda, 'z', this.omple ? -Math.PI * 3 : 0, 7); cap(this.palanca, 'x', this.obert ? 0.9 : -0.35, 5);
     const g = (k: number) => 2.2 - k * 4.1, llac = this.obert ? 1 - 0.85 * this.baixat : 0.86; this.agulles[0].rotation.z = g(llac); this.agulles[1].rotation.z = g(this.igual * llac) + (this.omple && !this.equilibrat ? Math.sin(this.t * 21) * 0.03 : 0);

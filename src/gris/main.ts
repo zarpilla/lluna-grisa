@@ -40,6 +40,7 @@ import { aEscola } from './escola';
 import { Quadre, Resolucio } from './quadre';
 import { Cami } from './cami-joc';
 import { Desguas, ESCALA_PORTA } from './desguas';
+import { Buidatge } from './buidatge';
 import { IriReal } from './iri-real';
 import { Dibuix, ESTILS, type Estil } from './dibuix';
 import { textures } from './textures';
@@ -60,9 +61,9 @@ const GRIS: Paleta = {
 
 /** On comença cada ?inici de les zones: x, z i cap on mira (la càmera, a l'esquena). */
 const RAIG = [[6.1, 2.5], [6.6, 2.5], [6.9, 2.4], [7.2, 2.1], [7.45, 1.65], [7.6, 1.15], [7.7, 0.7]];      // l'aigua que cau del desguàs: metres enrere de la presa i alçada
-const INICIS: Record<string, [x: number, z: number, yaw: number]> = { entrada: [10, 26, 0], escola: [33, -44, -1], hort: [-13, -31, 1.5], presa: [358, -178, 1.1], moll: [32, -146, 0.1], congost: [318, -330, 2.7], final: [NAU.x - 6, NAU.z - 1, 0], acte2: [NAU.x - 6, NAU.z - 1, 0], antena: [308.2, -212.5, 0.75], desguas: [aPresa(9, 0, 0).x, aPresa(9, 0, 0).z, 0.6], porta: [aPresa(62, 0, 46).x, aPresa(62, 0, 46).z, 1], bici: [CASA.x + 2.9, CASA.z + 5.2, 0], goma: [36, -43, -1], aula: [aEscola(-3.1, 0, 2.2).x, aEscola(-3.1, 0, 2.2).z, -2.1] };
+const INICIS: Record<string, [x: number, z: number, yaw: number]> = { entrada: [10, 26, 0], escola: [33, -44, -1], hort: [-13, -31, 1.5], presa: [358, -178, 1.1], moll: [32, -146, 0.1], congost: [318, -330, 2.7], final: [NAU.x - 6, NAU.z - 1, 0], acte2: [NAU.x - 6, NAU.z - 1, 0], antena: [308.2, -212.5, 0.75], desguas: [aPresa(9, 0, 0).x, aPresa(9, 0, 0).z, 0.6], porta: [aPresa(62, 0, 46).x, aPresa(62, 0, 46).z, 1], buida: [aPresa(9, 0, 0).x, aPresa(9, 0, 0).z, 0.6], bici: [CASA.x + 2.9, CASA.z + 5.2, 0], goma: [36, -43, -1], aula: [aEscola(-3.1, 0, 2.2).x, aEscola(-3.1, 0, 2.2).z, -2.1] };
 /** Els que són dalt de la presa: l'alçada no és la del terreny. */
-const DALT: Record<string, number> = { antena: 23.25, desguas: 23.25, aula: CASA.y + 0.05 };
+const DALT: Record<string, number> = { antena: 23.25, desguas: 23.25, buida: 23.25, aula: CASA.y + 0.05 };
 
 async function main() {
   el('ajuda').innerHTML = T.ui.ajuda;                  // (els textos, tots a text/ca.json)
@@ -108,6 +109,7 @@ async function main() {
   const corre = ([[0.62, 3.15], [0.85, 4.1], [1.9, 4.9], [3.2, 4.4], [3.7, 3], [3.8, 1], [3.6, -2], [3.2, -5], [2.6, -8]] as const).map(([l, k], i) => { const q = terra(l, k); return { ...q, y: q.y + 0.42, w: [0.04, 0.12, 0.14, 0.12, 0.1, 0.08, 0.06, 0.04, 0.02][i] ?? 0.02 }; });   // un regalim, no un riu
   const fuita = new THREE.Group(); fuita.add(feFil(raja, atm, 0.03), feFil(corre, atm, 0.03)); fora.add(zones.antena.raig, fuita);
   const desguas = new Desguas(fora, fisica, atm);
+  const buidatge = new Buidatge(fora, ter.alcada.bind(ter));
   const dibuix = new Dibuix(renderer, scene, camera, fora, atm, ter, carrer, cuina, zones); const estil = Q.get('estil'); if (estil) { if (estil in ESTILS) dibuix.estil = estil as Estil; await dibuix.posa(true); }
   const cartell = document.createElement('div'); cartell.style.cssText = 'position:fixed;top:16px;left:50%;transform:translateX(-50%);padding:6px 16px;background:#1b1a1ecc;color:#fff;font:600 18px system-ui;border-radius:6px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:9'; document.body.append(cartell); let cartellFi = 0;
   el('estat').textContent = T.ui.compilant;
@@ -129,7 +131,7 @@ async function main() {
   so.engega(); if (!ambBot && !Q.has('auto')) void renderer.domElement.requestPointerLock();
   window.removeEventListener('keydown', deNou); el('portada').remove(); requestAnimationFrame(() => el('foscor').classList.add('fora'));
   const surt = performance.now() + 2400;          // el fos d'entrada (#foscor: 0,4 s + 3 s): sense rètols damunt del negre (1381)
-  const guio = new Guio(lloc, veus, so, atm, bruna, zones.antena, bici, zones.escola, zones.racons, desguas, INICI === 'aula' ? 'goma' : INICI, PARTIDA);
+  const guio = new Guio(lloc, veus, so, atm, bruna, zones.antena, bici, zones.escola, zones.racons, desguas, buidatge, INICI === 'aula' ? 'goma' : INICI, PARTIDA);
   if (iri) guio.vestit = (casc) => iri.posa(casc);
   if (INICI === 'aula') { zones.escola.aigua = 0; zones.escola.alsHorts = 1; zones.escola.obre(); }
 

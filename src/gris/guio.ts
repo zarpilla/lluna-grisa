@@ -14,6 +14,7 @@ import type { Racons } from './racons';
 import { CASA, NAU, POBLE } from './mides';
 import { GIR_PRESA, aPresa } from './zones';
 import { DALT, TOCA_DESGUAS, VEURE_PLACA, type Desguas } from './desguas';
+import type { Buidatge } from './buidatge';
 import { TOCA, type Antena } from './antena';
 import { fita } from './fites';
 import type { Bici } from './bici';
@@ -34,6 +35,10 @@ export const AIRE = { inici: 0.85, sense: 0.4 };
 /** Quant es veu el raig: sempre en baixa una mica, i quan descarrega, de ple. */
 const RAIG = { sempre: 0.35, ple: 0.95 };
 const espera = (s: number) => new Promise<void>((r) => setTimeout(r, s * 1000));
+/** El mig de la presa, al món. */
+const PRESA_C = aPresa(0, 0, 0);
+/** Per començar amb el llac a mig baixar (?inici=buida). */
+const D0 = (d: Desguas) => { d.omple = true; d.igual = 1; d.obre(); d.baixat = 0.02; };
 
 /** Les fites del camí: el que hi diu l'Iri i, a l'acte 3, els altaveus. */
 const FITES = ([['rec', 'i-rec', 'k-nivell'], ['mollo', 'i-mollo', null], ['tanca', 'i-tanca', 'k-ningu']] as const).map(([f, l, k]) => ({ id: 'fita-' + f, on: fita(f), l, k }));
@@ -63,7 +68,7 @@ export class Guio {
   private caixaBici!: Caixa;
   private converses = 0;
 
-  constructor(private l: Lloc, private veus: Veus, private so: So, private atm: Atmosfera, private bruna: Bruna, private ant: Antena, private bici: Bici, private esc: Escola, private rac: Racons, private des: Desguas, inici: string | null, partida: Partida | null = null) {
+  constructor(private l: Lloc, private veus: Veus, private so: So, private atm: Atmosfera, private bruna: Bruna, private ant: Antena, private bici: Bici, private esc: Escola, private rac: Racons, private des: Desguas, private bt: Buidatge, inici: string | null, partida: Partida | null = null) {
     this.feAccions();
     this.pintaSobre();
     if (partida) this.restaura(partida);
@@ -72,7 +77,7 @@ export class Guio {
     else if (inici === 'acte2') { this.alActe2(); void this.acte2(); }
     else if (inici === 'antena') { this.alActe2(); this.fase = 'antena'; }
     else if (inici === 'goma') { this.alActe2(); this.vist.add('connectada'); this.radio = true; this.fase = 'goma'; }
-    else if (inici === 'desguas' || inici === 'porta') { this.alActe2(); this.fuita = false; this.radio = true; this.fase = 'acte3'; this.esc.goma = false; Object.assign(this.ant, { entra: true, purga: false, pressio: 1, corrent: true }); if (inici === 'porta') { des.salta(); this.fase = 'porta'; } }
+    else if (inici === 'desguas' || inici === 'porta' || inici === 'buida') { this.alActe2(); this.fuita = false; this.radio = true; this.fase = 'acte3'; this.esc.goma = false; Object.assign(this.ant, { entra: true, purga: false, pressio: 1, corrent: true }); if (inici === 'porta') { des.salta(); this.fase = 'porta'; for (const v of ['ombra', 'des-fet']) this.vist.add(v); } if (inici === 'buida') { D0(des); this.fase = 'porta'; } }
     else void this.obertura();
     if (inici || partida) this.l.nau.vestit.visible = true;
   }
@@ -109,7 +114,7 @@ export class Guio {
   // ---- L'autosave (desa.ts) ----
   /** El que cal per tornar on era, o null si ara passa alguna cosa (una conversa, una escena, l'escala, la bici): llavors val la foto d'abans. */
   foto(): Partida | null {
-    if (this.intro || this.vista || this.negre || this.finalT >= 0 || this.aDins || this.acabat || this.veus.parlant || this.veus.triant.length || this.bici.muntada || this.bruna.estat !== 'terra' || this.xop > 0) return null;
+    if (this.intro || this.vista || this.negre || this.ombra || this.finalT >= 0 || this.aDins || this.acabat || this.veus.parlant || this.veus.triant.length || this.bici.muntada || this.bruna.estat !== 'terra' || this.xop > 0) return null;
     const v = (p: THREE.Vector3): [number, number, number] => [p.x, p.y, p.z], E = this.esc, A = this.ant, D = this.des;
     return {
       v: VERSIO_PARTIDA, fase: this.fase, sobre: [...this.sobre], vist: [...this.vist], radio: this.radio, pas: this.pas, aixeta: this.aixeta, pressio: this.pressio,
@@ -233,16 +238,51 @@ export class Guio {
       if (D.equilibrat) { void this.buida(); return; }
       this.so.to(70, 52, 0.9, 0.25); this.veu('desGruny', 'i-des-gruny', D.omple ? 'i-des-espera' : 'i-des-gruny2');
     }, 1.7, [0.2, 0.5, 0.2], GIR_PRESA);
-    a('portaPresa', 'portaPresa', porta, 'fora', () => this.fase === 'porta' && D.baixat > 0.9 && this.bruna.pos.y > 5.5 && !this.negre, () => void this.entraPresa(), 2.6, [2.7, 2.05, 0.3], GIR_PRESA);
+    // mentre baixa (1394): les marques de la paret, des de la barana, i el rètol del camí, al fang
+    const nivell = () => this.atm.aigua.value as number;
+    a('marques', 'marques', aPresa(-2.1, DALT + 1.05, 4.7), 'fora', () => this.fase === 'porta' && nivell() < 10.5, () => void (async () => {
+      if (this.vist.has('marques')) { this.veu('marques2', 'i-marques3'); return; }
+      this.vist.add('marques'); this.vista = { pos: aPresa(2.5, 9, 30), a: aPresa(-2.4, Math.max(5, nivell() + 1.5), 4) };
+      await this.veus.diu('i-marques', 'v-marques', 'i-marques2', 'v-marques2'); this.vista = null;
+    })(), 2, [1.0, 0.5, 0.3], GIR_PRESA);
+    a('retolVell', 'retolVell', this.bt.retol, 'fora', () => nivell() < this.bt.surtRetol - 1.2, () => this.veu('retolVell', 'i-retol-vell'), 2.2, [0.7, 0.25, 0.1], GIR_PRESA + 2.3);
+    a('portaPresa', 'portaPresa', porta, 'fora', () => this.fase === 'porta' && D.baixat > 0.9 && this.vist.has('des-fet') && this.bruna.pos.y > 5.5 && !this.negre, () => void this.entraPresa(), 2.6, [2.7, 2.05, 0.3], GIR_PRESA);
   }
-  /** S'obre el desguàs: primer es veu com raja pel darrere, i després, com baixa el llac. */
+  /** S'obre el desguàs: es veu com raja pel darrere i sonen els altaveus. Després el llac triga a baixar, i mentrestant es juga (1394, mentreBaixa). */
   private async buida() {
     this.fase = 'porta'; const D = this.des; D.obre(); this.so.to(60, 110, 2.5, 0.25); this.so.cop(120, 1.6, 0.5); await espera(0.9);
-    this.vista = { pos: aPresa(-17, 9.5, -33), a: aPresa(0, 2.6, -9), llum: 2.4 }; await espera(5);
-    this.vista = { pos: aPresa(-30, 18, 48), a: aPresa(8, 7, 3) }; void this.avis('k-perd', 'k-baixi');
-    this.bruna.teletransporta(aPresa(5.5, DALT + 0.1, 3)); this.bruna.rumb = GIR_PRESA; await espera(12.5);          // mentrestant, l'Iri ja és a la barana del llac
-    // el «Què has fet?»: l'Iri sencera, d'esquena, i el llac buit al davant, sense el quadre pel mig (1385)
-    this.vista = { pos: aPresa(3.4, DALT + 3, -1.8), a: aPresa(6.5, DALT - 4, 22) }; await this.veus.diu('v-des', 'i-des', 'v-des2', 'i-des2', 'i-des3'); this.vista = null;
+    this.vista = { pos: aPresa(-17, 9.5, -33), a: aPresa(0, 2.6, -9), llum: 2.4 }; await espera(4.5);
+    this.vista = { pos: aPresa(-30, 18, 48), a: aPresa(8, 7, 3) }; await this.avis('k-perd', 'k-baixi'); await espera(0.6); this.vista = null;
+  }
+  /** Mentre el llac baixa: el camí que surt del fang, l'ombra de la caseta a mig buidar, i quan és gairebé buit, la Vet. */
+  private ombra = false;
+  private mentreBaixa(zona: Zona) {
+    const D = this.des, B = this.bt, b = this.bruna.pos, n = this.atm.aigua.value as number, lliure = !this.veus.parlant && !this.vista && !this.negre && !this.intro && zona === 'fora';
+    if (!D.obert || this.vist.has('des-fet') && this.vist.has('ombra')) return;
+    if (D.baixat > 0.4 && !this.vist.has('ombra') && !this.ombra && lliure) { void this.ombraCaseta(); return; }
+    if (lliure && !this.vist.has('cami') && n < B.surtCami && Math.hypot(b.x - PRESA_C.x, b.z - PRESA_C.z) < 130) { this.vist.add('cami'); void this.veus.comenta('i-cami'); return; }
+    if (lliure && !this.ombra && D.baixat > 0.97 && !this.vist.has('des-fet')) void this.queHasFet();
+  }
+  /** «El desguàs no s'obre sol»: s'encén la caseta i algú mira per la finestra. Si l'Iri és a la vista, l'ombra s'atura fins que s'amaga. */
+  private async ombraCaseta() {
+    const B = this.bt; this.ombra = true; await this.avis('k-mant'); B.encen(true); await espera(1.2);
+    let avisat = false, quieta = 0;
+    for (const z of [0.2, -0.5, 0.45, 2]) {
+      B.ombraA(z); while (!B.ombraArribada) await espera(0.1);
+      // a cada lloc mira una estona; si veu l'Iri, no se'n va fins que s'amaga
+      for (let t = 0; t < (z > 1 ? 0 : 1.6) || (z < 1 && B.veu(this.bruna.pos)); t += 0.1) {
+        if (B.veu(this.bruna.pos)) { quieta += 0.1; if (quieta > 1.5 && !avisat) { avisat = true; void this.veus.comenta('v-ajup'); } } await espera(0.1);
+      }
+    }
+    await espera(1.5); B.encen(false); await espera(1); await this.avis('k-avaria'); if (avisat) void this.veus.comenta('i-perpoc');
+    this.vist.add('ombra'); this.ombra = false;
+  }
+  /** El «Què has fet?»: l'Iri sencera, d'esquena, a la barana, i el llac buit al davant (1385). */
+  private async queHasFet() {
+    this.vist.add('des-fet'); this.negre = true; await espera(0.8);
+    this.bruna.teletransporta(aPresa(5.5, DALT + 0.1, 3)); this.bruna.rumb = GIR_PRESA;
+    this.vista = { pos: aPresa(3.4, DALT + 3, -1.8), a: aPresa(6.5, DALT - 4, 22) }; await espera(0.3); this.negre = false;
+    await this.veus.diu('v-des', 'i-des', 'v-des2', 'i-des2', 'i-des3'); this.vista = null;
   }
   private async entraPresa() {
     this.so.cop(180, 0.9, 0.4); this.negre = true; await this.veus.diu('i-porta-presa', 'v-porta-presa', 'i-porta-presa2'); this.acabaTram('desguas'); await espera(0.6); this.aDins = true; this.acabat = true;
@@ -338,7 +378,12 @@ export class Guio {
         const D = this.des, m = TOCA_DESGUAS.palanca; if (Math.hypot(p.x - m.x, p.z - m.z) > 14 || p.y < 20) return this.valBici(p, m) ? { text: 'bici', on: this.bici.on } : { text: 'desguasPresa', on: m };
         return D.equilibrat ? { text: 'desObre', on: m } : D.omple ? { text: 'omple', on: null } : this.vist.has('desGruny') ? { text: 'desIguala', on: TOCA_DESGUAS.roda } : { text: 'desPalanca', on: m };      // (de la comporta no en sap res fins que la palanca no gruny)
       }
-      case 'porta': return this.vista ? null : { text: 'portaPresa', on: TOCA_DESGUAS.porta };
+      case 'porta': {
+        if (this.vista) return null;
+        if (this.ombra) return { text: 'amaga', on: aPresa(-21.5, DALT + 0.1, -0.4) };
+        if (!this.vist.has('des-fet')) return !this.vist.has('marques') && (this.atm.aigua.value as number) < 10.5 ? { text: 'marques', on: aPresa(-2.1, DALT + 1.05, 4.7) } : { text: 'baixa', on: null };
+        return { text: 'portaPresa', on: TOCA_DESGUAS.porta };
+      }
       default: return { text: 'escolta', on: null };
     }
     if (this.sobre.has('bona')) return zona === 'fora' ? { text: 'torna', on: sostre } : { text: 'surt', on: surt() };
@@ -540,7 +585,7 @@ export class Guio {
     const propE = zona === 'fora' && E.corre ? Math.max(0, 1 - ES.volant.distanceTo(b) / 16) : 0;
     // l'antena
     const A = this.ant, dA = aPresa(39, 24, -3.7).distanceTo(b), prop = zona === 'fora' ? Math.max(0, 1 - dA / 18) : 0, plat = A.corrent && this.fase === 'antena' ? prop * (1 - A.falten * 0.1) : 0;
-    A.actualitza(dt); const D = this.des; D.actualitza(dt, A.corrent); const propD = zona !== 'fora' ? 0 : this.vista ? 1 : Math.max(D.omple && !D.equilibrat ? Math.max(0, 0.6 - TOCA_DESGUAS.roda.distanceTo(b) / 20) : 0, D.obert ? Math.max(0, 1 - aPresa(0, 4, -10).distanceTo(b) / 60) : 0);
+    A.actualitza(dt); const D = this.des; D.actualitza(dt, A.corrent); this.bt.actualitza(dt); if (this.fase === 'porta') this.mentreBaixa(zona); const propD = zona !== 'fora' ? 0 : this.vista ? 1 : Math.max(D.omple && !D.equilibrat ? Math.max(0, 0.6 - TOCA_DESGUAS.roda.distanceTo(b) / 20) : 0, D.obert ? Math.max(0, 1 - aPresa(0, 4, -10).distanceTo(b) / 60) : 0);
     this.caixaBici.gir = this.bici.rumb; this.so.bici(dt, this.bici.muntada ? this.bici.v : 0, this.bici.pedala);
     this.so.ambient(dt, { vent: this.atm.vent.value as number, dins: zona !== 'fora', bomba: zona !== 'fora' && this.pas ? 1 : 0, radio: Math.max(this.radio ? 1 : 0, plat * 1.6), aigua: (this.aixeta && this.pressio > 0 && zona !== 'fora') || this.xop > 0 ? 1 : Math.max(A.raja ? prop : 0, propE, propD, zona === 'fora' ? ((this.l.raigForca.value as number) - RAIG.sempre) * 0.8 : 0), motor: Math.max(this.motor * (this.fase === 'final' || aLaNau ? 1 : 0), A.corrent ? prop * 0.7 : 0),
       passes: this.bruna.estat === 'graons' ? Math.abs(this.bruna.vel.y) * 2.4 : this.bruna.estat === 'terra' ? Math.hypot(this.bruna.vel.x, this.bruna.vel.z) : 0 });
