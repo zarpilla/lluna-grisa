@@ -445,16 +445,29 @@ export class Guio {
     // l'antena de la presa es veu des d'aquí, amb un objectiu llarg: la diu quan es veu, no abans
     this.vista = { pos: this.bruna.pos.clone().setY(this.bruna.pos.y + 1.6), a: aPresa(41.4, 27, -3.3), fov: 5 }; await espera(1.2); await this.veus.diu('i-antena2'); await espera(0.8); this.vista = null; this.fase = 'antena';
   }
+  /** Gira l'Iri, a poc a poc, cap a un rumb (durant una conversa, amb la càmera en un pla fix). */
+  private async gira(rumb: number, durada: number) {
+    const r0 = this.bruna.rumb, d = Math.atan2(Math.sin(rumb - r0), Math.cos(rumb - r0)), t0 = this.t;
+    while (this.t - t0 < durada) { const k = (this.t - t0) / durada; this.bruna.rumb = r0 + d * k * k * (3 - 2 * k); await espera(0.02); }
+    this.bruna.rumb = r0 + d;
+  }
   private async connecta() {
     this.fase = 'connecta'; await espera(1.1); this.radio = true;
     this.vist.add('connectada');
-    await this.veus.diu('v-clara', 'i-clara', 'v-seva', 'i-seva', 'v-que-hi-ha');
+    await this.veus.diu('v-clara', 'i-clara');
+    // la conversa és llarga: canvia de pla i l'Iri es gira cap al llac, s'hi repenja amb la mirada i torna a la ràdio (1377)
+    const b = this.bruna.pos.clone(), llac = VEURE_PLACA.a.clone().sub(VEURE_PLACA.des).setY(0).normalize(), dr = new THREE.Vector3(-llac.z, 0, llac.x), caixa = aPresa(41.4, 24.2, -3.1), radio = Math.atan2(caixa.x - b.x, caixa.z - b.z);
+    const prop = { pos: b.clone().addScaledVector(llac, 1.7).addScaledVector(dr, 0.8).setY(b.y + 1.45), a: b.clone().addScaledVector(dr, 0.1).setY(b.y + 1.42), fov: 40 };
+    const espatlla = { pos: b.clone().addScaledVector(llac, -1.5).addScaledVector(dr, 0.55).setY(b.y + 1.75), a: b.clone().addScaledVector(llac, 30).setY(b.y - 6) };
+    const lluny = { pos: b.clone().addScaledVector(dr, -9).addScaledVector(llac, 3).setY(b.y + 2.6), a: b.clone().addScaledVector(llac, 4).setY(b.y + 0.6), fov: 45 };
+    this.vista = prop; void this.gira(Math.atan2(llac.x, llac.z), 1.4); await this.veus.diu('v-seva', 'i-seva', 'v-que-hi-ha');
     // el full de la caseta, només si l'ha mirat; i la porta, perquè la placa de la barana es veu (no la porta, que és sota l'aigua)
-    if (this.vist.has('caseta')) await this.veus.diu('i-full', 'v-full', 'i-full2', 'v-preu'); else await this.veus.diu('i-ple-dalt');
-    await this.veus.diu('i-quanta', 'v-silenci');
-    this.vista = { pos: VEURE_PLACA.des, a: VEURE_PLACA.a }; await this.veus.diu('i-porta-llac', 'v-porta-llac', 'i-porta-llac2'); this.vista = null;
+    this.vista = espatlla; if (this.vist.has('caseta')) await this.veus.diu('i-full', 'v-full', 'i-full2', 'v-preu'); else await this.veus.diu('i-ple-dalt');
+    this.vista = lluny; await this.veus.diu('i-quanta', 'v-silenci');
+    this.vista = { pos: VEURE_PLACA.des, a: VEURE_PLACA.a }; await this.veus.diu('i-porta-llac', 'v-porta-llac', 'i-porta-llac2');
+    this.vista = prop; await this.gira(radio, 1.1); this.bruna.allarga(caixa);
     if (!this.esc.goma) await this.veus.diu('v-i-diposit', 'i-ja-goma', 'i-ells', 'v-ells'); else await this.veus.diu('v-goma3', 'i-goma3');
-    await this.avis('k-veins', 'k-avisin'); await this.veus.diu('i-megafon', 'v-surt', 'i-surt');
+    this.vista = lluny; await this.avis('k-veins', 'k-avisin'); this.vista = null; await this.veus.diu('i-megafon', 'v-surt', 'i-surt');
     this.acabaTram('antena'); if (!this.fuita) { void this.fiActe2(); return; }
     this.fase = 'goma';
   }
