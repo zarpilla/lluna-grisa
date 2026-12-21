@@ -11,6 +11,7 @@ import { creaRenderer } from '../../motor';
 import { Caixes } from '../caixes';
 import { IriReal } from '../iri-real';
 import { So } from '../so';
+import { MA, familia } from '../sons-accions';
 import { Musica } from '../musica';
 import { T, Veus } from '../veus';
 import { ESCALES, feSales } from './sales';
@@ -133,7 +134,7 @@ const CAMERES: Record<Zona, (p: THREE.Vector3) => { pos: THREE.Vector3; mira: TH
 
 // ---- Les tecles ----
 const tecles = new Set<string>(); let bloqMaj = false, accio: Accio | null = null, pistaFi = 0;
-const toca = (id?: string): boolean => { const a = id ? accions.find((x) => x.id === id && potTocar(x)) : accio; if (!a) return false; bruna.allarga(a.on.y ? a.on : V(a.on.x, e.y + 1.2, a.on.z)); so.cop(1500, 0.04, 0.12); a.fes(); return true; };
+const toca = (id?: string): boolean => { const a = id ? accions.find((x) => x.id === id && potTocar(x)) : accio; if (!a) return false; bruna.allarga(a.on.y ? a.on : V(a.on.x, e.y + 1.2, a.on.z)); so.accio(familia(a.nom()), MA); a.fes(); return true; };
 const potTocar = (a: Accio) => a.si() && e.final < 0 && e.gent !== 'passen' && quieta() && Math.hypot(a.on.x - bruna.pos.x, a.on.z - bruna.pos.z) < a.abast && (!a.on.y || Math.abs(a.on.y - bruna.pos.y - 1) < 1.6);
 for (const n of ['keydown', 'keyup', 'mousemove'] as const) window.addEventListener(n, (v) => { bloqMaj = v.getModifierState('CapsLock'); });
 window.addEventListener('keydown', (v) => {

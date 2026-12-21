@@ -23,6 +23,7 @@ import type { Lloc, Zona } from './lloc';
 import type { So } from './so';
 import { T, type Linia, type Tria, type Veus } from './veus';
 import { VERSIO_PARTIDA, type Partida } from './desa';
+import { MA, familia } from './sons-accions';
 
 export interface Accio { id: string; nom: keyof typeof T.accions; on: THREE.Vector3; abast: number; zona: Zona; si: () => boolean; fes: () => void; caixa: Caixa }
 /** El que s'ha de tornar vermell quan es demana una pista: centre, mitges mides i gir. */
@@ -607,7 +608,7 @@ export class Guio {
     }
     return millor;
   }
-  toca(a: Accio): void { if (!a.id.startsWith('bici')) this.bruna.allarga(a.on); this.so.cop(1500, 0.04, 0.12); a.fes(); }
+  toca(a: Accio): void { if (!a.id.startsWith('bici')) this.bruna.allarga(a.on); this.so.accio(familia(a.nom), a.id.startsWith('bici') ? 0 : MA); a.fes(); }
 
   private pintaSobre() { document.getElementById('sobre')!.innerHTML = [...this.sobre].map((s) => `<span>${T.coses[s]}</span>`).join(''); }
 }

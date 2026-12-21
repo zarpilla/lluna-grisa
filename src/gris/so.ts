@@ -1,3 +1,5 @@
+import type { Familia } from './sons-accions';
+
 /** So provisional, sintetitzat: vent (puja i baixa amb l'aire), passes, gota, ràdio, bomba i clics. Sense música. */
 export class So {
   private c: AudioContext | null = null;
@@ -57,4 +59,38 @@ export class So {
     g.gain.setValueAtTime(vol * (0.15 + 0.85 * this.k), c.currentTime); g.gain.exponentialRampToValueAtTime(0.0001, c.currentTime + durada); o.connect(g).connect(c.destination); o.start(); o.stop(c.currentTime + durada);
   }
   gota(prop: number): void { this.to(900, 1700, 0.09, 0.14 * prop); }
+
+  /** El so de la mà a l'element, segons quina mena d'acció és (sons-accions.ts), d'aquí a `retard` segons: quan la mà hi arriba. Cada vegada una mica diferent. */
+  accio(f: Familia, retard = 0): void {
+    const c = this.c; if (!c || f === 'cap') return;
+    const t = c.currentTime + retard, v = () => 0.9 + Math.random() * 0.2, n = (f0: number, q: number, dt: number, dur: number, vol: number, f1 = f0, atac = 0.004) => this.sorollA(t + dt, f0 * v(), f1 * v(), q, dur, vol * v(), atac);
+    const o = (f0: number, f1: number, dt: number, dur: number, vol: number, forma: OscillatorType = 'sine', atac = 0.004) => this.toA(t + dt, f0 * v(), f1 * v(), dur, vol * v(), forma, atac);
+    switch (f) {
+      case 'mira': n(1800, 0.7, 0, 0.22, 0.035, 1400, 0.06); break;                                                               // la màniga, un pas
+      case 'paper': for (let i = 0; i < 4; i++) n(4200 + Math.random() * 2000, 1.1, i * 0.07 + Math.random() * 0.03, 0.06, 0.07); break;
+      case 'porta': n(2200, 3, 0, 0.03, 0.22); n(1400, 4, 0.05, 0.04, 0.14); o(210, 290, 0.12, 0.55, 0.035, 'sawtooth', 0.08); o(330, 250, 0.4, 0.35, 0.025, 'sawtooth', 0.05); break;   // la maneta i el grinyol
+      case 'baldo': n(1300, 3, 0, 0.05, 0.25); n(3200, 1.5, 0.05, 0.22, 0.08, 2000, 0.02); n(900, 4, 0.3, 0.07, 0.3); break;          // el pany, el ferro que llisca i el cop al final
+      case 'trapa': n(320, 2, 0, 0.12, 0.3); o(180, 240, 0.08, 0.45, 0.03, 'sawtooth', 0.06); break;
+      case 'roda': for (let i = 0; i < 5; i++) n(2300 + i * 70, 6, i * 0.11, 0.03, 0.13); o(95, 80, 0, 0.6, 0.06, 'triangle', 0.08); break;   // el trinquet i el ferro que fa força
+      case 'aixeta': n(1700, 5, 0, 0.03, 0.15); o(1350, 1650, 0.03, 0.22, 0.025, 'sine', 0.03); break;                              // la maneta, i el grinyol del metall
+      case 'palanca': n(1100, 3, 0, 0.04, 0.2); n(420, 2.5, 0.16, 0.18, 0.4); o(170, 115, 0.16, 0.2, 0.08, 'triangle'); break;      // l'agafa, i el cop quan arriba
+      case 'boto': n(3400, 6, 0, 0.012, 0.3); n(2300, 6, 0.06, 0.015, 0.22); break;
+      case 'agafa': n(2000, 0.8, 0, 0.14, 0.05, 1500, 0.03); n(1600, 4, 0.1, 0.03, 0.12); break;                                    // la mà que s'hi tanca
+      case 'munta': for (let i = 0; i < 3; i++) n(2900, 7, i * 0.13, 0.02, 0.12); n(1200, 4, 0.42, 0.05, 0.22); break;              // el rosca i queda
+      case 'pica': for (const d of [0, 0.19]) { n(260, 3, d, 0.14, 0.35); o(150, 135, d, 0.3, 0.05, 'triangle'); } break;           // dos cops de nus
+      case 'vidre': n(5200, 2, 0, 0.35, 0.05, 3800, 0.05); o(2400, 2650, 0.05, 0.18, 0.012, 'sine', 0.04); n(1800, 5, 0.38, 0.03, 0.12); break;
+      case 'escala': n(1250, 5, 0, 0.04, 0.2); o(880, 870, 0, 0.35, 0.02, 'triangle'); break;                                         // la mà al ferro
+    }
+  }
+  private sorollA(t: number, f0: number, f1: number, q: number, dur: number, vol: number, atac: number): void {
+    const c = this.c!; const s = c.createBufferSource(); s.buffer = this.soroll; const b = c.createBiquadFilter(); b.type = 'bandpass'; b.Q.value = q;
+    b.frequency.setValueAtTime(f0, t); if (f1 !== f0) b.frequency.exponentialRampToValueAtTime(f1, t + dur);
+    const g = c.createGain(), k = vol * (0.15 + 0.85 * this.k); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(k, t + atac); g.gain.exponentialRampToValueAtTime(0.0001, t + atac + dur);
+    s.connect(b).connect(g).connect(c.destination); s.start(t, Math.random() * 2, atac + dur + 0.02);
+  }
+  private toA(t: number, f0: number, f1: number, dur: number, vol: number, forma: OscillatorType, atac: number): void {
+    const c = this.c!; const o = c.createOscillator(), g = c.createGain(), k = vol * (0.15 + 0.85 * this.k); o.type = forma;
+    o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(k, t + atac); g.gain.exponentialRampToValueAtTime(0.0001, t + atac + dur); o.connect(g).connect(c.destination); o.start(t); o.stop(t + atac + dur + 0.02);
+  }
 }
