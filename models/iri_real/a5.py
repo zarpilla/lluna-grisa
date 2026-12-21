@@ -4,7 +4,7 @@ sys.path.insert(0,os.path.expanduser('~/.cache/tebia-tmp/mh')); import a3,peces
 from a3 import mat,posa
 from mathutils import Vector,Matrix,Quaternion
 from mathutils.bvhtree import BVHTree
-B=a3.B; R='/home/jordi/Documents/work/malaherbasoft/tebia/'; OUT=R+'public/models/'; TX=B+'cuinat/'; os.makedirs(TX,exist_ok=True)
+B=a3.B; R='/home/jordi/Documents/work/malaherbasoft/lluna-grisa/'; OUT=R+'public/models/'; TX=B+'cuinat/'; os.makedirs(TX,exist_ok=True)
 Q=sys.argv[sys.argv.index('--')+1:]; QUE=Q[0]; J=QUE=='jaqueta'; MIDA=int(Q[1]); PR='j' if J else 'v'
 sc,rig,f=a3.carrega(QUE,True); MAPA=json.loads(sc['mapa'])
 if J: cabell.textura(TX) if 'cabell' in globals() else a3.cabell.textura(TX)

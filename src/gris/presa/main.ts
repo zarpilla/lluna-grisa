@@ -1,6 +1,6 @@
 /**
  * Dins de la presa (la carrega joc.ts, amb ?presa o amb un ?inici de la presa): les set sales i els seus trencaclosques, sense art i sense la vall, per jugar-los.
- * `?inici=` resclosa · bombes · gabia · comptadors · menjador · tunel · oficines · caseta. El plànol: _esbossos/tebia/presa/presa.md.
+ * `?inici=` resclosa · bombes · gabia · comptadors · menjador · tunel · oficines · caseta. El plànol: _esbossos/lluna-grisa/presa/presa.md.
  * Sense ?inici, es desa sola com la vall (../desa.ts): un F5 torna on era. ?nou comença de zero.
  */
 import * as THREE from 'three/webgpu';

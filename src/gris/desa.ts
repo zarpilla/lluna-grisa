@@ -5,7 +5,15 @@
  * `zona` diu on és el jugador, per tornar-hi en obrir el joc (joc.ts).
  * Amb ?inici= o ?bot no es llegeix ni es desa (són proves); ?nou l'esborra i comença de zero, i a la pantalla de començar, la tecla N també.
  */
-const CLAU = 'tebia-gris', CLAU_PRESA = 'tebia-presa', CLAU_ZONA = 'tebia-zona', VERSIO = 1;
+const CLAU = 'lluna-grisa-vall', CLAU_PRESA = 'lluna-grisa-presa', CLAU_ZONA = 'lluna-grisa-zona', VERSIO = 1;
+export const CLAU_MUSICA = 'lluna-grisa-musica';
+
+/** El joc es deia Tèbia fins al 2026-12-21: les partides desades amb els noms vells passen als nous. */
+try {
+  for (const [vella, nova] of [['tebia-gris', CLAU], ['tebia-presa', CLAU_PRESA], ['tebia-zona', CLAU_ZONA], ['tebia-musica', CLAU_MUSICA]]) {
+    const v = localStorage.getItem(vella); if (v !== null && localStorage.getItem(nova) === null) localStorage.setItem(nova, v); localStorage.removeItem(vella);
+  }
+} catch { /* sense localStorage: res a migrar */ }
 
 type V3 = [number, number, number];
 export interface Partida {

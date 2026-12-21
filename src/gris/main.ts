@@ -1,5 +1,5 @@
 /**
- * L'Iri a la Lluna Gris, la vall (la carrega joc.ts): la prova de 10 minuts, amb caixes grises i el model de la Bruna (pla a _esbossos/tebia/pla-gris.md).
+ * L'Iri a la Lluna Gris, la vall (la carrega joc.ts): la prova de 10 minuts, amb caixes grises i el model de la Bruna (pla a _esbossos/lluna-grisa/pla-gris.md).
  *   ?inici=poble|casa|cuina|tornada   comença més endavant; entrada|escola|hort|presa|moll|congost, a cada zona, i final, al pla final; acte2 antena i goma (l'escola), al segon acte (INICIS); aula, a dins de l'escola buida
  *   ?inici=bici, ?bici          al costat de la bicicleta, o amb la bicicleta allà on es comenci
  *   ?bot, ?bot=perdut           la juga sola (bot.ts)
@@ -30,7 +30,7 @@ import { Veus, T } from './veus';
 import { So } from './so';
 import { Musica, type Ambient } from './musica';
 import { Bot } from './bot';
-import { desa, esborra, esborraPresa, llegeix, posaZona } from './desa';
+import { CLAU_MUSICA, desa, esborra, esborraPresa, llegeix, posaZona } from './desa';
 import { Cuina } from './cuina';
 import { Carrer } from './carrer';
 import { Zones, aPresa } from './zones';
@@ -119,7 +119,7 @@ async function main() {
   el('estat').textContent = PARTIDA ? T.ui.continua : T.ui.clica;
   const deNou = (ev: KeyboardEvent) => { if (ev.code === 'KeyN' && PARTIDA) { esborra(); location.reload(); } }; window.addEventListener('keydown', deNou);
   if (!ambBot && !Q.has('auto')) await new Promise<void>((r) => window.addEventListener('pointerdown', () => r(), { once: true }));
-  const musica = new Musica(); musica.volum = localStorage.getItem('tebia-musica') === '0' ? 0 : 1; if (!Q.has('sensemusica')) musica.engega();
+  const musica = new Musica(); musica.volum = localStorage.getItem(CLAU_MUSICA) === '0' ? 0 : 1; if (!Q.has('sensemusica')) musica.engega();
   so.engega(); if (!ambBot && !Q.has('auto')) void renderer.domElement.requestPointerLock();
   window.removeEventListener('keydown', deNou); el('estat').remove(); requestAnimationFrame(() => el('foscor').classList.add('fora'));
   const guio = new Guio(lloc, veus, so, atm, bruna, zones.antena, bici, zones.escola, zones.racons, desguas, INICI === 'aula' ? 'goma' : INICI, PARTIDA);
@@ -169,7 +169,7 @@ async function main() {
     if (e.code === 'KeyE' && !(bici.muntada && veus.avanca()) && !toca()) veus.avanca();
     if (e.code === 'Space' && bici.muntada) so.timbre();
     if (e.code === 'KeyQ') void demanaPista();
-    if (e.code === 'KeyM') { musica.posaVolum(musica.volum ? 0 : 1); localStorage.setItem('tebia-musica', String(musica.volum)); }
+    if (e.code === 'KeyM') { musica.posaVolum(musica.volum ? 0 : 1); localStorage.setItem(CLAU_MUSICA, String(musica.volum)); }
     if (e.code === 'KeyG') cuina.acabat = !cuina.acabat;                        // compara l'acabat amb les caixes grises
     if (e.code === 'KeyV' && !pista && !canviant) void dibuix.seguent(e.shiftKey ? -1 : 1).then((n) => { cartell.textContent = n; cartell.style.opacity = '1'; clearTimeout(cartellFi); cartellFi = window.setTimeout(() => (cartell.style.opacity = '0'), 1800); });      // l'estil següent
     if (e.code === 'KeyH' && iri) iri.posa(!iri.casc);                           // l'Iri realista: la caçadora, o el vestit amb casc

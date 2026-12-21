@@ -29,8 +29,8 @@ clearInterval(vigila);
 const err = await p.evaluate(() => document.getElementById('estat')?.textContent);
 if (err) console.log(err);
 if (mode === 'demo') {
-  await p.waitForFunction(() => window.__tebia?.resultat, null, { timeout: 600000, polling: 1000 });
-  console.log(JSON.stringify(await p.evaluate(() => window.__tebia.resultat), null, 1));
+  await p.waitForFunction(() => window.__proves?.resultat, null, { timeout: 600000, polling: 1000 });
+  console.log(JSON.stringify(await p.evaluate(() => window.__proves.resultat), null, 1));
   if (sortida !== 'captura.png') await p.screenshot({ path: sortida });
 } else {
   await p.waitForTimeout(Number(espera));

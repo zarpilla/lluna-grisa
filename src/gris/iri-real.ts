@@ -41,7 +41,7 @@ export class IriReal {
 
     const mats: Record<string, THREE.Material> = { j_roba: roba(jc, jn, jo), v_roba: roba(vc, vn, vo), cap: mp, cabell: mc, j_puntes: mc, j_trena: mt, pestanyes: pel, ulls: mu, v_visera: mv };
     bruna.grup.traverse((o) => {
-      const x = o as THREE.Mesh; if (!x.isMesh) return; const nom = x.name.replace(/\.\d+$/, ''), m = mats[nom]; if (m) x.material = m; else console.warn('Tèbia: iri-real, sense material', nom);
+      const x = o as THREE.Mesh; if (!x.isMesh) return; const nom = x.name.replace(/\.\d+$/, ''), m = mats[nom]; if (m) x.material = m; else console.warn('Lluna Grisa: iri-real, sense material', nom);
       if (nom === 'v_visera') { x.castShadow = x.receiveShadow = false; x.renderOrder = 3; }
       if (nom === 'pestanyes' || nom === 'ulls') x.castShadow = false;
       if (nom.startsWith('j_')) this.grups.j.push(x); if (nom.startsWith('v_')) this.grups.v.push(x);

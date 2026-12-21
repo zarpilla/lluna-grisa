@@ -1,5 +1,5 @@
 /**
- * La forma de la vall de la Lluna Gris (el plànol és a _esbossos/tebia/planol, proposta A): un riu que entra per l'oest, omple
+ * La forma de la vall de la Lluna Gris (el plànol és a _esbossos/lluna-grisa/planol, proposta A): un riu que entra per l'oest, omple
  * l'embassament i surt per un congost, darrere la presa. No depèn de three: la fan servir el forn (eines/cou-gris.ts) i el joc.
  */
 import { simplex, fbm, ridged, smooth, mix } from '../soroll';

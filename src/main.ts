@@ -1,5 +1,5 @@
 /**
- * Tèbia · proves tècniques (fase 0 del pla, _esbossos/tebia/pla.md).
+ * Lluna Grisa · proves tècniques (fase 0 del pla, _esbossos/lluna-grisa/pla.md).
  *
  * Una sola escena amb les quatre proves: el terreny en streaming, la Bruna, el cel amb la densitat de l'aire i l'herba.
  *   ?webgl          força WebGL2 (per comparar amb WebGPU)
@@ -152,7 +152,7 @@ function acabaDemo(m: Mesures, ter: Terreny, backend: string, tCarrega: number, 
     trossos_carregats: ter.carregats, tros_ms_mitjana: Math.round(t.reduce((a, b) => a + b, 0) / Math.max(1, t.length)), tros_ms_p95: Math.round(t[Math.floor(t.length * 0.95)] ?? 0),
     crides: renderer.info.render.drawCalls, triangles: renderer.info.render.triangles,
   };
-  (window as any).__tebia = { resultat: res };
+  (window as any).__proves = { resultat: res };
   console.log('RESULTAT', JSON.stringify(res));
   const el = document.createElement('pre'); el.id = 'resultat'; el.textContent = JSON.stringify(res, null, 2); document.body.appendChild(el);
 }

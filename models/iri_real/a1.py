@@ -1,7 +1,7 @@
 # etapa 1: cos, roba d'asset, postura de repos de Rocketbox, esquelet
 import bpy,os,sys,math,importlib,bmesh,json
 from mathutils import Vector,Matrix,Quaternion
-CACHE='/home/jordi/Documents/work/malaherbasoft/tebia/models/cache/'
+CACHE='/home/jordi/Documents/work/malaherbasoft/lluna-grisa/models/cache/'
 B=os.path.expanduser('~/.cache/tebia-tmp/mh/'); P=B+'packs/'; D=B+'bl/extensions/user_default/mpfb/data/targets/'
 bpy.ops.wm.read_factory_settings(use_empty=True); bpy.ops.preferences.addon_enable(module='bl_ext.user_default.mpfb')
 S='bl_ext.user_default.mpfb.services.'

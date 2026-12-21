@@ -1,5 +1,5 @@
 /**
- * Les sales de dins de la presa, en caixes grises (el plànol: _esbossos/tebia/presa/). x va al llarg de la presa (0, el mig), y és
+ * Les sales de dins de la presa, en caixes grises (el plànol: _esbossos/lluna-grisa/presa/). x va al llarg de la presa (0, el mig), y és
  * l'alçada de la vall i z va del llac (0) al riu (6,2). Aquí hi ha el que no canvia, i les peces que el joc mou.
  */
 import * as THREE from 'three/webgpu';

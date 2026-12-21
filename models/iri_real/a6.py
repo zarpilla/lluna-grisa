@@ -1,7 +1,7 @@
 # etapa 6: les dues robes i els moviments en un sol fitxer
 import bpy,sys,os,json,math
 from mathutils import Vector,Matrix,Quaternion
-B=os.path.expanduser('~/.cache/tebia-tmp/mh/'); R='/home/jordi/Documents/work/malaherbasoft/tebia/'; CACHE=R+'models/cache/'; OUT=R+'public/models/'
+B=os.path.expanduser('~/.cache/tebia-tmp/mh/'); R='/home/jordi/Documents/work/malaherbasoft/lluna-grisa/'; CACHE=R+'models/cache/'; OUT=R+'public/models/'
 bpy.ops.wm.open_mainfile(filepath=B+'e5-j.blend'); sc=bpy.context.scene; MAPA=json.loads(sc['mapa']); FI=sc['fi']
 with bpy.data.libraries.load(B+'e5-v.blend') as (a,b): b.objects=[n for n in a.objects if n.startswith('v_')]
 for o in b.objects: sc.collection.objects.link(o)

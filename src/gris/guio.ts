@@ -1,5 +1,5 @@
 /**
- * El que passa: què es pot tocar, en quin estat és cada cosa i les converses amb la Vet. El guió és a _esbossos/tebia/guio.md; aquí hi ha
+ * El que passa: què es pot tocar, en quin estat és cada cosa i les converses amb la Vet. El guió és a _esbossos/lluna-grisa/guio.md; aquí hi ha
  * els actes 1 i 2. El raig aboca aigua robada al llac i ningú no ha de saber que l'Iri hi és: la Kessel només parla per al seu personal. El llac no
  * baixa fins a l'acte 3, quan ella obre el desguàs (desguas.ts) i entra a la presa per la porta de sota (presa/main.ts).
  *

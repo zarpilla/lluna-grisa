@@ -1,6 +1,6 @@
 import json,os
 from PIL import Image,ImageDraw,ImageFilter
-B=os.path.expanduser('~/.cache/tebia-tmp/mh/'); O='/home/jordi/Documents/work/malaherbasoft/tebia/public/iri/'; os.makedirs(O,exist_ok=True)
+B=os.path.expanduser('~/.cache/tebia-tmp/mh/'); O='/home/jordi/Documents/work/malaherbasoft/lluna-grisa/public/iri/'; os.makedirs(O,exist_ok=True)
 import numpy as np
 def omple(im,bo):
     """on la cuina no ha trobat res (rugositat 0: aixelles i plecs), hi posa el que hi ha al voltant"""

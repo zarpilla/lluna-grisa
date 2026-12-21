@@ -27,7 +27,7 @@ function webgpuHaFallat(motiu: string) {
   const q = new URLSearchParams(location.search);
   if (INTENT + 1 < PREFS.length) q.set('intent', String(INTENT + 1));
   else { q.delete('intent'); q.set('webgl', ''); q.set('sensewebgpu', ''); }
-  console.warn(`Tèbia: WebGPU ha fallat amb ${PREFS[INTENT]} (${motiu}); torno a provar amb ${q.has('webgl') ? 'WebGL2' : PREFS[INTENT + 1]}`);
+  console.warn(`Lluna Grisa: WebGPU ha fallat amb ${PREFS[INTENT]} (${motiu}); torno a provar amb ${q.has('webgl') ? 'WebGL2' : PREFS[INTENT + 1]}`);
   location.replace(location.pathname + '?' + q.toString().replace(/=(&|$)/g, '$1') + location.hash);
 }
 

@@ -1,10 +1,11 @@
-# Tèbia
+# Lluna Grisa
 
-*Un joc d'exploració en tercera persona a la Lluna Tèbia, al món de Vesper. El pla és a
-[../_esbossos/tebia/pla.md](../_esbossos/tebia/pla.md).*
+*Un joc d'exploració en tercera persona al món de Vesper: l'Iri cau en una vall de la Lluna Gris on no hi hauria d'haver ni aire ni aigua.
+Fins al 2026-12-21 es deia Tèbia. El pla: [../_esbossos/lluna-grisa/pla-gris.md](../_esbossos/lluna-grisa/pla-gris.md); el guió,
+[guio.md](../_esbossos/lluna-grisa/guio.md).*
 
-Ara mateix són les **proves tècniques** (fase 0 del pla): una sola escena de proves amb les quatre peces que han de funcionar abans de fer
-contingut.
+El joc és a `index.html` (la vall i, amb `?presa`, dins de la presa). Més avall hi ha també les **proves tècniques** del primer pla, a
+`proves.html` ([pla.md](../_esbossos/lluna-grisa/pla.md), a la Lluna Tèbia).
 
 ```bash
 npm install
@@ -21,7 +22,7 @@ A l'adreça: `?demo` (la Bruna corre 1 km sola i l'aire passa d'humit a sec; al 
 
 ## La prova de la Lluna Gris (10 minuts, caixes grises)
 
-Un gir del pla, més petit: [../_esbossos/tebia/pla-gris.md](../_esbossos/tebia/pla-gris.md). L'Iri, sola en una vall amb un poble buit, i la Vet per ràdio.
+Un gir del pla, més petit: [../_esbossos/lluna-grisa/pla-gris.md](../_esbossos/lluna-grisa/pla-gris.md). L'Iri, sola en una vall amb un poble buit, i la Vet per ràdio.
 De moment, edificis de caixes i so provisional, tret de la cuina de la bomba i la plaça, que ja tenen l'acabat definitiu (vegeu més avall).
 
     npm run gris         # cou la vall a public/mon-gris (no és al git)
@@ -233,7 +234,7 @@ Amb la tecla V, el gravat continua com sempre: el vermell ve del color de les co
 ## La vall (npm run gris)
 
 La forma és a `src/gris/vall.ts`: un riu que entra per l'oest, omple l'embassament i surt per un congost, darrere la presa (plànol a
-`_esbossos/tebia/planol`, proposta A). `eines/cou-gris.ts` en fa el terreny i `aigua.bin`, que diu on hi ha embassament, on hi ha rierol i a
+`_esbossos/lluna-grisa/planol`, proposta A). `eines/cou-gris.ts` en fa el terreny i `aigua.bin`, que diu on hi ha embassament, on hi ha rierol i a
 quina alçada és el fons: en surten la riba, la transparència de l'aigua, l'herba i la llera. `public/mon-gris` no és a git: **després de
 canviar la vall, o en clonar el repo, cal `npm run gris`** (mig minut). L'embarcador és a `models/moll.py` (`npm run moll`).
 
@@ -277,7 +278,7 @@ fins a l'acte 3, quan ella obri el desguàs; les frases dels racons amb el llac 
 
 ## L'acte 2: l'antena de dalt de la presa
 
-El guió és a `_esbossos/tebia/guio.md`. El rellotge de la història és l'aigua (`atm.nivell`, `NIVELL` a `src/gris/guio.ts`); l'aire ja no baixa.
+El guió és a `_esbossos/lluna-grisa/guio.md`. El rellotge de la història és l'aigua (`atm.nivell`, `NIVELL` a `src/gris/guio.ts`); l'aire ja no baixa.
 Després del final de l'acte 1, el dipòsit perd i la Vet se sent poca estona: cal l'antena (`src/gris/antena.ts`, model `models/antena.py`,
 `npm run antena`). `?inici=acte2` comença a la nau i `?inici=antena`, dalt de la presa. Les peces que es mouen es couen juntes (`Z.ajunta`): si es couen una darrere l'altra, el marge de cada una trepitja les altres.
 
@@ -294,7 +295,7 @@ ho desfà amb `clar`. `models/carrer.py` hi té una tapa en lloc de l'escola per
 ## Dins de la presa (`?presa`)
 
 Les set sales de dins de la presa, a la mateixa pàgina que la vall però en una escena a part (`src/gris/joc.ts` tria quina es carrega; el pas d'una
-a l'altra recarrega la pàgina, i `tebia-zona`, a `desa.ts`, recorda on és el jugador perquè un F5 hi torni; `presa.html` només hi redirigeix): `src/gris/presa/sales.ts` (les parets i les peces) i
+a l'altra recarrega la pàgina, i `lluna-grisa-zona`, a `desa.ts`, recorda on és el jugador perquè un F5 hi torni; `presa.html` només hi redirigeix): `src/gris/presa/sales.ts` (les parets i les peces) i
 `src/gris/presa/main.ts` (els trencaclosques, les càmeres i la gent). Amb `?presa` s'hi entra, i s'hi pot començar a qualsevol sala amb `?inici=` `resclosa`, `bombes`,
 `gabia`, `tunel`, `comptadors`, `menjador`, `oficines` o `caseta`. La gent de la Kessel no es veu mai: són ombres (`ombra()`) i veus.
 
