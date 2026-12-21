@@ -140,6 +140,7 @@ window.addEventListener('keydown', (v) => {
   engega(); tecles.add(v.code); if (v.repeat) return;
   if (v.code === 'KeyG') art.canvia();
   if (v.code === 'KeyE' && !toca()) veus.avanca(); if (v.code === 'Enter') veus.avanca();
+  if (v.code === 'Escape') pistaFi = 0;
   if (v.code === 'KeyQ') { const p = pista(); if (performance.now() < pistaFi) pistaFi = 0; else if (p) { el('pista').textContent = T.pistes[p]; pistaFi = performance.now() + 7000; } }
 });
 window.addEventListener('keyup', (v) => tecles.delete(v.code)); window.addEventListener('blur', () => tecles.clear());

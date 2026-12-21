@@ -176,6 +176,7 @@ async function main() {
     if (e.code === 'KeyE' && !veus.avanca()) toca();      // si algú parla, la E passa el text i prou; si no, toca el que hi ha a prop (1373)
     if (e.code === 'Space' && bici.muntada) so.timbre();
     if (e.code === 'KeyQ') void demanaPista();
+    if (e.code === 'Escape' && pista) void tancaPista();                          // Esc surt de la pista i torna a l'estil d'abans (el realista)
     if (e.code === 'KeyM') { musica.posaVolum(musica.volum ? 0 : 1); localStorage.setItem(CLAU_MUSICA, String(musica.volum)); }
     if (e.code === 'KeyG') cuina.acabat = !cuina.acabat;                        // compara l'acabat amb les caixes grises
     if (e.code === 'KeyV' && !pista && !canviant) void dibuix.seguent(e.shiftKey ? -1 : 1).then((n) => { cartell.textContent = n; cartell.style.opacity = '1'; clearTimeout(cartellFi); cartellFi = window.setTimeout(() => (cartell.style.opacity = '0'), 1800); });      // l'estil següent
@@ -184,6 +185,8 @@ async function main() {
     if (e.code === 'Enter') veus.avanca();
   });
   window.addEventListener('keyup', (e) => tecles.delete(e.code));
+  // amb el ratolí capturat, l'Esc no arriba com a tecla: només allibera el ratolí, i això també tanca la pista
+  document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement && pista) void tancaPista(); });
   window.addEventListener('blur', () => tecles.clear());
   let ratoliT = 0, yaw = PARTIDA ? PARTIDA.iri.rumb - Math.PI : zonaIni?.[2] ?? 0.15, pitch = -0.14, dist = 5;
   renderer.domElement.addEventListener('mousedown', () => { if (document.pointerLockElement) veus.avanca(); else if (!guio.acabat) void renderer.domElement.requestPointerLock(); });
