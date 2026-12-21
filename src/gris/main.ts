@@ -170,7 +170,7 @@ async function main() {
     tecles.add(e.code); if (e.repeat) return;
     const n = /^(?:Digit|Numpad)([1-9])$/.exec(e.code); if (n) veus.numero(Number(n[1]));
     // E: si hi ha res a tocar, ho toca; si no, passa la línia
-    if (e.code === 'KeyE' && !(bici.muntada && veus.avanca()) && !toca()) veus.avanca();
+    if (e.code === 'KeyE' && !veus.avanca()) toca();      // si algú parla, la E passa el text i prou; si no, toca el que hi ha a prop (1373)
     if (e.code === 'Space' && bici.muntada) so.timbre();
     if (e.code === 'KeyQ') void demanaPista();
     if (e.code === 'KeyM') { musica.posaVolum(musica.volum ? 0 : 1); localStorage.setItem(CLAU_MUSICA, String(musica.volum)); }
@@ -320,7 +320,7 @@ async function main() {
 
     // ---- El que es llegeix ----
     accio = guio.tria(z);
-    const A = el('accio'); A.classList.toggle('hi', !!accio && !(bici.muntada && bici.v > 2.5) && !pista);      // amb la pista, el gravat parla sol (1379) if (accio) { const s = T.accions[accio.nom]; if (A.dataset.s !== s) { A.dataset.s = s; A.innerHTML = `<kbd>E</kbd> ${s}`; } }
+    const A = el('accio'); A.classList.toggle('hi', !!accio && !(bici.muntada && bici.v > 2.5) && !pista); if (accio) {      /* amb la pista, el gravat parla sol (1379) */ const s = T.accions[accio.nom]; if (A.dataset.s !== s) { A.dataset.s = s; A.innerHTML = `<kbd>E</kbd> ${s}`; } }
     el('visera').classList.toggle('hi', guio.intro === 'visera'); if (guio.intro === 'visera' && frame % 6 === 0) pintaVisera(el('visera'), ara());
     el('radio').classList.toggle('hi', guio.radio); el('esquitx').style.opacity = String(guio.esquitx * 0.7);
     if (DESA && performance.now() - desatT > 2000) { desatT = performance.now(); desaAra(); }

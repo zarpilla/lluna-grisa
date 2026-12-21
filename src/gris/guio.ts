@@ -147,7 +147,8 @@ export class Guio {
   }
 
   private acabaTram(n: Tram) { if (this.trams[n] === undefined) { this.trams[n] = this.t - this.tTram; this.tTram = this.t; } }
-  private veu(id: string, ...l: Linia[]) { const nou = !this.vist.has(id); this.vist.add(id); void this.veus.comenta(...l); if (nou && this.fase === 'conversa') this.veus.retira(); }
+  private veu(id: string, ...l: Linia[]) { const nou = !this.vist.has(id); this.vist.add(id); if (!nou && this.veus.triant.length) return; void this.veus.comenta(...l);      // mentre es tria, el que ja s'ha vist no es torna a dir (1373)
+    if (nou && this.fase === 'conversa') this.veus.retira(); }
 
   private feAccions() {
     const { nau, poble, casa } = this.l, N = 2.2, GN = 0.35, PN: Caixa['m'] = [0.28, 0.28, 0.28], FI: Caixa['m'] = [0.75, 0.55, 0.22];
@@ -479,7 +480,9 @@ export class Guio {
     this.t += dt; const b = this.bruna.pos, { casa, poble } = this.l;
     const aLaNau = Math.hypot(b.x - NAU.x, b.z - NAU.z) < 16;
     // la ràdio: la primera passada, quan ja ha mirat la nau (o al cap d'una estona); la segona, quan torna amb alguna cosa
-    if (this.fase === 'nau' && !this.intro && aLaNau && this.t > this.reobre && (this.converses ? this.vist.size : this.vist.size >= 2 || this.t > 50)) void this.primera();
+    // la Vet torna a trucar quan hi ha alguna cosa nova per dir-li (si no, la conversa només tindria «No ho sé», 1373)
+    const perDir = (['gira', 'cremat', 'diposit', 'agulla'] as const).some((o) => this.vist.has(o) && !this.vist.has('dit-' + (o === 'cremat' ? 'goma' : o)));
+    if (this.fase === 'nau' && !this.intro && aLaNau && this.t > this.reobre && (this.converses ? perDir : this.vist.size >= 2 || this.t > 50)) void this.primera();
     if (this.fase === 'poble' && aLaNau && !this.radio && (this.sobre.has('bona') || (this.sobre.has('seca') && !this.provaSegona))) void this.segona();
     if (zona !== 'fora') this.acabaTram('cami');
     if (zona === 'fora' && this.sobre.has('bona') && !this.vist.has('parada') && this.fase === 'poble' && this.trams.casa !== undefined && Math.hypot(b.x - POBLE.x, b.z - POBLE.z) < 17) { this.vist.add('parada'); void this.veus.diu('i-parada', 'i-parada2'); }
