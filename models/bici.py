@@ -19,7 +19,7 @@ from carrer import F
 
 C.LLEU = True
 R, DAV, DAR, EIX = .33, .56, -.50, (-.04, .29)                       # radi de roda; eixos (z); el pedaler (z, y)
-QUADRE, DIRECCIO, RODA_D, RODA_T, BIELES, PEDAL_E, PEDAL_D, TAPA = [[] for _ in range(8)]
+QUADRE, DIRECCIO, RODA_D, RODA_T, BIELES, PEDAL_E, PEDAL_D, PEU, TAPA = [[] for _ in range(9)]
 
 
 def mats():
@@ -81,7 +81,7 @@ def quadre():
     # el cobrecadena, el peu i el fanal del darrere
     def guarda(s, u): z = pz + .085 - (pz + .085 - DAR) * u; h = .098 - .056 * u; e = (s - .5) * 2; return -.072, py + (R - py) * u + h * math.copysign(abs(e) ** .8, e), z + .07 * math.sqrt(max(0, 1 - e * e)) * (1 if u < .5 else -1) * (abs(u - .5) * 2) ** 6
     tela(guarda, 14, 26, 'pintura', .004, QUADRE)
-    tub([q(-.17, .27, .03), q(-.20, .25, .07), q(-.30, .055, .13)], .0065, 'cromat', QUADRE, .04, 8)
+    tub([q(-.17, .27, .03), q(-.20, .25, .07), q(-.30, .055, .13)], .0065, 'cromat', PEU, .04, 8)           # el cavallet: es plega a bici.ts (gira a (.03, .27, -.17))
     b(0, .51, DAR - .345, .05, .045, .035, 'vermell', .006, on=QUADRE); b(0, .515, DAR - .325, .022, .035, .03, 'cromat', .001, on=QUADRE)
 
 
@@ -125,7 +125,7 @@ def main():
     pla((-20, 0, 20), (20, 0, 20), (20, 0, -20), (-20, 0, -20), 'polsm', TAPA)
     if TAPA[0].data.polygons[0].normal.z < 0: TAPA[0].data.flip_normals()
     if '--render' in Z.ARGS: Z.imatges({'costat': ((-1.9, .95, .25), (0, .52, 0), 42), 'davant': ((1.1, 1.25, 1.5), (0, .55, 0), 42), 'darrere': ((-1.0, 1.3, -1.5), (0, .6, -.1), 42)}); return
-    Z.cou('bici', {'bici': ([Z.ajunta({'quadre': QUADRE, 'direccio': DIRECCIO, 'roda_d': RODA_D, 'roda_t': RODA_T, 'bieles': BIELES, 'pedal_e': PEDAL_E, 'pedal_d': PEDAL_D})], 2048, None)}, mats, marge=.0012)
+    Z.cou('bici', {'bici': ([Z.ajunta({'quadre': QUADRE, 'direccio': DIRECCIO, 'roda_d': RODA_D, 'roda_t': RODA_T, 'bieles': BIELES, 'pedal_e': PEDAL_E, 'pedal_d': PEDAL_D, 'peu': PEU})], 2048, None)}, mats, marge=.0012)
 
 
 main()

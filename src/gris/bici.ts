@@ -12,8 +12,10 @@ const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const R = 0.33, DAV = 0.56, DAR = -0.5, EIX = V(0, 0.29, -0.04), CAP = V(0, 0.615, 0.375), CAPDIR = V(0, 0.21, -0.057).normalize(), BATALLA = DAV - DAR;
 const SEIENT = V(0, 0.985, -0.275), MANS = [V(0.303, 0.984, 0.135), V(-0.303, 0.984, 0.135)], PEDALS = [V(0.125, 0.122, -0.04), V(-0.125, 0.458, -0.04)];
 const X = V(1, 0, 0), DESENVOLUPA = 5.2;                              // metres per volta de pedal
+/** El cavallet: gira a CAVALLET i, plegat, la punta va cap enrere, arran de la tija de la cadena (bici.py). */
+const CAVALLET = V(0.03, 0.27, -0.17), PLEGAT = new THREE.Quaternion().setFromUnitVectors(V(0.10, -0.215, -0.13).normalize(), V(0.05, 0.055, -0.28).normalize()), DRET = new THREE.Quaternion();
 const VOLTA = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
-export type Peca = 'quadre' | 'direccio' | 'roda_d' | 'roda_t' | 'bieles' | 'pedal_e' | 'pedal_d';
+export type Peca = 'quadre' | 'direccio' | 'roda_d' | 'roda_t' | 'bieles' | 'pedal_e' | 'pedal_d' | 'peu';
 
 export class Bici {
   readonly grup = new THREE.Group();
@@ -22,8 +24,8 @@ export class Bici {
   /** Per a l'acció de pujar-hi (es mou amb ella). */
   readonly on = new THREE.Vector3(); readonly centre = new THREE.Vector3();
   muntada = false; pedala = false; private frena = false; private w = 0; private de: THREE.Vector3 | null = null; private deT = 0;
-  private gir = 0; private pendent = 0; private roll = 0; private y = 0; private volta = 0; private rodat = 0; private peu = 1; private dir = 0;
-  private G = { dir: new THREE.Group(), rd: new THREE.Group(), rt: new THREE.Group(), bi: new THREE.Group(), pe: new THREE.Group(), pd: new THREE.Group() };
+  private gir = 0; private pendent = 0; private roll = 0; private y = 0; private volta = 0; private rodat = 0; private peu = 1; private dir = 0; private plega = 0;
+  private G = { dir: new THREE.Group(), rd: new THREE.Group(), rt: new THREE.Group(), bi: new THREE.Group(), pe: new THREE.Group(), pd: new THREE.Group(), cv: new THREE.Group() };
   private xoc: RAPIER.Collider; private cos: RAPIER.RigidBody;
   private m: Muntada = { seient: V(0, 0, 0), mans: [V(0, 0, 0), V(0, 0, 0)], pedals: [V(0, 0, 0), V(0, 0, 0)], gir: new THREE.Quaternion(), w: 0, peu: 0, terra: V(0, 0, 0), talo: [0, 0] };
 
@@ -32,9 +34,9 @@ export class Bici {
   }
 
   munta(p: Record<Peca, THREE.Mesh>): void {
-    const { dir, rd, rt, bi, pe, pd } = this.G, penja = (g: THREE.Group, m: THREE.Mesh, on: THREE.Vector3, pare: THREE.Object3D, restaPare = V(0, 0, 0)) => { m.position.sub(on); g.add(m); g.position.copy(on).sub(restaPare); pare.add(g); };
+    const { dir, rd, rt, bi, pe, pd, cv } = this.G, penja = (g: THREE.Group, m: THREE.Mesh, on: THREE.Vector3, pare: THREE.Object3D, restaPare = V(0, 0, 0)) => { m.position.sub(on); g.add(m); g.position.copy(on).sub(restaPare); pare.add(g); };
     this.grup.add(p.quadre); penja(dir, p.direccio, CAP, this.grup); penja(rd, p.roda_d, V(0, R, DAV), dir, CAP); penja(rt, p.roda_t, V(0, R, DAR), this.grup);
-    penja(bi, p.bieles, EIX, this.grup); penja(pe, p.pedal_e, PEDALS[0], bi, EIX); penja(pd, p.pedal_d, PEDALS[1], bi, EIX);
+    penja(bi, p.bieles, EIX, this.grup); penja(pe, p.pedal_e, PEDALS[0], bi, EIX); penja(pd, p.pedal_d, PEDALS[1], bi, EIX); penja(cv, p.peu, CAVALLET, this.grup);
   }
 
   private terra(x: number, z: number, y: number): number {
@@ -47,7 +49,7 @@ export class Bici {
   }
   /** La deixa dreta amb el peu, al lloc `p`. */
   aparca(p: THREE.Vector3, rumb: number): void {
-    this.xoc.setEnabled(false); this.pos.copy(p); this.rumb = rumb; this.v = 0; this.gir = 0; this.dir = 0.28; this.roll = 0.11; this.y = p.y; this.assenta(1); this.assenta(1); this.pos.y = this.y; this.pinta();
+    this.xoc.setEnabled(false); this.pos.copy(p); this.rumb = rumb; this.v = 0; this.gir = 0; this.dir = 0.28; this.roll = 0.11; this.plega = 0; this.y = p.y; this.assenta(1); this.assenta(1); this.pos.y = this.y; this.pinta();
     this.cos.setTranslation({ x: p.x, y: this.y, z: p.z }, true); const q = new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), rumb); this.cos.setRotation(q, true); this.xoc.setEnabled(true);
   }
 
@@ -66,7 +68,7 @@ export class Bici {
   pas(dt: number, e: Entrada, yaw: number): void {
     const b = this.bruna, M = THREE.MathUtils;
     if (this.de) {                                                   // s'hi enfila
-      this.deT = Math.min(1, this.deT + dt / 0.55); const k = M.smoothstep(this.deT, 0, 1); this.w = k; this.roll = M.lerp(0.11, -0.10, k); this.dir = 0.28 * (1 - k); this.pinta();
+      this.deT = Math.min(1, this.deT + dt / 0.55); const k = M.smoothstep(this.deT, 0, 1); this.w = k; this.roll = M.lerp(0.11, -0.10, k); this.dir = 0.28 * (1 - k); this.plega = M.smoothstep(this.deT, 0.35, 0.8); this.pinta();
       b.posaBici(this.de.clone().lerp(this.pos, k).setY(M.lerp(this.de.y, this.y, k)), dt); this.anima(dt); if (this.deT >= 1) { this.de = null; b.posaBici(this.pos.clone().setY(this.y + 0.05), dt); } return;
     }
     const vol = V(-Math.sin(yaw) * e.z + Math.cos(yaw) * e.x, 0, -Math.cos(yaw) * e.z - Math.sin(yaw) * e.x), vull = vol.lengthSq() > 0.01 && !this.frena;
@@ -97,8 +99,8 @@ export class Bici {
   }
 
   private pinta() {
-    const { dir, rd, rt, bi, pe, pd } = this.G, g = this.grup; g.position.set(this.pos.x, this.y, this.pos.z); g.rotation.set(-this.pendent, this.rumb, this.roll, 'YXZ');
-    dir.quaternion.setFromAxisAngle(CAPDIR, this.dir); rd.quaternion.setFromAxisAngle(X, this.rodat); rt.quaternion.copy(rd.quaternion); bi.quaternion.setFromAxisAngle(X, this.volta); pe.quaternion.setFromAxisAngle(X, -this.volta); pd.quaternion.copy(pe.quaternion);
+    const { dir, rd, rt, bi, pe, pd, cv } = this.G, g = this.grup; if (this.muntada && !this.de) this.plega = 1; g.position.set(this.pos.x, this.y, this.pos.z); g.rotation.set(-this.pendent, this.rumb, this.roll, 'YXZ');
+    dir.quaternion.setFromAxisAngle(CAPDIR, this.dir); rd.quaternion.setFromAxisAngle(X, this.rodat); rt.quaternion.copy(rd.quaternion); bi.quaternion.setFromAxisAngle(X, this.volta); pe.quaternion.setFromAxisAngle(X, -this.volta); pd.quaternion.copy(pe.quaternion); cv.quaternion.slerpQuaternions(DRET, PLEGAT, this.plega);
     g.updateMatrixWorld(true); this.centre.copy(this.pos).setY(this.y + 0.55); this.on.copy(this.pos).setY(this.y + 0.9);
   }
   /** On han d'anar el cul, les mans i els peus. */
