@@ -415,5 +415,5 @@
   },
   "models": { "_": "Rètols cuits als models de Blender (models/textos.py): si es canvien, cal tornar a fer el model.",
     "cota7": "COTA 7", "salaBombes": "SALA DE BOMBES", "cota2": "COTA 2", "menjador": "MENJADOR", "oficines": "OFICINES · COTA 16", "caseta": "CASETA", "pista": "PISTA",
-    "muntacarregues": "MUNTACÀRREGUES", "noObrir": "NO ES POT OBRIR AMB AIGUA", "kessel": "KESSEL S.A.", "trasllat": "TRASLLAT VOLUNTARI", "obligatori": "OBLIGATORI A PARTIR DE DIJOUS", "forn": "FORN" }
+    "muntacarregues": "MUNTACÀRREGUES", "noObrir": "NO ES POT OBRIR AMB AIGUA", "kessel": "KESSEL S.A.", "trasllat": "TRASLLAT VOLUNTARI", "obligatori": "OBLIGATORI A PARTIR DE DIJOUS", "forn": "FORN", "perill": "PERILL · AIGUA A PRESSIÓ" }
 }

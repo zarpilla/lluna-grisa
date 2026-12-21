@@ -182,7 +182,7 @@ SOSTRES = [(1, 10, 11.1, .3), (12, 33, 10.6, .3), (20, 33, 15.4, .3), (1, 18, 15
 # (text, x, y, z, mida, cap on mira): la pintura de les parets
 RETOLS = [(text('cota7'), 9.1, 9.7, 0, .28, 'z'), (text('salaBombes'), 25.5, 8.7, 0, .5, 'z'), (text('cota2'), 13.4, 4.6, 0, .34, 'z'), (text('menjador'), 9.6, 14.75, 0, .36, 'z'),
           (text('oficines'), 6, 19.25, 0, .34, 'z'), (text('caseta'), -17.8, 25.5, 0, .3, 'z'), (text('pista'), 60, 9.0, 3.5, .3, 'z'), (text('pista'), 84, 9.0, 3.5, .3, 'z'),
-          (text('muntacarregues'), 30.5, 9.2, 0, .3, 'z'), (text('noObrir'), 5.5, 10.75, 0, .17, 'z')]
+          (text('muntacarregues'), 30.5, 9.2, 0, .3, 'z'), (text('noObrir'), 5.5, 10.75, 0, .17, 'z'), (text('perill'), 22.9, 6.1, 0, .2, 'z')]
 
 
 def marc(eix, on_, y0, a0, a1, h, at):
@@ -321,6 +321,46 @@ def objectes():
     # ---- la caseta: la consola, inclinada, amb botons i dos rellotges ----
     b(-16.2, 23.2, 5.3, .8, .8, .8, 'armari', on=ATLES[D]); b(-16.2, 23.98, 5.25, .8, .06, .9, 'tauler', tomba=-.35, on=ATLES[D])
     for k in range(6): C.torn(-16.45 + (k % 3) * .25, 24.05, 4.95 + (k // 3) * .25, [(0, 0), (.03, 0), (.03, .03), (0, .03)], 'vermell' if k == 1 else 'esmalt', 10, None, ATLES[D])
+    # ---- 1378: cada sala amb la seva feina ----
+    # les bombes: el banc de treball amb el cargol de banc i la caixa d'eines, el tauler d'eines a la paret, tres bidons i la taca d'oli de la bomba
+    b(29.3, 2.85, 5.75, 2.0, .06, .7, 'fusta', on=ATLES[A])
+    for xx in (28.4, 30.2):
+        for zz in (5.48, 6.02): b(xx, 2, zz, .06, .85, .06, 'ferro', bisell=.004, on=ATLES[A])
+    b(29.3, 2.25, 5.75, 1.9, .04, .6, 'ferro', bisell=.004, on=ATLES[A])
+    b(28.6, 2.91, 5.6, .14, .12, .12, 'acer', on=ATLES[A]); b(28.6, 3.03, 5.6, .26, .05, .06, 'acer', on=ATLES[A])               # el cargol de banc
+    b(29.9, 2.91, 5.75, .5, .2, .24, 'vermell', on=ATLES[A]); b(29.9, 3.11, 5.75, .3, .03, .03, 'negre', on=ATLES[A])            # la caixa d'eines
+    b(29.3, 3.25, 6.16, 2.0, 1.1, .03, 'tauler', on=ATLES[A])
+    for k in range(9):
+        x = 28.5 + k * .2; h = (.22, .3, .18, .34, .26, .2, .3, .16, .28)[k]
+        b(x, 3.95 - h, 6.13, .035, h, .02, 'acer', bisell=.004, on=ATLES[A]); b(x, 3.95, 6.13, .09, .05, .02, 'acer', bisell=.004, on=ATLES[A])
+    cil(29.6, 3.55, 6.12, .16, .04, 'z', 'goma', A, 20)                                                                       # un rotlle de cinta
+    for x, zz, mat in ((31.7, 5.6, 'groc'), (32.35, 5.55, 'vermell'), (31.95, 4.95, 'groc')):
+        C.torn(x, 2, zz, [(0, 0), (.29, 0), (.3, .02), (.3, .88), (.29, .9), (0, .9)], mat, 28, None, ATLES[A])
+        for y in (2.3, 2.6): anell(x, y, zz, .3, 'y', mat, A, .012, .025)
+    b(22.9, 2.001, 3.7, 1.7, .003, 1.1, 'llot', bisell=0, on=ATLES[A]); b(24.3, 2.001, 4.2, .6, .003, .45, 'llot', bisell=0, on=ATLES[A])
+    # els comptadors: el pupitre on s'apunten les lectures, el llibre obert i el llapis, el tamboret, i els fulls de cada dia clavats a la paret
+    for xx in (22.15, 22.85):
+        for zz in (2.35, 2.85): b(xx, 12, zz, .05, 1.05, .05, 'ferro', bisell=.004, on=ATLES[M_])
+    b(22.5, 13.05, 2.6, .9, .05, .65, 'tauler', tomba=.25, on=ATLES[M_]); b(22.5, 13.12, 2.62, .6, .015, .42, 'paper', tomba=.25, on=ATLES[M_])
+    b(22.5, 13.13, 2.62, .015, .02, .42, 'negre', tomba=.25, on=ATLES[M_]); tub([(22.6, 13.16, 2.5), (22.75, 13.16, 2.72)], .006, 'groc', on=ATLES[M_])
+    C.torn(22.5, 12, 3.4, [(0, 0), (.16, 0), (.12, .02), (.1, .6), (.17, .62), (.17, .66), (0, .66)], 'ferro', 16, None, ATLES[M_])
+    for k in range(5): b(24.6 + k * .42, 13.3 + (k % 2) * .05, 6.17, .3, .42, .005, 'paper', gir=(k - 2) * .03, on=ATLES[M_])
+    C.torn(32.2, 12, 5.6, [(0, 0), (.17, 0), (.2, .45), (0, .45)], 'armari', 16, None, ATLES[M_])                              # la paperera
+    # les oficines: la prestatgeria dels arxivadors, el cubell dels plànols enrotllats, piles de papers als escriptoris i el rellotge
+    for xx in (1.3, 4.9): b(xx, 16.4, 5.95, .05, 2.0, .4, 'ferro', bisell=.004, on=ATLES[D])
+    for y in (16.45, 17.1, 17.75, 18.35): b(3.1, y, 5.95, 3.6, .03, .4, 'ferro', bisell=.004, on=ATLES[D])
+    cols = ('armari', 'abric', 'groc', 'abric2', 'armari', 'vermell', 'abric', 'armari')
+    for f, y in enumerate((16.48, 17.13, 17.78)):
+        x = 1.45
+        while x < 4.7:
+            w = .07 + rnd.random() * .03; b(x + w / 2, y, 5.98, w, .3 + rnd.random() * .03, .3, cols[rnd.randrange(len(cols))], bisell=.004, on=ATLES[D]); x += w + .005
+            if rnd.random() < .08: x += .2
+    C.torn(6.4, 16.4, 5.6, [(0, 0), (.22, 0), (.22, .5), (0, .5)], 'ferro', 20, None, ATLES[D])
+    for k in range(7): a = k * math.tau / 7; cil(6.4 + math.cos(a) * .12, 16.45, 5.6 + math.sin(a) * .12, .035, .85 + rnd.random() * .3, 'y', 'paper', D, 10)
+    for x in (3.4, 6.0):
+        for k in range(3): b(x + k * .04, 17.34 + k * .02, 1.35, .3, .02, .22, 'paper', gir=k * .2, on=ATLES[D])
+    cil(4, 18.4, .02, .24, .04, 'z', 'esmalt', D, 32); anell(4, 18.4, .02, .24, 'z', 'negre', D, .03, .06)
+    b(4, 18.4, .07, .02, .16, .01, 'negre', on=ATLES[D]); b(4.05, 18.4, .07, .12, .02, .01, 'negre', on=ATLES[D])
     # ---- la pista: la draga petita (casc, pont, la tromba plegada i les potes) ----
     P_ = 'pista'; dr = []
     bm = bmesh.new(); bmesh.ops.create_uvsphere(bm, u_segments=48, v_segments=24, radius=1); bm.transform(Matrix.Diagonal((11, 5, 3.6, 1))); dr.append(obj('casc', bm, 'draga', True, ATLES[P_]))
