@@ -239,7 +239,11 @@ function desaAra(): void {
 }
 addEventListener('pagehide', desaAra); document.addEventListener('visibilitychange', () => { if (document.hidden) desaAra(); });
 (window as any).__presa = { e, bruna, veus, toca, prova, camera, scene, s, caixes, accions, zona: () => zonaAra, fi: () => acabat };
-el('ajuda').innerHTML = T.ui.ajudaPresa; el('estat').remove(); if (Q.has('inici')) el('foscor').style.transition = 'opacity .8s'; el('foscor').classList.add('fora');      // (el fos llarg, només quan s'hi arriba des de la vall)
+el('ajuda').innerHTML = T.ui.ajudaPresa;
+// si s'hi arriba des de la vall, entra de dret; si s'obre el joc i la partida era aquí, primer la portada (1368)
+let deLaVall = Q.has('inici'); try { deLaVall ||= sessionStorage.getItem('lluna-grisa-de-la-vall') === '1'; sessionStorage.removeItem('lluna-grisa-de-la-vall'); } catch { /* res */ }
+if (!deLaVall) { el('estat').textContent = T.ui.clicaPresa; await new Promise<void>((r) => addEventListener('pointerdown', () => { engega(); r(); }, { once: true })); }
+el('portada').remove(); if (Q.has('inici')) el('foscor').style.transition = 'opacity .8s'; el('foscor').classList.add('fora');      // (el fos llarg, només quan s'hi arriba des de la vall)
 
 await renderer.setAnimationLoop(() => {
   rellotge.update(); const dt = Math.min(rellotge.getDelta(), 0.05); ara += dt; if (++frame === 120) confia();

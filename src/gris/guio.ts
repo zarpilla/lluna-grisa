@@ -307,7 +307,7 @@ export class Guio {
     switch (this.fase) {
       case 'nau': case 'conversa': {
         const que = ([['gira', nau.engega], ['cremat', nau.motor], ['agulla', nau.agulla], ['diposit', nau.diposit]] as const).find(([k]) => !v.has(k));
-        return aLaNau ? { text: que ? 'toca' : 'espera', on: que?.[1] ?? null } : { text: 'nau', on: sostre };
+        return aLaNau ? { text: que ? `toca-${que[0]}` : 'espera', on: que?.[1] ?? null } : { text: 'nau', on: sostre };      // què falta tocar, en concret (1379)
       }
       case 'treu': return { text: 'treu', on: nau.agulla };
       case 'munta': return { text: 'munta', on: nau.agulla };
