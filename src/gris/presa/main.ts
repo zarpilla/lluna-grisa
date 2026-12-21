@@ -22,7 +22,7 @@ const { clamp, lerp, damp } = THREE.MathUtils;
 interface Accio { id: string; nom: () => keyof typeof T.accions; on: THREE.Vector3; abast: number; si: () => boolean; fes: () => void }
 type Zona = 'resclosa' | 'bombes' | 'gabia' | 'tunel' | 'vidre' | 'comptadors' | 'amagada' | 'menjador' | 'sopa' | 'escala' | 'replà' | 'oficines' | 'taula' | 'escala2' | 'caseta';
 
-const { renderer, confia } = await creaRenderer();
+const { renderer, confia } = await creaRenderer(T.ui.grafica);
 await RAPIER.init();
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(57, innerWidth / innerHeight, 0.1, 400); scene.background = new THREE.Color('#0b0d10');
 const mon = new RAPIER.World({ x: 0, y: -9.81, z: 0 }), caixes = new Caixes(scene, mon), s = feSales(scene, caixes), veus = new Veus(), so = new So(), musica = new Musica();

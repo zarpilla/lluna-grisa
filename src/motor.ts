@@ -31,14 +31,33 @@ function webgpuHaFallat(motiu: string) {
   location.replace(location.pathname + '?' + q.toString().replace(/=(&|$)/g, '$1') + location.hash);
 }
 
+/** Els textos de quan la gràfica falla (els posa qui crida: el joc els té a text/ca.json). */
+export interface AvisosGrafica { perduda: string; sense: string; torna: string }
+const AVISOS: AvisosGrafica = { perduda: 'The graphics context was lost.', sense: 'The browser does not allow using the graphics card.', torna: 'Reload' };
+
+/** Un cartell a sobre de tot, amb un botó per tornar a carregar (1383): sense, la pàgina es quedava en blanc per sempre. */
+export function avisGrafica(text: string): void {
+  if (document.getElementById('avis-grafica')) return;
+  const d = document.createElement('div'); d.id = 'avis-grafica';
+  d.style.cssText = 'position:fixed;inset:0;z-index:20;display:grid;place-content:center;gap:22px;justify-items:center;padding:0 12vw;background:#0b0d10;color:#eef0f1;font:20px/1.5 system-ui,sans-serif;text-align:center';
+  const p = document.createElement('p'); p.style.margin = '0'; p.textContent = text;
+  const b = document.createElement('button'); b.textContent = AVISOS.torna; b.style.cssText = 'font:inherit;color:inherit;background:transparent;border:1px solid #eef0f188;border-radius:6px;padding:9px 26px;cursor:pointer';
+  b.addEventListener('click', () => location.reload());
+  d.append(p, b); document.body.append(d); document.exitPointerLock?.();
+}
+
 /** `confia()` deixa de vigilar els errors de WebGPU (es crida quan ja han anat bé els primers fotogrames). */
-export async function creaRenderer(): Promise<{ renderer: THREE.WebGPURenderer; backend: string; confia: () => void }> {
+export async function creaRenderer(avisos?: AvisosGrafica): Promise<{ renderer: THREE.WebGPURenderer; backend: string; confia: () => void }> {
+  if (avisos) Object.assign(AVISOS, avisos);
   const renderer = new THREE.WebGPURenderer({ antialias: true, forceWebGL: Q.has('webgl'), powerPreference: PREFS[INTENT] });
   let vigila = true;
   const onError = renderer.onError.bind(renderer);
   renderer.onError = (e: any) => { onError(e); if (vigila && e.api === 'WebGPU') webgpuHaFallat(e.message); };
   const onDeviceLost = renderer.onDeviceLost.bind(renderer);
-  renderer.onDeviceLost = (e: any) => { onDeviceLost(e); if (vigila && e.api === 'WebGPU') webgpuHaFallat('dispositiu perdut: ' + e.message); };
+  // Si es perd mentre es juga (o amb WebGL, en qualsevol moment): sovint és la memòria de la gràfica (1383, 1384). La partida es desa
+  // sola en sortir de la pàgina, així que n'hi ha prou de tornar a carregar.
+  renderer.onDeviceLost = (e: any) => { onDeviceLost(e); if (vigila && e.api === 'WebGPU') webgpuHaFallat('dispositiu perdut: ' + e.message); else avisGrafica(AVISOS.perduda); };
+  renderer.domElement.addEventListener('webglcontextlost', () => avisGrafica(AVISOS.perduda));
   renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
   renderer.setSize(innerWidth, innerHeight);
   renderer.shadowMap.enabled = true;
@@ -46,7 +65,12 @@ export async function creaRenderer(): Promise<{ renderer: THREE.WebGPURenderer; 
   renderer.toneMapping = THREE.AgXToneMapping;
   renderer.toneMappingExposure = 1.05;
   document.body.appendChild(renderer.domElement);
-  try { await renderer.init(); } catch (e: any) { webgpuHaFallat(e?.message ?? String(e)); throw e; }
+  try { await renderer.init(); } catch (e: any) {
+    webgpuHaFallat(e?.message ?? String(e));
+    // amb WebGL tampoc no hi ha context (el navegador el bloqueja després d'haver-lo perdut, o no en té): que ho digui amb paraules
+    if (!recarregant) { avisGrafica(AVISOS.sense); console.error(e); return new Promise(() => {}); }
+    throw e;
+  }
   const backend = (renderer.backend as any).isWebGPUBackend ? 'WebGPU' : Q.has('sensewebgpu') ? 'WebGL2 (WebGPU ha fallat)' : 'WebGL2';
   return { renderer, backend, confia: () => { vigila = false; } };
 }

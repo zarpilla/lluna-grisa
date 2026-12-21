@@ -67,7 +67,7 @@ async function main() {
   el('ajuda').innerHTML = T.ui.ajuda;                  // (els textos, tots a text/ca.json)
   el('estat').textContent = T.ui.preparant;
   await RAPIER.init();
-  const { renderer, backend, confia } = await creaRenderer();
+  const { renderer, backend, confia } = await creaRenderer(T.ui.grafica);
   renderer.toneMappingExposure = 1.5;
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.1, 6000);
   const fisica = new RAPIER.World({ x: 0, y: 0, z: 0 });
