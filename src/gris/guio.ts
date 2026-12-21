@@ -13,7 +13,7 @@ import { ESCALA } from './escala';
 import type { Racons } from './racons';
 import { CASA, NAU, POBLE } from './mides';
 import { GIR_PRESA, aPresa } from './zones';
-import { TOCA_DESGUAS, VEURE_PLACA, type Desguas } from './desguas';
+import { DALT, TOCA_DESGUAS, VEURE_PLACA, type Desguas } from './desguas';
 import { TOCA, type Antena } from './antena';
 import { fita } from './fites';
 import type { Bici } from './bici';
@@ -239,8 +239,10 @@ export class Guio {
   private async buida() {
     this.fase = 'porta'; const D = this.des; D.obre(); this.so.to(60, 110, 2.5, 0.25); this.so.cop(120, 1.6, 0.5); await espera(0.9);
     this.vista = { pos: aPresa(-17, 9.5, -33), a: aPresa(0, 2.6, -9), llum: 2.4 }; await espera(5);
-    this.vista = { pos: aPresa(-30, 18, 48), a: aPresa(8, 7, 3) }; void this.avis('k-perd', 'k-baixi'); await espera(12.5);
-    this.vista = null; await this.veus.diu('v-des', 'i-des', 'v-des2', 'i-des2', 'i-des3');
+    this.vista = { pos: aPresa(-30, 18, 48), a: aPresa(8, 7, 3) }; void this.avis('k-perd', 'k-baixi');
+    this.bruna.teletransporta(aPresa(5.5, DALT + 0.1, 3)); this.bruna.rumb = GIR_PRESA; await espera(12.5);          // mentrestant, l'Iri ja és a la barana del llac
+    // el «Què has fet?»: l'Iri sencera, d'esquena, i el llac buit al davant, sense el quadre pel mig (1385)
+    this.vista = { pos: aPresa(3.4, DALT + 3, -1.8), a: aPresa(6.5, DALT - 4, 22) }; await this.veus.diu('v-des', 'i-des', 'v-des2', 'i-des2', 'i-des3'); this.vista = null;
   }
   private async entraPresa() {
     this.so.cop(180, 0.9, 0.4); this.negre = true; await this.veus.diu('i-porta-presa', 'v-porta-presa', 'i-porta-presa2'); this.acabaTram('desguas'); await espera(0.6); this.aDins = true; this.acabat = true;

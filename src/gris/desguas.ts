@@ -10,8 +10,11 @@ import { PRESA } from './mides';
 import { GIR_PRESA, RIEROL } from './vall';
 import { aPresa } from './zones';
 import { T } from './veus';
+import { mix, mx_noise_float, positionWorld, smoothstep, vec3 } from 'three/tsl';
 
 const D = 23.2, K = -4.35, L = 4;
+/** Dalt de la carena de la presa. */
+export const DALT = D;
 /** Fins on baixa: per sota del fons (2), i així queda el fang a la vista i no una làmina d'aigua blanca. L'Iri hi pot caminar, i la porta queda a l'aire. */
 const BUIT = 1.2;
 /** La placa de la galeria (a la barana del costat del llac), en coordenades de la presa des de dalt de la carena. */
@@ -26,15 +29,22 @@ export class Desguas {
   private ple = 0; private t = 0; private roda = new THREE.Group(); private palanca = new THREE.Group(); private agulles: THREE.Object3D[] = []; private pilot: THREE.Mesh;
 
   constructor(fora: THREE.Object3D, mon: RAPIER.World, private atm: Atmosfera) {
-    const m = (c: string, metalness = 0.3, roughness = 0.6) => new THREE.MeshStandardNodeMaterial({ color: new THREE.Color(c), metalness, roughness }), verd = m('#4c5f5c'), fosc = m('#2f3335', 0.6), vermell = m('#8e3524'), clar = m('#cfc8b4', 0, 0.8);
+    const m = (c: string, metalness = 0.3, roughness = 0.6) => new THREE.MeshStandardNodeMaterial({ color: new THREE.Color(c), metalness, roughness }), verd = pintura(), fosc = m('#2f3335', 0.6), vermell = m('#8e3524'), clar = m('#cfc8b4', 0, 0.8);
     const posa = (g: THREE.BufferGeometry, mat: THREE.Material, x: number, y: number, z: number, pare: THREE.Object3D = this.grup) => { const o = new THREE.Mesh(g, mat); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; pare.add(o); return o; }, cil = (r: number, h: number) => new THREE.CylinderGeometry(r, r, h, 20);
     this.grup.position.set(PRESA.x, D, PRESA.z); this.grup.rotation.y = GIR_PRESA; fora.add(this.grup);
     // el quadre, amb el sòcol i la visera
     posa(new THREE.BoxGeometry(3.1, 0.16, 0.8), m('#8b877d', 0, 0.95), L, 0.08, K); posa(new THREE.BoxGeometry(1.2, 1.5, 0.42), verd, L, 0.9, K); posa(new THREE.BoxGeometry(1.36, 0.06, 0.62), fosc, L, 1.68, K + 0.06);
+    // la porta, amb la junta, les frontisses i el pany, i les reixetes dels costats: no una caixa llisa (1385)
+    posa(new THREE.BoxGeometry(1.1, 1.38, 0.01), fosc, L, 0.9, K + 0.212); posa(new THREE.BoxGeometry(1.07, 1.35, 0.014), verd, L, 0.9, K + 0.218);
+    const llauto = m('#8f7a4a', 0.75, 0.45);
+    for (const y of [0.4, 1.4]) posa(cil(0.022, 0.13), fosc, L - 0.555, y, K + 0.225);
+    posa(new THREE.BoxGeometry(0.05, 0.13, 0.02), llauto, L + 0.47, 0.95, K + 0.232); posa(cil(0.016, 0.03).rotateX(Math.PI / 2), fosc, L + 0.47, 0.99, K + 0.245);
+    for (const sx of [-1, 1]) for (let k = 0; k < 5; k++) posa(new THREE.BoxGeometry(0.02, 0.022, 0.26), fosc, L + sx * 0.605, 1.18 + k * 0.06, K);
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) posa(cil(0.018, 0.02), fosc, L + sx * 0.62, 1.715, K + 0.06 + sz * 0.26);
     // dues agulles en una sola esfera: el llac i el tub
     posa(cil(0.31, 0.06).rotateX(Math.PI / 2), clar, L, 1.2, K + 0.23); posa(new THREE.TorusGeometry(0.31, 0.025, 10, 36), fosc, L, 1.2, K + 0.26);
     for (const [c, w] of [[vermell, 0.035], [fosc, 0.022]] as const) { const p = new THREE.Group(); p.position.set(L, 1.2, K + 0.275 + w * 0.3); const g = new THREE.BoxGeometry(w, 0.25, 0.008); g.translate(0, 0.1, 0); posa(g, c, 0, 0, 0, p); this.grup.add(p); this.agulles.push(p); }
-    this.grup.add(text(T.retols.desguas, L, 0.62, K + 0.215, 0.95, 0.3));
+    this.grup.add(text(T.retols.desguas, L, 0.62, K + 0.227, 0.95, 0.3));
     // la roda que omple el tub, amb la seva canonada, i la palanca del motor
     posa(cil(0.09, 1.0), verd, L - 1, 0.6, K); posa(cil(0.13, 0.2).rotateX(Math.PI / 2), fosc, L - 1, 1.05, K + 0.08); this.roda.position.set(L - 1, 1.05, K + 0.24); this.grup.add(this.roda);
     posa(new THREE.TorusGeometry(0.2, 0.024, 10, 30), vermell, 0, 0, 0, this.roda); for (const a of [0, 1, 2]) posa(new THREE.BoxGeometry(0.38, 0.026, 0.026), vermell, 0, 0, 0, this.roda).rotation.z = a * Math.PI / 3; this.grup.add(text(T.retols.omplir, L - 1, 0.62, K + 0.1, 0.5, 0.1));
@@ -71,6 +81,16 @@ export class Desguas {
     const g = (k: number) => 2.2 - k * 4.1, llac = this.obert ? 1 - 0.85 * this.baixat : 0.86; this.agulles[0].rotation.z = g(llac); this.agulles[1].rotation.z = g(this.igual * llac) + (this.omple && !this.equilibrat ? Math.sin(this.t * 21) * 0.03 : 0);
     (this.pilot.material as THREE.MeshBasicNodeMaterial).color.set(!corrent ? '#3a1512' : this.equilibrat ? '#8dff9a' : '#ffb347').multiplyScalar(corrent ? 1.8 : 1);
   }
+}
+
+/** Ferro pintat de verd, que s'escrostona i rovella, i més brut a baix (la pluja que esquitxa del terra): com el quadre de l'antena (1385). */
+function pintura(): THREE.MeshStandardNodeMaterial {
+  const m = new THREE.MeshStandardNodeMaterial({ metalness: 0.2 }), p = positionWorld, alt = p.y.sub(D);
+  const taca = mx_noise_float(p.mul(vec3(7, 3, 7))).mul(0.6).add(mx_noise_float(p.mul(34)).mul(0.3)), r = smoothstep(0.2, 0.34, taca.add(smoothstep(0.6, 0.15, alt).mul(0.25)));
+  const verd = mix(vec3(0.07, 0.115, 0.105), vec3(0.095, 0.15, 0.135), mx_noise_float(p.mul(vec3(2, 40, 2))).mul(0.5).add(0.5));
+  const rovell = mix(vec3(0.12, 0.05, 0.022), vec3(0.24, 0.11, 0.045), mx_noise_float(p.mul(110)).mul(0.5).add(0.5));
+  m.colorNode = mix(mix(verd, rovell, r), vec3(0.06, 0.055, 0.05), smoothstep(0.5, 0.05, alt).mul(0.55)); m.roughnessNode = mix(0.5, 0.9, r) as any;
+  return m;
 }
 
 function text(ls: string[], x: number, y: number, z: number, w: number, h: number): THREE.Mesh {
