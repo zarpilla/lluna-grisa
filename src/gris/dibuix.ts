@@ -18,6 +18,7 @@ import { CODI, CuinaDibuix, marca } from './cuina-dibuix';
 import { CASA } from './mides';
 import { AIRE, type Caixa } from './guio';
 import { POBLE } from './mides';
+import { textures } from './textures';
 
 const sat = (c: any, k: any) => mix(vec3(dot(c, vec3(0.3, 0.55, 0.15))), c, k);
 
@@ -76,10 +77,10 @@ export class Dibuix {
   }
 
   private async inicia(): Promise<void> {
-    const T = new THREE.TextureLoader(), { atm } = this, g = new Uint8Array(64).map((_, i) => (i < 34 ? 0 : 255));      // llum o ombra, res al mig
+    const { atm } = this, g = new Uint8Array(64).map((_, i) => (i < 34 ? 0 : 255));      // llum o ombra, res al mig
     this.to = new THREE.DataTexture(g, 64, 1, THREE.RedFormat); this.to.minFilter = this.to.magFilter = THREE.LinearFilter; this.to.needsUpdate = true;
-    const [prop, terra, fons] = await Promise.all(['prop', 'terra', 'fons'].map(async (n) => { const t = await T.loadAsync(`carrer/${n}_d.webp`); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; }));
-    const zones = await Promise.all(this.zones.peces.map(async (q) => { const t = await T.loadAsync(q.dibuix + '.webp'); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return [q.mat, t, q.llum]; }));
+    const [prop, terra, fons] = await Promise.all(['prop', 'terra', 'fons'].map(async (n) => { const t = await textures.carrega(`carrer/${n}_d.webp`, true); t.anisotropy = 8; return t; }));
+    const zones = await Promise.all(this.zones.peces.map(async (q) => { const t = await textures.carrega(q.dibuix + '.webp', true); t.anisotropy = 8; return [q.mat, t, q.llum]; }));
     const C = this.carrer, nomes = lights([atm.sol]);
 
     /** Ratlles curtes de ploma, per als racons on arriba poc cel: al món, en diagonal. */

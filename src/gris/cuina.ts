@@ -15,6 +15,7 @@ import type { Lloc, Zona } from './lloc';
 import { CASA } from './mides';
 import { AIRE } from './guio';
 import { Taller } from './taller';
+import { textures } from './textures';
 
 const cuinada = (t: Cuinat, k: any) => pow(mix(texture(t.llum1, uv()).rgb, texture(t.llum2, uv()).rgb, k), vec3(3.2)).mul(ESCALA_LLUM);
 const ESCALA_LLUM = 2, EXPOSICIO = { fora: 1.5, ara: 4.6, sec: 5.6 };
@@ -43,8 +44,8 @@ export class Cuina {
   constructor(readonly scene: THREE.Scene, private fora: THREE.Object3D, readonly atm: Atmosfera, readonly lloc: Lloc, private renderer: THREE.WebGPURenderer) { this.invisible.visible = false; }
 
   async carrega(nom: string): Promise<Cuinat> {
-    const T = new THREE.TextureLoader(), aniso = Math.min(8, this.renderer.getMaxAnisotropy());
-    const tex = async (n: string, srgb: boolean) => { const t = await T.loadAsync(`${nom}/${n}.webp`); t.flipY = false; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = aniso; return t; };
+    const aniso = Math.min(8, this.renderer.getMaxAnisotropy());
+    const tex = async (n: string, srgb: boolean) => { const t = await textures.carrega(`${nom}/${n}.webp`, srgb); t.anisotropy = aniso; return t; };
     const [glb, color, normal, rug, llum1, llum2, mobils] = await Promise.all([new GLTFLoader().loadAsync(`${nom}/${nom}.glb`), tex('color', true), tex('normal', false), tex('rugositat', false), tex('llum1', false), tex('llum2', false), tex('mobils', true)]);
     return { nodes: new Map(glb.scene.children.map((o) => [o.name, o as THREE.Mesh])), color, normal, rug, llum1, llum2, mobils };
   }

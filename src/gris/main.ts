@@ -42,6 +42,7 @@ import { Cami } from './cami-joc';
 import { Desguas } from './desguas';
 import { IriReal } from './iri-real';
 import { Dibuix, ESTILS, type Estil } from './dibuix';
+import { textures } from './textures';
 
 const Q = new URLSearchParams(location.search), DBG = Q.has('dbg'), INICI = Q.get('inici');
 /** L'autosave: només si es juga de debò (sense proves). */
@@ -70,6 +71,7 @@ async function main() {
   const { renderer, backend, confia } = await creaRenderer(T.ui.grafica);
   renderer.toneMappingExposure = 1.5;
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.1, 6000);
+  if (DBG) Object.assign(window, { lluna: { renderer, scene, textures } });          // per mirar-ho des de la consola (1384)
   const fisica = new RAPIER.World({ x: 0, y: 0, z: 0 });
   const atm = new Atmosfera(scene, GRIS), fora = new THREE.Group() as unknown as THREE.Scene, cami = new Cami(), ter = new Terreny(fora, atm, fisica, 'mon-gris', cami);
   await ter.inicia();
@@ -82,7 +84,7 @@ async function main() {
 
   const zonaIni = INICI ? INICIS[INICI] : undefined;
   const on = PARTIDA ? new THREE.Vector3(...PARTIDA.iri.pos).add(new THREE.Vector3(0, 0.05, 0)) : zonaIni ? new THREE.Vector3(zonaIni[0], 0, zonaIni[1]) : INICI === 'poble' ? new THREE.Vector3(POBLE.x - 8, 0, POBLE.z + 22) : INICI === 'casa' ? new THREE.Vector3(CASA.x + 1, 0, CASA.z + 6) : INICI === 'cuina' ? new THREE.Vector3(CASA.x - 0.3, 0, CASA.z + 1.6) : INICI === 'tornada' ? new THREE.Vector3(NAU.x, 0, NAU.z - 24) : new THREE.Vector3(NAU.x + 3.5, 0, NAU.z + 7);
-  camera.position.set(on.x, 80, on.z);
+  camera.position.set(on.x, 80, on.z); textures.posa(on);          // el que hi ha a prop, ja sencer (1384)
   while (true) {
     ter.actualitza(camera.position, on);
     if (ter.pendents === 0 && ter.trossos.size > 40 && !Number.isNaN(ter.alcada(on.x, on.z)) && !Number.isNaN(ter.alcada(NAU.x, NAU.z))) break;
@@ -225,6 +227,7 @@ async function main() {
     rellotge.update();
     const dtReal = rellotge.getDelta(), dt = Math.min(dtReal, 1 / 20);
     mesures.afegeix(dtReal * 1000); if (++frame === 120) confia();
+    textures.pas(bruna.pos, dtReal);
 
     const z = zona(bruna.pos, zonaAra);
     if (z !== zonaAra) { if (z === 'fora') { yaw = yawFix; pitch = -0.12; mira.copy(bruna.pos).setY(bruna.pos.y + 1.45); } zonaAra = z; }
@@ -326,7 +329,7 @@ async function main() {
     if (DESA && performance.now() - desatT > 2000) { desatT = performance.now(); desaAra(); }
     if (guio.aDins && !bot && !fi) { fi = true; esborraPresa(); posaZona('presa'); try { sessionStorage.setItem('lluna-grisa-de-la-vall', '1'); } catch { /* res */ } const q = new URLSearchParams(location.search); for (const k of ['inici', 'nou', 'bici', 'auto']) q.delete(k); location.assign(location.pathname + (q.size ? '?' + q : '')); }
     if (guio.acabat && !fi) { fi = true; document.exitPointerLock?.(); mostraFi(guio, mesures, backend); }
-    if (DBG && frame % 10 === 0) { const s = mesures.finestra(); el('mesures').textContent = `${backend} · ${s.fps.toFixed(0)} fps (pitjor ${s.pitjor.toFixed(0)} ms) · ${quadre.vores} ${Math.round(resolucio.grau.mida * 100)}% · ${renderer.info.render.drawCalls} crides · ${bruna.estat} · ${z} · ${guio.onEs}\nx ${bruna.pos.x.toFixed(1)} y ${bruna.pos.y.toFixed(1)} z ${bruna.pos.z.toFixed(1)}${bot ? '\n' + bot.pas + ' ' + bot.avaria : ''}`; }
+    if (DBG && frame % 10 === 0) { const s = mesures.finestra(); el('mesures').textContent = `${backend} · ${s.fps.toFixed(0)} fps (pitjor ${s.pitjor.toFixed(0)} ms) · ${quadre.vores} ${Math.round(resolucio.grau.mida * 100)}% · ${renderer.info.render.drawCalls} crides · gràfica ${(renderer.info.memory.texturesSize / 1e6).toFixed(0)} MB de textures, ${((renderer.info.memory.attributesSize + renderer.info.memory.indexAttributesSize) / 1e6).toFixed(0)} de malles (${textures.senceres} senceres de prop) · ${bruna.estat} · ${z} · ${guio.onEs}\nx ${bruna.pos.x.toFixed(1)} y ${bruna.pos.y.toFixed(1)} z ${bruna.pos.z.toFixed(1)}${bot ? '\n' + bot.pas + ' ' + bot.avaria : ''}`; }
   });
 }
 

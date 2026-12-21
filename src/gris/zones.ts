@@ -16,6 +16,7 @@ import { Escola, PECES_ESCOLA, type PecaEscola } from './escola';
 import { Racons, type Raco } from './racons';
 import { fesFites } from './fites';
 import type { Atmosfera } from '../atmosfera';
+import { textures } from './textures';
 
 /** D'un punt de la presa (com a presa.py: x al llarg, z cap al llac) al món. */
 export const aPresa = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z).applyAxisAngle(new THREE.Vector3(0, 1, 0), GIR_PRESA).add(new THREE.Vector3(PRESA.x, 0, PRESA.z));
@@ -32,8 +33,8 @@ export class Zones {
   async inicia(alcada: Alcada): Promise<void> { await Promise.all([this.feNau(alcada), this.fePresa(), this.fePoble(), this.feMoll(), this.feAntena(), this.feEscola(), this.feRacons(alcada)]); }
 
   private async carrega(zona: string, atles: string[]) {
-    const T = new THREE.TextureLoader(), aniso = Math.min(8, this.renderer.getMaxAnisotropy());
-    const tex = async (n: string, srgb = false) => { const t = await T.loadAsync(`${zona}/${n}.webp`); t.flipY = false; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = aniso; return t; };
+    const aniso = Math.min(8, this.renderer.getMaxAnisotropy());
+    const tex = async (n: string, srgb = false) => { const t = await textures.carrega(`${zona}/${n}.webp`, srgb); t.anisotropy = aniso; return t; };
     const [glb, ...mats] = await Promise.all([new GLTFLoader().loadAsync(`${zona}/${zona}.glb`), ...atles.map(async (n) => {
       const [c, no, r, l] = await Promise.all([tex(n, true), tex(n + '_n'), tex(n + '_r'), tex(n + '_l')]), mat = this.ac.material(c, l, no, texture(r, uv()).r, 1);
       this.peces.push({ mat, dibuix: `${zona}/${n}_d`, llum: l }); return mat;

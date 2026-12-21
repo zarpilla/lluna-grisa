@@ -13,6 +13,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { float, length, positionWorld, smoothstep, sub, texture, uniform, uv, vec3 } from 'three/tsl';
 import type { Caixes } from '../caixes';
 import type { Sales } from './sales';
+import { textures } from '../textures';
 
 const ATLES = ['baix', 'mig', 'dalt', 'pista'] as const;
 /** El color dels llums (el mateix que a sales.py) i quanta llum fan: 1 = com a Blender. */
@@ -36,8 +37,8 @@ export class AcabatSales {
   private fonts: number[][] = [];
 
   async inicia(renderer: THREE.WebGPURenderer, s?: Sales): Promise<void> {
-    const T = new THREE.TextureLoader(), aniso = Math.min(8, renderer.getMaxAnisotropy());
-    const tex = async (n: string, srgb: boolean) => { const t = await T.loadAsync(`sales/${n}.webp`); t.flipY = false; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = aniso; return t; };
+    const aniso = Math.min(8, renderer.getMaxAnisotropy());
+    const tex = async (n: string, srgb: boolean) => { const t = await textures.carrega(`sales/${n}.webp`, srgb); t.anisotropy = aniso; return t; };
     const [glb, info, ...ts] = await Promise.all([new GLTFLoader().loadAsync('sales/sales.glb'), fetch('sales/llum.json').then((r) => r.json()), ...ATLES.flatMap((n) => [tex(n, true), tex(n + '_l', false)])]);
     const nodes = new Map(glb.scene.children.map((o) => [o.name, o as THREE.Mesh]));
     if (s) await this.peces(s, tex);

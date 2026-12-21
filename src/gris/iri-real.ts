@@ -6,6 +6,7 @@ import * as THREE from 'three/webgpu';
 import { Fn, cameraPosition, dot, float, max, mix, mx_noise_float, normalViewGeometry, normalWorld, normalize, positionWorld, pow, reflect, smoothstep, sub, texture, uv, vec3 } from 'three/tsl';
 import type { Atmosfera } from '../atmosfera';
 import type { Bruna } from '../bruna';
+import { textures } from './textures';
 
 export class IriReal {
   private grups: Record<'j' | 'v', THREE.Object3D[]> = { j: [], v: [] };
@@ -13,8 +14,8 @@ export class IriReal {
   casc = false;
 
   async inicia(bruna: Bruna, atm: Atmosfera, renderer: THREE.WebGPURenderer): Promise<void> {
-    const T = new THREE.TextureLoader(), aniso = Math.min(8, renderer.getMaxAnisotropy());
-    const tex = async (n: string, srgb = false) => { const t = await T.loadAsync(`iri/${n}.webp`); t.flipY = false; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = aniso; t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; };
+    const aniso = Math.min(8, renderer.getMaxAnisotropy());
+    const tex = async (n: string, srgb = false) => { const t = await textures.carrega(`iri/${n}.webp`, srgb); t.anisotropy = aniso; t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; };
     const [jc, jn, jo, vc, vn, vo, pell, cabell, trena, ull] = await Promise.all([tex('j_color', true), tex('j_nrm'), tex('j_orm'), tex('v_color', true), tex('v_nrm'), tex('v_orm'), tex('pell', true), tex('cabell', true), tex('trena', true), tex('ull', true)]);
     // un entorn senzill (cel a dalt, pols a baix): sense això, el metall i la visera no tenen res per reflectir
     const es = new THREE.Scene(), mb = new THREE.MeshBasicNodeMaterial({ side: THREE.BackSide }); mb.colorNode = mix(vec3(0.16, 0.145, 0.125), mix(vec3(0.62, 0.66, 0.70), vec3(0.20, 0.26, 0.36), smoothstep(0, 0.8, normalize(positionWorld).y)), smoothstep(-0.06, 0.10, normalize(positionWorld).y)); es.add(new THREE.Mesh(new THREE.SphereGeometry(10, 32, 24), mb));

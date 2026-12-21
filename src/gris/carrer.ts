@@ -13,6 +13,7 @@ import { Acabat } from './acabat';
 import type { Solta } from './caixes';
 import type { Lloc } from './lloc';
 import { CASA } from './mides';
+import { textures } from './textures';
 
 export class Carrer {
   readonly grup = new THREE.Group();
@@ -27,8 +28,8 @@ export class Carrer {
   }
 
   async inicia(): Promise<void> {
-    const T = new THREE.TextureLoader(), aniso = Math.min(8, this.renderer.getMaxAnisotropy()), { atm } = this;
-    const tex = async (n: string, srgb = false) => { const t = await T.loadAsync(`carrer/${n}.webp`); t.flipY = false; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = aniso; return t; };
+    const aniso = Math.min(8, this.renderer.getMaxAnisotropy()), { atm } = this;
+    const tex = async (n: string, srgb = false) => { const t = await textures.carrega(`carrer/${n}.webp`, srgb); t.anisotropy = aniso; return t; };
     const [glb, prop, propN, propR, propL, terra, terraN, terraL, fons, fonsL, detall] = await Promise.all([new GLTFLoader().loadAsync('carrer/carrer.glb'),
       tex('prop', true), tex('prop_n'), tex('prop_r'), tex('prop_l'), tex('terra', true), tex('terra_n'), tex('terra_l'), tex('fons', true), tex('fons_l'), tex('detall')]);
     detall.wrapS = detall.wrapT = THREE.RepeatWrapping;

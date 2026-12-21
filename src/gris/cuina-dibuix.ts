@@ -10,6 +10,7 @@ import { cs, contacte } from '../tsl';
 import type { Atmosfera } from '../atmosfera';
 import type { Cuina } from './cuina';
 import { CASA } from './mides';
+import { textures } from './textures';
 
 /** Què és cada píxel, a l'alfa de la normal: 1 res d'especial, i aquests. */
 export const CODI = { color: 0.75, iri: 0.5, toca: 0.25 };
@@ -42,8 +43,8 @@ export class CuinaDibuix {
 
   /** Els materials dibuixats, a `mats` (realista → dibuixat). */
   async inicia(mats: Map<THREE.Material, THREE.Material>, toon: (a: any) => THREE.MeshToonNodeMaterial): Promise<void> {
-    const T = new THREE.TextureLoader(), c = this.cuina, { atm } = this;
-    const tl = c.taller, [col, mob, colT, mobT] = await Promise.all(['cuina/color_d', 'cuina/mobils_d', 'taller/color_d', 'taller/mobils_d'].map(async (n) => { const t = await T.loadAsync(`${n}.webp`); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; }));
+    const c = this.cuina, { atm } = this;
+    const tl = c.taller, [col, mob, colT, mobT] = await Promise.all(['cuina/color_d', 'cuina/mobils_d', 'taller/color_d', 'taller/mobils_d'].map(async (n) => { const t = await textures.carrega(`${n}.webp`, true); t.anisotropy = 8; return t; }));
     const lum = (x: any): any => dot(x, vec3(0.3, 0.59, 0.11) as any), sol = lights([c.sol]), solCel = lights([c.sol, this.hemi, this.clau]);
     this.clau.position.set(-0.75, 0.55, 0.35); this.clau.updateMatrixWorld(); this.clau.target.updateMatrixWorld();
     this.hemi.color.set('#a59bb0'); this.hemi.groundColor.set('#7d7290'); this.hemi.intensity = Math.PI; this.hemi.updateMatrixWorld();          // (no és a l'escena: ningú més no l'actualitza)
