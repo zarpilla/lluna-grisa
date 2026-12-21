@@ -39,7 +39,11 @@ export class IriReal {
     const cel = mix(vec3(0.13, 0.12, 0.10), mix(atm.horitzo as any, atm.zenit as any, smoothstep(0.02, 0.7, r.y)), smoothstep(-0.06, 0.05, r.y.add(mx_noise_float(r.mul(5)).mul(0.04)))), llu = pow(max(dot(r, sol), 0), 900).mul(6), f = fr.mul(0.75).add(0.14);
     mv.colorNode = mix(vec3(0.05, 0.032, 0.012), cel.mul(1.1), f.div(f.add(0.22))).add(solC.mul(llu)) as any; mv.opacityNode = f.add(0.22).add(llu).min(1) as any;
 
-    const mats: Record<string, THREE.Material> = { j_roba: roba(jc, jn, jo), v_roba: roba(vc, vn, vo), cap: mp, cabell: mc, j_puntes: mc, j_trena: mt, pestanyes: pel, ulls: mu, v_visera: mv };
+    // la caçadora: el cuir de la textura, color mel, de lluny i a contrallum es llegia com pell nua; el fosquim i el tirem cap a
+    // marró de sella, perquè el coll de llana i els pantalons verds hi facin contrast (1374)
+    const mj = roba(jc, jn, jo), jt: any = texture(jc, uv()).rgb, cuir = smoothstep(0.07, 0.18, jt.r.sub(jt.b)).mul(smoothstep(0.0, 0.05, jt.r.sub(jt.g)));
+    mj.colorNode = mix(jt, jt.mul(vec3(0.50, 0.36, 0.27)), cuir) as any;
+    const mats: Record<string, THREE.Material> = { j_roba: mj, v_roba: roba(vc, vn, vo), cap: mp, cabell: mc, j_puntes: mc, j_trena: mt, pestanyes: pel, ulls: mu, v_visera: mv };
     bruna.grup.traverse((o) => {
       const x = o as THREE.Mesh; if (!x.isMesh) return; const nom = x.name.replace(/\.\d+$/, ''), m = mats[nom]; if (m) x.material = m; else console.warn('Lluna Grisa: iri-real, sense material', nom);
       if (nom === 'v_visera') { x.castShadow = x.receiveShadow = false; x.renderOrder = 3; }
