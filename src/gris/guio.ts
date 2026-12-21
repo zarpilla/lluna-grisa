@@ -15,6 +15,7 @@ import { CASA, NAU, POBLE } from './mides';
 import { GIR_PRESA, aPresa } from './zones';
 import { TOCA_DESGUAS, VEURE_PLACA, type Desguas } from './desguas';
 import { TOCA, type Antena } from './antena';
+import { fita } from './fites';
 import type { Bici } from './bici';
 import { ES, GIR_ESCOLA, type Escola } from './escola';
 import type { Lloc, Zona } from './lloc';
@@ -33,6 +34,9 @@ export const AIRE = { inici: 0.85, sense: 0.4 };
 /** Quant es veu el raig: sempre en baixa una mica, i quan descarrega, de ple. */
 const RAIG = { sempre: 0.35, ple: 0.95 };
 const espera = (s: number) => new Promise<void>((r) => setTimeout(r, s * 1000));
+
+/** Les fites del camí: el que hi diu l'Iri i, a l'acte 3, els altaveus. */
+const FITES = ([['rec', 'i-rec', 'k-nivell'], ['mollo', 'i-mollo', null], ['tanca', 'i-tanca', 'k-ningu']] as const).map(([f, l, k]) => ({ id: 'fita-' + f, on: fita(f), l, k }));
 
 export class Guio {
   readonly accions: Accio[] = [];
@@ -497,6 +501,12 @@ export class Guio {
     const perDir = (['gira', 'cremat', 'diposit', 'agulla'] as const).some((o) => this.vist.has(o) && !this.vist.has('dit-' + (o === 'cremat' ? 'goma' : o)));
     if (this.fase === 'nau' && !this.intro && aLaNau && this.t > this.reobre && (this.converses ? perDir : this.vist.size >= 2 || this.t > 50)) void this.primera();
     if (this.fase === 'poble' && aLaNau && !this.radio && (this.sobre.has('bona') || (this.sobre.has('seca') && !this.provaSegona))) void this.segona();
+    // les fites del camí (1371): la primera vegada que hi passa, l'Iri en diu alguna cosa; a l'acte 3, quan hi torna, sonen els altaveus
+    if (zona === 'fora' && !this.veus.parlant && !this.radio && !this.vista && !this.intro && this.finalT < 0) for (const f of FITES) {
+      const kessel = f.k && (this.fase === 'acte3' || this.fase === 'porta'), id = kessel ? 'k-' + f.id : f.id;
+      if (this.vist.has(id) || Math.hypot(b.x - f.on.x, b.z - f.on.z) > (kessel ? 22 : 8)) continue;
+      this.vist.add(id); if (kessel) void this.avis(f.k!); else if (!this.vist.has('k-' + f.id)) void this.veus.comenta(f.l); break;
+    }
     if (zona !== 'fora') this.acabaTram('cami');
     if (zona === 'fora' && this.sobre.has('bona') && !this.vist.has('parada') && this.fase === 'poble' && this.trams.casa !== undefined && Math.hypot(b.x - POBLE.x, b.z - POBLE.z) < 17) { this.vist.add('parada'); void this.veus.diu('i-parada', 'i-parada2'); }
 

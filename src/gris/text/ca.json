@@ -342,7 +342,12 @@
     "v-iri": ["vet", "Iri."],
     "i-soroll": ["iri", "Mentre descarreguen no se sent res més. No em sentiria ningú."],
     "v-no": ["vet", "Iri, no."],
-    "i-nomes": ["iri", "Només miraré una porta."]
+    "i-nomes": ["iri", "Només miraré una porta."],
+    "i-rec": ["iri", "Un rec. Sec, amb un llac ple a dos passos. Algú va abaixar aquesta comporta i no la va tornar a pujar."],
+    "i-mollo": ["iri", "Un molló. Algú feia aquest camí tan sovint que no volia perdre'l ni amb la pols."],
+    "i-tanca": ["iri", "Una tanca. A dins, el mateix que a fora."],
+    "k-nivell": ["kessel", "Kessel S.A. recorda: el nivell que diem és el nivell que hi ha."],
+    "k-ningu": ["kessel", "Recordatori: a la vall no hi viu ningú. Si veuen algú, és un error de lectura. Gràcies."]
   },
   "pistes": {
     "desguasPresa": "La porta és a sota de l'aigua. Dalt de la presa hi ha d'haver per on buidar-la.",

@@ -69,8 +69,11 @@ export class Herba {
     // de lluny, menys brins però més amples (el total de verd es manté)
     const lluny = baixa(18, 48, dist);
     const queda = rnd.lessThan(max(lluny, 0.12)).toFloat().mul(baixa(44, 51, dist));
-    const viu = mix(float(0.55), float(1), atm.d);
-    const alt = mix(float(0.28), float(0.7), mx_cell_noise_float(vec2(bx, bz).mul(3.1))).mul(viu).mul(lloc).mul(queda).mul(mix(float(0.75), float(1.15), clapa));
+    const viu = mix(float(0.55), float(1), atm.d), viuF = smoothstep(0.3, 0.8, atm.d);      // (sense aire, les flors es panseixen)
+    // més varietat (1371): mates més altes, clapes seques i més baixes, i alguna flor
+    const mata = smoothstep(0.64, 0.82, mx_noise_float(vec2(bx, bz).mul(0.9)).mul(0.5).add(0.5));
+    const seca = smoothstep(0.56, 0.74, mx_noise_float(vec2(bx, bz).mul(0.045).add(31.7)).mul(0.5).add(0.5));
+    const alt = mix(float(0.28), float(0.7), mx_cell_noise_float(vec2(bx, bz).mul(3.1))).mul(viu).mul(lloc).mul(queda).mul(mix(float(0.75), float(1.15), clapa)).mul(mix(float(1), float(1.5), mata)).mul(mix(float(1), float(0.72), seca));
     const ample = float(0.045).mul(mix(float(0.4), float(1), smoothstep(0.3, 0.9, cami))).mul(mix(float(2.2), float(1), lluny));
 
     m.positionNode = Fn(() => {
@@ -91,13 +94,16 @@ export class Herba {
     })();
     // la llum: com si el bri mirés amunt (així no es fa fosc de costat)
     m.normalNode = transformNormalToView(vec3(0, 1, 0));
-    const rndF = varying(rnd);
+    const rndF = varying(rnd), secaF = varying(seca), florF = varying(rnd.mul(113.7).fract().greaterThan(0.994).toFloat().mul(baixa(14, 22, dist)));
     m.colorNode = Fn(() => {
       const t = positionGeometry.y, rnd = rndF;
       const sec = mix(cs(0.55, 0.45, 0.24), cs(0.72, 0.62, 0.36), rnd);
       const verd = mix(cs(0.20, 0.27, 0.08), cs(0.42, 0.47, 0.16), rnd);
       const punta = mix(sec, verd, smoothstep(0.1, 0.9, atm.d.add(rnd.mul(0.25).sub(0.1))));
-      return atm.tenyeix(mix(punta.mul(0.35), punta, min(t.mul(1.4), 1)).mul(sub(1, contacte(atm.peus).mul(0.55))));
+      const tija = mix(punta, sec.mul(1.06), secaF.mul(0.8));
+      const flor = mix(cs(0.90, 0.86, 0.66), cs(0.70, 0.60, 0.80), rnd.mul(37.1).fract().greaterThan(0.55).toFloat()); const florV = mix(sec, flor, viuF);
+      const cap = mix(tija, florV, florF.mul(smoothstep(0.84, 0.9, t)));
+      return atm.tenyeix(mix(tija.mul(0.35), cap, min(t.mul(1.4), 1)).mul(sub(1, contacte(atm.peus).mul(0.55))));
     })();
     this.mesh = new THREE.Mesh(g, m);
     this.mesh.frustumCulled = false;

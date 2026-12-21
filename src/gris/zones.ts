@@ -14,6 +14,7 @@ import { Antena } from './antena';
 import type { Bici, Peca } from './bici';
 import { Escola, PECES_ESCOLA, type PecaEscola } from './escola';
 import { Racons, type Raco } from './racons';
+import { fesFites } from './fites';
 import type { Atmosfera } from '../atmosfera';
 
 /** D'un punt de la presa (com a presa.py: x al llarg, z cap al llac) al món. */
@@ -26,7 +27,7 @@ export class Zones {
   /** Per a la versió dibuixada (dibuix.ts). */
   readonly peces: { mat: THREE.MeshStandardNodeMaterial; dibuix: string; llum: THREE.Texture }[] = [];
 
-  constructor(private fora: THREE.Object3D, private ac: Acabat, private lloc: Lloc, private mon: RAPIER.World, private renderer: THREE.WebGPURenderer, atm: Atmosfera) { this.escola = new Escola(atm, mon); }
+  constructor(private fora: THREE.Object3D, private ac: Acabat, private lloc: Lloc, private mon: RAPIER.World, private renderer: THREE.WebGPURenderer, private atm: Atmosfera) { this.escola = new Escola(atm, mon); }
 
   async inicia(alcada: Alcada): Promise<void> { await Promise.all([this.feNau(alcada), this.fePresa(), this.fePoble(), this.feMoll(), this.feAntena(), this.feEscola(), this.feRacons(alcada)]); }
 
@@ -109,6 +110,7 @@ export class Zones {
   /** Els racons, fora de la història (models/racons.py i racons.ts). */
   private async feRacons(alcada: Alcada): Promise<void> {
     const { peça, mats: [m] } = await this.carrega('racons', ['racons']); this.racons.munta(Object.fromEntries((['pou', 'barca', 'retol', 'trampoli'] as Raco[]).map((n) => [n, peça(n, m)])) as Record<Raco, THREE.Mesh>, alcada, this.mon); this.fora.add(this.racons.grup);
+    this.fora.add(fesFites(alcada, this.mon, this.atm));      // el rec, el molló i la tanca del camí (1371)
   }
 
   async feBici(bici: Bici): Promise<void> {
