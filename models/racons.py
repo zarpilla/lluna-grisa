@@ -14,6 +14,7 @@ import cuina as C
 import carrer as K
 from cuina import G, M, b, torn, tub, tela, pla
 from carrer import F
+from textos import text
 
 POU, BARCA, RETOL, TRAMPOLI, TAPA = [], [], [], [], []
 C.LLEU = True
@@ -63,7 +64,7 @@ def barca(x):
             for e in (-1, 1): tub([(s * .60, .38, z), (s * .74, -.5, z + e * .42)], .042, 'fusta_y', q, n=8)
             b(s * .52, .43, z, .20, .14, .10, 'fusta_u', .02, on=q)
     for s in (1, -1):                                               # el nom, a banda i banda
-        g = F(s * .735, 0, s * math.pi / 2, q); g.b(0, .80, 0, 1.30, .20, .024, 'p_crem', .006); g.text('LA PUNTUAL', 0, .90, .017, .15, 'lletrafosca')
+        g = F(s * .735, 0, s * math.pi / 2, q); g.b(0, .80, 0, 1.30, .20, .024, 'p_crem', .006); g.text(text('puntual'), 0, .90, .017, .15, 'lletrafosca')
     [b(0, .44, z, .17, .90, .07, 'fusta_y', .015, on=q) for z in (-2.11, 2.11)]; b(0, .60, 2.02, .08, 1.35, .08, 'fusta_y', .012, on=q); tub([(0, 1.86, 2.02), (0, 1.90, 1.80), (0, 1.80, 1.74)], .012, 'rovell', q, .06, 8)      # la campana, a proa
     torn(0, 1.55, 1.74, [(.105, 0), (.10, .012), (.078, .06), (.062, .14), (.045, .19), (.016, .205), (.016, .235), (0, .24)], 'llauto', 26, on=q); torn(0, 1.515, 1.74, [(0, 0), (.02, .012), (.022, .03), (.008, .05), (.006, .12)], 'ferro', 12, on=q)
     tub([(0, 1.52, 1.74), (.01, 1.36, 1.745), (.0, 1.22, 1.73)], .007, 'corda', q, .04, 6); torn(0, 1.19, 1.73, [(0, 0), (.016, .01), (.016, .03), (0, .045)], 'corda', 10, on=q)
@@ -74,8 +75,8 @@ def retol(x):
     on = RETOL; g = F(x, -4.6, 0, on)                               # el cartell mira al sud; el banc, al nord
     for s in (-1, 1): g.b(s * 1.05, -.9, -.02, .11, 3.35, .11, 'fusta_y', .012, sacs=.006); tub([g.p(s * 1.05, 1.6, -.08), g.p(s * 1.05, -.4, -1.1)], .04, 'fusta_y', on, n=8)
     g.b(0, .95, .06, 2.75, 1.42, .04, 'cartell', .008); g.b(0, 1.02, .081, 2.62, .012, .004, 'lletra', 0); g.b(0, 2.29, .081, 2.62, .012, .004, 'lletra', 0)
-    g.text('PROHIBIT BANYAR-SE', 0, 2.05, .089, .205, 'lletra'); g.text('AQUÍ NO HI HA AIGUA', 0, 1.72, .089, .165, 'lletra'); g.b(0, 1.52, .082, 1.9, .010, .004, 'lletra', 0)
-    g.text('KESSEL S.A. VETLLA PER VOSTÈ', 0, 1.36, .089, .105, 'lletra'); g.text("SI EN VEU, NO N'HI HA", 0, 1.17, .089, .085, 'lletra')
+    g.text(text('prohibitBanyar'), 0, 2.05, .089, .205, 'lletra'); g.text(text('noHiHaAigua'), 0, 1.72, .089, .165, 'lletra'); g.b(0, 1.52, .082, 1.9, .010, .004, 'lletra', 0)
+    g.text(text('vetlla'), 0, 1.36, .089, .105, 'lletra'); g.text(text('siEnVeu'), 0, 1.17, .089, .085, 'lletra')
     for s in (-1, 1): b(x + s * .78, -.4, 0, .16, .80, .42, 'pedra', .02, on=on, sacs=.010); b(x + s * .78, .40, .19, .07, .52, .05, 'fusta_y', .01, on=on, tomba=-.16)
     for k in range(3): b(x, .405, -.16 + k * .145, 1.95, .045, .132, 'fusta_u', .010, on=on, sacs=.006)
     for k in range(2): b(x, .58 + k * .17, .235 + k * .03, 1.95, .13, .035, 'fusta_u', .010, on=on, sacs=.006)

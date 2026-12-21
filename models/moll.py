@@ -15,6 +15,7 @@ import cuina as C
 import carrer as K
 from cuina import G, M, b, torn, tub, tela, pla
 from carrer import F, cable
+from textos import text
 
 PROP, XOC, TAPA = [], [], []
 C.LLEU = True
@@ -74,7 +75,7 @@ def riba():
     R = 15.0                                                        # el terra, on hi ha el rètol
     g = F(-2.6, 3.6, .25, PROP)
     for s in (-1, 1): g.b(s * .72, R - 1.2, 0, .09, 2.9, .09, 'fusta_y', .01)
-    g.b(0, R + .75, .06, 1.75, .86, .04, 'cartell', .008); g.text('PROHIBIT PESCAR', 0, R + 1.36, .083, .145, 'lletra'); g.text("L'AIGUA ÉS DE KESSEL S.A.", 0, R + 1.13, .083, .088, 'lletra'); g.b(0, R + 1.02, .082, 1.4, .010, .004, 'lletra', 0); g.text('GRÀCIES PER MIRAR-LA', 0, R + .87, .083, .080, 'lletra'); x(-2.6, 3.6, 1.7, .25, R - 1, R + 1.7)
+    g.b(0, R + .75, .06, 1.75, .86, .04, 'cartell', .008); g.text(text('prohibitPescar'), 0, R + 1.36, .083, .145, 'lletra'); g.text(text('aiguaKessel'), 0, R + 1.13, .083, .088, 'lletra'); g.b(0, R + 1.02, .082, 1.4, .010, .004, 'lletra', 0); g.text(text('graciesMirar'), 0, R + .87, .083, .080, 'lletra'); x(-2.6, 3.6, 1.7, .25, R - 1, R + 1.7)
     barca((-6.4, R + .74, 6.4), 1.9, math.pi - .10, 'p_coral', False); x(-6.4, 6.4, 3.8, 1.7, R - 1., R + .8)
     barca((2.35, 9.12, -15.5), .22, .30, 'p_blau', cap=-.36); tub([(1.12, T - .1, -14.3), (1.3, 12.9, -14.2), (1.75, 11.3, -14.), (2.6, 10.55, -13.6)], .016, 'corda', PROP, .4, 6)
 

@@ -165,9 +165,9 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
   for (const [x0, x1] of [[1, 9], [10.4, 18]]) { cx(x0, x1, 12, 12.9, 3.5, 3.6, FERRO); cx(x0, x1, 14.6, 15.4, 3.5, 3.6, FERRO); vidre(scene, x1 - x0, 1.7, V((x0 + x1) / 2, 13.75, 3.55), 0, 0.55, 0.08); for (let x = x0 + 1.6; x < x1 - 0.5; x += 1.6) peca(scene, new THREE.BoxGeometry(0.05, 1.7, 0.06), FERRO, V(x, 13.75, 3.55)); const s = solta(x0, x1, 12.9, 14.6, 3.5, 3.6, FERRO); s.mesh.visible = false; }
   cx(9, 10.4, 14.4, 15.4, 3.5, 3.6, FERRO);
   // el vidre ja no és una placa blanca: perfils, el nom pintat, i un cartell de la Kessel a dins (1378)
-  rotul(scene, 'MENJADOR', V(14.4, 14.1, 3.6), 1.4, 0.22, 0, '#3b4a52', 0.8); rotul(scene, 'MENJADOR', V(14.4, 14.1, 3.5), 1.4, 0.22, Math.PI, '#3b4a52', 0.8);
-  placa(scene, 'KESSEL S.A.\nEl nivell que diem\nés el nivell que hi ha', V(13.5, 13.9, FONS - 0.03), 1.1, 0.8, { ry: Math.PI, fons: '#d9cfb3', tinta: '#5a2a1e' });
-  placa(scene, 'TORNS\nMatí · Tarda · Descàrrega', V(16.6, 13.7, FONS - 0.03), 0.8, 0.45, { ry: Math.PI });
+  rotul(scene, T.retols.menjador, V(14.4, 14.1, 3.6), 1.4, 0.22, 0, '#3b4a52', 0.8); rotul(scene, T.retols.menjador, V(14.4, 14.1, 3.5), 1.4, 0.22, Math.PI, '#3b4a52', 0.8);
+  placa(scene, T.retols.nivellDiem, V(13.5, 13.9, FONS - 0.03), 1.1, 0.8, { ry: Math.PI, fons: '#d9cfb3', tinta: '#5a2a1e' });
+  placa(scene, T.retols.torns, V(16.6, 13.7, FONS - 0.03), 0.8, 0.45, { ry: Math.PI });
   cx(1.2, 2.9, 12, 12.9, 0, 0.65, '#d2cdbf');                                                                  // la cuineta del menjador
   cx(4.6, 9.6, 12.7, 12.78, 1, 2.4, FUSTA); cx(4.8, 5, 12, 12.7, 1.2, 2.2, FUSTA); cx(9.2, 9.4, 12, 12.7, 1.2, 2.2, FUSTA);
   for (const [x, z] of [[7.4, 1.35], [8.5, 2.05]]) { peca(scene, new THREE.CylinderGeometry(0.15, 0.1, 0.07, 20), '#e9e4d8', V(x, 12.82, z)); peca(scene, cil(0.135, 0.01, 'y'), '#c07a35', V(x, 12.853, z)); peca(scene, new THREE.BoxGeometry(0.2, 0.01, 0.03), '#cfd3d6', V(x + 0.3, 12.79, z)); cx(x - 0.2, x + 0.2, 12, 12.45, z < 1.7 ? 0.35 : 2.6, z < 1.7 ? 0.75 : 3.0, FUSTA); }
@@ -196,8 +196,8 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
     t(0.5, 0.26, 0.3, '#3e4640', -20.15, 24.11, 0.3); t(0.2, 0.12, 0.01, '#d8d0b4', -20.2, 24.13, 0.46); peca(scene, cil(0.025, 0.04, 'z'), TOCA, V(-19.98, 24.1, 0.47)); peca(scene, cil(0.006, 0.6, 'y'), FERRO, V(-19.95, 24.5, 0.2));      // la ràdio
     peca(scene, new THREE.CylinderGeometry(0.045, 0.04, 0.1, 14), '#e9e4d8', V(-19.4, 24.03, 0.55)); t(0.3, 0.01, 0.22, '#e6dfcd', -19.3, 23.98, 0.35);       // una tassa i un full
     t(0.45, 0.05, 0.42, FERRO, -19.7, 23.68, 1.2); t(0.45, 0.5, 0.04, FERRO, -19.7, 23.95, 1.42); for (const [dx, dz] of [[-0.2, -0.18], [0.2, -0.18], [-0.2, 0.18], [0.2, 0.18]]) t(0.03, 0.46, 0.03, FERRO, -19.7 + dx, 23.43, 1.2 + dz);
-    placa(scene, 'GUÀRDIA\nsense novetat\nsense novetat\nsense novetat', V(-18.4, 24.9, 0.02), 0.45, 0.55, { fons: '#ece6d6' });
-    rotul(scene, 'COTA 23', V(-20.66, 25.3, 1.3), 0.9, 0.25, Math.PI / 2, '#2f2d29', 0.7); } barana(V(-15, 23.2, 2.3), V(-15.02, 23.2, 2.3));
+    placa(scene, T.retols.guardia, V(-18.4, 24.9, 0.02), 0.45, 0.55, { fons: '#ece6d6' });
+    rotul(scene, T.retols.cota23, V(-20.66, 25.3, 1.3), 0.9, 0.25, Math.PI / 2, '#2f2d29', 0.7); } barana(V(-15, 23.2, 2.3), V(-15.02, 23.2, 2.3));
 
   // ---- 4 · El túnel i la pista, que només es veu darrere d'un vidre ----
   pas(39.3, 100, 7, 3.5, 5.2, 2.8); terra(100, 108.3, 7, 0.5, 8.2); sostre(100, 108.3, 9.8, 0.5, 8.2); pZ(0.2, 7, 9.8, 100, 108.3); pZ(8.2, 7, 9.8, 100, 108.3); pX(99.7, 7, 9.8, 0.5, 8.2, [3.5, 5.2, 2.8]); for (let x = 42; x < 108; x += 6) peca(scene, new THREE.BoxGeometry(0.8, 0.05, 0.2), '#ffe9c0', V(x, 9.77, 4.35)).material.emissive.set(0xffd9a0);

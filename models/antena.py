@@ -15,6 +15,7 @@ import cuina as C
 import carrer as K
 from cuina import G, M, b, torn, tub, tela, pla
 from carrer import F, cable
+from textos import text
 
 C.LLEU = True
 GIR = math.atan2(-40 - 268, 230 + 242); POSE = Matrix.Rotation(GIR, 4, 'Y')
@@ -46,7 +47,7 @@ def aigua():
     tub([(37.7, y, Z0), (37.7, D + .34, Z0), (37.7, D + .34, -5.62)], .07, 'ferral', FIX, .16, 14); torn(37.7, D + .34, -5.46, [(.072, 0), (.11, .0), (.11, .08), (.072, .08)], 'ferral', 14, (0, 0, -1), FIX)
     torn(37.7, D + .78, Z0 - .09, [(.10, 0), (.12, .02), (.12, .17), (.05, .20), (.035, .21), (.035, .27), (0, .27)], 'llauto', 18, (0, 0, 1), FIX)
     tub([(37.7, D + .72, Z0 + .17), (37.7, D + .80, Z0 + .18), (37.7, D + 1.08, Z0 + .21)], .019, 'groc', PURGA, .03, 10); torn(37.7, D + .78, Z0 + .15, [(.034, 0), (.034, .035), (0, .04)], 'ferral', 12, (0, 0, 1), PURGA)
-    q = F(37.7, Z0 + .02, 0, FIX); q.b(.36, D + .66, 0, .34, .20, .012, 'cartell', .004); q.text('PURGA', .36, D + .745, .009, .085, 'lletra')
+    q = F(37.7, Z0 + .02, 0, FIX); q.b(.36, D + .66, 0, .34, .20, .012, 'cartell', .004); q.text(text('purga'), .36, D + .745, .009, .085, 'lletra')
 
 
 def turbina():
@@ -66,7 +67,7 @@ def turbina():
     for y in (D + .80, D + 1.06): q.b(0, y - .03, .215, .16, .06, .035, 'llauto', .006)
     for s in (-1, 1): tub([(40.6 + s * .06, D + .78, Z0 + .235), (40.6 + s * .06, D + .93, Z0 + .40)], .011, 'llauto', PALANCA, n=8)
     tub([(40.6 - .085, D + .93, Z0 + .40), (40.6 + .085, D + .93, Z0 + .40)], .013, 'llauto', PALANCA, n=8); tub([(40.6, D + .93, Z0 + .40), (40.6, D + 1.00, Z0 + .475)], .022, 'vermell', PALANCA, n=10)
-    q.b(0, D + .50, .192, .44, .12, .012, 'cartell', .004); q.text('ANTENA', 0, D + .555, .200, .075, 'lletra'); q.text('RES. A KESSEL S.A.', 0, D + .42, .193, .032, 'lletra')
+    q.text(text('resKessel'), 0, D + .42, .193, .032, 'lletra')
 
 
 def pal():

@@ -16,6 +16,7 @@ import cuina as C
 import carrer as K
 from cuina import G, M, P, b, torn, tub, tela, pla
 from carrer import F, Y0, duna, cable, marc
+from textos import text
 
 C.LLEU = True
 GIR = math.atan2(20 - 47, -40 + 52); POSE = Matrix.Translation((47 - 20, 0, -52 + 62)) @ Matrix.Rotation(GIR, 4, 'Y')
@@ -108,7 +109,7 @@ def aula():
     g = F(il, 0, -math.pi / 2, AULA); g.b(0, .98, .02, 4.2, 1.50, .035, 'pissarra', .004)
     for y in (.93, 2.48): g.b(0, y, .025, 4.36, .07, .05, 'fusta_v', .008)
     for s in (-1, 1): g.b(s * 2.14, .93, .025, .07, 1.62, .05, 'fusta_y', .008)
-    g.b(0, .90, .06, 4.2, .025, .10, 'fusta_v', .006); g.text('Per dilluns:', -1.15, 2.22, .041, .19, 'guix'); g.text('DIBUIXEU UN RIU', -.05, 1.86, .041, .33, 'guix')
+    g.b(0, .90, .06, 4.2, .025, .10, 'fusta_v', .006); g.text(text('perDilluns'), -1.15, 2.22, .041, .19, 'guix'); g.text(text('dibuixeu'), -.05, 1.86, .041, .33, 'guix')
     tub([g.p(-1.75 + 3.4 * t, 1.655 + .018 * math.sin(t * 21), .042) for t in [k / 40 for k in range(41)]], .004, 'guix', AULA, .01, 4)
     g.b(1.4, .28, .02, .46, .46, .03, 'ferral', .01); [g.b(1.4 + (k - 2.5) * .07, .32, .035, .018, .38, .02, 'ferral', .004) for k in range(6)]        # la reixa del desguàs
     # la taula del mestre, amb la bola del món
@@ -120,7 +121,7 @@ def aula():
     for a, x in enumerate((3.1, 1.35, -.4)):
         for k, z in enumerate((-2.3, -.35, 1.6)): pupitre(x + rnd.gauss(0, .05), z + rnd.gauss(0, .06), rnd.gauss(0, .07)) if (a, k) != (2, 0) else pupitre(x - .2, z + .1, .5, ((0, 0, math.pi / 2 + .08), (.35, .52, 0)))
     # la ratlla blava i el que hi van escriure, a la paret del fons
-    w = F(0, -i, 0, AULA); w.b(-1.0, NIVELL + .03, .003, 6.6, .014, .004, 'pintblau', 0); w.text('Aquesta no l\'han comptada.', -1.0, NIVELL + .20, .004, .25, 'pintblau')
+    w = F(0, -i, 0, AULA); w.b(-1.0, NIVELL + .03, .003, 6.6, .014, .004, 'pintblau', 0); w.text(text('noComptada'), -1.0, NIVELL + .20, .004, .25, 'pintblau')
     # els dibuixos: tots són rius, i tots diferents
     def dibuix(g, x, y, k):
         a = rnd.gauss(0, .05); fp = F(*_uv(g, x, .006), g.g, AULA); fp.b(0, y, 0, .36, .26, .003, 'paper', 0); c = ('pintblau', 'pintblau', 'barcab')[k % 3]
@@ -185,9 +186,14 @@ def desguas():
     for s in (-1, 1): b(cx + s * (R + .155) / 2, Y0 - .1, cz + R - g / 2 - .0, R - .155, t - Y0, g, 'pedra', .018, on=h, sacs=.006); b(cx + R - g / 2, Y0 - .1, cz + s * (R + .155) / 2, g, t - Y0, R - .155, 'pedra', .018, on=h, sacs=.006)
     b(cx, Y0 - .1, cz - R + g / 2, 2 * R, t - Y0, g, 'pedra', .018, on=h, sacs=.006); b(cx - R + g / 2, Y0 - .1, cz, g, t - Y0, 2 * R, 'pedra', .018, on=h, sacs=.006); b(cx, Y0 - .08, cz, 2 * R - .2, .09, 2 * R - .2, 'llot', 0, on=h)
     xoc(cx, cz, 1.15, 1.15, Y0, .55); xoc(7.35, cz, .6, .34, Y0, .95)
-    for f, t_ in ((F(cx, cz + .5, 0, h), 'CARRER'), (F(cx + .5, cz, math.pi / 2, h), 'HORTS')):
+    # cap on va cada una, pintat per algú del poble, sense paraules (el joc es tradueix): una caseta i una planta
+    for f, cap in ((F(cx, cz + .5, 0, h), 'carrer'), (F(cx + .5, cz, math.pi / 2, h), 'horts')):
         for s in (-1, 1): f.b(s * .185, Y0, 0, .06, .98, .09, 'fusta_y', .006)
-        f.b(0, .86, 0, .62, .17, .05, 'p_blau' if t_ == 'HORTS' else 'p_coral', .006); f.text(t_, 0, .945, .028, .13, 'lletra'); Z.recta([], (0, 0, 0))
+        f.b(0, .86, 0, .62, .17, .05, 'p_blau' if cap == 'horts' else 'p_coral', .006); d, r = .028, .0075
+        if cap == 'carrer': tub([f.p(x, y, d) for x, y in ((-.045, .885), (.045, .885), (.045, .945), (.062, .945), (0, 1.0), (-.062, .945), (-.045, .945), (-.045, .885))], r, 'lletra', h, .01, 6); tub([f.p(0, .885, d), f.p(0, .92, d)], r, 'lletra', h, .01, 6)
+        else:
+            tub([f.p(.004 * math.sin(t * 3), .88 + .11 * t, d) for t in (0, .25, .5, .75, 1)], r, 'lletra', h, .01, 6)
+            for s, y in ((-1, .925), (1, .955)): tub([f.p(0, y, d), f.p(s * .03, y + .028, d), f.p(s * .058, y + .022, d), f.p(s * .035, y + .002, d), f.p(0, y, d)], r, 'lletra', h, .01, 6)
 
 
 def rec(x0, z0, x1, z1, talls=()):

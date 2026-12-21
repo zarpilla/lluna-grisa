@@ -18,6 +18,7 @@ import cuina as C
 import carrer as K
 from cuina import G, M, P, S, b, torn, tub, tela, obj
 from carrer import F
+from textos import text
 
 NAU, VIDRE, SOLC, RUNA, GRA, TAPA = [], [], [], [], [], []
 C.LLEU = True
@@ -225,10 +226,9 @@ def nau():
     b(-.36, -.28, 1.915, .56, .60, .03, 'casc', .02, on=NAU); tub([(-.20, -.10, 1.94), (-.20, -.10, 1.98), (-.20, .14, 1.98), (-.20, .14, 1.94)], .012, 'acer', NAU, .02)
     for y in (-.2, .2): b(-.645, y, 1.93, .03, .10, .04, 'fosc', .006, on=NAU)
     torn(-.02, .42, 1.90, [(.06, 0), (.06, .05), (.03, .06), (.03, .10), (0, .11)], 'acer', 16, (0, 0, 1), NAU)
-    f = F(0, 1.965, 0, NAU); f.text('AIGUA', .40, .33, -.015, .085, 'lletrafosca')
     for s in (-1, 1):                                                                        # el nom, enganxat a la corba del casc
         g = F(0, -2.03, s * math.pi / 2, NAU)
-        for t, y, m in (('LLAVOR', .30, .21), ('CANTIMPLORA · 05', .145, .062)):
+        for t, y, m in ((text('llavor'), .30, .21), (text('cantimplora'), .145, .062)):
             o = F(0, -2.03, s * math.pi / 2, NAU).text(t, 0, y, 0, m, 'lletrafosca')
             for q in o.data.vertices: a, c, cy, n = sec(-q.co.y); q.co.x = s * (a * max(0, 1 - min(1, abs(q.co.z - cy) / c) ** n) ** (1 / n) + .004 + abs(q.co.x) * .5)
     # les potes de sota: una de doblegada, que surt per l'esquerra

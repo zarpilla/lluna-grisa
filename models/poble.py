@@ -17,6 +17,7 @@ import cuina as C
 import carrer as K
 from cuina import G, M, P, S, b, torn, tub, tela, pla
 from carrer import F, Y0, duna, cable, caixot, test, cercle
+from textos import text
 
 NOM = ''                                                             # el nom del poble, a l'arc: encara s'ha de triar
 PROP, XOC, TAPA = [], [], []
@@ -100,7 +101,7 @@ def recollida():
     """On s'havia d'esperar el camió: el rètol, un banc i les maletes en fila. L'última és oberta."""
     u, v = W(3.4, 6.6); g = F(u, v, math.pi / 2, PROP)
     for s in (-1, 1): g.b(s * .95, Y0 - .2, 0, .09, 2.6, .09, 'fusta_y', .01)
-    g.b(0, 1.35, .05, 2.1, .85, .04, 'cartell', .008); g.text('PUNT DE RECOLLIDA', 0, 1.97, .073, .165, 'lletra'); g.b(0, 1.83, .072, 1.8, .012, .004, 'lletra', 0); g.text('UNA MALETA PER PERSONA', 0, 1.68, .073, .105, 'lletra'); g.text('KESSEL S.A.', 0, 1.48, .073, .11, 'lletra'); q = g.p(0, 0, 0); x(q[0], q[2], 2.1, .2, 2.2, math.pi / 2)
+    g.b(0, 1.35, .05, 2.1, .85, .04, 'cartell', .008); g.text(text('puntRecollida'), 0, 1.97, .073, .165, 'lletra'); g.b(0, 1.83, .072, 1.8, .012, .004, 'lletra', 0); g.text(text('maleta'), 0, 1.68, .073, .105, 'lletra'); g.text(text('kessel'), 0, 1.48, .073, .11, 'lletra'); q = g.p(0, 0, 0); x(q[0], q[2], 2.1, .2, 2.2, math.pi / 2)
     for s in (-1, 1): p = g.p(2.4 + s * .75, 0, .1); b(p[0], Y0, p[2], .34, .42, .10, 'pedra', .02, on=PROP, gir=0)
     p = g.p(2.4, 0, .1); b(p[0], .31, p[2], .38, .06, 1.9, 'fusta_v', .012, on=PROP, sacs=.004); x(p[0], p[2], .4, 1.9, .5)
     for k, (dz, dx, gir, w, h, m, pl) in enumerate(((.95, 3.1, 1.5, .66, .44, 'cuirm', 0), (1.0, 2.55, 1.62, .52, .36, 'p_blau', 0), (.92, 2.05, 1.45, .72, .48, 'cuirm', 0), (1.1, 1.35, 1.2, .58, .40, 'p_verd', 0), (.98, .75, 1.6, .64, .42, 'p_coral', 0), (1.15, .05, 1.9, .70, .46, 'cuirm', 1), (1.0, -.65, 1.55, .5, .36, 'p_crem', 0))): p = g.p(dx, 0, dz); maleta(p[0], Y0 + .005, p[2], gir + math.pi / 2, w, h, .20, m, bool(pl))
@@ -132,7 +133,7 @@ def carreto():
 def escola():
     """El pati: gronxadors, una porteria amb la pilota, un banc petit i la tanca."""
     ex, ez = 47, -52; f = F(*W(ex, ez), GI(ex, ez), PROP); o = 4.
-    f.b(0, 2.75, o + .05, 3.4, .55, .05, 'crema', .01); f.text('ESCOLA', 0, 3.02, o + .085, .40, 'lletrafosca')
+    f.b(0, 2.75, o + .05, 3.4, .55, .05, 'crema', .01); f.text(text('escola'), 0, 3.02, o + .085, .40, 'lletrafosca')
     # gronxadors: un de penjat d'un costat
     gx, gz = 3.6, o + 6.
     for s in (-1, 1):

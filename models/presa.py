@@ -18,6 +18,7 @@ import cuina as C
 import carrer as K
 from cuina import G, M, P, S, b, torn, tub, tela, obj
 from carrer import F
+from textos import text
 
 MUR, TALUS, TAPA = [], [], []
 C.LLEU = True
@@ -111,7 +112,7 @@ def porta():
     for k in range(3): a = k * math.pi / 3 + .3; tub([(PX - math.cos(a) * .6, y0 + 1.9 - math.sin(a) * .6, 3.15), (PX + math.cos(a) * .6, y0 + 1.9 + math.sin(a) * .6, 3.15)], .04, 'groc', MUR, n=8)
     torn(PX, y0 + 1.9, 2.8, [(.16, 0), (.16, .42), (0, .44)], 'ferral', 16, (0, 0, 1), MUR)
     for s in (-1, 1): q.b(s * 2.95, y0, 5.44, .35, 4.1, .10, 'franges', .01)
-    q.b(0, y1 + .12, 5.45, 3.4, .62, .10, 'porta', .02); q.text('KESSEL S.A.', 0, y1 + .43, 5.52, .46, 'lletra')
+    q.b(0, y1 + .12, 5.45, 3.4, .62, .10, 'porta', .02); q.text(text('kessel'), 0, y1 + .43, 5.52, .46, 'lletra')
     for s in (-1, 1): q.b(s * 2.2, y1 + .38, 5.55, .28, .28, .25, 'ferral', .03); torn(PX + s * 2.2, y1 + .52, 5.6, [(.16, 0), (.16, .2), (.10, .28), (0, .3)], 'vermell', 14, (0, 0, 1), MUR)
     # el replà i l'escala, que baixa arran de la paret
     q.b(0, y0 - .55, 6.6, 6.4, .5, 2.6, 'formigo2', .05)
@@ -179,7 +180,7 @@ def darrere():
     b(0, -1.8, -10., 9., 2.3, 9., 'formigo2', .1, on=MUR)
     for s in (-1, 1): b(s * 5., -1.8, -10., 1.1, 5., 10., 'formigo2', .12, on=MUR)
     for k in range(5): b(-3 + k * 1.5, .5, -13.2, .7, .7, .8, 'formigo2', .08, on=MUR)
-    q = F(0, 0, math.pi, MUR); q.b(0, 5.3, 5.95, 3.2, .7, .08, 'porta', .02); q.text('PERILL · AIGUA SOBTADA', 0, 5.62, 6.0, .20, 'lletra')
+    q = F(0, 0, math.pi, MUR); q.b(0, 5.3, 5.95, 3.2, .7, .08, 'porta', .02); q.text(text('perillSobtada'), 0, 5.62, 6.0, .20, 'lletra')
     for s in (-1, 1): tub([(-22 + 5.5 + s * .25, -.5, -4.3), (-22 + 5.5 + s * .25, TOP + 1.3, -4.3)], .035, 'ferral', MUR, n=6)
     for k in range(60): b(-16.5, .2 + k * .38, -4.3, .5, .035, .035, 'ferral', 0, on=MUR)
 

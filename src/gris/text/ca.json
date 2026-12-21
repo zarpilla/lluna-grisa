@@ -46,7 +46,9 @@
     "galeria": ["ACCÉS A LA GALERIA", "Cota 8,9  ↓"],
     "entrada": "ENTRADA", "aFora": "A FORA     MUNTACÀRREGUES", "bomba": "BOMBA", "diposit": "DIPÒSIT", "fre": "FRE",
     "pouQuimeta": "POU QUIMETA", "pouCanRos": "POU CAN ROS", "aqua": "AQUA", "ferrum": "FERRUM", "terra2": "TERRA-2", "pou": "POU",
-    "avis": "SI S'ATURA AQUA, AVISEU.\nSI S'ATURA UN POU, NO CAL.", "draga": "DRAGA", "projeccio": "PROJECCIÓ. ORIGINAL: AL NUCLI."
+    "avis": "SI S'ATURA AQUA, AVISEU.\nSI S'ATURA UN POU, NO CAL.", "draga": "DRAGA", "projeccio": "PROJECCIÓ. ORIGINAL: AL NUCLI.",
+    "menjador": "MENJADOR", "cota23": "COTA 23", "nivellDiem": "KESSEL S.A.\nEl nivell que diem\nés el nivell que hi ha",
+    "torns": "TORNS\nMatí · Tarda · Descàrrega", "guardia": "GUÀRDIA\nsense novetat\nsense novetat\nsense novetat"
   },
   "coses": { "vella": "vàlvula cremada", "seca": "vàlvula del ganxo", "bona": "vàlvula de la cuina", "goma": "goma de la porta de l'aula" },
   "ui": {
@@ -307,7 +309,7 @@
 
     "i-porta-aula": ["iri", "No cedeix. L'empenyen de dins."],
     "i-porta-aula2": ["iri", "I al voltant hi ha tres dits de goma negra."],
-    "i-comp-horts": ["iri", "«Horts.» Amb lletra de nen."],
+    "i-comp-horts": ["iri", "Una planta pintada. Amb mà de nen."],
     "i-carrer": ["iri", "Se'n va carrer avall. La pols se la beu."],
     "i-horts": ["iri", "Cap als horts. Algú ja ho tenia pensat."],
     "i-mig": ["iri", "La meitat als horts, i la meitat a la pols."],
@@ -413,7 +415,12 @@
     "seca": "Una que penjava d'un ganxo. És igual que la vella.", "bona": "Una que encara bategava.", "res": "Encara res.",
     "diposit-f": "Cap al dipòsit.", "motor-f": "Cap al motor."
   },
-  "models": { "_": "Rètols cuits als models de Blender (models/textos.py): si es canvien, cal tornar a fer el model.",
+  "models": { "_": "Rètols cuits als models de Blender (models/textos.py): si es canvien, cal tornar a fer el model. Només els que diuen alguna cosa que no es veu: res de rètols obvis (tasca 1388).",
     "cota7": "COTA 7", "salaBombes": "SALA DE BOMBES", "cota2": "COTA 2", "menjador": "MENJADOR", "oficines": "OFICINES · COTA 16", "caseta": "CASETA", "pista": "PISTA",
-    "muntacarregues": "MUNTACÀRREGUES", "noObrir": "NO ES POT OBRIR AMB AIGUA", "kessel": "KESSEL S.A.", "trasllat": "TRASLLAT VOLUNTARI", "obligatori": "OBLIGATORI A PARTIR DE DIJOUS", "forn": "FORN", "perill": "PERILL · AIGUA A PRESSIÓ" }
+    "muntacarregues": "MUNTACÀRREGUES", "noObrir": "NO ES POT OBRIR AMB AIGUA", "kessel": "KESSEL S.A.", "trasllat": "TRASLLAT VOLUNTARI", "obligatori": "OBLIGATORI A PARTIR DE DIJOUS", "forn": "FORN", "perill": "PERILL · AIGUA A PRESSIÓ",
+    "perillSobtada": "PERILL · AIGUA SOBTADA", "puntRecollida": "PUNT DE RECOLLIDA", "maleta": "UNA MALETA PER PERSONA", "escola": "ESCOLA",
+    "prohibitPescar": "PROHIBIT PESCAR", "aiguaKessel": "L'AIGUA ÉS DE KESSEL S.A.", "graciesMirar": "GRÀCIES PER MIRAR-LA",
+    "prohibitBanyar": "PROHIBIT BANYAR-SE", "noHiHaAigua": "AQUÍ NO HI HA AIGUA", "vetlla": "KESSEL S.A. VETLLA PER VOSTÈ", "siEnVeu": "SI EN VEU, NO N'HI HA",
+    "puntual": "LA PUNTUAL", "llavor": "LLAVOR", "cantimplora": "CANTIMPLORA · 05", "purga": "PURGA", "resKessel": "RES. A KESSEL S.A.",
+    "perDilluns": "Per dilluns:", "dibuixeu": "DIBUIXEU UN RIU", "noComptada": "Aquesta no l'han comptada." }
 }

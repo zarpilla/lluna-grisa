@@ -1,6 +1,6 @@
 /**
  * L'escola (models/escola.py): l'aula és plena d'aigua fins a mig vidre, i la porta no s'obre mentre l'aigua l'empeny. Al costat hi ha el desguàs:
- * una roda, una pica i dues comportes, «CARRER» i «HORTS». La que sigui oberta diu cap on se'n va l'aigua. No es pot quedar encallat: si va al
+ * una roda, una pica i dues comportes, una amb una caseta pintada (el carrer) i l'altra amb una planta (els horts). La que sigui oberta diu cap on se'n va l'aigua. No es pot quedar encallat: si va al
  * carrer, es perd i els horts no beuen, però la porta s'obre igual.
  */
 import * as THREE from 'three/webgpu';
