@@ -314,7 +314,7 @@ async function main() {
     carrer.actualitza(cuina.acabat); zones.actualitza(cuina.acabat);
 
     ter.actualitza(camera.position, bruna.pos); if (frame % 15 === 0) roques.actualitza(bruna.pos);
-    herba?.actualitza(camera.position); atm.segueix(bruna.pos, camera);
+    herba?.actualitza(camera); atm.segueix(bruna.pos, camera);
     // la música: on és i què passa (la Kessel, quan ella hi toca); el tema no entra mentre es parla o hi ha una escena
     if (frame % 15 === 0) musica.posa(triaMusica(guio, z, bruna.pos)); musica.actualitza(!!(guio.intro || guio.vista || guio.radio));
     so.aire(dins && dibuix.actiu ? 1 - THREE.MathUtils.smoothstep(dibuix.cuina.radi.value as number, 1, 6.5) : 1);

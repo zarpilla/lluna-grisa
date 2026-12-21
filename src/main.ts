@@ -133,7 +133,7 @@ async function main() {
 
     ter.actualitza(camera.position, bruna.pos);
     if (frame % 15 === 0) roques.actualitza(bruna.pos);
-    herba?.actualitza(camera.position);
+    herba?.actualitza(camera);
     atm.segueix(bruna.pos);
     renderer.render(scene, camera);
     if (frame % 10 === 0) panell.mostra(mesures, ter, bruna, renderer, roques.ambFisica);

@@ -3,9 +3,12 @@
  * sap on és per la seva posició a la graella (enganxada al món, perquè no rellisqui en caminar), es col·loca damunt la
  * textura d'alçades del voltant i es vincla amb el mateix vent que l'atmosfera: quan l'aire marxa, el vent afluixa i
  * l'herba s'asseca i s'encongeix.
+ *
+ * La graella va per rajoles (16 per costat, enganxades al món): cada fotograma només es dibuixen les que toca el que veu
+ * la càmera i són a menys de mig costat, i les instàncies es reparteixen entre aquestes (una sola crida).
  */
 import * as THREE from 'three/webgpu';
-import { Fn, vec2, vec3, float, int, ivec2, mix, sin, max, min, clamp, smoothstep, instanceIndex, positionGeometry, uniform, time, dot, floor, mx_cell_noise_float, mx_noise_float, cos, length, cameraPosition, textureLoad, sub, transformNormalToView, select, varying } from 'three/tsl';
+import { Fn, uniformArray, vec2, vec3, float, int, ivec2, mix, sin, max, min, clamp, smoothstep, instanceIndex, positionGeometry, time, dot, floor, mx_cell_noise_float, mx_noise_float, cos, length, cameraPosition, textureLoad, sub, transformNormalToView, select, varying } from 'three/tsl';
 import type { Atmosfera } from './atmosfera';
 import type { Terreny } from './terreny';
 import { cs, baixa, prat, contacte } from './tsl';
@@ -15,10 +18,27 @@ export class Herba {
   /** Costat de la graella (N×N brins) i distància entre brins. */
   readonly N: number;
   readonly pas: number;
-  private centre = uniform(new THREE.Vector2());
+  /** Brins per costat de rajola, i quantes rajoles caben com a molt (17 × 17: el cercle en pot tocar una més per costat). */
+  private readonly B: number;
+  private readonly maxim: number;
+  private readonly rajoles: THREE.Vector4[];
+  private readonly llista: ReturnType<typeof uniformArray>;
+  private readonly ter: Terreny;
+  private readonly geo: THREE.InstancedBufferGeometry;
+  private readonly frustum = new THREE.Frustum();
+  private readonly m4 = new THREE.Matrix4();
+  private readonly capsa = new THREE.Box3();
+  /** Quantes rajoles s'han dibuixat l'últim fotograma (per a les mesures). */
+  visibles = 0;
 
   constructor(atm: Atmosfera, ter: Terreny, N = 1024, pas = 0.1) {
-    this.N = N; this.pas = pas;
+    this.N = N; this.pas = pas; this.ter = ter;
+    this.B = Math.max(1, Math.round(N / 16));
+    const costat = Math.ceil(N / this.B) + 1;
+    this.maxim = costat * costat;
+    this.rajoles = Array.from({ length: this.maxim }, () => new THREE.Vector4());
+    this.llista = uniformArray(this.rajoles, 'vec4');
+    const B = this.B, llista = this.llista;
     // un bri: tres trams que s'aprimen fins a la punta (7 vèrtexs, 5 triangles)
     const g = new THREE.InstancedBufferGeometry();
     const y = [0, 0.35, 0.68, 1], w = [1, 0.8, 0.5, 0];
@@ -27,10 +47,9 @@ export class Herba {
     pos.push(0, 1, 0);
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     g.setIndex([0, 1, 2, 2, 1, 3, 2, 3, 4, 4, 3, 5, 4, 5, 6]);
-    g.instanceCount = N * N;
+    g.instanceCount = 0; this.geo = g;
 
     const tex = ter.prop.tex!, origen = ter.prop.origen, llesta = ter.prop.llesta, M = ter.prop.mida;
-    const centre = this.centre;
     const alc = (x: any, z: any) => {
       // bilineal a mà (les textures de float no sempre es poden filtrar)
       const u = x.sub(origen.x), v = z.sub(origen.y);
@@ -42,8 +61,8 @@ export class Herba {
     };
 
     const dades = Fn(() => {
-      const ix = instanceIndex.mod(N).toFloat(), iz = instanceIndex.div(N).toFloat();
-      const cel = vec2(centre.x.add(ix).sub(N / 2), centre.y.add(iz).sub(N / 2));
+      const raj = llista.element(instanceIndex.div(B * B)) as any, l = instanceIndex.mod(B * B);
+      const cel = vec2(raj.x.add(l.mod(B).toFloat()), raj.y.add(l.div(B).toFloat()));
       const r = mx_cell_noise_float(cel), r2 = mx_cell_noise_float(cel.add(71.3)), r3 = mx_cell_noise_float(cel.add(-19.7));
       const x = cel.x.add(r).mul(pas), z = cel.y.add(r2).mul(pas);
       return vec3(x, z, r3);
@@ -110,7 +129,25 @@ export class Herba {
     this.mesh.castShadow = false; this.mesh.receiveShadow = true;
   }
 
-  actualitza(cam: THREE.Vector3): void {
-    (this.centre.value as THREE.Vector2).set(Math.floor(cam.x / this.pas), Math.floor(cam.z / this.pas));
+  /** Tria les rajoles que es veuen des de la càmera (que ja ha de ser al seu lloc d'aquest fotograma). */
+  actualitza(camera: THREE.Camera): void {
+    camera.updateMatrixWorld();
+    this.frustum.setFromProjectionMatrix(this.m4.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+    const cam = camera.position, B = this.B, pas = this.pas, T = B * pas, R = this.N * pas / 2;
+    const i0 = Math.floor((cam.x - R) / T), i1 = Math.floor((cam.x + R) / T), j0 = Math.floor((cam.z - R) / T), j1 = Math.floor((cam.z + R) / T);
+    let n = 0;
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+      const x0 = i * T, z0 = j * T;
+      // el punt de la rajola més a prop de la càmera, dins del cercle
+      const dx = Math.max(x0 - cam.x, 0, cam.x - x0 - T), dz = Math.max(z0 - cam.z, 0, cam.z - z0 - T);
+      if (dx * dx + dz * dz > R * R) continue;
+      const h = this.ter.alcada(x0 + T / 2, z0 + T / 2);
+      const [y0, y1] = Number.isNaN(h) ? [cam.y - 500, cam.y + 500] : [h - 6, h + 6];          // (pendents: la rajola fa 6,4 m)
+      this.capsa.min.set(x0, y0, z0); this.capsa.max.set(x0 + T, y1, z0 + T);
+      if (!this.frustum.intersectsBox(this.capsa) || n >= this.maxim) continue;
+      this.rajoles[n++].set(i * B, j * B, 0, 0);
+    }
+    this.visibles = n;
+    this.geo.instanceCount = n * B * B;
   }
 }
