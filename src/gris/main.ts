@@ -128,6 +128,7 @@ async function main() {
   const musica = new Musica(); musica.volum = localStorage.getItem(CLAU_MUSICA) === '0' ? 0 : 1; if (!Q.has('sensemusica')) musica.engega();
   so.engega(); if (!ambBot && !Q.has('auto')) void renderer.domElement.requestPointerLock();
   window.removeEventListener('keydown', deNou); el('portada').remove(); requestAnimationFrame(() => el('foscor').classList.add('fora'));
+  const surt = performance.now() + 2400;          // el fos d'entrada (#foscor: 0,4 s + 3 s): sense rètols damunt del negre (1381)
   const guio = new Guio(lloc, veus, so, atm, bruna, zones.antena, bici, zones.escola, zones.racons, desguas, INICI === 'aula' ? 'goma' : INICI, PARTIDA);
   if (iri) guio.vestit = (casc) => iri.posa(casc);
   if (INICI === 'aula') { zones.escola.aigua = 0; zones.escola.alsHorts = 1; zones.escola.obre(); }
@@ -323,7 +324,7 @@ async function main() {
 
     // ---- El que es llegeix ----
     accio = guio.tria(z);
-    const A = el('accio'); A.classList.toggle('hi', !!accio && !(bici.muntada && bici.v > 2.5) && !pista); if (accio) {      /* amb la pista, el gravat parla sol (1379) */ const s = T.accions[accio.nom]; if (A.dataset.s !== s) { A.dataset.s = s; A.innerHTML = `<kbd>E</kbd> ${s}`; } }
+    const A = el('accio'); A.classList.toggle('hi', !!accio && !(bici.muntada && bici.v > 2.5) && !pista && !veus.parlant && !veus.triant.length && performance.now() > surt); /* mentre parlen, la E passa el text (1381) */ if (accio) {      /* amb la pista, el gravat parla sol (1379) */ const s = T.accions[accio.nom]; if (A.dataset.s !== s) { A.dataset.s = s; A.innerHTML = `<kbd>E</kbd> ${s}`; } }
     el('visera').classList.toggle('hi', guio.intro === 'visera'); if (guio.intro === 'visera' && frame % 6 === 0) pintaVisera(el('visera'), ara());
     el('radio').classList.toggle('hi', guio.radio); el('esquitx').style.opacity = String(guio.esquitx * 0.7);
     if (DESA && performance.now() - desatT > 2000) { desatT = performance.now(); desaAra(); }
