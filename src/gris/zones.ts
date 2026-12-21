@@ -5,7 +5,7 @@
 import * as THREE from 'three/webgpu';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { abs, cos, max, mx_noise_float, positionWorld, sin, smoothstep, sub, texture, uv, vec2 } from 'three/tsl';
+import { abs, attribute, cos, max, mx_noise_float, positionWorld, sin, smoothstep, sub, texture, uv, vec2 } from 'three/tsl';
 import type { Acabat } from './acabat';
 import type { Lloc } from './lloc';
 import { CASA, MOLL, NAU, PRESA, SOLC } from './mides';
@@ -50,7 +50,9 @@ export class Zones {
     vidre.renderOrder = 3; vidre.receiveShadow = false; this.nau.add(peça('nau', mn), runa, gra, solc, vidre);
     // el terra i la runa són plans: segueixen el terreny
     for (const o of [solc, runa, gra]) {
-      const p = o.geometry.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, p.getY(i) + alcada(NAU.x + p.getX(i), NAU.z + p.getZ(i)) - y0);
+      const p = o.geometry.attributes.position;
+      if (o === solc) o.geometry.setAttribute('alt', new THREE.BufferAttribute(Float32Array.from({ length: p.count }, (_, i) => p.getY(i)), 1));      // el que s'aixeca del terreny (la terra apilada)
+      for (let i = 0; i < p.count; i++) p.setY(i, p.getY(i) + alcada(NAU.x + p.getX(i), NAU.z + p.getZ(i)) - y0);
       o.geometry.computeBoundingSphere(); o.geometry.computeBoundingBox();
       if (o !== gra) this.mon.createCollider(RAPIER.ColliderDesc.trimesh(new Float32Array(p.array), new Uint32Array(o.geometry.index!.array)).setTranslation(NAU.x, y0, NAU.z).setFriction(0.8));
     }
@@ -58,7 +60,8 @@ export class Zones {
     const q = positionWorld.xz.sub(vec2(NAU.x, NAU.z)), s = Math.sin(SOLC.gir), c = Math.cos(SOLC.gir), lat = abs(q.x.mul(c).sub(q.y.mul(s))), llarg = q.x.mul(s).add(q.y.mul(c));
     const dins = max(lat.sub(SOLC.ample), abs(llarg.sub((SOLC.a + SOLC.de) / 2)).sub((SOLC.a - SOLC.de) / 2)).negate();
     ms.transparent = true; ms.polygonOffset = true; ms.polygonOffsetFactor = -1; ms.polygonOffsetUnits = -4; solc.renderOrder = 1;
-    ms.opacityNode = smoothstep(0.3, 3.4, dins.add(mx_noise_float(positionWorld.xz.mul(0.6)).mul(1.1)).add(mx_noise_float(positionWorld.xz.mul(2.6)).mul(0.6)));
+    // (només el terra pla: la terra apilada davant la proa, opaca, que si no es veia la nau a través)
+    ms.opacityNode = max(smoothstep(0.3, 3.4, dins.add(mx_noise_float(positionWorld.xz.mul(0.6)).mul(1.1)).add(mx_noise_float(positionWorld.xz.mul(2.6)).mul(0.6))), smoothstep(0.08, 0.4, attribute('alt', 'float')));
   }
 
   private async fePresa(): Promise<void> {
