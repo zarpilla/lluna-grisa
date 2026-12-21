@@ -5,7 +5,7 @@
  */
 import * as THREE from 'three/webgpu';
 import RAPIER from '@dimforge/rapier3d-compat';
-import { Fn, vec3, float, mix, smoothstep, positionWorld, normalWorld, mx_fractal_noise_float, mx_noise_float, texture, ivec2, floor, Discard, If, uniform, clamp, positionLocal, length, vec2 } from 'three/tsl';
+import { Fn, vec3, float, mix, smoothstep, positionWorld, normalWorld, positionView, normalView, cameraPosition, faceDirection, mx_fractal_noise_float, mx_noise_float, texture, ivec2, floor, Discard, If, uniform, clamp, positionLocal, length, vec2 } from 'three/tsl';
 import type { Atmosfera } from './atmosfera';
 import type { Peticio, Resposta } from './tros-worker';
 import { cs, baixa, prat, contacte } from './tsl';
@@ -94,7 +94,17 @@ export class Terreny {
       const terra = mix(cs(0.33, 0.25, 0.18), cs(0.42, 0.33, 0.24), fi).toVar();
       const c = vec3(0).toVar(), quantPla = smoothstep(0.72, 0.84, pla).toVar();
       If(quantPla.greaterThan(0), () => { c.assign(mix(terra, herba, prat(xz).mul(0.85).add(fi.mul(0.15)))); });
-      If(quantPla.lessThan(1), () => { c.assign(mix(mix(cs(0.33, 0.30, 0.29), cs(0.47, 0.42, 0.38), mx_fractal_noise_float(vec3(p.x.mul(0.15), p.y.mul(0.6), p.z.mul(0.15)), 3).mul(0.5).add(0.5)), c, quantPla)); });
+      // la roca de les parets (1370): estrats que fan ones, xaragalls que baixen i gra; més clara que abans, perquè a l'ombra no quedi negra
+      If(quantPla.lessThan(1), () => {
+        const base = mix(cs(0.36, 0.33, 0.31), cs(0.52, 0.47, 0.42), mx_fractal_noise_float(vec3(p.x.mul(0.15), p.y.mul(0.6), p.z.mul(0.15)), 3).mul(0.5).add(0.5));
+        const ona = mx_noise_float(vec3(p.x.mul(0.011), p.y.mul(0.004), p.z.mul(0.011))).mul(7);
+        const fase = p.y.mul(0.3).add(p.x.mul(0.035)).add(ona), fina = p.y.mul(1.15).add(ona.mul(1.7)).sin().mul(0.35);
+        const estrat = smoothstep(-0.9, 1.1, fase.sin().add(fina).add(mx_noise_float(vec3(p.x.mul(0.06), p.y.mul(0.9), p.z.mul(0.06))).mul(0.8)));
+        const capa = mix(cs(0.88, 0.87, 0.88), cs(1.08, 1.02, 0.94), estrat);
+        const xarag = smoothstep(0.2, 0.7, mx_noise_float(vec3(p.x.mul(0.17), p.y.mul(0.018), p.z.mul(0.17))));
+        const gra = mx_noise_float(p.mul(2.2)).mul(0.08).add(0.96);
+        c.assign(mix(base.mul(capa).mul(mix(float(1), float(0.7), xarag)).mul(gra), c, quantPla));
+      });
       // el camí: terra trepitjada a les roderes i herba curta al mig i als marges
       const cami = this.cami;
       if (cami) If(cami.aprop(xz), () => {
@@ -125,6 +135,18 @@ export class Terreny {
       const S = atm.paleta.senseHerba;
       if (S) If(length(xz.sub(vec2(S[0], S[1]))).lessThan(S[3] + 16), () => { c.assign(mix(mix(cs(0.44, 0.42, 0.38), cs(0.56, 0.535, 0.49), fi.mul(0.6).add(gran.mul(0.4))).mul(float(1).sub(contacte(atm.peus).mul(0.6))), c, smoothstep(S[2] - 4, S[3] + 6, length(xz.sub(vec2(S[0], S[1]))).add(mx_noise_float(xz.mul(0.08)).mul(9))))); });
       return c;
+    })();
+    // el relleu de la roca (1370): una alçada de soroll només a les parets, que torça la normal (com BumpMapNode, però sense textura); de lluny s'esvaeix, que si no parpelleja
+    m.normalNode = Fn(() => {
+      const p = positionWorld, dret = float(1).sub(smoothstep(0.6, 0.8, normalWorld.y)).mul(smoothstep(650, 60, length(p.sub(cameraPosition)))).toVar(), h = float(0).toVar();
+      If(dret.greaterThan(0.001), () => {
+        const ona = mx_noise_float(vec3(p.x.mul(0.011), p.y.mul(0.004), p.z.mul(0.011))).mul(7);
+        const estrat = p.y.mul(0.3).add(p.x.mul(0.035)).add(ona).sin().mul(0.35);
+        h.assign(mx_fractal_noise_float(vec3(p.x.mul(0.16), p.y.mul(0.22), p.z.mul(0.16)), 3).add(estrat).mul(dret));
+      });
+      const sx = positionView.dFdx().normalize(), sy = positionView.dFdy().normalize(), n = normalView, r1 = sy.cross(n), r2 = n.cross(sx), det = sx.dot(r1).mul(faceDirection);
+      const grad = det.sign().mul(h.dFdx().mul(r1).add(h.dFdy().mul(r2))).mul(1.5);
+      return det.abs().mul(n).sub(grad).normalize();
     })();
     m.roughnessNode = Fn(() => {
       const b = baixa(this.atm.aigua.sub(0.1), this.atm.aigua.add(0.3), positionWorld.y); if (!this.info.aigua) return mix(float(0.95), float(0.55), b);
