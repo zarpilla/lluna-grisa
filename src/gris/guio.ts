@@ -399,7 +399,7 @@ export class Guio {
         await this.veus.diu('v-cremat');
         let q: Tria | null = null; while (!q) q = await this.veus.tria('goma', 'cable');
         if (q === 'goma') { this.vist.add('dit-goma'); await this.veus.diu('v-goma'); } else { this.vist.add('dit-goma'); await this.veus.diu('v-cable', 'i-cable', 'v-goma'); }
-      } else { this.vist.add('dit-' + r); await this.veus.diu(({ gira: 'v-gira', diposit: 'v-diposit', agulla: 'v-agulla' } as const)[r as 'gira']); }
+      } else { this.vist.add('dit-' + r); await this.veus.diu(({ gira: 'v-gira', diposit: this.vist.has('dit-gira') ? 'v-diposit' : 'v-diposit2', agulla: 'v-agulla' } as const)[r as 'gira']); }
       if (!(this.vist.has('dit-gira') && this.vist.has('dit-goma'))) await this.veus.diu('v-que-mes');
     }
     await this.veus.diu('v-diagnosi'); this.fase = 'treu';
