@@ -291,14 +291,15 @@ buida. L'antena i l'escola es poden fer en qualsevol ordre. La prova s'acaba qua
 La llum de l'aula es cou amb més mostres i multiplicada per 8 (`llums` a `Z.cou`), perquè a dins n'hi ha molt poca i en 8 bits feia gra; el joc
 ho desfà amb `clar`. `models/carrer.py` hi té una tapa en lloc de l'escola perquè faci ombra: si es mou l'edifici, s'han de coure tots dos.
 
-## Dins de la presa (`presa.html`)
+## Dins de la presa (`?presa`)
 
-Les set sales de dins de la presa, en caixes grises i en una pàgina a part, sense la vall: `src/gris/presa/sales.ts` (les parets i les peces) i
-`src/gris/presa/main.ts` (els trencaclosques, les càmeres i la gent). S'hi pot començar a qualsevol sala amb `?inici=` `resclosa`, `bombes`,
+Les set sales de dins de la presa, a la mateixa pàgina que la vall però en una escena a part (`src/gris/joc.ts` tria quina es carrega; el pas d'una
+a l'altra recarrega la pàgina, i `tebia-zona`, a `desa.ts`, recorda on és el jugador perquè un F5 hi torni; `presa.html` només hi redirigeix): `src/gris/presa/sales.ts` (les parets i les peces) i
+`src/gris/presa/main.ts` (els trencaclosques, les càmeres i la gent). Amb `?presa` s'hi entra, i s'hi pot començar a qualsevol sala amb `?inici=` `resclosa`, `bombes`,
 `gabia`, `tunel`, `comptadors`, `menjador`, `oficines` o `caseta`. La gent de la Kessel no es veu mai: són ombres (`ombra()`) i veus.
 
 S'hi arriba des de la vall: quan s'acaba l'acte 2, l'Iri obre el desguàs de dalt de la presa (`src/gris/desguas.ts`), el llac baixa a 2,15 m i la porta
-de sota porta a `presa.html`. `index.html?inici=desguas` comença dalt de la presa i `?inici=porta`, amb el llac ja buit. La comporta no s'obre fins
+de sota porta a la presa. `index.html?inici=desguas` comença dalt de la presa i `?inici=porta`, amb el llac ja buit. La comporta no s'obre fins
 que el tub és ple: les dues agulles han de marcar igual. Si es canvia la porta o la seva escala a `models/presa.py`, s'han de canviar també els
 cossos de `desguas.ts`.
 
@@ -307,7 +308,7 @@ cossos de `desguas.ts`.
     npm run sales        # el cou a public/sales (uns 8 minuts amb la RTX 3060); amb -- --render carpeta [--rapid] [--nomes resclosa,bombes], vistes de control
 
 `models/sales.py` llegeix les caixes fixes de `models/sales.json` (les mateixes que el joc; si canvien a `sales.ts`, s'ha de tornar a treure
-`JSON.stringify(__presa.caixes.llista)` de `presa.html`), els hi posa materials de debò i hi afegeix els llums de sostre. La llum dels llums es cou
+`JSON.stringify(__presa.caixes.llista)` de `?presa`), els hi posa materials de debò i hi afegeix els llums de sostre. La llum dels llums es cou
 (`_l`, no depèn de la càmera) i `src/gris/presa/acabat.ts` hi posa el color. Quatre atles: `baix` (resclosa, bombes, gàbia i túnel), `mig`
 (comptadors i menjador), `dalt` (escales, oficines i caseta) i `pista`. La tecla **G** ho compara amb les caixes; `?gris`, sense l'acabat.
 Hi ha també els objectes de cada sala (la bomba, els dipòsits, els abrics, la calaixera, la cuineta, la draga…), cuits amb les sales: les

@@ -1,5 +1,5 @@
 /**
- * Dins de la presa, en caixes grises (presa.html): les set sales i els seus trencaclosques, sense art i sense la vall, per jugar-los.
+ * Dins de la presa (la carrega joc.ts, amb ?presa o amb un ?inici de la presa): les set sales i els seus trencaclosques, sense art i sense la vall, per jugar-los.
  * `?inici=` resclosa · bombes · gabia · comptadors · menjador · tunel · oficines · caseta. El plànol: _esbossos/tebia/presa/presa.md.
  * Sense ?inici, es desa sola com la vall (../desa.ts): un F5 torna on era. ?nou comença de zero.
  */
@@ -15,7 +15,7 @@ import { Musica } from '../musica';
 import { T, Veus } from '../veus';
 import { ESCALES, feSales } from './sales';
 import { AcabatSales } from './acabat';
-import { desaPresa, esborraPresa, llegeixPresa } from '../desa';
+import { desaPresa, esborra, esborraPresa, llegeixPresa, posaZona } from '../desa';
 
 const Q = new URLSearchParams(location.search), el = (id: string) => document.getElementById(id)!, V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const { clamp, lerp, damp } = THREE.MathUtils;
@@ -37,7 +37,7 @@ focus.castShadow = true; focus.shadow.mapSize.set(1024, 1024); focus.shadow.bias
 const bruna = new Bruna(mon, Q.has('bruna') ? 'bruna' : 'iri-real');
 const INICIS: Record<string, [number, number, number]> = { resclosa: [5.5, 7, 1], bombes: [13.5, 7, 4], gabia: [36.2, 2, 3.4], comptadors: [32, 12, 3.4], menjador: [17, 12, 4.9], tunel: [90, 7, 4.35], oficines: [-3, 16.4, 2], caseta: [-16, 23.2, 2] };
 /** L'autosave: només sense ?inici (les proves no el toquen). */
-const DESA = !Q.has('inici'); if (Q.has('nou')) esborraPresa(); const PARTIDA = DESA ? llegeixPresa() : null;
+const DESA = !Q.has('inici'); if (Q.has('nou')) esborraPresa(); if (DESA) posaZona('presa'); const PARTIDA = DESA ? llegeixPresa() : null;
 const INICI = Q.get('inici') && INICIS[Q.get('inici')!] ? Q.get('inici')! : 'resclosa', ORDRE = ['resclosa', 'bombes', 'gabia', 'comptadors', 'menjador', 'oficines', 'caseta'], ja = (n: string) => ORDRE.indexOf(INICI === 'tunel' ? 'gabia' : INICI) >= ORDRE.indexOf(n);
 await bruna.inicia(scene, PARTIDA ? V(...PARTIDA.iri.pos).add(V(0, 0.05, 0)) : V(...INICIS[INICI])); bruna.aDins = true; if (PARTIDA) bruna.rumb = PARTIDA.iri.rumb;
 if (!Q.has('bruna')) await new IriReal().inicia(bruna, { solDir: uniform(V(0.2, 0.9, 0.4).normalize()), solColor: uniform(new THREE.Color(1, 0.9, 0.75)), horitzo: uniform(new THREE.Color('#8d98a0')), zenit: uniform(new THREE.Color('#3c4248')) } as never, renderer);
@@ -277,7 +277,7 @@ function final(): boolean {
   if (!acabat) {
     acabat = true; if (DESA) esborraPresa(); s.exterior.visible = true; scene.background = new THREE.Color('#8d98a0'); ambient.intensity = 2.2; focus.intensity = omple.intensity = 0; bruna.grup.visible = false; const sol = new THREE.DirectionalLight(0xfff0dc, 2.4); sol.position.set(-40, 60, 400); sol.target.position.set(0, 8, 500); scene.add(sol, sol.target);
     for (const id of ['accio', 'pista']) el(id).classList.remove('hi'); el('foscor').className = 'fora';
-    void veus.diu('pr-final', 'pr-final2', 'pr-final3').then(() => { el('fi').innerHTML = `<h2>${T.ui.titol}</h2><button>${T.ui.torna}</button>`; el('fi').classList.add('hi'); el('fi').querySelector('button')!.onclick = () => location.assign(location.pathname); });
+    void veus.diu('pr-final', 'pr-final2', 'pr-final3').then(() => { el('fi').innerHTML = `<h2>${T.ui.titol}</h2><button>${T.ui.torna}</button>`; el('fi').classList.add('hi'); el('fi').querySelector('button')!.onclick = () => { if (DESA) esborra(); location.assign(location.pathname); }; });
   }
   s.llac.position.y = Math.min(13.5, 8 + (e.final - 1.6) * 0.55); camera.position.set(-26 + e.final * 0.5, 27, 462); camera.lookAt(2, 10, 499); if (camera.fov !== 50) { camera.fov = 50; camera.updateProjectionMatrix(); }
   return true;

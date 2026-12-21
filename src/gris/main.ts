@@ -1,5 +1,5 @@
 /**
- * L'Iri a la Lluna Gris: la prova de 10 minuts, amb caixes grises i el model de la Bruna (pla a _esbossos/tebia/pla-gris.md).
+ * L'Iri a la Lluna Gris, la vall (la carrega joc.ts): la prova de 10 minuts, amb caixes grises i el model de la Bruna (pla a _esbossos/tebia/pla-gris.md).
  *   ?inici=poble|casa|cuina|tornada   comença més endavant; entrada|escola|hort|presa|moll|congost, a cada zona, i final, al pla final; acte2 antena i goma (l'escola), al segon acte (INICIS); aula, a dins de l'escola buida
  *   ?inici=bici, ?bici          al costat de la bicicleta, o amb la bicicleta allà on es comenci
  *   ?bot, ?bot=perdut           la juga sola (bot.ts)
@@ -30,7 +30,7 @@ import { Veus, T } from './veus';
 import { So } from './so';
 import { Musica, type Ambient } from './musica';
 import { Bot } from './bot';
-import { desa, esborra, esborraPresa, llegeix } from './desa';
+import { desa, esborra, esborraPresa, llegeix, posaZona } from './desa';
 import { Cuina } from './cuina';
 import { Carrer } from './carrer';
 import { Zones, aPresa } from './zones';
@@ -320,7 +320,7 @@ async function main() {
     el('visera').classList.toggle('hi', guio.intro === 'visera'); if (guio.intro === 'visera' && frame % 6 === 0) pintaVisera(el('visera'), ara());
     el('radio').classList.toggle('hi', guio.radio); el('esquitx').style.opacity = String(guio.esquitx * 0.7);
     if (DESA && performance.now() - desatT > 2000) { desatT = performance.now(); desaAra(); }
-    if (guio.aDins && !bot && !fi) { fi = true; esborraPresa(); location.assign('presa.html?de=gris'); }
+    if (guio.aDins && !bot && !fi) { fi = true; esborraPresa(); posaZona('presa'); const q = new URLSearchParams(location.search); for (const k of ['inici', 'nou', 'bici', 'auto']) q.delete(k); location.assign(location.pathname + (q.size ? '?' + q : '')); }
     if (guio.acabat && !fi) { fi = true; document.exitPointerLock?.(); mostraFi(guio, mesures, backend); }
     if (DBG && frame % 10 === 0) { const s = mesures.finestra(); el('mesures').textContent = `${backend} · ${s.fps.toFixed(0)} fps (pitjor ${s.pitjor.toFixed(0)} ms) · ${quadre.vores} ${Math.round(resolucio.grau.mida * 100)}% · ${renderer.info.render.drawCalls} crides · ${bruna.estat} · ${z} · ${guio.onEs}\nx ${bruna.pos.x.toFixed(1)} y ${bruna.pos.y.toFixed(1)} z ${bruna.pos.z.toFixed(1)}${bot ? '\n' + bot.pas + ' ' + bot.avaria : ''}`; }
   });

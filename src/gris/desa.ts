@@ -1,10 +1,11 @@
 /**
  * L'autosave: el joc es desa sol cada parell de segons, i un F5 torna allà on era. Només es desa quan no passa res (cap conversa, escena,
  * escala ni bicicleta): si es recarrega a mitges d'una cosa, es torna just abans i es pot tornar a fer. El joc no té atzucacs, i amb això n'hi ha prou.
- * La vall (index.html) i la presa (presa.html) es desen a part: entrar a la presa des de la vall la comença de zero, i acabar-la n'esborra la partida.
+ * La vall i la presa es desen a part: entrar a la presa des de la vall la comença de zero, i acabar-la n'esborra la partida.
+ * `zona` diu on és el jugador, per tornar-hi en obrir el joc (joc.ts).
  * Amb ?inici= o ?bot no es llegeix ni es desa (són proves); ?nou l'esborra i comença de zero, i a la pantalla de començar, la tecla N també.
  */
-const CLAU = 'tebia-gris', CLAU_PRESA = 'tebia-presa', VERSIO = 1;
+const CLAU = 'tebia-gris', CLAU_PRESA = 'tebia-presa', CLAU_ZONA = 'tebia-zona', VERSIO = 1;
 
 type V3 = [number, number, number];
 export interface Partida {
@@ -22,7 +23,7 @@ export function llegeix(): Partida | null {
   try { const p = JSON.parse(localStorage.getItem(CLAU) ?? 'null') as Partida | null; return p && p.v === VERSIO ? p : null; } catch { return null; }
 }
 export function desa(p: Partida): void { try { localStorage.setItem(CLAU, JSON.stringify(p)); } catch { /* sense lloc: es juga igual */ } }
-export function esborra(): void { try { localStorage.removeItem(CLAU); localStorage.removeItem(CLAU_PRESA); } catch { /* res */ } }
+export function esborra(): void { try { localStorage.removeItem(CLAU); localStorage.removeItem(CLAU_PRESA); localStorage.removeItem(CLAU_ZONA); } catch { /* res */ } }
 export const VERSIO_PARTIDA = VERSIO;
 
 // ---- La presa ----
@@ -33,3 +34,8 @@ export function llegeixPresa(): PartidaPresa | null {
 }
 export function desaPresa(p: PartidaPresa): void { try { localStorage.setItem(CLAU_PRESA, JSON.stringify(p)); } catch { /* res */ } }
 export function esborraPresa(): void { try { localStorage.removeItem(CLAU_PRESA); } catch { /* res */ } }
+
+// ---- On és ----
+export type ZonaJoc = 'vall' | 'presa';
+export function zonaDesada(): ZonaJoc { try { return localStorage.getItem(CLAU_ZONA) === 'presa' ? 'presa' : 'vall'; } catch { return 'vall'; } }
+export function posaZona(z: ZonaJoc): void { try { localStorage.setItem(CLAU_ZONA, z); } catch { /* res */ } }
