@@ -190,7 +190,7 @@ export async function feLloc(scene: THREE.Scene, mon: RAPIER.World, alcada: (x: 
   vestit.visible = false; scene.add(vestit);
   c.fes();
   return {
-    nau: { engega: aNau(-0.75, 0.15, -1.7), motor: aNau(1.35, 0.2, 1.7), agulla: aNau(-0.75, 0.1, -0.35), diposit: aNau(0.3, 0.1, 1.35), centre: V(NAU.x, yNau, NAU.z), llums, velles, vestit },
+    nau: { obj: nau as THREE.Object3D, engega: aNau(-0.75, 0.15, -1.7), motor: aNau(1.35, 0.2, 1.7), agulla: aNau(-0.75, 0.1, -0.35), diposit: aNau(0.3, 0.1, 1.35), centre: V(NAU.x, yNau, NAU.z), llums, velles, vestit },
     poble: { girs: { plats: plats.gir, botiga: botiga.gir, escola: escola.gir }, plats: plats.finestra, botiga: botiga.porta, escola: escola.finestra, tauler: V(P.x - 6, T + 1.4, P.z + 9.1), aixeta: aixetaPlaca, gota },
     casa: { trapa, portaCasa, aixeta, raig, valvula, agulla, capsa, ganxo, armari, clau, llibreta: V(X - 2.2, H + 0.8, Z + 0.6), cadira: V(X - 0.9, H + 0.5, Z - 0.5), llums: { cuina: llumCuina, taller: llumTaller } },
     portaPresa, raigForca, caixes: c,

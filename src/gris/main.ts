@@ -41,6 +41,8 @@ import { Quadre, Resolucio } from './quadre';
 import { Cami } from './cami-joc';
 import { Desguas, ESCALA_PORTA } from './desguas';
 import { Buidatge } from './buidatge';
+import { costatLlac, mascaraRiuada } from './riuada';
+import { GIR_PRESA } from './vall';
 import { IriReal } from './iri-real';
 import { Dibuix, ESTILS, type Estil } from './dibuix';
 import { textures } from './textures';
@@ -61,9 +63,9 @@ const GRIS: Paleta = {
 
 /** On comença cada ?inici de les zones: x, z i cap on mira (la càmera, a l'esquena). */
 const RAIG = [[6.1, 2.5], [6.6, 2.5], [6.9, 2.4], [7.2, 2.1], [7.45, 1.65], [7.6, 1.15], [7.7, 0.7]];      // l'aigua que cau del desguàs: metres enrere de la presa i alçada
-const INICIS: Record<string, [x: number, z: number, yaw: number]> = { entrada: [10, 26, 0], escola: [33, -44, -1], hort: [-13, -31, 1.5], presa: [358, -178, 1.1], moll: [32, -146, 0.1], congost: [318, -330, 2.7], final: [NAU.x - 6, NAU.z - 1, 0], acte2: [NAU.x - 6, NAU.z - 1, 0], antena: [308.2, -212.5, 0.75], desguas: [aPresa(9, 0, 0).x, aPresa(9, 0, 0).z, 0.6], porta: [aPresa(62, 0, 46).x, aPresa(62, 0, 46).z, 1], buida: [aPresa(9, 0, 0).x, aPresa(9, 0, 0).z, 0.6], bici: [CASA.x + 2.9, CASA.z + 5.2, 0], goma: [36, -43, -1], aula: [aEscola(-3.1, 0, 2.2).x, aEscola(-3.1, 0, 2.2).z, -2.1] };
+const INICIS: Record<string, [x: number, z: number, yaw: number]> = { entrada: [10, 26, 0], escola: [33, -44, -1], hort: [-13, -31, 1.5], presa: [358, -178, 1.1], moll: [32, -146, 0.1], congost: [318, -330, 2.7], final: [NAU.x - 6, NAU.z - 1, 0], acte2: [NAU.x - 6, NAU.z - 1, 0], antena: [308.2, -212.5, 0.75], desguas: [aPresa(9, 0, 0).x, aPresa(9, 0, 0).z, 0.6], porta: [aPresa(62, 0, 46).x, aPresa(62, 0, 46).z, 1], buida: [aPresa(9, 0, 0).x, aPresa(9, 0, 0).z, 0.6], acte4: [aPresa(-20.7, 0, 3.8).x, aPresa(-20.7, 0, 3.8).z, GIR_PRESA + Math.PI], bici: [CASA.x + 2.9, CASA.z + 5.2, 0], goma: [36, -43, -1], aula: [aEscola(-3.1, 0, 2.2).x, aEscola(-3.1, 0, 2.2).z, -2.1] };
 /** Els que són dalt de la presa: l'alçada no és la del terreny. */
-const DALT: Record<string, number> = { antena: 23.25, desguas: 23.25, buida: 23.25, aula: CASA.y + 0.05 };
+const DALT: Record<string, number> = { antena: 23.25, desguas: 23.25, buida: 23.25, acte4: 23.25, aula: CASA.y + 0.05 };
 
 async function main() {
   el('ajuda').innerHTML = T.ui.ajuda;                  // (els textos, tots a text/ca.json)
@@ -84,6 +86,8 @@ async function main() {
   atm.posa(AIRE.inici);
 
   const zonaIni = INICI ? INICIS[INICI] : undefined;
+  const surtPresa = PARTIDA?.fase === 'acte4-inici';           // acaba de sortir de la presa per la caseta (presa/main.ts)
+  if (surtPresa) { const p = aPresa(-20.7, 23.3, 3.8); PARTIDA!.iri = { pos: [p.x, p.y, p.z], rumb: GIR_PRESA }; }
   const on = PARTIDA ? new THREE.Vector3(...PARTIDA.iri.pos).add(new THREE.Vector3(0, 0.05, 0)) : zonaIni ? new THREE.Vector3(zonaIni[0], 0, zonaIni[1]) : INICI === 'poble' ? new THREE.Vector3(POBLE.x - 8, 0, POBLE.z + 22) : INICI === 'casa' ? new THREE.Vector3(CASA.x + 1, 0, CASA.z + 6) : INICI === 'cuina' ? new THREE.Vector3(CASA.x - 0.3, 0, CASA.z + 1.6) : INICI === 'tornada' ? new THREE.Vector3(NAU.x, 0, NAU.z - 24) : new THREE.Vector3(NAU.x + 3.5, 0, NAU.z + 7);
   camera.position.set(on.x, 80, on.z); textures.posa(on);          // el que hi ha a prop, ja sencer (1384)
   while (true) {
@@ -99,7 +103,7 @@ async function main() {
   roques.actualitza(bruna.pos); fisica.step();
   const cuina = new Cuina(scene, fora, atm, lloc, renderer); await cuina.inicia(bruna);
   const carrer = new Carrer(fora, atm, lloc, renderer); await carrer.inicia();
-  const zones = new Zones(fora, carrer.acabat, lloc, fisica, renderer, atm); await zones.inicia((x, z) => ter.alcada(x, z));
+  const zones = new Zones(fora, carrer.acabat, lloc, fisica, renderer, atm); await zones.inicia((x, z) => ter.alcada(x, z)); lloc.nau.obj = zones.llavor;      // (la que s'enlaira a l'acte 4)
   const bici = new Bici(fisica, bruna); await zones.feBici(bici); fisica.step();
   if (PARTIDA) bici.aparca(new THREE.Vector3(...PARTIDA.bici.pos), PARTIDA.bici.rumb); else if (Q.has('bici')) bici.aparca(on.clone().add(new THREE.Vector3(1.1, 0, -0.6)), bruna.rumb); else bici.aparca(new THREE.Vector3(CASA.x + 2.75, CASA.y, CASA.z + 4.02), Math.PI / 2);
   // l'aigua que surt: per la purga de l'antena, darrere la presa, i pel dipòsit de la nau, falda avall
@@ -110,6 +114,7 @@ async function main() {
   const fuita = new THREE.Group(); fuita.add(feFil(raja, atm, 0.03), feFil(corre, atm, 0.03)); fora.add(zones.antena.raig, fuita);
   const desguas = new Desguas(fora, fisica, atm);
   const buidatge = new Buidatge(fora, ter.alcada.bind(ter));
+  const riuada = feAigua(ter, atm, { x: 0, z: 0, mida: ter.info.aigua?.mida ?? 1536, mascara: mascaraRiuada }); riuada.visible = false; fora.add(riuada);      // l'acte 4: l'aigua surt del llac
   const dibuix = new Dibuix(renderer, scene, camera, fora, atm, ter, carrer, cuina, zones); const estil = Q.get('estil'); if (estil) { if (estil in ESTILS) dibuix.estil = estil as Estil; await dibuix.posa(true); }
   const cartell = document.createElement('div'); cartell.style.cssText = 'position:fixed;top:16px;left:50%;transform:translateX(-50%);padding:6px 16px;background:#1b1a1ecc;color:#fff;font:600 18px system-ui;border-radius:6px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:9'; document.body.append(cartell); let cartellFi = 0;
   el('estat').textContent = T.ui.compilant;
@@ -133,6 +138,7 @@ async function main() {
   const surt = performance.now() + 2400;          // el fos d'entrada (#foscor: 0,4 s + 3 s): sense rètols damunt del negre (1381)
   const guio = new Guio(lloc, veus, so, atm, bruna, zones.antena, bici, zones.escola, zones.racons, desguas, buidatge, INICI === 'aula' ? 'goma' : INICI, PARTIDA);
   if (iri) guio.vestit = (casc) => iri.posa(casc);
+  guio.solid = (p, m, gir) => { fisica.createCollider(RAPIER.ColliderDesc.cuboid(m[0], m[1], m[2]).setTranslation(p.x, p.y, p.z).setRotation(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), gir)).setFriction(0.8)); };
   if (INICI === 'aula') { zones.escola.aigua = 0; zones.escola.alsHorts = 1; zones.escola.obre(); }
 
   if (INICI === 'final') guio.finalT = 0;
@@ -277,7 +283,8 @@ async function main() {
     } else if (g !== null) bruna.pasGraons(dt, escalaAra, g, !e.camina, escalaAra === GRAONS && lloc.casa.trapa.mesh.rotation.z === 0 ? 1.2 : Infinity); else bruna.pas(dt, e, yawE);
     // no sap nedar: de l'embassament no en passa de la cintura
     const fondo = (atm.aigua.value as number) - (bici.muntada ? 0.4 : 0.9);
-    if (!dins && bruna.pos.y < fondo && bruna.pos.y < abans.y && ter.esLlac(bruna.pos.x, bruna.pos.z)) bruna.teletransporta(abans);
+    if (!dins && bruna.pos.y < fondo && bruna.pos.y < abans.y && (ter.esLlac(bruna.pos.x, bruna.pos.z) || (guio.riuada && costatLlac(bruna.pos.x, bruna.pos.z)))) bruna.teletransporta(abans);
+    riuada.visible = guio.riuada;
     const tope = bruna.pos.x > 300 && bruna.pos.z < -330 ? 640 : 560;          // (al congost, l'esllavissada és més enllà)
     if (Math.hypot(bruna.pos.x, bruna.pos.z) > tope && Math.hypot(bruna.pos.x, bruna.pos.z) > Math.hypot(abans.x, abans.z)) bruna.teletransporta(abans);   // la vall s'acaba aquí (provisional)
     if (bici.muntada && (zona(bruna.pos, 'fora') !== 'fora' || zones.escola.dins(bruna.pos))) bruna.teletransporta(abans);      // a dins de casa, no
@@ -302,7 +309,7 @@ async function main() {
       // dins del casc, o ja sense: des dels ulls; el ratolí mira, o mira on diu el guió
       bruna.grup.updateMatrixWorld(true); const ull = bruna.ull(); bruna.grup.visible = false; camera.position.copy(ull); camera.lookAt(guio.intro === 'ulls' && guio.vista ? guio.vista.a : ull.clone().sub(dirCam(yaw, pitch))); posaFov(64);
     } else if (guio.vista) {
-      bruna.grup.visible = true; camera.position.copy(guio.vista.pos); camera.lookAt(guio.vista.a); posaFov(guio.vista.fov ?? 50);
+      bruna.grup.visible = !guio.amagada; camera.position.copy(guio.vista.pos); camera.lookAt(guio.vista.a); posaFov(guio.vista.fov ?? 50);
     } else if (dins) {
       const k = CAMERES[z as 'cuina']; camera.position.copy(k.pos);
       // segueix una mica la cara, com qui gira el cap
@@ -357,7 +364,7 @@ async function main() {
 }
 
 function triaMusica(g: Guio, z: Zona, p: THREE.Vector3): Ambient {
-  if (g.onEs === 'acte3' || g.onEs === 'porta' || g.finalT >= 0) return 'kessel';
+  if (g.onEs === 'acte3' || g.onEs === 'porta' || g.onEs === 'acte4' || g.onEs === 'salt' || g.finalT >= 0) return 'kessel';
   if (z !== 'fora') return 'dins';
   if (Math.hypot(p.x - POBLE.x, p.z - POBLE.z) < 75) return 'poble';
   if (Math.hypot(p.x - 268, p.z + 242) < 130 || p.y > 20 && p.x > 150) return 'presa';
@@ -370,7 +377,7 @@ function mostraFi(g: Guio, m: Mesures, backend: string) {
   const mmss = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
   const files = (Object.keys(T.ui.trams) as (keyof typeof T.ui.trams)[]).filter((k) => g.trams[k] !== undefined);
   const total = files.reduce((a, k) => a + g.trams[k]!, 0), r = m.resum();
-  el('fi').innerHTML = `<h1>${T.ui.titol}</h1><table>${files.map((k) => `<tr><td>${T.ui.trams[k]}</td><td>${mmss(g.trams[k]!)}</td></tr>`).join('')}<tr><th>${T.ui.total}</th><th>${mmss(total)}</th></tr></table><p>${backend} · ${r.fps_mitjana} ${T.ui.mitjana} · ${r.estrebades_50ms} ${T.ui.estrebades}</p><button onclick="location.reload()">${T.ui.torna}</button>`;
+  el('fi').innerHTML = `<h1>${g.onEs === 'salt' ? T.ui.fiPart : T.ui.titol}</h1>${g.onEs === 'salt' ? `<p>${T.ui.continuara}</p>` : ''}<table>${files.map((k) => `<tr><td>${T.ui.trams[k]}</td><td>${mmss(g.trams[k]!)}</td></tr>`).join('')}<tr><th>${T.ui.total}</th><th>${mmss(total)}</th></tr></table><p>${backend} · ${r.fps_mitjana} ${T.ui.mitjana} · ${r.estrebades_50ms} ${T.ui.estrebades}</p><button onclick="location.reload()">${T.ui.torna}</button>`;
   el('fi').classList.add('hi');
   (window as any).__gris.resultat = { trams: g.trams, total, ...r, backend };
 }

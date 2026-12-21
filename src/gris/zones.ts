@@ -24,7 +24,7 @@ export { GIR_PRESA };
 type Alcada = (x: number, z: number) => number;
 
 export class Zones {
-  readonly nau = new THREE.Group(); readonly presa = new THREE.Group(); readonly poble = new THREE.Group(); readonly moll = new THREE.Group(); readonly antena = new Antena(); readonly escola: Escola; readonly racons = new Racons();
+  readonly nau = new THREE.Group(); /** La Llavor sola (la nau i el vidre), sense el solc ni la runa: el que s'enlaira a l'acte 4. */ readonly llavor = new THREE.Group(); readonly presa = new THREE.Group(); readonly poble = new THREE.Group(); readonly moll = new THREE.Group(); readonly antena = new Antena(); readonly escola: Escola; readonly racons = new Racons();
   /** Per a la versió dibuixada (dibuix.ts). */
   readonly peces: { mat: THREE.MeshStandardNodeMaterial; dibuix: string; llum: THREE.Texture }[] = [];
 
@@ -47,7 +47,7 @@ export class Zones {
     const { peça, mats: [mn, mr, ms, mg] } = await this.carrega('nau', ['nau', 'runa', 'solc', 'gra']), y0 = alcada(NAU.x, NAU.z);
     this.nau.position.set(NAU.x, y0, NAU.z); this.fora.add(this.nau);
     const solc = peça('solc', ms, false), runa = peça('runa', mr), gra = peça('gra', mg), vidre = peça('vidre', this.ac.vidre(new THREE.Color(0.10, 0.30, 0.27), 0.24), false);
-    vidre.renderOrder = 3; vidre.receiveShadow = false; this.nau.add(peça('nau', mn), runa, gra, solc, vidre);
+    vidre.renderOrder = 3; vidre.receiveShadow = false; this.llavor.add(peça('nau', mn), vidre); this.nau.add(this.llavor, runa, gra, solc);
     // el terra i la runa són plans: segueixen el terreny
     for (const o of [solc, runa, gra]) {
       const p = o.geometry.attributes.position;

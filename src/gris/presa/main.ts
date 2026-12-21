@@ -16,7 +16,7 @@ import { Musica } from '../musica';
 import { T, Veus } from '../veus';
 import { ESCALES, feSales } from './sales';
 import { AcabatSales } from './acabat';
-import { desaPresa, esborra, esborraPresa, llegeixPresa, posaZona } from '../desa';
+import { desa, desaPresa, esborraPresa, llegeix, llegeixPresa, posaZona } from '../desa';
 
 const Q = new URLSearchParams(location.search), el = (id: string) => document.getElementById(id)!, V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const { clamp, lerp, damp } = THREE.MathUtils;
@@ -283,7 +283,9 @@ function final(): boolean {
   if (!acabat) {
     acabat = true; if (DESA) esborraPresa(); s.exterior.visible = true; scene.background = new THREE.Color('#8d98a0'); ambient.intensity = 2.2; focus.intensity = omple.intensity = 0; bruna.grup.visible = false; const sol = new THREE.DirectionalLight(0xfff0dc, 2.4); sol.position.set(-40, 60, 400); sol.target.position.set(0, 8, 500); scene.add(sol, sol.target);
     for (const id of ['accio', 'pista']) el(id).classList.remove('hi'); el('foscor').className = 'fora';
-    void veus.diu('pr-final', 'pr-final2', 'pr-final3').then(() => { el('fi').innerHTML = `<h2>${T.ui.titol}</h2><button>${T.ui.torna}</button>`; el('fi').classList.add('hi'); el('fi').querySelector('button')!.onclick = () => { if (DESA) esborra(); location.assign(location.pathname); }; });
+    void veus.diu('pr-final', 'pr-final2', 'pr-final3').then(() => {          // i torna a la vall: l'acte 4 (guio.ts), des de la porta de la caseta
+      const p = DESA ? llegeix() : null; if (p) { p.fase = 'acte4-inici'; desa(p); posaZona('vall'); location.assign(location.pathname); } else { posaZona('vall'); location.assign(location.pathname + '?inici=acte4'); }
+    });
   }
   s.llac.position.y = Math.min(13.5, 8 + (e.final - 1.6) * 0.55); camera.position.set(-26 + e.final * 0.5, 27, 462); camera.lookAt(2, 10, 499); if (camera.fov !== 50) { camera.fov = 50; camera.updateProjectionMatrix(); }
   return true;

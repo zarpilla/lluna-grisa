@@ -14,9 +14,12 @@ export const ones = (xz: any, amb: any, vel: any = 1) => {
 };
 
 /** L'aigua del llac: un pla amb el nivell que mana l'atmosfera (baixa quan l'aire marxa). Amb aigua.bin, acaba a la riba i es veu més fosca on és més fonda. */
-export function feAigua(ter: Terreny, atm: Atmosfera): THREE.Mesh {
+/** Amb `fora`, un altre pla per a l'aigua que surt del llac (la riuada de l'acte 4 de la Gris): on és, quina mida té i on hi ha aigua (una màscara
+ * en lloc de la del llac). Quan es veu, ho diu qui el fa servir (`visible`, cada fotograma: amagat, onBeforeRender ja no es crida). */
+export interface AiguaFora { x: number; z: number; mida: number; mascara: (dades: any) => any }
+export function feAigua(ter: Terreny, atm: Atmosfera, fora?: AiguaFora): THREE.Mesh {
   const L = ter.info.llac, dades = ter.aigua(positionWorld.xz);
-  const g = new THREE.PlaneGeometry(L.rx * 2.6, L.rz * 2.6, 1, 1); g.rotateX(-Math.PI / 2);
+  const g = fora ? new THREE.PlaneGeometry(fora.mida, fora.mida, 1, 1) : new THREE.PlaneGeometry(L.rx * 2.6, L.rz * 2.6, 1, 1); g.rotateX(-Math.PI / 2);
   const m = new THREE.MeshStandardNodeMaterial({ roughness: dades ? 0.16 : 0.06, metalness: 0.0, transparent: true });
   const lluny = length(positionWorld.sub(cameraPosition));
   if (!dades) {
@@ -34,12 +37,12 @@ export function feAigua(ter: Terreny, atm: Atmosfera): THREE.Mesh {
     m.emissiveNode = r.cel.mul(r.f);
     // una línia clara on toca la riba
     const riba = smoothstep(0.02, 0.10, fons).mul(sub(1, smoothstep(0.10, 0.34, fons.add(mx_noise_float(vec3(positionWorld.xz.mul(0.9), time.mul(0.25))).mul(0.14))))).mul(0.35);
-    m.opacityNode = Fn(() => max(max(tapa, r.f), riba).mul(smoothstep(0.05, 0.5, dades.r)).mul(smoothstep(0, 0.04, fons)))();
+    m.opacityNode = Fn(() => max(max(tapa, r.f), riba).mul(fora ? fora.mascara(dades) : smoothstep(0.05, 0.5, dades.r)).mul(smoothstep(0, 0.04, fons)))();
     m.alphaTest = 0.01; m.depthWrite = false;
   }
   const mesh = new THREE.Mesh(g, m); mesh.renderOrder = 2;
-  mesh.position.set(L.x, 0, L.z); mesh.receiveShadow = !!dades;
-  mesh.onBeforeRender = () => { mesh.position.y = atm.aigua.value as number; mesh.visible = (atm.aigua.value as number) > L.fons + 0.05; };
+  mesh.position.set(fora ? fora.x : L.x, 0, fora ? fora.z : L.z); mesh.receiveShadow = !!dades;
+  mesh.onBeforeRender = () => { mesh.position.y = atm.aigua.value as number; mesh.visible = (atm.aigua.value as number) > L.fons + 0.05 && (!fora || mesh.visible); };
   return mesh;
 }
 

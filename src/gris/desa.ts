@@ -25,6 +25,8 @@ export interface Partida {
   escola: { aigua: number; alCarrer: number; alsHorts: number; roda: boolean; comporta: { carrer: boolean; horts: boolean }; oberta: boolean; goma: boolean };
   antena: { entra: boolean; purga: boolean; pressio: number; corrent: boolean; voltes: number };
   desguas: { omple: boolean; igual: number; obert: boolean; baixat: number };
+  /** Acte 4: fins on ha pujat la riuada. */
+  riuada?: number;
 }
 
 export function llegeix(): Partida | null {

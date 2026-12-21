@@ -75,6 +75,8 @@ export class Desguas {
   /** Les dues agulles marquen igual. */
   get equilibrat(): boolean { return this.igual > 0.97; }
   obre(): void { this.obert = true; this.ple = this.atm.aigua.value as number; this.raja.visible = true; }
+  /** Acte 4: el tanquen des de dins. Deixa de rajar, i el nivell del llac el mana el guió (la riuada). */
+  tanca(): void { this.obert = false; this.raja.visible = false; }
   /** Torna el llac al seu lloc o el deixa buit del tot (per començar a mitges). */
   salta(): void { this.omple = true; this.igual = 1; this.obre(); this.baixat = 1; }
 
