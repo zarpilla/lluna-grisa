@@ -38,6 +38,7 @@ export interface Graons { peu: THREE.Vector3; dir: THREE.Vector3; n: number; alt
 export interface Muntada { seient: THREE.Vector3; mans: [THREE.Vector3, THREE.Vector3]; pedals: [THREE.Vector3, THREE.Vector3]; gir: THREE.Quaternion; w: number; peu: number; terra: THREE.Vector3; talo: [number, number] }
 const RECOLZA = 0.58;                                                // quina part de la passa té el peu al graó
 const GRAO = 0.36, PUJA = 0.85;                                      // dels graons a l'eix del cos; m/s a l'escala
+const VORA = 0.55, MARGE = 0.2, VOLER = 0.9;                         // desnivell que l'atura; on té la punta dels peus; segons empenyent fins que s'hi deixa anar
 
 const Y = new THREE.Vector3(0, 1, 0);
 const LOCO = ['dreta', 'camina', 'corre', 'esprinta'] as const, MANERES = ['camina', 'camina2', 'camina3'] as const;   // (les maneres de caminar es van barrejant)
@@ -54,6 +55,8 @@ export class Bruna {
   readonly resistMax = RESIST;
   private esc: { e: Escala; amunt: boolean; pas: 0 | 1 | 2; t: number; de: THREE.Vector3; rumb: number; fi?: () => void } | null = null;
   private tram: { g: Graons; d: number; v: number; s: number; costat: THREE.Vector3; dy: number; parell: number; on: number | null } | null = null;
+  /** A la vora d'un desnivell: quanta estona fa que s'hi empeny, si ja s'hi ha deixat anar, i el pes del balanceig. */
+  private voraT = 0; private deixaAnar = false; private balanc = 0;
   private pesGraons = 0; private peuAlt = 0.09; private peuLlarg = 0.13; private peuCau = -0.5; private rellotge = Math.random() * 100;
   /** Als interiors ni s'enfila ni salta. */
   aDins = false;
@@ -232,6 +235,7 @@ export class Bruna {
         this.aireT += dt;
       }
       mou = this.vel.clone().multiplyScalar(dt);
+      if (terra && !this.lliure) this.guardaVora(mou, vol, dt); else { this.voraT = 0; this.deixaAnar = false; }
       if (vol.lengthSq() > 0.01) this.rumb = girVers(this.rumb, Math.atan2(vol.x, vol.z), dt * (this.lliure ? 10 : e.camina ? 7 : 9));
       // anant cap a una paret, s'hi agafa
       if (this.lliure && vol.lengthSq() > 0.25 && !this.aDins && this.resistencia > 1 && this.noAgafa <= 0) {
@@ -240,6 +244,7 @@ export class Bruna {
       }
     }
 
+    if (this.estat === 'terra' && !this.lliure) this.surtDelCantell(mou, dt);
     this.kcc.computeColliderMovement(this.col, mou, RAPIER.QueryFilterFlags.EXCLUDE_SENSORS);
     const m = this.kcc.computedMovement();
     const t = this.body.translation();
@@ -266,7 +271,7 @@ export class Bruna {
       }
       const aterra = this.estat !== 'paret' && this.kcc.computedGrounded();
       if (this.estat === 'paret') { /* acaba d'agafar-s'hi */ }
-      else if (aterra && this.vel.y <= 0) this.estat = 'terra';
+      else if (aterra && this.vel.y <= 0) { if (this.estat !== 'terra') { this.deixaAnar = false; this.voraT = 0; } this.estat = 'terra'; }
       else if (!aterra && this.estat === 'terra') { this.estat = 'aire'; this.aireT = 0; this.vel.y = 0; }
       if (this.estat === 'aire' && m.y > mou.y + 0.0001 && this.vel.y > 0) this.vel.y = 0;    // (s'ha donat un cop al cap)
     }
@@ -282,6 +287,39 @@ export class Bruna {
       if (h && h.normal.y < PARET) return { n: new THREE.Vector3(h.normal.x, h.normal.y, h.normal.z), dist: h.timeOfImpact - RADI };
     }
     return null;
+  }
+  /**
+   * A la vora d'un desnivell de més de VORA no hi passa sense voler: s'hi atura amb els peus a terra ferm (llisca pel costat si
+   * pot) i, mentre s'empeny cap al buit, es balanceja. Si s'hi insisteix una estona (VOLER), s'hi deixa anar (el trampolí).
+   */
+  private guardaVora(mou: THREE.Vector3, vol: THREE.Vector3, dt: number): void {
+    const L = Math.hypot(mou.x, mou.z), empeny = vol.lengthSq() > 0.2;
+    if (!empeny) { this.voraT = 0; this.deixaAnar = false; }                     // (sense tecles, l'empenta que porta tampoc no la tira)
+    if (L < 1e-5 || this.deixaAnar) return;
+    // hi ha terra a la punta dels peus, cap on va i també una mica de biaix (si no, anant en diagonal s'acosta de costat a la vora)
+    const ferm = (dx: number, dz: number) => {
+      const l = Math.hypot(dx, dz) || 1, ux = dx / l, uz = dz / l;
+      return [0, 0.87, -0.87].every((a) => { const c = Math.cos(a), sn = Math.sin(a), x = this.pos.x + dx + (ux * c - uz * sn) * MARGE, z = this.pos.z + dz + (ux * sn + uz * c) * MARGE;
+        return !!this.mon.castRay(new RAPIER.Ray({ x, y: this.pos.y + 0.5, z }, { x: 0, y: -1, z: 0 }), 0.5 + VORA, true, RAPIER.QueryFilterFlags.EXCLUDE_SENSORS, undefined, this.col); });
+    };
+    if (ferm(mou.x, mou.z)) { this.voraT = Math.max(0, this.voraT - dt * 2); return; }
+    // al costat de la vora: el tros del moviment que no hi va
+    const x = Math.abs(mou.x) > 1e-5 && ferm(mou.x, 0), z = Math.abs(mou.z) > 1e-5 && ferm(0, mou.z);
+    const kx = x && (!z || Math.abs(mou.x) >= Math.abs(mou.z)) ? 1 : 0, kz = z && !kx ? 1 : 0;
+    mou.x *= kx; mou.z *= kz; this.vel.x *= kx; this.vel.z *= kz;
+    if (empeny) this.voraT += dt;
+    if (this.voraT > VOLER) this.deixaAnar = true;
+  }
+  /**
+   * La càpsula té el cul rodó i s'aguanta en un cantell amb el centre ja enfora: els peus quedarien enlaire. Si sota el centre no hi ha
+   * terra a l'altura dels peus, llisca cap al costat més baix (baixa el graó o cau).
+   */
+  private surtDelCantell(mou: THREE.Vector3, dt: number): void {
+    const alt = (dx: number, dz: number) => { const h = this.mon.castRay(new RAPIER.Ray({ x: this.pos.x + dx, y: this.pos.y + 0.3, z: this.pos.z + dz }, { x: 0, y: -1, z: 0 }), 2, true, RAPIER.QueryFilterFlags.EXCLUDE_SENSORS, undefined, this.col); return h ? this.pos.y + 0.3 - h.timeOfImpact : this.pos.y - 2; };
+    if (alt(0, 0) > this.pos.y - 0.06) return;
+    const r = 0.22, gx = alt(r, 0) - alt(-r, 0), gz = alt(0, r) - alt(0, -r), g = Math.hypot(gx, gz);
+    const dx = g > 0.02 ? -gx / g : Math.sin(this.rumb), dz = g > 0.02 ? -gz / g : Math.cos(this.rumb);
+    mou.x += dx * 1.4 * dt; mou.z += dz * 1.4 * dt;
   }
   private aTerraSotaPeus(): boolean {
     const t = this.body.translation();
@@ -346,6 +384,7 @@ export class Bruna {
     this.mira(dt, v); this.relaxa(1 - this.pesParet);
     if (this.tram && this.pesGraons > 0.01) this.alsGraons(this.pesGraons); else if (!enGraons) this.tram = null;
     if (this.pesParet > 0.01) { if (this.lliure) this.enfila(this.pesParet); else if (this.esc) this.aLEscala(this.esc.e, this.pesParet); }
+    this.balanceja(dt);
     this.treuCasc();
     if (this.gest.t < 1) {
       this.gest.t = Math.min(1, this.gest.t + dt / 0.9);
@@ -355,6 +394,18 @@ export class Bruna {
       this.apunta('R UpperArm', 'R Forearm', d.x - 0.15, d.y - 0.25, d.z, w); this.apunta('R Forearm', 'R Hand', d.x, d.y + 0.1, d.z, w);
     }
     this.acaba(dt, v);
+  }
+  /** A la vora: els braços oberts que van i vénen, el cos una mica enrere i el cap mirant avall. */
+  private balanceja(dt: number): void {
+    const vol = this.estat === 'terra' && this.voraT > 0.05 && !this.deixaAnar ? 1 : 0;
+    this.balanc += (vol - this.balanc) * (1 - Math.exp(-dt * (vol ? 7 : 3.5))); const w = this.balanc; if (w < 0.01) return;
+    const r = this.rumb, davant = new THREE.Vector3(Math.sin(r), 0, Math.cos(r)), esq = new THREE.Vector3(Math.cos(r), 0, -Math.sin(r)), t = this.rellotge;
+    const ona = Math.sin(t * 6.5) * 0.7 + Math.sin(t * 11.3 + 1) * 0.3;
+    this.grup.updateMatrixWorld(true);
+    this.giraMon('Spine', esq, -0.12 * w); this.giraMon('Spine1', esq, -0.06 * w); this.giraMon('Spine', davant, 0.07 * ona * w);
+    this.giraMon('L UpperArm', davant, (0.9 + 0.3 * ona) * w); this.giraMon('R UpperArm', davant, -(0.9 - 0.3 * ona) * w);
+    this.giraMon('L Forearm', davant, 0.25 * w); this.giraMon('R Forearm', davant, -0.25 * w);
+    this.giraMon('Head', esq, 0.3 * w);
   }
   /** On té els ulls (al món): per a la càmera de dins del casc. */
   ull(): THREE.Vector3 { const c = this.ossos.get('Head'); return c ? c.localToWorld(new THREE.Vector3(0, 0, 0)).add(new THREE.Vector3(0, 0.1, 0)).addScaledVector(new THREE.Vector3(Math.sin(this.rumb), 0, Math.cos(this.rumb)), 0.1) : this.pos.clone().setY(this.pos.y + 1.55); }
