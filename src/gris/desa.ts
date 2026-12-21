@@ -1,7 +1,7 @@
 /**
  * L'autosave: el joc es desa sol cada parell de segons, i un F5 torna allà on era. Només es desa quan no passa res (cap conversa, escena,
  * escala ni bicicleta): si es recarrega a mitges d'una cosa, es torna just abans i es pot tornar a fer. El joc no té atzucacs, i amb això n'hi ha prou.
- * La vall (gris.html) i la presa (presa.html) es desen a part: entrar a la presa des de la vall la comença de zero, i acabar-la n'esborra la partida.
+ * La vall (index.html) i la presa (presa.html) es desen a part: entrar a la presa des de la vall la comença de zero, i acabar-la n'esborra la partida.
  * Amb ?inici= o ?bot no es llegeix ni es desa (són proves); ?nou l'esborra i comença de zero, i a la pantalla de començar, la tecla N també.
  */
 const CLAU = 'tebia-gris', CLAU_PRESA = 'tebia-presa', VERSIO = 1;

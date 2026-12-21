@@ -9,7 +9,7 @@ contingut.
 ```bash
 npm install
 npm run mon          # cou el món de proves a public/mon (1,5 minuts; no és al git)
-npm run dev          # http://localhost:5210
+npm run dev          # http://localhost:5210/proves.html
 npm run mesura -- demo "?webgl&demo"      # la demo d'1 km amb mesures (cal el dev en marxa)
 ```
 
@@ -25,13 +25,13 @@ Un gir del pla, més petit: [../_esbossos/tebia/pla-gris.md](../_esbossos/tebia/
 De moment, edificis de caixes i so provisional, tret de la cuina de la bomba i la plaça, que ja tenen l'acabat definitiu (vegeu més avall).
 
     npm run gris         # cou la vall a public/mon-gris (no és al git)
-    npm run dev          # http://localhost:5210/gris.html
+    npm run dev          # http://localhost:5210/
     node proves/gris.mjs bot|perdut [carpeta]    # la juga sola i en treu captures
     node proves/gris.mjs bot /tmp/gris treu      # només fins que el guió arriba a una fase (aquí, treure la vàlvula)
 
 **Com es mou:** camina (1,5 m/s) i, amb **Maj**, corre (4,2). Amb **BloqMaj** corre sempre, i llavors Maj fa caminar. Ni salta ni s'enfila per les parets: al terrat de la casa de la bomba s'hi puja per
 l'escala de mà (`src/gris/escala.ts`, **E** per pujar i per baixar), i les mans i els peus van als graons de debò (`aLEscala`, a `bruna.ts`).
-La prova vella del món obert (`index.html`) encara salta i s'enfila (`lliure`).
+La prova vella del món obert (`proves.html`) encara salta i s'enfila (`lliure`).
 
 `?inici=poble|casa|cuina|tornada` comença més endavant, `?dbg` ensenya les mesures, `?bot` la juga a la pantalla. Al final surt quant ha durat cada tram.
 
@@ -59,7 +59,7 @@ passes iguals; el cap mira una mica cap als costats i els dits van mig plegats (
 
     npm run cuina        # la cou a public/cuina (uns 20 minuts amb la RTX 3060); amb -- --render carpeta [--rapid] [--sec], render de control
     npm run iri          # el model de l'Iri (models/bruna.py --qui=iri)
-    npm run dev          # http://localhost:5210/gris.html?inici=cuina
+    npm run dev          # http://localhost:5210/?inici=cuina
 
 La tecla **G** la compara amb les caixes grises, i amb `?dbg`, `[` i `]` hi canvien l'aire.
 
@@ -90,7 +90,7 @@ La tecla **G** la compara amb les caixes grises, i amb `?dbg`, `[` i `]` hi canv
 ### El tros de carrer
 
     npm run carrer       # el cou a public/carrer (uns 10 minuts amb la RTX 3060); amb -- --render carpeta [--rapid] [--nomes faca], renders de control
-    npm run dev          # http://localhost:5210/gris.html?inici=casa   (o ?inici=poble, per arribar-hi caminant)
+    npm run dev          # http://localhost:5210/?inici=casa   (o ?inici=poble, per arribar-hi caminant)
 
 La plaça, la casa de la bomba per fora, la del forn (nova, perquè hi hagi un carreró), la dels plats i la cisterna. Les altres set
 cases tenen el mateix acabat amb menys detall. La tecla **G** també ho compara amb les caixes.
@@ -114,7 +114,7 @@ La tecla **V** passa d'un estil a l'altre (Maj+V, enrere): gravat a fora i tinta
 `src/gris/dibuix.ts`). Les ratlles del gravat van enganxades al món; a l'Iri, la segueixen a la pantalla. (La línia clara, l'aquarel·la i
 la risografia, descartades, són al commit 16ca74c.)
 
-**La prova de la finestra** (`gris.html?inici=cuina&estil=refugi`, tecla **T**; una altra T, la torna a posar): la tinta és on hi ha aire i
+**La prova de la finestra** (`index.html?inici=cuina&estil=refugi`, tecla **T**; una altra T, la torna a posar): la tinta és on hi ha aire i
 el gravat, on no n'hi ha. La finestra de la cuina peta i el buit s'escampa des d'allà (`src/gris/cuina-dibuix.ts`). El vermell del gravat
 marca la canonada, les peces que es toquen i la jaqueta de l'Iri.
 
@@ -211,7 +211,7 @@ d'humit a sec pel camí. Pantalla de 1600×900, backend WebGL2, en aquest portà
   de mocap per enfilar-se, saltar, nedar i el patí (Rocketbox no en té), i una llum de retrat per a les converses (la cara a contrallum queda fosca). El pas per damunt
   de la vora encara no s'ha provat.
 
-## El rendiment (gris.html)
+## El rendiment (index.html)
 
 - **Les ombres, per torns** ([src/atmosfera.ts](src/atmosfera.ts)): la cascada de prop es pinta a cada fotograma, la del mig un de cada dos i la de lluny
   un de cada quatre (totes alhora si la càmera salta o gira de cop). Amb això i el terreny, que només calcula cada soroll on es veu
@@ -223,7 +223,7 @@ d'humit a sec pel camí. Pantalla de 1600×900, backend WebGL2, en aquest portà
 - **Memòria:** una partida ocupa uns 2,5 GB a la gràfica, gairebé tot textures (les de 4096, 85 MB cada una; les del dibuix, `*_d`, a 2048 com a molt). Amb dues o tres alhora en una targeta de 6 GB s'omple, i alguns
   materials es queden amb la llum encallada (terreny negre o malva). No mesuris res amb més d'una partida oberta.
 
-## Les pistes (tecla Q, a gris.html)
+## Les pistes (tecla Q, a index.html)
 
 Durant nou segons el món es veu en gravat. En vermell només hi ha el que es pot tocar ara (`caixa` de cada acció, a `src/gris/guio.ts`), un
 cercle o una fletxa marquen on s'ha d'anar i l'Iri en diu una frase (`pistes`, a `src/gris/text/ca.json`). Què toca a cada moment ho decideix
@@ -298,7 +298,7 @@ Les set sales de dins de la presa, en caixes grises i en una pàgina a part, sen
 `gabia`, `tunel`, `comptadors`, `menjador`, `oficines` o `caseta`. La gent de la Kessel no es veu mai: són ombres (`ombra()`) i veus.
 
 S'hi arriba des de la vall: quan s'acaba l'acte 2, l'Iri obre el desguàs de dalt de la presa (`src/gris/desguas.ts`), el llac baixa a 2,15 m i la porta
-de sota porta a `presa.html`. `gris.html?inici=desguas` comença dalt de la presa i `?inici=porta`, amb el llac ja buit. La comporta no s'obre fins
+de sota porta a `presa.html`. `index.html?inici=desguas` comença dalt de la presa i `?inici=porta`, amb el llac ja buit. La comporta no s'obre fins
 que el tub és ple: les dues agulles han de marcar igual. Si es canvia la porta o la seva escala a `models/presa.py`, s'han de canviar també els
 cossos de `desguas.ts`.
 

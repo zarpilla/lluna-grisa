@@ -9,7 +9,7 @@
  *   tecla V, ?estil=refugi, tinta o gravat   els estils de dibuix (dibuix.ts); Maj+V, enrere
  *   tecla T                     trenca la finestra de la cuina i l'aire s'escapa (cuina-dibuix.ts); una altra T, la torna a posar
  *   tecla H, ?casc              l'Iri realista amb el vestit i el casc, o amb la caçadora; ?iri=vella, el model d'abans (als estils de dibuix, sempre)
- *   ?webgl, ?gpu=, ?herba=      com a index.html
+ *   ?webgl, ?gpu=, ?herba=      com a proves.html
  *   ?nou                        esborra la partida desada i comença de zero (sense ?inici ni ?bot, el joc es desa sol: desa.ts)
  */
 import * as THREE from 'three/webgpu';

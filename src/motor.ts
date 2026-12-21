@@ -1,4 +1,4 @@
-/** El renderer, compartit per les proves (index.html) i la Lluna Gris (gris.html): WebGPU amb la gràfica que presenta i, si falla, WebGL2. */
+/** El renderer, compartit per les proves (proves.html) i la Lluna Gris (index.html): WebGPU amb la gràfica que presenta i, si falla, WebGL2. */
 import * as THREE from 'three/webgpu';
 
 const Q = new URLSearchParams(location.search);

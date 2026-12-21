@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tèbia · proves tècniques</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #15112a; overflow: hidden; font: 13px/1.45 ui-monospace, "IBM Plex Mono", monospace; color: #ece8f6; }
+  canvas { display: block; }
+  #estat { position: fixed; inset: 0; display: grid; place-items: center; font-size: 16px; }
+  #hud { position: fixed; top: 10px; left: 10px; background: rgba(21, 17, 42, 0.72); padding: 8px 12px; border-radius: 6px; max-width: 560px; }
+  #panell { white-space: pre; margin: 0 0 6px; }
+  #hud label { display: flex; gap: 8px; align-items: center; }
+  #hud input { width: 220px; }
+  #ajuda { color: #b3abcc; margin-top: 6px; }
+  #resultat { position: fixed; top: 10px; right: 10px; background: rgba(21, 17, 42, 0.9); padding: 10px 14px; border-radius: 6px; margin: 0; }
+</style>
+</head>
+<body>
+<div id="estat">Carregant…</div>
+<div id="hud">
+  <div id="panell"></div>
+  <label>Aire <input id="densitat" type="range" min="0" max="100" value="100"> <span>([ i ])</span></label>
+  <div id="ajuda">Clic: mirar amb el ratolí · WASD: córrer · Maj: esprintar · C: caminar · Espai: saltar<br>Contra una paret, s'hi enfila (W amunt, Espai: estirada) mentre hi hagi resistència</div>
+</div>
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>

@@ -22,7 +22,7 @@ const b = await chromium.launch({
 const p = await b.newPage({ viewport: { width: Number(process.env.AMPLE ?? 1600), height: Number(process.env.ALT ?? 900) } });
 p.on('pageerror', (e) => console.log('PAGEERROR', e.message.slice(0, 400)));
 p.on('console', (m) => { if (process.env.TOT || ['error', 'warning'].includes(m.type()) || m.text().startsWith('RESULTAT')) console.log('CONSOLE', m.type(), m.text().slice(0, 400)); });
-await p.goto('http://localhost:5210/' + q);
+await p.goto('http://localhost:5210/proves.html' + q);
 const vigila = setInterval(async () => { try { console.log('  …', await p.evaluate(() => document.getElementById('estat')?.textContent ?? 'llest')); } catch {} }, 10000);
 await p.waitForFunction(() => !document.getElementById('estat') || document.getElementById('estat').textContent.startsWith('Error'), null, { timeout: Number(process.env.ESPERA ?? 120000) });
 clearInterval(vigila);

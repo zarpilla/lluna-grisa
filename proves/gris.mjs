@@ -1,4 +1,4 @@
-// Juga sola la prova de la Lluna Gris (gris.html) i en treu captures i mesures. Cal `npm run dev` en marxa.
+// Juga sola la prova de la Lluna Gris (index.html) i en treu captures i mesures. Cal `npm run dev` en marxa.
 //   node proves/gris.mjs [bot|perdut] [carpeta] [fase]   la partida sencera; una captura cada 12 s i una a cada canvi d'habitació
 //     amb [fase] (nau, treu, poble, munta, acte2, antena, goma, acte3...), s'atura quan el guió hi arriba: per provar només un tros
 //     (amb Q="&inici=desguas", per exemple, també es pot començar més endavant)
@@ -19,7 +19,7 @@ const p = await b.newPage({ viewport: { width: 1600, height: 900 } });
 let errors = 0;
 p.on('pageerror', (e) => { errors++; console.log('PAGEERROR', e.message.slice(0, 400)); });
 p.on('console', (m) => { if (m.type() === 'error') { errors++; console.log('ERROR', m.text().slice(0, 300)); } });
-await p.goto(`http://localhost:5210/gris.html?webgl&dbg&bot${mode === 'perdut' ? '=perdut' : ''}${fins ? '&fins=' + fins : ''}${process.env.Q ?? ''}`);
+await p.goto(`http://localhost:5210/?webgl&dbg&bot${mode === 'perdut' ? '=perdut' : ''}${fins ? '&fins=' + fins : ''}${process.env.Q ?? ''}`);
 await p.waitForFunction(() => window.__gris || document.getElementById('estat')?.textContent.startsWith('Error'), null, { timeout: 120000 });
 let pas = '', zona = '', n = 0, k = 0, res = null, t0 = Date.now();
 while (!res) {

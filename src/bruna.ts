@@ -1,6 +1,6 @@
 /**
  * El personatge: el controlador de Rapier i l'animació. A la prova de la Lluna Gris (gris/) camina, corre i puja escales de mà
- * (`puja`), i prou. A la prova vella del món obert (index.html, `lliure`) també salta amb la gravetat de la Tèbia i s'enfila a
+ * (`puja`), i prou. A la prova vella del món obert (proves.html, `lliure`) també salta amb la gravetat de la Tèbia i s'enfila a
  * qualsevol paret prou dreta (terreny o roca) mentre li quedi resistència.
  *
  * El model és models/bruna.py (Blender): esquelet de Rocketbox i les seves animacions de captura de moviment (dreta,
