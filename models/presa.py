@@ -117,10 +117,11 @@ def porta():
     # el replà i l'escala, que baixa arran de la paret
     q.b(0, y0 - .55, 6.6, 6.4, .5, 2.6, 'formigo2', .05)
     for x, z in ((-2.6, 7.4), (2.6, 7.4)): q.b(x, 1., z, .6, y0 - 1.5, .6, 'formigo2', .05)
-    n = 17
-    for k in range(n): q.b(3.5 + k * .42, y0 - .55 - (k + 1) * .27, 6.7, .46, .30, 1.9, 'formigo2', .02)
-    tela(lambda s, t: (PX + 3.2 + 7.5 * s, y0 - .75 - 4.85 * s - .35 * t, 5.75), 1, 1, 'formigo2', .25, MUR); tela(lambda s, t: (PX + 3.2 + 7.5 * s, y0 - .75 - 4.85 * s - .35 * t, 7.65), 1, 1, 'formigo2', .25, MUR)
-    R = [(PX - 3.1, y0 + 1., 5.6), (PX - 3.1, y0 + 1., 7.8), (PX + 3.2, y0 + 1., 7.8), (PX + 10.4, y0 - 3.75, 7.8)]
+    # 19 graons iguals de 27 × 42 cm, del replà (6,95) fins al fang (1,55): els peus de l'Iri hi van un a un (desguas.ts, ESCALA_PORTA)
+    n = 19
+    for k in range(n): q.b(3.41 + k * .42, y0 - .35 - (k + 1) * .27, 6.7, .44, .30, 1.9, 'formigo2', .02)
+    tela(lambda s, t: (PX + 3.2 + 8. * s, y0 - .55 - 5.15 * s - .35 * t, 5.75), 1, 1, 'formigo2', .25, MUR); tela(lambda s, t: (PX + 3.2 + 8. * s, y0 - .55 - 5.15 * s - .35 * t, 7.65), 1, 1, 'formigo2', .25, MUR)
+    R = [(PX - 3.1, y0 + 1., 5.6), (PX - 3.1, y0 + 1., 7.8), (PX + 3.2, y0 + 1., 7.8), (PX + 11., y0 - 4., 7.8)]
     for h in (0, -.5): tub([(x, y + h, z) for x, y, z in R], .045, 'ferral', MUR, .1, 8)
     for k in range(6): b(PX - 3.1 + k * 1.25, y0 - .05, 7.8, .07, 1.05, .07, 'ferral', 0, on=MUR)
     for k in range(6): b(PX + 4.4 + k * 1.2, y0 - 1.45 - k * .79, 7.8, .07, 1.2, .07, 'ferral', 0, on=MUR)

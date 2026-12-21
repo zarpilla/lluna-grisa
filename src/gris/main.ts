@@ -18,7 +18,7 @@ import { Atmosfera, type Paleta } from '../atmosfera';
 import { Terreny } from '../terreny';
 import { Roques } from '../roques';
 import { Herba } from '../herba';
-import { Bruna, type Entrada } from '../bruna';
+import { Bruna, type Entrada, type Graons } from '../bruna';
 import { Mesures } from '../mesures';
 import { creaRenderer } from '../motor';
 import { feAigua, feFil } from '../aigua';
@@ -39,7 +39,7 @@ import { Bici } from './bici';
 import { aEscola } from './escola';
 import { Quadre, Resolucio } from './quadre';
 import { Cami } from './cami-joc';
-import { Desguas } from './desguas';
+import { Desguas, ESCALA_PORTA } from './desguas';
 import { IriReal } from './iri-real';
 import { Dibuix, ESTILS, type Estil } from './dibuix';
 import { textures } from './textures';
@@ -227,6 +227,22 @@ async function main() {
     return premuda.sentit;
   };
 
+  /** L'escala de la porta de la presa (desguas.ts): s'hi entra pels dos caps, i es puja o es baixa segons on van les tecles. */
+  let escalaAra: Graons = GRAONS;
+  const graonsPorta = (e: Entrada, yaw: number): -1 | 0 | 1 | null => {
+    const g = ESCALA_PORTA, n = Math.hypot(e.x, e.z), hi = bruna.estat === 'graons' && escalaAra === g, d = bruna.llarg(g), L = g.n * g.fons;
+    const amunt = n ? ((e.x * Math.cos(yaw) - e.z * Math.sin(yaw)) * g.dir.x - (e.z * Math.cos(yaw) + e.x * Math.sin(yaw)) * g.dir.z) / n : 0;
+    if (!hi) {
+      const c = g.barana.cap, costat = ((bruna.pos.x - g.peu.x) * c.x + (bruna.pos.z - g.peu.z) * c.z) / c.length(), y = g.peu.y + g.alt * THREE.MathUtils.clamp(d / g.fons, 0, g.n);
+      if (costat < -1.4 || costat > 0.45 || d < -0.4 || d > L + 0.2 || Math.abs(bruna.pos.y - y) > 0.7) return null;
+      if (d < 0.3 ? amunt < 0.3 : d > L - 0.5 ? amunt > -0.3 : false) return null;
+      escalaAra = g;
+    }
+    const sentit = amunt > 0.25 ? 1 : amunt < -0.25 ? -1 : 0, tecla = `${e.x},${e.z}`;
+    if (!hi || bot || tecla !== premuda.tecla || !n) { premuda.tecla = tecla; premuda.sentit = sentit; }
+    return premuda.sentit;
+  };
+
   renderer.setAnimationLoop(() => {
     rellotge.update();
     const dtReal = rellotge.getDelta(), dt = Math.min(dtReal, 1 / 20);
@@ -250,12 +266,13 @@ async function main() {
     e.terra = dins ? 1 : cami.terra(bruna.pos.x, bruna.pos.z, bici.muntada, dt);
     const abans = bruna.pos.clone();
     bruna.quietaFixa = veus.parlant || veus.triant.length > 0;   // durant les converses, sense variants de quieta
-    const g = guio.finalT < 0 && !bici.muntada ? graons(e, yawE) : null;
+    let g = guio.finalT < 0 && !bici.muntada ? graonsPorta(e, yawE) : null;
+    if (g === null && guio.finalT < 0 && !bici.muntada) { g = graons(e, yawE); if (g !== null) escalaAra = GRAONS; }
     if (bici.muntada) {
       bici.pas(dt, e, yawE);
       // si no es toca el ratolí, la càmera es va posant al darrere
       if (bici.v > 1.5 && performance.now() - ratoliT > 1500) yaw += Math.atan2(Math.sin(bici.rumb + Math.PI - yaw), Math.cos(bici.rumb + Math.PI - yaw)) * Math.min(1, dt * 0.9);
-    } else if (g !== null) bruna.pasGraons(dt, GRAONS, g, !e.camina, lloc.casa.trapa.mesh.rotation.z === 0 ? 1.2 : Infinity); else bruna.pas(dt, e, yawE);
+    } else if (g !== null) bruna.pasGraons(dt, escalaAra, g, !e.camina, escalaAra === GRAONS && lloc.casa.trapa.mesh.rotation.z === 0 ? 1.2 : Infinity); else bruna.pas(dt, e, yawE);
     // no sap nedar: de l'embassament no en passa de la cintura
     const fondo = (atm.aigua.value as number) - (bici.muntada ? 0.4 : 0.9);
     if (!dins && bruna.pos.y < fondo && bruna.pos.y < abans.y && ter.esLlac(bruna.pos.x, bruna.pos.z)) bruna.teletransporta(abans);
