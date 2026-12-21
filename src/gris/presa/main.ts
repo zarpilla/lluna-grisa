@@ -57,7 +57,7 @@ const quieta = () => e.desti === null, aGabia = (p = bruna.pos) => p.x > 35.15 &
 
 const accions: Accio[] = [
   { id: 'penjadors', nom: () => 'prPenjadors', on: V(9.8, 8.6, 1.6), abast: 1.5, si: () => true, fes: () => L('pr-penjadors', 'pr-penjadors2', 'pr-penjadors3') },
-  { id: 'portaFora', nom: () => (e.foraObj ? 'prObre' : 'prTanca'), on: V(8.9, 8.2, 5.9), abast: 1.3, si: () => e.dins < 0.5, fes: () => { e.foraObj = 1 - e.foraObj; so.cop(180, 0.9, 0.4); if (e.foraObj) C('pr-tancada'); } },
+  { id: 'portaFora', nom: () => (e.foraObj ? 'prObre' : 'prTanca'), on: V(8.9, 8.2, 5.9), abast: 1.3, si: () => e.dins < 0.5, fes: () => { e.foraObj = 1 - e.foraObj; so.cop(180, 0.9, 0.4); if (e.foraObj && e.aigua > 0) C('pr-tancada'); } },          // seca, ja ho diu «pr-seca» (1386)
   { id: 'desguas', nom: () => (e.desguas ? 'prDesguasT' : 'prDesguas'), on: V(1.2, 8.1, 2.5), abast: 1.3, si: () => e.dins < 0.5, fes: () => { e.desguas = !e.desguas; if (e.desguas && !e.foraObj && e.aigua > 0) C('pr-entra-surt'); } },
   { id: 'portaDins', nom: () => 'prPorta', on: V(10, 8, 4.1), abast: 1.2, si: () => e.dins < 0.5, fes: () => C(e.aigua > 0 ? 'pr-dins' : 'pr-dins2') },
 
