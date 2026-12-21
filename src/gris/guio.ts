@@ -92,7 +92,7 @@ export class Guio {
     await this.veus.diu('v-hola', 'i-hola', 'v-aterrat', 'i-respira', 'v-respira', 'i-respira2', 'v-casc');
     // es treu el casc: la càmera, de cara
     const b = this.bruna.pos, f = new THREE.Vector3(Math.sin(this.bruna.rumb), 0, Math.cos(this.bruna.rumb)), dr = new THREE.Vector3(-f.z, 0, f.x);
-    this.intro = 'casc'; this.vista = { pos: b.clone().addScaledVector(f, 2.1).addScaledVector(dr, 0.7).setY(b.y + 1.55), a: b.clone().setY(b.y + 1.35) };
+    this.intro = 'casc'; this.vista = { pos: b.clone().addScaledVector(f, 2.3).addScaledVector(dr, 0.7).setY(b.y + 1.0), a: b.clone().setY(b.y + 1.62) };      // de baix: al fons hi ha el cel i les muntanyes, no el llac fosc (1372)
     this.bruna.casc = 0; const t0 = this.t; while (this.t - t0 < 3.4) { this.bruna.casc = (this.t - t0) / 3.4; await espera(0.02); } this.bruna.casc = 1; this.so.cop(900, 0.15, 0.2);
     await this.veus.diu('i-olor', 'v-perdre', 'i-perdre'); this.radio = false;
     // el vestit, fora de càmera: mentre es mira el raig

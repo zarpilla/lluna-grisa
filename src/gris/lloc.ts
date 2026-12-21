@@ -178,7 +178,15 @@ export async function feLloc(scene: THREE.Scene, mon: RAPIER.World, alcada: (x: 
   { const x = NAU.x + 4.7, z = NAU.z + 7.6, y = alcada(x, z); vestit.position.set(x, y, z); vestit.rotation.y = 0.5;
     const p = (g: THREE.BufferGeometry, m: THREE.Material, px: number, py: number, pz: number, ry = 0) => { const o = new THREE.Mesh(g, m); o.position.set(px, py, pz); o.rotation.y = ry; o.castShadow = o.receiveShadow = true; vestit.add(o); };
     p(new THREE.BoxGeometry(0.62, 0.13, 0.46), vm('#b8814c'), 0, 0.065, 0); p(new THREE.BoxGeometry(0.55, 0.11, 0.4), vm('#a87545'), 0.02, 0.18, 0.01, 0.12); p(new THREE.BoxGeometry(0.5, 0.05, 0.06), vm('#5b5f63', 0.5), 0, 0.245, -0.12, 0.12);
-    p(new THREE.SphereGeometry(0.17, 24, 16).scale(1, 1.08, 1.12), vm('#e3dfd3', 0.45), -0.48, 0.17, 0.12, 0.9); p(new THREE.SphereGeometry(0.15, 24, 12, 0, Math.PI, 0, Math.PI * 0.62).scale(1, 1.06, 1.12), vm('#2a2117', 0.08), -0.48, 0.19, 0.12, 0.9 - Math.PI / 2); }
+    // el casc, dret sobre l'anella del coll, amb la visera fumada de cara a la nau i la placa taronja del costat (abans, ajagut, semblava un rotlle de paper, 1372)
+    const casc = new THREE.Group(); casc.position.set(-0.5, 0, 0.14); casc.rotation.set(0.12, 0.6, 0.18); vestit.add(casc);
+    const c = (g: THREE.BufferGeometry, m: THREE.Material, px: number, py: number, pz: number, rx = 0, ry = 0) => { const o = new THREE.Mesh(g, m); o.position.set(px, py, pz); o.rotation.set(rx, ry, 0); o.castShadow = o.receiveShadow = true; casc.add(o); };
+    const visera = new THREE.MeshStandardNodeMaterial({ color: new THREE.Color('#3b2c18'), roughness: 0.06, metalness: 0.7 });
+    c(new THREE.TorusGeometry(0.135, 0.028, 10, 32), vm('#5b5f63', 0.45), 0, 0.03, 0, Math.PI / 2);
+    c(new THREE.CylinderGeometry(0.125, 0.14, 0.05, 32), vm('#2a2c2e', 0.6), 0, 0.06, 0);
+    c(new THREE.SphereGeometry(0.19, 32, 20, 0, Math.PI * 2, 0, Math.PI * 0.62), vm('#e3dfd3', 0.4), 0, 0.2, 0);
+    c(new THREE.SphereGeometry(0.193, 28, 14, -0.95, 1.9, Math.PI * 0.2, Math.PI * 0.36), visera, 0, 0.2, 0);
+    c(new THREE.BoxGeometry(0.07, 0.07, 0.05), vm('#d06a2e', 0.55), 0.05, 0.24, 0.178); }
   vestit.visible = false; scene.add(vestit);
   c.fes();
   return {

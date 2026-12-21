@@ -315,8 +315,9 @@ def paracaigudes():
         a = math.pi * (1.08 + .84 * k / 11); x, z = math.cos(a) * R * 1.02, math.sin(a) * R * 1.15 + .5; p0 = (c_lat + x, c_ll + z); pts = []
         for i in range(15): t = i / 14; la, ll = p0[0] + (nus[0] - p0[0]) * t + .25 * math.sin(t * 7 + k) * math.sin(math.pi * t), p0[1] + (nus[1] - p0[1]) * t; u, v = lloc(la, ll); pts.append((u, alt(la, ll) + .02 + .02 * (k % 3), v))
         tub(pts, .007, 'corda', RUNA, .1, 5)
+    # la corda gran fa panxa cap a fora: no ha de passar per on es desperta l'Iri (de primera persona, sortia de sota la càmera)
     pop = POSE @ Vector((-.02, .42, 2.0)); pts = []
-    for i in range(20): t = i / 19; la, ll = nus[0] * (1 - t) + .5 * math.sin(t * 9) * math.sin(math.pi * t), nus[1] + (3.4 - nus[1]) * t; u, v = lloc(la, ll); pts.append((u, alt(la, ll) + .03, v))
+    for i in range(20): t = i / 19; la, ll = nus[0] * (1 - t) + .5 * math.sin(t * 9) * math.sin(math.pi * t) - 1.6 * math.sin(math.pi * t) ** .7, nus[1] + (3.4 - nus[1]) * t; u, v = lloc(la, ll); pts.append((u, alt(la, ll) + .03, v))
     tub(pts + [tuple(pop)], .016, 'corda', RUNA, .25, 8)
 
 
