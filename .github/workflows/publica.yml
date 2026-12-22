@@ -9,7 +9,7 @@ name: Publica Lluna Grisa
 on:
   push:
     branches: [main]
-    paths: ['src/**', 'public/**', '*.html', 'package*.json', 'tsconfig.json', 'vite.config.ts', '.github/workflows/publica.yml']
+    paths: ['src/**', 'eines/**', 'public/**', '*.html', 'package*.json', 'tsconfig.json', 'vite.config.ts', '.github/workflows/publica.yml']
   workflow_dispatch:
 
 permissions:
@@ -31,10 +31,13 @@ jobs:
           node-version: 24
           cache: npm
 
-      - name: Compila
+      # el terreny de la vall (public/mon-gris) no és al repo: es fa a partir del codi (uns 30 s, surt igual cada cop)
+      - name: Fa el terreny i compila
         run: |
           npm ci --no-audit --no-fund
+          npm run gris
           npm run build
+          test -s dist/mon-gris/mon.json
           test -s dist/index.html
 
       - name: Configura SSH
