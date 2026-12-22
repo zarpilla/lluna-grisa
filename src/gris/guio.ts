@@ -51,7 +51,7 @@ const TEULADA = () => aEsc(0, 4.12, 0);      // (escola.py: H = 4,1, i el terrat
 const D0 = (d: Desguas) => { d.omple = true; d.igual = 1; d.obre(); d.baixat = 0.02; };
 
 /** Les fites del camí: el que hi diu l'Iri i, a l'acte 3, els altaveus. */
-const FITES = ([['rec', 'i-rec', 'k-nivell'], ['mollo', 'i-mollo', null], ['tanca', 'i-tanca', 'k-ningu']] as const).map(([f, l, k]) => ({ id: 'fita-' + f, on: fita(f), l, k }));
+const FITES = ([['rec', 'i-rec', 'k-nivell'], ['mollo', 'i-mollo', null], ['tanca', 'i-fita-tanca', 'k-ningu']] as const).map(([f, l, k]) => ({ id: 'fita-' + f, on: fita(f), l, k }));
 
 export class Guio {
   readonly accions: Accio[] = [];
@@ -131,7 +131,7 @@ export class Guio {
     const b = this.bruna.pos, f = new THREE.Vector3(Math.sin(this.bruna.rumb), 0, Math.cos(this.bruna.rumb)), dr = new THREE.Vector3(-f.z, 0, f.x);
     this.intro = 'casc'; this.vista = { pos: b.clone().addScaledVector(f, 2.3).addScaledVector(dr, 0.7).setY(b.y + 1.0), a: b.clone().setY(b.y + 1.62) };      // de baix: al fons hi ha el cel i les muntanyes, no el llac fosc (1372)
     this.bruna.casc = 0; const t0 = this.t; while (this.t - t0 < 3.4) { this.bruna.casc = (this.t - t0) / 3.4; await espera(0.02); } this.bruna.casc = 1; this.so.cop(900, 0.15, 0.2);
-    await this.veus.diu('i-olor', 'v-perdre', 'i-perdre'); this.radio = false;
+    await this.veus.diu('i-olor', 'v-respires', 'i-respiro', 'v-perdre', 'i-perdre'); this.radio = false;
     // el vestit, fora de càmera: mentre es mira el raig
     // (des dels seus ulls, sense la visera: així no es veu el vestit de darrere; quan ja va de carrer, sí)
     this.intro = 'ulls'; this.vista = { pos: b.clone(), a: new THREE.Vector3(-300, 140, -265) }; await espera(1.2); await this.veus.diu('i-sola'); await espera(1.2);
@@ -321,7 +321,7 @@ export class Guio {
       B.ombraA(z); while (!B.ombraArribada) await espera(0.1);
       // a cada lloc mira una estona; si veu l'Iri, no se'n va fins que s'amaga
       for (let t = 0; t < (z > 1 ? 0 : 1.6) || (z < 1 && B.veu(this.bruna.pos)); t += 0.1) {
-        if (B.veu(this.bruna.pos)) { quieta += 0.1; if (quieta > 1.5 && !avisat) { avisat = true; void this.veus.comenta('v-ajup'); } } await espera(0.1);
+        if (B.veu(this.bruna.pos)) { quieta += 0.1; if (quieta > 1.5 && !avisat) { avisat = true; void this.veus.comenta('i-ajup', 'v-ajup'); } } await espera(0.1);
       }
     }
     await espera(1.5); B.encen(false); await espera(1); await this.avis('k-avaria'); if (avisat) void this.veus.comenta('i-perpoc');
@@ -351,7 +351,7 @@ export class Guio {
   private async acte4() {
     this.fase = 'acte4'; this.des.tanca(); this.nivell4 = RIUADA.de; this.l.raigForca.value = RAIG.ple; this.radio = true;
     await espera(1.5); await this.avis('k-a4', 'k-a4b');
-    await espera(0.8); await this.veus.diu('v-a4', 'i-a4', 'v-a4b', 'i-a4b', 'v-a4c');
+    await espera(0.8); await this.veus.diu('v-a4', 'i-a4', 'v-a4c');
   }
   /** Cada fotograma de l'acte 4: l'aigua puja, però si l'Iri hi és a dins, no li passa dels genolls (puja quan se'n va). I el que es diu pel camí. */
   private puja(dt: number, zona: Zona) {
@@ -398,7 +398,7 @@ export class Guio {
     this.so.gota(1); N.visible = false;
     // l'Iri, dalt de la teulada de l'escola
     this.vista = { pos: t.clone().addScaledVector(cap, -1.2).setY(t.y + 2.4), a: on.clone().setY(this.nivell4) };
-    await espera(0.6); await this.veus.diu('i-a4-vet', 'v-a4-tall'); this.radio = false; this.so.cop(90, 0.4, 0.3);
+    await espera(0.6); await this.avis('k-a4-antena'); await this.veus.diu('i-a4-vet', 'v-a4-tall'); this.radio = false; this.so.cop(90, 0.4, 0.3);
     await espera(1.2); await this.veus.diu('i-a4-fi'); await espera(2);
     this.negre = true; this.acabaTram('acte4'); await espera(1); this.acabat = true;
   }
@@ -577,7 +577,7 @@ export class Guio {
   }
   private async trauVella() {
     this.fase = 'poble'; this.sobre.add('vella'); this.pintaSobre(); this.so.cop(800, 0.2, 0.3);
-    await this.veus.diu('i-treta', 'v-membrana', 'i-xiclet', 'v-busca', 'i-poble', 'v-llac', 'i-llac', 'v-poble');
+    await this.veus.diu('i-treta', 'v-membrana', 'i-xiclet', 'i-poble', 'v-llac', 'i-llac', 'v-busca', 'v-poble');
     this.radio = false; this.acabaTram('nau');
     await this.veus.diu('i-tall'); await espera(1.5); await this.veus.diu('i-tall2');
   }
@@ -615,7 +615,7 @@ export class Guio {
   /** Acte 2: el motor va, però en fer pressió el dipòsit s'ha obert. I a la Vet cada vegada se la sent menys estona. */
   private async acte2() {
     this.fase = 'acte2'; this.radio = true; await espera(1.6);
-    await this.veus.diu('v-puja', 'i-mullats', 'v-plou', 'i-fuita', 'v-ple', 'i-ple', 'v-obert', 'i-sense', 'v-goma2');
+    await this.veus.diu('v-puja', 'i-mullats', 'v-plou', 'i-fuita', this.vist.has('dit-diposit') ? 'v-ple' : 'v-ple2', 'i-ple', 'v-obert', 'i-sense', 'v-goma2');
     this.radio = false; await espera(0.6); await this.veus.diu('i-tall3');
     // l'antena de la presa es veu des d'aquí, amb un objectiu llarg: la diu quan es veu, no abans
     this.vista = { pos: this.bruna.pos.clone().setY(this.bruna.pos.y + 1.6), a: aPresa(41.4, 27, -3.3), fov: 5 }; await espera(1.2); await this.veus.diu('i-antena2'); await espera(0.8); this.vista = null; this.fase = 'antena';
@@ -641,7 +641,8 @@ export class Guio {
     this.vista = lluny; await this.veus.diu('i-quanta', 'v-silenci');
     this.vista = { pos: VEURE_PLACA.des, a: VEURE_PLACA.a }; await this.veus.diu('i-porta-llac', 'v-porta-llac', 'i-porta-llac2');
     this.vista = prop; await this.gira(radio, 1.1); this.bruna.allarga(caixa);
-    if (!this.esc.goma) await this.veus.diu('v-i-diposit', 'i-ja-goma', 'i-ells', 'v-ells'); else await this.veus.diu('v-goma3', 'i-goma3');
+    if (!this.esc.goma) await this.veus.diu('v-i-diposit', this.fuita ? 'i-ja-goma' : 'i-ja-tapat', 'i-ells', 'v-ells'); else await this.veus.diu('v-goma3', this.vist.has('portaAula') ? 'i-goma3b' : 'i-goma3');
+    await this.veus.diu('i-auricular', 'v-auricular');      // (1397) des d'ara la Vet la sent per tota la vall, per l'antena
     this.vista = lluny; await this.avis('k-veins', 'k-avisin'); this.vista = null; await this.veus.diu('i-megafon', 'v-surt', 'i-surt');
     this.acabaTram('antena'); if (!this.fuita) { void this.fiActe2(); return; }
     this.fase = 'goma';
