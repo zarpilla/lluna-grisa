@@ -1,6 +1,6 @@
 # el cabell de la Vet: estirat cap amunt, amb la clenxa al mig, i dos monyos de corda torçada a dalt del cap; i les ulleres de
 # treball, amb la tira de cuir, posades al cap. Coordenades de repòs de MakeHuman (cap dret). Ve de models/iri_real/cabell.py.
-import bpy,bmesh,math,random
+import bpy,bmesh,math,random,os
 import numpy as np
 from mathutils import Vector,Matrix,noise
 from mathutils.bvhtree import BVHTree
@@ -19,9 +19,12 @@ def textura(path):
     def desa(nom,arr):
         im=bpy.data.images.new(nom,W,N,alpha=True); im.colorspace_settings.name='sRGB'; s=np.clip(arr.copy(),0,1); s[...,:3]=np.where(s[...,:3]<.0031308,s[...,:3]*12.92,1.055*s[...,:3]**(1/2.4)-.055); im.pixels.foreach_set(s.ravel()); im.filepath_raw=path+nom+'.png'; im.file_format='PNG'; im.save(); return im
     op=out.copy(); op[...,3]=1; return desa('cabell',out),desa('monyo',op)
-# el cap de la Vet és 3,4 cm més amunt que el de l'Iri: la mateixa línia del cabell, pujada
-DZ=.034
-LINIA=[(y,z+DZ if z<1.69 else 1.75) for y,z in [(-.20,1.600),(-.135,1.5815),(-.1215,1.5765),(-.1125,1.555),(-.104,1.543),(-.095,1.534),(-.0895,1.521),(-.087,1.508),(-.081,1.495),(-.071,1.483),(-.064,1.474),(-.058,1.474),(-.050,1.487),(-.036,1.487),(-.029,1.474),(-.025,1.461),(-.017,1.450),(-.004,1.441),(.012,1.434),(.10,1.428),(.10,1.70),(-.20,1.70)]]
+# el cap de la Vet és 3,4 cm més amunt que el de l'Iri: la mateixa línia del cabell, pujada; amb la cara nova (2026-12-22) el cap baixa 2,7 cm (CAPZ)
+CAPZ=-.027
+DZ=.034+CAPZ
+FRONT=float(os.environ.get('FRONT','.008'))   # quant baixa la línia del cabell al front (a les temples, res)
+def _baixa(y): return FRONT*min(1,max(0,(-.075-y)/.035))
+LINIA=[(y,z+DZ-_baixa(y) if z<1.69 else 1.75) for y,z in [(-.20,1.600),(-.135,1.5815),(-.1215,1.5765),(-.1125,1.555),(-.104,1.543),(-.095,1.534),(-.0895,1.521),(-.087,1.508),(-.081,1.495),(-.071,1.483),(-.064,1.474),(-.058,1.474),(-.050,1.487),(-.036,1.487),(-.029,1.474),(-.025,1.461),(-.017,1.450),(-.004,1.441),(.012,1.434),(.10,1.428),(.10,1.70),(-.20,1.70)]]
 def dins(y,z):
     """distància amb signe a la línia (positiva, dins del cabell); val per a nombres i per a matrius"""
     y=np.asarray(y,float); z=np.asarray(z,float); d=np.full(y.shape,9.); s=np.zeros(y.shape,bool); n=len(LINIA)
@@ -29,11 +32,11 @@ def dins(y,z):
         (ay,az),(by,bz)=LINIA[i],LINIA[(i+1)%n]; ey,ez=by-ay,bz-az; t=np.clip(((y-ay)*ey+(z-az)*ez)/(ey*ey+ez*ez),0,1); d=np.minimum(d,np.hypot(y-ay-ey*t,z-az-ez*t))
         if az!=bz: s^=((az>z)!=(bz>z))&(y<(by-ay)*(z-az)/(bz-az)+ay)
     return np.where(s,d,-d)
-C=Vector((0,-.037,1.559))
+C=Vector((0,-.037,1.559+CAPZ))
 def fes(cos,joc=False):
     NN=11 if joc else 13; random.seed(5); me=cos.data
     earg=cos.vertex_groups['ears'].index; ear=[any(g.group==earg for g in v.groups) for v in me.vertices]
-    cap=[p for p in me.polygons if all(me.vertices[i].co.z>1.41 for i in p.vertices) and not any(ear[i] for i in p.vertices)]
+    cap=[p for p in me.polygons if all(me.vertices[i].co.z>1.41+CAPZ for i in p.vertices) and not any(ear[i] for i in p.vertices)]
     bv=BVHTree.FromPolygons([v.co for v in me.vertices],[p.vertices[:] for p in cap])
     def rad(d):
         h=bv.ray_cast(C+d*.4,-d)[0]

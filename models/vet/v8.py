@@ -23,7 +23,7 @@ for p in 'r':
     Image.merge('RGB',(Image.new('L',r.size,255),omple(r,bo),omple(o('met','L'),bo))).save(O+f'{p}_orm.webp',quality=85)
 # ---- la pell: hi van pintats el fons del cabell (aixi no hi ha forats entre els blens) i les celles, pel a pel
 import numpy as np
-import sys; AQ=os.path.dirname(os.path.abspath(__file__)); m=open(AQ+'/cabell.py').read(); e={'np':np}; exec(m[m.index('DZ='):m.index('C=Vector')],e); dins=e['dins']
+import sys; AQ=os.path.dirname(os.path.abspath(__file__)); m=open(AQ+'/cabell.py').read(); e={'np':np,'os':os}; exec(m[m.index('CAPZ='):m.index('C=Vector')],e); dins=e['dins']
 s=Image.open(B+'packs/makehuman_system_assets/skins/young_african_female/young_darkskinned_female_diffuse.png').convert('RGB'); W,H=s.size; q=np.load(B+'cap.npz'); pos=np.zeros((H,W,3)); ore=np.zeros((H,W)); ple=np.zeros((H,W),bool)
 for P,U,E in zip(q['P'],q['U'],q['E']):
     x=U[:,0]*W-.5; y=(1-U[:,1])*H-.5; x0,x1=max(0,int(x.min())-2),min(W,int(x.max())+4); y0,y1=max(0,int(y.min())-2),min(H,int(y.max())+4); d=(y[1]-y[2])*(x[0]-x[2])+(x[2]-x[1])*(y[0]-y[2])

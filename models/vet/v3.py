@@ -47,7 +47,9 @@ def carrega(joc=False):
     def part(nom,si):
         o=cos.copy(); o.data=cos.data.copy(); o.name=nom; sc.collection.objects.link(o); bm=bmesh.new(); bm.from_mesh(o.data); bmesh.ops.delete(bm,geom=[v for v in bm.verts if not si(v.co)],context='VERTS'); bm.to_mesh(o.data); bm.free(); return o
     wz=rig.data.bones['hand_l'].head_local; e=rig.data.bones['lowerarm_l'].head_local; d=(wz-e).normalized()
-    part('cap',lambda c:c.z>z0-.035 and abs(c.x)<.115); part('mans',lambda c:(Vector((abs(c.x),c.y,c.z))-e).dot(d)>.02 and abs(c.x)>.25)
+    # el coll de la granota: al clatell tapa fins a 6 cm per sobre de z0 i, si hi ha massa pell a sota, surt quan camina; al davant s'obre més avall
+    tall=lambda y:z0-.035+.06*min(1,max(0,(y+.06)/.04))
+    part('cap',lambda c:c.z>tall(c.y) and abs(c.x)<.115); part('mans',lambda c:(Vector((abs(c.x),c.y,c.z))-e).dot(d)>.02 and abs(c.x)>.25)
     bpy.data.objects.remove(cos,do_unlink=True)
     dg=bpy.context.evaluated_depsgraph_get(); fets={}
     for nom in ('cap','mans','ulls','celles','pestanyes','granota','botes'):
