@@ -135,4 +135,4 @@ def imatges():
         S.render.filepath = os.path.join(C.ARGS[C.ARGS.index('--render') + 1], nom + '.png'); bpy.ops.render.render(write_still=True)
 
 
-main()
+if __name__ == '__main__': main()

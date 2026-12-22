@@ -13,6 +13,8 @@ export const FONS = 6.2, TALLER = 9, HANGAR = 16;
 export const MOLLS = [98, 110, 122, 134, 146], COMPORTES = [64, 69, 74, 79, 84], SORTIDA = 88, MOLL_IRI = 2;
 /** La passera del canal: de z PASSERA a FONS; per sota, l'aigua. */
 export const PASSERA = 3.9;
+/** guarda.glb té l'origen al mig (y de -2,8 a 3,3; uns 6,7 × 6,1 × 5 m): dreta damunt del moll. */
+export const GUARDA_Y = 0.15 + 2.8;
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 // Cabal és de la Kessel com Nimbus, però més vella i humida: grisos més foscos i una mica verds
@@ -63,7 +65,7 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
   const SIRENES = [-1, 0, 1, 2, 3, 4].map((k, i) => V(32.9 + i * 0.75, 1.45, 0.25));
   const botons = SIRENES.map((p, i) => { const m = peca(scene, new THREE.CylinderGeometry(0.09, 0.09, 0.08, 14), i ? TOCA : '#7c8085', p); m.rotation.x = Math.PI / 2; return m; });
   SIRENES.forEach((p, i) => placa(scene, i ? 'MOLL ' + i : 'TALLER', p.clone().add(V(0, -0.24, -0.06)), 0.5, 0.14, { fons: '#e8e4da', tinta: '#2a2c2e' }));
-  const RETOLS = { salut: V(30.5, 2.2, 0.03), revisa: V(38, 2.2, 0.03), precinte: V(46, 2.7, 0.03), aigua: V(66, 2.1, 0.03) };
+  const RETOLS = { salut: V(30.5, 2.2, 0.03), revisa: V(38, 2.2, 0.03), precinte: V(46, 3.22, 0.03), aigua: V(66, 2.1, 0.03) };
   R('EL PERSONAL NO SALUDA.\nDIU EL SEU NÚMERO, LA SEVA SECCIÓ\nI EL QUE TOCA.', RETOLS.salut, 2.2, 0.6); R('EL PERSONAL NO REVISA\nEL QUE NO LI TOCA.', RETOLS.revisa, 1.9, 0.5);
   const passa = ombra(scene, false); passa.position.set(34, 1.0, 0.5); passa.visible = false;
 
@@ -116,14 +118,14 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
   MOLLS.forEach((x, i) => { cx(x - 4.5, x + 4.5, 0, 0.15, 3, 12.5, '#61666a', false); placa(scene, String(i + 1), V(x, 0.16, 13.2), 1.2, 1.2, { rx: -Math.PI / 2, fons: '#c9a43a', tinta: '#23211e' }); });
   void new GLTFLoader().loadAsync('models/guarda.glb').then((gl) => {
     MOLLS.forEach((x, i) => {
-      if (i === 3) return; const g = i === 0 ? gl.scene : gl.scene.clone(); g.position.set(x, 0.15, 7.5); g.rotation.y = Math.PI / 2;
+      if (i === 3) return; const g = i === 0 ? gl.scene : gl.scene.clone(); g.position.set(x, GUARDA_Y, 7.5); g.rotation.y = Math.PI / 2;
       g.traverse((o) => { if (o.name.includes('flama')) o.visible = false; if (o instanceof THREE.Mesh) o.castShadow = true; }); scene.add(g); guardes[i] = g;
     });
   });
   // la cambra de bombes de la Guarda 3: l'escotilla a l'abast, amb el precinte vermell; un cos perquè no s'hi entri
-  const xi = MOLLS[MOLL_IRI]; cx(xi - 1.6, xi + 1.6, 0.15, 2.4, 9.0, 10.4, '#4b4f54');
-  const escotilla = peca(scene, new THREE.BoxGeometry(1.1, 1.3, 0.1), '#2d3136', V(xi, 1.15, 10.45)); const precinte = peca(scene, new THREE.BoxGeometry(0.5, 0.18, 0.06), TOCA, V(xi, 1.2, 10.53));
-  placa(scene, 'PRECINTAT FINS A REVISIÓ', V(xi, 2.05, 10.43), 1.6, 0.26, { fons: TOCA, tinta: '#f2efe4' }); const ESCOTILLA = V(xi, 1.1, 11.2);
+  const xi = MOLLS[MOLL_IRI]; cx(xi - 1.6, xi + 1.6, 0.15, 2.4, 11.0, 12.2, '#4b4f54');
+  const escotilla = peca(scene, new THREE.BoxGeometry(1.1, 1.3, 0.1), '#2d3136', V(xi, 1.15, 12.25)); const precinte = peca(scene, new THREE.BoxGeometry(0.5, 0.18, 0.06), TOCA, V(xi, 1.2, 12.33));
+  placa(scene, 'PRECINTAT FINS A REVISIÓ', V(xi, 2.05, 12.23), 1.6, 0.26, { fons: TOCA, tinta: '#f2efe4' }); const ESCOTILLA = V(xi, 1.1, 13.0);
   R('GUARDES · RECOLLIDA', V(122, 6, 0.03), 3, 0.6);
 
   b.fes();

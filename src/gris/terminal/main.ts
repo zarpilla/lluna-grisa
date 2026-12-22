@@ -11,13 +11,14 @@ import { uniform } from 'three/tsl';
 import { Bruna, type Entrada } from '../../bruna';
 import { creaRenderer } from '../../motor';
 import { Caixes } from '../caixes';
+import { AcabatSales } from '../presa/acabat';
 import { VetReal } from '../vet-real';
 import { So } from '../so';
 import { MA, familia } from '../sons-accions';
 import { Musica } from '../musica';
 import { T, Veus, type Linia, type Tria } from '../veus';
 import { placa } from '../presa/sales';
-import { FONS, HANGAR, MOLLS, MOLL_IRI, TALLER, feSales } from './sales';
+import { FONS, GUARDA_Y, HANGAR, MOLLS, MOLL_IRI, TALLER, feSales } from './sales';
 import { desaTerminal, esborraTerminal, llegeixTerminal, posaZona } from '../desa';
 
 const Q = new URLSearchParams(location.search), el = (id: string) => document.getElementById(id)!, V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
@@ -38,6 +39,8 @@ const engega = () => { so.engega(); if (!Q.has('sensemusica')) musica.engega(); 
 // ---- La llum: com a la cisterna, un focus que la segueix i ambient ----
 const ambient = new THREE.HemisphereLight(0xdfe4ea, 0x5a5148, 0.85), focus = new THREE.SpotLight(0xffe6c4, 60, 22, 1.05, 0.85, 1.6), omple = new THREE.PointLight(0xc9dcf0, 14, 18, 1.5);
 focus.castShadow = true; focus.shadow.mapSize.set(1024, 1024); focus.shadow.bias = -0.0006; focus.shadow.normalBias = 0.02; focus.shadow.camera.near = 0.3; scene.add(ambient, focus, focus.target, omple);
+// ---- L'acabat definitiu (models/terminal.py): llum freda de la Kessel; ?gris, les caixes; la tecla G canvia ----
+const art = new AcabatSales(scene, caixes, 'terminal', ['taller', 'serveis', 'canal', 'hangar'], { taller: new THREE.Color(0.95, 0.96, 1), serveis: new THREE.Color(0.92, 0.95, 1), canal: new THREE.Color(0.85, 0.95, 0.95), hangar: new THREE.Color(0.92, 0.95, 1) }); if (!Q.has('gris')) await art.inicia(renderer);
 
 const bruna = new Bruna(mon, 'vet');
 const INICIS: Record<string, [number, number, number]> = { cabal: [14, 0.05, 2.2], serveis: [30, 0.05, 4.6], escolta: [26, 0.05, 1.6], signa: [54.5, 0.05, 2.6], moll3: [95, 0.05, 5] };
@@ -74,6 +77,7 @@ window.addEventListener('keydown', (v) => {
   if (v.code === 'KeyE' && !veus.avanca()) toca(); if (v.code === 'Enter') veus.avanca();
   const n = /^(?:Digit|Numpad)([1-9])$/.exec(v.code); if (n) veus.numero(Number(n[1]));
   if (v.code === 'Escape') pistaFi = 0;
+  if (v.code === 'KeyG') art.canvia();
   if (v.code === 'KeyQ') { const p = pista(); if (performance.now() < pistaFi) pistaFi = 0; else if (p) { el('pista').textContent = T.pistes[p]; pistaFi = performance.now() + 7000; } }
 });
 window.addEventListener('keyup', (v) => tecles.delete(v.code)); window.addEventListener('blur', () => tecles.clear());
@@ -174,14 +178,14 @@ for (const [k, p] of Object.entries(s.RETOLS) as [keyof typeof s.RETOLS, THREE.V
 
 // ================= Acte 4 · El moll 3 =================
 a('lector', () => 'tePorta', s.LECTOR, () => !e.porta, () => { if (!e.targeta) { C('te-h-porta'); return; } e.porta = true; s.porta.posa(false); so.cop(700, 0.2, 0.3); }, 1.3);
-MOLLS.forEach((x, i) => { if (i !== MOLL_IRI && i !== 3) a('guarda' + i, () => 'teGuarda', V(x, 1, 11.2), () => true, () => C('te-guarda'), 2.2); });
+MOLLS.forEach((x, i) => { if (i !== MOLL_IRI && i !== 3) a('guarda' + i, () => 'teGuarda', V(x, 1, 13.2), () => true, () => C('te-guarda'), 2.4); });
 a('pica', () => 'tePica', s.ESCOTILLA, () => e.targeta && e.fase === 'moll', () => void final(), 1.6);
 async function final(): Promise<void> {
   ocupada = true; e.fase = 'final'; if (DESA) esborraTerminal();
   for (let i = 0; i < 3; i++) { so.cop(260, 0.15, 0.45); await espera(0.45); } await espera(1.6);
   for (let i = 0; i < 3; i++) { so.cop(230, 0.15, 0.25); await espera(0.45); } await espera(0.8);
   await veus.diu('te-f1', 'te-f2', 'te-f3', 'te-f4'); await espera(0.6);
-  void veus.diu('te-f-recollida'); so.to(60, 160, 4, 0.2); const g = s.guardes[1]; const t0 = ara; while (ara - t0 < 4) { if (g) g.position.y = 0.15 + (ara - t0) * 0.15; await espera(0.03); }
+  void veus.diu('te-f-recollida'); so.to(60, 160, 4, 0.2); const g = s.guardes[1]; const t0 = ara; while (ara - t0 < 4) { if (g) g.position.y = GUARDA_Y + (ara - t0) * 0.15; await espera(0.03); }
   while (veus.parlant) await espera(0.1); await veus.diu('te-f5', 'te-f6'); await espera(1.2);
   acabaTram('moll'); negre = true; await espera(1); acabat = true; mostraFi();
 }
@@ -284,7 +288,7 @@ await renderer.setAnimationLoop(() => {
   if (frame % 15 === 0) musica.posa('kessel'); musica.actualitza(false);
   const p = bruna.pos, alt = z === 'hangar' ? 7 : z === 'taller' ? 4.5 : 2.9;
   focus.position.lerp(V(p.x + 1.1, p.y + alt, clamp(p.z - 0.5, 1, z === 'hangar' ? 14 : z === 'taller' ? 8 : 5)), frame < 3 ? 1 : 1 - Math.exp(-dt * 4)); focus.target.position.set(p.x - 0.3, p.y, clamp(p.z - 0.4, 0.8, z === 'hangar' ? 14 : 5));
-  focus.intensity = alt > 4 ? 160 : z === 'canal' ? 30 : 52; omple.position.copy(camera.position);
+  focus.intensity = alt > 4 ? 160 : z === 'canal' ? 30 : 52; omple.position.copy(camera.position); art.peus.value.copy(p);
   el('foscor').classList.toggle('negre', negre); el('foscor').classList.toggle('fora', !negre);
 
   if (DESA && ara - desatT > 2) { desatT = ara; desaAra(); }

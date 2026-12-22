@@ -311,7 +311,7 @@ amb la partida de la vall (`p3`, a `desa.ts`). La tecla **L** encén el llum del
 
 ## La part 4, la terminal (`?terminal`)
 
-La part de la Vet a Cabal, en caixes grises (el guió: [guio-terminal.md](../_esbossos/lluna-grisa/guio-terminal.md)). Escena a part, com la
+La part de la Vet a Cabal (el guió: [guio-terminal.md](../_esbossos/lluna-grisa/guio-terminal.md)). Escena a part, com la
 cisterna: `src/gris/terminal/sales.ts` (en fila al llarg de x: el taller, el passadís de serveis amb el lavabo, comptadors, el canal i l'hangar
 de les guardes) i `src/gris/terminal/main.ts`. S'hi arriba amb el botó «Continua amb la Vet» del final de la part 3, o amb `?terminal`;
 `?inici=` `cabal`, `serveis`, `escolta`, `signa` o `moll3` comença més endavant. Es desa sola (`lluna-grisa-terminal`).
@@ -324,6 +324,10 @@ de les guardes) i `src/gris/terminal/main.ts`. S'hi arriba amb el botó «Contin
   nivells, a comptadors, és opcional.
 - **El moll 3:** la targeta obre l'hangar; picar a l'escotilla de la Guarda 3 acaba la part.
 - `window.__terminal` serveix per jugar-la des de la consola. Amb un bot dura uns 3 minuts i mig.
+- **L'acabat** (tasca 1413): `models/terminal.py`, com el de la cisterna (amb els seus materials, i una paret de Cabal més vella i humida),
+  cou `public/terminal/` (`npm run terminal`, uns 7 minuts) en quatre atles: el taller, els serveis, el canal i l'hangar. Les caixes surten de
+  `models/terminal.json` (`npx tsx models/caixes-terminal.mts`). G compara amb les caixes grises i `?gris` les deixa grises. Les guardes de
+  l'hangar són `guarda.glb`, amb l'origen al mig (uns 6,7 × 6,1 × 5 m): `GUARDA_Y` les posa damunt del moll.
 
 ## La part 2, la cisterna (`?cisterna`)
 
