@@ -11,6 +11,8 @@ import { ombra, peca, placa } from '../presa/sales';
 export const FONS = 6.2, TALLER = 9, HANGAR = 16;
 /** Els cinc molls de l'hangar (x del centre) i les seves comportes al canal. La Iri és al 3 (índex 2). */
 export const MOLLS = [98, 110, 122, 134, 146], COMPORTES = [64, 69, 74, 79, 84], SORTIDA = 88, MOLL_IRI = 2;
+/** La matrícula de la guarda de cada moll (la 4, fora). La de la Guarda 3 la porta el model (models/guarda.py, MATRICULA). */
+export const MATRICULES = ['G1-0388', 'G2-0402', 'G3-0417', 'G4-0433', 'G5-0451'];
 /** La passera del canal: de z PASSERA a FONS; per sota, l'aigua. */
 export const PASSERA = 3.9;
 /** guarda.glb té l'origen al mig (y de −2,88 a 3,30; uns 6,9 × 6,2 × 4,2 m): dreta damunt del moll. */
@@ -118,8 +120,10 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
   MOLLS.forEach((x, i) => { cx(x - 4.5, x + 4.5, 0, 0.15, 3, 12.5, '#61666a', false); placa(scene, String(i + 1), V(x, 0.16, 13.2), 1.2, 1.2, { rx: -Math.PI / 2, fons: '#c9a43a', tinta: '#23211e' }); });
   void new GLTFLoader().loadAsync('models/guarda.glb').then((gl) => {
     MOLLS.forEach((x, i) => {
-      if (i === 3) return; const g = i === 0 ? gl.scene : gl.scene.clone(); g.position.set(x, GUARDA_Y, 7.5); g.rotation.y = Math.PI / 2;
-      g.traverse((o) => { if (o.name.includes('flama')) o.visible = false; if (o instanceof THREE.Mesh) o.castShadow = true; }); scene.add(g); guardes[i] = g;
+      if (i === 3) return; const g = gl.scene.clone(); g.position.set(x, GUARDA_Y, 7.5); g.rotation.y = Math.PI / 2;
+      g.traverse((o) => { if (o.name.includes('flama') || (i !== MOLL_IRI && o.name === 'numero')) o.visible = false; if (o instanceof THREE.Mesh) o.castShadow = true; }); scene.add(g); guardes[i] = g;
+      // la matrícula: el model porta la de la Guarda 3 (node «numero»); les altres, la seva, a la placa de cada costat del dipòsit
+      if (i !== MOLL_IRI) for (const s of [-1, 1]) placa(g, MATRICULES[i], V(s * 0.575, -2.27, 0.2), 0.9, 0.17, { ry: s * Math.PI / 2, fons: '#4a1c17', tinta: '#d8d3c6' });
     });
   });
   // la cambra de bombes de la Guarda 3: l'escotilla a l'abast, amb el precinte vermell; un cos perquè no s'hi entri

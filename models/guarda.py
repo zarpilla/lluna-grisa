@@ -2,7 +2,7 @@
 La Guarda 3 de la Kessel, amb l'acabat de Lluna Grisa: la guarda de Vesper (vesper/models/blender/guarda.py) feta de debò, per veure-la de prop
 quan es pilota (src/gris/vol.ts). Un dron sense cabina: el nucli rodó de planxa pintada amb l'ull al davant, quatre braços en X cap enrere amb
 els motors, i a sota el dipòsit de la recollida i l'acoblament de la mànega, en lloc dels canons. Al costat dret, l'escotilla de la cambra de
-bombes (la de la part 3) i, a banda i banda, el «3».
+bombes (la de la part 3) i, a banda i banda, la placa amb la matrícula (node «numero»: les guardes de l'hangar hi posen la seva).
 
     blender -b -P models/guarda.py -- --render carpeta [--rapid] [--nomes vista]     imatges de control, amb els materials sense coure
     blender -b -P models/guarda.py [-- --rapid]                                          public/models/guarda.glb, amb les textures a dins
@@ -10,7 +10,7 @@ bombes (la de la part 3) i, a banda i banda, el «3».
 
 Mida, origen i orientació, les de la de Vesper (la fan servir negada.ts, presa/sales.ts, terminal/sales.ts i vol.ts tal com és): coordenades de
 three (P), el morro (l'ull) cap a -z, y amunt, i de -2,8 a 3,3 d'alt. Surt com un glb normal (materials PBR amb les textures cuites a dins), perquè
-qualsevol GLTFLoader la carregui sense res més. Les flames dels motors es diuen «flama…» (les amaguen quan és aturada).
+qualsevol GLTFLoader la carregui sense res més. Les flames dels motors es diuen «flama…» (les amaguen quan és aturada), i la matrícula, «numero».
 """
 import math, os, sys
 import bpy, bmesh
@@ -20,7 +20,8 @@ import zona as Z
 import cuina as C
 from cuina import G, M, P, S, torn, tub, b
 
-COS, BRILLA = [], []                 # el que es cou (tot en una sola malla) i el que no (llums, vidre i flames, amb material propi)
+COS, BRILLA, NUMERO = [], [], []     # el que es cou (tot en una sola malla), el que no (llums, vidre i flames, amb material propi) i la matrícula
+MATRICULA = 'G3-0417'               # la de la Guarda 3; a l'hangar de la terminal, les altres amaguen el node «numero» i hi posen la seva
 
 
 def mats():
@@ -41,6 +42,7 @@ def mats():
         m = bpy.data.materials.new(nom); m.use_nodes = True; p = m.node_tree.nodes['Principled BSDF']; p.inputs['Base Color'].default_value = C.lin(c)
         p.inputs['Emission Color'].default_value = C.lin(c); p.inputs['Emission Strength'].default_value = f; p.inputs['Roughness'].default_value = .3; M[nom] = m
     llum('ull', '#ff2a14', 12); llum('llum_r', '#ff3020', 6); llum('llum_v', '#30ff70', 6); llum('llum_b', '#fff2dc', 4); llum('flama', '#ff8a3c', 3.5)
+    n = bpy.data.materials.new('numero'); n.use_nodes = True; p = n.node_tree.nodes['Principled BSDF']; p.inputs['Base Color'].default_value = C.lin('#d8d3c6'); p.inputs['Roughness'].default_value = .6; M['numero'] = n
     v = bpy.data.materials.new('vidre'); v.use_nodes = True; p = v.node_tree.nodes['Principled BSDF']; p.inputs['Base Color'].default_value = C.lin('#140c0c'); p.inputs['Roughness'].default_value = .04; p.inputs['Metallic'].default_value = .2; M['vidre'] = v
 
 
@@ -136,10 +138,10 @@ def diposit():
     torn(0, -2.70, .05, [(.16, -.06), (.22, -.06), (.22, .02), (.13, .02), (.13, .10), (.18, .12), (.18, .18), (.0, .18)], 'acer', 24, (0, -1, 0), COS)
     b(0, -2.80, .05, .1, .02, .1, 'groc', .005, on=COS)                    # (la tapa de l'acoblament)
     bola((0, -2.74, .95), .045, 'llum_b', BRILLA, 8)
-    # la placa del «3» i la Kessel, a banda i banda del dipòsit
+    # la placa de la matrícula, a banda i banda del dipòsit: «KESSEL S.A.» a dalt (cuit) i la matrícula a sota (node «numero», a part)
     for s in (-1, 1):
         biga((s * .55, -2.22, -.35), (s * .55, -2.22, .75), .40, .03, 'kessel', (s, 0, 0), .01)
-        text('3', .32, (s * .568, -2.22, -.12), s, 'blanc'); text('KESSEL S.A.', .07, (s * .568, -2.22, .46), s, 'blanc', gruix=.003)
+        text('KESSEL S.A.', .075, (s * .568, -2.09, .2), s, 'blanc', gruix=.003); text(MATRICULA, .16, (s * .568, -2.27, .2), s, 'numero', NUMERO)
 
 
 def escotilla():
@@ -161,7 +163,7 @@ def escotilla():
 def main():
     mats(); nucli(); bracos(); diposit(); escotilla()
     if '--render' in Z.ARGS:
-        Z.imatges({'tres-quarts': ((5.8, 2.4, -6.4), (0, -.3, 0), 40), 'darrere': ((-4.2, 3.0, 9.5), (0, 0, 0), 40), 'costat': ((9.0, -.6, .2), (0, -.4, .2), 36), 'ull': ((1.4, .6, -5.4), (0, 0, -1.6), 30)}, sol=3.6)
+        Z.imatges({'tres-quarts': ((5.8, 2.4, -6.4), (0, -.3, 0), 40), 'darrere': ((-4.2, 3.0, 9.5), (0, 0, 0), 40), 'costat': ((9.0, -.6, .2), (0, -.4, .2), 36), 'ull': ((1.4, .6, -5.4), (0, 0, -1.6), 30), 'placa': ((2.6, -2.5, -1.2), (.5, -2.22, .2), 30)}, sol=3.6)
         return
     cou()
 
@@ -183,6 +185,7 @@ def cou():
     p.inputs['Metallic'].default_value = .25
     cos.data.materials.clear(); cos.data.materials.append(m); cos.name = cos.data.name = 'guarda'
     for q in [q for q in cos.data.uv_layers if q.name != 'bake']: cos.data.uv_layers.remove(q)
+    num = C.uneix(NUMERO, 'numero'); num.name = num.data.name = 'numero'; BRILLA.append(num)
     for o in BRILLA: C.aplica(o)                       # (aplica deixa seleccionat només el que aplica: primer totes, després la selecció)
     bpy.ops.object.select_all(action='DESELECT'); cos.select_set(True)
     for o in BRILLA: o.select_set(True)
