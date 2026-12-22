@@ -361,16 +361,15 @@ def objectes():
         for k in range(3): b(x + k * .04, 17.34 + k * .02, 1.35, .3, .02, .22, 'paper', gir=k * .2, on=ATLES[D])
     cil(4, 18.4, .02, .24, .04, 'z', 'esmalt', D, 32); anell(4, 18.4, .02, .24, 'z', 'negre', D, .03, .06)
     b(4, 18.4, .07, .02, .16, .01, 'negre', on=ATLES[D]); b(4.05, 18.4, .07, .12, .02, .01, 'negre', on=ATLES[D])
-    # ---- la pista: la draga petita (casc, pont, la tromba plegada i les potes) ----
+    # ---- la pista: la plataforma i la mànega de la guarda (la guarda és la de Vesper, models/guarda.glb, i el joc la posa a sobre) ----
     P_ = 'pista'; dr = []
-    bm = bmesh.new(); bmesh.ops.create_uvsphere(bm, u_segments=48, v_segments=24, radius=1); bm.transform(Matrix.Diagonal((11, 5, 3.6, 1))); dr.append(obj('casc', bm, 'draga', True, ATLES[P_]))
-    dr.append(C.b(1.5, 3.2, 0, 6, 1.6, 3.4, 'draga2', bisell=.15, on=ATLES[P_])); dr.append(C.b(2.5, 4.8, 0, 2.6, .9, 2.2, 'draga2', bisell=.1, on=ATLES[P_]))
-    dr.append(C.torn(5, 1.5, -4.5, [(0, 0), (1.5, 0), (1.5, 9), (0, 9)], 'draga2', 32, (0, 0, 1), ATLES[P_]))
-    dr.append(C.torn(-9, -1, 0, [(2.4, 0), (2.2, 3), (1.6, 6), (.9, 8.5), (0, 8.6)], 'draga2', 32, (-1, 0, 0), ATLES[P_]))
-    for x in (-6, 6):
-        for zz in (-3.5, 3.5): dr.append(C.torn(x, -7.1, zz, [(0, 0), (.9, 0), (.9, .2), (.25, .4), (.25, 5.4), (0, 5.4)], 'draga2', 20, None, ATLES[P_]))
-    for k in range(-9, 10, 3): dr.append(C.b(k, -.1, 0, .06, .2, 10.1, 'draga2', bisell=.02, on=ATLES[P_]))
-    Z.recta(dr, (0, -.95, 0), (137, 9, 2))
+    for zz in (-.8, .8): dr.append(C.b(0, -2.8, zz, 2.4, 1.05, .4, 'draga2', bisell=.05, on=ATLES[P_]))
+    dr.append(C.b(0, -3.1, .9, 6.4, .3, 9, 'draga2', bisell=.03, on=ATLES[P_]))
+    for x in (-2.6, 2.6):
+        for zz in (-3, 4.8): dr.append(C.b(x, -6.6, zz, .4, 3.5, .4, 'draga2', bisell=.03, on=ATLES[P_]))
+    for y in (-2.68, -2.44, -2.2): dr.append(tub([(math.cos(a) * 1.1, y, 3.9 + math.sin(a) * 1.1) for a in [k * math.tau / 36 for k in range(37)]], .12, 'negre', on=ATLES[P_], rodo=.001, n=10))
+    dr.append(tub([(0, -1.2, 1.7), (0, -1.8, 2.4), (.3, -2.1, 2.95), (1.0, -2.15, 3.5)], .12, 'negre', on=ATLES[P_], rodo=.3, n=10))
+    Z.recta(dr, (0, math.pi / 2 + .5, 0), (117, 8.6, 4))
 
 
 PECES = {}

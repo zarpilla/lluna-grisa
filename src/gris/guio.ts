@@ -27,6 +27,8 @@ import type { So } from './so';
 import { T, type Linia, type Tria, type Veus } from './veus';
 import { VERSIO_PARTIDA, type Partida } from './desa';
 import { MA, familia } from './sons-accions';
+import RAPIER from '@dimforge/rapier3d-compat';
+import { Negada } from './negada';
 
 export interface Accio { id: string; nom: keyof typeof T.accions; on: THREE.Vector3; abast: number; zona: Zona; si: () => boolean; fes: () => void; caixa: Caixa }
 /** El que s'ha de tornar vermell quan es demana una pista: centre, mitges mides i gir. */
@@ -71,10 +73,18 @@ export class Guio {
   negre = false;
   /** El dipòsit perd (acte 2). */
   fuita = false;
-  private fase: 'nau' | 'conversa' | 'treu' | 'poble' | 'tornada' | 'munta' | 'engega' | 'final' | 'acte2' | 'antena' | 'connecta' | 'goma' | 'fiActe2' | 'acte3' | 'porta' | 'acte4' | 'salt' = 'nau';
+  private fase: 'nau' | 'conversa' | 'treu' | 'poble' | 'tornada' | 'munta' | 'engega' | 'final' | 'acte2' | 'antena' | 'connecta' | 'goma' | 'fiActe2' | 'acte3' | 'porta' | 'acte4' | 'salt' | 'negada' = 'nau';
   private t = 0; private tTram = 0; private gotaT = 0; private gotaY = 0; private xop = 0; private reobre = 0; private provaSegona = false;
   private caixaBici!: Caixa;
   private converses = 0;
+  /** La part 3 (negada.ts), si és la que es juga. */
+  p3: Negada | null = null;
+  /** Una càmera fixa que deixa caminar (la cambra de bombes de la part 3): d'on i cap on mira. */
+  camFixa: { pos: THREE.Vector3; a: THREE.Vector3 } | null = null;
+  /** Quanta llum hi ha (la nit de la part 3): multiplica l'exposició. */
+  foscor = 1;
+  /** L'escena i la física, per a la part 3: les posa main.ts. */
+  escena: THREE.Scene | null = null; mon: RAPIER.World | null = null;
 
   constructor(private l: Lloc, private veus: Veus, private so: So, private atm: Atmosfera, private bruna: Bruna, private ant: Antena, private bici: Bici, private barca: Barca, private esc: Escola, private rac: Racons, private des: Desguas, private bt: Buidatge, inici: string | null, partida: Partida | null = null) {
     this.feAccions();
@@ -87,9 +97,15 @@ export class Guio {
     else if (inici === 'goma') { this.alActe2(); this.vist.add('connectada'); this.radio = true; this.fase = 'goma'; }
     else if (inici === 'acte4') { this.alActe2(); this.fuita = false; this.esc.goma = false; Object.assign(this.ant, { entra: true, purga: false, pressio: 1, corrent: true }); des.salta(); for (const v of ['ombra', 'des-fet']) this.vist.add(v); void this.acte4(); }
     else if (inici === 'desguas' || inici === 'porta' || inici === 'buida') { this.alActe2(); this.fuita = false; this.radio = true; this.fase = 'acte3'; this.esc.goma = false; Object.assign(this.ant, { entra: true, purga: false, pressio: 1, corrent: true }); if (inici === 'porta') { des.salta(); this.fase = 'porta'; for (const v of ['ombra', 'des-fet']) this.vist.add(v); } if (inici === 'buida') { D0(des); this.fase = 'porta'; } }
+    else if (inici?.startsWith('negada')) { this.alActe2(); this.fuita = false; this.esc.goma = false; this.comencaP3(inici); }
     else void this.obertura();
+    if (partida && (partida.fase === 'negada' || partida.fase === 'negada-inici')) { this.fuita = false; this.comencaP3(null, partida.fase === 'negada' ? partida.p3 : undefined); }
     if (inici || partida) this.l.nau.vestit.visible = true;
     if (this.vist.has('a4-casc')) this.l.nau.casc.visible = false;      // (a l'acte 4 se l'ha endut)
+  }
+  /** La part 3: la vall negada (negada.ts). */
+  private comencaP3(inici: string | null, foto?: Partida['p3']) {
+    this.fase = 'negada'; this.radio = false; this.des.tanca(); this.p3 = new Negada(this, this.l, this.veus, this.so, this.atm, this.bruna, this.barca, this.bici); void this.p3.inicia(inici, foto);
   }
   /** On és el casc plegat al costat de la nau. */
   private cascOn(): THREE.Vector3 { const c = this.l.nau.casc; c.updateWorldMatrix(true, false); return c.getWorldPosition(new THREE.Vector3()); }
@@ -126,6 +142,7 @@ export class Guio {
   // ---- L'autosave (desa.ts) ----
   /** El que cal per tornar on era, o null si ara passa alguna cosa (una conversa, una escena, l'escala, la bici): llavors val la foto d'abans. */
   foto(): Partida | null {
+    const p3 = this.p3?.foto(); if (this.p3 && !p3) return null;
     if (this.intro || this.vista || this.negre || this.ombra || this.fase === 'salt' || this.finalT >= 0 || this.aDins || this.acabat || this.veus.parlant || this.veus.triant.length || this.bici.muntada || this.barca.muntada || this.bruna.estat !== 'terra' || this.xop > 0) return null;
     const v = (p: THREE.Vector3): [number, number, number] => [p.x, p.y, p.z], E = this.esc, A = this.ant, D = this.des;
     return {
@@ -134,7 +151,7 @@ export class Guio {
       iri: { pos: v(this.bruna.pos), rumb: this.bruna.rumb }, bici: { pos: v(this.bici.pos), rumb: this.bici.rumb }, barca: { estat: this.barca.estat, pos: v(this.barca.pos), rumb: this.barca.rumb },
       escola: { aigua: E.aigua, alCarrer: E.alCarrer, alsHorts: E.alsHorts, roda: E.roda, comporta: { ...E.comporta }, oberta: E.oberta, goma: E.goma },
       antena: { entra: A.entra, purga: A.purga, pressio: A.pressio, corrent: A.corrent, voltes: A.voltes },
-      desguas: { omple: D.omple, igual: D.igual, obert: D.obert, baixat: D.baixat }, riuada: this.fase === 'acte4' ? this.nivell4 : undefined,
+      desguas: { omple: D.omple, igual: D.igual, obert: D.obert, baixat: D.baixat }, riuada: this.fase === 'acte4' ? this.nivell4 : undefined, p3: p3 ?? undefined,
     };
   }
   /** Torna a posar-ho tot com era. Les fases que són una conversa o una escena tornen a la d'abans (o la tornen a fer de cap). */
@@ -330,7 +347,7 @@ export class Guio {
   /** Per posar terra on no n'hi ha (la teulada de l'escola): ho fa main.ts, que té la física. */
   solid: ((p: THREE.Vector3, m: [number, number, number], gir: number) => void) | null = null;
   /** Si l'aigua surt del llac (main.ts: el pla de la riuada, i no deixar passar l'Iri on és fondo). */
-  get riuada(): boolean { return this.fase === 'acte4' || this.fase === 'salt'; }
+  get riuada(): boolean { return this.fase === 'acte4' || this.fase === 'salt' || this.fase === 'negada'; }
   private async acte4() {
     this.fase = 'acte4'; this.des.tanca(); this.nivell4 = RIUADA.de; this.l.raigForca.value = RAIG.ple; this.radio = true;
     await espera(1.5); await this.avis('k-a4', 'k-a4b');
@@ -447,6 +464,7 @@ export class Guio {
   /** On s'ha d'anar ara. Una cosa cada vegada, i mai per endavant. */
   pista(zona: Zona): Pista | null {
     if (this.finalT >= 0 || this.acabat) return null;
+    if (this.p3) return this.veus.triant.length ? { text: 'respon', on: null } : this.p3.pista();
     const { nau, poble, casa } = this.l, v = this.vist, p = this.bruna.pos, aLaNau = Math.hypot(p.x - NAU.x, p.z - NAU.z) < 16, sostre = nau.centre.clone().setY(nau.centre.y + 2);
     // de dins estant, per on s'ha de passar per arribar a l'altra habitació o a fora
     const passa = new THREE.Vector3(CASA.x + 0.8, CASA.y + 1.2, CASA.z + 0.9), porta = casa.portaCasa.mesh.position.clone().add(new THREE.Vector3(0.55, 1.1, 0));
@@ -648,6 +666,11 @@ export class Guio {
   // ---- Cada fotograma ----
   pas_(dt: number, zona: Zona): void {
     this.t += dt; const b = this.bruna.pos, { casa, poble } = this.l;
+    if (this.p3) {
+      this.p3.pas_(dt); this.caixaBici.gir = this.bici.rumb; this.l.poble.gota.visible = false;
+      this.so.ambient(dt, { vent: this.atm.vent.value as number, dins: false, bomba: 0, radio: this.radio ? 1 : 0, aigua: Math.max(0, ((this.l.raigForca.value as number) - RAIG.sempre) * 0.8), motor: 0, passes: this.bruna.estat === 'terra' ? Math.hypot(this.bruna.vel.x, this.bruna.vel.z) : 0 });
+      return;
+    }
     const aLaNau = Math.hypot(b.x - NAU.x, b.z - NAU.z) < 16;
     // la ràdio: la primera passada, quan ja ha mirat la nau (o al cap d'una estona); la segona, quan torna amb alguna cosa
     // la Vet torna a trucar quan hi ha alguna cosa nova per dir-li (si no, la conversa només tindria «No ho sé», 1373)
@@ -706,6 +729,7 @@ export class Guio {
     const p = this.bruna.pos, r = this.bruna.rumb; let millor: Accio | null = null, m = Infinity;
     for (const a of this.accions) {
       if (a.zona !== zona || !a.si()) continue;
+      if (this.p3 && !a.id.startsWith('n-') && !a.id.startsWith('barca')) continue;      // a la part 3, només el seu (el poble és sota l'aigua)
       const dx = a.on.x - p.x, dz = a.on.z - p.z, d = Math.hypot(dx, dz), dy = a.on.y - p.y;
       if (d > a.abast || dy < -1.2 || dy > 2.6) continue;
       const cara = d < 0.3 ? 1 : (dx * Math.sin(r) + dz * Math.cos(r)) / d, nota = d + (1 - cara) * 0.8;

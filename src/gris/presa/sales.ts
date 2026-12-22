@@ -7,6 +7,7 @@ import { mix, mx_noise_float, normalize, positionWorld, smoothstep, time, transf
 import { T } from '../veus';
 import type { Graons } from '../../bruna';
 import { Caixes, type Solta } from '../caixes';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 export const FONS = 6.2, PISOS = [2, 7, 12] as const;
 const MUR = '#8d8a82', TERRA = '#6f6c66', SOSTRE = '#9a978f', FERRO = '#5b626a', FUSTA = '#a08a68', TOCA = '#c8452e';
@@ -204,11 +205,14 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
   { const s = solta(107.9, 108, 7, 9.8, 0.5, 8.2, MUR); s.mesh.visible = false; } vidre(scene, 7.7, 2.8, V(107.95, 8.4, 4.35), Math.PI / 2, 0.1); cx(107.9, 108, 7, 7.8, 0.5, 8.2, FERRO, false);
   b.grup = 'pista';
   cx(108.3, 160, 1.7, 2, -20, 28, TERRA, false); cx(108.3, 160, 22, 22.3, -20, 28, SOSTRE, false); cx(160, 160.3, 2, 22, -20, 28, MUR, false); cx(108.3, 160, 2, 22, -20.3, -20, MUR, false); cx(108.3, 160, 2, 22, 28, 28.3, MUR, false);
-  // la draga petita: la panxa, la tromba plegada i les potes
-  const draga = new THREE.Group(); draga.position.set(137, 9, 2); draga.rotation.y = -0.95; scene.add(draga); { const l = new THREE.PointLight(0xffe2b8, 900, 70, 1.6); l.position.set(124, 20, 10); scene.add(l); }
-  peca(draga, new THREE.SphereGeometry(1, 32, 20).scale(11, 3.6, 5), '#59636e', V(0, 0, 0)); peca(draga, cil(1.5, 9, 'z'), '#434b54', V(5, 1.5, 0)); peca(draga, new THREE.ConeGeometry(2.2, 7, 24).rotateZ(-Math.PI / 2), '#6d7680', V(-12.5, -1, 0)); peca(draga, new THREE.TorusGeometry(2.3, 0.18, 10, 40).rotateY(Math.PI / 2), TOCA, V(-15.8, -1, 0));
-  for (const x of [-6, 6]) for (const z of [-3.5, 3.5]) peca(draga, cil(0.25, 5.4, 'y'), '#33383e', V(x, -4.4, z));
-  placa(draga, '04', V(-2, 0.6, 4.95), 4, 1.5, { fons: '#59636e', tinta: '#e6dfcd' });
+  // la guarda de la Kessel (la de Vesper, models/guarda.glb), aparcada a dalt d'una plataforma, i la mànega plegada al costat: la de la part 3, que beu
+  const draga = new THREE.Group(); draga.position.set(117, 8.6, 4); draga.rotation.y = Math.PI / 2 + 0.5; scene.add(draga); { const l = new THREE.PointLight(0xffe2b8, 900, 70, 1.6); l.position.set(124, 20, 10); scene.add(l); }
+  new GLTFLoader().loadAsync('models/guarda.glb').then((g) => { g.scene.traverse((o) => { if (o.name.includes('flama')) o.visible = false; if (o instanceof THREE.Mesh) o.castShadow = o.receiveShadow = true; }); draga.add(g.scene); });
+  for (const z of [-0.8, 0.8]) peca(draga, new THREE.BoxGeometry(2.4, 1.05, 0.4), '#434b54', V(0, -2.275, z));
+  peca(draga, new THREE.BoxGeometry(6.4, 0.3, 9), '#434b54', V(0, -2.95, 0.9));
+  for (const x of [-2.6, 2.6]) for (const z of [-3, 4.8]) peca(draga, new THREE.BoxGeometry(0.4, 3.5, 0.4), '#434b54', V(x, -4.85, z));
+  for (const y of [-2.68, -2.44, -2.2]) peca(draga, new THREE.TorusGeometry(1.1, 0.12, 10, 36).rotateX(Math.PI / 2), '#33383e', V(0, y, 3.9));
+  peca(draga, new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V(0, -1.2, 1.7), V(0, -1.8, 2.4), V(0.3, -2.1, 2.95), V(1.0, -2.15, 3.5)]), 24, 0.12, 10), '#33383e', V(0, 0, 0));
   b.grup = 'tot';
 
   // ---- Des de fora, per al final: el mur i l'aigua que ha pujat ----

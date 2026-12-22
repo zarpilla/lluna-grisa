@@ -9,6 +9,8 @@
  *   tecla V, ?estil=refugi, tinta o gravat   els estils de dibuix (dibuix.ts); Maj+V, enrere
  *   tecla T                     trenca la finestra de la cuina i l'aire s'escapa (cuina-dibuix.ts); una altra T, la torna a posar
  *   tecla H, ?casc              l'Iri realista amb el vestit i el casc, o amb la caçadora; ?iri=vella, el model d'abans (als estils de dibuix, sempre)
+ *   ?inici=negada, negada-barca, negada-rem, negada-boia, negada-dins   la part 3, la vall negada (negada.ts)
+ *   tecla L                     a la part 3, el llum del casc
  *   ?qui=vet                    la Vet en lloc de l'Iri, per veure-la caminar pel terreny (el guió no canvia)
  *   ?webgl, ?gpu=, ?herba=      com a proves.html
  *   ?nou                        esborra la partida desada i comença de zero (sense ?inici ni ?bot, el joc es desa sol: desa.ts)
@@ -38,7 +40,7 @@ import { Zones, aPresa } from './zones';
 import { feEscala } from './escala';
 import { Bici } from './bici';
 import { Barca } from './barca';
-import { aEscola } from './escola';
+import { aEscola, GIR_ESCOLA } from './escola';
 import { Quadre, Resolucio } from './quadre';
 import { Cami } from './cami-joc';
 import { Desguas, ESCALA_PORTA } from './desguas';
@@ -50,11 +52,15 @@ import { VetReal } from './vet-real';
 import { Dibuix, ESTILS, type Estil } from './dibuix';
 import { textures } from './textures';
 
-const Q = new URLSearchParams(location.search), DBG = Q.has('dbg'), INICI = Q.get('inici');
+const Q = new URLSearchParams(location.search), DBG = Q.has('dbg');
+/** Ve de la cisterna (cisterna/main.ts): comença la part 3. Si hi ha la partida de la part 1, se'n queda el que cal (la bici); si no, de zero. */
+const P3 = (() => { try { const s = sessionStorage.getItem('lluna-grisa-negada'); sessionStorage.removeItem('lluna-grisa-negada'); return !!s; } catch { return false; } })();
+const INICI = Q.get('inici') ?? (P3 && !llegeix() ? 'negada' : null);
 /** L'autosave: només si es juga de debò (sense proves). */
-const DESA = !INICI && !Q.has('bot');
+const DESA = (!Q.get('inici') || P3) && !Q.has('bot');
 if (Q.has('nou')) esborra();
 const PARTIDA = DESA ? llegeix() : null;
+if (P3 && PARTIDA) { PARTIDA.fase = 'negada-inici'; delete PARTIDA.p3; PARTIDA.iri.pos = [aEscola(-0.5, 4.22, 0.5).x, aEscola(-0.5, 4.22, 0.5).y, aEscola(-0.5, 4.22, 0.5).z]; }
 const el = (id: string) => document.getElementById(id)!;
 const C = (s: string) => new THREE.Color(s);
 const GRIS: Paleta = {
@@ -66,9 +72,9 @@ const GRIS: Paleta = {
 
 /** On comença cada ?inici de les zones: x, z i cap on mira (la càmera, a l'esquena). */
 const RAIG = [[6.1, 2.5], [6.6, 2.5], [6.9, 2.4], [7.2, 2.1], [7.45, 1.65], [7.6, 1.15], [7.7, 0.7]];      // l'aigua que cau del desguàs: metres enrere de la presa i alçada
-const INICIS: Record<string, [x: number, z: number, yaw: number]> = { entrada: [10, 26, 0], escola: [33, -44, -1], hort: [-13, -31, 1.5], presa: [358, -178, 1.1], moll: [32, -146, 0.1], congost: [318, -330, 2.7], final: [NAU.x - 6, NAU.z - 1, 0], acte2: [NAU.x - 6, NAU.z - 1, 0], antena: [308.2, -212.5, 0.75], desguas: [aPresa(9, 0, 0).x, aPresa(9, 0, 0).z, 0.6], porta: [aPresa(6, 0, 6.6).x, aPresa(6, 0, 6.6).z, GIR_PRESA + Math.PI], buida: [aPresa(9, 0, 0).x, aPresa(9, 0, 0).z, 0.6], acte4: [aPresa(-20.7, 0, 3.8).x, aPresa(-20.7, 0, 3.8).z, GIR_PRESA + Math.PI], bici: [CASA.x + 2.9, CASA.z + 5.2, 0], goma: [36, -43, -1], aula: [aEscola(-3.1, 0, 2.2).x, aEscola(-3.1, 0, 2.2).z, -2.1] };
+const INICIS: Record<string, [x: number, z: number, yaw: number]> = { entrada: [10, 26, 0], escola: [33, -44, -1], hort: [-13, -31, 1.5], presa: [358, -178, 1.1], moll: [32, -146, 0.1], congost: [318, -330, 2.7], final: [NAU.x - 6, NAU.z - 1, 0], acte2: [NAU.x - 6, NAU.z - 1, 0], antena: [308.2, -212.5, 0.75], desguas: [aPresa(9, 0, 0).x, aPresa(9, 0, 0).z, 0.6], porta: [aPresa(6, 0, 6.6).x, aPresa(6, 0, 6.6).z, GIR_PRESA + Math.PI], buida: [aPresa(9, 0, 0).x, aPresa(9, 0, 0).z, 0.6], acte4: [aPresa(-20.7, 0, 3.8).x, aPresa(-20.7, 0, 3.8).z, GIR_PRESA + Math.PI], ...Object.fromEntries(['negada', 'negada-barca', 'negada-rem', 'negada-boia', 'negada-dins'].map((k) => [k, [aEscola(-0.5, 0, 0.5).x, aEscola(-0.5, 0, 0.5).z, GIR_ESCOLA + Math.PI]])), bici: [CASA.x + 2.9, CASA.z + 5.2, 0], goma: [36, -43, -1], aula: [aEscola(-3.1, 0, 2.2).x, aEscola(-3.1, 0, 2.2).z, -2.1] };
 /** Els que són dalt de la presa: l'alçada no és la del terreny. */
-const DALT: Record<string, number> = { antena: 23.25, desguas: 23.25, buida: 23.25, acte4: 23.25, porta: 7.0, aula: CASA.y + 0.05 };
+const DALT: Record<string, number> = { ...Object.fromEntries(['negada', 'negada-barca', 'negada-rem', 'negada-boia', 'negada-dins'].map((k) => [k, aEscola(0, 4.25, 0).y])), antena: 23.25, desguas: 23.25, buida: 23.25, acte4: 23.25, porta: 7.0, aula: CASA.y + 0.05 };
 
 async function main() {
   el('ajuda').innerHTML = T.ui.ajuda;                  // (els textos, tots a text/ca.json)
@@ -117,7 +123,7 @@ async function main() {
   const fuita = new THREE.Group(); fuita.add(feFil(raja, atm, 0.03), feFil(corre, atm, 0.03)); fora.add(zones.antena.raig, fuita);
   const desguas = new Desguas(fora, fisica, atm);
   // «La Puntual», als seus cavallets, o on la vam deixar (1395)
-  const barca = new Barca(fisica, bruna, ter.alcada.bind(ter), ter.esLlac.bind(ter), () => atm.aigua.value as number); zones.feBarca(barca);
+  let riuadaAra = () => false; const barca = new Barca(fisica, bruna, ter.alcada.bind(ter), (x, z) => ter.esLlac(x, z) || (riuadaAra() && costatLlac(x, z)), () => atm.aigua.value as number); zones.feBarca(barca);      // (amb la riuada, també sobre el poble negat)
   if (PARTIDA?.barca) { barca.posa(PARTIDA.barca.estat, new THREE.Vector3(...PARTIDA.barca.pos), PARTIDA.barca.rumb); zones.racons.treuBarca(PARTIDA.barca.estat !== 'cavallets'); }
   const buidatge = new Buidatge(fora, ter.alcada.bind(ter));
   const riuada = feAigua(ter, atm, { x: 0, z: 0, mida: ter.info.aigua?.mida ?? 1536, mascara: mascaraRiuada }); riuada.visible = false; fora.add(riuada);      // l'acte 4: l'aigua surt del llac
@@ -144,6 +150,7 @@ async function main() {
   const surt = performance.now() + 2400;          // el fos d'entrada (#foscor: 0,4 s + 3 s): sense rètols damunt del negre (1381)
   const guio = new Guio(lloc, veus, so, atm, bruna, zones.antena, bici, barca, zones.escola, zones.racons, desguas, buidatge, INICI === 'aula' ? 'goma' : INICI, PARTIDA);
   if (iri) guio.vestit = (casc) => iri.posa(casc);
+  guio.escena = scene; guio.mon = fisica; riuadaAra = () => guio.riuada;
   guio.solid = (p, m, gir) => { fisica.createCollider(RAPIER.ColliderDesc.cuboid(m[0], m[1], m[2]).setTranslation(p.x, p.y, p.z).setRotation(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), gir)).setFriction(0.8)); };
   if (INICI === 'aula') { zones.escola.aigua = 0; zones.escola.alsHorts = 1; zones.escola.obre(); }
 
@@ -190,6 +197,7 @@ async function main() {
     if (e.code === 'KeyE' && !veus.avanca()) toca();      // si algú parla, la E passa el text i prou; si no, toca el que hi ha a prop (1373)
     if (e.code === 'Space' && bici.muntada) so.timbre();
     if (e.code === 'KeyQ') void demanaPista();
+    if (e.code === 'KeyL') guio.p3?.tecla();                                     // la part 3: el llum del casc
     if (e.code === 'Escape' && pista) void tancaPista();                          // Esc surt de la pista i torna a l'estil d'abans (el realista)
     if (e.code === 'KeyM') { musica.posaVolum(musica.volum ? 0 : 1); localStorage.setItem(CLAU_MUSICA, String(musica.volum)); }
     if (e.code === 'KeyG') cuina.acabat = !cuina.acabat;                        // compara l'acabat amb les caixes grises
@@ -269,7 +277,8 @@ async function main() {
 
     const t = (...c: string[]) => (c.some((x) => tecles.has(x)) ? 1 : 0);
     let e: Entrada = { z: t('KeyW', 'ArrowUp') - t('KeyS', 'ArrowDown'), x: t('KeyD', 'ArrowRight') - t('KeyA', 'ArrowLeft'), esprint: false, camina: bloqMaj === !!t('ShiftLeft', 'ShiftRight') };   // camina; amb Maj, corre. Amb BloqMaj, al revés
-    if (guio.finalT >= 0 || guio.vista || guio.aDins || guio.intro) e = { x: 0, z: 0, esprint: false, camina: true };
+    if (guio.finalT >= 0 || guio.vista || guio.aDins || guio.intro || guio.negre && guio.p3) e = { x: 0, z: 0, esprint: false, camina: true };
+    if (guio.camFixa) { const k = guio.camFixa; yaw = Math.atan2(k.pos.x - k.a.x, k.pos.z - k.a.z); }      // (la cambra de bombes: les tecles van com la càmera)
     // a dins, la càmera no es mou: el rumb de les tecles es guarda mentre es premen, perquè un canvi d'habitació no les giri
     if (dins) { const k = CAMERES[z as 'cuina']; yawFix = Math.atan2(k.pos.x - k.mira.x, k.pos.z - k.mira.z); }
     if (!e.x && !e.z || !dins && yawTecles !== yawFix) yawTecles = dins ? yawFix : yaw;
@@ -321,6 +330,8 @@ async function main() {
       bruna.grup.updateMatrixWorld(true); const ull = bruna.ull(); bruna.grup.visible = false; camera.position.copy(ull); camera.lookAt(guio.intro === 'ulls' && guio.vista ? guio.vista.a : ull.clone().sub(dirCam(yaw, pitch))); posaFov(64);
     } else if (guio.vista) {
       bruna.grup.visible = !guio.amagada; camera.position.copy(guio.vista.pos); camera.lookAt(guio.vista.a); posaFov(guio.vista.fov ?? 50);
+    } else if (guio.camFixa) {
+      const k = guio.camFixa; bruna.grup.visible = true; camera.position.copy(k.pos); camera.lookAt(new THREE.Vector3(bruna.pos.x, bruna.pos.y + 1, bruna.pos.z).lerp(k.a, 0.5)); posaFov(72);
     } else if (dins) {
       const k = CAMERES[z as 'cuina']; camera.position.copy(k.pos);
       // segueix una mica la cara, com qui gira el cap
@@ -351,6 +362,7 @@ async function main() {
     // a l'aula hi arriba menys cel que a fora, i els ulls s'hi acostumen
     aula += ((!dins && zones.escola.dins(bruna.pos) ? 1 : 0) - aula) * (1 - Math.exp(-dt * 2.2)); carrer.acabat.menys = THREE.MathUtils.lerp(1, 0.42, aula); if (!dins) { atm.cel.intensity *= carrer.acabat.menys; renderer.toneMappingExposure *= THREE.MathUtils.lerp(1, 1.5, aula); }
     if (guio.vista?.llum) renderer.toneMappingExposure *= guio.vista.llum;
+    renderer.toneMappingExposure *= guio.foscor; if (guio.foscor < 1) atm.cel.intensity *= guio.foscor;
     carrer.actualitza(cuina.acabat); zones.actualitza(cuina.acabat);
 
     ter.actualitza(camera.position, bruna.pos); if (frame % 15 === 0) roques.actualitza(bruna.pos);
@@ -375,6 +387,7 @@ async function main() {
 }
 
 function triaMusica(g: Guio, z: Zona, p: THREE.Vector3): Ambient {
+  if (g.p3) return g.p3.pas === 'dins' ? 'dins' : g.p3.pas === 'rem' ? 'presa' : 'vall';
   if (g.onEs === 'acte3' || g.onEs === 'porta' || g.onEs === 'acte4' || g.onEs === 'salt' || g.finalT >= 0) return 'kessel';
   if (z !== 'fora') return 'dins';
   if (Math.hypot(p.x - POBLE.x, p.z - POBLE.z) < 75) return 'poble';
@@ -386,6 +399,11 @@ const dirCam = (y: number, p: number) => new THREE.Vector3(Math.sin(y) * Math.co
 
 function mostraFi(g: Guio, m: Mesures, backend: string) {
   const mmss = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+  if (g.p3) {
+    const t3 = g.p3.tramsFets, k3 = (Object.keys(T.ui.tramsNegada) as (keyof typeof T.ui.tramsNegada)[]).filter((k) => t3[k] !== undefined), tot = k3.reduce((a, k) => a + t3[k], 0), r3 = m.resum();
+    el('fi').innerHTML = `<h1>${T.ui.fiPart3}</h1><p>${T.ui.continuara3}</p><table>${k3.map((k) => `<tr><td>${T.ui.tramsNegada[k]}</td><td>${mmss(t3[k])}</td></tr>`).join('')}<tr><th>${T.ui.total}</th><th>${mmss(tot)}</th></tr></table><p>${backend} · ${r3.fps_mitjana} ${T.ui.mitjana} · ${r3.estrebades_50ms} ${T.ui.estrebades}</p><button onclick="location.reload()">${T.ui.torna}</button>`;
+    el('fi').classList.add('hi'); (window as any).__gris.resultat = { trams: t3, total: tot, ...r3, backend }; return;
+  }
   const files = (Object.keys(T.ui.trams) as (keyof typeof T.ui.trams)[]).filter((k) => g.trams[k] !== undefined);
   const total = files.reduce((a, k) => a + g.trams[k]!, 0), r = m.resum();
   el('fi').innerHTML = `<h1>${g.onEs === 'salt' ? T.ui.fiPart : T.ui.titol}</h1>${g.onEs === 'salt' ? `<p>${T.ui.continuara}</p>` : ''}<table>${files.map((k) => `<tr><td>${T.ui.trams[k]}</td><td>${mmss(g.trams[k]!)}</td></tr>`).join('')}<tr><th>${T.ui.total}</th><th>${mmss(total)}</th></tr></table><p>${backend} · ${r.fps_mitjana} ${T.ui.mitjana} · ${r.estrebades_50ms} ${T.ui.estrebades}</p><button onclick="location.reload()">${T.ui.torna}</button>${g.onEs === 'salt' ? ` <button id="aVet">${T.ui.continuaVet}</button>` : ''}`;

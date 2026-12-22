@@ -288,6 +288,25 @@ buida. L'antena i l'escola es poden fer en qualsevol ordre. La prova s'acaba qua
 La llum de l'aula es cou amb més mostres i multiplicada per 8 (`llums` a `Z.cou`), perquè a dins n'hi ha molt poca i en 8 bits feia gra; el joc
 ho desfà amb `clar`. `models/carrer.py` hi té una tapa en lloc de l'escola perquè faci ombra: si es mou l'edifici, s'han de coure tots dos.
 
+## La part 3, la vall negada (`?inici=negada`)
+
+La part de l'Iri després del salt, en caixes grises sobre la vall de la part 1 amb el llac a 17,9 m (el guió:
+[guio-vall-negada.md](../_esbossos/lluna-grisa/guio-vall-negada.md)). No és una escena a part: és `src/gris/negada.ts`, que `guio.ts` crea
+quan la fase és `negada` i que hi posa les seves accions (les de la part 1 no es mostren). S'hi arriba amb el botó «Continua amb l'Iri» del
+final de la cisterna (o amb `?inici=negada`); `negada-barca`, `negada-rem`, `negada-boia` i `negada-dins` comencen més endavant. Es desa
+amb la partida de la vall (`p3`, a `desa.ts`). La tecla **L** encén el llum del casc.
+
+- **El pròleg:** la nit a la teulada de l'escola (`guio.foscor`), el llum del casc, l'alba amb la llançadora de la Vet que passa (la ràdio
+  diu «…sóc jo…») i la guarda que surt de la muntanya, beu a la boia i se'n va.
+- **La corda (acte 1):** la barca és a l'altra banda de la plaça. Estirar des de la xemeneia només va bé si la corda passa pel ganxo de la
+  canal; estirar-la tot recte la fa escapar. Tres estirades i «La Puntual» toca l'escola.
+- **A rem (acte 2):** el focus de la caseta de la presa escombra el llac i l'enxampa si res no la tapa (un raig de física: les teulades fan
+  ombra). La plaça, l'aula (per la claraboia, a peu dalt de la teulada) i la bicicleta, sota l'aigua; les marques i l'antena, a la presa.
+- **La guarda (acte 3):** la Guarda 3 (el model de Vesper, `public/models/guarda.glb`) surt, beu a la boia uns 30 s i se'n va. Amb la vàlvula
+  de la boia a mitges es purga i obre l'escotilla 12 s; s'hi entra quan la llanterna mira a l'altra banda. Tancada del tot, se'n va buida.
+- **Cabal (acte 4):** la cambra de bombes, a part (a 420 m d'alçada, tancada), amb càmera fixa (`guio.camFixa`): la placa, la vàlvula de
+  purga, la reixa i l'escotilla. Després, l'arribada, el precinte i la ràdio amb la Vet.
+
 ## La part 2, la cisterna (`?cisterna`)
 
 La part de la Vet, en caixes grises (el guió: [guio-cisterna.md](../_esbossos/lluna-grisa/guio-cisterna.md)). És una escena a part, com la presa:
@@ -328,8 +347,10 @@ cossos de `desguas.ts`.
 `JSON.stringify(__presa.caixes.llista)` de `?presa`), els hi posa materials de debò i hi afegeix els llums de sostre. La llum dels llums es cou
 (`_l`, no depèn de la càmera) i `src/gris/presa/acabat.ts` hi posa el color. Quatre atles: `baix` (resclosa, bombes, gàbia i túnel), `mig`
 (comptadors i menjador), `dalt` (escales, oficines i caseta) i `pista`. La tecla **G** ho compara amb les caixes; `?gris`, sense l'acabat.
-Hi ha també els objectes de cada sala (la bomba, els dipòsits, els abrics, la calaixera, la cuineta, la draga…), cuits amb les sales: les
+Hi ha també els objectes de cada sala (la bomba, els dipòsits, els abrics, la calaixera, la cuineta, la plataforma de la pista…), cuits amb les sales: les
 caixes grises que fan aquests papers (colors a `MODEL` de `sales.py`) no es couen, i `acabat.ts` amaga les peces grises que els repetien.
+La guarda de la pista (sala 4) no es cou: és el model de Vesper (`public/models/guarda.glb`, còpia de `vesper/models/guarda.glb`), que
+`sales.ts` posa a sobre de la plataforma, sense les flames dels motors. És la Guarda 3 de la part 3, la que s'endú l'aigua del llac.
 
     npm run sales -- -- --peces    # les peces que es mouen: public/sales/peces.glb (+ peces.webp, peces_r.webp), un minut
 

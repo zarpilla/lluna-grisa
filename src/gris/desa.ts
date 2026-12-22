@@ -29,6 +29,8 @@ export interface Partida {
   desguas: { omple: boolean; igual: number; obert: boolean; baixat: number };
   /** Acte 4: fins on ha pujat la riuada. */
   riuada?: number;
+  /** La part 3, la vall negada (negada.ts). */
+  p3?: import('./negada').FotoP3;
 }
 
 export function llegeix(): Partida | null {
