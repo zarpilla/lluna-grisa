@@ -15,6 +15,8 @@ import RAPIER from '@dimforge/rapier3d-compat';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+/** «cap cop», «un cop» o «{n} cops»: les tres formes, en aquest ordre, al JSON. */
+export const cops = (f: readonly string[], n: number): string => f[Math.min(n, 2)].replace('{n}', String(n));
 const VOLTA = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 const F = RAPIER.QueryFilterFlags.EXCLUDE_KINEMATIC | RAPIER.QueryFilterFlags.EXCLUDE_SENSORS;
 /** guarda.glb: el morro (l'ull) mira a -z, i de dalt a baix va de -2,8 a 3,3. */
@@ -26,7 +28,7 @@ const TERRA = 4, SOSTRE = 110, PARET = 7, PUJA = 15;
 
 export interface Comandament { endavant: number; costat: number; amunt: number; fons: boolean }
 export type Avis = 'terra' | 'sostre' | 'paret' | 'limit';
-export interface TextosVol { ajuda: string; avisos: Record<Avis, string>; estabilitzador: string; balisa: string; fi: string; velocitat: string; alcada: string; torna: string }
+export interface TextosVol { ajuda: string; avisos: Record<Avis, string>; estabilitzador: string; balisa: string; fi: string; salts: string[]; velocitat: string; alcada: string; torna: string }
 
 export class GuardaVol {
   readonly grup = new THREE.Group();
@@ -203,7 +205,7 @@ export class ProvaVol {
     const alt = g.pos.y - SOTA - this.superficie(g.pos.x, g.pos.z);
     this.hud.innerHTML = `${this.T.velocitat} ${Math.round(g.vel.length() * 3.6)} km/h<br>${this.T.alcada} ${Number.isFinite(alt) ? Math.round(alt) : '–'} m<br>`
       + `<span class="est ${this.avisT > 0 ? 'actiu' : ''}">● ${this.T.estabilitzador}</span> · ${Math.min(this.seguent, this.anelles.length)}/${this.anelles.length}`
-      + (this.fet >= 0 && this.cronometre ? `<br>${this.T.fi.replace('{t}', `${Math.floor(this.fet / 60)}:${String(Math.floor(this.fet % 60)).padStart(2, '0')}`).replace('{n}', String(g.activacions))}<br>${this.T.torna}` : '');
+      + (this.fet >= 0 && this.cronometre ? `<br>${this.T.fi.replace('{t}', `${Math.floor(this.fet / 60)}:${String(Math.floor(this.fet % 60)).padStart(2, '0')}`).replace('{n}', cops(this.T.salts, g.activacions))}<br>${this.T.torna}` : '');
   }
 
   /** La càmera, darrere i una mica per sobre; si el ratolí no es toca, es posa sola darrere la guarda (com a la bici). */

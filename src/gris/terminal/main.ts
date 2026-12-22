@@ -110,8 +110,8 @@ a('targeta', () => 'teTargeta', V(16.2, 1, 1.4), () => e.revisio && !e.targeta, 
 // ================= Acte 1 · La ràdio, i els racons =================
 async function primeraRadio(): Promise<void> {
   ocupada = true; await veus.diu('te-lavabo'); await espera(0.6);
-  await veus.diu('te-r1', 'te-r2', 'te-r3', 'te-r4', 'te-r5', 'te-r6', 'te-r7', 'te-r8', 'te-r9'); await espera(0.4);
-  await veus.diu('te-r10', 'te-r11', 'te-r12', 'te-r13', 'te-r14'); e.radio = true; e.fase = 'escolta'; ocupada = false;
+  await veus.diu('te-r1', 'te-r2', 'te-r3', 'te-r4', 'te-r5', 'te-r5b', 'te-r6', 'te-r7', 'te-r8', 'te-r9'); await espera(0.4);
+  await veus.diu('te-r10', 'te-r10b', 'te-r11', 'te-r12', 'te-r13', 'te-r14', 'te-r15'); e.radio = true; e.fase = 'escolta'; ocupada = false;
 }
 /** Als racons: la Vet pregunta i l'Iri diu el que ha sentit des de l'última vegada (o el que li passa pel cap). */
 const XERRA: Linia[][] = [['te-i-fred'], ['te-i-gana'], ['te-poble-v', 'te-poble-i', 'te-poble-v2', 'te-poble-i2'], ['te-i-bomba'], ['te-i-puja']];

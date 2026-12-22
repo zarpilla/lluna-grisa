@@ -271,7 +271,7 @@ export class Negada {
     await this.veus.diu('n-i-moltbe'); await espera(2.5);
     // la ràdio del casc troba algú: la Vet, a la mateixa terminal
     this.g.radio = true; this.so.to(70, 90, 1.2, 0.08); await espera(1.2);
-    await this.veus.diu('n-i-r1', 'n-v-r1', 'n-i-r2', 'n-v-r2', 'n-i-r3', 'n-v-r3', 'n-i-r4', 'n-v-r4', 'n-i-r5', 'n-v-r5');
+    await this.veus.diu('n-i-r1', 'n-v-r1');   // la conversa sencera, a la part 4 (terminal/main.ts, primeraRadio)
     await espera(1.5); this.g.negre = true; this.acaba('cabal'); await espera(1); this.pas = 'fi'; this.g.acabat = true;
   }
 
