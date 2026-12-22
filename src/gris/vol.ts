@@ -1,0 +1,217 @@
+/**
+ * Pilotar la Guarda 3 (models/guarda.glb, la de Vesper). Prova de vol, ?vol (o ?inici=vol): la guarda surt de davant de la presa i ha de passar per
+ * les balises (el poble, la nau, l'aigua, la presa i el congost, cap a Cabal). És per a la part 5, quan l'Iri i la Vet marxen amb la Guarda 3.
+ *
+ * Es pilota com la bici: el ratolí diu cap on, W/S endavant i enrere, A/D de costat, Espai amunt, C avall, i Maj, a fons. No es pot xocar:
+ * l'estabilitzador mira el terra, l'aigua, les parets i fins on es pot anar, i si cal, frena, puja o gira, i ho diu a la pantalla.
+ *   - El terra: sempre deixa un marge per sota (TERRA), i mira endavant per on passarà: si al davant puja, puja abans; si no hi és a temps, frena.
+ *   - Les parets (la presa, les cases, les roques): uns raigs en la direcció on va; si no pot parar a temps, li treu la velocitat cap a la paret.
+ *   - El sostre: no puja més de SOSTRE per sobre del terra.
+ *   - El límit: la vall s'acaba (com a main.ts), i a prop de la vora la guarda no hi va.
+ * La guarda no té cos de Rapier: es mou sola i només llança raigs (sense els cossos cinemàtics, que són la Bruna).
+ */
+import * as THREE from 'three/webgpu';
+import RAPIER from '@dimforge/rapier3d-compat';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+const VOLTA = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
+const F = RAPIER.QueryFilterFlags.EXCLUDE_KINEMATIC | RAPIER.QueryFilterFlags.EXCLUDE_SENSORS;
+/** guarda.glb: el morro (l'ull) mira a -z, i de dalt a baix va de -2,8 a 3,3. */
+const SOTA = 2.8;
+/** Les velocitats (m/s): endavant, a fons, enrere, de costat, i amunt i avall. I quant gira (rad/s). */
+const VEL = { davant: 24, fons: 38, enrere: 8, costat: 10, amunt: 8, gir: 1.25 };
+/** L'estabilitzador: el marge mínim per sota, el sostre per sobre del terra, el marge davant d'una paret, i quant pot pujar sol (m/s). */
+const TERRA = 4, SOSTRE = 110, PARET = 7, PUJA = 15;
+
+export interface Comandament { endavant: number; costat: number; amunt: number; fons: boolean }
+export type Avis = 'terra' | 'sostre' | 'paret' | 'limit';
+export interface TextosVol { ajuda: string; avisos: Record<Avis, string>; estabilitzador: string; balisa: string; fi: string; velocitat: string; alcada: string; torna: string }
+
+export class GuardaVol {
+  readonly grup = new THREE.Group();
+  readonly pos = new THREE.Vector3(); readonly vel = new THREE.Vector3(); rumb = 0;
+  /** Què ha fet l'estabilitzador aquest fotograma (o null), i quantes vegades ha saltat. */
+  avis: Avis | null = null; activacions = 0;
+  private model = new THREE.Group();
+  private gir = 0; private cap = 0; private balanc = 0; private empenta = 0; private t = 0; private abans: Avis | null = null; private terraAbans = 0;
+
+  constructor(private mon: RAPIER.World, private superficie: (x: number, z: number) => number, private limit: (x: number, z: number) => number) {
+    this.model.rotation.y = Math.PI; this.grup.add(this.model);
+  }
+
+  async carrega(escena: THREE.Object3D): Promise<void> {
+    const gl = await new GLTFLoader().loadAsync('models/guarda.glb');
+    gl.scene.traverse((o) => { if (o instanceof THREE.Mesh) o.castShadow = true; });
+    this.model.add(gl.scene); escena.add(this.grup);
+  }
+
+  posa(p: THREE.Vector3, rumb: number): void { this.pos.copy(p); this.rumb = rumb; this.vel.set(0, 0, 0); this.pinta(0); }
+
+  /** On és el terra (o el que hi hagi a sota: la presa, una teulada) en un punt; NaN si encara no s'ha carregat, i llavors el d'abans. */
+  private terra(x: number, z: number, y: number): number {
+    let h = this.superficie(x, z); if (Number.isNaN(h)) h = this.terraAbans; else this.terraAbans = h;
+    const r = this.mon.castRay(new RAPIER.Ray({ x, y: y + 30, z }, { x: 0, y: -1, z: 0 }), 30 + SOTA + TERRA + 40, true, F);
+    return r ? Math.max(h, y + 30 - r.timeOfImpact) : h;
+  }
+
+  /** Cada fotograma. `yaw`: cap on mira la càmera (la guarda hi gira quan va). */
+  pas(dt: number, c: Comandament, yaw: number): void {
+    this.t += dt; const M = THREE.MathUtils, v = this.vel, avisos = new Set<Avis>();
+    // el rumb: cap on mira la càmera, però només quan es mou o se li demana (aturada, la càmera pot voltar-la)
+    const mou = c.endavant !== 0 || c.costat !== 0 || Math.hypot(v.x, v.z) > 4;
+    const dif = VOLTA(yaw + Math.PI - this.rumb), volGir = mou ? M.clamp(dif * 2.2, -VEL.gir, VEL.gir) : 0;
+    this.gir += (volGir - this.gir) * (1 - Math.exp(-dt * 4)); this.rumb = VOLTA(this.rumb + this.gir * dt);
+    // el que volen les tecles: endavant i de costat, en el sentit de la guarda; amunt i avall, a part
+    const f = V(Math.sin(this.rumb), 0, Math.cos(this.rumb)), d = V(-f.z, 0, f.x);
+    const davant = c.endavant > 0 ? c.endavant * (c.fons ? VEL.fons : VEL.davant) : c.endavant * VEL.enrere;
+    const vol = f.clone().multiplyScalar(davant).addScaledVector(d, c.costat * VEL.costat); vol.y = c.amunt * VEL.amunt;
+    // pesa: arrenca i frena a poc a poc (més de pressa per frenar que per arrencar)
+    const kH = 1 - Math.exp(-dt * (vol.lengthSq() > v.lengthSq() ? 0.9 : 1.6)), kV = 1 - Math.exp(-dt * 2.4);
+    v.x += (vol.x - v.x) * kH; v.z += (vol.z - v.z) * kH; v.y += (vol.y - v.y) * kV;
+    this.empenta += ((Math.abs(c.endavant) + Math.abs(c.costat) + Math.abs(c.amunt) > 0 ? (c.fons ? 1 : 0.65) : 0.25) - this.empenta) * (1 - Math.exp(-dt * 3));
+
+    // ---- L'estabilitzador ----
+    // 1. Les parets: raigs des del centre i des dels costats, cap on va; si no pot parar a temps, li treu la velocitat cap a la paret
+    const s = v.length();
+    if (s > 0.5) {
+      const u = v.clone().divideScalar(s), lat = V(-u.z, 0, u.x).normalize(), llarg = s * 1.6 + PARET + 4;
+      let millor: { d: number; n: THREE.Vector3 } | null = null;
+      for (const o of [V(0, 0, 0), lat.clone().multiplyScalar(3.2), lat.clone().multiplyScalar(-3.2), V(0, 2.6, 0), V(0, -SOTA + 0.4, 0)]) {
+        const h = this.mon.castRayAndGetNormal(new RAPIER.Ray(this.pos.clone().add(o), u), llarg, true, F);
+        if (h && (!millor || h.timeOfImpact < millor.d)) millor = { d: h.timeOfImpact, n: V(h.normal.x, h.normal.y, h.normal.z) };
+      }
+      if (millor) {
+        const cap = -v.dot(millor.n), pot = Math.max(0, millor.d - PARET) * 1.1;          // la velocitat cap a la paret, i la que es pot permetre
+        if (cap > pot) { v.addScaledVector(millor.n, cap - pot); if (cap - pot > 1.2) avisos.add('paret'); }
+        if (millor.d < PARET * 0.6) v.addScaledVector(millor.n, (PARET * 0.6 - millor.d) * 2);      // massa a prop: se n'aparta
+      }
+    }
+    // 2. El terra: aquí i per on passarà; si al davant puja, puja abans, i si no hi és a temps, frena
+    const h0 = this.terra(this.pos.x, this.pos.z, this.pos.y), minim = (h: number) => h + SOTA + TERRA;
+    let pujar = (minim(h0) - this.pos.y) * 2.5, frena = 1;
+    for (const tt of [0.5, 1, 1.6, 2.4]) {
+      const x = this.pos.x + v.x * tt, z = this.pos.z + v.z * tt, falta = minim(this.terra(x, z, this.pos.y)) - (this.pos.y + Math.min(0, v.y) * tt);
+      if (falta > 0) { pujar = Math.max(pujar, falta / tt); if (falta / tt > PUJA) frena = Math.min(frena, PUJA / (falta / tt)); }
+    }
+    if (pujar > v.y) { if (pujar - v.y > 3 || c.amunt < 0) avisos.add('terra'); v.y = Math.min(Math.max(v.y, pujar), PUJA); }
+    if (frena < 1) { v.x *= M.lerp(1, frena, 1 - Math.exp(-dt * 6)); v.z *= M.lerp(1, frena, 1 - Math.exp(-dt * 6)); avisos.add('terra'); }
+    // 3. El sostre
+    const sostre = h0 + SOTA + SOSTRE;
+    if (this.pos.y + v.y * 0.8 > sostre && v.y > 0) { v.y = Math.min(v.y, Math.max(0, (sostre - this.pos.y) * 1.5)); if (c.amunt > 0) avisos.add('sostre'); }
+    if (this.pos.y > sostre + 2) v.y = Math.min(v.y, -3);
+    // 4. El límit de la vall: a prop de la vora, cap enfora no hi va
+    const r = Math.hypot(this.pos.x, this.pos.z), lim = this.limit(this.pos.x, this.pos.z) - 30;
+    if (r > lim - 40) {
+      const n = V(this.pos.x / r, 0, this.pos.z / r), fora = v.dot(n), pot = Math.max(0, lim - r) * 0.8;
+      if (fora > pot) { v.addScaledVector(n, -(fora - pot)); if (fora - pot > 1) avisos.add('limit'); }
+      if (r > lim) v.addScaledVector(n, -(r - lim) * 1.5);
+    }
+
+    // es mou; i, per si de cas, mai no entra al terra ni dins d'una paret
+    const pas = v.clone().multiplyScalar(dt), l = pas.length();
+    if (l > 1e-4) { const h = this.mon.castRay(new RAPIER.Ray(this.pos, pas.clone().divideScalar(l)), l + 3, true, F); if (h) pas.multiplyScalar(Math.max(0, h.timeOfImpact - 3) / l); }
+    this.pos.add(pas);
+    const baix = minim(this.terra(this.pos.x, this.pos.z, this.pos.y)) - TERRA * 0.5; if (this.pos.y < baix) { this.pos.y = baix; v.y = Math.max(0, v.y); }
+
+    // l'avís: el més greu dels d'aquest fotograma; compta quan comença
+    this.avis = avisos.has('paret') ? 'paret' : avisos.has('terra') ? 'terra' : avisos.has('limit') ? 'limit' : avisos.has('sostre') ? 'sostre' : null;
+    if (this.avis && this.avis !== this.abans) this.activacions++; this.abans = this.avis;
+    this.pinta(dt);
+  }
+
+  /** La inclinació: es tomba en els girs i de costat, i abaixa el morro quan accelera. */
+  private pinta(dt: number) {
+    const M = THREE.MathUtils, f = V(Math.sin(this.rumb), 0, Math.cos(this.rumb)), d = V(-f.z, 0, f.x), k = 1 - Math.exp(-dt * 3);
+    this.balanc += (M.clamp(this.gir * 0.18 + this.vel.dot(d) * 0.015, -0.28, 0.28) - this.balanc) * k;
+    this.cap += (M.clamp(this.vel.dot(f) * 0.0035, -0.06, 0.14) - this.cap) * k;
+    this.grup.position.copy(this.pos).setY(this.pos.y + Math.sin(this.t * 1.4) * 0.12);
+    this.grup.rotation.set(this.cap, this.rumb, this.balanc, 'YXZ');
+  }
+  /** El més avall on pot anar en un punt (el centre): el que deixa l'estabilitzador. */
+  minim(x: number, z: number): number { return this.terra(x, z, 370) + SOTA + TERRA; }
+  /** Quant empeny ara (0–1), per al so. */
+  get motor(): number { return this.empenta; }
+}
+
+/** Una balisa de la ruta: on és (x, z) i a quina alçada per sobre del terra. */
+export interface Balisa { x: number; z: number; alt: number }
+
+/**
+ * La prova de vol: la guarda, la ruta de balises, l'HUD (velocitat, alçada, l'estabilitzador) i la càmera de darrere.
+ * main.ts la crea amb ?vol i, cada fotograma, li passa les tecles i el ratolí.
+ */
+export class ProvaVol {
+  readonly guarda: GuardaVol;
+  private anelles: THREE.Mesh[] = []; private seguent = 0; private t = 0; private fet = -1; private avisT = 0; private avisAra: Avis | null = null; private ajudaFins = 25;
+  private hud = document.createElement('div'); private marca = document.createElement('div'); private avisEl = document.createElement('div'); private ajudaEl = document.createElement('div');
+  private mira = new THREE.Vector3(); private dist = 16;
+
+  constructor(private escena: THREE.Object3D, private mon: RAPIER.World, private superficie: (x: number, z: number) => number, limit: (x: number, z: number) => number,
+    private ruta: Balisa[], private T: TextosVol, private so: { to(f0: number, f1: number, durada: number, vol: number): void }) {
+    this.guarda = new GuardaVol(mon, superficie, limit);
+  }
+
+  async inicia(inici: THREE.Vector3, rumb: number): Promise<void> {
+    await this.guarda.carrega(this.escena); this.guarda.posa(inici, rumb); this.mira.copy(inici);
+    const mat = (o: number) => new THREE.MeshBasicNodeMaterial({ color: new THREE.Color('#ffb347'), transparent: true, opacity: o, depthWrite: false, blending: THREE.AdditiveBlending });
+    for (const b of this.ruta) { const m = new THREE.Mesh(new THREE.TorusGeometry(9, 0.35, 8, 48), mat(0.25)); m.position.set(b.x, inici.y, b.z); this.escena.add(m); this.anelles.push(m); }
+    // l'HUD
+    const css = document.createElement('style');
+    css.textContent = `#vol { left: 22px; top: 18px; font: 600 15px/1.5 system-ui; color: #eef0f1; background: rgba(11,13,16,.55); padding: 8px 14px; border-radius: 8px; }
+      #vol .est { color: #8fd18a; } #vol .est.actiu { color: #ffb347; }
+      #volAvis { left: 50%; top: 22vh; transform: translateX(-50%); font: 700 20px system-ui; letter-spacing: .06em; color: #1c1a21; background: #ffb347; padding: 8px 20px; border-radius: 6px; }
+      #volMarca { left: 0; top: 0; color: #ffb347; font: 700 14px system-ui; } #volMarca i { position: absolute; left: -14px; top: -14px; width: 24px; height: 24px; border: 3px solid currentColor; border-radius: 50%; }
+      #volMarca span { position: absolute; left: -50px; top: 18px; width: 100px; text-align: center; }
+      #volAjuda { left: 22px; bottom: 22px; font: 15px/1.6 system-ui; color: #eef0f1; background: rgba(11,13,16,.62); padding: 10px 16px; border-radius: 8px; white-space: pre-line; } #volAjuda kbd { font: 600 13px system-ui; border: 1px solid #eef0f1aa; border-radius: 4px; padding: 0 5px; }`;
+    document.head.append(css);
+    for (const [e, id] of [[this.hud, 'vol'], [this.marca, 'volMarca'], [this.avisEl, 'volAvis'], [this.ajudaEl, 'volAjuda']] as const) { e.id = id; e.className = 'hud'; document.body.append(e); }
+    this.hud.classList.add('hi'); this.ajudaEl.innerHTML = this.T.ajuda; this.ajudaEl.classList.add('hi'); this.marca.innerHTML = '<i></i><span></span>';
+  }
+
+  /** Cada fotograma. */
+  pas(dt: number, c: Comandament, yaw: number): void {
+    this.t += dt; const g = this.guarda; g.pas(dt, c, yaw);
+    // les balises: l'alçada, quan el terra ja s'ha carregat; la següent, ben encesa
+    // (l'alçada, cada mig segon: una balisa sempre és on la guarda hi pot arribar, per sobre del que deixa l'estabilitzador)
+    const alca = Math.floor(this.t * 2) !== Math.floor((this.t - dt) * 2);
+    this.anelles.forEach((m, i) => {
+      const b = this.ruta[i], h = this.superficie(b.x, b.z), min = alca ? this.guarda.minim(b.x, b.z) : NaN;
+      if (alca && !Number.isNaN(h)) m.position.y = Math.max(h + b.alt, min + 2);
+      const n = this.ruta[i + 1] ?? this.ruta[i - 1]; if (n) m.lookAt(n.x, m.position.y, n.z);
+      m.visible = i >= this.seguent; (m.material as THREE.MeshBasicNodeMaterial).opacity = i === this.seguent ? 0.85 + Math.sin(this.t * 5) * 0.15 : 0.18;
+    });
+    const ara = this.anelles[this.seguent];
+    // compta si hi passa a través, o per sobre si l'estabilitzador no la deixa baixar tant
+    if (ara && Math.hypot(ara.position.x - g.pos.x, ara.position.z - g.pos.z) < 13 && g.pos.y - ara.position.y > -11 && g.pos.y - ara.position.y < 24) { this.seguent++; this.so.to(660, 990, 0.3, 0.16); if (this.seguent === this.anelles.length) { this.fet = this.t; this.so.to(520, 1320, 0.9, 0.18); } }
+    // l'avís de l'estabilitzador: es queda una estona a la pantalla, amb un xiulet quan comença
+    if (g.avis) { if (g.avis !== this.avisAra) { this.avisEl.textContent = this.T.avisos[g.avis]; if (this.avisT <= 0) this.so.to(880, 660, 0.22, 0.12); } this.avisAra = g.avis; this.avisT = 1.6; }
+    this.avisT -= dt; if (this.avisT <= 0) this.avisAra = null; this.avisEl.classList.toggle('hi', this.avisT > 0);
+    if (c.endavant || c.costat || c.amunt) this.ajudaFins = Math.min(this.ajudaFins, this.t + 12); this.ajudaEl.classList.toggle('hi', this.t < this.ajudaFins);
+    const alt = g.pos.y - SOTA - this.superficie(g.pos.x, g.pos.z);
+    this.hud.innerHTML = `${this.T.velocitat} ${Math.round(g.vel.length() * 3.6)} km/h<br>${this.T.alcada} ${Number.isFinite(alt) ? Math.round(alt) : '–'} m<br>`
+      + `<span class="est ${this.avisT > 0 ? 'actiu' : ''}">● ${this.T.estabilitzador}</span> · ${Math.min(this.seguent, this.anelles.length)}/${this.anelles.length}`
+      + (this.fet >= 0 ? `<br>${this.T.fi.replace('{t}', `${Math.floor(this.fet / 60)}:${String(Math.floor(this.fet % 60)).padStart(2, '0')}`).replace('{n}', String(g.activacions))}<br>${this.T.torna}` : '');
+  }
+
+  /** La càmera, darrere i una mica per sobre; si el ratolí no es toca, es posa sola darrere la guarda (com a la bici). */
+  camera(camera: THREE.PerspectiveCamera, yaw: number, pitch: number, dt: number): void {
+    const g = this.guarda, k = 1 - Math.exp(-dt * 8); this.mira.lerp(g.pos.clone().setY(g.pos.y + 2.2), k);
+    const p = THREE.MathUtils.clamp(pitch - 0.12, -1.0, 0.45), dir = V(Math.sin(yaw) * Math.cos(p), -Math.sin(p), Math.cos(yaw) * Math.cos(p));
+    const volguda = 15 + g.vel.length() * 0.12, h = this.mon.castRay(new RAPIER.Ray(this.mira, dir), volguda + 1, true, F);
+    const d = h ? Math.max(4, h.timeOfImpact - 1) : volguda; this.dist = d < this.dist ? d : this.dist + (d - this.dist) * (1 - Math.exp(-dt * 3));
+    camera.position.copy(this.mira).addScaledVector(dir, this.dist);
+    const terra = this.superficie(camera.position.x, camera.position.z); if (Number.isFinite(terra)) camera.position.y = Math.max(camera.position.y, terra + 1.5);
+    camera.lookAt(this.mira); camera.fov = 62 + THREE.MathUtils.smoothstep(g.vel.length(), 15, 38) * 10; camera.updateProjectionMatrix();
+    // la marca de la balisa següent: on cau a la pantalla, o a la vora si no s'hi veu
+    const b = this.anelles[this.seguent]; this.marca.classList.toggle('hi', !!b); if (!b) return;
+    camera.updateMatrixWorld(); const q = b.position.clone().applyMatrix4(camera.matrixWorldInverse), W = innerWidth, H = innerHeight, darrere = q.z > -0.1;
+    const kk = H / 2 / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) / Math.max(0.1, Math.abs(q.z)); let x = q.x * kk, y = -q.y * kk;
+    if (darrere || Math.abs(x) > W / 2 - 50 || Math.abs(y) > H / 2 - 50) { if (darrere) { x = -x || 1; y = Math.abs(y); } const s = Math.min((W / 2 - 60) / Math.max(1, Math.abs(x)), (H / 2 - 60) / Math.max(1, Math.abs(y))); x *= s; y *= s; }
+    this.marca.style.transform = `translate(${W / 2 + x}px, ${H / 2 + y}px)`; this.marca.querySelector('span')!.textContent = `${this.T.balisa} · ${Math.round(b.position.distanceTo(g.pos))} m`;
+  }
+
+  get acabada(): boolean { return this.fet >= 0; }
+  /** Per a la prova automàtica: la balisa següent (o null) i on és. */
+  get balisa(): THREE.Vector3 | null { return this.anelles[this.seguent]?.position ?? null; }
+}

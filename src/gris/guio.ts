@@ -90,7 +90,7 @@ export class Guio {
     this.feAccions();
     this.pintaSobre();
     if (partida) this.restaura(partida);
-    else if (inici && ['poble', 'casa', 'cuina', 'entrada', 'escola', 'hort', 'presa', 'moll', 'congost', 'final', 'bici'].includes(inici)) { this.fase = 'poble'; this.sobre.add('vella'); this.pintaSobre(); }
+    else if (inici && ['poble', 'casa', 'cuina', 'entrada', 'escola', 'hort', 'presa', 'moll', 'congost', 'final', 'bici', 'vol'].includes(inici)) { this.fase = 'poble'; this.sobre.add('vella'); this.pintaSobre(); }
     else if (inici === 'tornada') { this.fase = 'poble'; this.sobre.add('vella'); this.agafaBona(true); }
     else if (inici === 'acte2') { this.alActe2(); void this.acte2(); }
     else if (inici === 'antena') { this.alActe2(); this.fase = 'antena'; }

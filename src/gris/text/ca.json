@@ -872,5 +872,10 @@
     "prohibitPescar": "PROHIBIT PESCAR", "aiguaKessel": "L'AIGUA ÉS DE KESSEL S.A.", "graciesMirar": "GRÀCIES PER MIRAR-LA",
     "prohibitBanyar": "PROHIBIT BANYAR-SE", "noHiHaAigua": "AQUÍ NO HI HA AIGUA", "vetlla": "KESSEL S.A. VETLLA PER VOSTÈ", "siEnVeu": "SI EN VEU, NO N'HI HA",
     "puntual": "LA PUNTUAL", "llavor": "LLAVOR", "cantimplora": "CANTIMPLORA · 05", "purga": "PURGA", "resKessel": "RES. A KESSEL S.A.",
-    "perDilluns": "Per dilluns:", "dibuixeu": "DIBUIXEU UN RIU", "noComptada": "Aquesta no l'han comptada." }
+    "perDilluns": "Per dilluns:", "dibuixeu": "DIBUIXEU UN RIU", "noComptada": "Aquesta no l'han comptada." },
+  "vol": { "_": "La prova de vol amb la Guarda 3 (vol.ts, ?vol).",
+    "ajuda": "<b>La Guarda 3</b>\n<kbd>ratolí</kbd> cap on vas · <kbd>W</kbd> <kbd>S</kbd> endavant i enrere · <kbd>A</kbd> <kbd>D</kbd> de costat\n<kbd>Espai</kbd> amunt · <kbd>C</kbd> avall · <kbd>Maj</kbd> a fons\nL'estabilitzador no et deixa xocar: passa per les balises.",
+    "avisos": { "terra": "ESTABILITZADOR · MASSA A PROP DEL TERRA", "sostre": "ESTABILITZADOR · ALÇADA MÀXIMA", "paret": "ESTABILITZADOR · OBSTACLE AL DAVANT: PUJA O GIRA", "limit": "ESTABILITZADOR · FORA DE LA RUTA" },
+    "estabilitzador": "Estabilitzador", "balisa": "Balisa", "velocitat": "Velocitat", "alcada": "Alçada",
+    "fi": "Ruta feta en {t} · l'estabilitzador ha saltat {n} cops", "torna": "F5 per tornar-hi" }
 }
