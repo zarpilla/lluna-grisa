@@ -316,8 +316,12 @@ export class Bruna {
    */
   private surtDelCantell(mou: THREE.Vector3, dt: number): void {
     const alt = (dx: number, dz: number) => { const h = this.mon.castRay(new RAPIER.Ray({ x: this.pos.x + dx, y: this.pos.y + 0.3, z: this.pos.z + dz }, { x: 0, y: -1, z: 0 }), 2, true, RAPIER.QueryFilterFlags.EXCLUDE_SENSORS, undefined, this.col); return h ? this.pos.y + 0.3 - h.timeOfImpact : this.pos.y - 2; };
-    if (alt(0, 0) > this.pos.y - 0.06) return;
+    const sota = alt(0, 0); if (sota > this.pos.y - 0.06) return;
     const r = 0.22, gx = alt(r, 0) - alt(-r, 0), gz = alt(0, r) - alt(0, -r), g = Math.hypot(gx, gz);
+    // en un pendent la càpsula toca més amunt del centre i el terra de sota queda RADI·(1/cos − 1) per sota dels peus: això no és cap
+    // cantell (si no, a partir d'uns 24° l'empenta avall valia el que camina i no podia pujar la vora del solc, darrere la nau)
+    // (fins al pendent que pot pujar, 52°: un cantell de debò hi fa un salt més gran i continua lliscant)
+    const pendent = Math.min(g / (2 * r), Math.tan((52 * Math.PI) / 180)); if (sota > this.pos.y - 0.06 - RADI * (Math.hypot(1, pendent) - 1)) return;
     const dx = g > 0.02 ? -gx / g : Math.sin(this.rumb), dz = g > 0.02 ? -gz / g : Math.cos(this.rumb);
     mou.x += dx * 1.4 * dt; mou.z += dz * 1.4 * dt;
   }

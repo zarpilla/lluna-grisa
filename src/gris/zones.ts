@@ -50,12 +50,13 @@ export class Zones {
     const solc = peça('solc', ms, false), runa = peça('runa', mr), gra = peça('gra', mg), vidre = peça('vidre', this.ac.vidre(new THREE.Color(0.10, 0.30, 0.27), 0.24), false);
     vidre.renderOrder = 3; vidre.receiveShadow = false; this.llavor.add(peça('nau', mn), vidre); this.nau.add(this.llavor, runa, gra, solc);
     // el terra i la runa són plans: segueixen el terreny
+    const xocRuna = trossosQueTopen(runa.geometry);
     for (const o of [solc, runa, gra]) {
       const p = o.geometry.attributes.position;
       if (o === solc) o.geometry.setAttribute('alt', new THREE.BufferAttribute(Float32Array.from({ length: p.count }, (_, i) => p.getY(i)), 1));      // el que s'aixeca del terreny (la terra apilada)
       for (let i = 0; i < p.count; i++) p.setY(i, p.getY(i) + alcada(NAU.x + p.getX(i), NAU.z + p.getZ(i)) - y0);
       o.geometry.computeBoundingSphere(); o.geometry.computeBoundingBox();
-      if (o !== gra) this.mon.createCollider(RAPIER.ColliderDesc.trimesh(new Float32Array(p.array), new Uint32Array(o.geometry.index!.array)).setTranslation(NAU.x, y0, NAU.z).setFriction(0.8));
+      if (o !== gra) this.mon.createCollider(RAPIER.ColliderDesc.trimesh(new Float32Array(p.array), o === runa ? xocRuna : new Uint32Array(o.geometry.index!.array)).setTranslation(NAU.x, y0, NAU.z).setFriction(0.8));
     }
     // la vora del solc es fon amb el prat
     const q = positionWorld.xz.sub(vec2(NAU.x, NAU.z)), s = Math.sin(SOLC.gir), c = Math.cos(SOLC.gir), lat = abs(q.x.mul(c).sub(q.y.mul(s))), llarg = q.x.mul(s).add(q.y.mul(c));
@@ -132,4 +133,26 @@ export class Zones {
     for (const n of ['nau', 'presa']) { const m = this.lloc.caixes.malles.get(n); if (m) m.visible = !bo; }
     for (const m of this.lloc.nau.velles) m.visible = !bo;
   }
+}
+
+/**
+ * Els triangles de la runa que fan de paret: només els trossos grans. Les pedretes (més baixes que PEDRA i més estretes que PLACA)
+ * no topen: la càpsula s'hi aguantava a sobre o s'hi encallava, i a la vora del solc no se'n podia sortir (al costat de la boia, darrere la nau).
+ * L'autostep no hi pot pujar perquè són rodones i no tenen prou pla a dalt. Les plaques amples continuen topant: s'hi puja de graó.
+ */
+const PEDRA = 0.3, PLACA = 0.6;
+function trossosQueTopen(geo: THREE.BufferGeometry): Uint32Array {
+  const p = geo.attributes.position, idx = geo.index!.array, n = p.count, pare = new Int32Array(n).map((_, i) => i);
+  const arrel = (i: number) => { while (pare[i] !== i) { pare[i] = pare[pare[i]]; i = pare[i]; } return i; };
+  for (let t = 0; t < idx.length; t += 3) { const a = arrel(idx[t]); pare[arrel(idx[t + 1])] = a; pare[arrel(idx[t + 2])] = a; }
+  const caixa = new Map<number, number[]>();      // [x0, x1, y0, y1, z0, z1]
+  for (let i = 0; i < n; i++) {
+    const r = arrel(i), x = p.getX(i), y = p.getY(i), z = p.getZ(i); let c = caixa.get(r);
+    if (!c) caixa.set(r, (c = [x, x, y, y, z, z]));
+    c[0] = Math.min(c[0], x); c[1] = Math.max(c[1], x); c[2] = Math.min(c[2], y); c[3] = Math.max(c[3], y); c[4] = Math.min(c[4], z); c[5] = Math.max(c[5], z);
+  }
+  const topa = (i: number) => { const c = caixa.get(arrel(i))!; return c[3] - c[2] >= PEDRA || Math.max(c[1] - c[0], c[5] - c[4]) >= PLACA; };
+  const fora: number[] = [];
+  for (let t = 0; t < idx.length; t += 3) if (topa(idx[t])) fora.push(idx[t], idx[t + 1], idx[t + 2]);
+  return new Uint32Array(fora);
 }
