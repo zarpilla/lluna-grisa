@@ -1,0 +1,59 @@
+# Compila Lluna Grisa i el puja a malaherbasoft.cat/lluna-grisa/ (rsync, com la CI de la Cota 90 i la de Vesper).
+# La CI del web (repo malaherbasoft) exclou /lluna-grisa/ del seu rsync --delete.
+# De moment sense fitxa a la web: no s'enllaça enlloc i les pàgines porten noindex.
+#
+# Secrets del repo (els mateixos que fan servir el web i els altres jocs): DEPLOY_SSH_KEY, DEPLOY_KNOWN_HOSTS i DEPLOY_TARGET.
+# Cada push a main que toqui el joc el publica. Si el missatge del commit conté [skip deploy], no es publica.
+name: Publica Lluna Grisa
+
+on:
+  push:
+    branches: [main]
+    paths: ['src/**', 'public/**', '*.html', 'package*.json', 'tsconfig.json', 'vite.config.ts', '.github/workflows/publica.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publica-lluna-grisa
+  cancel-in-progress: false
+
+jobs:
+  publica:
+    if: github.event_name == 'workflow_dispatch' || !contains(github.event.head_commit.message, '[skip deploy]')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Compila
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+          test -s dist/index.html
+
+      - name: Configura SSH
+        env:
+          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          test -n "$SSH_KEY" || { echo 'Falten els secrets DEPLOY_* al repo'; exit 1; }
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+
+      # --delay-updates: els fitxers nous es posen al seu lloc al final, de cop.
+      - name: Puja el joc
+        env:
+          DEPLOY_TARGET: ${{ secrets.DEPLOY_TARGET }}
+        run: |
+          test -n "$DEPLOY_TARGET" || { echo 'Falta el secret DEPLOY_TARGET'; exit 1; }
+          rsync -rlz --delete --delay-updates --checksum --chmod=D755,F644 \
+            -e "ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes" \
+            dist/ "$DEPLOY_TARGET:lluna-grisa/"
