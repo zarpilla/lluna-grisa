@@ -67,7 +67,7 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
   const SIRENES = [-1, 0, 1, 2, 3, 4].map((k, i) => V(32.9 + i * 0.75, 1.45, 0.25));
   const botons = SIRENES.map((p, i) => { const m = peca(scene, new THREE.CylinderGeometry(0.09, 0.09, 0.08, 14), i ? TOCA : '#7c8085', p); m.rotation.x = Math.PI / 2; return m; });
   SIRENES.forEach((p, i) => placa(scene, i ? 'MOLL ' + i : 'TALLER', p.clone().add(V(0, -0.24, -0.06)), 0.5, 0.14, { fons: '#e8e4da', tinta: '#2a2c2e' }));
-  const RETOLS = { salut: V(30.5, 2.2, 0.03), revisa: V(38, 2.2, 0.03), precinte: V(46, 3.22, 0.03), aigua: V(66, 2.1, 0.03) };
+  const RETOLS = { salut: V(30.5, 2.2, 0.03), revisa: V(38, 2.2, 0.03), precinte: V(46, 3.22, 0.03), aigua: V(66, 2.1, 0.03), corre: V(62.6, 2.1, 0.03) };
   R('EL PERSONAL NO SALUDA.\nDIU EL SEU NÚMERO, LA SEVA SECCIÓ\nI EL QUE TOCA.', RETOLS.salut, 2.2, 0.6); R('EL PERSONAL NO REVISA\nEL QUE NO LI TOCA.', RETOLS.revisa, 1.9, 0.5);
   const passa = ombra(scene, false); passa.position.set(34, 1.0, 0.5); passa.visible = false;
 
@@ -99,7 +99,7 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
   // l'aigua (a sota, de 0 a PASSERA) i la barana de la passera
   const aigua = new THREE.Mesh(new THREE.BoxGeometry(29.6, 0.05, PASSERA - 0.1), new THREE.MeshStandardNodeMaterial({ color: new THREE.Color(AIGUA), roughness: 0.15, metalness: 0.1 })); aigua.position.set(75, 0.02, (PASSERA - 0.1) / 2); scene.add(aigua);
   cx(60, 90, 0, 1.05, PASSERA - 0.18, PASSERA - 0.12, FERRO);
-  R('AQUÍ NO HI HA AIGUA.\nHI HA EXISTÈNCIES.', RETOLS.aigua, 1.9, 0.5);
+  R('AQUÍ NO HI HA AIGUA.\nHI HA EXISTÈNCIES.', RETOLS.aigua, 1.9, 0.5); R('EL PERSONAL\nNO CORRE.', RETOLS.corre, 1.4, 0.5);
   /** Una comporta: la roda a la barana i, a l'aigua, la reixa que puja i baixa; la de la sortida, igual. */
   const comporta = (x: number, nom: string) => {
     const r = peca(scene, new THREE.TorusGeometry(0.22, 0.035, 8, 20), x === SORTIDA ? GROC : TOCA, V(x, 1.15, PASSERA - 0.05));

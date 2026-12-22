@@ -668,7 +668,7 @@ export class Guio {
   pas_(dt: number, zona: Zona): void {
     this.t += dt; const b = this.bruna.pos, { casa, poble } = this.l;
     if (this.p3) {
-      this.p3.pas_(dt); this.caixaBici.gir = this.bici.rumb; this.l.poble.gota.visible = false;
+      this.p3.pas_(dt); this.caixaBici.gir = this.bici.rumb; this.l.poble.gota.visible = false; if (this.p3.pas === 'vol') return;      // (volant, el so el fa main.ts)
       this.so.ambient(dt, { vent: this.atm.vent.value as number, dins: false, bomba: 0, radio: this.radio ? 1 : 0, aigua: Math.max(0, ((this.l.raigForca.value as number) - RAIG.sempre) * 0.8), motor: 0, passes: this.bruna.estat === 'terra' ? Math.hypot(this.bruna.vel.x, this.bruna.vel.z) : 0 });
       return;
     }

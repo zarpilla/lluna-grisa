@@ -309,6 +309,15 @@ amb la partida de la vall (`p3`, a `desa.ts`). La tecla **L** encén el llum del
 - **L'acabat:** les peces de la part 3 (la xemeneia, el ganxo, la boia, la marca, la porta de la muntanya, el focus, l'escotilla, la
   llançadora i la cambra de bombes) es fan amb formes i materials de three.js a `fesEscena`, sense coure (tasca 1412).
 
+## La part 5, el vol (`?inici=negada-vol`)
+
+De moment només el vol amb «La Puntual», en caixes grises i sense lligar amb el final de la part 4: `src/gris/volta.ts`, sobre l'escena de la part 3 i la
+guarda de `vol.ts`. Congost, presa, boia (beure i agafar la barca), plaça, teulada de l'escola i raig. `&tros=porta` comença amb la barca ja penjada
+i `&tros=raig`, amb la barca deixada.
+
+- **El focus** (`escombraVol`, a `negada.ts`): 12 s per anar i tornar, 0,16 rad a cada costat, i no compta a menys de 110 m del poble. Està calculat perquè la
+  vora del llac sigui sempre segura i anar recte costi una enxampada o dues. Si se'n toca un número, cal tornar-ho a comprovar.
+
 ## La part 4, la terminal (`?terminal`)
 
 La part de la Vet a Cabal (el guió: [guio-terminal.md](../_esbossos/lluna-grisa/guio-terminal.md)). Escena a part, com la
