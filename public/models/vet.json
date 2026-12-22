@@ -30,31 +30,31 @@
   "vol": 1.833
  },
  "camina": {
-  "velocitat": 1.209,
+  "velocitat": 1.186,
   "durada": 1.233,
   "esquerre": 0.243,
   "vol": 0.2
  },
  "camina2": {
-  "velocitat": 1.429,
+  "velocitat": 1.402,
   "durada": 1.033,
   "esquerre": 0.226,
   "vol": 0.733
  },
  "camina3": {
-  "velocitat": 1.078,
+  "velocitat": 1.057,
   "durada": 1.2,
   "esquerre": 0.25,
   "vol": 0.2
  },
  "corre": {
-  "velocitat": 2.949,
+  "velocitat": 2.892,
   "durada": 0.833,
   "esquerre": 0.24,
   "vol": 0.5
  },
  "esprinta": {
-  "velocitat": 5.024,
+  "velocitat": 4.927,
   "durada": 0.7,
   "esquerre": 0.19,
   "vol": 0.433

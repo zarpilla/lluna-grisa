@@ -6,10 +6,10 @@ B=os.path.expanduser('~/.cache/tebia-tmp/vet/'); P=B+'packs/'; D=B+'bl/extension
 bpy.ops.wm.read_factory_settings(use_empty=True); bpy.ops.preferences.addon_enable(module='bl_ext.user_default.mpfb')
 S='bl_ext.user_default.mpfb.services.'
 HS=importlib.import_module(S+'humanservice').HumanService; TS=importlib.import_module(S+'targetservice').TargetService
-h=HS.create_human(macro_detail_dict=dict(gender=0.0,age=0.6,muscle=0.62,weight=0.5,proportions=0.6,height=0.52,cupsize=0.3,firmness=0.6,race=dict(asian=.1,caucasian=.3,african=.6)))
-# la Vet: cara més ampla i més seria que l'Iri, nas ample, llavis gruixuts, pòmuls alts
-CARA={'nose/nose-width2-incr':.25,'nose/nose-flaring-incr':.2,'nose/nose-point-width-incr':.2,'nose/nose-scale-vert-decr':.1,'chin/chin-width-incr':.2,'chin/chin-prominent-incr':.15,'head/head-square':.25,'mouth/mouth-lowerlip-volume-incr':.3,
- 'mouth/mouth-upperlip-volume-incr':.2,'mouth/mouth-angles-down':.08,'cheek/{}-cheek-bones-incr':.4,'eyes/{}-eye-height2-decr':.15,'eyes/{}-eye-corner1-up':.1,'eyes/{}-eye-bag-decr':.1,'neck/neck-scale-horiz-incr':.1}
+h=HS.create_human(macro_detail_dict=dict(gender=0.0,age=0.6,muscle=0.62,weight=0.5,proportions=0.6,height=0.52,cupsize=0.3,firmness=0.6,race=dict(asian=.133,caucasian=.7,african=.167)))
+# la Vet: cara quadrada i seriosa, pòmuls alts, barbeta marcada; la barreja de les cares A, B i D (2026-12-22): nas estret, una mica d'arc, llavis mitjans
+CARA={'chin/chin-width-incr':.2,'chin/chin-prominent-incr':.15,'head/head-square':.25,'mouth/mouth-angles-down':.08,'cheek/{}-cheek-bones-incr':.4,'eyes/{}-eye-height2-decr':.15,'eyes/{}-eye-bag-decr':.1,'neck/neck-scale-horiz-incr':.1,
+ 'nose/nose-hump-incr':.1,'nose/nose-scale-vert-incr':.05,'nose/nose-point-width-decr':.08,'eyes/{}-eye-corner1-up':.05,'mouth/mouth-lowerlip-volume-incr':.08}
 for k,w in CARA.items():
     for c in ('lr' if '{}' in k else 'x'):
         f=D+k.format(c)+'.target.gz'; assert os.path.exists(f),f; TS.load_target(h,f,weight=w)

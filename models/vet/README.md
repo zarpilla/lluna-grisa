@@ -4,7 +4,7 @@ Genera `public/models/vet.glb` (6,5 MB), `vet.json` i les textures de `public/ve
 (`../iri_real/`): cos de MakeHuman (MPFB 2.0.18 de `~/.cache/tebia-tmp/mh/bl/`), l'esquelet i els moviments de Rocketbox. Es treballa a
 `~/.cache/tebia-tmp/vet/`, que enllaça els paquets (`packs/`, `tex/`) de la carpeta de l'Iri. Al joc: `?qui=vet` (a la vall i a `?presa`).
 
-Com és (com a la Cota 90 i a Aigua Verne): pell morena, cabell negre amb la clenxa al mig i dos monyos de corda torçada, les ulleres de
+Com és: pell clara (decidit el 2026-12-22; a la Cota 90 i a Aigua Verne era morena), la cara barrejada de tres proves (sobretot europea, amb un toc asiàtic i un d'africà), cabell negre amb la clenxa al mig i dos monyos de corda torçada, les ulleres de
 treball posades al cap, la granota blava amb les mànigues arremangades fins sota el colze, el cinturó de cuir amb la bossa d'eines, una
 bosseta i la clau anglesa, i botes d'aigua fosques.
 
@@ -15,7 +15,7 @@ Ordre (`bash run.sh <script> …`):
 3. `v5.py 2048`: pesos, malla de joc i l'atles de la roba cuinat (uns 5 min).
 4. `v6.py`: els moviments (els de l'Iri), els ossos dels ulls i les parpelles, i el GLB.
 5. `v7.py` i després `python3 v8.py`: la pell (amb el fons del cabell i les celles pintats) i els webp. `CLAR=<exponent>` aclareix la
-   pell (per defecte .84; 1, el to de MakeHuman).
+   pell (per defecte .4; 1, el to de MakeHuman).
 
 `cabell.py` fa el cabell, els monyos i les ulleres; `vista.py` fa vistes d'un `.blend` qualsevol. La textura de la granota, sense les
 etiquetes de marca, és `granota.png` a la carpeta de treball (l'original és `overallstexture1.png`, amb dos rectangles pintats del blau de fons).
