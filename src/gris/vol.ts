@@ -177,6 +177,8 @@ export class ProvaVol {
 
   /** La balisa següent, o la que es digui. */
   avanca(): void { this.salta(this.seguent + 1); this.so.to(660, 990, 0.3, 0.16); }
+  /** Sense l'ajuda de les tecles (el pla final de l'epíleg). */
+  amagaAjuda(): void { this.ajudaFins = 0; }
   salta(n: number): void { this.seguent = n; if (n >= this.anelles.length && this.fet < 0) this.fet = this.t; }
 
   /** Cada fotograma. */

@@ -3,6 +3,7 @@
  * La Vet pilota (vol.ts) i l'Iri fa anar la mànega (E). Pel congost i per sobre de la presa fins a la boia; beure i agafar «La Puntual»; dur-la
  * penjada fins a la teulada de l'escola sense que el focus la vegi, i amunt, arran del raig.
  *   ?inici=negada-vol          des del congost          &tros=porta | raig          amb la barca ja penjada, o ja deixada
+ *   &tros=epileg               el pla de després dels crèdits (epileg/main.ts): la barca a la teulada, el raig, i «Fi»
  * L'escena (la boia, el focus, la teulada, el llac a dalt) és la de la part 3 (negada.ts, pas 'vol'). main.ts la crea i li passa cada fotograma.
  */
 import * as THREE from 'three/webgpu';
@@ -38,6 +39,8 @@ export class Volta {
   fase: Fase = 'va';
   /** Quantes vegades l'ha enxampada el focus. */
   enxampades = 0;
+  /** El pla final, després de l'epíleg: sense guarda, la càmera quieta a la teulada. */
+  private epileg = false;
   private t = 0; private vist = new Set<string>(); private alFocus = 0; private lliureT = 0; private pistaFi = 0; private fiT = -1;
   /** El balanceig de la barca penjada, i la velocitat de la guarda d'abans. */
   private o = V(0, 0, 0); private ov = V(0, 0, 0); private abans = V(0, 0, 0); private barcaP = BARCA_BOIA.clone(); private barcaR = 0;
@@ -50,6 +53,10 @@ export class Volta {
     const G = vol.guarda;
     if (tros === 'porta') { vol.salta(B.placa); this.fase = 'porta'; G.sobra = SOBRA; this.lliureT = 6; G.pos.copy(BOIA).setY(N + 14); this.barcaP.copy(G.pos).setY(G.pos.y - PENJA); }
     else if (tros === 'raig') { vol.salta(B.raig); this.fase = 'raig'; G.pos.copy(TEULADA).setY(TEULADA.y + 14); this.barcaP.copy(LLIT); this.barcaR = GIR_LLIT; void this.descarrega(); }
+    else if (tros === 'epileg') {
+      this.epileg = true; vol.salta(RUTA_VOLTA.length); vol.amagaAjuda(); this.fase = 'fi'; this.fiT = 0; G.pos.copy(TEULADA).setY(TEULADA.y + 60); G.fixa = G.pos.clone(); G.grup.visible = false;
+      this.barcaP.copy(LLIT); this.barcaR = GIR_LLIT; l.raigForca.value = 1.25; for (const id of ['vol', 'volMarca', 'volAvis', 'accio']) document.getElementById(id)?.classList.remove('hi');
+    }
     else void espera(1.5).then(() => veus.diu('vo-g1', 'vo-v1'));
   }
 
@@ -92,7 +99,10 @@ export class Volta {
   /** Quant pot córrer: amb la barca penjada, a poc a poc. */
   get lenta(): boolean { return this.fase === 'porta'; }
   /** La càmera del final (s'atura i mira com se'n va), o null. */
-  camera(c: THREE.PerspectiveCamera): void { if (this.fase === 'fi') c.lookAt(this.vol.guarda.pos); }
+  camera(c: THREE.PerspectiveCamera): void {
+    if (this.epileg) { const d = LLIT.clone().sub(RAIG).setY(0).normalize(); c.position.copy(LLIT).addScaledVector(d, 9).add(V(0, 3.2, 0)); c.lookAt(LLIT.clone().add(V(0, 1.6, 0))); return; }
+    if (this.fase === 'fi') c.lookAt(this.vol.guarda.pos);
+  }
 
   /** Cada fotograma, després de moure la guarda. */
   pas(dt: number): void {
@@ -108,7 +118,7 @@ export class Volta {
     this.pintaBarca(dt);
     // el final: amunt, i la càmera es queda a baix
     if (this.vol.acabada && this.fase === 'raig') { this.fase = 'fi'; this.fiT = 0; for (const id of ['vol', 'volMarca', 'volAvis', 'accio']) document.getElementById(id)?.classList.remove('hi'); G.fixa = G.pos.clone().setY(G.pos.y + 420); G.lenta = 0.35; void this.veus.diu('vo-r2'); }
-    if (this.fiT >= 0) { this.fiT += dt; if (this.fiT > 7) this.g.negre = true; if (this.fiT > 8.5) { this.fiT = -Infinity; this.mostraFi(); } }
+    if (this.fiT >= 0) { this.fiT += dt; const fi = this.epileg ? 12 : 7; if (this.fiT > fi) this.g.negre = true; if (this.fiT > fi + 1.5) { this.fiT = -Infinity; this.mostraFi(); } }
     const e = document.getElementById('pista')!; if (this.t < this.pistaFi) e.textContent = T.pistes[this.pista]; e.classList.toggle('hi', this.t < this.pistaFi);
     void M;
   }
@@ -132,6 +142,8 @@ export class Volta {
 
   private mostraFi() {
     document.exitPointerLock?.(); const e = document.getElementById('fi')!;
-    e.innerHTML = `<h1>${T.vol.fiVolta}</h1><p>${T.vol.fiVolta2}</p><p>${Math.floor(this.t / 60)}:${String(Math.floor(this.t % 60)).padStart(2, '0')} · ${T.vol.fiFocus.replace('{n}', String(this.enxampades))}</p><button onclick="location.reload()">${T.ui.torna}</button>`; e.classList.add('hi');
+    if (this.epileg) { e.innerHTML = `<h1>${T.vol.fiEpileg}</h1><button onclick="location.reload()">${T.ui.torna}</button>`; e.classList.add('hi'); return; }
+    e.innerHTML = `<h1>${T.vol.fiVolta}</h1><p>${T.vol.fiVolta2}</p><p>${Math.floor(this.t / 60)}:${String(Math.floor(this.t % 60)).padStart(2, '0')} · ${T.vol.fiFocus.replace('{n}', String(this.enxampades))}</p><button onclick="location.reload()">${T.ui.torna}</button> <button id="aEpileg">${T.vol.continuaEpileg}</button>`; e.classList.add('hi');
+    document.getElementById('aEpileg')?.addEventListener('click', () => location.assign(location.pathname + '?inici=epileg'));
   }
 }

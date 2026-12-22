@@ -15,9 +15,10 @@ const INICIS_CISTERNA = ['cabina', 'maquines', 'manega', 'nimbus', 'vestidors', 
 const INICIS_TERMINAL = ['cabal', 'serveis', 'escolta', 'signa', 'moll3'];
 const INICIS_HANGAR = ['cambra5', 'purga5', 'cursa5', 'trobada5', 'paper5'];
 const desada = !Q.has('bot') && !Q.has('nou') ? zonaDesada() : 'vall';
-const hangar = Q.has('hangar') || (INICI ? INICIS_HANGAR.includes(INICI) : desada === 'hangar');
-const terminal = !hangar && (Q.has('terminal') || (INICI ? INICIS_TERMINAL.includes(INICI) : desada === 'terminal'));
+const epileg = INICI === 'epileg';
+const hangar = !epileg && (Q.has('hangar') || (INICI ? INICIS_HANGAR.includes(INICI) : desada === 'hangar'));
+const terminal = !epileg && !hangar && (Q.has('terminal') || (INICI ? INICIS_TERMINAL.includes(INICI) : desada === 'terminal'));
 const cisterna = !hangar && !terminal && (Q.has('cisterna') || (INICI ? INICIS_CISTERNA.includes(INICI) : desada === 'cisterna'));
 const presa = !hangar && !cisterna && !terminal && (Q.has('presa') || (INICI ? INICIS_PRESA.includes(INICI) : desada === 'presa'));
-document.documentElement.dataset.zona = hangar ? 'hangar' : terminal ? 'terminal' : cisterna ? 'cisterna' : presa ? 'presa' : 'vall';
-await (hangar ? import('./hangar/main') : terminal ? import('./terminal/main') : cisterna ? import('./cisterna/main') : presa ? import('./presa/main') : import('./main'));
+document.documentElement.dataset.zona = epileg ? 'cisterna' : hangar ? 'hangar' : terminal ? 'terminal' : cisterna ? 'cisterna' : presa ? 'presa' : 'vall';
+await (epileg ? import('./epileg/main') : hangar ? import('./hangar/main') : terminal ? import('./terminal/main') : cisterna ? import('./cisterna/main') : presa ? import('./presa/main') : import('./main'));

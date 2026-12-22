@@ -122,6 +122,8 @@
     "ajudaTerminal": "<b>WASD</b>: moure's · <b>Maj</b>: córrer (<b>BloqMaj</b>: sempre)<br><b>E</b>: tocar i passar el text · <b>1–4</b>: triar què dir · <b>Q</b>: una pista · <b>M</b>: la música",
     "continuaTotes": "Continua amb totes dues",
     "fiHangar": "Fi de l'hangar",
+    "credits": ["<b>Lluna Grisa</b>", "Un joc de Mala Herba Soft", "", "Una història del món de Vesper", "", "Persones: models propis i de MakeHuman", "Esquelet i moviments: Microsoft Rocketbox (MIT)", "La granota de la Vet: Elvaerwyn (CC-BY)", "Les botes de la Vet: punkduck (CC BY 3.0)", "Els pantalons i les botes de l'Iri: Mindfront (CC-BY)", "", "Gràcies per jugar."],
+    "continuaVall": "La vall",
     "continuaraHangar": "La Guarda 3 surt de Cabal, amb totes dues a dins. Ara, el vol.",
     "continuaVol": "Continua: el vol",
     "tramsHangar": {"buidar": "Buidar", "cursa": "La cursa", "paper": "El paper"},
@@ -795,7 +797,16 @@
     "ha-m3": ["cap", "Cobrat és lliurat."],
     "ha-m4": ["vet", "Doncs que ho sigui."],
     "ha-m5": ["cap", "…Correcte. Gràcies per la col·laboració."],
-    "ha-m-i": ["iri", "Vet. Ens han dit que sí."]
+    "ha-m-i": ["iri", "Vet. Ens han dit que sí."],
+    "ep-g1": ["guarda", "Lliurament fet. Torno a la base. Gràcies per la col·laboració."],
+    "ep-k1": ["kessel", "Kessel S.A. informa: s'ha lliurat una aigua que ja s'havia cobrat. És una avaria. No tornarà a passar. Gràcies."],
+    "ep-r1": ["vet", "T'ho vaig dir, maca. Ja t'arreglo."],
+    "ep-m1": ["moll7", "Cantimplora? Fa hores que et crido. On eres?"],
+    "ep-m2": ["vet", "A la bodega, comptant contenidors. Són setze."],
+    "ep-m3": ["iri", "Disset, amb mi."],
+    "ep-m4": ["moll7", "…Vet?"],
+    "ep-f1": ["iri", "Jo sé on és la vàlvula mestra."],
+    "ep-f2": ["vet", "I jo, com es mou."]
   },
   "pistes": {
     "vo-congost": "El congost surt a la presa. Les balises em porten.",
@@ -996,5 +1007,5 @@
     "avisos": { "terra": "ESTABILITZADOR · MASSA A PROP DEL TERRA", "sostre": "ESTABILITZADOR · ALÇADA MÀXIMA", "paret": "ESTABILITZADOR · OBSTACLE AL DAVANT: PUJA O GIRA", "limit": "ESTABILITZADOR · FORA DE LA RUTA" },
     "estabilitzador": "Estabilitzador", "balisa": "Balisa", "velocitat": "Velocitat", "alcada": "Alçada",
     "fi": "Ruta feta en {t} · l'estabilitzador ha saltat {n} cops", "torna": "F5 per tornar-hi",
-    "fiVolta": "Fins aquí, el vol", "fiVolta2": "La Cantimplora encara no és feta.", "fiFocus": "el focus us ha enxampat {n} cops" }
+    "fiVolta": "Fi del vol", "fiVolta2": "La Guarda 3 se'n va amunt, arran del raig, amb totes dues a dins.", "fiFocus": "el focus us ha enxampat {n} cops", "continuaEpileg": "Continua: Setze", "fiEpileg": "Fi" }
 }

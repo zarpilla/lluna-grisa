@@ -325,9 +325,16 @@ hi ha una passarel·la amb escala (caixes de color `PASSARELLA` a `terminal/sale
 
 ## La part 5, el vol (`?inici=negada-vol`)
 
-De moment només el vol amb «La Puntual», en caixes grises i sense lligar amb el final de la part 4: `src/gris/volta.ts`, sobre l'escena de la part 3 i la
-guarda de `vol.ts`. Congost, presa, boia (beure i agafar la barca), plaça, teulada de l'escola i raig. `&tros=porta` comença amb la barca ja penjada
-i `&tros=raig`, amb la barca deixada.
+El vol amb «La Puntual», en caixes grises: `src/gris/volta.ts`, sobre l'escena de la part 3 i la guarda de `vol.ts`. Congost, presa, boia (beure i
+agafar la barca), plaça, teulada de l'escola i raig. `&tros=porta` comença amb la barca ja penjada i `&tros=raig`, amb la barca deixada. Al final, el botó
+«Continua: Setze» porta a l'epíleg.
+
+## La part 5, l'epíleg «Setze» (`?inici=epileg`)
+
+Una escena sense res a fer, a `src/gris/epileg/main.ts`, a la Cantimplora de la part 2 (`cisterna/sales.ts`, amb el seu acabat): totes dues entren per la
+mànega, la Kessel fa l'última broma (a negre), la Vet torna a posar el rodet, el Moll 7 a la ràdio, l'Iri penja la banderola a la finestra de la cabina, i els
+crèdits (`ui.credits` a `ca.json`; hi ha d'haver els autors CC-BY de la roba). El botó «La vall» porta al pla final, `?inici=negada-vol&tros=epileg`:
+la barca a la teulada de l'escola, la corda de les banderoles i el raig, i «Fi».
 
 - **El focus** (`escombraVol`, a `negada.ts`): 12 s per anar i tornar, 0,16 rad a cada costat, i no compta a menys de 110 m del poble. Està calculat perquè la
   vora del llac sigui sempre segura i anar recte costi una enxampada o dues. Si se'n toca un número, cal tornar-ho a comprovar.
