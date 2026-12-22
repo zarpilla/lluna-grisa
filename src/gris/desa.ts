@@ -64,6 +64,6 @@ export function desaTerminal(p: PartidaPresa): void { try { localStorage.setItem
 export function esborraTerminal(): void { try { localStorage.removeItem(CLAU_TERMINAL); } catch { /* res */ } }
 
 // ---- On és ----
-export type ZonaJoc = 'vall' | 'presa' | 'cisterna' | 'terminal';
-export function zonaDesada(): ZonaJoc { try { const z = localStorage.getItem(CLAU_ZONA); return z === 'presa' || z === 'cisterna' || z === 'terminal' ? z : 'vall'; } catch { return 'vall'; } }
+export type ZonaJoc = 'vall' | 'presa' | 'cisterna' | 'terminal' | 'hangar';
+export function zonaDesada(): ZonaJoc { try { const z = localStorage.getItem(CLAU_ZONA); return z === 'presa' || z === 'cisterna' || z === 'terminal' || z === 'hangar' ? z : 'vall'; } catch { return 'vall'; } }
 export function posaZona(z: ZonaJoc): void { try { localStorage.setItem(CLAU_ZONA, z); } catch { /* res */ } }

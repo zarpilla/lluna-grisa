@@ -247,8 +247,9 @@ function surtCanal(): void { if (e.sortida && e.oberta < 0) return; e.sortida = 
 function mostraFi(): void {
   const mmss = (t: number) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
   const files = (Object.keys(T.ui.tramsTerminal) as Tram[]).filter((k) => e.trams[k] !== undefined), total = files.reduce((x, k) => x + e.trams[k]!, 0);
-  el('fi').innerHTML = `<h1>${T.ui.fiPart4}</h1><p>${T.ui.continuara4}</p><table>${files.map((k) => `<tr><td>${T.ui.tramsTerminal[k]}</td><td>${mmss(e.trams[k]!)}</td></tr>`).join('')}<tr><th>${T.ui.total}</th><th>${mmss(total)}</th></tr></table><button onclick="location.reload()">${T.ui.torna}</button>`;
+  el('fi').innerHTML = `<h1>${T.ui.fiPart4}</h1><p>${T.ui.continuara4}</p><table>${files.map((k) => `<tr><td>${T.ui.tramsTerminal[k]}</td><td>${mmss(e.trams[k]!)}</td></tr>`).join('')}<tr><th>${T.ui.total}</th><th>${mmss(total)}</th></tr></table><button onclick="location.reload()">${T.ui.torna}</button> <button id="aTotes">${T.ui.continuaTotes}</button>`;
   el('fi').classList.add('hi'); for (const id of ['accio', 'pista']) el(id).classList.remove('hi');
+  document.getElementById('aTotes')?.addEventListener('click', () => { posaZona('hangar'); location.assign(location.pathname); });
 }
 
 // ---- L'autosave ----

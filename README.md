@@ -309,6 +309,14 @@ amb la partida de la vall (`p3`, a `desa.ts`). La tecla **L** encén el llum del
 - **L'acabat:** les peces de la part 3 (la xemeneia, el ganxo, la boia, la marca, la porta de la muntanya, el focus, l'escotilla, la
   llançadora i la cambra de bombes) es fan amb formes i materials de three.js a `fesEscena`, sense coure (tasca 1412).
 
+## La part 5, l'hangar (`?hangar`)
+
+Els actes 1 i 2 en caixes grises, a `src/gris/hangar/main.ts`: les sales de la terminal (`terminal/sales.ts`) per a la Vet, i la cambra de bombes per dins
+per a l'Iri (unes caixes a part, a x = 200). El joc canvia sol de l'una a l'altra. Buidar: el quadre de l'escotilla, la comporta del moll 3 i el comptador,
+i la purga des de dins. La cursa: la Guarda 2 descarrega, l'Iri tapa la reixa amb la banderola (mantenir E) i la Vet corre fins a la comporta abans que
+es tanqui la porta del canal (11 s; si no, la volta llarga). L'aigua de la cambra no puja mentre parlen. S'hi arriba amb el botó del final de la part 4;
+`?inici=` `cambra5`, `purga5` o `cursa5` comença més endavant. Encara no es desa: es torna a començar. Al final, el botó «Continua: el vol».
+
 ## La part 5, el vol (`?inici=negada-vol`)
 
 De moment només el vol amb «La Puntual», en caixes grises i sense lligar amb el final de la part 4: `src/gris/volta.ts`, sobre l'escena de la part 3 i la
