@@ -2,7 +2,8 @@
 La Guarda 3 de la Kessel, amb l'acabat de Lluna Grisa: la guarda de Vesper (vesper/models/blender/guarda.py) feta de debò, per veure-la de prop
 quan es pilota (src/gris/vol.ts). Un dron sense cabina: el nucli rodó de planxa pintada amb l'ull al davant, quatre braços en X cap enrere amb
 els motors, i a sota el dipòsit de la recollida i l'acoblament de la mànega, en lloc dels canons. Al costat dret, l'escotilla de la cambra de
-bombes (la de la part 3) i, a banda i banda, la placa amb la matrícula (node «numero»: les guardes de l'hangar hi posen la seva).
+bombes (la de la part 3) i, a banda i banda, la placa amb la matrícula (node «numero»: les guardes de l'hangar hi posen la seva). La porta de
+l'escotilla és un node a part, «escotilla», amb l'origen a la frontissa: l'hangar de la part 5 l'obre girant-la sobre l'eix (0,158, 0,987, 0).
 
     blender -b -P models/guarda.py -- --render carpeta [--rapid] [--nomes vista]     imatges de control, amb els materials sense coure
     blender -b -P models/guarda.py [-- --rapid]                                          public/models/guarda.glb, amb les textures a dins
@@ -20,7 +21,7 @@ import zona as Z
 import cuina as C
 from cuina import G, M, P, S, torn, tub, b
 
-COS, BRILLA, NUMERO = [], [], []     # el que es cou (tot en una sola malla), el que no (llums, vidre i flames, amb material propi) i la matrícula
+COS, BRILLA, NUMERO, PORTA = [], [], [], []     # el que es cou (tot en una sola malla), el que no (llums, vidre i flames, amb material propi) i la matrícula
 MATRICULA = 'G3-0417'               # la de la Guarda 3; a l'hangar de la terminal, les altres amaguen el node «numero» i hi posen la seva
 
 
@@ -151,11 +152,12 @@ def escotilla():
     N = tuple(n)
     for dz in (-.47, .47): biga(Q(-.55, dz, .02), Q(.55, dz, .02), .08, .08, 'acer', N, .012)
     for du in (-.55, .55): biga(Q(du, -.47, .02), Q(du, .47, .02), .08, .08, 'acer', N, .012)
-    biga(Q(-.5, 0, .03), Q(.5, 0, .03), .88, .05, 'galva', N, .012)                                  # la porta
-    torn(*Q(0, 0, .055), [(.17, 0), (.17, .03), (0, .03)], 'fosc', 20, N, COS)
-    torn(*Q(0, 0, .08), [(.03, 0), (.03, .1)], 'groc', 10, N, COS)
-    torn(*Q(0, 0, .17), [(.21, -.018), (.225, 0), (.21, .018), (.195, 0)], 'groc', 24, N, COS, tapa=False)             # la roda
-    for k in range(3): a = math.pi * k / 3; biga(Q(-.2 * math.sin(a), -.2 * math.cos(a), .17), Q(.2 * math.sin(a), .2 * math.cos(a), .17), .025, .025, 'groc', N, .004)
+    PORTA.append(biga(Q(-.5, 0, .03), Q(.5, 0, .03), .88, .05, 'galva', N, .012))                     # la porta (es cou amb el cos, i se'n separa en exportar)
+    PORTA.append(torn(*Q(0, 0, .055), [(.17, 0), (.17, .03), (0, .03)], 'fosc', 20, N, COS))
+    PORTA.append(torn(*Q(0, 0, .08), [(.03, 0), (.03, .1)], 'groc', 10, N, COS))
+    PORTA.append(torn(*Q(0, 0, .17), [(.21, -.018), (.225, 0), (.21, .018), (.195, 0)], 'groc', 24, N, COS, tapa=False))   # la roda
+    for k in range(3): a = math.pi * k / 3; PORTA.append(biga(Q(-.2 * math.sin(a), -.2 * math.cos(a), .17), Q(.2 * math.sin(a), .2 * math.cos(a), .17), .025, .025, 'groc', N, .004))
+    global FRONTISSA; FRONTISSA = Q(0, -.53, .04)
     for du in (-.35, .35): torn(*Q(du, -.53, .04), [(.04, 0), (.04, .12)], 'acer', 10, DARRERE, COS)                       # les frontisses
     for s in (-1, 1): biga(Q(.62, s * .2, .01), Q(.62, s * .5, .01), .1, .02, 'groc', N, .005)                            # les marques de perill
 
@@ -171,6 +173,7 @@ def main():
 def cou():
     """Una sola malla amb tot el que es cou (color, normal i rugositat), i a l'exportar, un material PBR que les fa servir; la resta, tal com és."""
     out = os.path.join(C.AQUI, 'cache', 'guarda'); os.makedirs(out, exist_ok=True); C.OUT = out
+    for o in PORTA: C.aplica(o); o.vertex_groups.new(name='porta').add(list(range(len(o.data.vertices))), 1., 'REPLACE')
     cos = C.uneix(COS, 'cos'); C.desplega([cos], .002)
     mida = 512 if C.RAPID else 2048; C.cycles(16)
     for nom, d, tipus, mode, cs, k in () if '--exporta' in C.ARGS else (('color', mida, 'EMIT', 'color', 'sRGB', {}), ('normal', mida, 'NORMAL', 'surt', 'Non-Color', {'normal_space': 'TANGENT'}), ('rug', mida // 2, 'EMIT', 'rug', 'Non-Color', {})):
@@ -185,6 +188,14 @@ def cou():
     p.inputs['Metallic'].default_value = .25
     cos.data.materials.clear(); cos.data.materials.append(m); cos.name = cos.data.name = 'guarda'
     for q in [q for q in cos.data.uv_layers if q.name != 'bake']: cos.data.uv_layers.remove(q)
+    # la porta de l'escotilla: fora del cos, amb la mateixa textura, i l'origen a la frontissa
+    bpy.ops.object.select_all(action='DESELECT'); cos.select_set(True); bpy.context.view_layer.objects.active = cos
+    bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='DESELECT'); cos.vertex_groups.active_index = cos.vertex_groups['porta'].index
+    bpy.ops.object.vertex_group_select(); bpy.ops.mesh.separate(type='SELECTED'); bpy.ops.object.mode_set(mode='OBJECT')
+    porta = [o for o in bpy.context.selected_objects if o is not cos][0]; porta.name = porta.data.name = 'escotilla'
+    S.cursor.location = P(*FRONTISSA); bpy.ops.object.select_all(action='DESELECT'); porta.select_set(True); bpy.context.view_layer.objects.active = porta
+    bpy.ops.object.origin_set(type='ORIGIN_CURSOR'); BRILLA.append(porta)
+    for o in (cos, porta): o.vertex_groups.clear()
     num = C.uneix(NUMERO, 'numero'); num.name = num.data.name = 'numero'; BRILLA.append(num)
     for o in BRILLA: C.aplica(o)                       # (aplica deixa seleccionat només el que aplica: primer totes, després la selecció)
     bpy.ops.object.select_all(action='DESELECT'); cos.select_set(True)

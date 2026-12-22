@@ -85,7 +85,8 @@
     "haTapa": "Tapar la reixa (mantén E)",
     "haBomba": "Mirar la bomba",
     "haVolta": "Fer la volta per la passera",
-    "haRoda": "Tancar la comporta"
+    "haRoda": "Tancar la comporta",
+    "haRetol": "Llegir el rètol"
   },
   "retols": {
     "desguas": ["DESGUÀS DE FONS", "No obrir sense avisar"], "omplir": ["OMPLIR EL TUB"], "comporta": ["COMPORTA"],
@@ -120,10 +121,10 @@
     "tramsTerminal": { "taller": "El taller", "escolta": "Escoltar", "revisio": "La revisió", "moll": "El moll 3" },
     "ajudaTerminal": "<b>WASD</b>: moure's · <b>Maj</b>: córrer (<b>BloqMaj</b>: sempre)<br><b>E</b>: tocar i passar el text · <b>1–4</b>: triar què dir · <b>Q</b>: una pista · <b>M</b>: la música",
     "continuaTotes": "Continua amb totes dues",
-    "fiHangar": "Fi de la trobada",
-    "continuaraHangar": "Continuarà: el paper de la prova de vol. Mentrestant, el vol ja es pot jugar.",
+    "fiHangar": "Fi de l'hangar",
+    "continuaraHangar": "La Guarda 3 surt de Cabal, amb totes dues a dins. Ara, el vol.",
     "continuaVol": "Continua: el vol",
-    "tramsHangar": {"buidar": "Buidar", "cursa": "La cursa"},
+    "tramsHangar": {"buidar": "Buidar", "cursa": "La cursa", "paper": "El paper"},
     "ajudaHangar": "<b>WASD</b>: moure's · <b>Maj</b>: córrer (<b>BloqMaj</b>: sempre)<br><b>E</b>: tocar i passar el text · <b>1–4</b>: triar què dir · <b>Q</b>: una pista · <b>M</b>: la música<br>El joc canvia sol entre l'Iri i la Vet."
   },
   "linies": {
@@ -780,7 +781,21 @@
     "ha-fi1": ["vet", "Iri. Aparta't de l'escotilla. Tallo."],
     "ha-fi2": ["iri", "Ja era hora."],
     "ha-tr1": ["iri", "He tapat el poble, Vet."],
-    "ha-tr2": ["vet", "Ja ho sé. El destaparem."]
+    "ha-tr2": ["vet", "Ja ho sé. El destaparem."],
+    "ha-pa1": ["vet", "Ens n'anem amb ella."],
+    "ha-pa2": ["iri", "Amb la guarda?"],
+    "ha-pa3": ["vet", "Està revisada. L'he revisada jo."],
+    "ha-pa-q": ["vet", "El quadre. D'aquí només en surten les guardes."],
+    "ha-retol": ["retol", "GUARDA REVISADA, GUARDA PROVADA."],
+    "ha-m-k": ["cap", "Quaranta-u. Guarda 3. Motiu?"],
+    "ha-m-mal": ["cap", "Motiu no previst. Una guarda no surt a passejar. Gràcies."],
+    "ha-m-mal2": ["cap", "Una guarda arreglada torna al seu moll. Gràcies."],
+    "ha-m1": ["cap", "Càrrega, al llac. Lliurament?"],
+    "ha-m2": ["vet", "Cisterna de la Confraria. Li van cobrar setze contenidors i n'hi van entrar nou."],
+    "ha-m3": ["cap", "Cobrat és lliurat."],
+    "ha-m4": ["vet", "Doncs que ho sigui."],
+    "ha-m5": ["cap", "…Correcte. Gràcies per la col·laboració."],
+    "ha-m-i": ["iri", "Vet. Ens han dit que sí."]
   },
   "pistes": {
     "vo-congost": "El congost surt a la presa. Les balises em porten.",
@@ -908,7 +923,8 @@
     "ha-cursa": "La comporta del moll 3. Corre.",
     "ha-volta": "Tancada. Si no, per la passera de dalt.",
     "ha-roda": "La roda. Fins que no giri més.",
-    "ha-final": "Nivell que diem: zero. El precinte."
+    "ha-final": "Nivell que diem: zero. El precinte.",
+    "ha-paper": "Una guarda revisada… El rètol ho diu."
   },
   "tries": {
     "gira": "Gira, però en buit.", "cremat": "Fa olor de cremat.", "diposit": "El dipòsit és ple.", "agulla": "L'agulla és a zero i tremola.", "nose": "No ho sé. Fa mala cara.",
@@ -962,7 +978,10 @@
     "te-t-perdo2": "«Perdoni, no ho sabia.»",
     "ha-t-com": "«Ara ho deixo com era.»",
     "ha-t-moment": "«És només un moment.»",
-    "ha-t-rev": "«Quaranta-u. Manteniment. Guarda 3. Revisió.»"
+    "ha-t-rev": "«Quaranta-u. Manteniment. Guarda 3. Revisió.»",
+    "ha-t-tomb": "«Me l'enduc a fer un tomb.»",
+    "ha-t-gracies": "«Ja està arreglada. Gràcies.»",
+    "ha-t-prova": "«Prova de vol. Amb càrrega.»"
   },
   "models": { "_": "Rètols cuits als models de Blender (models/textos.py): si es canvien, cal tornar a fer el model. Només els que diuen alguna cosa que no es veu: res de rètols obvis (tasca 1388).",
     "cota7": "COTA 7", "salaBombes": "SALA DE BOMBES", "cota2": "COTA 2", "menjador": "MENJADOR", "oficines": "OFICINES · COTA 16", "caseta": "CASETA", "pista": "PISTA",

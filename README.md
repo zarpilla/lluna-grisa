@@ -315,8 +315,13 @@ Els actes 1 i 2 en caixes grises, a `src/gris/hangar/main.ts`: les sales de la t
 per a l'Iri (unes caixes a part, a x = 200). El joc canvia sol de l'una a l'altra. Buidar: el quadre de l'escotilla, la comporta del moll 3 i el comptador,
 i la purga des de dins. La cursa: la Guarda 2 descarrega, l'Iri tapa la reixa amb la banderola (mantenir E) i la Vet corre fins a la comporta abans que
 es tanqui la porta del canal (11 s; si no, la volta llarga). L'aigua de la cambra no puja mentre parlen. Després, la trobada: una escena sense res a fer
-(l'escotilla s'obre, primer pla des de dins, sense música fins que l'Iri és a terra). S'hi arriba amb el botó del final de la part 4;
-`?inici=` `cambra5`, `purga5`, `cursa5` o `trobada5` comença més endavant. Encara no es desa: es torna a començar. Al final, el botó «Continua: el vol».
+(l'escotilla s'obre, primer pla des de dins, sense música fins que l'Iri és a la passarel·la). I el paper: al quadre del moll, el motiu de la sortida
+(tres respostes; la bona la diu el rètol del costat), i la guarda s'enlaira; si la Vet va parlar amb l'ombra dels nivells a la part 4 (`desa.ts`,
+`marcaOmbra`), és a baix i mira amunt. S'hi arriba amb el botó del final de la part 4; `?inici=` `cambra5`, `purga5`, `cursa5`, `trobada5` o `paper5`
+(`&ombra`: com si hi hagués parlat) comença més endavant. Encara no es desa: es torna a començar. Al final, el botó «Continua: el vol».
+
+Les guardes de l'hangar miren l'escotilla cap al moll (la porta és el node `escotilla` de `guarda.glb`, que gira a la frontissa), i davant de cada una
+hi ha una passarel·la amb escala (caixes de color `PASSARELLA` a `terminal/sales.ts`, vestides a `models/terminal.py`).
 
 ## La part 5, el vol (`?inici=negada-vol`)
 

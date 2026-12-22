@@ -7,6 +7,10 @@
  */
 const CLAU = 'lluna-grisa-vall', CLAU_PRESA = 'lluna-grisa-presa', CLAU_CISTERNA = 'lluna-grisa-cisterna', CLAU_TERMINAL = 'lluna-grisa-terminal', CLAU_ZONA = 'lluna-grisa-zona', VERSIO = 1;
 export const CLAU_MUSICA = 'lluna-grisa-musica';
+/** Si la Vet va parlar amb l'ombra dels nivells a la part 4: la part 5 ho fa servir al final de l'hangar. Dura fins que es comença de zero. */
+const CLAU_OMBRA = 'lluna-grisa-ombra';
+export function marcaOmbra(): void { try { localStorage.setItem(CLAU_OMBRA, '1'); } catch { /* res */ } }
+export function ombraVista(): boolean { try { return localStorage.getItem(CLAU_OMBRA) === '1'; } catch { return false; } }
 
 /** El joc es deia Tèbia fins al 2026-12-21: les partides desades amb els noms vells passen als nous. */
 try {
@@ -37,7 +41,7 @@ export function llegeix(): Partida | null {
   try { const p = JSON.parse(localStorage.getItem(CLAU) ?? 'null') as Partida | null; return p && p.v === VERSIO ? p : null; } catch { return null; }
 }
 export function desa(p: Partida): void { try { localStorage.setItem(CLAU, JSON.stringify(p)); } catch { /* sense lloc: es juga igual */ } }
-export function esborra(): void { try { localStorage.removeItem(CLAU); localStorage.removeItem(CLAU_PRESA); localStorage.removeItem(CLAU_CISTERNA); localStorage.removeItem(CLAU_TERMINAL); localStorage.removeItem(CLAU_ZONA); } catch { /* res */ } }
+export function esborra(): void { try { localStorage.removeItem(CLAU); localStorage.removeItem(CLAU_PRESA); localStorage.removeItem(CLAU_CISTERNA); localStorage.removeItem(CLAU_TERMINAL); localStorage.removeItem(CLAU_ZONA); localStorage.removeItem(CLAU_OMBRA); } catch { /* res */ } }
 export const VERSIO_PARTIDA = VERSIO;
 
 // ---- La presa ----

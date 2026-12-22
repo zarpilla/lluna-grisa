@@ -3,7 +3,7 @@ La part 4, la terminal Cabal (src/gris/terminal/sales.ts), amb l'acabat definiti
 terminal.json, materials de debò i la llum dels llums cuita.
 
     blender -b -P models/terminal.py [-- --rapid]                      public/terminal: sales.glb, les textures i llum.json
-    blender -b -P models/terminal.py -- --render carpeta [--rapid]     imatges de control amb Cycles
+    blender -b -P models/terminal.py -- --render carpeta [--rapid] [--nomes moll3,hangar]     imatges de control amb Cycles
 
 Per refer terminal.json (si canvien les caixes de terminal/sales.ts): `npx tsx models/caixes-terminal.mts`, sense navegador.
 Quatre atles: el taller, els serveis (passadís, lavabo i comptadors), el canal i l'hangar de les guardes. Cabal és de la Kessel com Nimbus,
@@ -11,6 +11,7 @@ però més vella i humida: els mateixos panells, amb taques d'humitat a baix i e
 """
 import math, os, sys, json
 import bpy
+from mathutils import Vector
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import sales as Sa
 import cisterna as Ci
@@ -22,7 +23,7 @@ Sa.OUT = os.path.join(AQUI, '..', 'public', 'terminal')
 Sa.CAIXES = json.load(open(os.path.join(AQUI, 'terminal.json')))
 Sa.ATLES = ATLES = {'taller': [], 'serveis': [], 'canal': [], 'hangar': []}
 Sa.MIDES = {'taller': 4096, 'serveis': 4096, 'canal': 2048, 'hangar': 4096}
-Sa.MODEL = set()
+Sa.MODEL = {'#5c6167'}                 # les passarel·les dels molls (PASSARELLA a sales.ts): no són caixes, les fa passarella()
 Sa.graó = lambda *a: False
 Sa.atles_de = lambda x, y, z, grup: 'taller' if x < 24 else 'serveis' if x < 60 else 'canal' if x < 91.5 else 'hangar'
 Sa.TONS = {'#9a9e9c': 'cabal', '#717672': 'cabal_t', '#b5b9b7': 'nimbus_s', '#5b626a': 'ferro', '#9a8463': 'fusta', '#e6dfcd': 'paper',
@@ -72,6 +73,31 @@ def vesteix():
     # l'hangar: les franges de perill a la vora dels molls i el tub del dipòsit, baix, al llarg de la paret del fons
     for x in (98, 110, 122, 134, 146): Sa.franja(x - 4.5, x + 4.5, .155, 12.5, 12.8, 'hangar')
     ps = [(92.4, 3.3, .4), (151.6, 3.3, .4)]; tub(ps, .25, 'ferro', on=ATLES['hangar']); Sa.brides(ps, .25, 'ferro', 'hangar', 4.0)
+    for x in (98, 110, 122, 146): passarella(x)
+
+
+# la passarel·la de cada moll (terminal/sales.ts: PIS, PAS0, PAS1, ESC0, GRAONS, PETJA), davant l'escotilla de la guarda
+PIS, PAS0, PAS1, ESC0, GRAONS, PETJA = 1.8, 9.6, 11.0, 9.95, 7, .32
+
+
+def passarella(x):
+    H = ATLES['hangar']; x0, x1 = x - 1.4, x + 1.5; zm = (PAS0 + PAS1) / 2
+    # el pis: xapa estriada damunt d'un bastidor de perfils, i quatre peus de tub quadrat amb la placa a terra
+    b((x0 + x1) / 2, PIS - .035, zm, x1 - x0, .035, PAS1 - PAS0, 'xapa', bisell=.003, on=H)
+    for zz in (PAS0 + .04, PAS1 - .04): b((x0 + x1) / 2, PIS - .16, zz, x1 - x0, .125, .08, 'ferro', bisell=.004, on=H)
+    for xx in (x0 + .04, x1 - .04, (x0 + x1) / 2): b(xx, PIS - .16, zm, .08, .125, PAS1 - PAS0, 'ferro', bisell=.004, on=H)
+    for px, pz in ((x0 + .06, PAS1 - .06), (x1 - .06, PAS1 - .06), (x0 + .06, PAS0 + .06), (x1 - .06, PAS0 + .06)):
+        b(px, .15, pz, .09, PIS - .2, .09, 'ferro', bisell=.006, on=H); b(px, .15, pz, .22, .015, .22, 'ferro', bisell=.003, on=H)
+    # les baranes: muntants, el passamà groc i el travesser del mig; el sòcol de planxa a baix
+    def barana(a, c, n):
+        A, C_ = Vector(a), Vector(c)
+        for k in range(n + 1): p = A.lerp(C_, k / n); tub([(p.x, p.y, p.z), (p.x, p.y + 1.0, p.z)], .022, 'ferro', on=H)
+        tub([(A.x, A.y + 1.0, A.z), (C_.x, C_.y + 1.0, C_.z)], .028, 'groc', on=H); tub([(A.x, A.y + .5, A.z), (C_.x, C_.y + .5, C_.z)], .018, 'ferro', on=H)
+    barana((x0 + .03, PIS, PAS1 - .03), (x1 - .03, PIS, PAS1 - .03), 3); barana((x0 + .03, PIS, PAS0 + .1), (x0 + .03, PIS, PAS1 - .03), 1)
+    b((x0 + x1) / 2, PIS, PAS1 - .03, x1 - x0, .1, .01, 'ferro', bisell=.002, on=H)
+    # l'escala, cap a +x, i el passamà que baixa
+    alt = (PIS - .15) / (GRAONS + 1); Sa.escala((x1 + GRAONS * PETJA, .15, 0), GRAONS, alt, PETJA, ESC0, PAS1, 'hangar')
+    barana((x1 + .02, PIS, PAS1 - .03), (x1 + GRAONS * PETJA - .1, .15 + alt, PAS1 - .03), 3)
 
 
 def perfil(x, y0, y1, z, at, a=.3, f=.28, mat='ferro'):
@@ -148,8 +174,9 @@ def imatges():
     c = bpy.data.cameras.new('c'); c.sensor_fit = 'VERTICAL'; c.clip_start = .05; o = bpy.data.objects.new('c', c); S.collection.objects.link(o); S.camera = o
     S.render.resolution_x, S.render.resolution_y = (640, 360) if C.RAPID else (1280, 720)
     VISTES = {'taller': ((14, 4.6, 8.6), (12, 1.3, 0), 64), 'passadis': ((33, 2.75, 5.85), (33, 1, 0), 64), 'comptadors': ((50, 3.1, 5.85), (50, 1, 0), 64),
-              'canal': ((75, 2.5, 5.9), (74, .4, 2), 66), 'hangar': ((122, 3.4, 15.6), (122, 3.2, 7), 68)}
+              'canal': ((75, 2.5, 5.9), (74, .4, 2), 66), 'hangar': ((122, 3.4, 15.6), (122, 3.2, 7), 68), 'moll3': ((127.5, 2.4, 15.2), (122.5, 1.6, 10.2), 58)}
     for nom, (a, q, f) in VISTES.items():
+        if '--nomes' in C.ARGS and nom not in C.ARGS[C.ARGS.index('--nomes') + 1].split(','): continue
         c.angle = math.radians(f); o.location = P(*a); o.rotation_euler = (P(*q) - P(*a)).to_track_quat('-Z', 'Y').to_euler()
         S.render.filepath = os.path.join(C.ARGS[C.ARGS.index('--render') + 1], nom + '.png'); bpy.ops.render.render(write_still=True)
 

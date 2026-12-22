@@ -19,7 +19,7 @@ import { Musica } from '../musica';
 import { T, Veus, type Linia, type Tria } from '../veus';
 import { placa } from '../presa/sales';
 import { FONS, GUARDA_Y, HANGAR, MOLLS, MOLL_IRI, TALLER, feSales } from './sales';
-import { desaTerminal, esborraTerminal, llegeixTerminal, posaZona } from '../desa';
+import { desaTerminal, esborraTerminal, llegeixTerminal, marcaOmbra, posaZona } from '../desa';
 
 const Q = new URLSearchParams(location.search), el = (id: string) => document.getElementById(id)!, V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const { clamp } = THREE.MathUtils;
@@ -162,7 +162,7 @@ a('registre', () => 'teRegistre', s.REGISTRE, () => e.radio, () => {
   void (async () => { ocupada = true; const ok = await pregunta('te-reg-q', ['te-t-seure', 'te-t-busco', 'te-t-registre'], 'te-t-registre'); ocupada = false;
     if (!ok) { supervisor(); return; } e.regOk = true; e.registre = true; await veus.diu('te-reg', 'te-reg-v'); })();
 }, 1.3);
-a('nivells', () => 'teOmbra', s.NIVELLS, () => e.radio && !e.nivells, () => { e.nivells = true; void (async () => { ocupada = true; await veus.diu('te-o-paper'); await espera(0.5); await veus.diu('te-o1', 'te-o2', 'te-o3', 'te-o4', 'te-o5', 'te-o6'); ocupada = false; })(); }, 1.4);
+a('nivells', () => 'teOmbra', s.NIVELLS, () => e.radio && !e.nivells, () => { e.nivells = true; if (DESA) marcaOmbra(); void (async () => { ocupada = true; await veus.diu('te-o-paper'); await espera(0.5); await veus.diu('te-o1', 'te-o2', 'te-o3', 'te-o4', 'te-o5', 'te-o6'); ocupada = false; })(); }, 1.4);
 a('quadre', () => 'teQuadre', V(54.5, 1.3, 0.5), () => e.radio && !e.revisio, () => {
   if (!sabTot()) { C('te-q-no'); return; }
   if (sup.t >= 0 || ara < sup.calma) return;

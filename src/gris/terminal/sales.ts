@@ -17,6 +17,11 @@ export const MATRICULES = ['G1-0388', 'G2-0402', 'G3-0417', 'G4-0433', 'G5-0451'
 export const PASSERA = 3.9;
 /** guarda.glb té l'origen al mig (y de −2,88 a 3,30; uns 6,9 × 6,2 × 4,2 m): dreta damunt del moll. */
 export const GUARDA_Y = 0.15 + 2.88;
+/** La passarel·la de cada moll, davant de l'escotilla de la guarda (que mira cap al moll, a 2,7 m): el pis a PIS, de z PAS0 a PAS1 i de x−1,4 a x+1,5;
+ *  l'escala baixa cap a +x. Les caixes són de color PASSARELLA: models/terminal.py no les cou, i hi posa la reixa, les baranes i l'escala de ferro. */
+export const PIS = 1.8, PAS0 = 9.6, PAS1 = 11.0, ESC0 = 9.95, GRAONS = 7, PETJA = 0.32, PASSARELLA = '#5c6167';
+/** L'escotilla (models/guarda.py), amb la guarda girada cap al moll: el centre de la porta, i on s'hi toca des de la passarel·la. */
+export const PORTA_ESC = (x: number) => V(x, 2.74, 9.36);
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 // Cabal és de la Kessel com Nimbus, però més vella i humida: grisos més foscos i una mica verds
@@ -120,19 +125,34 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
   MOLLS.forEach((x, i) => { cx(x - 4.5, x + 4.5, 0, 0.15, 3, 12.5, '#61666a', false); placa(scene, String(i + 1), V(x, 0.16, 13.2), 1.2, 1.2, { rx: -Math.PI / 2, fons: '#c9a43a', tinta: '#23211e' }); });
   void new GLTFLoader().loadAsync('models/guarda.glb').then((gl) => {
     MOLLS.forEach((x, i) => {
-      if (i === 3) return; const g = gl.scene.clone(); g.position.set(x, GUARDA_Y, 7.5); g.rotation.y = Math.PI / 2;
+      if (i === 3) return; const g = gl.scene.clone(); g.position.set(x, GUARDA_Y, 7.5); g.rotation.y = -Math.PI / 2;        // l'escotilla, cap al moll
       g.traverse((o) => { if (o.name.includes('flama') || (i !== MOLL_IRI && o.name === 'numero')) o.visible = false; if (o instanceof THREE.Mesh) o.castShadow = true; }); scene.add(g); guardes[i] = g;
       // la matrícula: el model porta la de la Guarda 3 (node «numero»); les altres, la seva, a la placa de cada costat del dipòsit
       if (i !== MOLL_IRI) for (const s of [-1, 1]) placa(g, MATRICULES[i], V(s * 0.575, -2.27, 0.2), 0.9, 0.17, { ry: s * Math.PI / 2, fons: '#4a1c17', tinta: '#d8d3c6' });
     });
   });
-  // la cambra de bombes de la Guarda 3: l'escotilla a l'abast, amb el precinte vermell; un cos perquè no s'hi entri
-  const xi = MOLLS[MOLL_IRI]; cx(xi - 1.6, xi + 1.6, 0.15, 2.4, 11.0, 12.2, '#4b4f54');
-  const escotilla = peca(scene, new THREE.BoxGeometry(1.1, 1.3, 0.1), '#2d3136', V(xi, 1.15, 12.25)); const precinte = peca(scene, new THREE.BoxGeometry(0.5, 0.18, 0.06), TOCA, V(xi, 1.2, 12.33));
-  placa(scene, 'PRECINTAT FINS A REVISIÓ', V(xi, 2.05, 12.23), 1.6, 0.26, { fons: TOCA, tinta: '#f2efe4' }); const ESCOTILLA = V(xi, 1.1, 13.0);
+  // les passarel·les: el pis (i els peus), les baranes i l'escala; a cada moll amb guarda. A peu d'escala, el pal del quadre del moll.
+  MOLLS.forEach((x, i) => {
+    if (i === 3) return; const P = PASSARELLA, x0 = x - 1.4, x1 = x + 1.5;
+    cx(x0, x1, PIS - 0.06, PIS, PAS0, PAS1, P);
+    for (const [px, pz] of [[x0 + 0.06, PAS1 - 0.06], [x1 - 0.06, PAS1 - 0.06], [x0 + 0.06, PAS0 + 0.06], [x1 - 0.06, PAS0 + 0.06]]) cx(px - 0.05, px + 0.05, 0.15, PIS - 0.06, pz - 0.05, pz + 0.05, P);
+    cx(x0, x1, PIS, PIS + 1.0, PAS1 - 0.04, PAS1, P); cx(x0, x0 + 0.04, PIS, PIS + 1.0, PAS0, PAS1, P);                                     // la barana del davant i la del costat
+    cx(x1, x1 + 0.04, PIS, PIS + 1.0, PAS0, ESC0, P);                                                                                       // la del costat de l'escala, fins on comença
+    for (let k = 0; k < GRAONS; k++) cx(x1 + k * PETJA, x1 + (k + 1) * PETJA, 0.15, PIS - (k + 1) * (PIS - 0.15) / (GRAONS + 1), ESC0, PAS1, P);   // els graons, de dalt a baix
+    cx(x1, x1 + GRAONS * PETJA, PIS, PIS + 0.04, PAS1 - 0.04, PAS1, P, false);                                                            // (el passamà, de cara)
+    cx(x + 4.35, x + 4.5, 0.15, 1.95, 11.35, 11.5, FERRO);                                                                               // el pal del quadre
+  });
+  // la Guarda 3: el precinte vermell, a la porta de l'escotilla; el rètol, a la barana. La porta (el node «escotilla» del model) s'obre amb obreEscotilla.
+  const xi = MOLLS[MOLL_IRI], PE = PORTA_ESC(xi);
+  cx(xi + 5.5, xi + 5.62, 0.15, 1.95, 11.35, 11.47, FERRO); placa(scene, 'GUARDA REVISADA,\nGUARDA PROVADA.', V(xi + 5.56, 1.55, 11.5), 1.1, 0.46, { fons: '#e8e4da', tinta: '#2a2c2e' });     // el rètol del moll 3 (la part 5 en treu la resposta)
+  const precinte = peca(scene, new THREE.BoxGeometry(0.62, 0.16, 0.05), TOCA, PE.clone().add(V(0, -0.12, 0.09))); precinte.rotation.x = -0.16;
+  placa(scene, 'PRECINTAT FINS A REVISIÓ', V(xi, PIS + 0.78, PAS1 + 0.03), 1.6, 0.26, { fons: TOCA, tinta: '#f2efe4' }); const ESCOTILLA = V(xi, 2.85, 10.0);
+  /** Obre (1) o tanca (0) la porta de l'escotilla de la Guarda 3: gira a la frontissa, cap enfora. */
+  const EIX = V(0.158, 0.987, 0).normalize();
+  const obreEscotilla = (k: number) => { const p = guardes[MOLL_IRI]?.getObjectByName('escotilla'); p?.quaternion.setFromAxisAngle(EIX, k * 1.75); };
   R('GUARDES · RECOLLIDA', V(122, 4.9, 0.08), 3, 0.6);
 
   b.fes();
   return { portaT, la6, cos6, carro, targeta, roda, RODA, INTERFON_T, raig, SIRENES, botons, RETOLS, passa, agulles, registre, REGISTRE, quadre, capTorn, nivells, paper, NIVELLS,
-    comportes, sortida, corrent, porta, LECTOR, guardes, escotilla, precinte, ESCOTILLA };
+    comportes, sortida, corrent, porta, LECTOR, guardes, obreEscotilla, precinte, ESCOTILLA };
 }
