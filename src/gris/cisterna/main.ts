@@ -10,6 +10,7 @@ import { uniform } from 'three/tsl';
 import { Bruna, type Entrada } from '../../bruna';
 import { creaRenderer } from '../../motor';
 import { Caixes } from '../caixes';
+import { AcabatSales } from '../presa/acabat';
 import { VetReal } from '../vet-real';
 import { So } from '../so';
 import { MA, familia } from '../sons-accions';
@@ -35,6 +36,8 @@ const engega = () => { so.engega(); if (!Q.has('sensemusica')) musica.engega(); 
 // ---- La llum: un focus al sostre que la segueix, i una mica d'ambient (al pròleg, només la ràdio) ----
 const ambient = new THREE.HemisphereLight(0xdfe4ea, 0x5a5148, 0.85), focus = new THREE.SpotLight(0xffe6c4, 60, 16, 1.05, 0.85, 1.6), omple = new THREE.PointLight(0xc9dcf0, 14, 18, 1.5);
 focus.castShadow = true; focus.shadow.mapSize.set(1024, 1024); focus.shadow.bias = -0.0006; focus.shadow.normalBias = 0.02; focus.shadow.camera.near = 0.3; scene.add(ambient, focus, focus.target, omple);
+// ---- L'acabat definitiu (models/cisterna.py): la Cantimplora i la mànega amb llum càlida, Nimbus amb la freda de la Kessel; ?gris, les caixes; la tecla G canvia ----
+const art = new AcabatSales(scene, caixes, 'cisterna', ['cantimplora', 'manega', 'nimbus'], { nimbus: new THREE.Color(0.92, 0.95, 1) }); if (!Q.has('gris')) await art.inicia(renderer);
 
 const bruna = new Bruna(mon, 'vet');
 const INICIS: Record<string, [number, number, number]> = { cabina: [-38, 0.05, 3.6], maquines: [-6, 0.05, 4.2], manega: [MANEGA.x0 + 0.8, 0.05, 3], nimbus: [82.6, 0.05, 3.4], vestidors: [96, 0.05, 3.6], magatzem: [117, 0.05, 3.6], comptadors6: [125.5, 0.05, 3.6], hangar: [150, 0.05, 7.5], revisio: [156, 0.05, 1.8], baixar: [156, 0.05, 1.8] };
@@ -283,6 +286,7 @@ window.addEventListener('keydown', (v) => {
   if (v.code === 'KeyE' && !veus.avanca()) toca(); if (v.code === 'Enter') veus.avanca();
   const n = /^(?:Digit|Numpad)([1-9])$/.exec(v.code); if (n) veus.numero(Number(n[1]));
   if (v.code === 'Escape') pistaFi = 0;
+  if (v.code === 'KeyG') art.canvia();
   if (v.code === 'KeyQ') { const p = pista(); if (performance.now() < pistaFi) pistaFi = 0; else if (p) { el('pista').textContent = T.pistes[p]; pistaFi = performance.now() + 7000; } }
 });
 window.addEventListener('keyup', (v) => tecles.delete(v.code)); window.addEventListener('blur', () => tecles.clear());
@@ -398,7 +402,7 @@ await renderer.setAnimationLoop(() => {
   // la llum: el focus la segueix; a la mànega, més baix; al pròleg, gairebé res
   const p = bruna.pos, alt = z === 'manega' ? 1.7 : z === 'hangar' ? 4.8 : 2.9, fosc = e.fase === 'proleg';
   focus.position.lerp(V(p.x + 1.1, p.y + alt, clamp(p.z - 0.5, 1, z === 'hangar' ? 8 : 5)), frame < 3 ? 1 : 1 - Math.exp(-dt * 4)); focus.target.position.set(p.x - 0.3, p.y, clamp(p.z - 0.4, 0.8, 5));
-  focus.intensity = fosc ? 4 : alt > 4 ? 130 : z === 'manega' ? 18 : 52; ambient.intensity = fosc ? 0.08 : 0.85; omple.intensity = fosc ? 0 : 14; omple.position.copy(camera.position);
+  focus.intensity = fosc ? 4 : alt > 4 ? 130 : z === 'manega' ? 18 : 52; ambient.intensity = fosc ? 0.08 : 0.85; art.forca.value = fosc ? 0.12 : 1; art.peus.value.copy(p); omple.intensity = fosc ? 0 : 14; omple.position.copy(camera.position);
   el('foscor').classList.toggle('negre', negre); el('foscor').classList.toggle('fora', !negre);
 
   if (DESA && ara - desatT > 2) { desatT = ara; desaAra(); }

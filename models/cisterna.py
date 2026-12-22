@@ -1,0 +1,138 @@
+"""
+La part 2, la cisterna (src/gris/cisterna/sales.ts), amb l'acabat definitiu: les mateixes caixes fixes que el joc (cisterna.json), amb materials
+de debò, els llums de cada sala i la llum d'aquests llums cuita. Fa servir tot el que fa sales.py (la presa): aquí només hi ha els materials, els
+llums i el que vesteix les sales de la cisterna.
+
+    blender -b -P models/cisterna.py [-- --rapid]                      public/cisterna: sales.glb, les textures i llum.json
+    blender -b -P models/cisterna.py -- --render carpeta [--rapid]     imatges de control amb Cycles
+
+Per refer cisterna.json (si canvien les caixes de cisterna/sales.ts): `npx tsx models/caixes-cisterna.mts`, sense navegador.
+Tres atles: la Cantimplora (verds i fusta, de la Confraria), la mànega (lona i costelles) i Nimbus (grisos nets i blanc, de la Kessel).
+"""
+import math, os, sys, json
+import bpy
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import sales as Sa
+import cuina as C
+from cuina import G, M, P, S, b, tub
+
+AQUI = os.path.dirname(os.path.abspath(__file__))
+Sa.OUT = os.path.join(AQUI, '..', 'public', 'cisterna')
+Sa.CAIXES = json.load(open(os.path.join(AQUI, 'cisterna.json')))
+Sa.ATLES = ATLES = {'cantimplora': [], 'manega': [], 'nimbus': []}
+Sa.MIDES = {'cantimplora': 4096, 'manega': 2048, 'nimbus': 4096}
+Sa.MODEL = set()
+Sa.graó = lambda *a: False
+Sa.atles_de = lambda x, y, z, grup: 'cantimplora' if x < 5 else 'manega' if x < 76 else 'nimbus'
+Sa.TONS = {
+    # la Cantimplora
+    '#7d8a78': 'nau', '#5f6a5c': 'xapa_v', '#8f9a88': 'nau_s', '#9a8463': 'fusta', '#5b626a': 'ferro', '#7a8590': 'contenidor', '#86929c': 'contenidor2',
+    '#23211e': 'negre', '#e6dfcd': 'paper',
+    # la mànega
+    '#6e6a5e': 'lona', '#5e5a50': 'lona', '#8d8673': 'costella',
+    # Nimbus
+    '#a4a8ac': 'nimbus', '#7c8085': 'nimbus_t', '#c9ccce': 'nimbus_s', '#8d9297': 'tela', '#9aa0a5': 'tela2', '#6c7278': 'ferro', '#6d6a62': 'ferro',
+    '#5e6368': 'armari', '#3a3c3f': 'negre', '#2a2c2e': 'negre', '#b9bdc0': 'casc', '#a9adb0': 'casc', '#8f9396': 'casc2', '#9c9a92': 'casc3', '#8e8c85': 'casc3',
+    '#55585b': 'ferro', '#3e4042': 'xapa',
+}
+
+
+def mats():
+    Sa.mats()
+    def pintat(nom, a, b_, rov, gasta='#6f4a32', q=.6, rug=.55, met=0., pols=.6, brut=.55, panells=None):
+        """Xapa pintada; amb `panells` (ample, alt), les juntes dels panells i una filera de reblons a cada junta."""
+        g = G(nom); x, y, z = g.xyz(); n1, n2 = g.soroll(1.2, 6), g.soroll(6, 8, .7); col = g.mes(g.rampa(n1, .3, .7), a, b_)
+        alt = g.op('MULTIPLY', n2, .3)
+        if panells:
+            pw, ph = panells
+            jx = g.rampa(g.op('ABSOLUTE', g.op('SUBTRACT', g.op('FRACT', g.op('DIVIDE', g.op('ADD', x, y), pw)), .5)), .494, .499)
+            jz = g.rampa(g.op('ABSOLUTE', g.op('SUBTRACT', g.op('FRACT', g.op('DIVIDE', z, ph)), .5)), .49, .497)
+            j = g.op('MAXIMUM', jx, jz); col = g.mes(g.op('MULTIPLY', j, .55), col, '#2c2f2c')
+            rb = g.op('MULTIPLY', g.rampa(g.op('ABSOLUTE', g.op('SUBTRACT', g.op('FRACT', g.op('DIVIDE', g.op('ADD', x, y), .15)), .5)), .32, .22),
+                      g.rampa(g.op('ABSOLUTE', g.op('SUBTRACT', g.op('FRACT', g.op('DIVIDE', z, ph)), .5)), .47, .485))
+            col = g.mes(g.op('MULTIPLY', rb, .35), col, '#d8d6cc'); alt = g.op('ADD', g.op('SUBTRACT', alt, j), g.op('MULTIPLY', rb, .6))
+        ro = g.rampa(g.op('ADD', n2, g.op('MULTIPLY', g.vora(.03), .35)), .7, .78); col = g.mes(g.op('MULTIPLY', ro, q), col, rov)
+        M[nom] = g.fi(col, rug, g.op('ADD', alt, g.op('MULTIPLY', ro, n2)), .004, met, gasta=gasta, quantgasta=.7, pols=pols, brut=brut)
+    # la Cantimplora: un vaixell vell de la Confraria, verd de vaixell, pelat i repintat
+    pintat('nau', '#5e6e5d', '#6d7e6a', '#6a4128', q=.5, panells=(1.25, 1.07))
+    pintat('nau_s', '#8f9a88', '#a3ad9b', '#7a6a4c', q=.2, gasta=None, panells=(1.25, 9.))
+    pintat('contenidor', '#5b6a78', '#68788a', '#6a4128', q=.55, panells=(.3, 9.)); pintat('contenidor2', '#6e7f8c', '#7d8e9a', '#6a4128', q=.55, panells=(.3, 9.))
+    # el terra de la Cantimplora: xapa estriada pintada de verd fosc, gastada al pas (sense les taques grosses de la xapa de la presa)
+    g = G('xapa_v'); x, y, z = g.xyz(); r1 = g.op('SINE', g.op('MULTIPLY', g.op('ADD', x, y), 95.)); r2 = g.op('SINE', g.op('MULTIPLY', g.op('SUBTRACT', x, y), 95.))
+    bump = g.op('MULTIPLY', g.rampa(r1, .55, .9), g.rampa(r2, .55, .9)); n = g.soroll(6, 8, .7); col = g.mes(g.rampa(n, .3, .7), '#46504a', '#4f5a52')
+    gast = g.rampa(g.op('ADD', g.soroll(2.5, 6, .6), g.op('MULTIPLY', n, .2)), .58, .7); col = g.mes(g.op('MULTIPLY', gast, .7), col, '#6d6e66')
+    col = g.mes(g.op('MULTIPLY', bump, .3), col, '#7d8079'); M['xapa_v'] = g.fi(col, .55, bump, .0015, .3, pols=.25, brut=.5)
+    # la mànega: lona encerada sobre costelles, molla a baix
+    g = G('lona'); x, y, z = g.xyz(); n1, n2 = g.soroll(.8, 6), g.soroll(9, 6, .7)
+    tr = g.op('MULTIPLY', g.op('SINE', g.op('MULTIPLY', g.op('ADD', x, y), 260.)), g.op('SINE', g.op('MULTIPLY', z, 260.)))
+    col = g.mes(g.rampa(n1, .3, .7), '#4f4b41', '#625d50'); col = g.mes(g.op('MULTIPLY', g.rampa(tr, .4, .9), .12), col, '#3a372f')
+    mo = g.op('MULTIPLY', g.rampa(g.op('ADD', z, g.op('MULTIPLY', g.soroll(1.4, 5), .5)), .75, .1), .8); col = g.mes(mo, col, '#2b2a24')
+    M['lona'] = g.fi(col, g.rampa(mo, 0, 1, .75, .25), g.op('ADD', g.op('MULTIPLY', n2, .4), g.op('MULTIPLY', tr, .2)), .002, brut=.7, pols=.15)
+    pintat('costella', '#8a6a3c', '#9a7a48', '#4a3020', q=.6, rug=.5, met=.2)
+    # Nimbus: la Kessel, panells nets, grisos freds i blanc, sense pols
+    pintat('nimbus', '#a2a7ab', '#acb1b5', '#7e8388', gasta=None, q=.08, rug=.4, pols=0, brut=.35, panells=(1.5, 2.4))
+    pintat('nimbus_s', '#c3c7ca', '#ccd0d2', '#9a9ea2', gasta=None, q=.05, rug=.5, pols=0, brut=.25, panells=(.6, .6))
+    g = G('nimbus_t'); x, y, z = g.xyz(); n1 = g.soroll(1.1, 6); col = g.mes(g.rampa(n1, .3, .7), '#6e7378', '#7a7f84')
+    jx = g.rampa(g.op('ABSOLUTE', g.op('SUBTRACT', g.op('FRACT', g.op('DIVIDE', x, 1.2)), .5)), .493, .499); jy = g.rampa(g.op('ABSOLUTE', g.op('SUBTRACT', g.op('FRACT', g.op('DIVIDE', y, 1.2)), .5)), .493, .499)
+    j = g.op('MAXIMUM', jx, jy); col = g.mes(j, col, '#4a4e52'); M['nimbus_t'] = g.fi(col, .35, g.op('SUBTRACT', 0., j), .001, pols=0, brut=.3)
+    pintat('tela', '#7b8389', '#8a9298', '#5a6066', gasta=None, q=.1, rug=.9, pols=0); pintat('tela2', '#8e969c', '#9aa2a8', '#5a6066', gasta=None, q=.1, rug=.9, pols=0)
+    pintat('casc', '#b2b6b9', '#c2c6c8', '#6a5a4a', gasta='#8a9096', q=.25, rug=.45, met=.1, pols=.1, panells=(1.4, .9))
+    pintat('casc2', '#868a8e', '#94989c', '#6a5a4a', q=.25, rug=.45, met=.1, pols=.1)
+    pintat('casc3', '#94928a', '#a29f96', '#6a4128', q=.6, rug=.55, met=.1, pols=.3, panells=(1.4, .9))      # la 6: vella
+
+
+L = Sa.llum
+
+
+def llums():
+    # la Cantimplora (sostre a 3,2; el passadís, a 2,4)
+    for x in (-41.5, -35.5): L(x, 3.2, 2.4, 1.0, .22, 85, 'cantimplora')
+    L(-29, 2.4, 3, .6, .2, 35, 'cantimplora')
+    for x in (-22.5, -17.5, -12.5): L(x, 3.2, 3.1, 1.2, .22, 95, 'cantimplora')
+    for x in (-7, -2.5): L(x, 3.2, 3, 1.2, .22, 95, 'cantimplora')
+    # la mànega: un llum petit, i esmorteït, a cada cambra
+    for i in range(10): L(10 + 3 + i * 6, 2.05, 3.5, .5, .14, 34, 'manega')
+    # Nimbus: molta llum i igual a tot arreu, la de la Kessel
+    for x in (83, 87.5, 93, 96.5, 100, 105, 109.5, 115, 119.5, 125, 129, 132.5): L(x, 3.2, 3.1, 1.4, .25, 75, 'nimbus')
+    for x in (138, 143.5, 149, 154.5): L(x, 5.2, 3.2, 2.2, .3, 160, 'nimbus'); L(x, 5.2, 7.6, 2.2, .3, 160, 'nimbus')
+    L(202, 2.4, 1.5, .8, .2, 22, 'nimbus')
+
+
+def vesteix():
+    at = 'cantimplora'
+    # la Cantimplora: un tub i una safata de cables al llarg del sostre, i un sòcol de ferro
+    for x0, x1 in ((-44, -32), (-26, -10), (-10, 0)):
+        Sa.tubs(x0, x1, 3.2, .35, at)
+        b((x0 + x1) / 2, 0, .04, x1 - x0, .12, .04, 'ferro', bisell=.004, on=ATLES[at])
+    for x in range(-24, -9, 3): b(x, 0, 5.9, .08, 3.2, .1, 'ferro', bisell=.004, on=ATLES[at])          # les quadernes de la bodega, a la paret de la càmera
+    # la mànega: dues cordes de llum i un tub per terra
+    at = 'manega'
+    tub([(10.2, .12, 2.35), (69.8, .12, 2.35)], .05, 'goma', on=ATLES[at])
+    for k, dz in enumerate((0, .05)): tub([(10.2, 1.95, 2.3 + dz), (69.8, 1.95, 2.3 + dz)], .014, 'negre', on=ATLES[at])
+    # Nimbus: el sòcol, un tub blanc al sostre i el canal de l'aigua, arran de terra
+    at = 'nimbus'
+    for x0, x1, alt in ((80, 134, 3.2), (134, 160, 5.2)):
+        b((x0 + x1) / 2, 0, .03, x1 - x0, .1, .03, 'ferro', bisell=.003, on=ATLES[at])
+        Sa.tubs(x0, x1, alt, .3, at)
+    Sa.franja(158.9, 159.6, .002, 1, 9.5, at)                                                            # davant de la porta de l'hangar
+
+
+def main():
+    mats(); Sa.caixes(); llums(); vesteix(); Sa.neteja()
+    print('peces', {k: len(v) for k, v in ATLES.items()}, flush=True)
+    if '--render' in C.ARGS: return imatges()
+    Sa.cou()
+
+
+def imatges():
+    C.cycles(32 if C.RAPID else 128); S.view_settings.exposure = 0; w = S.world or bpy.data.worlds.new('w'); S.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs[1].default_value = 0
+    c = bpy.data.cameras.new('c'); c.sensor_fit = 'VERTICAL'; c.clip_start = .05; o = bpy.data.objects.new('c', c); S.collection.objects.link(o); S.camera = o
+    S.render.resolution_x, S.render.resolution_y = (640, 360) if C.RAPID else (1280, 720)
+    VISTES = {'cabina': ((-38, 1.8, 5.8), (-38, 1.3, 0), 60), 'bodega': ((-18, 1.8, 5.8), (-18, 1.3, 0), 60), 'manega': ((40, 1.2, 3.6), (30, 1, 3), 60),
+              'nimbus': ((96, 1.8, 5.8), (96, 1.3, 0), 60), 'hangar': ((147, 2.6, 10), (147, 1.8, 0), 60)}
+    for nom, (a, q, f) in VISTES.items():
+        c.angle = math.radians(f); o.location = P(*a); o.rotation_euler = (P(*q) - P(*a)).to_track_quat('-Z', 'Y').to_euler()
+        S.render.filepath = os.path.join(C.ARGS[C.ARGS.index('--render') + 1], nom + '.png'); bpy.ops.render.render(write_still=True)
+
+
+main()

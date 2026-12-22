@@ -15,7 +15,7 @@ import type { Caixes } from '../caixes';
 import type { Sales } from './sales';
 import { textures } from '../textures';
 
-const ATLES = ['baix', 'mig', 'dalt', 'pista'] as const;
+const ATLES = ['baix', 'mig', 'dalt', 'pista'];
 /** El color dels llums (el mateix que a sales.py) i quanta llum fan: 1 = com a Blender. */
 const LLUM = new THREE.Color(1, 0.84, 0.64);
 
@@ -27,7 +27,8 @@ export class AcabatSales {
   readonly forca = uniform(1);
   private bo = true;
 
-  constructor(private scene: THREE.Scene, private caixes: Caixes) { scene.add(this.grup); }
+  /** `carpeta` i `atles`: els de la presa (models/sales.py) o els de la cisterna (models/cisterna.py, a cisterna/). `tons`: el color de la llum d'un atles, si no és el de LLUM. */
+  constructor(private scene: THREE.Scene, private caixes: Caixes, private carpeta = 'sales', private atles: string[] = ATLES, private tons: Record<string, THREE.Color> = {}) { scene.add(this.grup); }
 
   /** Les peces grises que l'acabat amaga (sense amagar-ne els fills) i els tubs que es queden en un visor curt. */
   private grises: THREE.Material[] = [];
@@ -38,17 +39,17 @@ export class AcabatSales {
 
   async inicia(renderer: THREE.WebGPURenderer, s?: Sales): Promise<void> {
     const aniso = Math.min(8, renderer.getMaxAnisotropy());
-    const tex = async (n: string, srgb: boolean) => { const t = await textures.carrega(`sales/${n}.webp`, srgb); t.anisotropy = aniso; return t; };
-    const [glb, info, ...ts] = await Promise.all([new GLTFLoader().loadAsync('sales/sales.glb'), fetch('sales/llum.json').then((r) => r.json()), ...ATLES.flatMap((n) => [tex(n, true), tex(n + '_l', false)])]);
+    const tex = async (n: string, srgb: boolean) => { const t = await textures.carrega(`${this.carpeta}/${n}.webp`, srgb); t.anisotropy = aniso; return t; };
+    const [glb, info, ...ts] = await Promise.all([new GLTFLoader().loadAsync(`${this.carpeta}/sales.glb`), fetch(`${this.carpeta}/llum.json`).then((r) => r.json()), ...this.atles.flatMap((n) => [tex(n, true), tex(n + '_l', false)])]);
     const nodes = new Map(glb.scene.children.map((o) => [o.name, o as THREE.Mesh]));
     if (s) await this.peces(s, tex);
     this.fonts = info.llums ?? [];
     // l'ombra de l'Iri: una taca tova sota els peus, més com més a prop del terra
     const d = positionWorld.sub(this.peus), ombra = sub(1, smoothstep(0.75, 0.1, length(d.xz)).mul(smoothstep(0.7, 0.05, d.y.abs())).mul(0.55));
-    ATLES.forEach((n, i) => {
+    this.atles.forEach((n, i) => {
       const o = nodes.get(n); if (!o) return;
       const l = texture(ts[i * 2 + 1], uv()).r, m = new THREE.MeshBasicNodeMaterial();
-      m.colorNode = texture(ts[i * 2], uv()).rgb.mul(l.mul(l).div(info.guany[n] as number)).mul(vec3(LLUM.r, LLUM.g, LLUM.b)).mul(this.forca).mul(ombra);
+      m.colorNode = texture(ts[i * 2], uv()).rgb.mul(l.mul(l).div(info.guany[n] as number)).mul(((c) => vec3(c.r, c.g, c.b))(this.tons[n] ?? LLUM)).mul(this.forca).mul(ombra);
       o.material = m; this.grup.add(o);
     });
     const dif = nodes.get('difusors');

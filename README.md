@@ -290,7 +290,7 @@ ho desfà amb `clar`. `models/carrer.py` hi té una tapa en lloc de l'escola per
 
 ## La part 3, la vall negada (`?inici=negada`)
 
-La part de l'Iri després del salt, en caixes grises sobre la vall de la part 1 amb el llac a 17,9 m (el guió:
+La part de l'Iri després del salt, sobre la vall de la part 1 amb el llac a 17,9 m (el guió:
 [guio-vall-negada.md](../_esbossos/lluna-grisa/guio-vall-negada.md)). No és una escena a part: és `src/gris/negada.ts`, que `guio.ts` crea
 quan la fase és `negada` i que hi posa les seves accions (les de la part 1 no es mostren). S'hi arriba amb el botó «Continua amb l'Iri» del
 final de la cisterna (o amb `?inici=negada`); `negada-barca`, `negada-rem`, `negada-boia` i `negada-dins` comencen més endavant. Es desa
@@ -306,10 +306,12 @@ amb la partida de la vall (`p3`, a `desa.ts`). La tecla **L** encén el llum del
   de la boia a mitges es purga i obre l'escotilla 12 s; s'hi entra quan la llanterna mira a l'altra banda. Tancada del tot, se'n va buida.
 - **Cabal (acte 4):** la cambra de bombes, a part (a 420 m d'alçada, tancada), amb càmera fixa (`guio.camFixa`): la placa, la vàlvula de
   purga, la reixa i l'escotilla. Després, l'arribada, el precinte i la ràdio amb la Vet.
+- **L'acabat:** les peces de la part 3 (la xemeneia, el ganxo, la boia, la marca, la porta de la muntanya, el focus, l'escotilla, la
+  llançadora i la cambra de bombes) es fan amb formes i materials de three.js a `fesEscena`, sense coure (tasca 1412).
 
 ## La part 2, la cisterna (`?cisterna`)
 
-La part de la Vet, en caixes grises (el guió: [guio-cisterna.md](../_esbossos/lluna-grisa/guio-cisterna.md)). És una escena a part, com la presa:
+La part de la Vet (el guió: [guio-cisterna.md](../_esbossos/lluna-grisa/guio-cisterna.md)). És una escena a part, com la presa:
 `src/gris/cisterna/sales.ts` (les sales, tot a terra i en fila al llarg de x) i `src/gris/cisterna/main.ts` (els trencaclosques, les càmeres i
 les preguntes d'interfon). S'hi arriba amb el botó «Continua amb la Vet» del final de la part 1, o amb `?cisterna`; `?inici=` `cabina`,
 `maquines`, `manega`, `nimbus`, `vestidors`, `magatzem`, `comptadors6`, `hangar`, `revisio` o `baixar` comença més endavant. Es desa sola
@@ -326,6 +328,11 @@ les preguntes d'interfon). S'hi arriba amb el botó «Continua amb la Vet» del 
 - **El final:** escenes en una cabina amb una finestra pintada (`vistaFinal`), i la tria de baixar a buscar l'Iri o seguir el pla de vol.
 - `window.__cisterna` (`e`, `toca`, `prova.va`, `pista`…) serveix per jugar-la des de la consola. La partida sencera amb un bot dura uns 10 minuts
   sense llegir res; jugada de debò, n'hauria de fer uns 70 (guió).
+- **L'acabat** (tasca 1411): `models/cisterna.py` fa servir `models/sales.py` (el de la presa) amb els seus materials i llums, i cou
+  `public/cisterna/` (`npm run cisterna`, uns 4 minuts): tres atles, la Cantimplora (verd de vaixell i llum càlida), la mànega (lona i llums
+  petits) i Nimbus (panells nets i llum freda). Les caixes surten de `models/cisterna.json`, que fa `npx tsx models/caixes-cisterna.mts`
+  sense navegador: s'ha de refer si canvien les caixes fixes de `cisterna/sales.ts`. Al joc el posa `AcabatSales` (`presa/acabat.ts`, amb la
+  carpeta `cisterna`). La tecla **G** el compara amb les caixes grises, `?gris` les deixa grises, i al pròleg la llum cuita baixa.
 
 ## Dins de la presa (`?presa`)
 

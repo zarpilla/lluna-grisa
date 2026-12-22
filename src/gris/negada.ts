@@ -24,6 +24,7 @@ import { RIUADA, costatLlac } from './riuada';
 import { ES, GIR_ESCOLA, aEscola } from './escola';
 import { GIR_PRESA, aPresa } from './zones';
 import { dePresa } from './vall';
+import { placa } from './presa/sales';
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const espera = (s: number) => new Promise<void>((r) => setTimeout(r, s * 1000));
@@ -100,46 +101,78 @@ export class Negada {
   // ---- L'escena, en caixes grises ----
   private fesEscena() {
     const S = this.escena, gris = (c: string, e = 0) => new THREE.MeshStandardNodeMaterial({ color: new THREE.Color(c), roughness: 0.85, emissive: new THREE.Color(c), emissiveIntensity: e });
+    // l'acabat, fet aquí mateix (sense coure): colors i rugositats de debò, i formes més que caixes; els cossos i els llocs no canvien
+    const mat = (c: string, r = 0.7, m = 0) => new THREE.MeshStandardNodeMaterial({ color: new THREE.Color(c), roughness: r, metalness: m });
+    const FERRO = mat('#4a5056', 0.55, 0.45), ROVELL = mat('#6a4a36', 0.85, 0.2), GROC = mat('#c9a43a', 0.5, 0.2), KESSEL = mat('#c6cacd', 0.45, 0.25), NEGRE = mat('#1d1e1f', 0.6);
+    const peca = (g: THREE.BufferGeometry, m: THREE.Material, p: THREE.Vector3, pare: THREE.Object3D = S, r?: THREE.Euler) => { const o = new THREE.Mesh(g, m); o.position.copy(p); if (r) o.rotation.copy(r); o.castShadow = o.receiveShadow = true; pare.add(o); return o; };
+    const roda = (r: number, m: THREE.Material, p: THREE.Vector3, pare: THREE.Object3D, ry = 0) => { const o = peca(new THREE.TorusGeometry(r, r * 0.13, 8, 24), m, p, pare, new THREE.Euler(0, ry, 0)); for (const a of [0, Math.PI / 2]) peca(new THREE.BoxGeometry(r * 2, r * 0.14, r * 0.14), m, V(0, 0, 0), o, new THREE.Euler(0, 0, a)); peca(new THREE.CylinderGeometry(r * 0.22, r * 0.22, r * 0.3, 12), m, V(0, 0, 0), o, new THREE.Euler(Math.PI / 2, 0, 0)); return o; };
     const caixa = (w: number, h: number, d: number, c: string, p: THREE.Vector3, gir = 0, pare: THREE.Object3D = S) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), gris(c)); m.position.copy(p); m.rotation.y = gir; m.castShadow = m.receiveShadow = true; pare.add(m); return m; };
     // la teulada: la xemeneia i el ganxo de la canal; la corda va de la xemeneia a la barca
-    caixa(0.7, 1.3, 0.7, '#8a7f74', XEMENEIA.clone().setY(XEMENEIA.y + 0.65), GIR_ESCOLA); this.g.solid?.(XEMENEIA.clone().setY(XEMENEIA.y + 0.65), [0.35, 0.65, 0.35], GIR_ESCOLA);
-    caixa(0.12, 0.25, 0.12, '#4b4f54', GANXO.clone().setY(GANXO.y + 0.1), GIR_ESCOLA);
-    this.corda = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 1, 6), gris('#c9b27a')); S.add(this.corda);
+    { const x = new THREE.Group(); x.position.copy(XEMENEIA); x.rotation.y = GIR_ESCOLA; S.add(x);
+      peca(new THREE.BoxGeometry(0.7, 1.2, 0.7), mat('#7c5444', 0.92), V(0, 0.6, 0), x); for (let k = 1; k < 7; k++) peca(new THREE.BoxGeometry(0.71, 0.012, 0.71), mat('#9a9184', 0.95), V(0, k * 0.17, 0), x);
+      peca(new THREE.BoxGeometry(0.86, 0.08, 0.86), mat('#8d8a82', 0.9), V(0, 1.24, 0), x); peca(new THREE.CylinderGeometry(0.13, 0.15, 0.3, 12), mat('#8a5a3e', 0.85), V(0.12, 1.43, 0.1), x); }
+    this.g.solid?.(XEMENEIA.clone().setY(XEMENEIA.y + 0.65), [0.35, 0.65, 0.35], GIR_ESCOLA);
+    { const x = new THREE.Group(); x.position.copy(GANXO); x.rotation.y = GIR_ESCOLA; S.add(x);
+      peca(new THREE.BoxGeometry(0.16, 0.03, 0.22), ROVELL, V(0, 0.015, 0), x); peca(new THREE.CylinderGeometry(0.02, 0.02, 0.16, 8), ROVELL, V(0, 0.1, 0), x);
+      peca(new THREE.TorusGeometry(0.07, 0.018, 8, 16, Math.PI * 1.3), ROVELL, V(0, 0.22, 0.04), x, new THREE.Euler(0, Math.PI / 2, -0.2)); }
+    this.corda = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 1, 6), mat('#b39a63', 0.95)); S.add(this.corda);
     // la boia: una plataforma rodona que sura, l'acoblament, la vàlvula i el rètol
-    const boia = new THREE.Mesh(new THREE.CylinderGeometry(BOIA_R, BOIA_R * 1.05, 0.9, 24), gris('#b5523c')); boia.position.copy(BOIA).setY(N - 0.1); S.add(boia);
+    const boia = peca(new THREE.CylinderGeometry(BOIA_R, BOIA_R * 1.05, 0.9, 32), mat('#b5523c', 0.6, 0.15), BOIA.clone().setY(N - 0.1));
+    peca(new THREE.CylinderGeometry(BOIA_R + 0.005, BOIA_R + 0.005, 0.16, 32, 1, true), mat('#e4e0d4', 0.6), V(0, 0.12, 0), boia);                              // la franja blanca
+    peca(new THREE.CylinderGeometry(BOIA_R * 1.06, BOIA_R * 1.06, 0.12, 32), NEGRE, V(0, -0.32, 0), boia);                                                       // la defensa de goma
+    peca(new THREE.CylinderGeometry(BOIA_R - 0.06, BOIA_R - 0.06, 0.03, 32), mat('#5b6066', 0.75, 0.3), V(0, 0.46, 0), boia);                                    // la coberta
+    peca(new THREE.TorusGeometry(BOIA_R - 0.12, 0.025, 6, 48), FERRO, V(0, 1.45, 0), boia, new THREE.Euler(Math.PI / 2, 0, 0));                                // la barana
+    for (let k = 0; k < 12; k++) { const a = k / 12 * Math.PI * 2; peca(new THREE.CylinderGeometry(0.022, 0.022, 1.0, 6), FERRO, V(Math.cos(a) * (BOIA_R - 0.12), 0.95, Math.sin(a) * (BOIA_R - 0.12)), boia); }
+    peca(new THREE.CylinderGeometry(0.05, 0.05, 1.4, 8), FERRO, V(-0.6, 1.15, -0.6), boia); peca(new THREE.SphereGeometry(0.09, 12, 8), mat('#ffb347', 0.3), V(-0.6, 1.9, -0.6), boia);       // el llum de la boia
     this.g.solid?.(BOIA.clone().setY(N - 0.1), [BOIA_R * 0.72, 0.45, BOIA_R * 0.72], 0);
-    caixa(0.5, 0.6, 0.5, '#4b4f54', BOIA.clone().addScaledVector(DOC_DIR, BOIA_R - 0.4).setY(N + 0.65));                 // l'acoblament
-    caixa(0.35, 0.35, 0.12, '#d8c36a', BOIA.clone().addScaledVector(DOC_DIR, BOIA_R - 0.95).setY(N + 0.75));              // la vàlvula (la roda)
-    caixa(0.9, 0.5, 0.05, '#ece6d6', BOIA.clone().addScaledVector(DOC_DIR, -BOIA_R + 0.3).setY(N + 0.95), Math.atan2(DOC_DIR.x, DOC_DIR.z));     // el rètol
+    { const p = BOIA.clone().addScaledVector(DOC_DIR, BOIA_R - 0.4).setY(N + 0.35); peca(new THREE.CylinderGeometry(0.22, 0.26, 0.6, 16), FERRO, p.clone().setY(p.y + 0.3));
+      peca(new THREE.CylinderGeometry(0.32, 0.32, 0.06, 16), FERRO, p.clone().setY(p.y + 0.62)); peca(new THREE.CylinderGeometry(0.17, 0.17, 0.08, 16), NEGRE, p.clone().setY(p.y + 0.68)); }      // l'acoblament
+    { const p = BOIA.clone().addScaledVector(DOC_DIR, BOIA_R - 0.95).setY(N + 0.4); peca(new THREE.CylinderGeometry(0.06, 0.06, 0.4, 8), FERRO, p.clone().setY(p.y + 0.2));
+      roda(0.18, GROC, p.clone().setY(p.y + 0.42), S).rotation.x = -Math.PI / 2; }                                                                              // la vàlvula (la roda)
+    placa(S, 'KESSEL S.A. · RECOLLIDA 3\nNO HI TOQUIN', BOIA.clone().addScaledVector(DOC_DIR, -BOIA_R + 0.3).setY(N + 0.95), 0.9, 0.5, { ry: Math.atan2(DOC_DIR.x, DOC_DIR.z), fons: '#ece6d6', tinta: '#2a2c2e' });     // el rètol
     // la marca de nivell nova, pintada de fresc a la cara de la presa
-    caixa(3.2, 0.12, 0.05, '#f2efe4', MARCA, GIR_PRESA);
+    caixa(3.2, 0.12, 0.05, '#f2efe4', MARCA, GIR_PRESA); placa(S, '17,9', MARCA.clone().setY(MARCA.y + 0.32), 0.9, 0.42, { ry: GIR_PRESA, fons: '#f2efe4', tinta: '#2a2c2e' });
     // la porta de la muntanya d'on surt la guarda
-    caixa(9, 9, 1.2, '#3c4248', PORTA_G, GIR_PRESA + 0.4);
+    { const x = new THREE.Group(); x.position.copy(PORTA_G); x.rotation.y = GIR_PRESA + 0.4; S.add(x); const F = mat('#3c4248', 0.6, 0.4);
+      peca(new THREE.BoxGeometry(9, 9, 1.2), mat('#6f6c66', 0.95), V(0, 4.5, -0.2), x);                                                                          // el marc de formigó
+      for (const s of [-1, 1]) { peca(new THREE.BoxGeometry(3.5, 7.4, 0.3), F, V(s * 1.78, 3.7, 0.45), x); for (let k = 0; k < 6; k++) peca(new THREE.BoxGeometry(3.3, 0.14, 0.1), FERRO, V(s * 1.78, 0.7 + k * 1.2, 0.65), x); }
+      for (let k = 0; k < 9; k++) peca(new THREE.BoxGeometry(0.8, 0.5, 0.04), mat(k % 2 ? '#c99c38' : '#1f1e1c', 0.6), V(-3.6 + k * 0.9, 7.75, 0.62), x);      // la franja de perill
+      peca(new THREE.SphereGeometry(0.16, 12, 8), mat('#ff8a3a', 0.3), V(3.9, 7.8, 0.7), x); }
     // la guarda: el model de Vesper (models/guarda.glb), l'escotilla de la cambra de bombes, la mànega i la llanterna
     S.add(this.guarda); this.guarda.visible = false;
     void new GLTFLoader().loadAsync('models/guarda.glb').then((gl) => { this.model = gl.scene; gl.scene.traverse((o) => { if (o.name.includes('flama')) this.flames.push(o); if (o instanceof THREE.Mesh) o.castShadow = true; }); this.guarda.add(gl.scene); });
-    this.escotilla = caixa(1.1, 1.2, 0.12, '#2d3136', ESCOTILLA, Math.atan2(DOC_DIR.x, DOC_DIR.z)); this.escotilla.visible = false;
-    this.manega = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 1, 8), gris('#23211e')); this.manega.visible = false; S.add(this.manega);
+    this.escotilla = caixa(1.1, 1.2, 0.12, '#2d3136', ESCOTILLA, Math.atan2(DOC_DIR.x, DOC_DIR.z)); this.escotilla.visible = false; this.escotilla.material = mat('#2d3136', 0.55, 0.45);
+    roda(0.22, GROC, V(0, 0, 0.1), this.escotilla); for (const y of [-0.45, 0.45]) peca(new THREE.BoxGeometry(1.0, 0.06, 0.05), FERRO, V(0, y, 0.08), this.escotilla);
+    this.manega = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 1, 16), mat('#1d1e1f', 0.5)); this.manega.visible = false; S.add(this.manega);
     this.llanterna = new THREE.SpotLight(0xfff1d6, 0, 40, 0.42, 0.5, 1.2); S.add(this.llanterna, this.llanterna.target);
     this.conLl = this.con(0.42, 22, '#fff4dc'); this.conLl.visible = false;
     // el focus de la presa
-    caixa(1.2, 0.8, 1.2, '#3c4248', FOCUS.clone().setY(FOCUS.y - 0.6), GIR_PRESA);
+    { const x = new THREE.Group(); x.position.copy(FOCUS); x.rotation.y = GIR_PRESA; S.add(x);
+      peca(new THREE.CylinderGeometry(0.12, 0.18, 0.7, 10), FERRO, V(0, -0.65, 0), x); peca(new THREE.BoxGeometry(0.9, 0.08, 0.1), FERRO, V(0, -0.28, 0), x);
+      for (const s of [-1, 1]) peca(new THREE.BoxGeometry(0.06, 0.5, 0.1), FERRO, V(s * 0.45, -0.05, 0), x);
+      peca(new THREE.CylinderGeometry(0.36, 0.3, 0.6, 20), mat('#3c4248', 0.5, 0.5), V(0, 0.05, 0), x, new THREE.Euler(Math.PI / 2, 0, 0));
+      peca(new THREE.CircleGeometry(0.33, 20), new THREE.MeshBasicNodeMaterial({ color: new THREE.Color('#fff3da') }), V(0, 0.05, 0.31), x); }
     this.focus = new THREE.SpotLight(0xfff4e0, 0, 420, 0.075, 0.35, 0.6); this.focus.position.copy(FOCUS); S.add(this.focus, this.focus.target);
     this.conF = this.con(0.075, 260, '#fff6e2'); this.conF.visible = false;
     // el llum del casc
     this.llumCasc = new THREE.SpotLight(0xfff0dc, 0, 28, 0.5, 0.5, 1.4); S.add(this.llumCasc, this.llumCasc.target);
     // la llançadora de la Vet (el pròleg)
-    caixa(5, 1.3, 2.4, '#6d7680', V(0, 0, 0), 0, this.llancadora); caixa(1.4, 0.2, 7, '#59636e', V(-0.4, 0, 0), 0, this.llancadora); this.llancadora.visible = false; S.add(this.llancadora);
+    { const L = this.llancadora, X = Math.PI / 2;            // el morro mira a +z (lookAt)
+      peca(new THREE.CapsuleGeometry(0.75, 3.4, 6, 16), KESSEL, V(0, 0, 0), L, new THREE.Euler(X, 0, 0)); peca(new THREE.SphereGeometry(0.55, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), mat('#1b2630', 0.1, 0.6), V(0, 0.35, 1.3), L, new THREE.Euler(0.5, 0, 0));
+      for (const s of [-1, 1]) { peca(new THREE.BoxGeometry(3, 0.12, 1.3), KESSEL, V(s * 1.9, -0.15, -0.4), L, new THREE.Euler(0, s * 0.25, s * 0.06)); peca(new THREE.CylinderGeometry(0.32, 0.38, 1.4, 14), FERRO, V(s * 1.1, -0.1, -1.9), L, new THREE.Euler(X, 0, 0));
+        peca(new THREE.CircleGeometry(0.3, 14), new THREE.MeshBasicNodeMaterial({ color: new THREE.Color('#ffd2a0') }), V(s * 1.1, -0.1, -2.61), L, new THREE.Euler(0, Math.PI, 0)); }
+      peca(new THREE.BoxGeometry(0.1, 1.0, 1.1), KESSEL, V(0, 0.75, -1.8), L); this.llancadora.visible = false; S.add(this.llancadora); }
     // la cambra de bombes (acte 4): terra amb la reixa, la bomba, la placa amb el plànol, la vàlvula de purga i l'escotilla
     const s = this.sala, M = SALA_M; s.position.copy(SALA); S.add(s); s.visible = false;
     for (const [w, h, d, x, y, z] of [[M.x * 2, 0.1, M.z * 2, 0, -0.05, 0], [M.x * 2, 0.1, M.z * 2, 0, M.h + 0.05, 0], [0.1, M.h, M.z * 2, -M.x - 0.05, M.h / 2, 0], [0.1, M.h, M.z * 2, M.x + 0.05, M.h / 2, 0], [M.x * 2, M.h, 0.1, 0, M.h / 2, -M.z - 0.05], [M.x * 2, M.h, 0.1, 0, M.h / 2, M.z + 0.05]] as const) {
-      caixa(w, h, d, '#5b626a', V(x, y, z), 0, s); this.g.solid?.(SALA.clone().add(V(x, y, z)), [w / 2, h / 2, d / 2], 0);
+      (caixa(w, h, d, '#5b626a', V(x, y, z), 0, s).material as THREE.MeshStandardNodeMaterial).color.set(y < 0 ? '#4f544e' : y > M.h ? '#6f6c66' : '#625f58'); this.g.solid?.(SALA.clone().add(V(x, y, z)), [w / 2, h / 2, d / 2], 0);
     }
     caixa(1.2, 0.03, 0.9, '#23211e', V(0.4, 0.02, 0.1), 0, s);                                                                  // la reixa
     this.aigua = caixa(1.15, 0.02, 0.85, '#4a6b80', V(0.4, -0.02, 0.1), 0, s); (this.aigua.material as THREE.MeshStandardNodeMaterial).emissiveIntensity = 0.2;
-    const bomba = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 1.3, 16), gris('#434b54')); bomba.position.set(-1.0, 0.65, -0.6); s.add(bomba); this.g.solid?.(SALA.clone().add(V(-1.0, 0.65, -0.6)), [0.45, 0.65, 0.45], 0);
-    caixa(0.9, 0.6, 0.03, '#ece6d6', V(0.2, 1.5, -M.z + 0.03), 0, s);                                                           // la placa
-    caixa(0.3, 0.3, 0.08, '#d8c36a', V(M.x - 0.06, 1.2, -0.5), Math.PI / 2, s);                                                // la vàlvula de purga
+    const bomba = peca(new THREE.CylinderGeometry(0.45, 0.45, 1.3, 24), mat('#4f6a5a', 0.55, 0.3), V(-1.0, 0.65, -0.6), s);
+    for (const y of [-0.6, 0, 0.6]) peca(new THREE.CylinderGeometry(0.5, 0.5, 0.06, 24), FERRO, V(0, y, 0), bomba); peca(new THREE.CylinderGeometry(0.12, 0.12, M.h - 1.3, 12), FERRO, V(0, 0.65 + (M.h - 1.3) / 2, 0), bomba); this.g.solid?.(SALA.clone().add(V(-1.0, 0.65, -0.6)), [0.45, 0.65, 0.45], 0);
+    placa(s, 'GUARDA 3 · PLÀNOL\nDIPÒSIT · BOMBA · CAMBRA\nKESSEL S.A.', V(0.2, 1.5, -M.z + 0.03), 0.9, 0.6, { fons: '#ece6d6', tinta: '#2a2c2e' });     // la placa
+    roda(0.16, GROC, V(M.x - 0.08, 1.2, -0.5), s, Math.PI / 2);                                                                     // la vàlvula de purga
     caixa(0.05, 1.5, 1.0, '#2d3136', V(M.x - 0.03, 0.85, 0.55), 0, s);                                                          // l'escotilla, per dins
     { const ll = new THREE.PointLight(0xff4a2a, 1.2, 4, 1.5); ll.position.set(-M.x + 0.2, M.h - 0.2, M.z - 0.2); s.add(ll); caixa(0.12, 0.08, 0.12, '#ff4a2a', V(-M.x + 0.12, M.h - 0.1, M.z - 0.12), 0, s); }      // el llum d'emergència
   }

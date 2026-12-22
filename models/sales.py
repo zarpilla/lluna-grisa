@@ -585,4 +585,4 @@ def main():
     cou()
 
 
-main()
+if __name__ == '__main__': main()
