@@ -13,8 +13,8 @@ export const FONS = 6.2, TALLER = 9, HANGAR = 16;
 export const MOLLS = [98, 110, 122, 134, 146], COMPORTES = [64, 69, 74, 79, 84], SORTIDA = 88, MOLL_IRI = 2;
 /** La passera del canal: de z PASSERA a FONS; per sota, l'aigua. */
 export const PASSERA = 3.9;
-/** guarda.glb té l'origen al mig (y de -2,8 a 3,3; uns 6,7 × 6,1 × 5 m): dreta damunt del moll. */
-export const GUARDA_Y = 0.15 + 2.8;
+/** guarda.glb té l'origen al mig (y de −2,88 a 3,30; uns 6,9 × 6,2 × 4,2 m): dreta damunt del moll. */
+export const GUARDA_Y = 0.15 + 2.88;
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 // Cabal és de la Kessel com Nimbus, però més vella i humida: grisos més foscos i una mica verds
@@ -126,7 +126,7 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
   const xi = MOLLS[MOLL_IRI]; cx(xi - 1.6, xi + 1.6, 0.15, 2.4, 11.0, 12.2, '#4b4f54');
   const escotilla = peca(scene, new THREE.BoxGeometry(1.1, 1.3, 0.1), '#2d3136', V(xi, 1.15, 12.25)); const precinte = peca(scene, new THREE.BoxGeometry(0.5, 0.18, 0.06), TOCA, V(xi, 1.2, 12.33));
   placa(scene, 'PRECINTAT FINS A REVISIÓ', V(xi, 2.05, 12.23), 1.6, 0.26, { fons: TOCA, tinta: '#f2efe4' }); const ESCOTILLA = V(xi, 1.1, 13.0);
-  R('GUARDES · RECOLLIDA', V(122, 6, 0.03), 3, 0.6);
+  R('GUARDES · RECOLLIDA', V(122, 4.9, 0.08), 3, 0.6);
 
   b.fes();
   return { portaT, la6, cos6, carro, targeta, roda, RODA, INTERFON_T, raig, SIRENES, botons, RETOLS, passa, agulles, registre, REGISTRE, quadre, capTorn, nivells, paper, NIVELLS,

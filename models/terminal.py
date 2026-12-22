@@ -44,6 +44,11 @@ def mats():
     j = g.op('MAXIMUM', jx, jy); col = g.mes(j, col, '#3e423f')
     bassal = g.rampa(g.soroll(.5, 4), .62, .66); col = g.mes(g.op('MULTIPLY', bassal, .5), col, '#3b403d')
     M['cabal_t'] = g.fi(col, g.rampa(bassal, 0, 1, .5, .08), g.op('SUBTRACT', 0., j), .001, pols=0, brut=.5)
+    # el sòcol pintat: el verd gris de la Kessel, rascat i amb òxid a baix (taller i hangar)
+    g = G('socol'); x, y, z = g.xyz(); n1, n2 = g.soroll(1.4, 6), g.soroll(9, 8, .7); col = g.mes(g.rampa(n1, .3, .7), '#4d5a52', '#58655c')
+    ras = g.rampa(g.soroll(3, 6, .6, estira=(9, 9, .3)), .66, .72); col = g.mes(g.op('MULTIPLY', ras, .8), col, '#8c8c84')
+    ox = g.op('MULTIPLY', g.rampa(g.op('ADD', z, g.op('MULTIPLY', g.soroll(2, 6), .5)), .5, .05), .8); col = g.mes(ox, col, '#5e4330')
+    M['socol'] = g.fi(col, .6, g.op('MULTIPLY', n2, .3), .002, pols=.3, brut=.5)
     g = G('mirall'); M['mirall'] = g.fi(g.mes(.0, '#cfd6da', '#cfd6da'), .05, None, .001, .9, pols=0, brut=0)
 
 
@@ -64,13 +69,75 @@ def vesteix():
     # el canal: un tub gros al llarg de la paret del fons, amb brides, i el sòcol de la passera
     ps = [(60.3, 1.9, .35), (89.7, 1.9, .35)]; tub(ps, .18, 'ferro', on=ATLES['canal']); Sa.brides(ps, .18, 'ferro', 'canal', 3.0)
     b(75, 0, 6.17, 30, .1, .03, 'ferro', bisell=.003, on=ATLES['canal'])
-    # l'hangar: les franges de perill a la vora dels molls i un tub al llarg de la paret del fons
+    # l'hangar: les franges de perill a la vora dels molls i el tub del dipòsit, baix, al llarg de la paret del fons
     for x in (98, 110, 122, 134, 146): Sa.franja(x - 4.5, x + 4.5, .155, 12.5, 12.8, 'hangar')
-    ps = [(92.4, 9, .4), (151.6, 9, .4)]; tub(ps, .25, 'ferro', on=ATLES['hangar']); Sa.brides(ps, .25, 'ferro', 'hangar', 4.0)
+    ps = [(92.4, 3.3, .4), (151.6, 3.3, .4)]; tub(ps, .25, 'ferro', on=ATLES['hangar']); Sa.brides(ps, .25, 'ferro', 'hangar', 4.0)
+
+
+def perfil(x, y0, y1, z, at, a=.3, f=.28, mat='ferro'):
+    """Un pilar en I contra la paret del fons (z): l'ànima i les dues ales, i la placa de peu amb quatre cargols."""
+    h = y1 - y0; b(x, y0, z + f / 2, .06, h, f, mat, bisell=.004, on=ATLES[at])
+    for s_ in (-1, 1): b(x, y0, z + f - .015 + s_ * (f / 2 - .015) - (f / 2 - .015), a, h, .03, mat, bisell=.004, on=ATLES[at])
+    b(x, y0, z + f / 2, a + .16, .03, f + .12, mat, bisell=.004, on=ATLES[at])
+    for dx in (-1, 1):
+        for dz in (0, 1): Sa.cil(x + dx * (a / 2 + .04), y0 + .03, z + .04 + dz * (f + .02), .018, .03, 'y', 'ferro', at, 8)
+
+
+def caixa_elec(x, y, z, w, h, at, d=.14):
+    """Una caixa de registre amb la tapa i dos cargols; d = fondària des de la paret (z)."""
+    b(x, y, z + d / 2, w, h, d, 'armari', bisell=.01, on=ATLES[at]); b(x, y + .03, z + d + .006, w - .06, h - .06, .012, 'armari', bisell=.004, on=ATLES[at])
+    for dx in (-1, 1): Sa.cil(x + dx * (w / 2 - .06), y + h - .07, z + d + .012, .012, .012, 'z', 'ferro', at, 8)
+
+
+def parets():
+    # ---- el taller (0..24 × 6 m): pilars en I, la biga de coronació, un sòcol pintat amb el seu passamà, una safata de cables,
+    #      caixes de registre amb els tubs de baixada, un tauler d'eines i les lletres de plantilla ----
+    at = 'taller'; Z = 0.
+    for x in (.3, 7.4, 11.4, 18.4, 23.7): perfil(x, 0, 6, Z, at)
+    b(12, 5.2, .14, 24, .32, .28, 'ferro', bisell=.006, on=ATLES[at])                                             # la biga de coronació
+    for x0, x1 in ((.5, 13), (17, 19.0), (22, 23.5)):                                                            # el sòcol, on no hi ha el banc ni la roda
+        b((x0 + x1) / 2, 0, .012, x1 - x0, 1.15, .024, 'socol', bisell=.002, on=ATLES[at]); b((x0 + x1) / 2, 1.15, .03, x1 - x0, .05, .06, 'ferro', bisell=.004, on=ATLES[at])
+    b(12, 2.95, .02, 23.4, .08, .04, 'ferro', bisell=.003, on=ATLES[at])                                         # la junta de xapa a mitja alçada
+    b(12, 4.55, .16, 23.4, .02, .3, 'ferro', bisell=.004, on=ATLES[at]); b(12, 4.55, .3, 23.4, .08, .015, 'ferro', bisell=.003, on=ATLES[at])  # la safata
+    for k, dz in enumerate((.08, .14, .2)): tub([(.5, 4.59 + .006 * k, dz), (23.5, 4.59 + .006 * k, dz)], .02, 'negre', on=ATLES[at])
+    for x in range(1, 24, 2): b(x, 4.45, .16, .03, .55, .03, 'ferro', bisell=.003, on=ATLES[at])
+    for x, y, w, h in ((9.4, 1.4, .5, .6), (12.9, 1.6, .3, .35), (17.8, 1.5, .4, .5), (22.6, 1.4, .45, .55)):    # caixes de registre i el seu tub fins a la safata
+        caixa_elec(x, y, Z, w, h, at); tub([(x, y + h, .07), (x, 4.5, .07), (x, 4.55, .12)], .022, 'ferro', on=ATLES[at], rodo=.05)
+    b(9.4, 2.4, .02, 2.6, 1.3, .03, 'fusta', bisell=.004, on=ATLES[at])                                          # el tauler d'eines: claus, un arc i una maça
+    for k, (dx, h) in enumerate(((-1.0, .32), (-.8, .36), (-.6, .4), (-.4, .44), (-.2, .48))): b(9.4 + dx, 2.4 + 1.0 - h, .05, .04, h, .02, 'ferro', bisell=.003, on=ATLES[at])
+    b(9.75, 2.75, .05, .5, .04, .02, 'ferro', bisell=.002, on=ATLES[at]); b(9.75, 2.79, .05, .04, .5, .02, 'ferro', bisell=.002, on=ATLES[at])
+    b(10.3, 2.6, .06, .07, .7, .04, 'fusta', bisell=.004, on=ATLES[at]); b(10.3, 3.2, .06, .26, .14, .12, 'ferro', bisell=.01, on=ATLES[at])
+    Sa.retol('CABAL · TALLER 2', 14.9, 3.5, Z, .75, True, at)
+    for x in (.3, 7.4, 11.4, 18.4, 23.7): b(x, 0, .283, .34, 1.0, .006, 'franja', bisell=0, on=ATLES[at])
+    # la paret de l'esquerra (x = 0): un pilar més i un armari de mànega contra incendis, prim
+    b(.04, 1.3, 7.2, .08, .9, .7, 'vermell', bisell=.01, on=ATLES[at]); Sa.cil(.08, 1.75, 7.2, .25, .05, 'x', 'ferro', at, 24)
+
+    # ---- l'hangar (92..152 × 12 m): sòcol de formigó, pilars grossos entre els molls amb mènsules i la biga del pont grua,
+    #      xapa grecada amb correges, el número de cada moll pintat gros, els baixants del dipòsit i finestrons de ventilació ----
+    at = 'hangar'
+    b(122, 0, .1, 60, 1.6, .2, 'mur', bisell=.01, on=ATLES[at]); b(122, 1.6, .2, 60, .06, .06, 'ferro', bisell=.003, on=ATLES[at])
+    for k in range(int((151.6 - 92.4) / .6)):                                                                    # la grecada: una costella cada 60 cm
+        x = 92.6 + k * .6; b(x, 1.66, .03, .14, 9.9, .06, 'cabal', bisell=.02, on=ATLES[at])
+    for y in (4.2, 7.4): b(122, y, .1, 59.2, .16, .08, 'ferro', bisell=.004, on=ATLES[at])                         # correges
+    for x in (92.6, 104, 116, 128, 140, 151.4):
+        perfil(x, 0, 12, 0, at, a=.5, f=.45)
+        b(x, 9.4, .55, .44, .5, .3, 'ferro', bisell=.006, on=ATLES[at])                                          # la mènsula
+        b(x, 0, .453, .5, 1.2, .006, 'franja', bisell=0, on=ATLES[at])                                             # la franja de perill al peu
+    b(122, 9.9, .55, 59, .55, .3, 'ferro', bisell=.008, on=ATLES[at]); b(122, 10.45, .55, 59, .04, .1, 'ferro', bisell=.003, on=ATLES[at])  # la biga del pont grua i el carril
+    for i, x in enumerate((98, 110, 122, 134, 146)):
+        Sa.retol(str(i + 1), x, 8.25, .09, 4.2, True, at)                                                         # el número del moll, pintat gros
+        ps = [(x + 3.3, 3.3, .45), (x + 3.3, 1.9, .45), (x + 3.3, 1.75, .7)]; tub(ps, .1, 'bomba', on=ATLES[at], rodo=.2)    # el baixant del dipòsit
+        b(x + 3.3, 1.2, .5, .55, .55, .3, 'armari', bisell=.01, on=ATLES[at]); Sa.anell(x + 3.3, 1.48, .66, .13, 'z', 'vermell', at)   # la clau de pas
+        caixa_elec(x - 3.4, 1.9, .2, .6, .8, at); tub([(x - 3.4, 2.7, .3), (x - 3.4, 2.85, .09), (x - 3.4, 10.9, .09)], .03, 'ferro', on=ATLES[at])
+        for dx in (-1.6, 1.6): b(x + dx, 10.9, .06, 1.6, .7, .1, 'ferro', bisell=.006, on=ATLES[at])               # els finestrons de ventilació
+    for x in (98, 110, 122, 134, 146):
+        for dx in (-1.6, 1.6):
+            for k in range(5): b(x + dx, 10.96 + k * .12, .12, 1.5, .03, .08, 'xapa', bisell=.002, tomba=.5, on=ATLES[at])
+    Sa.retol('KESSEL S.A. · CABAL', 122, .8, .2, 1.0, True, at)
 
 
 def main():
-    mats(); Sa.caixes(); llums(); vesteix(); Sa.neteja()
+    mats(); Sa.caixes(); llums(); vesteix(); parets(); Sa.neteja()
     print('peces', {k: len(v) for k, v in ATLES.items()}, flush=True)
     if '--render' in C.ARGS: return imatges()
     Sa.cou()
