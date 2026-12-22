@@ -120,8 +120,8 @@
     "tramsTerminal": { "taller": "El taller", "escolta": "Escoltar", "revisio": "La revisió", "moll": "El moll 3" },
     "ajudaTerminal": "<b>WASD</b>: moure's · <b>Maj</b>: córrer (<b>BloqMaj</b>: sempre)<br><b>E</b>: tocar i passar el text · <b>1–4</b>: triar què dir · <b>Q</b>: una pista · <b>M</b>: la música",
     "continuaTotes": "Continua amb totes dues",
-    "fiHangar": "Fi de l'escotilla",
-    "continuaraHangar": "Continuarà: la trobada. Mentrestant, el vol ja es pot jugar.",
+    "fiHangar": "Fi de la trobada",
+    "continuaraHangar": "Continuarà: el paper de la prova de vol. Mentrestant, el vol ja es pot jugar.",
     "continuaVol": "Continua: el vol",
     "tramsHangar": {"buidar": "Buidar", "cursa": "La cursa"},
     "ajudaHangar": "<b>WASD</b>: moure's · <b>Maj</b>: córrer (<b>BloqMaj</b>: sempre)<br><b>E</b>: tocar i passar el text · <b>1–4</b>: triar què dir · <b>Q</b>: una pista · <b>M</b>: la música<br>El joc canvia sol entre l'Iri i la Vet."
@@ -778,7 +778,9 @@
     "ha-quadre3": ["retol", "NIVELL 3 · NIVELL QUE DIEM: 0 · OBRIR."],
     "ha-quadre3-v": ["vet", "«Nivell que diem.» Per un cop, la mentida de la Kessel ens va a favor."],
     "ha-fi1": ["vet", "Iri. Aparta't de l'escotilla. Tallo."],
-    "ha-fi2": ["iri", "Ja era hora."]
+    "ha-fi2": ["iri", "Ja era hora."],
+    "ha-tr1": ["iri", "He tapat el poble, Vet."],
+    "ha-tr2": ["vet", "Ja ho sé. El destaparem."]
   },
   "pistes": {
     "vo-congost": "El congost surt a la presa. Les balises em porten.",

@@ -314,8 +314,9 @@ amb la partida de la vall (`p3`, a `desa.ts`). La tecla **L** encén el llum del
 Els actes 1 i 2 en caixes grises, a `src/gris/hangar/main.ts`: les sales de la terminal (`terminal/sales.ts`) per a la Vet, i la cambra de bombes per dins
 per a l'Iri (unes caixes a part, a x = 200). El joc canvia sol de l'una a l'altra. Buidar: el quadre de l'escotilla, la comporta del moll 3 i el comptador,
 i la purga des de dins. La cursa: la Guarda 2 descarrega, l'Iri tapa la reixa amb la banderola (mantenir E) i la Vet corre fins a la comporta abans que
-es tanqui la porta del canal (11 s; si no, la volta llarga). L'aigua de la cambra no puja mentre parlen. S'hi arriba amb el botó del final de la part 4;
-`?inici=` `cambra5`, `purga5` o `cursa5` comença més endavant. Encara no es desa: es torna a començar. Al final, el botó «Continua: el vol».
+es tanqui la porta del canal (11 s; si no, la volta llarga). L'aigua de la cambra no puja mentre parlen. Després, la trobada: una escena sense res a fer
+(l'escotilla s'obre, primer pla des de dins, sense música fins que l'Iri és a terra). S'hi arriba amb el botó del final de la part 4;
+`?inici=` `cambra5`, `purga5`, `cursa5` o `trobada5` comença més endavant. Encara no es desa: es torna a començar. Al final, el botó «Continua: el vol».
 
 ## La part 5, el vol (`?inici=negada-vol`)
 

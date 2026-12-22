@@ -122,6 +122,9 @@ export class Bruna {
   }
 
   /** Es gira cap a `p` i hi allarga la mà (provisional: Rocketbox no té cap animació d'agafar). */
+  /** Un os de l'esquelet (per penjar-hi coses a la mà). */
+  os(nom: string): THREE.Bone | undefined { return this.ossos.get(nom); }
+
   allarga(p: THREE.Vector3): void {
     this.gest.t = 0; this.gest.on.copy(p);
     if (this.estat === 'terra') this.rumb = Math.atan2(p.x - this.pos.x, p.z - this.pos.z);

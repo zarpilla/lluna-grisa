@@ -4,7 +4,8 @@
  * El joc canvia sol de l'una a l'altra quan una diu «ara tu». Mai no hi ha dues escenes per vigilar alhora.
  *   pròleg (l'Iri, a les fosques) · acte 1, buidar: el quadre, la comporta i el comptador (Vet), la purga (Iri)
  *   acte 2, no espera mai: la Guarda 2 descarrega, l'Iri tapa la reixa amb la banderola i la Vet corre a tancar la comporta; el nivell que diem
- * La carrega joc.ts amb ?hangar, amb el botó del final de la part 4 o amb un ?inici: cambra5 · purga5 · cursa5. Encara no es desa: es torna a començar.
+ *   acte 3, la trobada: una escena, sense res a fer
+ * La carrega joc.ts amb ?hangar, amb el botó del final de la part 4 o amb un ?inici: cambra5 · purga5 · cursa5 · trobada5. Encara no es desa: es torna a començar.
  */
 import * as THREE from 'three/webgpu';
 import RAPIER from '@dimforge/rapier3d-compat';
@@ -78,17 +79,17 @@ const REIXES = [V(114, 0, 13.8), V(105.5, 0, 12.6), V(98, 0, 9.0)].map((p, i) =>
 const ombraCanal = (() => { const m = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 1.8), new THREE.MeshBasicNodeMaterial({ color: new THREE.Color('#000'), transparent: true, opacity: 0.75 })); m.position.set(86.4, 0.95, 0.06); m.visible = false; scene.add(m); return m; })();
 
 // ---- Les dues ----
-const NOMES = (Q.get('inici') ?? '') as 'cambra5' | 'purga5' | 'cursa5' | '';
+const NOMES = (Q.get('inici') ?? '') as 'cambra5' | 'purga5' | 'cursa5' | 'trobada5' | '';
 const vet = new Bruna(mon, 'vet'), iri = new Bruna(mon, 'iri-real');
 const fakeAtm = { solDir: uniform(V(0.2, 0.9, 0.4).normalize()), solColor: uniform(new THREE.Color(1, 0.9, 0.75)), horitzo: uniform(new THREE.Color('#8d98a0')), zenit: uniform(new THREE.Color('#3c4248')) } as never;
-await vet.inicia(scene, NOMES === 'cursa5' ? V(xi + 0.5, 0.05, 13.6) : V(xi + 1.2, 0.05, 14.2)); vet.aDins = true; vet.rumb = Math.PI;
+await vet.inicia(scene, NOMES === 'trobada5' ? V(xi, 0.05, 13.7) : NOMES === 'cursa5' ? V(xi + 0.5, 0.05, 13.6) : V(xi + 1.2, 0.05, 14.2)); vet.aDins = true; vet.rumb = Math.PI;
 await iri.inicia(scene, V(202.6, 0.05, 2.2)); iri.aDins = true; iri.rumb = Math.PI;
 await new VetReal().inicia(vet, fakeAtm, renderer); { const m = new IriReal(); m.casc = true; await m.inicia(iri, fakeAtm, renderer); }
 
 // ---- L'estat ----
 const e = {
-  fase: (NOMES === 'cursa5' ? 'precinte' : NOMES === 'purga5' ? 'purgaV' : 'proleg') as Fase,
-  qui: (NOMES === 'cursa5' ? 'vet' : NOMES === 'purga5' ? 'vet' : 'iri') as Qui,
+  fase: (NOMES === 'trobada5' ? 'nivell' : NOMES === 'cursa5' ? 'precinte' : NOMES === 'purga5' ? 'purgaV' : 'proleg') as Fase,
+  qui: (NOMES === 'trobada5' || NOMES === 'cursa5' ? 'vet' : NOMES === 'purga5' ? 'vet' : 'iri') as Qui,
   /** L'aigua a la cambra (m) i el que en diu el quadre. */
   h: NOMES ? 0 : 0.15, nivell: NOMES ? 0 : 40, oberta: NOMES !== '',
   tapada: false, tapaT: 0, porta: 0 as number, portaT: -1, voltes: 0, voltes0: 0, roda: 0, compta: 0,
@@ -188,8 +189,36 @@ async function tancada(): Promise<void> {
   acabaTram('cursa'); pintaQ('NIVELL 3\nNIVELL QUE DIEM: 0\nOBRIR'); e.portaT = -1; e.porta = 0;
 }
 async function final(): Promise<void> {
-  ocupada = true; e.fase = 'final'; await L('ha-fi1', 'ha-fi2'); so.cop(700, 0.25, 0.4); s.precinte.visible = false; await espera(1.2);
-  negre = true; await espera(1); acabat = true; mostraFi();
+  ocupada = true; e.fase = 'final'; await L('ha-fi1', 'ha-fi2'); so.cop(700, 0.25, 0.4); s.precinte.visible = false; await espera(0.8);
+  await trobada();
+  negre = true; await espera(1.2); acabat = true; mostraFi();
+}
+
+// ================= Acte 3 · La trobada (una escena: no s'hi ha de fer res) =================
+/** Si hi ha pla de cinema, la càmera no segueix ningú. `llumCasc`: la llum de l'Iri, des de l'escotilla o des del seu cap. */
+let cine: { pos: THREE.Vector3; mira: THREE.Vector3; fov: number } | null = null, llumCasc: 'escotilla' | 'iri' | null = null;
+const vessa = new THREE.Mesh(new THREE.BoxGeometry(0.9, 1, 0.35), new THREE.MeshBasicNodeMaterial({ color: new THREE.Color('#bcd6dc'), transparent: true, opacity: 0.6 })); vessa.visible = false; scene.add(vessa);
+const banderolaMa = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.24), new THREE.MeshStandardNodeMaterial({ color: new THREE.Color('#a8822a'), roughness: 0.95, side: THREE.DoubleSide })); banderolaMa.visible = false; scene.add(banderolaMa);
+async function trobada(): Promise<void> {
+  const vista = (y: number) => Math.atan2(Math.sin(y), Math.cos(y));
+  // en silenci: cap música fins que l'Iri és a terra
+  musica.posaVolum(0); vet.teletransporta(V(xi, 0.05, 13.75)); vet.rumb = Math.PI;
+  cine = { pos: V(xi + 0.05, 1.3, 12.45), mira: V(xi, 1.55, 13.75), fov: 46 }; snap = true;                     // des de dins: el que veu l'Iri
+  const y0 = s.escotilla.position.y; so.to(140, 90, 1.6, 0.18);
+  for (let k = 0; k <= 1; k += 0.03) { s.escotilla.position.y = y0 + k * 1.25; await espera(0.03); }
+  vessa.visible = true; so.to(500, 120, 1.4, 0.12); for (let k = 0; k <= 1; k += 0.05) { vessa.position.set(xi, 1.0 - k * 0.7, 12.55 + k * 0.4); vessa.scale.set(1, 1 - k * 0.8, 1); await espera(0.04); } vessa.visible = false;
+  llumCasc = 'escotilla'; await espera(2.4);
+  // la Vet li dona la mà; a negre, l'Iri baixa
+  vet.allarga(V(xi, 1.3, 12.6)); await espera(1.2);
+  negre = true; await espera(0.9);
+  iri.teletransporta(V(xi - 0.35, 0.05, 13.05)); iri.rumb = vista(Math.atan2(0.4, 0.65)); vet.teletransporta(V(xi + 0.15, 0.05, 13.75)); vet.rumb = vista(Math.atan2(-0.5, -0.7));
+  banderolaMa.visible = true; llumCasc = 'iri';
+  cine = { pos: V(xi + 3.0, 1.55, 14.1), mira: V(xi - 0.1, 1.25, 13.35), fov: 42 }; snap = true;
+  await espera(0.3); negre = false; musica.posaVolum(1);
+  vet.allarga(V(xi - 0.1, 1.0, 13.4)); iri.allarga(V(xi - 0.05, 1.0, 13.45)); await espera(2.2);
+  // la banderola, molla i rebregada: la Vet se la mira
+  vet.rumb = vista(Math.atan2(-0.6, -0.55)); await espera(1.6);
+  await L('ha-tr1', 'ha-tr2'); await espera(2.5);
 }
 
 // ---- Les pistes (Q) ----
@@ -261,11 +290,12 @@ function mostraFi(): void {
 
 const cap = new THREE.Vector3();
 let ara = 0, frame = 0, snap = true, zonaAra: Zona = zona(actiu().pos), yawFix = 0, yaw = 0, fov = 0; const rellotge = new THREE.Timer(), prova = { va: null as THREE.Vector3 | null, corre: true };
-(window as any).__hangar = { e, vet, iri, veus, toca, prova, camera, scene, s, accions, pista, fi: () => acabat, ocupada: () => ocupada, tecles };
+(window as any).__hangar = { e, vet, iri, veus, toca, prova, camera, scene, s, accions, pista, fi: () => acabat, ocupada: () => ocupada, tecles, llum: () => llumCasc };
 if (!Q.has('inici')) posaZona('hangar');
 el('ajuda').innerHTML = T.ui.ajudaHangar;
 el('portada').remove(); el('foscor').style.transition = 'opacity .8s'; el('foscor').classList.add('fora');
 if (e.fase === 'proleg') void proleg();
+else if (NOMES === 'trobada5') { e.h = 0.03; pintaQ('NIVELL 3\nNIVELL QUE DIEM: 0\nOBRIR'); void (async () => { await espera(1.5); await final(); })(); }
 else if (e.fase === 'purgaV') { pintaQ('NIVELL 0\nPRESSIÓ: SÍ\nNO OBRIR'); }
 else if (e.fase === 'precinte') pintaQ('NIVELL 0\nPRESSIÓ: NO\nNO OBRIR');
 const QUIETA: Entrada = { x: 0, z: 0, esprint: false, camina: true };
@@ -289,12 +319,20 @@ await renderer.setAnimationLoop(() => {
   if (e.qui === 'iri' && e.fase === 'tapa' && !e.tapada && !ocupada && !negre && tecles.has('KeyE') && Math.hypot(REIXA.x - p.x, REIXA.z - p.z) < 1.4) { e.tapaT += dt; banderola.visible = Math.floor(e.tapaT * 6) % 2 === 0; if (e.tapaT > 1.6) void tapada(); }
 
   const z = zona(p), k = CAMERES[z](p), mira = V(p.x, p.y + 1, p.z).lerp(k.mira, k.q);
-  if (z !== zonaAra || snap) { camera.position.copy(k.pos); cap.copy(mira); snap = false; } else { camera.position.lerp(k.pos, 1 - Math.exp(-dt * 5)); cap.lerp(mira, 1 - Math.exp(-dt * 7)); }
-  zonaAra = z; camera.lookAt(cap); const f = k.fov ?? 62; if (f !== fov) { camera.fov = fov = f; camera.updateProjectionMatrix(); }
+  if (cine) { if (snap) { camera.position.copy(cine.pos); cap.copy(cine.mira); snap = false; } camera.position.lerp(cine.pos, 1 - Math.exp(-dt * 3)); cap.lerp(cine.mira, 1 - Math.exp(-dt * 3)); if (camera.fov !== cine.fov) { camera.fov = fov = cine.fov; camera.updateProjectionMatrix(); } }
+  else if (z !== zonaAra || snap) { camera.position.copy(k.pos); cap.copy(mira); snap = false; } else { camera.position.lerp(k.pos, 1 - Math.exp(-dt * 5)); cap.lerp(mira, 1 - Math.exp(-dt * 7)); }
+  zonaAra = z; camera.lookAt(cap); const f = cine ? cine.fov : k.fov ?? 62; if (f !== fov) { camera.fov = fov = f; camera.updateProjectionMatrix(); }
   yawFix = Math.atan2(k.pos.x - mira.x, k.pos.z - mira.z);
   if (frame % 15 === 0) musica.posa(z === 'cambra' ? 'dins' : 'kessel'); musica.actualitza(false);
   // la llum: a la cambra, fosc i el llum del casc; a fora, com a la terminal
-  if (z === 'cambra') {
+  // la banderola, a la mà de l'Iri
+  if (banderolaMa.visible) { const m = iri.os('R Hand'); if (m) { m.getWorldPosition(banderolaMa.position); banderolaMa.position.y -= 0.12; banderolaMa.rotation.set(0.3, iri.rumb + 0.6, 0.5); } }
+  if (llumCasc) {
+    // la trobada: a la penombra de l'hangar, la llum del casc de l'Iri a la cara de la Vet
+    ambient.intensity = 0.32; omple.intensity = 3; focus.angle = 0.42; focus.distance = 10; focus.intensity = 40;
+    if (llumCasc === 'escotilla') focus.position.set(xi, 1.35, 12.3); else iri.os('Head')?.getWorldPosition(focus.position);
+    focus.target.position.set(vet.pos.x, 1.55, vet.pos.z);
+  } else if (z === 'cambra') {
     ambient.intensity = 0.12; omple.intensity = 1.2; const dv = V(Math.sin(b.rumb), 0, Math.cos(b.rumb));
     focus.position.set(p.x, p.y + 1.62, p.z).addScaledVector(dv, 0.15); focus.target.position.set(p.x, p.y + 0.7, p.z).addScaledVector(dv, 2.5); focus.intensity = 22; focus.angle = 0.6; focus.distance = 9;
   } else {
