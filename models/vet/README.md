@@ -15,7 +15,7 @@ Ordre (`bash run.sh <script> …`):
 3. `v5.py 2048`: pesos, malla de joc i l'atles de la roba cuinat (uns 5 min).
 4. `v6.py`: els moviments (els de l'Iri), els ossos dels ulls i les parpelles, i el GLB.
 5. `v7.py` i després `python3 v8.py`: la pell (amb el fons del cabell i les celles pintats) i els webp. `CLAR=<exponent>` aclareix la
-   pell (per defecte .5; 1, el to de MakeHuman).
+   pell (per defecte .4; 1, el to de MakeHuman).
 
 `cabell.py` fa el cabell, els monyos i les ulleres; `vista.py` fa vistes d'un `.blend` qualsevol. La textura de la granota, sense les
 etiquetes de marca, és `granota.png` a la carpeta de treball (l'original és `overallstexture1.png`, amb dos rectangles pintats del blau de fons).

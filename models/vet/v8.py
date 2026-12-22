@@ -30,7 +30,7 @@ for P,U,E in zip(q['P'],q['U'],q['E']):
     if abs(d)<1e-9: continue
     Y,X=np.mgrid[y0:y1,x0:x1]; a=((y[1]-y[2])*(X-x[2])+(x[2]-x[1])*(Y-y[2]))/d; b=((y[2]-y[0])*(X-x[2])+(x[0]-x[2])*(Y-y[2]))/d; c=1-a-b; mar=1.5/max(1,abs(d)**.5); dn=(a>=-mar)&(b>=-mar)&(c>=-mar); est=(a>=0)&(b>=0)&(c>=0); posa=est|(dn&~ple[y0:y1,x0:x1])
     v=a[...,None]*P[0]+b[...,None]*P[1]+c[...,None]*P[2]; pos[y0:y1,x0:x1][posa]=v[posa]; ore[y0:y1,x0:x1][posa]=(a*E[0]+b*E[1]+c*E[2])[posa]; ple[y0:y1,x0:x1]|=est
-CLAR=float(os.environ.get('CLAR','.5'))   # exponent: 1, el to de MakeHuman; menys, més clara
+CLAR=float(os.environ.get('CLAR','.4'))   # exponent: 1, el to de MakeHuman; menys, més clara
 toca=pos[...,2]>0; rng=np.random.default_rng(4)
 def soroll(mx,my):   # suau, a partir d'una graella petita
     g=Image.fromarray((rng.random((my,mx))*255).astype('uint8')).resize((W,H),Image.BICUBIC); return np.asarray(g,float)/255-.5
