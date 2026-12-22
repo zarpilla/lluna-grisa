@@ -288,6 +288,26 @@ buida. L'antena i l'escola es poden fer en qualsevol ordre. La prova s'acaba qua
 La llum de l'aula es cou amb més mostres i multiplicada per 8 (`llums` a `Z.cou`), perquè a dins n'hi ha molt poca i en 8 bits feia gra; el joc
 ho desfà amb `clar`. `models/carrer.py` hi té una tapa en lloc de l'escola perquè faci ombra: si es mou l'edifici, s'han de coure tots dos.
 
+## La part 2, la cisterna (`?cisterna`)
+
+La part de la Vet, en caixes grises (el guió: [guio-cisterna.md](../_esbossos/lluna-grisa/guio-cisterna.md)). És una escena a part, com la presa:
+`src/gris/cisterna/sales.ts` (les sales, tot a terra i en fila al llarg de x) i `src/gris/cisterna/main.ts` (els trencaclosques, les càmeres i
+les preguntes d'interfon). S'hi arriba amb el botó «Continua amb la Vet» del final de la part 1, o amb `?cisterna`; `?inici=` `cabina`,
+`maquines`, `manega`, `nimbus`, `vestidors`, `magatzem`, `comptadors6`, `hangar`, `revisio` o `baixar` comença més endavant. Es desa sola
+(`lluna-grisa-cisterna`, a `desa.ts`).
+
+- **La Cantimplora:** el filtre de la ràdio (tres peces; l'agulla diu quantes en són bones), el Moll 7, la ruta, la bomba (cal treure un rodet,
+  no l'acoblament: ho diu la placa) i la tornada. La trapa de la mànega no s'obre fins que tot és fet.
+- **La mànega:** cinc trams de 12 m. Cada tram fa una purga cada 11 s (3 s de llum vermella i 3 d'aigua). La vàlvula del tram l'atura, però la 2a
+  i la 4a són encallades: aquells trams s'han de passar entre purga i purga. Si l'agafa, torna a la cambra de vàlvula d'abans.
+- **Nimbus:** la granota del cistell de les brutes i la caixa d'eines, la porta del passadís (interfon), l'adaptador del magatzem (tres cables:
+  les potes de la vella, en l'ordre de la placa de la 6), el cap de torn (pregunta en entrar a comptadors i diu «disset» quan contesta una porta),
+  el quadre de torns, les vàlvules A i B de la purga (cada 14 s), i la revisió del control a l'hangar. Una resposta dolenta fa venir el
+  supervisor: cal sortir de la sala o amagar-se a l'armari dels vestidors; si no, torna als vestidors. Res no es perd.
+- **El final:** escenes en una cabina amb una finestra pintada (`vistaFinal`), i la tria de baixar a buscar l'Iri o seguir el pla de vol.
+- `window.__cisterna` (`e`, `toca`, `prova.va`, `pista`…) serveix per jugar-la des de la consola. La partida sencera amb un bot dura uns 10 minuts
+  sense llegir res; jugada de debò, n'hauria de fer uns 70 (guió).
+
 ## Dins de la presa (`?presa`)
 
 Les set sales de dins de la presa, a la mateixa pàgina que la vall però en una escena a part (`src/gris/joc.ts` tria quina es carrega; el pas d'una

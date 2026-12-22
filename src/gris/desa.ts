@@ -5,7 +5,7 @@
  * `zona` diu on és el jugador, per tornar-hi en obrir el joc (joc.ts).
  * Amb ?inici= o ?bot no es llegeix ni es desa (són proves); ?nou l'esborra i comença de zero, i a la pantalla de començar, la tecla N també.
  */
-const CLAU = 'lluna-grisa-vall', CLAU_PRESA = 'lluna-grisa-presa', CLAU_ZONA = 'lluna-grisa-zona', VERSIO = 1;
+const CLAU = 'lluna-grisa-vall', CLAU_PRESA = 'lluna-grisa-presa', CLAU_CISTERNA = 'lluna-grisa-cisterna', CLAU_ZONA = 'lluna-grisa-zona', VERSIO = 1;
 export const CLAU_MUSICA = 'lluna-grisa-musica';
 
 /** El joc es deia Tèbia fins al 2026-12-21: les partides desades amb els noms vells passen als nous. */
@@ -35,7 +35,7 @@ export function llegeix(): Partida | null {
   try { const p = JSON.parse(localStorage.getItem(CLAU) ?? 'null') as Partida | null; return p && p.v === VERSIO ? p : null; } catch { return null; }
 }
 export function desa(p: Partida): void { try { localStorage.setItem(CLAU, JSON.stringify(p)); } catch { /* sense lloc: es juga igual */ } }
-export function esborra(): void { try { localStorage.removeItem(CLAU); localStorage.removeItem(CLAU_PRESA); localStorage.removeItem(CLAU_ZONA); } catch { /* res */ } }
+export function esborra(): void { try { localStorage.removeItem(CLAU); localStorage.removeItem(CLAU_PRESA); localStorage.removeItem(CLAU_CISTERNA); localStorage.removeItem(CLAU_ZONA); } catch { /* res */ } }
 export const VERSIO_PARTIDA = VERSIO;
 
 // ---- La presa ----
@@ -47,7 +47,14 @@ export function llegeixPresa(): PartidaPresa | null {
 export function desaPresa(p: PartidaPresa): void { try { localStorage.setItem(CLAU_PRESA, JSON.stringify(p)); } catch { /* res */ } }
 export function esborraPresa(): void { try { localStorage.removeItem(CLAU_PRESA); } catch { /* res */ } }
 
+// ---- La cisterna (la part 2, la de la Vet): com la presa ----
+export function llegeixCisterna(): PartidaPresa | null {
+  try { const p = JSON.parse(localStorage.getItem(CLAU_CISTERNA) ?? 'null') as PartidaPresa | null; return p && p.v === VERSIO ? p : null; } catch { return null; }
+}
+export function desaCisterna(p: PartidaPresa): void { try { localStorage.setItem(CLAU_CISTERNA, JSON.stringify(p)); } catch { /* res */ } }
+export function esborraCisterna(): void { try { localStorage.removeItem(CLAU_CISTERNA); } catch { /* res */ } }
+
 // ---- On és ----
-export type ZonaJoc = 'vall' | 'presa';
-export function zonaDesada(): ZonaJoc { try { return localStorage.getItem(CLAU_ZONA) === 'presa' ? 'presa' : 'vall'; } catch { return 'vall'; } }
+export type ZonaJoc = 'vall' | 'presa' | 'cisterna';
+export function zonaDesada(): ZonaJoc { try { const z = localStorage.getItem(CLAU_ZONA); return z === 'presa' || z === 'cisterna' ? z : 'vall'; } catch { return 'vall'; } }
 export function posaZona(z: ZonaJoc): void { try { localStorage.setItem(CLAU_ZONA, z); } catch { /* res */ } }

@@ -174,12 +174,12 @@ export async function feLloc(scene: THREE.Scene, mon: RAPIER.World, alcada: (x: 
   }
 
   // ---- El vestit, plegat a terra al costat de la nau, amb el casc a sobre (es veu quan l'Iri se l'ha tret) ----
-  const vestit = new THREE.Group(), vm = (c: string, r = 0.75) => new THREE.MeshStandardNodeMaterial({ color: new THREE.Color(c), roughness: r });
+  const vestit = new THREE.Group(); let casc!: THREE.Group; const vm = (c: string, r = 0.75) => new THREE.MeshStandardNodeMaterial({ color: new THREE.Color(c), roughness: r });
   { const x = NAU.x + 4.7, z = NAU.z + 7.6, y = alcada(x, z); vestit.position.set(x, y, z); vestit.rotation.y = 0.5;
     const p = (g: THREE.BufferGeometry, m: THREE.Material, px: number, py: number, pz: number, ry = 0) => { const o = new THREE.Mesh(g, m); o.position.set(px, py, pz); o.rotation.y = ry; o.castShadow = o.receiveShadow = true; vestit.add(o); };
     p(new THREE.BoxGeometry(0.62, 0.13, 0.46), vm('#b8814c'), 0, 0.065, 0); p(new THREE.BoxGeometry(0.55, 0.11, 0.4), vm('#a87545'), 0.02, 0.18, 0.01, 0.12); p(new THREE.BoxGeometry(0.5, 0.05, 0.06), vm('#5b5f63', 0.5), 0, 0.245, -0.12, 0.12);
     // el casc, dret sobre l'anella del coll, amb la visera fumada de cara a la nau i la placa taronja del costat (abans, ajagut, semblava un rotlle de paper, 1372)
-    const casc = new THREE.Group(); casc.position.set(-0.5, 0, 0.14); casc.rotation.set(0.12, 0.6, 0.18); vestit.add(casc);
+    casc = new THREE.Group(); casc.position.set(-0.5, 0, 0.14); casc.rotation.set(0.12, 0.6, 0.18); vestit.add(casc);
     const c = (g: THREE.BufferGeometry, m: THREE.Material, px: number, py: number, pz: number, rx = 0, ry = 0) => { const o = new THREE.Mesh(g, m); o.position.set(px, py, pz); o.rotation.set(rx, ry, 0); o.castShadow = o.receiveShadow = true; casc.add(o); };
     const visera = new THREE.MeshStandardNodeMaterial({ color: new THREE.Color('#3b2c18'), roughness: 0.06, metalness: 0.7 });
     c(new THREE.TorusGeometry(0.135, 0.028, 10, 32), vm('#5b5f63', 0.45), 0, 0.03, 0, Math.PI / 2);
@@ -190,7 +190,7 @@ export async function feLloc(scene: THREE.Scene, mon: RAPIER.World, alcada: (x: 
   vestit.visible = false; scene.add(vestit);
   c.fes();
   return {
-    nau: { obj: nau as THREE.Object3D, engega: aNau(-0.75, 0.15, -1.7), motor: aNau(1.35, 0.2, 1.7), agulla: aNau(-0.75, 0.1, -0.35), diposit: aNau(0.3, 0.1, 1.35), centre: V(NAU.x, yNau, NAU.z), llums, velles, vestit },
+    nau: { obj: nau as THREE.Object3D, engega: aNau(-0.75, 0.15, -1.7), motor: aNau(1.35, 0.2, 1.7), agulla: aNau(-0.75, 0.1, -0.35), diposit: aNau(0.3, 0.1, 1.35), centre: V(NAU.x, yNau, NAU.z), llums, velles, vestit, casc },
     poble: { girs: { plats: plats.gir, botiga: botiga.gir, escola: escola.gir }, plats: plats.finestra, botiga: botiga.porta, escola: escola.finestra, tauler: V(P.x - 6, T + 1.4, P.z + 9.1), aixeta: aixetaPlaca, gota },
     casa: { trapa, portaCasa, aixeta, raig, valvula, agulla, capsa, ganxo, armari, clau, llibreta: V(X - 2.2, H + 0.8, Z + 0.6), cadira: V(X - 0.9, H + 0.5, Z - 0.5), llums: { cuina: llumCuina, taller: llumTaller } },
     portaPresa, raigForca, caixes: c,

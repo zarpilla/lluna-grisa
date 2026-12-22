@@ -89,7 +89,10 @@ export class Guio {
     else if (inici === 'desguas' || inici === 'porta' || inici === 'buida') { this.alActe2(); this.fuita = false; this.radio = true; this.fase = 'acte3'; this.esc.goma = false; Object.assign(this.ant, { entra: true, purga: false, pressio: 1, corrent: true }); if (inici === 'porta') { des.salta(); this.fase = 'porta'; for (const v of ['ombra', 'des-fet']) this.vist.add(v); } if (inici === 'buida') { D0(des); this.fase = 'porta'; } }
     else void this.obertura();
     if (inici || partida) this.l.nau.vestit.visible = true;
+    if (this.vist.has('a4-casc')) this.l.nau.casc.visible = false;      // (a l'acte 4 se l'ha endut)
   }
+  /** On és el casc plegat al costat de la nau. */
+  private cascOn(): THREE.Vector3 { const c = this.l.nau.casc; c.updateWorldMatrix(true, false); return c.getWorldPosition(new THREE.Vector3()); }
   /** Salta al segon acte: el motor va, el dipòsit perd i la nau és a les fosques. */
   private alActe2() { this.fuita = true; this.agafaBona(true); this.sobre.clear(); this.pintaSobre(); }
   get onEs(): string { return this.fase; }
@@ -178,9 +181,11 @@ export class Guio {
     const alaNau = () => this.fase === 'nau' || this.fase === 'conversa';
     a('engega', 'engega', nau.engega, 'fora', () => alaNau() || this.fase === 'engega' || this.fase === 'acte4', () => {
       if (this.fase === 'engega') { void this.final(); return; }
-      if (this.fase === 'acte4') { void this.salt(); return; }
+      if (this.fase === 'acte4') { if (this.vist.has('a4-casc')) void this.salt(); else void this.veus.comenta('i-a4-sensecasc'); return; }
       this.so.to(60, 190, 1.2, 0.2); this.veu('gira', 'i-engega');
     }, N, PN, GN);
+    // acte 4: abans del salt, el casc del vestit plegat. És l'única ràdio que li quedarà (la de la nau, sota l'aigua), i fora de la vall no s'hi respira (guio.md)
+    a('casc', 'casc', this.cascOn(), 'fora', () => this.fase === 'acte4' && !this.vist.has('a4-casc'), () => { this.vist.add('a4-casc'); nau.casc.visible = false; void this.veus.comenta('i-a4-casc'); }, 1.6, [0.25, 0.3, 0.25]);
     a('motor', 'motor', nau.motor, 'fora', alaNau, () => this.veu('cremat', 'i-motor'), N, [0.55, 0.5, 0.7], GN);
     a('tapa', 'tapa', nau.diposit, 'fora', () => this.sobre.has('goma') && (this.fase === 'antena' || this.fase === 'goma'), () => void this.tapa(), N + 0.3, [0.5, 0.5, 0.6], GN);
     a('agulla', 'agulla', nau.agulla, 'fora', alaNau, () => this.veu('agulla', 'i-agulla'), N, PN, GN);
@@ -364,11 +369,17 @@ export class Guio {
     this.so.cop(160, 1.4, 0.6); this.so.gota(1); await espera(1.4);
     // beu… i la descàrrega cau més que mai: l'aigua puja de cop i entra pel dipòsit obert
     void this.avis('k-a4-cop'); this.l.raigForca.value = 1.25; await espera(2.5);
-    const n0 = this.nivell4, y0 = N.getWorldPosition(new THREE.Vector3()).y, rx = N.rotation.x;
-    await pas(9, (k) => { this.nivell4 = THREE.MathUtils.lerp(n0, RIUADA.cop, THREE.MathUtils.smoothstep(k, 0, 0.6)); const e = THREE.MathUtils.smoothstep(k, 0.25, 1); N.getWorldPosition(w); mou(w.setY(y0 + (this.nivell4 - n0) * (1 - e) - e * 4.6)); N.rotation.x = rx + e * 0.35; this.vista!.a.copy(w); });      // (la càmera, quieta: la nau baixa sola)
-    N.visible = false;
+    // l'onada la gira i l'empeny contra l'escola: hi queda recolzada de cua, arran de la teulada (l'Iri no sap nedar: en surt per aquí)
+    const n0 = this.nivell4, y0 = N.getWorldPosition(new THREE.Vector3()).y, rx = N.rotation.x, rz = N.rotation.z, t = TEULADA(), cap = on.clone().sub(t).setY(0).normalize(), vora = t.clone().addScaledVector(cap, 5.4);
+    await pas(6, (k) => { this.nivell4 = THREE.MathUtils.lerp(n0, RIUADA.cop, THREE.MathUtils.smoothstep(k, 0, 0.8)); const e = THREE.MathUtils.smoothstep(k, 0.15, 1); mou(on.clone().lerp(vora, e).setY(THREE.MathUtils.lerp(y0, RIUADA.cop - 1.2, e) + (1 - e) * (this.nivell4 - n0))); N.rotation.x = rx + e * 0.3; N.rotation.z = rz + e * 0.18; N.getWorldPosition(w); this.vista!.a.copy(w); });
+    // un pla de lluny: l'Iri surt per la cabina a la teulada
+    this.solid?.(t, [6.8, 0.06, 3.8], GIR_ESCOLA); b.teletransporta(t.clone().addScaledVector(cap, 2.9).setY(t.y + 0.1)); b.rumb = Math.atan2(-cap.x, -cap.z); this.amagada = false;
+    this.vista = { pos: t.clone().addScaledVector(cap, 9).add(V(-12, 6, 6)), a: t.clone().addScaledVector(cap, 3.5), fov: 50 }; this.so.cop(300, 0.3, 0.3); await espera(2.2);
+    // i la Llavor rellisca enrere i s'enfonsa entre les cases
+    const y1 = N.getWorldPosition(new THREE.Vector3()).y, rx1 = N.rotation.x;
+    await pas(6, (k) => { const e = THREE.MathUtils.smoothstep(k, 0, 1); mou(vora.clone().lerp(on, e * 0.6).setY(y1 - e * 6)); N.rotation.x = rx1 + e * 0.25; N.getWorldPosition(w); this.vista!.a.lerp(w, 0.05); });      // (la càmera, quieta: la nau baixa sola)
+    this.so.gota(1); N.visible = false;
     // l'Iri, dalt de la teulada de l'escola
-    const t = TEULADA(), cap = on.clone().sub(t).setY(0).normalize(); this.solid?.(t, [6.8, 0.06, 3.8], GIR_ESCOLA); b.teletransporta(t.clone().addScaledVector(cap, 2.5).setY(t.y + 0.1)); b.rumb = Math.atan2(cap.x, cap.z); this.amagada = false;
     this.vista = { pos: t.clone().addScaledVector(cap, -1.2).setY(t.y + 2.4), a: on.clone().setY(this.nivell4) };
     await espera(0.6); await this.veus.diu('i-a4-vet', 'v-a4-tall'); this.radio = false; this.so.cop(90, 0.4, 0.3);
     await espera(1.2); await this.veus.diu('i-a4-fi'); await espera(2);
@@ -468,7 +479,7 @@ export class Guio {
         const D = this.des, m = TOCA_DESGUAS.palanca; if (Math.hypot(p.x - m.x, p.z - m.z) > 14 || p.y < 20) return this.valBici(p, m) ? { text: 'bici', on: this.bici.on } : { text: 'desguasPresa', on: m };
         return D.equilibrat ? { text: 'desObre', on: m } : D.omple ? { text: 'omple', on: null } : this.vist.has('desGruny') ? { text: 'desIguala', on: TOCA_DESGUAS.roda } : { text: 'desPalanca', on: m };      // (de la comporta no en sap res fins que la palanca no gruny)
       }
-      case 'acte4': return aLaNau ? { text: 'a4Engega', on: nau.engega } : { text: 'a4Nau', on: sostre };
+      case 'acte4': return !aLaNau ? { text: 'a4Nau', on: sostre } : v.has('a4-casc') ? { text: 'a4Engega', on: nau.engega } : { text: 'a4Casc', on: this.cascOn() };
       case 'salt': return null;
       case 'porta': {
         if (this.vista) return null;

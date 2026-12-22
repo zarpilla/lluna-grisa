@@ -1,0 +1,181 @@
+/**
+ * La part 2, la cisterna (_esbossos/lluna-grisa/guio-cisterna.md), en caixes grises: la Cantimplora per dins, la mànega i el dipòsit Nimbus.
+ * Tot és a terra (y = 0) i en fila al llarg de x; z va de la paret del fons (0) a la de la càmera (FONS). Aquí hi ha el que no canvia, i les peces que el joc mou.
+ *   Cantimplora: cabina (-44..-32), passadís (-32..-26), bodega (-26..-10), màquines (-10..0)
+ *   La mànega: 10..70, baixa i estreta, en cinc trams de 12 m
+ *   Nimbus: acoblament (80..90), vestidors (90..102), passadís (102..112), magatzem (112..122), comptadors (122..134), hangar (134..160, més fondo)
+ */
+import * as THREE from 'three/webgpu';
+import { Caixes, type Solta } from '../caixes';
+import { ombra, peca, placa } from '../presa/sales';
+
+export const FONS = 6.2, HANGAR = 10.5;
+/** La mànega: d'on a on, els trams i les cambres de vàlvula (entre tram i tram). */
+export const MANEGA = { x0: 10, x1: 70, tram: 12, z0: 2.2, z1: 3.8, alt: 2.05 } as const;
+export const TRAMS = 5;
+/** Les vàlvules que no es mouen (la 1 i la 3): aquests trams s'han de passar entre purga i purga. */
+export const ENCALLADES = [1, 3];
+
+const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+// la Cantimplora és de la Confraria: verds i fusta; Nimbus, de la Kessel: grisos freds i blanc
+const VERD = '#7d8a78', VERD_T = '#5f6a5c', SOSTRE_V = '#8f9a88', FUSTA = '#9a8463', GRIS = '#a4a8ac', GRIS_T = '#7c8085', BLANC = '#c9ccce', FERRO = '#5b626a', TOCA = '#c8452e', MANEGA_C = '#6e6a5e';
+
+export type SalesCisterna = ReturnType<typeof feSales>;
+export function feSales(scene: THREE.Scene, b: Caixes) {
+  const cx = (x0: number, x1: number, y0: number, y1: number, z0: number, z1: number, c: string, solid = true) => { if (x1 > x0 && y1 > y0 && z1 > z0) b.posa((x0 + x1) / 2, y0, (z0 + z1) / 2, x1 - x0, y1 - y0, z1 - z0, c, { solid }); };
+  const solta = (x0: number, x1: number, y0: number, y1: number, z0: number, z1: number, c: string, solid = true): Solta => b.solta((x0 + x1) / 2, y0, (z0 + z1) / 2, x1 - x0, y1 - y0, z1 - z0, c, { solid });
+  const G = 0.3;
+  /** Una sala: terra, sostre i les dues parets llargues (la del fons i la de la càmera). Les dels extrems, a part, amb el pas. */
+  const sala = (x0: number, x1: number, alt: number, mur: string, terra: string, sostre: string, fons = FONS) => {
+    cx(x0, x1, -G, 0, 0, fons, terra); cx(x0, x1, alt, alt + G, 0, fons, sostre); cx(x0, x1, 0, alt, -G, 0, mur); cx(x0, x1, 0, alt, fons, fons + G, mur);
+  };
+  /** Una paret de través (a x), amb un pas de z0 a z1 i fins a h d'alt (o tancada del tot). */
+  const trav = (x: number, alt: number, mur: string, pas?: [number, number, number], fons = FONS) => {
+    if (!pas) return cx(x - G / 2, x + G / 2, 0, alt, 0, fons, mur);
+    cx(x - G / 2, x + G / 2, 0, alt, 0, pas[0], mur); cx(x - G / 2, x + G / 2, 0, alt, pas[1], fons, mur); cx(x - G / 2, x + G / 2, pas[2], alt, pas[0], pas[1], mur);
+  };
+  const ALT = 3.2;
+
+  // ================= La Cantimplora =================
+  sala(-44, -32, ALT, VERD, VERD_T, SOSTRE_V); sala(-26, 0, ALT, VERD, VERD_T, SOSTRE_V);
+  // el passadís: estret
+  cx(-32, -26, -G, 0, 2, 4, VERD_T); cx(-32, -26, 2.4, 2.4 + G, 2, 4, SOSTRE_V); cx(-32, -26, 0, 2.4, 1.7, 2, VERD); cx(-32, -26, 0, 2.4, 4, 4.3, VERD);
+  trav(-44, ALT, VERD); trav(-32, ALT, VERD, [2, 4, 2.3]); trav(-26, ALT, VERD, [2, 4, 2.3]); trav(-10, ALT, VERD, [2.4, 4.6, 2.4]);
+  // la cabina: la taula de la ràdio, la consola de la ruta i la finestra
+  cx(-43, -39.4, 0, 0.85, 0.15, 1.1, FUSTA); cx(-43.4, -39, 0.85, 1.9, 0.05, 0.35, FERRO);
+  cx(-36.4, -34.6, 0, 1.05, 0.2, 1.0, FERRO);
+  const cadira = () => cx(-41.6, -41, 0, 0.5, 1.5, 2.1, FUSTA); cadira();
+  const finestra = gris(scene, V(-37.9, 1.85, 0.02), 3.4, 1.7);
+  const llumRadio = new THREE.PointLight(0x7dffb0, 0, 6, 1.6); llumRadio.position.set(-41.2, 1.4, 0.9); scene.add(llumRadio);
+  // les tres peces del filtre i l'agulla del soroll
+  const filtre = [-42.5, -41.7, -40.9].map((x) => { const m = peca(scene, new THREE.BoxGeometry(0.22, 0.32, 0.06), TOCA, V(x, 1.35, 0.38)); return m; });
+  const agullaSoroll = peca(scene, new THREE.BoxGeometry(0.02, 0.24, 0.01), '#f2e7c9', V(-39.9, 1.2, 0.37)); agullaSoroll.geometry.translate(0, 0.12, 0);
+  cx(-40.2, -39.6, 1.08, 1.5, 0.33, 0.36, '#23211e', false);
+  const pantalla = placa(scene, 'NIMBUS ·\nKESSEL S.A.', V(-35.5, 1.45, 0.7), 1.3, 0.62, { rx: -0.5, fons: '#18221c', tinta: '#7dffb0' });
+  // la bodega: setze contenidors, dues fileres de vuit
+  for (let i = 0; i < 8; i++) for (const z of [0.35, 1.95]) cx(-24.6 + i * 1.85, -23.1 + i * 1.85, 0, 2.1, z, z + 1.3, i % 2 ? '#7a8590' : '#86929c');
+  // la sala de màquines: la bomba, la placa, el manòmetre i la trapa de la mànega
+  cx(-7.4, -3.2, 0, 1.3, 0.2, 1.6, FERRO); cx(-3.2, -0.3, 0.55, 0.85, 0.7, 1.0, MANEGA_C);
+  const PECES_BOMBA = { acoblament: V(-6.6, 1.3, 1.0), rodet: V(-5.3, 1.3, 1.0), filtre: V(-4.0, 1.3, 1.0) };
+  const peces = Object.fromEntries(Object.entries(PECES_BOMBA).map(([k, p]) => [k, peca(scene, k === 'acoblament' ? new THREE.CylinderGeometry(0.22, 0.22, 0.25, 16) : k === 'rodet' ? new THREE.TorusGeometry(0.2, 0.07, 8, 18) : new THREE.BoxGeometry(0.4, 0.3, 0.3), TOCA, p.clone().add(V(0, 0.18, 0)))])) as unknown as Record<keyof typeof PECES_BOMBA, THREE.Mesh>;
+  placa(scene, 'BOMBA DE MÀNEGA\nDOS RODETS: CADA UN, MITJA FORÇA\nUN SOL ACOBLAMENT: SENSE, RES', V(-8.4, 1.75, 0.03), 1.6, 0.6);
+  cx(-2.4, -1.6, 1.4, 2.2, 0, 0.12, '#e6dfcd', false);
+  const agullaBomba = peca(scene, new THREE.BoxGeometry(0.025, 0.32, 0.01), '#23211e', V(-2, 1.5, 0.14)); agullaBomba.geometry.translate(0, 0.16, 0);
+  const trapa = solta(-0.4, -0.1, 0, 1.8, 2.6, 3.8, TOCA);
+
+  // ================= La mànega =================
+  const M = MANEGA;
+  cx(M.x0, M.x1, -G, 0, M.z0, M.z1, MANEGA_C); cx(M.x0, M.x1, M.alt, M.alt + G, M.z0 - 0.6, M.z1 + 0.6, MANEGA_C);
+  cx(M.x0, M.x1, 0, M.alt, M.z0 - G, M.z0, '#5e5a50'); cx(M.x0, M.x1 - 2.6, 0, M.alt, M.z1, M.z1 + G, '#5e5a50'); cx(M.x1 - 0.2, M.x1, 0, M.alt, M.z1, M.z1 + G, '#5e5a50'); cx(M.x1 - 2.6, M.x1 - 0.2, 0, 0.3, M.z1, M.z1 + G, '#5e5a50'); cx(M.x1 - 2.6, M.x1 - 0.2, 1.9, M.alt, M.z1, M.z1 + G, '#5e5a50');      // (amb el forat del vidre)
+  trav(M.x0, M.alt, MANEGA_C, undefined); trav(M.x1, M.alt, MANEGA_C, undefined);
+  // les costelles i les cambres de vàlvula (entre tram i tram, més amples: s'hi està a resguard)
+  for (let x = M.x0 + 1.5; x < M.x1; x += 1.5) cx(x, x + 0.12, 1.85, M.alt, M.z0, M.z1, '#8d8673', false);
+  const trams = Array.from({ length: TRAMS }, (_, i) => {
+    const x0 = M.x0 + i * M.tram, x1 = x0 + M.tram;
+    const llum = new THREE.Mesh(new THREE.BoxGeometry(M.tram - 1.2, 0.05, 0.12), new THREE.MeshStandardNodeMaterial({ color: 0x331a14, emissive: 0xff3320, emissiveIntensity: 0 })); llum.position.set((x0 + x1) / 2, M.alt - 0.04, M.z1 - 0.1); scene.add(llum);
+    const aigua = new THREE.Mesh(new THREE.BoxGeometry(M.tram - 1, 1, M.z1 - M.z0), new THREE.MeshStandardNodeMaterial({ color: 0x2e4a45, transparent: true, opacity: 0.7, roughness: 0.2, depthWrite: false })); aigua.position.set((x0 + x1) / 2, 0, (M.z0 + M.z1) / 2); aigua.visible = false; scene.add(aigua);
+    const valvula = peca(scene, new THREE.TorusGeometry(0.2, 0.035, 8, 20), ENCALLADES.includes(i) ? '#7b5a45' : TOCA, V(x0 + 1.1, 1.05, M.z0 + 0.05)); valvula.rotation.y = 0;
+    return { x0, x1, llum, aigua, valvula };
+  });
+  const ventall = placa(scene, 'MÀNEGA · TRAM 1', V(M.x0 + 0.5, 1.6, M.z0 + 0.02), 0.9, 0.3);
+  // a l'altre extrem: el vidre glaçat de la sala d'acoblament, i l'ombra de darrere
+  const ombraVidre = ombra(scene, false); ombraVidre.position.set(M.x1 - 1.4, 1.0, M.z1 + 0.75);
+  const vidreMg = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 1.6), new THREE.MeshStandardNodeMaterial({ color: 0xdfe6e2, emissive: 0xffe2b0, emissiveIntensity: 0.35, transparent: true, opacity: 0.55, roughness: 0.35, depthWrite: false, side: THREE.DoubleSide }));
+  vidreMg.position.set(M.x1 - 1.4, 1.1, M.z1 + 0.32); vidreMg.renderOrder = 2; scene.add(vidreMg);
+  cx(M.x1 - 2.6, M.x1 - 0.2, -G, 0, M.z1 + 0.3, M.z1 + 1.4, BLANC); cx(M.x1 - 2.6, M.x1 - 0.2, 0, M.alt, M.z1 + 1.4, M.z1 + 1.7, BLANC);
+
+  // ================= Nimbus =================
+  sala(80, 134, ALT, GRIS, GRIS_T, BLANC); sala(134, 160, 5.2, GRIS, GRIS_T, BLANC, HANGAR);
+  trav(80, ALT, GRIS); trav(160, 5.2, GRIS, undefined, HANGAR);
+  trav(90, ALT, GRIS, [2.2, 4.2, 2.4]); trav(102, ALT, GRIS, [2.2, 4.2, 2.4]); trav(112, ALT, GRIS, [2.2, 4.2, 2.4]); trav(122, ALT, GRIS, [2.2, 4.2, 2.4]);
+  trav(134, 5.2, GRIS, [2.2, 4.2, 2.4]); cx(134 - G / 2, 134 + G / 2, 0, 5.2, FONS, HANGAR, GRIS); cx(134 - G / 2, 134 + G / 2, ALT + G, 5.2, 0, FONS, GRIS);
+  // la porta del passadís, amb l'interfon
+  const porta1 = solta(106.85, 107.15, 0, 2.4, 2.2, 4.2, FERRO); cx(106.85, 107.15, 0, ALT, 0, 2.2, GRIS); cx(106.85, 107.15, 0, ALT, 4.2, FONS, GRIS); cx(106.85, 107.15, 2.4, ALT, 2.2, 4.2, GRIS);
+  cx(106.4, 106.8, 1.2, 1.5, 4.25, 4.35, '#3a3c3f', false);
+  // l'acoblament: la trapa per on surt, els comptadors i el vidre glaçat
+  cx(80.2, 81.4, 0, 1.4, 2.4, 3.8, FERRO, false);
+  for (let i = 0; i < 6; i++) cx(82.5 + i * 1.1, 83.3 + i * 1.1, 0.9, 1.7, 0.02, 0.2, '#e6dfcd', false);
+  // els vestidors: les granotes penjades, la bugaderia, el cistell de les brutes, el banc amb la caixa d'eines i l'armari
+  for (let i = 0; i < 12; i++) cx(90.6 + i * 0.4, 90.9 + i * 0.4, 0.55, 1.75, 0.15, 0.55, i % 3 ? '#8d9297' : '#9aa0a5', false);
+  cx(90.4, 95.6, 1.8, 1.86, 0.1, 0.6, FERRO);
+  cx(96.2, 98, 0, 1.6, 0.1, 1.3, BLANC); const comptadorBug = placa(scene, 'PENJADES 12 · ENTREN 0 · SURTEN 0', V(97.1, 1.35, 1.31), 1.4, 0.22, { fons: '#1d2124', tinta: '#e8e2c0' });
+  cx(98.5, 99.4, 0, 0.7, 0.3, 1.1, '#6d6a62');
+  cx(92, 95, 0, 0.45, 4.6, 5.3, FUSTA); const caixa = peca(scene, new THREE.BoxGeometry(0.55, 0.3, 0.28), TOCA, V(93.4, 0.6, 4.95));
+  const armari = solta(100.2, 101.8, 0, 2.3, 0.1, 1.1, '#6f757b', false); cx(100.2, 101.8, 0, 2.3, 1.1, 1.15, '#5e6368', false);
+  // el magatzem: prestatges, la vàlvula vella, el banc de l'adaptador
+  for (const x of [113, 116.5]) { cx(x, x + 2.6, 0, 2.6, 0.1, 0.7, FERRO); for (const y of [0.6, 1.3, 2]) cx(x, x + 2.6, y, y + 0.05, 0.1, 0.75, '#6c7278', false); }
+  const vella = peca(scene, new THREE.CylinderGeometry(0.09, 0.09, 0.3, 12), '#b6893c', V(114.2, 1.5, 0.45));
+  cx(119.4, 121.6, 0, 0.9, 0.2, 1.2, FUSTA);
+  const cables = [120.0, 120.5, 121.0].map((x) => placa(scene, '·', V(x, 1.1, 1.21), 0.42, 0.18, { fons: '#2a2c2e', tinta: '#e8e2c0' }));
+  const llumAdaptador = peca(scene, new THREE.SphereGeometry(0.07, 12, 8), '#3a2a20', V(121.35, 1.0, 0.8));
+  // comptadors: el quadre de torns, el panell de la purga (vàlvules A i B), el comptador gran i el vidre del cap de torn
+  cx(123, 126, 1.0, 2.4, 0.02, 0.12, '#e6dfcd', false); const quadreTorns = placa(scene, 'QUADRE DE TORNS\n1 · RUTA  2 · RUTA  6 · —', V(124.5, 1.7, 0.13), 2.8, 1.2);
+  cx(127.4, 130.6, 0.5, 2.2, 0.02, 0.3, FERRO);
+  const vA = peca(scene, new THREE.TorusGeometry(0.17, 0.03, 8, 18), TOCA, V(128.2, 1.3, 0.34)), vB = peca(scene, new THREE.TorusGeometry(0.17, 0.03, 8, 18), TOCA, V(129.8, 1.3, 0.34));
+  placa(scene, 'A · PURGA → DIPÒSIT', V(128.2, 1.75, 0.33), 0.9, 0.16); placa(scene, 'B · PURGA → HANGAR', V(129.8, 1.75, 0.33), 0.9, 0.16);
+  const agullaGran = peca(scene, new THREE.BoxGeometry(0.03, 0.4, 0.01), '#23211e', V(132, 1.6, 0.16)); agullaGran.geometry.translate(0, 0.2, 0); cx(131.4, 132.6, 1.2, 2.2, 0.02, 0.14, '#e6dfcd', false);
+  const capTorn = ombra(scene, true); capTorn.position.set(132.4, 1.1, 0.02);
+  const vidreCap = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 1.4), vidreMg.material); vidreCap.position.set(132.4, 1.35, 0.07); vidreCap.renderOrder = 2; scene.add(vidreCap);
+  // l'hangar: les dues que volen, la 6 al racó i la cabina de control (una finestra amb llum, amunt, al fons)
+  for (const x of [139, 146]) { cx(x, x + 5, 0.4, 2.8, 2.2, 5.6, '#b9bdc0'); cx(x + 1, x + 4, 2.8, 3.4, 3, 4.8, '#a9adb0'); cx(x - 0.8, x, 1.2, 1.8, 3.4, 4.4, '#8f9396'); for (const dx of [0.6, 4.4]) cx(x + dx - 0.15, x + dx + 0.15, 0, 0.4, 2.6, 5.2, FERRO); }
+  cx(152.5, 157.5, 0.4, 2.8, 1.7, 5.1, '#9c9a92'); cx(153.5, 156.5, 2.8, 3.4, 2.5, 4.3, '#8e8c85'); for (const dx of [0.6, 4.4]) cx(152.5 + dx - 0.15, 152.5 + dx + 0.15, 0, 0.4, 2.1, 4.7, FERRO);
+  cx(150.6, 151.5, 0, 0.9, 5.8, 6.8, '#6d6a62');
+  placa(scene, 'FORA DE SERVEI.\nNO HI HA FORA DE SERVEI.', V(155, 1.9, 5.12), 1.9, 0.55, { fons: '#e8c94a' });
+  const diposit6 = peca(scene, new THREE.BoxGeometry(0.12, 1, 0.12), '#3f93aa', V(157.7, 0.5, 5.2)); cx(157.6, 157.8, 0, 2.0, 5.1, 5.14, '#2a2c2e', false);
+  const finestraCtl = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 1.1), new THREE.MeshStandardNodeMaterial({ color: 0xdfe6e2, emissive: 0xffe2b0, emissiveIntensity: 0.6, transparent: true, opacity: 0.7, depthWrite: false })); finestraCtl.position.set(156, 3.9, 0.07); finestraCtl.renderOrder = 2; scene.add(finestraCtl);
+  const ombraCtl = ombra(scene, true); ombraCtl.position.set(156.4, 3.6, 0.02);
+  cx(154, 158, 0, 0.9, 0.02, 0.35, FERRO);
+  const portaHangar = solta(159.7, 160, 0.2, 5, 1, 9.5, '#8f9396', false);
+  const la6 = { centre: V(155, 0, 3.4), valvula: V(152.5, 1.3, 3.4), diposit: V(157.6, 1.1, 5.3) };
+
+  // ---- Els rètols de les parets (el paper de la Kessel s'aprèn llegint-los) ----
+  const R = (t: string, p: THREE.Vector3, w = 1.8, h = 0.5) => placa(scene, t, p, w, h, { fons: '#e8e4da', tinta: '#2a2c2e' });
+  const RETOLS = {
+    aigua: V(87.5, 2.2, 0.03), salut: V(98.6, 2.25, 0.03), pregunta: V(105.2, 2.2, 0.03), explica: V(109.5, 2.2, 0.03), gracies: V(124.8, 2.8, 0.03), aigua2: V(136.5, 3, 0.03),
+  };
+  R('AQUÍ NO HI HA AIGUA.\nHI HA EXISTÈNCIES.', RETOLS.aigua); R('EL PERSONAL NO SALUDA.', RETOLS.salut, 1.8, 0.3);
+  R('EL PERSONAL NO PREGUNTA.\nEL PERSONAL DIU EL SEU NÚMERO.', RETOLS.pregunta, 2, 0.5); R('EL PERSONAL NO EXPLICA.\nDIU EL NÚMERO, LA SECCIÓ\nI EL QUE TOCA.', RETOLS.explica, 2, 0.7);
+  R('GRÀCIES PER LA COL·LABORACIÓ.', RETOLS.gracies, 2, 0.3); R('AQUÍ NO HI HA AIGUA.\nHI HA EXISTÈNCIES.', RETOLS.aigua2);
+  // una ombra que passa a contrallum pel fons del passadís, de tant en tant
+  const passa = ombra(scene, false); passa.position.set(110.5, 1.0, 0.5); passa.visible = false;
+
+  // ---- La cabina de la 6, per al final: una finestra on es pinta el que es veu ----
+  sala(200, 204, 2.4, '#55585b', '#3e4042', '#55585b', 3); trav(200, 2.4, '#55585b', undefined, 3); trav(204, 2.4, '#55585b', undefined, 3);
+  const vista6 = vistaFinal(scene, V(202, 1.4, 0.03));
+
+  b.fes();
+  return { finestra, llumRadio, filtre, agullaSoroll, pantalla, peces, agullaBomba, trapa, trams, ventall, ombraVidre, porta1, comptadorBug, caixa, armari, vella, cables, llumAdaptador,
+    quadreTorns, vA, vB, agullaGran, capTorn, diposit6, ombraCtl, finestraCtl, portaHangar, la6, RETOLS, passa, vista6, PECES_BOMBA };
+}
+
+/** La Gris per la finestra de la cabina: una lluna grisa i el raig de la Draga, que hi baixa. */
+function gris(scene: THREE.Scene, p: THREE.Vector3, w: number, h: number): THREE.Mesh {
+  const c = document.createElement('canvas'); c.width = 1024; c.height = 512; const g = c.getContext('2d')!;
+  g.fillStyle = '#05070b'; g.fillRect(0, 0, 1024, 512); for (let i = 0; i < 160; i++) { g.fillStyle = `rgba(255,255,255,${Math.random() * 0.7})`; g.fillRect(Math.random() * 1024, Math.random() * 512, 1.5, 1.5); }
+  const r = g.createRadialGradient(560, 700, 80, 560, 700, 560); r.addColorStop(0, '#9a9a96'); r.addColorStop(1, '#55575a'); g.fillStyle = r; g.beginPath(); g.arc(560, 760, 520, 0, 7); g.fill();
+  const l = g.createLinearGradient(0, 0, 0, 300); l.addColorStop(0, 'rgba(210,235,255,0.9)'); l.addColorStop(1, 'rgba(210,235,255,0.15)'); g.fillStyle = l; g.fillRect(612, 0, 10, 300);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicNodeMaterial({ map: t })); m.position.copy(p); scene.add(m); return m;
+}
+
+/** Què es veu des de la cabina de la 6 al final: la porta de l'hangar, el raig, i la vall negada de la part 1. Es torna a pintar a cada pla. */
+export type Pla = 'hangar' | 'raig' | 'vall' | 'cabal';
+function vistaFinal(scene: THREE.Scene, p: THREE.Vector3) {
+  const c = document.createElement('canvas'); c.width = 1024; c.height = 512; const g = c.getContext('2d')!, t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 1.7), new THREE.MeshBasicNodeMaterial({ map: t })); m.position.copy(p); scene.add(m);
+  const pinta = (pla: Pla) => {
+    g.fillStyle = pla === 'hangar' ? '#1a1c1e' : '#6f7880'; g.fillRect(0, 0, 1024, 512);
+    if (pla === 'hangar') { g.fillStyle = '#05070b'; g.fillRect(220, 90, 584, 340); g.fillStyle = '#9a9a96'; g.beginPath(); g.arc(512, 700, 420, 0, 7); g.fill(); }
+    if (pla === 'raig') { g.fillStyle = 'rgba(210,235,255,0.8)'; g.fillRect(470, 0, 90, 512); g.fillStyle = '#8b939a'; g.fillRect(0, 380, 1024, 132); }
+    if (pla === 'vall') {
+      g.fillStyle = '#7d858c'; g.fillRect(0, 0, 1024, 200); g.fillStyle = '#55605f'; g.beginPath(); g.moveTo(0, 200); g.lineTo(300, 150); g.lineTo(620, 190); g.lineTo(1024, 140); g.lineTo(1024, 512); g.lineTo(0, 512); g.fill();
+      g.fillStyle = '#2f4a48'; g.beginPath(); g.ellipse(520, 360, 420, 120, 0, 0, 7); g.fill();
+      g.fillStyle = '#6c5a4c'; for (const [x, y, w] of [[380, 330, 40], [440, 345, 34], [500, 325, 56], [580, 350, 30], [640, 335, 38]]) { g.beginPath(); g.moveTo(x, y); g.lineTo(x + w / 2, y - 18); g.lineTo(x + w, y); g.fill(); }
+      g.fillStyle = '#9a978f'; g.fillRect(820, 250, 26, 140); g.fillStyle = 'rgba(210,235,255,0.7)'; g.fillRect(300, 0, 40, 330);
+      g.fillStyle = '#3d3a35'; g.beginPath(); g.moveTo(560, 372); g.lineTo(600, 362); g.lineTo(596, 378); g.fill();      // la cua de la Llavor, sota l'aigua
+    }
+    if (pla === 'cabal') { g.fillStyle = '#4a4f55'; g.fillRect(0, 330, 1024, 182); g.fillStyle = '#c9ccce'; for (let i = 0; i < 7; i++) g.fillRect(120 + i * 120, 250 - (i % 3) * 30, 70, 80 + (i % 3) * 30); }
+    t.needsUpdate = true;
+  };
+  pinta('hangar'); return { m, pinta };
+}

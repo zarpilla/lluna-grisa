@@ -84,7 +84,7 @@ const accions: Accio[] = [
 
   ...[0, 1, 2].map((i): Accio => ({ id: 'vidre' + i, nom: () => (['prVidreA', 'prVidreB', 'prVidreC'] as const)[i], on: V([9.4, 11, 12.6][i], 17.3, 4.36), abast: 1.15, si: () => !e.planol, fes: () => {
     e.vidres[i] = e.vidres[i] === 1 ? -1 : e.vidres[i] + 1; so.cop(2600, 0.12, 0.14); un('vidres', () => C('pr-vidres'));
-    if (e.vidres.every((v) => v === e.vidres[0])) { e.planol = true; setTimeout(() => void veus.diu('pr-planol', 'pr-planol2', 'pr-planol3', 'pr-planol4', 'pr-planol5').then(() => { e.y = 2; e.ple = 1; e.desti = 12; return veus.diu('pr-cables', 'pr-cables2'); }), 900); }
+    if (e.vidres.every((v) => v === e.vidres[0])) { e.planol = true; setTimeout(() => void veus.diu('pr-planol', 'pr-planol-mestra', 'pr-planol2', 'pr-planol3', 'pr-planol4', 'pr-planol5').then(() => { e.y = 2; e.ple = 1; e.desti = 12; return veus.diu('pr-cables', 'pr-cables2'); }), 900); }
   } })),
   { id: 'portaDalt', nom: () => 'prPuja', on: V(-6.2, 17.4, 1.3), abast: 1.3, si: () => e.dalt < 0.5, fes: () => { if (e.planol) { e.dalt = 1; so.cop(700, 0.2, 0.3); } else C('pr-encara'); } },
   { id: 'baldo', nom: () => 'prBaldo', on: V(-20.7, 24.2, 3.2), abast: 1.3, si: () => e.final < 0, fes: () => { e.final = 0; so.cop(1400, 0.1, 0.4); } },
