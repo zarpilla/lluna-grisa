@@ -25,7 +25,7 @@ const ENFILA = 1.5, RESIST = 10;                                     // m/s a la
 const SOLA = 0.03;                                                   // el controlador la deixa 3 cm amunt del terra (l'offset): el model hi baixa
 const PARET = 0.62;                                                  // normal.y per sota de la qual és paret (52°, on ja no hi pot caminar)
 
-export type Estat = 'terra' | 'aire' | 'paret' | 'pujant' | 'escala' | 'graons' | 'bici';
+export type Estat = 'terra' | 'aire' | 'paret' | 'pujant' | 'escala' | 'graons' | 'bici' | 'barca';
 export interface Entrada { x: number; z: number; /** només a la prova lliure */ salta?: boolean; esprint: boolean; camina: boolean; /** com frena el terra: 1, normal */ terra?: number; /** velocitat màxima (m/s), als interiors */ maxim?: number }
 
 /** Una escala de mà: on posa els peus per començar, on queda dreta a dalt, cap on mira, quants graons té i fins on arriba la barana. */
@@ -438,8 +438,9 @@ export class Bruna {
   }
 
   // ---- La bicicleta ----
-  posaBici(p: THREE.Vector3, dt: number): void {
-    this.estat = 'bici'; this.gest.t = 1; this.vel.copy(p).sub(this.pos).divideScalar(Math.max(dt, 1e-4)); this.pos.copy(p); const q = { x: p.x, y: p.y + ALCADA / 2, z: p.z }; this.body.setNextKinematicTranslation(q); this.body.setTranslation(q, true);
+  /** El cos, allà on el porta la bicicleta o la barca (barca.ts): sense controlador, no topa amb res. */
+  posaBici(p: THREE.Vector3, dt: number, estat: 'bici' | 'barca' = 'bici'): void {
+    this.estat = estat; this.gest.t = 1; this.vel.copy(p).sub(this.pos).divideScalar(Math.max(dt, 1e-4)); this.pos.copy(p); const q = { x: p.x, y: p.y + ALCADA / 2, z: p.z }; this.body.setNextKinematicTranslation(q); this.body.setTranslation(q, true);
   }
   /** Mou el cos a una velocitat horitzontal, arran de terra. */
   mouBici(dt: number, vx: number, vz: number): void {
@@ -471,8 +472,8 @@ export class Bruna {
     a.setEffectiveWeight(pd * q.w); const d = this.accions.get('dreta')!; d.setEffectiveWeight(d.getEffectiveWeight() * (1 - q.w));
     if (q.w < 0.01 && (q.u > q.fins || !quieta)) { a.setEffectiveWeight(0); q.n = ''; q.proper = q.t + 7 + Math.random() * 10; }
   }
-  /** Asseguda: el cos parteix de la pose dreta, es doblega endavant, i les mans i els peus van on toca. */
-  animaBici(dt: number, m: Muntada): void {
+  /** Asseguda: el cos parteix de la pose dreta, es doblega endavant (`inclina` vegades el de la bici; negatiu, enrere: als rems), i les mans i els peus van on toca. */
+  animaBici(dt: number, m: Muntada, inclina = 1): void {
     const { w } = m; this.velSuau = 0; this.rellotge += dt; this.pesAire = this.pesParet = this.pesGraons = 0;
     for (const a of this.accions.values()) a.setEffectiveWeight(0);
     const d = this.accions.get('dreta')!; d.setEffectiveWeight(1); d.time = (d.time + dt) % this.info.dreta.durada; this.mixer.update(0);
@@ -480,7 +481,7 @@ export class Bruna {
     const pelvis = this.ossos.get('Pelvis')!.getWorldPosition(new THREE.Vector3()), q = this.grup.quaternion.clone().invert();
     this.cos.position.copy(m.seient).sub(pelvis).applyQuaternion(q).multiplyScalar(w); this.grup.updateMatrixWorld(true);
     const esq = new THREE.Vector3(1, 0, 0).applyQuaternion(this.grup.quaternion), davant = new THREE.Vector3(0, 0, 1).applyQuaternion(this.grup.quaternion), amunt = new THREE.Vector3(0, 1, 0).applyQuaternion(this.grup.quaternion), T = new THREE.Vector3(), P = new THREE.Vector3();
-    this.giraMon('Pelvis', esq, 0.14 * w); this.giraMon('Spine', esq, 0.10 * w); this.giraMon('Spine1', esq, 0.08 * w); this.giraMon('Neck', esq, -0.16 * w); this.giraMon('Head', esq, -0.12 * w); this.relaxa(1);
+    const k = inclina * w; this.giraMon('Pelvis', esq, 0.14 * k); this.giraMon('Spine', esq, 0.10 * k); this.giraMon('Spine1', esq, 0.08 * k); this.giraMon('Neck', esq, -0.16 * k); this.giraMon('Head', esq, -0.12 * k); this.relaxa(1);
     for (const [c, s, i] of [['L', 1, 0], ['R', -1, 1]] as const) {
       // la part davantera del peu, al pedal; parada, l'esquerre a terra
       const t = m.talo[i], peu = i ? 0 : m.peu, L = this.peuLlarg;

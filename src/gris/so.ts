@@ -58,6 +58,12 @@ export class So {
     const o = c.createOscillator(), g = c.createGain(); o.frequency.setValueAtTime(f0, c.currentTime); o.frequency.exponentialRampToValueAtTime(f1, c.currentTime + durada);
     g.gain.setValueAtTime(vol * (0.15 + 0.85 * this.k), c.currentTime); g.gain.exponentialRampToValueAtTime(0.0001, c.currentTime + durada); o.connect(g).connect(c.destination); o.start(); o.stop(c.currentTime + durada);
   }
+  /** Els rems (barca.ts): la pala que entra a l'aigua i tiba; quan en surt, el degoteig. */
+  rem(on: 'entra' | 'surt'): void {
+    const c = this.c; if (!c) return; const t = c.currentTime, v = () => 0.85 + Math.random() * 0.3;
+    if (on === 'entra') { this.sorollA(t, 650 * v(), 330, 1.3, 0.1, 0.12 * v(), 0.008); this.sorollA(t + 0.04, 1500 * v(), 700, 0.7, 0.55, 0.05 * v(), 0.12); this.toA(t, 340 * v(), 170, 0.07, 0.02, 'sine', 0.004); }
+    else for (let i = 0; i < 4; i++) this.toA(t + 0.06 + i * 0.08 + Math.random() * 0.05, 1000 + Math.random() * 800, 1900 + Math.random() * 500, 0.04, 0.02 * v(), 'sine', 0.003);
+  }
   gota(prop: number): void { this.to(900, 1700, 0.09, 0.14 * prop); }
 
   /** El so de la mà a l'element, segons quina mena d'acció és (sons-accions.ts), d'aquí a `retard` segons: quan la mà hi arriba. Cada vegada una mica diferent. */

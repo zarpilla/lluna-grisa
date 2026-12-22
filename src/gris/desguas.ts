@@ -16,8 +16,10 @@ import { mix, mx_noise_float, positionWorld, smoothstep, vec3 } from 'three/tsl'
 const D = 23.2, K = -4.35, L = 4;
 /** Dalt de la carena de la presa. */
 export const DALT = D;
-/** Fins on baixa: per sota del fons (2), i així queda el fang a la vista i no una làmina d'aigua blanca. L'Iri hi pot caminar, i la porta queda a l'aire. */
-const BUIT = 1.2;
+/** Fins on baixa: a mitges (1395). El replà de la porta (6,95) queda a l'aire, però l'escala s'acaba dins l'aigua i el fons és massa fondo per anar-hi a
+ *  peu: s'hi arriba amb «La Puntual» (barca.ts). Surten el camí de la riba (1394) i el rètol vell, aquest just arran d'aigua. */
+export const MITGES = 5.8;
+const BUIT = MITGES;
 /** Quants segons triga a buidar-se: prou perquè passin coses mentrestant (1394, guio.ts mentreBaixa). */
 const BAIXA = 150;
 /** La placa de la galeria (a la barana del costat del llac), en coordenades de la presa des de dalt de la carena. */
@@ -25,6 +27,8 @@ const PLACA = { x: 5.5, y: 0.8, z: 4.0 };
 export const VEURE_PLACA = { a: aPresa(PLACA.x, D + PLACA.y, PLACA.z), des: aPresa(PLACA.x - 1.2, D + 1.65, PLACA.z - 2.2) };
 /** L'escala de la porta (presa.py): puja cap a la presa (-x), 19 graons i el replà; l'eix de pujada, a prop de la barana. */
 export const ESCALA_PORTA: Graons = { peu: aPresa(16.68, 1.55, 7.2), dir: aPresa(-1, 0, 0).sub(aPresa(0, 0, 0)), n: 20, alt: 0.27, fons: 0.42, barana: { cap: aPresa(0, 0, 0.6).sub(aPresa(0, 0, 0)), alt: 1.27, fi: 8 } };
+/** On s'arriba amb la barca a l'escala de la porta, amb el llac a mitges: el graó que fa d'embarcador, a fora de la barana. */
+export const ESCALA_AIGUA = aPresa(10.2, MITGES + 0.4, 8.6);
 export const TOCA_DESGUAS = { roda: aPresa(L - 1, D + 1.05, K + 0.3), palanca: aPresa(L + 1, D + 1.05, K + 0.3), porta: aPresa(5.5, 8.9, 3.2) };
 
 export class Desguas {

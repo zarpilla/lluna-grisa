@@ -8,14 +8,14 @@ import { PRESA } from './mides';
 import { GIR_PRESA, dePresa } from './vall';
 
 export const RIUADA = {
-  /** D'on surt: el llac buit (desguas.ts, BUIT). */
-  de: 1.2,
+  /** D'on surt: el llac a mitges (desguas.ts, MITGES). */
+  de: 5.8,
   /** Fins on puja mentre l'Iri va cap a la nau: passa el «PREVIST» de 16,9 i la plaça (15) queda a dos metres. */
   fi: 17,
   /** I fins on puja de cop quan la descàrrega cau més que mai (el final de l'acte): les cases, fins a sota la teulada (18,5); la de l'escola (19,3), encara a l'aire. */
   cop: 17.9,
-  /** Quants segons triga a pujar des del fons fins a `fi`. */
-  segons: 230,
+  /** Quants segons triga a pujar de `de` fins a `fi` (al mateix ritme que quan sortia del llac buit, d'1,2 a 17 en 230 s). */
+  segons: 163,
   /** Si l'Iri és a l'aigua, l'aigua no li passa dels genolls: puja quan se'n va. */
   peus: 0.45,
 };

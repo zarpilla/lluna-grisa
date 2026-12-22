@@ -13,6 +13,7 @@ import { GIR_PRESA } from './vall';
 import { Antena } from './antena';
 import type { Bici, Peca } from './bici';
 import { Escola, PECES_ESCOLA, type PecaEscola } from './escola';
+import type { Barca } from './barca';
 import { Racons, type Raco } from './racons';
 import { fesFites } from './fites';
 import type { Atmosfera } from '../atmosfera';
@@ -113,9 +114,14 @@ export class Zones {
 
   /** Els racons, fora de la història (models/racons.py i racons.ts). */
   private async feRacons(alcada: Alcada): Promise<void> {
-    const { peça, mats: [m] } = await this.carrega('racons', ['racons']); this.racons.munta(Object.fromEntries((['pou', 'barca', 'retol', 'trampoli'] as Raco[]).map((n) => [n, peça(n, m)])) as Record<Raco, THREE.Mesh>, alcada, this.mon); this.fora.add(this.racons.grup);
+    const { peça, mats: [m] } = await this.carrega('racons', ['racons']); this.racons.munta(Object.fromEntries((['pou', 'barca', 'retol', 'trampoli'] as Raco[]).map((n) => [n, peça(n === 'barca' ? 'cavallets' : n, m)])) as Record<Raco, THREE.Mesh>, alcada, this.mon); this.fora.add(this.racons.grup);
+    this.puntual = { casc: peça('barca', m), rem: peça('rem', m) };      // la barca, a part dels cavallets: se'n va a l'aigua (barca.ts)
     this.fora.add(fesFites(alcada, this.mon, this.atm));      // el rec, el molló i la tanca del camí (1371)
   }
+
+  /** «La Puntual» i el rem, per a barca.ts. */
+  puntual!: { casc: THREE.Mesh; rem: THREE.Mesh };
+  feBarca(barca: Barca): void { barca.munta(this.puntual.casc, this.puntual.rem, this.racons.girBarca, 20, this.racons.llocBarca); this.racons.grup.add(barca.grup); }
 
   async feBici(bici: Bici): Promise<void> {
     const { peça, mats: [m] } = await this.carrega('bici', ['bici']); bici.munta(Object.fromEntries((['quadre', 'direccio', 'roda_d', 'roda_t', 'bieles', 'pedal_e', 'pedal_d', 'peu'] as Peca[]).map((n) => [n, peça(n, m)])) as Record<Peca, THREE.Mesh>); this.fora.add(bici.grup);

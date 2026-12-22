@@ -22,6 +22,8 @@ export interface Partida {
   pas: boolean; aixeta: boolean; pressio: number;
   trams: Record<string, number>; t: number; tTram: number; converses: number; provaSegona: boolean; ambCasc: boolean; fuita: boolean;
   iri: { pos: V3; rumb: number }; bici: { pos: V3; rumb: number };
+  /** «La Puntual» (barca.ts): als cavallets, a l'aigua o en sec, i on. Les partides d'abans no en tenen: als cavallets. */
+  barca?: { estat: 'cavallets' | 'aigua' | 'sec'; pos: V3; rumb: number };
   escola: { aigua: number; alCarrer: number; alsHorts: number; roda: boolean; comporta: { carrer: boolean; horts: boolean }; oberta: boolean; goma: boolean };
   antena: { entra: boolean; purga: boolean; pressio: number; corrent: boolean; voltes: number };
   desguas: { omple: boolean; igual: number; obert: boolean; baixat: number };

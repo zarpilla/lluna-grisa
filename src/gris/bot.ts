@@ -12,7 +12,7 @@ import { aEscola } from './escola';
 import type { Tria, Veus } from './veus';
 import type { Zona } from './lloc';
 
-type Pas = { ves: [number, number]; r?: number } | { aBici: true } | { toca: string } | { fase: string } | { espera: number } | { si: () => boolean };
+type Pas = { ves: [number, number]; r?: number } | { aBici: true } | { toca: string } | { fase: string } | { espera: number } | { si: () => boolean } | { marca: string };
 const C = (u: number, v: number, r = 0.35): Pas => ({ ves: [CASA.x + u, CASA.z + v], r });
 
 export class Bot {
@@ -33,9 +33,12 @@ export class Bot {
     const antena: Pas[] = [...puja, { ves: [40, 60], r: 4 }, ...cami, P(98, 0, 4), P(88, 0, 2), P(74, 0, 2), P(62, 0, 2), P(50, 0, 2.5), ...baixa, P(42.4, -1.6),
       ...(perdut ? [{ toca: 'maneta' }, P(40.6, -2.1), { toca: 'palanca' }, P(36.6, -2.1), { toca: 'rodaObre' }, { espera: 3 }] as Pas[] : []), P(37.7, -2.1), { toca: 'purgaTanca' }, ...(perdut ? [] : [P(36.6, -2.1), { toca: 'rodaObre' }] as Pas[]), P(40.6, -2.1), { si: () => g.pistaId === 'palanca' }, { toca: 'palanca' }, P(42.4, -1.8),
       ...Array.from({ length: perdut ? 4 : 5 }, (): Pas[] => [{ espera: 1.6 }, { toca: 'maneta' }]).flat()];
-    // l'acte 3: el desguàs (el perdut, primer la palanca), per la vora fins al fons del llac, i la porta
-    const desguas: Pas[] = [{ espera: 2 }, { ves: [NAU.x + 1, NAU.z + 7] }, { ves: [NAU.x - 6, NAU.z + 4] }, { ves: [NAU.x - 6, NAU.z - 1] }, ...puja, { ves: [40, 60], r: 4 }, ...cami, P(98, 0, 4), P(88, 0, 2), P(74, 0, 2), P(62, 0, 2), P(48, 0, 2), P(14, 0, 2), ...baixa, ...(perdut ? [P(5, -2.9), { toca: 'desObre' }, { espera: 2 }] as Pas[] : []), P(3, -2.9), { toca: 'desOmple' }, { si: () => g.pistaId === 'desObre' }, P(5, -2.9), { toca: 'desObre' },
-      { si: () => g.pistaId === 'portaPresa' }, P(5, 0, 0.6), P(44, 0, 1), P(62, 0, 1.5), P(80, 0, 1.5), P(84, 20, 1.5), P(66, 46, 1.5), P(50, 44, 1.5), P(30, 30, 1.5), P(17.5, 9, 1), P(17.2, 6.7), P(8, 6.7, 0.5), P(5.5, 4.6), { toca: 'portaPresa' }];
+    // l'acte 3: el desguàs (el perdut, primer la palanca). El llac baixa a mitges i l'escala de la porta s'acaba dins l'aigua (1395): en bicicleta per la
+    // riba fins a «La Puntual», s'avara, i a rem fins a l'escala. Amb ?inici=desguas, el bot comença a la marca.
+    const W = (x: number, z: number, r = 2.5): Pas => ({ ves: [x, z], r }), pot = (id: string) => (): boolean => g.accions.find((a) => a.id === id)!.si();
+    const desguas: Pas[] = [{ espera: 2 }, { ves: [NAU.x + 1, NAU.z + 7] }, { ves: [NAU.x - 6, NAU.z + 4] }, { ves: [NAU.x - 6, NAU.z - 1] }, ...puja, { ves: [40, 60], r: 4 }, ...cami, P(98, 0, 4), P(88, 0, 2), P(74, 0, 2), P(62, 0, 2), P(48, 0, 2), P(14, 0, 2), ...baixa, { marca: 'desguas' }, ...(perdut ? [P(5, -2.9), { toca: 'desObre' }, { espera: 2 }] as Pas[] : []), P(3, -2.9), { toca: 'desOmple' }, { si: () => g.pistaId === 'desObre' }, P(5, -2.9), { toca: 'desObre' },
+      ...puja, P(48, 0, 2), P(62, 0, 2), P(74, 0, 2), P(88, 0, 2), P(98, 0, 4), W(349, -168), W(341, -150), W(343, -127), W(351, -104), W(345, -86), W(320, -79, 2), ...baixa, W(309.6, -85.3, 1.2), { toca: 'barcaAvara' }, { si: () => b.estat === 'barca' }, { espera: 1 },
+      P(13, 18, 2.5), P(10.2, 8.8, 1.5), { si: pot('barcaBaixa') }, { toca: 'barcaBaixa' }, { si: () => g.vist.has('des-fet') && !g.vista && !g.negre }, P(8, 6.7, 0.5), P(5.5, 4.6), { si: pot('portaPresa') }, { toca: 'portaPresa' }];
     // l'escola: buidar l'aula (el perdut, primer cap al carrer), la goma de la porta, i a la nau
     const E = (x: number, z: number, r = 0.4): Pas => { const p = aEscola(x, 0, z); return { ves: [p.x, p.z], r }; };
     const escola: Pas[] = [P(50, 0, 1), ...puja, P(62, 0, 2), P(74, 0, 2), P(88, 0, 2), P(98, 0, 4), ...[...cami].reverse(), E(24, 9, 3), E(11, 10, 2), ...baixa,
@@ -48,7 +51,10 @@ export class Bot {
       ...casa, ...regs, { si: () => g.pressio === 0 }, C(-1.1, -1.9), { toca: 'bombaTreu' }, C(-0.3, 2.2), { toca: 'portaDins' }, { espera: 1 }, C(-0.2, 5, 0.6), ...puja,
       { ves: [POBLE.x - 4, POBLE.z], r: 1.5 }, { ves: [POBLE.x - 10.5, POBLE.z + 7], r: 1.5 }, { ves: [POBLE.x - 10.5, POBLE.z + 14], r: 1.5 }, { ves: [POBLE.x - 9.8, POBLE.z + 44], r: 2 }, { ves: [POBLE.x - 9.8, POBLE.z + 62], r: 2 }, { ves: [NAU.x - 4, NAU.z - 12], r: 2 }, ...baixa, { ves: [NAU.x - 5, NAU.z - 1] }, n('agulla'), { fase: 'munta' }, { toca: 'munta' }, { fase: 'engega' }, n('engega'), { toca: 'engega' }, { fase: 'antena' }, ...antena, { fase: 'goma' }, ...escola, { fase: 'acte3' }, ...desguas, { si: () => g.acabat },
     ];
+    this.comencaA();
   }
+  /** ?inici=X: si hi ha una marca X, el bot hi comença (per provar un acte sense jugar els d'abans). */
+  private comencaA(): void { const ini = new URLSearchParams(location.search).get('inici'), k = this.passos.findIndex((p) => 'marca' in p && p.marca === ini); if (k >= 0) this.i = k; }
   private ref = { p: new THREE.Vector3(), t: 0 }; private costat = 0; private banda = 1;
   private prem: (id: string) => boolean;
   get pas(): string { return `${this.i}/${this.passos.length} ${JSON.stringify(this.passos[this.i] ?? 'fi')}`; }
@@ -67,7 +73,8 @@ export class Bot {
     }
     const p = this.passos[this.i]; if (!p) return { e, yaw };
     const seguent = () => { this.i++; this.t = 0; };
-    if ('espera' in p) { if (this.t > p.espera) seguent(); }
+    if ('marca' in p) seguent();
+    else if ('espera' in p) { if (this.t > p.espera) seguent(); }
     else if ('si' in p) { if (p.si()) seguent(); }
     else if ('fase' in p) { if (this.g.onEs === p.fase) seguent(); }
     else if ('toca' in p) { if (this.prem(p.toca)) seguent(); else if (this.t > 4) this.avaria = `no troba «${p.toca}»`; }
