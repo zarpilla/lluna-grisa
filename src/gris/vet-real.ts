@@ -22,7 +22,7 @@ export class VetReal {
 
     // la pell: la llum hi entra una mica, i la vora de l'ombra es torna vermellosa (com la de l'Iri, amb menys vermell: és més fosca)
     const mp = new THREE.MeshStandardNodeMaterial({ map: pell }); mp.envMap = entorn; mp.envMapIntensity = 0.25;
-    const base: any = texture(pell, uv()).rgb.mul(vec3(1.0, 0.95, 0.91)), gris = dot(base, vec3(0.4, 0.4, 0.2));
+    const base: any = texture(pell, uv()).rgb.mul(vec3(1.0, 0.97, 0.95)), gris = dot(base, vec3(0.4, 0.4, 0.2));
     mp.colorNode = base; mp.roughnessNode = mix(float(0.38), float(0.55), smoothstep(0.05, 0.35, gris)).add(mx_noise_float(uv().mul(900)).mul(0.08));
     mp.emissiveNode = Fn(() => { const l = dot(normalWorld, sol); return base.mul(vec3(0.50, 0.14, 0.06)).mul(smoothstep(-0.35, 0.02, l).mul(smoothstep(0.30, 0.02, l))).mul(solC).mul(0.25); })();
 
