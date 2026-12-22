@@ -401,7 +401,8 @@ function mostraFi(g: Guio, m: Mesures, backend: string) {
   const mmss = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
   if (g.p3) {
     const t3 = g.p3.tramsFets, k3 = (Object.keys(T.ui.tramsNegada) as (keyof typeof T.ui.tramsNegada)[]).filter((k) => t3[k] !== undefined), tot = k3.reduce((a, k) => a + t3[k], 0), r3 = m.resum();
-    el('fi').innerHTML = `<h1>${T.ui.fiPart3}</h1><p>${T.ui.continuara3}</p><table>${k3.map((k) => `<tr><td>${T.ui.tramsNegada[k]}</td><td>${mmss(t3[k])}</td></tr>`).join('')}<tr><th>${T.ui.total}</th><th>${mmss(tot)}</th></tr></table><p>${backend} · ${r3.fps_mitjana} ${T.ui.mitjana} · ${r3.estrebades_50ms} ${T.ui.estrebades}</p><button onclick="location.reload()">${T.ui.torna}</button>`;
+    el('fi').innerHTML = `<h1>${T.ui.fiPart3}</h1><p>${T.ui.continuara3}</p><table>${k3.map((k) => `<tr><td>${T.ui.tramsNegada[k]}</td><td>${mmss(t3[k])}</td></tr>`).join('')}<tr><th>${T.ui.total}</th><th>${mmss(tot)}</th></tr></table><p>${backend} · ${r3.fps_mitjana} ${T.ui.mitjana} · ${r3.estrebades_50ms} ${T.ui.estrebades}</p><button onclick="location.reload()">${T.ui.torna}</button> <button id="aVet4">${T.ui.continuaVet}</button>`;
+    document.getElementById('aVet4')?.addEventListener('click', () => { posaZona('terminal'); location.assign(location.pathname + (new URLSearchParams(location.search).has('inici') ? '?terminal' : '')); });
     el('fi').classList.add('hi'); (window as any).__gris.resultat = { trams: t3, total: tot, ...r3, backend }; return;
   }
   const files = (Object.keys(T.ui.trams) as (keyof typeof T.ui.trams)[]).filter((k) => g.trams[k] !== undefined);

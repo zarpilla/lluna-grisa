@@ -309,6 +309,22 @@ amb la partida de la vall (`p3`, a `desa.ts`). La tecla **L** encén el llum del
 - **L'acabat:** les peces de la part 3 (la xemeneia, el ganxo, la boia, la marca, la porta de la muntanya, el focus, l'escotilla, la
   llançadora i la cambra de bombes) es fan amb formes i materials de three.js a `fesEscena`, sense coure (tasca 1412).
 
+## La part 4, la terminal (`?terminal`)
+
+La part de la Vet a Cabal, en caixes grises (el guió: [guio-terminal.md](../_esbossos/lluna-grisa/guio-terminal.md)). Escena a part, com la
+cisterna: `src/gris/terminal/sales.ts` (en fila al llarg de x: el taller, el passadís de serveis amb el lavabo, comptadors, el canal i l'hangar
+de les guardes) i `src/gris/terminal/main.ts`. S'hi arriba amb el botó «Continua amb la Vet» del final de la part 3, o amb `?terminal`;
+`?inici=` `cabal`, `serveis`, `escolta`, `signa` o `moll3` comença més endavant. Es desa sola (`lluna-grisa-terminal`).
+
+- **El taller:** l'interfon revisa la 6 (el 41, prova de vol, «No hi ha fora de servei») i la grua se l'endú. La roda groga de la Draga.
+- **La ràdio als racons:** al lavabo, la primera conversa amb l'Iri. Després, al lavabo i al canal, «Parlar amb l'Iri» li pregunta què ha sentit.
+- **Escoltar:** les sirenes del passadís (cada moll, el seu to; l'Iri diu si l'ha sentida a sobre, darrere d'una paret o lluny), les
+  comportes del canal (primer la sortida al comptador tancada; si no, el comptador ho nota) i el registre de precintes de comptadors.
+- **La revisió:** amb les tres coses, el quadre de torns (dues preguntes del cap de torn), i la targeta i la pinça al taller. L'ombra dels
+  nivells, a comptadors, és opcional.
+- **El moll 3:** la targeta obre l'hangar; picar a l'escotilla de la Guarda 3 acaba la part.
+- `window.__terminal` serveix per jugar-la des de la consola. Amb un bot dura uns 3 minuts i mig.
+
 ## La part 2, la cisterna (`?cisterna`)
 
 La part de la Vet (el guió: [guio-cisterna.md](../_esbossos/lluna-grisa/guio-cisterna.md)). És una escena a part, com la presa:
