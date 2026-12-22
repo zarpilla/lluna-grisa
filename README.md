@@ -318,7 +318,11 @@ es tanqui la porta del canal (11 s; si no, la volta llarga). L'aigua de la cambr
 (l'escotilla s'obre, primer pla des de dins, sense música fins que l'Iri és a la passarel·la). I el paper: al quadre del moll, el motiu de la sortida
 (tres respostes; la bona la diu el rètol del costat), i la guarda s'enlaira; si la Vet va parlar amb l'ombra dels nivells a la part 4 (`desa.ts`,
 `marcaOmbra`), és a baix i mira amunt. S'hi arriba amb el botó del final de la part 4; `?inici=` `cambra5`, `purga5`, `cursa5`, `trobada5` o `paper5`
-(`&ombra`: com si hi hagués parlat) comença més endavant. Encara no es desa: es torna a començar. Al final, el botó «Continua: el vol».
+(`&ombra`: com si hi hagués parlat) comença més endavant. Sense `?inici` es desa sola (`desa.ts`, `lluna-grisa-hangar`): si es recarrega a mitges
+d'una escena, es torna just abans (la cursa, amb la porta oberta fins que la Vet arrenca). Al final, el botó «Continua: el vol» posa la zona `vol`.
+
+Després de l'hangar, la zona desada és `vol` (la vall amb `volta.ts`, que desa el tros: `lluna-grisa-vol`, '' · `porta` · `raig`) i després
+`epileg`; en obrir el joc sense `?inici`, `joc.ts` hi torna.
 
 Les guardes de l'hangar miren l'escotilla cap al moll (la porta és el node `escotilla` de `guarda.glb`, que gira a la frontissa), i davant de cada una
 hi ha una passarel·la amb escala (caixes de color `PASSARELLA` a `terminal/sales.ts`, vestides a `models/terminal.py`).

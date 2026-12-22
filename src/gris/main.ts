@@ -35,7 +35,7 @@ import { Veus, T } from './veus';
 import { So } from './so';
 import { Musica, type Ambient } from './musica';
 import { Bot } from './bot';
-import { CLAU_MUSICA, desa, esborra, esborraPresa, llegeix, posaZona } from './desa';
+import { CLAU_MUSICA, desa, esborra, esborraPresa, llegeix, llegeixVol, posaZona, zonaDesada } from './desa';
 import { Cuina } from './cuina';
 import { Carrer } from './carrer';
 import { Zones, aPresa } from './zones';
@@ -59,7 +59,9 @@ import { textures } from './textures';
 const Q = new URLSearchParams(location.search), DBG = Q.has('dbg');
 /** Ve de la cisterna (cisterna/main.ts): comença la part 3. Si hi ha la partida de la part 1, se'n queda el que cal (la bici); si no, de zero. */
 const P3 = (() => { try { const s = sessionStorage.getItem('lluna-grisa-negada'); sessionStorage.removeItem('lluna-grisa-negada'); return !!s; } catch { return false; } })();
-const INICI = Q.get('inici') ?? (Q.has('vol') ? 'vol' : P3 && !llegeix() ? 'negada' : null);
+/** La part 5, el vol, de debò (sense ?inici): joc.ts ens hi porta si la zona desada és 'vol'. Es desa el tros (desa.ts, desaVol). */
+const VOL_DESAT = !Q.get('inici') && !Q.has('bot') && !Q.has('nou') && zonaDesada() === 'vol';
+const INICI = Q.get('inici') ?? (VOL_DESAT ? 'negada-vol' : Q.has('vol') ? 'vol' : P3 && !llegeix() ? 'negada' : null);
 /** La prova de vol (vol.ts): es pilota la Guarda 3, i l'Iri no hi és. */
 const VOLTA = INICI === 'negada-vol', VOL = INICI === 'vol' || VOLTA;
 /** L'autosave: només si es juga de debò (sense proves). */
@@ -167,7 +169,7 @@ async function main() {
   const vol = VOL ? new ProvaVol(scene, fisica, superficie, (x, z) => (x > 300 && z < -330 ? 640 : 560), VOLTA ? RUTA_VOLTA : RUTA, T.vol, so, !VOLTA) : null;
   if (vol) { await vol.inicia(on.clone().setY(superficie(on.x, on.z) + 12), Math.PI + (zonaIni?.[2] ?? 0)); bruna.grup.visible = false; el('ajuda').style.display = 'none'; el('sobre').style.display = 'none'; }
 
-  const volta = vol && VOLTA ? new Volta(scene, guio, vol, barca, lloc, veus, so, Q.get('tros')) : null;
+  const volta = vol && VOLTA ? new Volta(scene, guio, vol, barca, lloc, veus, so, Q.get('tros') ?? (VOL_DESAT ? llegeixVol() || null : null), VOL_DESAT) : null;
 
   let accio: Accio | null = null, zonaAra: Zona = 'fora';
   const toca = (id?: string): boolean => { if (!accio || (id && accio.id !== id)) { if (!id) return false; const a = guio.accions.find((x) => x.id === id)!; if (a.zona !== zonaAra || !a.si() || Math.hypot(a.on.x - bruna.pos.x, a.on.z - bruna.pos.z) > a.abast) return false; guio.toca(a); return true; } guio.toca(accio); return true; };

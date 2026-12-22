@@ -5,7 +5,8 @@
  *   pròleg (l'Iri, a les fosques) · acte 1, buidar: el quadre, la comporta i el comptador (Vet), la purga (Iri)
  *   acte 2, no espera mai: la Guarda 2 descarrega, l'Iri tapa la reixa amb la banderola i la Vet corre a tancar la comporta; el nivell que diem
  *   acte 3, la trobada: una escena, sense res a fer · acte 4.1, el paper: el motiu de la sortida, al quadre; la guarda s'enlaira (i l'ombra dels nivells mira amunt)
- * La carrega joc.ts amb ?hangar, amb el botó del final de la part 4 o amb un ?inici: cambra5 · purga5 · cursa5 · trobada5 · paper5 (&ombra: com si la Vet hi hagués parlat). Encara no es desa: es torna a començar.
+ * La carrega joc.ts amb ?hangar, amb el botó del final de la part 4 o amb un ?inici: cambra5 · purga5 · cursa5 · trobada5 · paper5 (&ombra: com si la Vet hi hagués parlat).
+ * Sense ?inici es desa sola (../desa.ts), com la terminal: si es recarrega a mitges d'una escena, es torna just abans. ?nou comença de zero.
  */
 import * as THREE from 'three/webgpu';
 import RAPIER from '@dimforge/rapier3d-compat';
@@ -22,7 +23,7 @@ import { Musica } from '../musica';
 import { T, Veus, type Linia } from '../veus';
 import { ombra, peca, placa } from '../presa/sales';
 import { FONS, GUARDA_Y, HANGAR, MOLLS, MOLL_IRI, PIS, feSales } from '../terminal/sales';
-import { ombraVista, posaZona } from '../desa';
+import { desaHangar, desaVol, esborraHangar, llegeixHangar, ombraVista, posaZona } from '../desa';
 
 const Q = new URLSearchParams(location.search), el = (id: string) => document.getElementById(id)!, V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const { clamp, damp } = THREE.MathUtils;
@@ -82,10 +83,11 @@ const ombraCanal = (() => { const m = new THREE.Mesh(new THREE.PlaneGeometry(0.8
 
 // ---- Les dues ----
 const NOMES = (Q.get('inici') ?? '') as 'cambra5' | 'purga5' | 'cursa5' | 'trobada5' | 'paper5' | '';
+const DESA = !Q.has('inici'); if (Q.has('nou')) esborraHangar(); const PARTIDA = DESA ? llegeixHangar() : null;
 const vet = new Bruna(mon, 'vet'), iri = new Bruna(mon, 'iri-real');
 const fakeAtm = { solDir: uniform(V(0.2, 0.9, 0.4).normalize()), solColor: uniform(new THREE.Color(1, 0.9, 0.75)), horitzo: uniform(new THREE.Color('#8d98a0')), zenit: uniform(new THREE.Color('#3c4248')) } as never;
-await vet.inicia(scene, NOMES === 'trobada5' || NOMES === 'paper5' ? V(xi, 0.05, 13.7) : NOMES === 'cursa5' ? V(xi + 0.5, 0.05, 13.6) : V(xi + 1.2, 0.05, 14.2)); vet.aDins = true; vet.rumb = Math.PI;
-await iri.inicia(scene, V(202.6, 0.05, 2.2)); iri.aDins = true; iri.rumb = Math.PI;
+await vet.inicia(scene, PARTIDA ? V(...PARTIDA.vet.pos).add(V(0, 0.05, 0)) : NOMES === 'trobada5' || NOMES === 'paper5' ? V(xi, 0.05, 13.7) : NOMES === 'cursa5' ? V(xi + 0.5, 0.05, 13.6) : V(xi + 1.2, 0.05, 14.2)); vet.aDins = true; vet.rumb = Math.PI;
+await iri.inicia(scene, PARTIDA ? V(...PARTIDA.iri.pos).add(V(0, 0.05, 0)) : V(202.6, 0.05, 2.2)); iri.aDins = true; iri.rumb = Math.PI;
 await new VetReal().inicia(vet, fakeAtm, renderer); { const m = new IriReal(); m.casc = true; await m.inicia(iri, fakeAtm, renderer); }
 
 // ---- L'estat ----
@@ -316,6 +318,7 @@ function mou(dt: number): void {
   const g = s.guardes[1]; if (g) { g.visible = g2.baixa; g2.y = g2.baixa ? damp(g2.y, GUARDA_Y, 1.2, dt) : g2.y; g.position.y = g2.y; }
   for (const r of REIXES) { const on = g2.descarrega && !passat && ((e.t + r.fase) % 3.2) < 1.5; r.j.visible = on; r.j.scale.y = on ? 0.6 + Math.sin(e.t * 9 + r.fase) * 0.15 : 1; r.j.position.y = r.j.scale.y / 2; }
   // la porta del pas del canal: es tanca a poc a poc (11 s) des que la Vet arrenca
+  if (e.portaT < 0 && e.fase === 'cursa' && Math.hypot(vet.vel.x, vet.vel.z) > 0.5) e.portaT = 0;
   if (e.portaT >= 0 && e.fase === 'cursa') { e.portaT += dt; e.porta = Math.min(1, e.portaT / 11); }
   if (portaY0 === null) portaY0 = s.porta.mesh.position.y;
   s.porta.mesh.visible = e.porta > 0; s.porta.mesh.position.y = portaY0 + (1 - e.porta) * 2.8; s.porta.solida(e.porta >= 1);
@@ -333,7 +336,7 @@ function mostraFi(): void {
   const files = (Object.keys(T.ui.tramsHangar) as Tram[]).filter((k) => e.trams[k] !== undefined), total = files.reduce((x, k) => x + e.trams[k]!, 0);
   el('fi').innerHTML = `<h1>${T.ui.fiHangar}</h1><p>${T.ui.continuaraHangar}</p><table>${files.map((k) => `<tr><td>${T.ui.tramsHangar[k]}</td><td>${mmss(e.trams[k]!)}</td></tr>`).join('')}<tr><th>${T.ui.total}</th><th>${mmss(total)}</th></tr></table><button onclick="location.reload()">${T.ui.torna}</button> <button id="aVol">${T.ui.continuaVol}</button>`;
   el('fi').classList.add('hi'); for (const id of ['accio', 'pista']) el(id).classList.remove('hi');
-  document.getElementById('aVol')?.addEventListener('click', () => { posaZona('vall'); location.assign(location.pathname + '?inici=negada-vol'); });
+  document.getElementById('aVol')?.addEventListener('click', () => { if (DESA) { esborraHangar(); desaVol(''); posaZona('vol'); location.assign(location.pathname); } else location.assign(location.pathname + '?inici=negada-vol'); });
 }
 
 const cap = new THREE.Vector3();
@@ -342,7 +345,27 @@ let ara = 0, frame = 0, snap = true, zonaAra: Zona = zona(actiu().pos), yawFix =
 if (!Q.has('inici')) posaZona('hangar');
 el('ajuda').innerHTML = T.ui.ajudaHangar;
 el('portada').remove(); el('foscor').style.transition = 'opacity .8s'; el('foscor').classList.add('fora');
-if (e.fase === 'proleg') void proleg();
+// ---- La partida desada: es torna just abans de l'escena on era ----
+if (PARTIDA) {
+  Object.assign(e, PARTIDA.e); for (const f of PARTIDA.fet) fet.add(f); vet.rumb = PARTIDA.vet.rumb; iri.rumb = PARTIDA.iri.rumb;
+  if (e.fase === 'final') e.fase = 'nivell'; if (e.fase === 'surt') e.fase = 'paper';
+  if (e.fase === 'comporta' && e.oberta && e.nivell >= 40) e.oberta = false;                           // (si es va tallar abans del comptador)
+  if (['tapa', 'cursa', 'roda', 'nivell', 'paper'].includes(e.fase)) { g2.baixa = g2.descarrega = true; g2.y = GUARDA_Y; }
+  if (e.fase === 'cursa') { e.portaT = -1; e.porta = 0; e.tapaT = 0; e.voltes0 = e.voltes; banderola.visible = e.tapada; }   // (la porta torna a comptar quan la Vet arrenca)
+  if (e.fase === 'paper') { s.precinte.visible = false; portaEsc = 1; }
+  pintaQ(['proleg', 'quadre', 'comporta', 'buida'].includes(e.fase) ? `NIVELL ${e.nivell}\nPRESSIÓ: SÍ\nNO OBRIR` : e.fase === 'purgaV' || e.fase === 'purga' ? 'NIVELL 0\nPRESSIÓ: SÍ\nNO OBRIR'
+    : e.fase === 'nivell' ? 'NIVELL 3\nNIVELL QUE DIEM: 0\nOBRIR' : e.fase === 'paper' ? 'GUARDA 3\nREVISADA\nSORTIDA: MOTIU?' : 'NIVELL 0\nPRESSIÓ: NO\nNO OBRIR');
+  if (e.fase === 'paper') void paper(); else if (e.fase === 'proleg') void proleg();
+}
+let desatT = 0;
+function desaAra(): void {
+  if (!DESA || acabat || ocupada || negre || cine || e.fase === 'final' || e.fase === 'surt' || veus.parlant || veus.triant.length || actiu().estat !== 'terra') return;
+  const pv = vet.pos, pi = iri.pos;
+  desaHangar({ v: 1, e: JSON.parse(JSON.stringify(e)), fet: [...fet], vet: { pos: [pv.x, pv.y, pv.z], rumb: vet.rumb }, iri: { pos: [pi.x, pi.y, pi.z], rumb: iri.rumb } });
+}
+addEventListener('pagehide', desaAra); document.addEventListener('visibilitychange', () => { if (document.hidden) desaAra(); });
+if (PARTIDA) { /* ja és on era */ }
+else if (e.fase === 'proleg') void proleg();
 else if (NOMES === 'paper5') { e.h = 0.03; s.precinte.visible = false; portaEsc = 1; void paper(); }
 else if (NOMES === 'trobada5') { e.h = 0.03; pintaQ('NIVELL 3\nNIVELL QUE DIEM: 0\nOBRIR'); void (async () => { await espera(1.5); await final(); })(); }
 else if (e.fase === 'purgaV') { pintaQ('NIVELL 0\nPRESSIÓ: SÍ\nNO OBRIR'); }
@@ -351,6 +374,7 @@ const QUIETA: Entrada = { x: 0, z: 0, esprint: false, camina: true };
 
 await renderer.setAnimationLoop(() => {
   rellotge.update(); const dt = Math.min(rellotge.getDelta(), 0.05); ara += dt; if (++frame === 120) confia();
+  if (DESA && ara - desatT > 2) { desatT = ara; desaAra(); }
   mou(dt);
   const b = actiu(), altra = e.qui === 'vet' ? iri : vet, p = b.pos;
   const t = (...c: string[]) => (c.some((x) => tecles.has(x)) ? 1 : 0);

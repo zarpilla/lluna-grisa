@@ -5,7 +5,7 @@
  * `zona` diu on és el jugador, per tornar-hi en obrir el joc (joc.ts).
  * Amb ?inici= o ?bot no es llegeix ni es desa (són proves); ?nou l'esborra i comença de zero, i a la pantalla de començar, la tecla N també.
  */
-const CLAU = 'lluna-grisa-vall', CLAU_PRESA = 'lluna-grisa-presa', CLAU_CISTERNA = 'lluna-grisa-cisterna', CLAU_TERMINAL = 'lluna-grisa-terminal', CLAU_ZONA = 'lluna-grisa-zona', VERSIO = 1;
+const CLAU = 'lluna-grisa-vall', CLAU_PRESA = 'lluna-grisa-presa', CLAU_CISTERNA = 'lluna-grisa-cisterna', CLAU_TERMINAL = 'lluna-grisa-terminal', CLAU_ZONA = 'lluna-grisa-zona', CLAU_HANGAR = 'lluna-grisa-hangar', CLAU_VOL = 'lluna-grisa-vol', VERSIO = 1;
 export const CLAU_MUSICA = 'lluna-grisa-musica';
 /** Si la Vet va parlar amb l'ombra dels nivells a la part 4: la part 5 ho fa servir al final de l'hangar. Dura fins que es comença de zero. */
 const CLAU_OMBRA = 'lluna-grisa-ombra';
@@ -41,7 +41,7 @@ export function llegeix(): Partida | null {
   try { const p = JSON.parse(localStorage.getItem(CLAU) ?? 'null') as Partida | null; return p && p.v === VERSIO ? p : null; } catch { return null; }
 }
 export function desa(p: Partida): void { try { localStorage.setItem(CLAU, JSON.stringify(p)); } catch { /* sense lloc: es juga igual */ } }
-export function esborra(): void { try { localStorage.removeItem(CLAU); localStorage.removeItem(CLAU_PRESA); localStorage.removeItem(CLAU_CISTERNA); localStorage.removeItem(CLAU_TERMINAL); localStorage.removeItem(CLAU_ZONA); localStorage.removeItem(CLAU_OMBRA); } catch { /* res */ } }
+export function esborra(): void { try { localStorage.removeItem(CLAU); localStorage.removeItem(CLAU_PRESA); localStorage.removeItem(CLAU_CISTERNA); localStorage.removeItem(CLAU_TERMINAL); localStorage.removeItem(CLAU_ZONA); localStorage.removeItem(CLAU_OMBRA); localStorage.removeItem(CLAU_HANGAR); localStorage.removeItem(CLAU_VOL); } catch { /* res */ } }
 export const VERSIO_PARTIDA = VERSIO;
 
 // ---- La presa ----
@@ -67,7 +67,21 @@ export function llegeixTerminal(): PartidaPresa | null {
 export function desaTerminal(p: PartidaPresa): void { try { localStorage.setItem(CLAU_TERMINAL, JSON.stringify(p)); } catch { /* res */ } }
 export function esborraTerminal(): void { try { localStorage.removeItem(CLAU_TERMINAL); } catch { /* res */ } }
 
+// ---- L'hangar (la part 5, actes 1–3 i el paper): com la terminal, però amb les dues ----
+export interface PartidaHangar { v: number; e: Record<string, unknown>; fet: string[]; vet: { pos: V3; rumb: number }; iri: { pos: V3; rumb: number } }
+export function llegeixHangar(): PartidaHangar | null {
+  try { const p = JSON.parse(localStorage.getItem(CLAU_HANGAR) ?? 'null') as PartidaHangar | null; return p && p.v === VERSIO ? p : null; } catch { return null; }
+}
+export function desaHangar(p: PartidaHangar): void { try { localStorage.setItem(CLAU_HANGAR, JSON.stringify(p)); } catch { /* res */ } }
+export function esborraHangar(): void { try { localStorage.removeItem(CLAU_HANGAR); } catch { /* res */ } }
+
+// ---- El vol (volta.ts): només el tros d'on es torna a començar ('' des del congost, 'porta' amb la barca penjada, 'raig' amb la barca deixada) ----
+export function llegeixVol(): string { try { return localStorage.getItem(CLAU_VOL) ?? ''; } catch { return ''; } }
+export function desaVol(tros: string): void { try { localStorage.setItem(CLAU_VOL, tros); } catch { /* res */ } }
+
 // ---- On és ----
-export type ZonaJoc = 'vall' | 'presa' | 'cisterna' | 'terminal' | 'hangar';
-export function zonaDesada(): ZonaJoc { try { const z = localStorage.getItem(CLAU_ZONA); return z === 'presa' || z === 'cisterna' || z === 'terminal' || z === 'hangar' ? z : 'vall'; } catch { return 'vall'; } }
+/** 'vol' i 'epileg': la part 5 després de l'hangar (el vol es juga a la vall, main.ts amb volta.ts; l'epíleg, epileg/main.ts). */
+export type ZonaJoc = 'vall' | 'presa' | 'cisterna' | 'terminal' | 'hangar' | 'vol' | 'epileg';
+const ZONES: ZonaJoc[] = ['presa', 'cisterna', 'terminal', 'hangar', 'vol', 'epileg'];
+export function zonaDesada(): ZonaJoc { try { const z = localStorage.getItem(CLAU_ZONA) as ZonaJoc; return ZONES.includes(z) ? z : 'vall'; } catch { return 'vall'; } }
 export function posaZona(z: ZonaJoc): void { try { localStorage.setItem(CLAU_ZONA, z); } catch { /* res */ } }

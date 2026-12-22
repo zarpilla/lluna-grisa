@@ -17,6 +17,7 @@ import { BARCA_BOIA, BOIA, DOC, NIVELL_P3 as N, TEULADA } from './negada';
 import { GIR_ESCOLA, aEscola } from './escola';
 import { POBLE } from './mides';
 import { aPresa } from './zones';
+import { desaVol, posaZona } from './desa';
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z), Y = V(0, 1, 0);
 const espera = (s: number) => new Promise<void>((r) => setTimeout(r, s * 1000));
@@ -46,7 +47,7 @@ export class Volta {
   private o = V(0, 0, 0); private ov = V(0, 0, 0); private abans = V(0, 0, 0); private barcaP = BARCA_BOIA.clone(); private barcaR = 0;
   private mou: { de: THREE.Vector3; r0: number; t: number } | null = null; private manega: THREE.Mesh;
 
-  constructor(escena: THREE.Object3D, private g: Guio, private vol: ProvaVol, private barca: Barca, private l: Lloc, private veus: Veus, private so: So, tros: string | null) {
+  constructor(escena: THREE.Object3D, private g: Guio, private vol: ProvaVol, private barca: Barca, private l: Lloc, private veus: Veus, private so: So, tros: string | null, private desa = false) {
     this.manega = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 1, 12), new THREE.MeshStandardNodeMaterial({ color: new THREE.Color('#1d1e1f'), roughness: 0.5 })); this.manega.visible = false; escena.add(this.manega);
     // la Llavor, enfonsada a la plaça, amb la cua amunt
     const nau = l.nau.obj; nau.visible = true; nau.parent!.updateWorldMatrix(true, false); nau.position.copy(nau.parent!.worldToLocal(V(POBLE.x + 14, N - 2.1, POBLE.z + 2))); nau.rotation.x += 0.45;
@@ -80,11 +81,11 @@ export class Volta {
   }
   private agafa() {
     this.fase = 'porta'; this.vol.avanca(); this.so.cop(220, 0.4, 0.5); const G = this.vol.guarda; G.fixa = null; G.sobra = SOBRA; this.lliureT = this.t + 9;
-    this.mou = { de: this.barcaP.clone(), r0: this.barcaR, t: 0 }; void this.veus.diu('vo-b5', 'vo-f0');
+    this.mou = { de: this.barcaP.clone(), r0: this.barcaR, t: 0 }; void this.veus.diu('vo-b5', 'vo-f0'); if (this.desa) desaVol('porta');
   }
   private async deixa() {
     this.fase = 'deixa'; const G = this.vol.guarda; G.fixa = LLIT.clone().setY(G.pos.y); this.mou = { de: this.barcaP.clone(), r0: this.barcaR, t: 0 };
-    while (this.mou) await espera(0.05); this.so.cop(180, 0.4, 0.5); this.vol.salta(B.raig); await this.veus.diu('vo-t1', 'vo-t2', 'vo-t3'); G.fixa = null; G.sobra = 0; this.fase = 'raig'; void this.descarrega();
+    while (this.mou) await espera(0.05); this.so.cop(180, 0.4, 0.5); this.vol.salta(B.raig); await this.veus.diu('vo-t1', 'vo-t2', 'vo-t3'); G.fixa = null; G.sobra = 0; this.fase = 'raig'; void this.descarrega(); if (this.desa) desaVol('raig');
   }
   private async descarrega() { this.l.raigForca.value = 1.25; await this.g.p3!.avis('vo-r1'); }
 
@@ -144,6 +145,6 @@ export class Volta {
     document.exitPointerLock?.(); const e = document.getElementById('fi')!;
     if (this.epileg) { e.innerHTML = `<h1>${T.vol.fiEpileg}</h1><button onclick="location.reload()">${T.ui.torna}</button>`; e.classList.add('hi'); return; }
     e.innerHTML = `<h1>${T.vol.fiVolta}</h1><p>${T.vol.fiVolta2}</p><p>${Math.floor(this.t / 60)}:${String(Math.floor(this.t % 60)).padStart(2, '0')} · ${T.vol.fiFocus.replace('{n}', String(this.enxampades))}</p><button onclick="location.reload()">${T.ui.torna}</button> <button id="aEpileg">${T.vol.continuaEpileg}</button>`; e.classList.add('hi');
-    document.getElementById('aEpileg')?.addEventListener('click', () => location.assign(location.pathname + '?inici=epileg'));
+    document.getElementById('aEpileg')?.addEventListener('click', () => { if (this.desa) { desaVol(''); posaZona('epileg'); location.assign(location.pathname); } else location.assign(location.pathname + '?inici=epileg'); });
   }
 }

@@ -15,7 +15,7 @@ const INICIS_CISTERNA = ['cabina', 'maquines', 'manega', 'nimbus', 'vestidors', 
 const INICIS_TERMINAL = ['cabal', 'serveis', 'escolta', 'signa', 'moll3'];
 const INICIS_HANGAR = ['cambra5', 'purga5', 'cursa5', 'trobada5', 'paper5'];
 const desada = !Q.has('bot') && !Q.has('nou') ? zonaDesada() : 'vall';
-const epileg = INICI === 'epileg';
+const epileg = INICI ? INICI === 'epileg' : desada === 'epileg';
 const hangar = !epileg && (Q.has('hangar') || (INICI ? INICIS_HANGAR.includes(INICI) : desada === 'hangar'));
 const terminal = !epileg && !hangar && (Q.has('terminal') || (INICI ? INICIS_TERMINAL.includes(INICI) : desada === 'terminal'));
 const cisterna = !hangar && !terminal && (Q.has('cisterna') || (INICI ? INICIS_CISTERNA.includes(INICI) : desada === 'cisterna'));
