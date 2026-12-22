@@ -9,6 +9,7 @@
  *   tecla V, ?estil=refugi, tinta o gravat   els estils de dibuix (dibuix.ts); Maj+V, enrere
  *   tecla T                     trenca la finestra de la cuina i l'aire s'escapa (cuina-dibuix.ts); una altra T, la torna a posar
  *   tecla H, ?casc              l'Iri realista amb el vestit i el casc, o amb la caçadora; ?iri=vella, el model d'abans (als estils de dibuix, sempre)
+ *   ?qui=vet                    la Vet en lloc de l'Iri, per veure-la caminar pel terreny (el guió no canvia)
  *   ?webgl, ?gpu=, ?herba=      com a proves.html
  *   ?nou                        esborra la partida desada i comença de zero (sense ?inici ni ?bot, el joc es desa sol: desa.ts)
  */
@@ -45,6 +46,7 @@ import { Buidatge } from './buidatge';
 import { costatLlac, mascaraRiuada } from './riuada';
 import { GIR_PRESA } from './vall';
 import { IriReal } from './iri-real';
+import { VetReal } from './vet-real';
 import { Dibuix, ESTILS, type Estil } from './dibuix';
 import { textures } from './textures';
 
@@ -99,8 +101,8 @@ async function main() {
   if (!PARTIDA) on.y = INICI && INICI in DALT ? DALT[INICI] : INICI === 'cuina' ? CASA.y + 0.02 : ter.alcada(on.x, on.z) + 0.3;
   const lloc = await feLloc(scene, fisica, (x, z) => ter.alcada(x, z));
   feEscala(fora);
-  const real = !Q.has('estil') && Q.get('iri') !== 'vella', bruna = new Bruna(fisica, real ? 'iri-real' : 'iri'); await bruna.inicia(scene, on); bruna.rumb = PARTIDA ? PARTIDA.iri.rumb : Math.PI + (zonaIni?.[2] ?? 0);
-  const iri = real ? new IriReal() : null; if (iri) { iri.casc = Q.has('casc'); await iri.inicia(bruna, atm, renderer); }
+  const vet = Q.get('qui') === 'vet', real = !Q.has('estil') && Q.get('iri') !== 'vella', bruna = new Bruna(fisica, vet ? 'vet' : real ? 'iri-real' : 'iri'); await bruna.inicia(scene, on); bruna.rumb = PARTIDA ? PARTIDA.iri.rumb : Math.PI + (zonaIni?.[2] ?? 0);
+  const iri = real && !vet ? new IriReal() : null; if (iri) { iri.casc = Q.has('casc'); await iri.inicia(bruna, atm, renderer); } else if (vet) await new VetReal().inicia(bruna, atm, renderer);
   roques.actualitza(bruna.pos); fisica.step();
   const cuina = new Cuina(scene, fora, atm, lloc, renderer); await cuina.inicia(bruna);
   const carrer = new Carrer(fora, atm, lloc, renderer); await carrer.inicia();

@@ -59,7 +59,7 @@ passes iguals; el cap mira una mica cap als costats i els dits van mig plegats (
 ### La cuina de la bomba, amb l'acabat definitiu
 
     npm run cuina        # la cou a public/cuina (uns 20 minuts amb la RTX 3060); amb -- --render carpeta [--rapid] [--sec], render de control
-    npm run iri          # el model de l'Iri (models/bruna.py --qui=iri)
+    npm run iri          # l'Iri d'abans, la dels estils de dibuix (models/bruna.py)
     npm run dev          # http://localhost:5210/?inici=cuina
 
 La tecla **G** la compara amb les caixes grises, i amb `?dbg`, `[` i `]` hi canvien l'aire.
@@ -141,28 +141,24 @@ tinta. Malles, càmeres i lògica són les mateixes; només canvien els material
 | Prova | On | Com |
 |---|---|---|
 | 1. Terreny en streaming | `src/terreny.ts`, `src/tros-worker.ts`, `eines/cou-mon.ts` | 3×3 km en trossos de 128 m (Uint16, al centímetre). Un worker els baixa i en fa quatre LOD amb faldilles; un relleu de 6×6 km fa l'horitzó i s'amaga on ja hi ha trossos. La física (camps d'alçades de Rapier) només als 3×3 trossos del voltant |
-| 2. La Bruna | `src/bruna.ts`, `models/bruna.py` | Controlador cinemàtic de Rapier: córrer, saltar amb la gravetat de la Tèbia (3,4 m/s²), enfilar-se a qualsevol paret de més de 60° (terreny o roca) amb resistència, i passar per damunt de la vora. Model propi fet a Blender, amb captura de moviment (vegeu més avall) |
+| 2. La protagonista | `src/bruna.ts`, `models/` | Controlador cinemàtic de Rapier: córrer, saltar amb la gravetat de la Tèbia (3,4 m/s²), enfilar-se a qualsevol paret de més de 60° (terreny o roca) amb resistència, i passar per damunt de la vora. Model propi fet a Blender, amb captura de moviment (vegeu més avall) |
 | 3. El cel i l'aire | `src/atmosfera.ts` | Un sol número (la densitat de l'aire, d'1 a 0) mou el cel, la boira, el sol, la llum de les ombres, els núvols, les estrelles, el vent, el color de l'herba i el nivell del llac. Ferrum al cel |
 | 4. L'herba | `src/herba.ts` | 1.048.576 brins (1024²) en 100×100 m al voltant de la càmera, sense dades a la CPU: cada bri sap on és per la seva posició a la graella. Vent amb ratxes, s'asseca i s'encongeix quan l'aire marxa |
 
-## El model de la Bruna
+## Els models de les protagonistes
 
-`models/bruna.py` la fa sencera a Blender, sense obrir-lo, i exporta `public/models/bruna.glb` (1,62 m, 106 k cares, 5 MB, una malla
-amb quatre materials: el color va als vèrtexs) i `bruna.json` (la velocitat de cada animació i on hi ha el peu esquerre davant).
+- **L'Iri realista** (`models/iri_real/`, el seu README): cos de MakeHuman, roba simulada com a tela, la caçadora i el vestit amb casc.
+- **La Vet realista** (`models/vet/`, el seu README): el mateix sistema, amb la granota blava, dos monyos, les ulleres al cap i el
+  cinturó amb eines. `?qui=vet` la posa al joc en lloc de l'Iri (a la vall i a `?presa`), per veure-la caminar pel terreny.
+- **L'Iri d'abans** (`models/bruna.py`, `public/models/iri.glb`): la dels estils de dibuix (`?estil`) i de `?iri=vella`. Era el model
+  de la Bruna, la protagonista del principi, vestit com l'Iri; el de la Bruna es va esborrar el 2026-12-22.
 
     npm run rocketbox    # un cop: baixa l'esquelet de referència i les animacions a models/cache/ (fora de git)
-    npm run model        # fa el glb (uns 3 minuts); amb `--render carpeta` [--pose=corre:8] fa renders de control
+    npm run iri          # fa iri.glb (uns 3 minuts); amb `--render carpeta` [--pose=corre:8] fa renders de control
 
 - **Esquelet i mocap de Rocketbox** (Microsoft, MIT; `public/models/LLICENCIA-rocketbox.md`): l'esquelet d'una dona adulta, sense els
-  ossos de la cara, i quatre animacions (dreta, camina, corre, esprinta). Els fitxers d'animació tenen el repòs en T, i el model, en
+  ossos de la cara, i les animacions (dreta, camina, corre, esprinta). Els fitxers d'animació tenen el repòs en T, i el model, en
   A: es passen os per os copiant-ne l'orientació a cada fotograma (com a la intro de Vesper), amb l'alçada de la pelvis i sense l'avanç.
-- **La malla és pròpia.** Del cos de Rocketbox només se'n prenen les mides (les seccions de cada os, per ajustar la roba a l'esquelet)
-  i els pesos de la pell. La roba (jaqueta curta, mocador, pantalons, botes, guants, bossa amb corretja), la mitja melena amb
-  serrell i les ulleres d'aviador, d'aquí.
-- **La cara, per als primers plans** (`models/cara.py`): una funció de distància feta de formes arrodonides i unions suaus (crani,
-  mandíbula, nas, llavis, la conca de cada ull i la parpella que embolica el globus, amb l'obertura en ametlla). Una icosfera densa
-  s'hi ajusta amb un raig per vèrtex i se simplifica a 32 k cares. Els colors van pintats als vèrtexs (galtes, llavis, narius); els
-  ulls tenen iris amb degradat i nina, i les pestanyes i les celles segueixen la pell.
 - **Al joc:** les quatre animacions es barregen per velocitat amb una fase de passa compartida, perquè els peus no rellisquin. Les
   velocitats del joc s'han ajustat a les del mocap: caminar 1,5 m/s, córrer 4,2 i esprintar 6,5. A l'aire es queda en el moment de
   vol del cicle de córrer; a la paret, els braços i les cames es posen per programa (`apunta`: cada os cap a una direcció).

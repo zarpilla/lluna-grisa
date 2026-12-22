@@ -1,0 +1,62 @@
+{
+ "dreta": {
+  "velocitat": 0.0,
+  "durada": 15.533,
+  "esquerre": 0.376,
+  "vol": 12.233
+ },
+ "dreta2": {
+  "velocitat": 0.0,
+  "durada": 11.233,
+  "esquerre": 1.0,
+  "vol": 5.067
+ },
+ "dreta3": {
+  "velocitat": 0.0,
+  "durada": 3.667,
+  "esquerre": 0.409,
+  "vol": 3.367
+ },
+ "dreta4": {
+  "velocitat": 0.0,
+  "durada": 2.667,
+  "esquerre": 0.938,
+  "vol": 0.133
+ },
+ "dreta5": {
+  "velocitat": 0.0,
+  "durada": 16.667,
+  "esquerre": 0.614,
+  "vol": 1.833
+ },
+ "camina": {
+  "velocitat": 1.209,
+  "durada": 1.233,
+  "esquerre": 0.243,
+  "vol": 0.2
+ },
+ "camina2": {
+  "velocitat": 1.429,
+  "durada": 1.033,
+  "esquerre": 0.226,
+  "vol": 0.733
+ },
+ "camina3": {
+  "velocitat": 1.078,
+  "durada": 1.2,
+  "esquerre": 0.25,
+  "vol": 0.2
+ },
+ "corre": {
+  "velocitat": 2.949,
+  "durada": 0.833,
+  "esquerre": 0.24,
+  "vol": 0.5
+ },
+ "esprinta": {
+  "velocitat": 5.024,
+  "durada": 0.7,
+  "esquerre": 0.19,
+  "vol": 0.433
+ }
+}

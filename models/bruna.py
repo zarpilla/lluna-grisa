@@ -1,7 +1,8 @@
 """
-La Bruna: model propi, fet per veure's de prop (tercera persona) i rigat per a mocap.
+L'Iri d'abans (la dels estils de dibuix, ?estil, i de ?iri=vella): model propi, fet per veure's de prop (tercera persona) i
+rigat per a mocap. Era el de la Bruna, la protagonista del principi, vestit com l'Iri; la Bruna ja no hi és (2026-12-22).
 
-    ~/.local/opt/blender-5.2.5-linux-x64/blender -b -P models/bruna.py [-- --qui=iri] [-- --render carpeta [--pose=corre:8]]
+    ~/.local/opt/blender-5.2.5-linux-x64/blender -b -P models/bruna.py [-- --render carpeta [--pose=corre:8]]
 
 L'esquelet és el de Rocketbox (Microsoft, MIT; models/cache/LLICENCIA-rocketbox.md) tal com és en repòs, sense els
 ossos de la cara: així les animacions de captura de moviment de Rocketbox s'hi apliquen corba a corba, sense
@@ -11,7 +12,7 @@ copiar-ne els pesos de la pell; la malla, la roba, la cara i el cabell són d'aq
 Coordenades (com a Rocketbox): mira cap a -Y, l'esquerra és +X, Z amunt, en metres abans d'escalar (1,72 m sense
 cabell); al final tot s'escala a 1,62 m.
 
-Fa models/cache/ (fora de git) amb `npm run rocketbox`. Exporta public/models/bruna.glb amb les animacions:
+Fa models/cache/ (fora de git) amb `npm run rocketbox`. Exporta public/models/iri.glb amb les animacions:
 dreta, camina, corre, esprinta (en el lloc: el moviment de l'arrel es treu).
 """
 import math, os, sys
@@ -23,8 +24,7 @@ CACHE = os.path.join(AQUI, 'cache')
 OUT = os.path.join(AQUI, '..', 'public', 'models')
 ALCADA = 1.62
 ARGS = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
-QUI = next((a[6:] for a in ARGS if a.startswith('--qui=')), 'bruna')   # 'iri': el mateix cos i moviments, vestida com a la Resclosa 90
-IRI = QUI == 'iri'
+QUI = 'iri'   # l'Iri d'abans, vestida com a la Cota 90 (la Bruna, que era el primer model, ja no hi és)
 ANIMS = {   # nom al joc: (fitxer de cache/anim, primer i últim fotograma del cicle o None)
     'dreta': ('f_idle_neutral_01', None),
     'camina': ('f_walk_neutral_01', None),
@@ -204,14 +204,11 @@ def peca(nom, objs, mat, vox=.006, suau=3, cares=2500, arruga=0., pes=None, reme
     PECES.append((o, pes)); return o
 
 
-# ─── La Bruna ──────────────────────────────────────────────────────────────────
+# ─── L'Iri ──────────────────────────────────────────────────────────────────────
 
-PELL, CABELL = '#c48a66', '#3a2216'
-JAQUETA, FOLRE, PANTALO, BOTA, CUIR, MOCADOR, GUANT, LLAUTO = '#2f5a5e', '#c9b48a', '#6a5c48', '#3b2a1e', '#8a5631', '#c2552c', '#5b4130', '#b08a3e'
-if IRI:
-    PELL, CABELL = '#c98f6b', '#2d1b12'
-    JAQUETA, FOLRE, PANTALO, BOTA, CUIR, MOCADOR, GUANT, LLAUTO = '#6f4527', '#cbb894', '#4d5231', '#2c211a', '#8a5631', '#cbb894', '#3b2a1f', '#b08a3e'
-JAQFOSC = '#54331d' if IRI else '#244548'
+PELL, CABELL = '#c98f6b', '#2d1b12'
+JAQUETA, FOLRE, PANTALO, BOTA, CUIR, MOCADOR, GUANT, LLAUTO = '#6f4527', '#cbb894', '#4d5231', '#2c211a', '#8a5631', '#cbb894', '#3b2a1f', '#b08a3e'
+JAQFOSC = '#54331d'
 V = lambda x, y, z: Vector((x, y, z))
 
 
@@ -329,46 +326,6 @@ def cap_iri(M):
     peca('cua', tub((f.x, f.y, f.z - .016, .013), (f.x, f.y + .002, f.z - .045, .015), (f.x, f.y, f.z - .073, .004)), material('cabell'), vox=.0035, suau=2, cares=300)
 
 
-def cap(M):
-    """El cap, esculpit sobre les fites de la referència (els ulls de l'esquelet)."""
-    E = [M.p('LEye'), M.p('REye')]
-    cap_ = {'Bip01 Head': 1}
-    sys.path.insert(0, AQUI); import cara as C
-    pell, ulls, pestanyes, celles = C.fes([tuple(e) for e in E], PELL)
-    PECES.append((pell, cap_)); pell.data.materials.append(material('pell', PELL, .5))
-    for u in ulls:
-        u.data.materials.append(material('ull', '#ffffff', .12)); PECES.append((u, cap_))
-    for k, pts in enumerate(pestanyes):
-        peca(f'pestanyes{k}', tub(*[(q.x, q.y, q.z, .0009 + .0006 * i / len(pts)) for i, q in enumerate(pts)], seg=3), material('pestanyes', '#140c08', .6), vox=.0009, suau=1, cares=500, pes=cap_)
-    for k, pts in enumerate(celles):
-        peca(f'cella{k}', tub(*[(q.x, q.y, q.z, r) for q, r in pts], seg=4), material('cabell', CABELL, .6), vox=.0012, suau=1, cares=500, pes=cap_)
-    peca('orelles', [esfera(V(s * .073, .03, 1.6), (.008, .018, .028), rot=(0, s * .25, 0)) for s in (1, -1)], material('pell'), vox=.0025, suau=3, cares=1200, pes=cap_)
-    peca('coll', tub((0, .045, 1.43, .05), (0, .036, 1.53, .046)), material('pell'), vox=.004, suau=3, cares=1200)
-    # El cabell: una mitja melena fins a la mandíbula, de flocs, i un serrell de costat
-    casc = esfera(V(0, .041, 1.652), (.081, .1, .098))
-    talla(casc, esfera(V(0, -.105, 1.57), (.084, .085, .098)))
-    flocs = [casc]
-    for k in range(17):
-        a = math.radians(-112 + 224 * k / 16)          # 0 = darrere
-        x, y = math.sin(a), math.cos(a)
-        r0 = V(x * .078, .04 + y * .096, 1.665); r1 = V(x * .087, .045 + y * .1, 1.585); r2 = V(x * .088, .05 + y * .085, 1.515 + .01 * abs(x))
-        flocs += tub((*r0, .017), (*r1, .02), (*r2, .011), seg=7)
-    def front(x, z, off):   # el punt de davant del casc a (x, z), una mica enfora
-        k = 1 - (x / .081) ** 2 - ((z - 1.652) / .098) ** 2
-        return V(x, .041 - .1 * math.sqrt(max(k, 0)) - off, z)
-    for k in range(9):      # el serrell: de la ratlla (a la dreta) cap a l'esquerra, fins a la cella
-        x0, z0 = -.036 + k * .0058, 1.742 - k * .004
-        cami = [front(min(.068, x0 + .075 * t * t + .02 * t), z0 - .058 * t - .034 * t * t, .006 + .005 * math.sin(math.pi * t)) for t in [i / 9 for i in range(10)]]
-        flocs += tub(*[(q.x, q.y, q.z, (.0088 - .0003 * k) * (1 - .55 * (i / 9) ** 2)) for i, q in enumerate(cami)])
-    for k in range(14):     # flocs per damunt, de la coroneta cap enrere i als costats
-        a = math.radians(-120 + 240 * k / 13); x, y = math.sin(a), math.cos(a)
-        cami = [V(-.02 + x * .075 * t, .03 + y * .095 * t, 0) for t in [i / 6 for i in range(7)]]
-        cami = [V(q.x, q.y, 1.652 + .098 * math.sqrt(max(0, 1 - (q.x / .081) ** 2 - ((q.y - .041) / .1) ** 2)) + .002) for q in cami]
-        flocs += tub(*[(q.x, q.y, q.z, .011 - .006 * i / 6) for i, q in enumerate(cami)])
-    peca('cabell', flocs, material('cabell', CABELL, .5), vox=.004, suau=3, cares=5000, arruga=.002, pes={'Bip01 Head': 1})
-    return bvh(PECES[-1][0])
-
-
 def fes(M):
     p = M.p
     X, Y, Z = V(1, 0, 0), V(0, 1, 0), V(0, 0, 1)
@@ -395,7 +352,7 @@ def fes(M):
         cos.append(esfera(p(f'{c} UpperArm') + V(0, .008, .012), (.058, .062, .055)))
         a, b = av[-1][0], av[-1][0] + (p(f'{c} Hand') - p(f'{c} Forearm')).normalized() * .03
         punys.append(loft('puny' + c, [(a, *av[-1][1:3], av[-1][3] + .024, av[-1][4] + .024), (b, *av[-1][1:3], av[-1][3] + .022, av[-1][4] + .022)]))
-    jaqueta = peca('jaqueta', cos, material('jaqueta', JAQUETA, .5 if IRI else .72), vox=.0065, suau=4, cares=6500, arruga=.0022 if IRI else .004)
+    jaqueta = peca('jaqueta', cos, material('jaqueta', JAQUETA, .5), vox=.0065, suau=4, cares=6500, arruga=.0022)
     vz = jaq[0][0].z
     punys.append(loft('vora', [(jaq[0][0] + V(0, 0, dz), jaq[0][1], jaq[0][2], jaq[0][3] + .014, jaq[0][4] + .014) for dz in (0, .04)]))
     peca('punys', punys, material('jaquetafosc', JAQFOSC, .8), vox=.005, suau=2, cares=1400)
@@ -406,36 +363,16 @@ def fes(M):
     for s in (1, -1):
         q = sobre(B, [V(s * .075, 0, 1.31)], Y, .0)[0]
         peca(f'butxaca{s}', [esfera(q + V(0, -.004, dz), (.036, .007, .009)) for dz in (-.01, 0, .01)] + [esfera(q + V(0, -.006, .018), (.039, .006, .008))], material('jaquetafosc'), vox=.003, suau=2, cares=500)
-    # ── Mocador gruixut al coll: un anell damunt del coll alt i un nus de costat amb dues puntes
+    # ── Mocador gruixut al coll: un anell damunt del coll alt
     n = p('Neck'); anell = []
     for k in range(28):
         a = 2 * math.pi * k / 28
         anell.append(esfera(n + V(math.cos(a) * .086, math.sin(a) * .084 - .004, -.004 + .016 * math.sin(a)), (.034, .034, .032)))
-    nus = V(.05, -.075, n.z - .04)
-    puntes = [sobre(B, [nus + V(dx * k / 5, 0, -k * .025) for k in range(6)], Y, .012) for dx in (.02, -.012)]
-    moc = anell + ([] if IRI else [esfera(nus, (.03, .024, .028))])
-    for pu, r in zip([] if IRI else puntes, (.024, .02)):
-        moc += corda(pu, (r, .009, r))
+    moc = anell
     peca('mocador', moc, material('mocador', MOCADOR, .95), vox=.005, suau=3, cares=2600, arruga=.003)
-    if not IRI:
-        # ── Bossa de cuir al maluc dret i la corretja creuada des de l'espatlla esquerra
-        bpy.ops.mesh.primitive_cube_add(location=(-.168, -.005, .87)); bo = bpy.context.object; bo.scale = (.03, .1, .085)
-        bpy.ops.object.transform_apply(scale=True); m = bo.modifiers.new('bv', 'BEVEL'); m.width = .022; m.segments = 4
-        bpy.ops.object.modifier_apply(modifier='bv')
-        bpy.ops.mesh.primitive_cube_add(location=(-.2, -.005, .918)); ta = bpy.context.object; ta.scale = (.006, .104, .05)
-        bpy.ops.object.transform_apply(scale=True); m = ta.modifiers.new('bv', 'BEVEL'); m.width = .005; m.segments = 2; bpy.ops.object.modifier_apply(modifier='bv')
-        peca('bossa', [bo, ta], material('cuir', CUIR, .55), vox=.004, suau=2, cares=1200)
-        peca('sivella', [esfera(V(-.207, -.005, .895), (.004, .012, .011))], material('llauto', LLAUTO, .35, brillo=.6), remesh=False, suau=0)
-        e0 = V(.115, .03, n.z - .01); fi = V(-.165, -.005, .96)
-        davant = sobre(B, [e0.lerp(fi, k / 16) for k in range(1, 16)], Y, .005)
-        darrere = sobre(B, [e0.lerp(fi + V(0, .02, 0), k / 16) for k in range(1, 16)], -Y, .005)
-        dalt = sobre(B, [e0 + V(0, dy, 0) for dy in (-.04, -.02, 0, .02, .04, .06)], -Z, .005)
-        cor = corda(davant, (.016, .006, .016)) + corda(darrere, (.016, .006, .016)) + corda(dalt, (.016, .016, .005))
-        peca('corretja', cor, material('cuir'), vox=.0035, suau=2, cares=1400)
-    else:
-        for x, z, c, r in ((.078, 1.345, '#c9a23a', .019), (.074, 1.30, '#3f7f8c', .016)):
-            q = sobre(B, [V(x, 0, z)], Y, .001)[0]
-            peca(f'pegat{z}', [esfera(q, (r, .0035, r * .86))], material('pegat' + c, c, .85), vox=.002, suau=1, cares=300)
+    for x, z, c, r in ((.078, 1.345, '#c9a23a', .019), (.074, 1.30, '#3f7f8c', .016)):
+        q = sobre(B, [V(x, 0, z)], Y, .001)[0]
+        peca(f'pegat{z}', [esfera(q, (r, .0035, r * .86))], material('pegat' + c, c, .85), vox=.002, suau=1, cares=300)
     # ── Guants i dits, sobre els ossos dels dits
     for c in 'LR':
         h = p(f'{c} Hand'); m = [esfera(h.lerp(p(f'{c} Finger2'), .55), (.021, .04, .043))]
@@ -445,17 +382,7 @@ def fes(M):
             r = .0085 if d else .0095
             m += tub((*(h.lerp(ch[0], .4)), r * 1.2), (*ch[0], r), (*ch[1], r * .95), (*ch[2], r * .9), (*fi, r * .8), seg=4)
         peca('guant' + c, m, material('guant', GUANT, .75), vox=.004, suau=2, cares=1600)
-    if IRI: return cap_iri(M)
-    # ── El cap i les ulleres d'aviador, damunt del cabell
-    Bc = cap(M)
-    for s in (1, -1):
-        cc = sobre(Bc, [V(s * .034, 0, 1.703)], Y, .006)[0]
-        bpy.ops.mesh.primitive_torus_add(major_radius=.019, minor_radius=.0055, location=cc, rotation=(math.radians(62), 0, s * .25))
-        peca(f'ullera{s}', [bpy.context.object], material('llauto', LLAUTO, .35, brillo=.6), vox=.0025, suau=1, cares=900, pes={'Bip01 Head': 1})
-        peca(f'vidre{s}', [esfera(cc + V(0, .001, -.001), (.016, .006, .015), rot=(math.radians(-28), 0, s * .25))], material('vidre', '#4d6f6a', .06), remesh=False, suau=0, pes={'Bip01 Head': 1})
-    cinta = sobre(Bc, [V(.0, .04, 1.66) + V(math.cos(a) * .2, math.sin(a) * .2, .045 * -math.sin(a)) for a in [k * math.pi / 22 for k in range(44)]],
-                  [V(-math.cos(a), -math.sin(a), .2 * math.sin(a)) for a in [k * math.pi / 22 for k in range(44)]], .003)
-    peca('cinta', corda(cinta + cinta[:1], (.0045, .0045, .0065)), material('cinta', '#5e4330', .7), vox=.0025, suau=1, cares=900, pes={'Bip01 Head': 1})
+    return cap_iri(M)
 
 
 # ─── Pesos, esquelet, animacions ───────────────────────────────────────────────

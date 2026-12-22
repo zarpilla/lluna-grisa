@@ -1,6 +1,6 @@
-# bruna.glb: Microsoft Rocketbox
+# iri.glb, iri-real.glb i vet.glb: Microsoft Rocketbox
 
-La malla, la roba i la cara de la Bruna són pròpies (models/bruna.py). L'esquelet, els pesos de la pell (copiats
+Les malles i la roba són pròpies o de MakeHuman (models/bruna.py, models/iri_real/, models/vet/). A iri.glb, l'esquelet, els pesos de la pell (copiats
 del model `Adults/Female_Adult_04`) i les animacions (`f_idle_neutral_01`, `f_walk_neutral_01`, `f_run_neutral`,
 `f_run_fast_01`) són de [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox), commit
 `0943055db6ec570bcef9f2c8b41c9e5467c808f9`.

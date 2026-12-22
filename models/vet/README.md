@@ -1,0 +1,28 @@
+# La Vet realista
+
+Genera `public/models/vet.glb` (6,5 MB), `vet.json` i les textures de `public/vet/`. Fa servir el mateix sistema que l'Iri realista
+(`../iri_real/`): cos de MakeHuman (MPFB 2.0.18 de `~/.cache/tebia-tmp/mh/bl/`), l'esquelet i els moviments de Rocketbox. Es treballa a
+`~/.cache/tebia-tmp/vet/`, que enllaça els paquets (`packs/`, `tex/`) de la carpeta de l'Iri. Al joc: `?qui=vet` (a la vall i a `?presa`).
+
+Com és (com a la Cota 90 i a Aigua Verne): pell morena, cabell negre amb la clenxa al mig i dos monyos de corda torçada, les ulleres de
+treball posades al cap, la granota blava amb les mànigues arremangades fins sota el colze, el cinturó de cuir amb la bossa d'eines, una
+bosseta i la clau anglesa, i botes d'aigua fosques.
+
+Ordre (`bash run.sh <script> …`):
+
+1. `v1.py`: el cos, la granota (`elvs_male_coveralls_1`) i les botes (`punkduck_winter_boots`), la postura i l'esquelet.
+2. `v3.py <prefix> <vistes>`: ho munta tot en postura i en fa vistes prèvies (`cos,tres,perfil,darrere,dalt,cintura`…). El fan servir v5 i v6.
+3. `v5.py 2048`: pesos, malla de joc i l'atles de la roba cuinat (uns 5 min).
+4. `v6.py`: els moviments (els de l'Iri), els ossos dels ulls i les parpelles, i el GLB.
+5. `v7.py` i després `python3 v8.py`: la pell (amb el fons del cabell i les celles pintats) i els webp. `CLAR=<exponent>` aclareix la
+   pell (per defecte .84; 1, el to de MakeHuman).
+
+`cabell.py` fa el cabell, els monyos i les ulleres; `vista.py` fa vistes d'un `.blend` qualsevol. La textura de la granota, sense les
+etiquetes de marca, és `granota.png` a la carpeta de treball (l'original és `overallstexture1.png`, amb dos rectangles pintats del blau de fons).
+
+## Llicències
+
+- **CC-BY, cal dir-ho als crèdits: Elvaerwyn** (la granota `elvs_male_coveralls_1`) **i punkduck** (CC BY 3.0, les botes
+  `punkduck_winter_boots`), de la comunitat de MakeHuman.
+- CC0: MakeHuman (cos, pell, ulls), les pestanyes i les celles de Mindfront, i ambientCG (Leather037).
+- MIT: animacions de Microsoft Rocketbox.

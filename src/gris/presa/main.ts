@@ -10,6 +10,7 @@ import { Bruna, type Entrada, type Graons } from '../../bruna';
 import { creaRenderer } from '../../motor';
 import { Caixes } from '../caixes';
 import { IriReal } from '../iri-real';
+import { VetReal } from '../vet-real';
 import { So } from '../so';
 import { MA, familia } from '../sons-accions';
 import { Musica } from '../musica';
@@ -35,13 +36,13 @@ const ambient = new THREE.HemisphereLight(0xdfe4ea, 0x5a5148, 0.85), focus = new
 const art = new AcabatSales(scene, caixes); if (!Q.has('gris')) await art.inicia(renderer, s);
 focus.castShadow = true; focus.shadow.mapSize.set(1024, 1024); focus.shadow.bias = -0.0006; focus.shadow.normalBias = 0.02; focus.shadow.camera.near = 0.3; scene.add(ambient, focus, focus.target, omple);
 
-const bruna = new Bruna(mon, Q.has('bruna') ? 'bruna' : 'iri-real');
+const VET = Q.get('qui') === 'vet', bruna = new Bruna(mon, VET ? 'vet' : 'iri-real');
 const INICIS: Record<string, [number, number, number]> = { resclosa: [5.5, 7, 1], bombes: [13.5, 7, 4], gabia: [36.2, 2, 3.4], comptadors: [32, 12, 3.4], menjador: [17, 12, 4.9], tunel: [90, 7, 4.35], oficines: [-3, 16.4, 2], caseta: [-16, 23.2, 2] };
 /** L'autosave: només sense ?inici (les proves no el toquen). */
 const DESA = !Q.has('inici'); if (Q.has('nou')) esborraPresa(); if (DESA) posaZona('presa'); const PARTIDA = DESA ? llegeixPresa() : null;
 const INICI = Q.get('inici') && INICIS[Q.get('inici')!] ? Q.get('inici')! : 'resclosa', ORDRE = ['resclosa', 'bombes', 'gabia', 'comptadors', 'menjador', 'oficines', 'caseta'], ja = (n: string) => ORDRE.indexOf(INICI === 'tunel' ? 'gabia' : INICI) >= ORDRE.indexOf(n);
 await bruna.inicia(scene, PARTIDA ? V(...PARTIDA.iri.pos).add(V(0, 0.05, 0)) : V(...INICIS[INICI])); bruna.aDins = true; if (PARTIDA) bruna.rumb = PARTIDA.iri.rumb;
-if (!Q.has('bruna')) await new IriReal().inicia(bruna, { solDir: uniform(V(0.2, 0.9, 0.4).normalize()), solColor: uniform(new THREE.Color(1, 0.9, 0.75)), horitzo: uniform(new THREE.Color('#8d98a0')), zenit: uniform(new THREE.Color('#3c4248')) } as never, renderer);
+await (VET ? new VetReal() : new IriReal()).inicia(bruna, { solDir: uniform(V(0.2, 0.9, 0.4).normalize()), solColor: uniform(new THREE.Color(1, 0.9, 0.75)), horitzo: uniform(new THREE.Color('#8d98a0')), zenit: uniform(new THREE.Color('#3c4248')) } as never, renderer);
 
 // ---- L'estat ----
 const e = {

@@ -59,7 +59,7 @@ async function main() {
     await new Promise((r) => setTimeout(r, 30));
   }
   const tCarrega = performance.now() - t0;
-  const bruna = new Bruna(fisica, 'bruna', true);
+  const bruna = new Bruna(fisica, 'iri', true);
   await bruna.inicia(scene, COMENCA.clone().add(new THREE.Vector3(0, 0.3, 0)));
   ter.actualitza(camera.position, bruna.pos);
   roques.actualitza(bruna.pos);
