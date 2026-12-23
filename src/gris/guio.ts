@@ -231,7 +231,7 @@ export class Guio {
     a('pintada', 'pintada', poble.pintada.centre, 'fora', () => this.fase !== 'negada', () => this.veu('pintada', 'i-pintada', ...(this.vist.has('connectada') && this.radio ? ['v-pintada' as const] : [])), 3, [1.3, 0.55, 0.08], poble.girs.botiga);
     a('gota', 'gota', poble.aixeta, 'fora', () => !this.sobre.has('bona'), () => this.veu('gota', 'i-gota'), 2, [0.25, 0.3, 0.4]);
     this.fePresa(a); this.feDesguas(a); this.feAntena(a); this.feRacons(a);
-    const bi = this.bici; a('bici', 'bici', bi.on, 'fora', () => !bi.muntada && this.bruna.estat === 'terra', () => { bi.puja(); if (!this.vist.has('bici')) { this.vist.add('bici'); if (!this.veus.parlant) void this.veus.comenta('i-bici'); } }, 2.0, [0.3, 0.55, 0.95], 0, bi.centre);      // (abast 2: aparcada en un pendent, l'Iri, més avall, en queda més lluny; 1584) this.caixaBici = this.accions.at(-1)!.caixa;
+    const bi = this.bici; a('bici', 'bici', bi.on, 'fora', () => !bi.muntada && this.bruna.estat === 'terra', () => { bi.puja(); if (!this.vist.has('bici')) { this.vist.add('bici'); if (!this.veus.parlant) void this.veus.comenta('i-bici'); } }, 2.0, [0.3, 0.55, 0.95], 0, bi.centre); this.caixaBici = this.accions.at(-1)!.caixa;      // (abast 2: aparcada en un pendent, l'Iri, més avall, en queda més lluny; 1584)
     a('biciBaixa', 'biciBaixa', bi.on, 'fora', () => bi.muntada, () => bi.baixa(), 3);
     // «La Puntual» (barca.ts, 1395): s'avara (dels cavallets, o si l'aigua l'ha deixada en sec), s'hi puja i se'n baixa on hi ha terra a tocar
     const ba = this.barca, CB: Caixa['m'] = [1.0, 0.45, 1.0];
