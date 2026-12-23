@@ -76,7 +76,14 @@ export async function feLloc(scene: THREE.Scene, mon: RAPIER.World, alcada: (x: 
   // la casa veïna, i el que només hi és amb l'acabat bo (arbre, pal, tàpia, banc, dipòsit), que també fa nosa
   porta(P.x + 13.3, CASA.z - 0.2, 0, 8, 3.5, 7, '#b4604c');
   solid(CASA.x + 5.5, T, CASA.z + 15, 1.7, 0.4, 1.7); solid(CASA.x + 5.5, T, CASA.z + 15, 1.7, 0.4, 1.7, Math.PI / 4); solid(CASA.x + 5.55, T, CASA.z + 14.95, 0.4, 3, 0.4); solid(CASA.x - 6.5, T, CASA.z + 8, 0.22, 7, 0.22);
-  solid(CASA.x - 10.3, T, CASA.z - 3.3, 4.4, 1.6, 0.36); solid(CASA.x - 6, T, CASA.z - 3.3, 1.8, 1.6, 0.36); solid(CASA.x - 2.72, T, CASA.z + 3.95, 1.9, 0.49, 0.36); solid(CASA.x - 3.5, CASA.y + 3.25, CASA.z - 1.9, 1.5, 1.6, 1.5); solid(CASA.x + 2.75, T, CASA.z + 3.8, 1.6, 0.9, 0.3);
+  solid(CASA.x - 10.3, T, CASA.z - 3.3, 4.4, 1.6, 0.36); solid(CASA.x - 6, T, CASA.z - 3.3, 1.8, 1.6, 0.36); solid(CASA.x - 2.72, T, CASA.z + 3.95, 1.9, 1.1, 0.36); solid(CASA.x - 3.5, CASA.y + 3.25, CASA.z - 1.9, 1.5, 1.6, 1.5); solid(CASA.x + 2.75, T, CASA.z + 3.8, 1.6, 0.9, 0.3);
+  // bancs i testos de poble.py/carrer.py: obstacles alts i rodons, que l'autostep (0,5 m) no s'hi enfili (1464)
+  { const gE = Math.atan2(P.x - 47, P.z + 52), aE = (u: number, v: number) => V(u, 0, v).applyAxisAngle(V(0, 1, 0), gE).add(V(47, 0, -52));
+    const b = aE(-0.2, 4.47); solid(b.x, T, b.z, 1.95, 1.1, 0.9, gE);                                    // el banc rosa de sota la finestra de l'escola, fins a la paret
+    solid(3.5, T, 4.2, 0.45, 1.1, 1.95);                                                                    // el banc del punt de recollida
+    const test = (x: number, z: number, r: number) => mon.createCollider(RAPIER.ColliderDesc.cylinder(0.35, r + 0.04).setTranslation(x, T + 0.35, z).setFriction(0.8));
+    for (const [u, v, r] of [[-2.13, 4.35, 0.19], [-3.98, 4.3, 0.15]]) { const p = aE(u, v); test(p.x, p.z, r); }    // els de la porta de l'escola
+    for (const [u, v, r] of [[0.98, 3.85, 0.19], [1.35, 3.75, 0.15], [-1.38, 3.78, 0.17], [-5.35, 3.2, 0.22]]) test(CASA.x + u, CASA.z + v, r); }   // els del carrer
   c.grup = 'tot';
 
   // ---- La casa de la bomba ----

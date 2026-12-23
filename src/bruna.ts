@@ -65,6 +65,8 @@ export class Bruna {
   /** Sense variants de quieta (durant les converses: res que distregui). */
   quietaFixa = false;
   private gest = { t: 1, on: new THREE.Vector3() };   // allarga el braç cap a un punt (agafar, obrir): t de 0 a 1
+  /** Estirar una corda amb les dues mans: `w` el pes (0 res), `on` on són les mans (al món) i `enrere` quant es tira el cos enrere (0–1). */
+  readonly tiba = { w: 0, on: new THREE.Vector3(), enrere: 0 };
   rumb = 0;                                  // cap on mira (radians, 0 = +z)
   /** Treure's el casc: de 0 a 1 (null, si no). Les mans hi van, el desenrosca, l'aixeca i el baixa fins a la panxa, i allà el té. */
   casc: number | null = null;
@@ -409,6 +411,7 @@ export class Bruna {
     if (this.pesParet > 0.01) { if (this.lliure) this.enfila(this.pesParet); else if (this.esc) this.aLEscala(this.esc.e, this.pesParet); }
     this.balanceja(dt);
     this.treuCasc();
+    this.estiraCorda();
     if (this.gest.t < 1) {
       this.gest.t = Math.min(1, this.gest.t + dt / 0.9);
       const w = Math.sin(this.gest.t * Math.PI);
@@ -417,6 +420,17 @@ export class Bruna {
       this.apunta('R UpperArm', 'R Forearm', d.x - 0.15, d.y - 0.25, d.z, w); this.apunta('R Forearm', 'R Hand', d.x, d.y + 0.1, d.z, w);
     }
     this.acaba(dt, v);
+  }
+  /** Les dues mans a la corda (`tiba.on`), els colzes avall i el cos enrere. */
+  private estiraCorda(): void {
+    const w = this.estat === 'terra' ? this.tiba.w : 0; if (w < 0.01) return;
+    const r = this.rumb, esq = new THREE.Vector3(Math.cos(r), 0, -Math.sin(r)), cap = this.tiba.on.clone().sub(this.pos).setY(0).normalize();
+    this.grup.updateMatrixWorld(true);
+    this.giraMon('Spine', esq, -0.28 * this.tiba.enrere * w); this.giraMon('Spine1', esq, -0.12 * this.tiba.enrere * w);
+    for (const [c, s] of [['L', 1], ['R', -1]] as const) {
+      const T = this.tiba.on.clone().addScaledVector(esq, s * 0.05).addScaledVector(cap, s * 0.07), P = esq.clone().multiplyScalar(s * 0.6).setY(-1);
+      this.doblega(`${c} UpperArm`, `${c} Forearm`, `${c} Hand`, T, P, w);
+    }
   }
   /** A la vora: els braços oberts que van i vénen, el cos una mica enrere i el cap mirant avall. */
   private balanceja(dt: number): void {

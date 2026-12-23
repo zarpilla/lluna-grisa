@@ -100,7 +100,7 @@ async function main() {
   const roques = new Roques(fora, atm, fisica, 'mon-gris'); await roques.inicia();
   const N = Number(Q.get('herba') ?? 512), herba = N > 0 ? new Herba(atm, ter, N, 102.4 / N) : null;
   if (herba) fora.add(herba.mesh);
-  fora.add(feAigua(ter, atm), feFil(RIEROL, atm), feFil(ENTRADA, atm), ...[-2.5, 0, 2.5].map((x, i) => feFil(RAIG.map(([d, y]) => { const p = aPresa(x, y, -d); return { x: p.x, y: p.y, z: p.z, w: i === 1 ? 0.42 : 0.2 }; }), atm, 0.05))); scene.add(fora);          // (tot el de fora plegat: la cuina acabada l'amaga)
+  const llac = feAigua(ter, atm); fora.add(llac, feFil(RIEROL, atm), feFil(ENTRADA, atm), ...[-2.5, 0, 2.5].map((x, i) => feFil(RAIG.map(([d, y]) => { const p = aPresa(x, y, -d); return { x: p.x, y: p.y, z: p.z, w: i === 1 ? 0.42 : 0.2 }; }), atm, 0.05))); scene.add(fora);          // (tot el de fora plegat: la cuina acabada l'amaga)
   (atm.solDir.value as THREE.Vector3).set(-0.78, 0.5, 0.28).normalize();          // de ponent i de darrere: la vall i la presa, il·luminades
   atm.posa(AIRE.inici);
 
@@ -133,7 +133,7 @@ async function main() {
   const fuita = new THREE.Group(); fuita.add(feFil(raja, atm, 0.03), feFil(corre, atm, 0.03)); fora.add(zones.antena.raig, fuita);
   const desguas = new Desguas(fora, fisica, atm);
   // «La Puntual», als seus cavallets, o on la vam deixar (1395)
-  let submergida = 0; const secaOn = new THREE.Vector3(); let riuadaAra = () => false; const barca = new Barca(fisica, bruna, ter.alcada.bind(ter), (x, z) => ter.esLlac(x, z) || (riuadaAra() && costatLlac(x, z)), () => atm.aigua.value as number); zones.feBarca(barca);      // (amb la riuada, també sobre el poble negat)
+  let mat3 = false, submergida = 0; const secaOn = new THREE.Vector3(); let riuadaAra = () => false; const barca = new Barca(fisica, bruna, ter.alcada.bind(ter), (x, z) => ter.esLlac(x, z) || (riuadaAra() && costatLlac(x, z)), () => atm.aigua.value as number); zones.feBarca(barca);      // (amb la riuada, també sobre el poble negat)
   if (PARTIDA?.barca) { barca.posa(PARTIDA.barca.estat, new THREE.Vector3(...PARTIDA.barca.pos), PARTIDA.barca.rumb); zones.racons.treuBarca(PARTIDA.barca.estat !== 'cavallets'); }
   const buidatge = new Buidatge(fora, ter.alcada.bind(ter));
   const riuada = feAigua(ter, atm, { x: 0, z: 0, mida: ter.info.aigua?.mida ?? 1536, mascara: mascaraRiuada }); riuada.visible = false; fora.add(riuada);      // l'acte 4: l'aigua surt del llac
@@ -342,7 +342,9 @@ async function main() {
     if (bici.muntada && bruna.estat === 'terra') { bruna.estat = 'bici'; bici.v = 0; }
     }
     fisica.step();
-    if (!vol || volta) guio.pas_(dt, z); fuita.visible = guio.fuita; el('foscor').classList.toggle('negre', guio.negre);
+    if (!vol || volta) guio.pas_(dt, z); fuita.visible = guio.fuita;
+    if (guio.p3 && !mat3) { mat3 = true; for (const o of [llac, riuada]) (o.material as THREE.MeshStandardNodeMaterial).roughness = 0.32; }      // la vall negada: amb 0,16, el sol a contrallum feia taques blanques cremades a l'aigua (1507)
+    el('foscor').classList.toggle('negre', guio.negre);
 
     // ---- La càmera ----
     if (volta?.fase === 'fi' || volta?.fase === 'deixa') volta.camera(camera); else if (vol) vol.camera(camera, yaw, pitch, dt);

@@ -30,7 +30,7 @@ export class Escola {
   aigua = 1; alCarrer = 0; alsHorts = 0;
   /** La roda, les comportes (aixecades) i la porta. */
   roda = false; comporta = { carrer: true, horts: false }; oberta = false; goma = true;
-  private nivell = uniform(CASA.y + PLE); private mullat = uniform(0); private clar = uniform(1.35);
+  private nivell = uniform(CASA.y + PLE); private mullat = uniform(0); private sec = uniform(0); private clar = uniform(1.35);
   private frontC = uniform(0); private forcaC = uniform(0); private frontH = uniform(0); private forcaH = uniform(0); private moll = uniform(0); private toll = uniform(0);
   private sup!: THREE.Mesh; private pica!: THREE.Mesh; private raig!: THREE.Mesh; private bassa!: THREE.Mesh; private xocPorta: RAPIER.Collider; private t = 0;
 
@@ -66,14 +66,18 @@ export class Escola {
     const t0: any = mitja.negate().sub(o).div(segur), t1: any = mitja.sub(o).div(segur), e: any = min(t0, t1), s: any = max(t0, t1);
     const gruix: any = max(min(min(min(s.x, s.y), s.z), l).sub(max(max(max(e.x, e.y), e.z), 0)), 0).mul(select(alt.greaterThan(0.03), float(1), float(0))).toVar();
     const passa: any = exp(vec3(0.34, 0.12, 0.16).mul(gruix).negate()), sota: any = smoothstep(0.02, -0.02, p.y.sub(alt)).mul(select(alt.greaterThan(0.03), float(1), float(0)));
-    const banyat: any = smoothstep(PLE + 0.02, PLE - 0.03, p.y).mul(mix(float(0.62), float(1), sub(1, this.mullat)));
-    m.colorNode = base.mul(mix(float(1), banyat, smoothstep(PLE + 0.02, PLE - 0.03, p.y))).mul(passa);
-    m.roughnessNode = mix(m.roughnessNode as any, float(0.28), this.mullat.mul(smoothstep(0.5, 0.95, normalWorld.y)).mul(smoothstep(0.3, 0.0, p.y)).mul(smoothstep(-0.1, 0.35, mx_noise_float(p.xz.mul(1.3)))));
+    // buidada, queda mullada (1465): fosc fins on arribava l'aigua (s'asseca a poc a poc, però no del tot), la ratlla del nivell, i bassals que brillen al terra
+    const avall: any = smoothstep(PLE + 0.02, PLE - 0.03, p.y.add(mx_noise_float(p.xz.mul(2.5)).mul(0.015))), moll: any = this.mullat.mul(sub(1, this.sec.mul(0.55)));
+    const ratlla: any = smoothstep(0.035, 0.0, abs(p.y.sub(PLE).add(mx_noise_float(p.xz.mul(3.1)).mul(0.012)))).mul(this.mullat).mul(smoothstep(0.5, 0.1, abs(normalWorld.y)));
+    const mfosc: any = mix(float(1), float(0.55), moll.mul(avall)).mul(mix(float(1), float(0.5), ratlla));
+    const terra: any = smoothstep(0.5, 0.95, normalWorld.y).mul(smoothstep(0.3, 0.0, p.y)), bassal: any = this.mullat.mul(terra).mul(smoothstep(this.sec.mul(0.7).sub(0.15), this.sec.mul(0.7).add(0.2), mx_noise_float(p.xz.mul(0.9)).add(mx_noise_float(p.xz.mul(3.3)).mul(0.25))));
+    m.colorNode = base.mul(mfosc).mul(mix(float(1), float(0.7), bassal)).mul(passa);
+    m.roughnessNode = mix(mix(m.roughnessNode as any, float(0.35), moll.mul(terra)), float(0.05), bassal);
     // la claror que balla: a sota de l'aigua i, reflectida, a les parets i al sostre
     const q: any = p.xz.mul(1.7).add(p.y.mul(0.8)), a: any = abs(mx_noise_float(vec3(q, time.mul(0.45)))), b: any = abs(mx_noise_float(vec3(q.mul(1.9).add(5), time.mul(0.6))));
     const balla: any = smoothstep(0.16, 0.0, a.add(b.mul(0.5))), prop: any = exp(abs(p.y.sub(alt)).mul(-0.7)).mul(select(alt.greaterThan(0.03), float(1), float(0)));
     const cel: any = (atm.horitzo as any), fosc: any = cs(0.20, 0.40, 0.34).mul(cel).mul(0.36).mul(mix(float(0.45), float(1), smoothstep(-1.2, 0, p.y.sub(alt))));
-    m.emissiveNode = llum.mul(this.clar).mul(passa).mul(balla.mul(prop).mul(1.3).add(1)).add(base.mul(cel).mul(balla).mul(prop).mul(sota.mul(0.10).add(0.05)).mul(passa)).add(fosc.mul(sub(1, passa)));
+    m.emissiveNode = llum.mul(this.clar).mul(mfosc).mul(passa).add((atm.horitzo as any).mul(bassal).mul(0.05)).mul(balla.mul(prop).mul(1.3).add(1)).add(base.mul(cel).mul(balla).mul(prop).mul(sota.mul(0.10).add(0.05)).mul(passa)).add(fosc.mul(sub(1, passa)));
   }
   /** El que es mou es veu a dins i a fora: un mínim de claror, perquè a dins no quedi negre. */
   aclareix(m: THREE.MeshStandardNodeMaterial): void { m.emissiveNode = (m.emissiveNode as any).add((m.colorNode as any).mul(this.atm.horitzo as any).mul(0.10)); }
@@ -108,7 +112,7 @@ export class Escola {
   actualitza(dt: number): void {
     this.t += dt; const { comporta: g, malles: m, angles: a } = this, corre = this.corre, dues = g.carrer && g.horts, M = THREE.MathUtils, cap = (x: number, y: number, v: number) => x + Math.sign(y - x) * Math.min(Math.abs(y - x), v * dt);
     if (corre) { const q = Math.min(this.aigua, dt / BUIDA); this.aigua -= q; if (this.aigua < 1e-4) this.aigua = 0; if (g.carrer) this.alCarrer += dues ? q / 2 : q; if (g.horts) this.alsHorts += dues ? q / 2 : q; }
-    const y = 0.015 + (PLE - 0.015) * this.aigua; this.nivell.value = this.aigua > 0 ? ON.y + y : ON.y - 0.2; this.mullat.value = cap(this.mullat.value, this.aigua > 0 ? 0 : 1, 0.5); this.sup.visible = this.aigua > 0.004; this.sup.position.y = y;
+    const y = 0.015 + (PLE - 0.015) * this.aigua; this.nivell.value = this.aigua > 0 ? ON.y + y : ON.y - 0.2; this.mullat.value = cap(this.mullat.value, this.aigua > 0 ? 0 : 1, 0.5); this.sec.value = this.mullat.value >= 1 ? Math.min(1, this.sec.value + dt / 300) : 0;      // (cinc minuts per eixugar-se els bassals) this.sup.visible = this.aigua > 0.004; this.sup.position.y = y;
     a.volant = cap(a.volant, this.roda ? Math.PI * 2.2 : 0, 5); a.carrer = cap(a.carrer, g.carrer ? 0.3 : 0, 0.6); a.horts = cap(a.horts, g.horts ? 0.3 : 0, 0.6); a.porta = cap(a.porta, this.oberta ? 1.8 : 0, 1.5);
     m.porta.rotation.y = a.porta; m.volant.rotation.y = a.volant; m.comp_carrer.position.y = a.carrer; m.comp_horts.position.y = a.horts; m.goma.visible = this.goma;
     // les barques suren i, quan ja no n'hi ha, es queden tombades al terra
