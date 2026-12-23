@@ -81,7 +81,9 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
   const sostre = (x0: number, x1: number, y: number, z0 = 0, z1 = FONS) => cx(x0, x1, y, y + G, z0, z1, SOSTRE);
   /** Un pas entre dues sales. */
   const pas = (x0: number, x1: number, y: number, z0: number, z1: number, h = 2.4) => { terra(x0, x1, y, z0, z1); sostre(x0, x1, y + h, z0, z1); pZ(z0 - G, y, y + h, x0, x1); pZ(z1, y, y + h, x0, x1); };
-  const graons = (g: Graons, z0: number, z1: number) => { for (let i = 0; i < g.n; i++) cx(g.peu.x - (i + 1) * g.fons, g.peu.x - i * g.fons, g.peu.y + i * g.alt - 0.16, g.peu.y + (i + 1) * g.alt, z0, z1, FERRO, false); };
+  // (1575) el graó de dalt, sòlid: l'escala la deixa a sobre (Bruna.pasGraons, a 0,1 m del cim) i, si no, quedava amb el centre al buit, a la vora del replà,
+  // i no en sortia
+  const graons = (g: Graons, z0: number, z1: number) => { for (let i = 0; i < g.n; i++) cx(g.peu.x - (i + 1) * g.fons, g.peu.x - i * g.fons, g.peu.y + i * g.alt - 0.16, g.peu.y + (i + 1) * g.alt, z0, z1, FERRO, i === g.n - 1); };
   /** Una barana recta: dos tubs, i un cos que no deixa passar. */
   const barana = (a: THREE.Vector3, c: THREE.Vector3) => {
     const l = a.distanceTo(c), q = new THREE.Quaternion().setFromUnitVectors(V(1, 0, 0), c.clone().sub(a).normalize());
