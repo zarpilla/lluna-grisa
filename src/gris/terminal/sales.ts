@@ -147,13 +147,13 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
   const xi = MOLLS[MOLL_IRI], PE = PORTA_ESC(xi);
   cx(xi + 5.5, xi + 5.62, 0.15, 1.95, 11.35, 11.47, FERRO); placa(scene, 'GUARDA REVISADA,\nGUARDA PROVADA.', V(xi + 5.56, 1.55, 11.5), 1.1, 0.46, { fons: '#e8e4da', tinta: '#2a2c2e' });     // el rètol del moll 3 (la part 5 en treu la resposta)
   const precinte = peca(scene, new THREE.BoxGeometry(0.62, 0.16, 0.05), TOCA, PE.clone().add(V(0, -0.12, 0.09))); precinte.rotation.x = -0.16;
-  placa(scene, 'PRECINTAT FINS A REVISIÓ', V(xi, PIS + 0.78, PAS1 + 0.03), 1.6, 0.26, { fons: TOCA, tinta: '#f2efe4' }); const ESCOTILLA = V(xi, 2.85, 10.0);
+  const retolPrecinte = placa(scene, 'PRECINTAT FINS A REVISIÓ', V(xi, PIS + 0.78, PAS1 + 0.03), 1.6, 0.26, { fons: TOCA, tinta: '#f2efe4' }); const ESCOTILLA = V(xi, 2.85, 10.0);
   /** Obre (1) o tanca (0) la porta de l'escotilla de la Guarda 3: gira a la frontissa, cap enfora. */
   const EIX = V(0.158, 0.987, 0).normalize();
   const obreEscotilla = (k: number) => { const p = guardes[MOLL_IRI]?.getObjectByName('escotilla'); p?.quaternion.setFromAxisAngle(EIX, k * 1.75); };
   R('GUARDES · RECOLLIDA', V(122, 4.9, 0.08), 3, 0.6);
 
   b.fes();
-  return { portaT, la6, cos6, carro, targeta, roda, RODA, INTERFON_T, raig, SIRENES, botons, RETOLS, passa, agulles, registre, REGISTRE, quadre, capTorn, nivells, paper, NIVELLS,
+  return { retolPrecinte, portaT, la6, cos6, carro, targeta, roda, RODA, INTERFON_T, raig, SIRENES, botons, RETOLS, passa, agulles, registre, REGISTRE, quadre, capTorn, nivells, paper, NIVELLS,
     comportes, sortida, corrent, porta, LECTOR, guardes, obreEscotilla, precinte, ESCOTILLA };
 }

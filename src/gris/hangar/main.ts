@@ -86,7 +86,7 @@ const NOMES = (Q.get('inici') ?? '') as 'cambra5' | 'purga5' | 'cursa5' | 'troba
 const DESA = !Q.has('inici'); if (Q.has('nou')) esborraHangar(); const PARTIDA = DESA ? llegeixHangar() : null;
 const vet = new Bruna(mon, 'vet'), iri = new Bruna(mon, 'iri-real');
 const fakeAtm = { solDir: uniform(V(0.2, 0.9, 0.4).normalize()), solColor: uniform(new THREE.Color(1, 0.9, 0.75)), horitzo: uniform(new THREE.Color('#8d98a0')), zenit: uniform(new THREE.Color('#3c4248')) } as never;
-await vet.inicia(scene, PARTIDA ? V(...PARTIDA.vet.pos).add(V(0, 0.05, 0)) : NOMES === 'trobada5' || NOMES === 'paper5' ? V(xi, 0.05, 13.7) : NOMES === 'cursa5' ? V(xi + 0.5, 0.05, 13.6) : V(xi + 1.2, 0.05, 14.2)); vet.aDins = true; vet.rumb = Math.PI;
+await vet.inicia(scene, PARTIDA ? V(...PARTIDA.vet.pos).add(V(0, 0.05, 0)) : NOMES === 'trobada5' || NOMES === 'paper5' ? V(xi, 0.05, 13.7) : NOMES === 'cursa5' ? V(xi + 0.5, 0.05, 13.6) : V(xi + 1.6, 0.05, 12.4)); vet.aDins = true; vet.rumb = Math.PI;
 await iri.inicia(scene, PARTIDA ? V(...PARTIDA.iri.pos).add(V(0, 0.05, 0)) : V(202.6, 0.05, 2.2)); iri.aDins = true; iri.rumb = Math.PI;
 { const v = new VetReal(); v.posaGrisa(true); await v.inicia(vet, fakeAtm, renderer); }      // (amb la granota grisa del 41: 1485) { const m = new IriReal(); m.casc = true; await m.inicia(iri, fakeAtm, renderer); }
 
@@ -158,7 +158,7 @@ s.comportes.forEach((c, i) => a('comporta' + i, 'vet', () => (i === MOLL_IRI && 
   if (i !== MOLL_IRI) { C('ha-c-no'); return; }
   if (e.fase === 'comporta' && !e.oberta) { e.oberta = true; void comptador(); return; }
   if (e.fase === 'cursa' || e.fase === 'roda') { e.fase = 'roda'; e.roda++; c.roda.rotation.z += 0.9; if (e.roda === 1) C('ha-roda'); if (e.roda >= 4) void tancada(); }
-}, 0.9));
+}, 1.3));      // (amb 0,9, en plena cursa, costava trobar el punt: 1518)
 async function comptador(): Promise<void> {
   ocupada = true; await espera(0.8); so.to(880, 700, 0.4, 0.12); await espera(0.5);
   await L('ha-c-k'); const r = await veus.tria('ha-t-com', 'ha-t-moment', 'ha-t-rev');
@@ -196,7 +196,7 @@ async function tancada(): Promise<void> {
   acabaTram('cursa'); pintaQ('NIVELL 3\nNIVELL QUE DIEM: 0\nOBRIR'); e.portaT = -1; e.porta = 0;
 }
 async function final(): Promise<void> {
-  ocupada = true; e.fase = 'final'; await L('ha-fi1', 'ha-fi2'); so.cop(700, 0.25, 0.4); s.precinte.visible = false; await espera(0.8);
+  ocupada = true; e.fase = 'final'; await L('ha-fi1', 'ha-fi2'); so.cop(700, 0.25, 0.4); s.precinte.visible = false; s.retolPrecinte.visible = false; await espera(0.8);
   await trobada();
   await paper();
 }
@@ -260,14 +260,15 @@ async function surt(): Promise<void> {
   await espera(0.3); negre = false; so.to(60, 140, 6, 0.22); await espera(1.2);
   const y0 = g?.position.y ?? GUARDA_Y;
   for (let k = 0; k <= 1; k += 0.008) {
-    const c = k * k * (3 - 2 * k); if (g) g.position.y = y0 + c * 11;
-    cine.mira.y = 2.2 + c * 3.2;
+    const c = k * k * (3 - 2 * k); if (g) g.position.y = y0 + c * 5.5;      // (el sostre és a 12 m: abans de tocar-lo, el fos; 1517)
+    cine.mira.y = 2.2 + c * 2.4; if (k > 0.72) negre = true;
     if (mira) mira.rotation.x = -Math.min(1, k * 2.5) * 0.35;                                                     // aixeca el cap
     await espera(0.035);
   }
-  await espera(1.4); negre = true; await espera(1.2); acabat = true; mostraFi();
+  await espera(1.2); acabat = true; mostraFi();
 }
 const OMBRA = Q.has('ombra') || ombraVista();
+let tic = 0;
 
 // ---- Les pistes (Q) ----
 function pista(): keyof typeof T.pistes | null {
@@ -295,9 +296,9 @@ function zona(p: THREE.Vector3): Zona {
 const sala = (x0: number, x1: number, alt = 2.75) => (p: THREE.Vector3) => ({ pos: V(clamp(p.x + 0.5, x0 + 3.2, x1 - 3.2), alt, FONS - 0.35), mira: V(p.x, 1.0, 1.9), q: 0.35, fov: 64 });
 const CAMERES: Record<Zona, (p: THREE.Vector3) => { pos: THREE.Vector3; mira: THREE.Vector3; q: number; fov?: number }> = {
   taller: sala(0, 24, 4.6), lavabo: () => ({ pos: V(27.4, 2.8, 5.6), mira: V(25.6, 0.9, 1.4), q: 0.4, fov: 66 }), passadis: sala(28, 40), comptadors: sala(40, 60, 3.1),
-  canal: (p) => ({ pos: V(clamp(p.x + 0.5, 63, 87), 2.5, FONS - 0.3), mira: V(p.x, 0.4, 2.2), q: 0.35, fov: 66 }),
-  hangar: (p) => ({ pos: V(clamp(p.x, 98, 146), 3.4, HANGAR - 0.4), mira: V(p.x, 3.2, 7), q: 0.55, fov: 68 }),
-  cambra: () => ({ pos: V(C0 + 0.35, 2.05, CF - 0.25), mira: V(202.6, 0.6, 1.2), q: 0.3, fov: 72 }),
+  canal: (p) => ({ pos: V(clamp(p.x + 3, 63, 89), 2.7, FONS - 0.3), mira: V(p.x, 0.4, 2.2), q: 0.35, fov: 66 }),      // (de biaix: just a sobre es veia el monyo i mig cos tallat; 1515)
+  hangar: (p) => ({ pos: V(clamp(p.x, 98, 146), 3.6, HANGAR - 0.4), mira: V(p.x, 2.4, 7), q: 0.55, fov: 68 }),      // (la Vet es veu sencera de 12 m cap al fons: 1515)
+  cambra: () => ({ pos: V(203.2, 2.1, 0.3), mira: V(201.3, 0.6, 2.0), q: 0.25, fov: 78 }),      // (a la cantonada de la purga, la purga no sortia: 1522)
 };
 
 function mou(dt: number): void {
@@ -317,9 +318,13 @@ function mou(dt: number): void {
   // la Guarda 2 baixa del sostre al moll 2 i descarrega; les reixes del terra treuen aigua
   const g = s.guardes[1]; if (g) { g.visible = g2.baixa; g2.y = g2.baixa ? damp(g2.y, GUARDA_Y, 1.2, dt) : g2.y; g.position.y = g2.y; }
   for (const r of REIXES) { const on = g2.descarrega && !passat && ((e.t + r.fase) % 3.2) < 1.5; r.j.visible = on; r.j.scale.y = on ? 0.6 + Math.sin(e.t * 9 + r.fase) * 0.15 : 1; r.j.position.y = r.j.scale.y / 2; }
-  // la porta del pas del canal: es tanca a poc a poc (11 s) des que la Vet arrenca
+  // la porta del pas del canal: es tanca a poc a poc (18 s) des que la Vet arrenca
   if (e.portaT < 0 && e.fase === 'cursa' && Math.hypot(vet.vel.x, vet.vel.z) > 0.5) e.portaT = 0;
-  if (e.portaT >= 0 && e.fase === 'cursa') { e.portaT += dt; e.porta = Math.min(1, e.portaT / 11); }
+  if (e.portaT >= 0 && e.fase === 'cursa') {
+    e.portaT += dt; e.porta = Math.min(1, e.portaT / 18);      // (18 s: la primera vegada s'hi ha d'arribar; 1518)
+    // el timbre de la porta, cada cop més de pressa: se sent quant falta encara que no es vegi
+    if (e.porta < 1 && (tic -= dt) <= 0) { tic = 0.25 + (1 - e.porta) * 0.75; so.cop(1500 + e.porta * 600, 0.05, 0.12); }
+  }
   if (portaY0 === null) portaY0 = s.porta.mesh.position.y;
   s.porta.mesh.visible = e.porta > 0; s.porta.mesh.position.y = portaY0 + (1 - e.porta) * 2.8; s.porta.solida(e.porta >= 1);
   // la comporta del moll 3 (la reixa de l'aigua)
@@ -336,7 +341,7 @@ function mostraFi(): void {
   const files = (Object.keys(T.ui.tramsHangar) as Tram[]).filter((k) => e.trams[k] !== undefined), total = files.reduce((x, k) => x + e.trams[k]!, 0);
   el('fi').innerHTML = `<h1>${T.ui.fiHangar}</h1><p>${T.ui.continuaraHangar}</p><table>${files.map((k) => `<tr><td>${T.ui.tramsHangar[k]}</td><td>${mmss(e.trams[k]!)}</td></tr>`).join('')}<tr><th>${T.ui.total}</th><th>${mmss(total)}</th></tr></table><button onclick="location.reload()">${T.ui.torna}</button> <button id="aVol">${T.ui.continuaVol}</button>`;
   el('fi').classList.add('hi'); for (const id of ['accio', 'pista']) el(id).classList.remove('hi');
-  document.getElementById('aVol')?.addEventListener('click', () => { if (DESA) { esborraHangar(); desaVol(''); posaZona('vol'); location.assign(location.pathname); } else location.assign(location.pathname + '?inici=negada-vol'); });
+  document.getElementById('aVol')?.addEventListener('click', () => { try { sessionStorage.setItem('lluna-grisa-part', 'vol'); } catch { /* res */ } if (DESA) { esborraHangar(); desaVol(''); posaZona('vol'); location.assign(location.pathname); } else location.assign(location.pathname + '?inici=negada-vol'); });
 }
 
 const cap = new THREE.Vector3();
@@ -352,7 +357,7 @@ if (PARTIDA) {
   if (e.fase === 'comporta' && e.oberta && e.nivell >= 40) e.oberta = false;                           // (si es va tallar abans del comptador)
   if (['tapa', 'cursa', 'roda', 'nivell', 'paper'].includes(e.fase)) { g2.baixa = g2.descarrega = true; g2.y = GUARDA_Y; }
   if (e.fase === 'cursa') { e.portaT = -1; e.porta = 0; e.tapaT = 0; e.voltes0 = e.voltes; banderola.visible = e.tapada; }   // (la porta torna a comptar quan la Vet arrenca)
-  if (e.fase === 'paper') { s.precinte.visible = false; portaEsc = 1; }
+  if (e.fase === 'paper') { s.precinte.visible = false; s.retolPrecinte.visible = false; portaEsc = 1; }
   pintaQ(['proleg', 'quadre', 'comporta', 'buida'].includes(e.fase) ? `NIVELL ${e.nivell}\nPRESSIÓ: SÍ\nNO OBRIR` : e.fase === 'purgaV' || e.fase === 'purga' ? 'NIVELL 0\nPRESSIÓ: SÍ\nNO OBRIR'
     : e.fase === 'nivell' ? 'NIVELL 3\nNIVELL QUE DIEM: 0\nOBRIR' : e.fase === 'paper' ? 'GUARDA 3\nREVISADA\nSORTIDA: MOTIU?' : 'NIVELL 0\nPRESSIÓ: NO\nNO OBRIR');
   if (e.fase === 'paper') void paper(); else if (e.fase === 'proleg') void proleg();
@@ -366,7 +371,7 @@ function desaAra(): void {
 addEventListener('pagehide', desaAra); document.addEventListener('visibilitychange', () => { if (document.hidden) desaAra(); });
 if (PARTIDA) { /* ja és on era */ }
 else if (e.fase === 'proleg') void proleg();
-else if (NOMES === 'paper5') { e.h = 0.03; s.precinte.visible = false; portaEsc = 1; void paper(); }
+else if (NOMES === 'paper5') { e.h = 0.03; s.precinte.visible = false; s.retolPrecinte.visible = false; portaEsc = 1; void paper(); }
 else if (NOMES === 'trobada5') { e.h = 0.03; pintaQ('NIVELL 3\nNIVELL QUE DIEM: 0\nOBRIR'); void (async () => { await espera(1.5); await final(); })(); }
 else if (e.fase === 'purgaV') { pintaQ('NIVELL 0\nPRESSIÓ: SÍ\nNO OBRIR'); }
 else if (e.fase === 'precinte') pintaQ('NIVELL 0\nPRESSIÓ: NO\nNO OBRIR');

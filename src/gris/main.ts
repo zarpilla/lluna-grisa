@@ -86,6 +86,8 @@ const DALT: Record<string, number> = { ...Object.fromEntries(['negada', 'negada-
 
 async function main() {
   el('ajuda').innerHTML = T.ui.ajuda;                  // (els textos, tots a text/ca.json)
+  // venint de l'hangar, no la portada de l'acte 1: negre i el títol del vol (el clic cal igualment, per al so i el ratolí; 1526)
+  try { if (sessionStorage.getItem('lluna-grisa-part') === 'vol') { sessionStorage.removeItem('lluna-grisa-part'); el('portada').classList.add('part'); el('portada').querySelector('.titol')!.innerHTML = `<h1>${T.ui.partVol}</h1><p>${T.ui.partVol2}</p>`; } } catch { /* res */ }
   el('estat').textContent = T.ui.preparant;
   await RAPIER.init();
   const { renderer, backend, confia } = await creaRenderer(T.ui.grafica);
@@ -343,7 +345,7 @@ async function main() {
     if (!vol || volta) guio.pas_(dt, z); fuita.visible = guio.fuita; el('foscor').classList.toggle('negre', guio.negre);
 
     // ---- La càmera ----
-    if (volta?.fase === 'fi') volta.camera(camera); else if (vol) vol.camera(camera, yaw, pitch, dt);
+    if (volta?.fase === 'fi' || volta?.fase === 'deixa') volta.camera(camera); else if (vol) vol.camera(camera, yaw, pitch, dt);
     else if (guio.finalT >= 0) {
       // el final: primer el raig (que s'encén) i després la presa, acostant-s'hi amb l'objectiu mentre baixa l'aigua
       const t = guio.finalT, s = THREE.MathUtils.smoothstep(t, 0, 3), baixa = THREE.MathUtils.smoothstep(t, 9, 13), zoom = THREE.MathUtils.smoothstep(t, 10, 17);

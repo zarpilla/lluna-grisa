@@ -22,7 +22,8 @@ import { desaVol, posaZona } from './desa';
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z), Y = V(0, 1, 0);
 const espera = (s: number) => new Promise<void>((r) => setTimeout(r, s * 1000));
 /** El peu del raig de la Draga (lloc.ts), i on queda la barca a la teulada: al costat de la xemeneia, al llarg del terrat. */
-const RAIG = V(-338, 0, -265), LLIT = aEscola(1.2, 4.2, 0).setY(TEULADA.y + 0.1), GIR_LLIT = GIR_ESCOLA + Math.PI / 2;
+// (la pose «cavallets» té el buc 0,4 m enlaire, a l'alçada dels cavallets: aquí reposa a la teulada; 1519)
+const RAIG = V(-338, 0, -265), LLIT = aEscola(1.2, 4.2, 0).setY(TEULADA.y - 0.38), GIR_LLIT = GIR_ESCOLA + Math.PI / 2;
 /** Quant penja la quilla per sota del centre de la guarda, i quant més amunt ha d'anar perquè no toqui res. */
 const PENJA = 8, SOBRA = 3.5;
 const plana = (p: THREE.Vector3) => ({ x: p.x, z: p.z });
@@ -103,6 +104,8 @@ export class Volta {
   camera(c: THREE.PerspectiveCamera): void {
     if (this.epileg) { const d = LLIT.clone().sub(RAIG).setY(0).normalize(); c.position.copy(LLIT).addScaledVector(d, 9).add(V(0, 3.2, 0)); c.lookAt(LLIT.clone().add(V(0, 1.6, 0))); return; }
     if (this.fase === 'fi') c.lookAt(this.vol.guarda.pos);
+    // deixar La Puntual: de costat i una mica alt, la teulada, la barca que baixa i la guarda a sobre (1520)
+    if (this.fase === 'deixa') { const d = LLIT.clone().sub(RAIG).setY(0).normalize(); c.position.copy(LLIT).addScaledVector(d, 13).add(V(0, 5, 0)); c.lookAt(LLIT.clone().add(V(0, 3, 0))); }
   }
 
   /** Cada fotograma, després de moure la guarda. */

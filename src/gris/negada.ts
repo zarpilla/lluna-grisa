@@ -26,6 +26,7 @@ import { ES, GIR_ESCOLA, aEscola } from './escola';
 import { GIR_PRESA, aPresa } from './zones';
 import { dePresa } from './vall';
 import { placa } from './presa/sales';
+import { abs, dot, float, normalView, positionViewDirection, pow, smoothstep, uv } from 'three/tsl';
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const espera = (s: number) => new Promise<void>((r) => setTimeout(r, s * 1000));
@@ -183,7 +184,10 @@ export class Negada {
   /** Un con de llum (només es veu), amb la punta a l'origen i mirant cap a -z. */
   private con(angle: number, llarg: number, color: string): THREE.Mesh {
     const g = new THREE.ConeGeometry(Math.tan(angle) * llarg, llarg, 24, 1, true).translate(0, -llarg / 2, 0).rotateX(-Math.PI / 2);
-    const m = new THREE.Mesh(g, new THREE.MeshBasicNodeMaterial({ color: new THREE.Color(color), transparent: true, opacity: 0.07, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending })); this.escena.add(m); return m;
+    // sense boira (additiu amb la boira, era una franja beix opaca: 1499), més fort a la sortida i esvaït a les vores i al lluny
+    const mat = new THREE.MeshBasicNodeMaterial({ color: new THREE.Color(color), transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, fog: false });
+    mat.opacityNode = float(0.1).mul(pow(uv().y, 1.6)).mul(smoothstep(0.05, 0.6, abs(dot(normalView, positionViewDirection))));
+    const m = new THREE.Mesh(g, mat); this.escena.add(m); return m;
   }
   private posaBarca() {
     const k = Math.min(1, this.estirades / 3), p = BARCA0.clone().lerp(AMARRA, k); this.barca.posa('aigua', p, GIR_ESCOLA);

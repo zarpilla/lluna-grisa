@@ -131,6 +131,7 @@
     "continuaVall": "La vall",
     "continuaraHangar": "La Guarda 3 surt de Cabal, amb totes dues a dins. Ara, el vol.",
     "continuaVol": "Continua: el vol",
+    "partVol": "El vol", "partVol2": "La Guarda 3, amb totes dues a dins",
     "tramsHangar": {"buidar": "Buidar", "cursa": "La cursa", "paper": "El paper"},
     "ajudaHangar": "<b>WASD</b>: moure's · <b>Maj</b>: córrer (<b>BloqMaj</b>: sempre)<br><b>E</b>: tocar i passar el text · <b>1–4</b>: triar què dir · <b>Q</b>: una pista · <b>M</b>: la música<br>El joc canvia sol entre l'Iri i la Vet."
   },
