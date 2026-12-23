@@ -45,8 +45,9 @@
   [data-zona=presa] #paper { transition: opacity .35s; } [data-zona=presa] #paper.hi { opacity: 1; transition: none; }
   #mesures { position: fixed; left: 12px; top: 10px; margin: 0; font: 12px/1.4 ui-monospace, monospace; text-shadow: 0 1px 3px #000; }
   #ajuda { position: fixed; right: 20px; bottom: 20px; font-size: 14px; opacity: .75; text-align: right; text-shadow: 0 1px 3px #000; animation: marxa 1s 40s forwards; } @keyframes marxa { to { opacity: 0; } }
+  body:has(#peu.hi) #ajuda { visibility: hidden; }      /* (que no trepitgi el subtítol: 1495) */
   #fi { position: fixed; inset: 0; display: none; place-content: center; justify-items: center; background: rgba(11, 13, 16, .9); z-index: 4; } #fi.hi { display: grid; }
-  #fi td, #fi th { padding: 4px 16px; text-align: left; } #fi td:last-child, #fi th:last-child { text-align: right; font-variant-numeric: tabular-nums; } #fi p { opacity: .65; font-size: 14px; }
+  #fi td, #fi th { padding: 4px 16px; text-align: left; } #fi td:last-child, #fi th:last-child { text-align: right; font-variant-numeric: tabular-nums; } #fi p { opacity: .65; font-size: 14px; } #fi table { margin-bottom: 18px; }
   #fi .credits { text-align: center; margin-bottom: 18px; } #fi .credits p { opacity: .85; font-size: 15px; margin: 3px 0; }
   #fi button { font: inherit; color: inherit; background: #2b3138; border: 1px solid #59636d; border-radius: 6px; padding: 8px 20px; cursor: pointer; }
   #visera { inset: 0; background: radial-gradient(ellipse 72% 78% at 50% 46%, transparent 62%, rgba(18, 14, 8, .55) 80%, #0b0a08 96%); transition: opacity .6s; }

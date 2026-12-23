@@ -9,6 +9,15 @@ import type { Bruna } from '../bruna';
 import { textures } from './textures';
 
 export class VetReal {
+  /** La granota blava de la Cantimplora, o la grisa del cistell de les brutes de Nimbus (cisterna, 1485): una altra textura (r_color_gris,
+   *  feta de r_color amb només la tela blava tornada grisa), no un colorNode, que a WebGPU trencava el pas de les ombres. */
+  private roba?: THREE.MeshStandardNodeMaterial; private blava?: THREE.Texture; private grisaT?: Promise<THREE.Texture>; private vol = false;
+  posaGrisa(si: boolean): void { if (si !== this.vol) { this.vol = si; void this.aplica(); } }
+  private async aplica(): Promise<void> {
+    if (!this.roba || !this.blava) return;
+    const t = this.vol ? await (this.grisaT ??= textures.carrega('vet/r_color_gris.webp', true).then((g) => { g.anisotropy = this.blava!.anisotropy; g.wrapS = g.wrapT = THREE.RepeatWrapping; return g; })) : this.blava;
+    if (this.roba.map !== t && (t === this.blava) !== this.vol) { this.roba.map = t; this.roba.needsUpdate = true; }
+  }
   async inicia(bruna: Bruna, atm: Atmosfera, renderer: THREE.WebGPURenderer): Promise<void> {
     const aniso = Math.min(8, renderer.getMaxAnisotropy());
     const tex = async (n: string, srgb = false) => { const t = await textures.carrega(`vet/${n}.webp`, srgb); t.anisotropy = aniso; t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; };
@@ -19,6 +28,7 @@ export class VetReal {
     const sol = atm.solDir as any, solC = atm.solColor as any;
 
     const roba = new THREE.MeshStandardNodeMaterial({ map: rc, normalMap: rn, roughnessMap: ro, metalnessMap: ro, roughness: 1, metalness: 1, side: THREE.DoubleSide }); roba.envMap = entorn; roba.envMapIntensity = 0.35;
+    this.roba = roba; this.blava = rc; await this.aplica();
 
     // la pell: la llum hi entra una mica, i la vora de l'ombra es torna vermellosa (com la de l'Iri, amb menys vermell: és més fosca)
     const mp = new THREE.MeshStandardNodeMaterial({ map: pell }); mp.envMap = entorn; mp.envMapIntensity = 0.25;

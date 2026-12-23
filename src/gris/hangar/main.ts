@@ -88,7 +88,7 @@ const vet = new Bruna(mon, 'vet'), iri = new Bruna(mon, 'iri-real');
 const fakeAtm = { solDir: uniform(V(0.2, 0.9, 0.4).normalize()), solColor: uniform(new THREE.Color(1, 0.9, 0.75)), horitzo: uniform(new THREE.Color('#8d98a0')), zenit: uniform(new THREE.Color('#3c4248')) } as never;
 await vet.inicia(scene, PARTIDA ? V(...PARTIDA.vet.pos).add(V(0, 0.05, 0)) : NOMES === 'trobada5' || NOMES === 'paper5' ? V(xi, 0.05, 13.7) : NOMES === 'cursa5' ? V(xi + 0.5, 0.05, 13.6) : V(xi + 1.2, 0.05, 14.2)); vet.aDins = true; vet.rumb = Math.PI;
 await iri.inicia(scene, PARTIDA ? V(...PARTIDA.iri.pos).add(V(0, 0.05, 0)) : V(202.6, 0.05, 2.2)); iri.aDins = true; iri.rumb = Math.PI;
-await new VetReal().inicia(vet, fakeAtm, renderer); { const m = new IriReal(); m.casc = true; await m.inicia(iri, fakeAtm, renderer); }
+{ const v = new VetReal(); v.posaGrisa(true); await v.inicia(vet, fakeAtm, renderer); }      // (amb la granota grisa del 41: 1485) { const m = new IriReal(); m.casc = true; await m.inicia(iri, fakeAtm, renderer); }
 
 // ---- L'estat ----
 const e = {

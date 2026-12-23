@@ -48,7 +48,9 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
   const finestra = gris(scene, V(-37.9, 1.85, 0.02), 3.4, 1.7);
   const llumRadio = new THREE.PointLight(0x7dffb0, 0, 6, 1.6); llumRadio.position.set(-41.2, 1.4, 0.9); scene.add(llumRadio);
   // les tres peces del filtre i l'agulla del soroll
-  const filtre = [-42.5, -41.7, -40.9].map((x) => { const m = peca(scene, new THREE.BoxGeometry(0.22, 0.32, 0.06), TOCA, V(x, 1.35, 0.38)); return m; });
+  const filtre = [-42.5, -41.7, -40.9].map((x) => { const m = peca(scene, new THREE.BoxGeometry(0.22, 0.32, 0.06), TOCA, V(x, 1.35, 0.38));
+    // una pota fosca a dalt: es veu cap on mira cada peça (1493)
+    const pota = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.1, 0.03), new THREE.MeshStandardNodeMaterial({ color: '#2a2622', roughness: 0.7 })); pota.position.set(0, 0.19, 0.03); m.add(pota); return m; });
   const agullaSoroll = peca(scene, new THREE.BoxGeometry(0.02, 0.24, 0.01), '#f2e7c9', V(-39.9, 1.2, 0.37)); agullaSoroll.geometry.translate(0, 0.12, 0);
   cx(-40.2, -39.6, 1.08, 1.5, 0.33, 0.36, '#23211e', false);
   const pantalla = placa(scene, 'NIMBUS ·\nKESSEL S.A.', V(-35.5, 1.45, 0.7), 1.3, 0.62, { rx: -0.5, fons: '#18221c', tinta: '#7dffb0' });
@@ -58,6 +60,8 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
   cx(-7.4, -3.2, 0, 1.3, 0.2, 1.6, FERRO); cx(-3.2, -0.3, 0.55, 0.85, 0.7, 1.0, MANEGA_C);
   const PECES_BOMBA = { acoblament: V(-6.6, 1.3, 1.0), rodet: V(-5.3, 1.3, 1.0), filtre: V(-4.0, 1.3, 1.0) };
   const peces = Object.fromEntries(Object.entries(PECES_BOMBA).map(([k, p]) => [k, peca(scene, k === 'acoblament' ? new THREE.CylinderGeometry(0.22, 0.22, 0.25, 16) : k === 'rodet' ? new THREE.TorusGeometry(0.2, 0.07, 8, 18) : new THREE.BoxGeometry(0.4, 0.3, 0.3), TOCA, p.clone().add(V(0, 0.18, 0)))])) as unknown as Record<keyof typeof PECES_BOMBA, THREE.Mesh>;
+  // l'altre rodet, el que es queda (la placa en diu dos: 1490), del color de la bomba perquè no sembli que també es toca
+  peca(scene, new THREE.TorusGeometry(0.2, 0.07, 8, 18), '#7b8288', PECES_BOMBA.rodet.clone().add(V(0, 0.18, -0.5)));
   placa(scene, 'BOMBA DE MÀNEGA\nDOS RODETS: CADA UN, MITJA FORÇA\nUN SOL ACOBLAMENT: SENSE, RES', V(-8.4, 1.75, 0.03), 1.6, 0.6);
   cx(-2.4, -1.6, 1.4, 2.2, 0, 0.12, '#e6dfcd', false);
   const agullaBomba = peca(scene, new THREE.BoxGeometry(0.025, 0.32, 0.01), '#23211e', V(-2, 1.5, 0.14)); agullaBomba.geometry.translate(0, 0.16, 0);
