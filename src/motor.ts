@@ -21,12 +21,13 @@ const INTENT = Math.min(Number(Q.get('intent') ?? 0) || 0, PREFS.length - 1);
 /** Si WebGPU falla en arrencar o als primers fotogrames, es torna a carregar la pàgina amb la gràfica següent i, al final, amb WebGL2. */
 let recarregant = false;
 function webgpuHaFallat(motiu: string) {
-  if (Q.has('webgl') || recarregant) return;
+  if (Q.has('webgl') || Q.has('sensecanvi') || recarregant) return;      // (?sensecanvi: per veure l'error a la consola)
   recarregant = true;
   motiu = motiu.split('\n')[0];
   const q = new URLSearchParams(location.search);
   if (INTENT + 1 < PREFS.length) q.set('intent', String(INTENT + 1));
   else { q.delete('intent'); q.set('webgl', ''); q.set('sensewebgpu', ''); }
+  try { sessionStorage.setItem('lluna-grisa-webgpu', `${PREFS[INTENT]}: ${motiu}`); } catch { /* res */ }      // (es perd amb la recàrrega: per saber-ho després)
   console.warn(`Lluna Grisa: WebGPU ha fallat amb ${PREFS[INTENT]} (${motiu}); torno a provar amb ${q.has('webgl') ? 'WebGL2' : PREFS[INTENT + 1]}`);
   location.replace(location.pathname + '?' + q.toString().replace(/=(&|$)/g, '$1') + location.hash);
 }
@@ -51,13 +52,19 @@ export async function creaRenderer(avisos?: AvisosGrafica): Promise<{ renderer: 
   if (avisos) Object.assign(AVISOS, avisos);
   const renderer = new THREE.WebGPURenderer({ antialias: true, forceWebGL: Q.has('webgl'), powerPreference: PREFS[INTENT] });
   let vigila = true;
+  // en sortir de la pàgina (cada canvi de part recarrega), allibera la gràfica: si el navegador la desa sencera per tornar-hi (bfcache),
+  // no s'hi queden les textures ni el context; i si s'hi torna, es recarrega (1482)
+  // (en destruir-la salta «dispositiu perdut»: sortint, no és cap error i no s'ha de canviar a WebGL)
+  let sortint = false;
+  addEventListener('pagehide', () => { sortint = true; vigila = false; try { renderer.setAnimationLoop(null); renderer.dispose(); } catch { /* res */ } });
+  addEventListener('pageshow', (e) => { if ((e as PageTransitionEvent).persisted) location.reload(); });
   const onError = renderer.onError.bind(renderer);
-  renderer.onError = (e: any) => { onError(e); if (vigila && e.api === 'WebGPU') webgpuHaFallat(e.message); };
+  renderer.onError = (e: any) => { if (sortint) return; onError(e); if (vigila && e.api === 'WebGPU') webgpuHaFallat(e.message); };
   const onDeviceLost = renderer.onDeviceLost.bind(renderer);
   // Si es perd mentre es juga (o amb WebGL, en qualsevol moment): sovint és la memòria de la gràfica (1383, 1384). La partida es desa
   // sola en sortir de la pàgina, així que n'hi ha prou de tornar a carregar.
-  renderer.onDeviceLost = (e: any) => { onDeviceLost(e); if (vigila && e.api === 'WebGPU') webgpuHaFallat('dispositiu perdut: ' + e.message); else avisGrafica(AVISOS.perduda); };
-  renderer.domElement.addEventListener('webglcontextlost', () => avisGrafica(AVISOS.perduda));
+  renderer.onDeviceLost = (e: any) => { if (sortint) return; onDeviceLost(e); if (vigila && e.api === 'WebGPU') webgpuHaFallat('dispositiu perdut: ' + e.message); else avisGrafica(AVISOS.perduda); };
+  renderer.domElement.addEventListener('webglcontextlost', () => { if (!sortint) avisGrafica(AVISOS.perduda); });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
   renderer.setSize(innerWidth, innerHeight);
   renderer.shadowMap.enabled = true;

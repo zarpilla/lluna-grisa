@@ -54,6 +54,8 @@ export class Terreny {
     this.mascara.needsUpdate = true;
     for (let k = 0; k < 2; k++) this.workers.push(new Worker(new URL('./tros-worker.ts', import.meta.url), { type: 'module' }));
     for (const w of this.workers) w.onmessage = (e: MessageEvent<Resposta>) => this.arriba(e.data);
+    // en canviar de part el joc recarrega la pàgina, i el navegador la pot desar sencera (bfcache): que no s'hi quedin els workers (1482)
+    addEventListener('pagehide', () => { for (const w of this.workers) w.terminate(); });
     // la textura del voltant: 3×3 trossos, 1 m per texel
     const m = tros * 3 + 1;
     this.prop.mida = m;
