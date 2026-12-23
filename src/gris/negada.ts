@@ -355,7 +355,7 @@ export class Negada {
       this.llAngle += dt * (Math.PI * 2 / 8); const on = BOIA.clone().add(V(Math.sin(this.llAngle) * 7, 0, Math.cos(this.llAngle) * 7)).setY(N); const ull = DOC.clone().setY(DOC.y + 0.6);
       this.llanterna.intensity = 260; this.llanterna.position.copy(ull); this.llanterna.target.position.copy(on); this.conLl.visible = true; this.conLl.position.copy(ull); this.conLl.lookAt(on);
       // la purga: si l'aigua hi arriba a raig fluix, es creu embussada i obre l'escotilla de la cambra de bombes uns segons
-      if (this.purga === 'avisa') { this.purgaT += dt; if (this.purgaT > R.purga) { this.purga = 'oberta'; this.purgaT = 0; this.escotilla.visible = true; this.escotilla.position.copy(ESCOTILLA).setY(ESCOTILLA.y + 1.3); void this.avis('n-g-purga').then(() => { if (this.purga === 'oberta' && !this.ocupat) void this.veus.comenta('n-i-escotilla'); }); } }
+      if (this.purga === 'avisa') { this.purgaT += dt; if (this.purgaT > R.purga) { this.purga = 'oberta'; this.purgaT = 0; this.escotilla.visible = true; this.escotilla.position.copy(ESCOTILLA).setY(ESCOTILLA.y + 1.3); void this.avis('n-g-purga').then(() => { if (this.purga === 'oberta' && !this.ocupat) void this.veus.comenta('n-i-escotilla-oberta'); }); } }
       if (this.purga === 'oberta') { this.purgaT += dt; if (this.purgaT > R.oberta && !this.ocupat) { this.purga = 'feta'; this.escotilla.visible = false; void this.avis('n-g-purgafeta'); } }
       if (this.estatT > R.beu * (this.valvula === 1 ? 1.6 : 1) && this.purga !== 'oberta' && this.purga !== 'avisa' && !this.ocupat) { this.estat = 'marxa'; this.estatT = 0; this.purga = 'no'; }
     }

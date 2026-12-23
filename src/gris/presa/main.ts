@@ -229,7 +229,7 @@ function gent(dt: number): void {
   e.gentT += dt; const p = s.ombraPorta; p.visible = e.gent === 'sopen' || e.gent === 'avisats'; p.position.z = 4.9 + Math.sin(ara * 0.6) * (e.gent === 'avisats' ? 0.2 : 0.08);
   if (e.gent === 'avisats') {
     if (amagada(bruna.pos) && !veus.parlant && e.gentT > 2) { e.gent = 'passen'; e.gentT = 0; e.porta = 1; L('pr-veu1', 'pr-veu2', 'pr-veu3'); }
-    else if (!amagada(bruna.pos) && bruna.pos.y > 11.5 && bruna.pos.x > 26 && bruna.pos.z > 3.6 && !veus.parlant && ara > encara) { encara = ara + 9; C('pr-encara'); }      // (a prop però no prou: 1554)
+    else if (!amagada(bruna.pos) && bruna.pos.y > 11.5 && bruna.pos.x > 26 && bruna.pos.z > 3.6 && !veus.parlant && ara > encara) { encara = ara + 9; C('pr-encara-amaga'); }      // (a prop però no prou: 1554)
     else if (e.gentT > 14 && ara > recorda) { recorda = ara + 14; L('pr-espera'); }
   }
   if (e.gent !== 'passen') return;

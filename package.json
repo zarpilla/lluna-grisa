@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite --port 5210 --strictPort",
-    "build": "tsc --noEmit && vite build",
+    "build": "node eines/claus.mjs && tsc --noEmit && vite build",
+    "claus": "node eines/claus.mjs",
     "typecheck": "tsc --noEmit",
     "mon": "tsx eines/cou-mon.ts",
     "gris": "tsx eines/cou-gris.ts",
