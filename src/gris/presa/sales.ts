@@ -73,8 +73,10 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
   const solta = (x0: number, x1: number, y0: number, y1: number, z0: number, z1: number, c: string): Solta => b.solta((x0 + x1) / 2, y0, (z0 + z1) / 2, x1 - x0, y1 - y0, z1 - z0, c);
   const G = 0.3;
   /** Una paret que talla x (o z), amb un forat fins a `h` si cal. */
-  const pX = (x: number, y0: number, y1: number, z0: number, z1: number, f?: [number, number, number]) => { if (!f) return cx(x, x + G, y0, y1, z0, z1, MUR); cx(x, x + G, y0, y1, z0, f[0], MUR); cx(x, x + G, y0, y1, f[1], z1, MUR); cx(x, x + G, y0 + f[2], y1, f[0], f[1], MUR); };
-  const pZ = (z: number, y0: number, y1: number, x0: number, x1: number, f?: [number, number, number]) => { if (!f) return cx(x0, x1, y0, y1, z, z + G, MUR); cx(x0, f[0], y0, y1, z, z + G, MUR); cx(f[1], x1, y0, y1, z, z + G, MUR); cx(f[0], f[1], y0 + f[2], y1, z, z + G, MUR); };
+  /** Sota cada porta, un llindar invisible que passa el gruix de la paret: sense, hi quedava una ranura on la càpsula s'encallava (1475). */
+  const llindar = (x0: number, x1: number, y: number, z0: number, z1: number) => { b.solta((x0 + x1) / 2, y - 0.2, (z0 + z1) / 2, x1 - x0, 0.2, z1 - z0, TERRA).mesh.visible = false; };
+  const pX = (x: number, y0: number, y1: number, z0: number, z1: number, f?: [number, number, number]) => { if (!f) return cx(x, x + G, y0, y1, z0, z1, MUR); llindar(x - 0.25, x + G + 0.25, y0, f[0], f[1]); cx(x, x + G, y0, y1, z0, f[0], MUR); cx(x, x + G, y0, y1, f[1], z1, MUR); cx(x, x + G, y0 + f[2], y1, f[0], f[1], MUR); };
+  const pZ = (z: number, y0: number, y1: number, x0: number, x1: number, f?: [number, number, number]) => { if (!f) return cx(x0, x1, y0, y1, z, z + G, MUR); llindar(f[0], f[1], y0, z - 0.25, z + G + 0.25); cx(x0, f[0], y0, y1, z, z + G, MUR); cx(f[1], x1, y0, y1, z, z + G, MUR); cx(f[0], f[1], y0 + f[2], y1, z, z + G, MUR); };
   const terra = (x0: number, x1: number, y: number, z0 = 0, z1 = FONS) => cx(x0, x1, y - G, y, z0, z1, TERRA);
   const sostre = (x0: number, x1: number, y: number, z0 = 0, z1 = FONS) => cx(x0, x1, y, y + G, z0, z1, SOSTRE);
   /** Un pas entre dues sales. */

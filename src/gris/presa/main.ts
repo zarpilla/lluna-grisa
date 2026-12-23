@@ -50,7 +50,7 @@ const e = {
   entrada: !ja('gabia'), fletxa: ja('gabia'), bomba: false, ple: ja('gabia') ? 1 : 0,                                                                  // les bombes
   y: ja('comptadors') ? 12 : INICI === 'tunel' ? 7 : 2, desti: null as number | null, buida: false,                                                             // la gàbia
   pou: [false, false], gent: (ja('menjador') ? 'fora' : 'sopen') as 'sopen' | 'avisats' | 'passen' | 'fora', gentT: 0, porta: ja('menjador') ? 1 : 0,
-  vidres: [1, -1, 0], planol: ja('caseta'), dalt: ja('caseta') ? 1 : 0, final: -1,
+  vidres: [1, -1, 1], planol: ja('caseta'), dalt: ja('caseta') ? 1 : 0, final: -1,
 };
 // la partida desada: l'estat tal com era (la gàbia, quieta, i si ja s'havia resolt la taula, amunt com queda després)
 if (PARTIDA) { Object.assign(e, PARTIDA.e, { desti: null, gentT: 0 }); if (e.planol) Object.assign(e, { y: 12, ple: 1 }); }
@@ -80,11 +80,12 @@ const accions: Accio[] = [
   { id: 'portaMenjador', nom: () => 'prPorta', on: V(19.9, 13, 4.9), abast: 1.3, si: () => e.porta < 0.5, fes: () => { if (e.gent === 'fora') { e.porta = 1; so.cop(700, 0.2, 0.3); } else C('pr-ara-no'); } },
   { id: 'sopa', nom: () => 'prSopa', on: V(8, 12.8, 1.9), abast: 1.9, si: () => true, fes: () => C('pr-sopa4') },
 
-  { id: 'draga', nom: () => 'prVidre', on: V(107.9, 8.4, 4.35), abast: 2.2, si: () => true, fes: () => C('pr-draga', 'pr-draga2', 'pr-draga3') },
+  { id: 'draga', nom: () => 'prVidre', on: V(107.9, 8.4, 4.35), abast: 2.2, si: () => true, fes: () => fet.has('draga') ? C('pr-draga4') : C('pr-draga', 'pr-draga2', 'pr-draga3') },      // (de prop, una cosa nova: 1478)
 
   ...[0, 1, 2].map((i): Accio => ({ id: 'vidre' + i, nom: () => (['prVidreA', 'prVidreB', 'prVidreC'] as const)[i], on: V([9.4, 11, 12.6][i], 17.3, 4.36), abast: 1.15, si: () => !e.planol, fes: () => {
     e.vidres[i] = e.vidres[i] === 1 ? -1 : e.vidres[i] + 1; so.cop(2600, 0.12, 0.14); un('vidres', () => C('pr-vidres'));
-    if (e.vidres.every((v) => v === e.vidres[0])) { e.planol = true; setTimeout(() => void veus.diu('pr-planol', 'pr-planol-mestra', 'pr-planol2', 'pr-planol3', 'pr-planol4', 'pr-planol5').then(() => { e.y = 2; e.ple = 1; e.desti = 12; return veus.diu('pr-cables', 'pr-cables2'); }), 900); }
+    if (e.vidres.every((v) => v === 0)) { e.planol = true;      // (només encaixa al mig, damunt la taula: 1480)
+    setTimeout(() => void veus.diu('pr-planol', 'pr-planol-mestra', 'pr-planol2', 'pr-planol3', 'pr-planol4', 'pr-planol5').then(() => { e.y = 2; e.ple = 1; e.desti = 12; return veus.diu('pr-cables', 'pr-cables2'); }), 900); }
   } })),
   { id: 'portaDalt', nom: () => 'prPuja', on: V(-6.2, 17.4, 1.3), abast: 1.3, si: () => e.dalt < 0.5, fes: () => { if (e.planol) { e.dalt = 1; so.cop(700, 0.2, 0.3); } else C('pr-encara'); } },
   { id: 'baldo', nom: () => 'prBaldo', on: V(-20.7, 24.2, 3.2), abast: 1.3, si: () => e.final < 0, fes: () => { e.final = 0; so.cop(1400, 0.1, 0.4); } },
@@ -141,7 +142,7 @@ for (const n of ['keydown', 'keyup', 'mousemove'] as const) window.addEventListe
 window.addEventListener('keydown', (v) => {
   engega(); tecles.add(v.code); if (v.repeat) return;
   if (v.code === 'KeyG') art.canvia();
-  if (v.code === 'KeyE' && !toca()) veus.avanca(); if (v.code === 'Enter') veus.avanca();
+  if (v.code === 'KeyE' && !veus.avanca()) toca(); if (v.code === 'Enter') veus.avanca();      // (si algú parla, la E passa el text i prou, com a la vall: 1477)
   if (v.code === 'Escape') pistaFi = 0;
   if (v.code === 'KeyQ') { const p = pista(); if (performance.now() < pistaFi) pistaFi = 0; else if (p) { el('pista').textContent = T.pistes[p]; pistaFi = performance.now() + 7000; } }
 });
