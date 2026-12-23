@@ -94,7 +94,7 @@ export class Terreny {
       const sec = mix(cs(0.42, 0.34, 0.20), cs(0.50, 0.42, 0.26), gran);
       const herba = mix(sec, verd, smoothstep(0.15, 0.85, atm.d)).toVar();
       const terra = mix(cs(0.33, 0.25, 0.18), cs(0.42, 0.33, 0.24), fi).toVar();
-      const c = vec3(0).toVar(), quantPla = smoothstep(0.72, 0.84, pla).toVar();
+      const c = vec3(0).toVar(), quantPla = smoothstep(0.72, 0.84, pla).mul(this.info.aigua ? baixa(95, 130, p.y) : float(1)).toVar();      // (a la Gris, dalt de les parets tot és roca: els replans de les crestes feien punts clars d'herba; 1529)
       If(quantPla.greaterThan(0), () => { c.assign(mix(terra, herba, prat(xz).mul(0.85).add(fi.mul(0.15)))); });
       // la roca de les parets (1370): estrats que fan ones, xaragalls que baixen i gra; més clara que abans, perquè a l'ombra no quedi negra
       If(quantPla.lessThan(1), () => {

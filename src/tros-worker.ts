@@ -48,7 +48,7 @@ function lod(H: (u: number, v: number) => number, m: number, pas: number): GeoLo
     pos[k * 3] = u; pos[k * 3 + 1] = H(u, v); pos[k * 3 + 2] = v; normal(u, v, k * 3);
   }
   // la faldilla: la vora, repetida i enfonsada
-  const caiguda = 1.5 + pas * 1.5, voraIdx: number[] = [];
+  const caiguda = 3 + pas * 5, voraIdx: number[] = [];      // (a les crestes, entre LOD diferents, la diferència passa de 10 m: amb menys, s'hi veia el cel en punts blancs; 1529)
   const perim: [number, number][] = [];
   for (let a = 0; a < n - 1; a++) perim.push([a, 0]);
   for (let b = 0; b < n - 1; b++) perim.push([n - 1, b]);
@@ -63,9 +63,16 @@ function lod(H: (u: number, v: number) => number, m: number, pas: number): GeoLo
   const idx = total > 65535 ? new Uint32Array(tris * 3) : new Uint16Array(tris * 3);
   let t = 0;
   for (let b = 0; b < n - 1; b++) for (let a = 0; a < n - 1; a++) {
-    const p = b * n + a;
-    idx[t++] = p; idx[t++] = p + n; idx[t++] = p + 1;
-    idx[t++] = p + 1; idx[t++] = p + n; idx[t++] = p + n + 1;
+    const p = b * n + a, y = (q: number) => pos[q * 3 + 1];
+    // (1529) de lluny, la diagonal que segueix el relleu (la de menys desnivell): amb una de fixa, les crestes que van de biaix feien dents de
+    // serra. De prop (LOD 0) es queda la fixa, la mateixa que fa servir alcada() per als peus
+    if (pas > 1 && Math.abs(y(p) - y(p + n + 1)) < Math.abs(y(p + 1) - y(p + n))) {
+      idx[t++] = p; idx[t++] = p + n + 1; idx[t++] = p + 1;
+      idx[t++] = p; idx[t++] = p + n; idx[t++] = p + n + 1;
+    } else {
+      idx[t++] = p; idx[t++] = p + n; idx[t++] = p + 1;
+      idx[t++] = p + 1; idx[t++] = p + n; idx[t++] = p + n + 1;
+    }
   }
   for (let q = 0; q < vora; q++) {
     const s0 = voraIdx[q], s1 = voraIdx[(q + 1) % vora], f0 = n * n + q, f1 = n * n + ((q + 1) % vora);

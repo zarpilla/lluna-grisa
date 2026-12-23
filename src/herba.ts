@@ -88,11 +88,13 @@ export class Herba {
     // de lluny, menys brins però més amples (el total de verd es manté)
     const lluny = baixa(18, 48, dist);
     const queda = rnd.lessThan(max(lluny, 0.12)).toFloat().mul(baixa(44, 51, dist));
+    // (1528) a tocar de la càmera, els brins s'arronsen: si no, un sol bri omplia mitja pantalla
+    const aprop = smoothstep(0.7, 2.0, length(vec3(bx, terra, bz).sub(cameraPosition)));
     const viu = mix(float(0.55), float(1), atm.d), viuF = smoothstep(0.3, 0.8, atm.d);      // (sense aire, les flors es panseixen)
     // més varietat (1371): mates més altes, clapes seques i més baixes, i alguna flor
     const mata = smoothstep(0.64, 0.82, mx_noise_float(vec2(bx, bz).mul(0.9)).mul(0.5).add(0.5));
     const seca = smoothstep(0.56, 0.74, mx_noise_float(vec2(bx, bz).mul(0.045).add(31.7)).mul(0.5).add(0.5));
-    const alt = mix(float(0.28), float(0.7), mx_cell_noise_float(vec2(bx, bz).mul(3.1))).mul(viu).mul(lloc).mul(queda).mul(mix(float(0.75), float(1.15), clapa)).mul(mix(float(1), float(1.5), mata)).mul(mix(float(1), float(0.72), seca));
+    const alt = mix(float(0.28), float(0.7), mx_cell_noise_float(vec2(bx, bz).mul(3.1))).mul(viu).mul(lloc).mul(queda).mul(mix(float(0.75), float(1.15), clapa)).mul(mix(float(1), float(1.5), mata)).mul(mix(float(1), float(0.72), seca)).mul(aprop);
     const ample = float(0.045).mul(mix(float(0.4), float(1), smoothstep(0.3, 0.9, cami))).mul(mix(float(2.2), float(1), lluny));
 
     m.positionNode = Fn(() => {
