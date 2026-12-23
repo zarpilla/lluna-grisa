@@ -146,3 +146,42 @@ export function bocaAcoblament(scene: THREE.Scene, c: THREE.Vector3): THREE.Grou
   posa(g, cil(0.06, 0.4, 'y', 10), acer, V(1.0, 0, -0.78));
   return g;
 }
+
+/** La cabina de la 6, per al final (1492): el parabrisa partit en tres, el tauler amb rellotges i pantalles, les dues palanques, els dos seients.
+ *  La Vet seu al de l'esquerra (`seient`, `mans`, `peus`: per a Bruna.animaBici); mira a −z, cap a la finestra (z ≈ 0). */
+export function cabina6(scene: THREE.Scene, esfera: (nom: string) => THREE.Texture) {
+  const g = new THREE.Group(); g.name = 'cabina6'; scene.add(g);
+  const planxa = mat('#4a4d50', 0.6, 0.5), fosc = mat('#1d1f21', 0.6, 0.4), acer = mat('#80868b', 0.35, 0.85), tela = mat('#3b3530', 0.9, 0);
+  // el marc del parabrisa: les vores i dos muntants
+  posa(g, new THREE.BoxGeometry(3.6, 0.16, 0.12), planxa, V(202, 2.3, 0.08)); posa(g, new THREE.BoxGeometry(3.6, 0.1, 0.12), planxa, V(202, 0.52, 0.08));
+  for (const x of [200.25, 201.15, 202.85, 203.75]) posa(g, new THREE.BoxGeometry(x === 200.25 || x === 203.75 ? 0.16 : 0.08, 1.8, 0.12), planxa, V(x, 1.4, 0.08));
+  // el tauler: una peça inclinada sota la finestra, amb rellotges, pantalles verdes i llumets
+  const tauler = new THREE.Group(); tauler.position.set(202, 0.95, 0.55); tauler.rotation.x = -0.75; g.add(tauler);
+  posa(tauler, new RoundedBoxGeometry(3.5, 0.62, 0.12, 2, 0.04), planxa, V(0, 0, 0));
+  posa(g, new THREE.BoxGeometry(3.5, 0.92, 0.5), fosc, V(202, 0.46, 0.35));
+  const vidreVerd = new THREE.MeshStandardNodeMaterial({ color: '#0d1a14', emissive: '#4dff9a', emissiveIntensity: 0.35, roughness: 0.2 });
+  const llumGroc = new THREE.MeshStandardNodeMaterial({ color: '#3a2a10', emissive: '#ffb347', emissiveIntensity: 1.2 }), llumVermell = new THREE.MeshStandardNodeMaterial({ color: '#3a1010', emissive: '#ff4a2a', emissiveIntensity: 1.2 });
+  ['ALT', 'VEL', 'RUMB'].forEach((nom, i) => { const e = new THREE.Mesh(new THREE.CircleGeometry(0.1, 32), new THREE.MeshStandardNodeMaterial({ map: esfera(nom), roughness: 0.35 })); e.position.set(-1.25 + i * 0.26, 0.05, 0.065); tauler.add(e); posa(tauler, anell(0.105, 0.012, 'z'), acer, V(-1.25 + i * 0.26, 0.05, 0.065)); });
+  for (const x of [-0.35, 0.45]) { posa(tauler, new THREE.PlaneGeometry(0.42, 0.26), vidreVerd, V(x, 0.04, 0.062)); posa(tauler, new THREE.BoxGeometry(0.46, 0.3, 0.01), fosc, V(x, 0.04, 0.058)); }
+  for (let i = 0; i < 8; i++) posa(tauler, new THREE.BoxGeometry(0.035, 0.025, 0.02), i % 3 ? llumGroc : llumVermell, V(0.95 + (i % 4) * 0.09, -0.12 + Math.floor(i / 4) * 0.09, 0.065));
+  for (let i = 0; i < 6; i++) { const t = posa(tauler, cil(0.012, 0.06, 'z', 6), acer, V(-1.3 + i * 0.12, -0.2, 0.08)); t.rotation.x = 0.3; }
+  // les palanques (una per seient) i la consola del mig, amb el gas
+  const seients = [201.25, 202.75], mans: THREE.Vector3[][] = [];
+  for (const x of seients) {
+    posa(g, cil(0.03, 0.45, 'y', 8), fosc, V(x, 0.62, 0.92)); posa(g, new THREE.BoxGeometry(0.42, 0.05, 0.05), fosc, V(x, 0.86, 0.92));
+    for (const s of [-1, 1]) posa(g, cil(0.025, 0.13, 'y', 8), tela, V(x + s * 0.2, 0.92, 0.92));
+    mans.push([V(x + 0.2, 0.93, 0.92), V(x - 0.2, 0.93, 0.92)]);
+    // el seient: base, respatller i reposacaps
+    posa(g, cil(0.06, 0.35, 'y', 10), acer, V(x, 0.18, 1.55));
+    posa(g, new RoundedBoxGeometry(0.55, 0.12, 0.55, 2, 0.04), tela, V(x, 0.42, 1.5));
+    const r = posa(g, new RoundedBoxGeometry(0.55, 0.75, 0.12, 2, 0.04), tela, V(x, 0.85, 1.83)); r.rotation.x = 0.18;
+    posa(g, new RoundedBoxGeometry(0.3, 0.2, 0.1, 2, 0.03), tela, V(x, 1.34, 1.92));
+    posa(g, new THREE.BoxGeometry(0.4, 0.04, 0.22), fosc, V(x, 0.12, 0.8));      // el reposapeus
+  }
+  posa(g, new RoundedBoxGeometry(0.4, 0.6, 0.7, 2, 0.05), planxa, V(202, 0.3, 1.25));
+  const gas = posa(g, new THREE.BoxGeometry(0.04, 0.22, 0.04), fosc, V(201.95, 0.7, 1.2)); gas.rotation.x = -0.4; posa(g, new THREE.SphereGeometry(0.035, 10, 8), llumVermell, V(201.95, 0.8, 1.16));
+  // el llum del parabrisa (el que es veu a fora il·lumina la cabina) i el dels llumets
+  const fora = new THREE.PointLight(0xd8e0e6, 3, 5, 1.5); fora.position.set(202, 1.6, 0.4); g.add(fora);
+  const verd = new THREE.PointLight(0x7dffb0, 0.6, 2, 1.6); verd.position.set(202, 1.05, 0.7); g.add(verd);
+  return { grup: g, seient: V(seients[0], 0.6, 1.45), mans: mans[0] as [THREE.Vector3, THREE.Vector3], peus: [V(seients[0] + 0.1, 0.14, 0.82), V(seients[0] - 0.1, 0.14, 0.82)] as [THREE.Vector3, THREE.Vector3], fora };
+}

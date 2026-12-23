@@ -7,7 +7,7 @@
 import * as THREE from 'three/webgpu';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { uniform } from 'three/tsl';
-import { Bruna, type Entrada } from '../../bruna';
+import { Bruna, type Entrada, type Muntada } from '../../bruna';
 import { creaRenderer } from '../../motor';
 import { Caixes } from '../caixes';
 import { AcabatSales } from '../presa/acabat';
@@ -201,7 +201,9 @@ async function revisio(): Promise<void> {
 }
 async function baixar(): Promise<void> {
   ocupada = true; e.fase = 'final'; negre = true; await espera(1); if (DESA) esborraCisterna();
-  bruna.grup.visible = false; bruna.teletransporta(V(202, 0.05, 2.5)); escena = { pos: V(202, 1.35, 2.5), mira: V(202, 1.35, 0) };
+  // la Vet als comandaments, vista de darrere i de costat; per la finestra, el que hi ha a fora (1492)
+  bruna.teletransporta(V(s.cabina.seient.x, 0.05, 2.1)); bruna.rumb = Math.PI; bruna.grup.visible = true; asseguda = true;
+  escena = { pos: V(200.42, 1.68, 2.8), mira: V(202.3, 1.15, 0.2) };      // (de darrere a l'esquerra: el seient buit queda a l'altra banda i no tapa)
   const pla = async (p: Pla, s0 = 0.8) => { negre = true; await espera(0.5); s.vista6.pinta(p); negre = false; await espera(s0); };
   await pla('hangar'); so.to(60, 190, 2, 0.25); await espera(1.5);
   await pla('raig'); await veus.diu('ci-f1', 'ci-f2');
@@ -216,6 +218,9 @@ async function baixar(): Promise<void> {
   acabaTram('baixar'); negre = true; await espera(1); acabat = true; mostraFi();
 }
 let escena: { pos: THREE.Vector3; mira: THREE.Vector3 } | null = null;
+/** Al final, asseguda a la cabina de la 6: les mans a la palanca i els peus al reposapeus (Bruna.animaBici). */
+let asseguda = false;
+const muntada: Muntada = { seient: s.cabina.seient, mans: s.cabina.mans, pedals: s.cabina.peus, gir: new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI), w: 1, peu: 0, terra: V(0, 0, 0), talo: [0.35, 0.35] };
 
 // ---- El pròleg: el final de la part 1, des de dalt. A les fosques, amb la llum de la ràdio, i ja es pot caminar ----
 async function proleg(): Promise<void> {
@@ -435,7 +440,7 @@ addEventListener('pagehide', desaAra); document.addEventListener('visibilitychan
 
 const cap = new THREE.Vector3();
 let ara = 0, frame = 0, zonaAra: Zona = zona(bruna.pos), yawFix = 0, yaw = 0, fov = 0; const rellotge = new THREE.Timer(), prova = { va: null as THREE.Vector3 | null, corre: true };
-(window as any).__cisterna = { e, bruna, veus, toca, prova, camera, scene, s, accions, sup, zona: () => zonaAra, pista, fi: () => acabat, ocupada: () => ocupada, purga, aResguard };
+(window as any).__cisterna = { e, bruna, veus, toca, prova, camera, scene, s, accions, sup, zona: () => zonaAra, pista, fi: () => acabat, ocupada: () => ocupada, purga, aResguard, escena: (pos: THREE.Vector3 | null, mira?: THREE.Vector3) => { escena = pos && mira ? { pos, mira } : null; } };
 el('ajuda').innerHTML = T.ui.ajudaCisterna;
 if (e.filtre.some((f, i) => f !== FILTRE[i])) for (const m of s.filtre) m.rotation.z = 0; for (const k of ['acoblament', 'rodet', 'filtre'] as const) s.peces[k].visible = e.bomba[k];
 if (e.cables.some((c, i) => c !== i)) pintaCables(); if (e.quadre) pintaQuadre();
@@ -454,7 +459,8 @@ await renderer.setAnimationLoop(() => {
   let y = yaw; if (prova.va && !quieta) { const d = prova.va.clone().sub(bruna.pos).setY(0); if (d.length() > 0.12) { y = Math.atan2(-d.x, -d.z); n = { x: 0, z: 1, esprint: false, camina: !prova.corre }; } }
   n.maxim = e.fase === 'manega' ? 1.8 : 2.6;
   bruna.quietaFixa = veus.parlant || veus.triant.length > 0;
-  bruna.pas(dt, n, y); mon.timestep = Math.max(dt, 1e-3); mon.step();
+  if (asseguda) { bruna.animaBici(dt, muntada, 0.6); s.vista6.pas(); } else bruna.pas(dt, n, y);
+  mon.timestep = Math.max(dt, 1e-3); mon.step();
 
   const z = zona(bruna.pos); if (z !== zonaAra) costat = 0;
   const k: Cam = escena ? { pos: escena.pos, mira: escena.mira, q: 1, fov: 55 } : CAMERES[z](bruna.pos), mira = V(bruna.pos.x, bruna.pos.y + 1, bruna.pos.z).lerp(k.mira, k.q);

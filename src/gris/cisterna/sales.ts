@@ -8,7 +8,7 @@
 import * as THREE from 'three/webgpu';
 import { Caixes, type Solta } from '../caixes';
 import { llancadora } from '../llancadora';
-import { aiguaPurga, armari as feArmari, bocaAcoblament, bomba, trapa as feTrapa, valvulaManega } from './peces';
+import { aiguaPurga, armari as feArmari, bocaAcoblament, bomba, cabina6, trapa as feTrapa, valvulaManega } from './peces';
 import { esferaTex } from '../terminal/sales';
 import { ombra, peca, placa } from '../presa/sales';
 
@@ -168,11 +168,11 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
 
   // ---- La cabina de la 6, per al final: una finestra on es pinta el que es veu ----
   sala(200, 204, 2.4, '#55585b', '#3e4042', '#55585b', 3); trav(200, 2.4, '#55585b', undefined, 3); trav(204, 2.4, '#55585b', undefined, 3);
-  const vista6 = vistaFinal(scene, V(202, 1.4, 0.03));
+  const vista6 = vistaFinal(scene, V(202, 1.4, 0.03)), cabina = cabina6(scene, esferaTex);
 
   b.fes();
   return { finestra, llumRadio, filtre, agullaSoroll, pantalla, peces, agullaBomba, trapa, trams, ventall, ombraVidre, porta1, comptadorBug, caixa, armari, vella, cables, llumAdaptador,
-    quadreTorns, vA, vB, agullaGran, capTorn, diposit6, ombraCtl, finestraCtl, portaHangar, la6, RETOLS, passa, vista6, PECES_BOMBA };
+    quadreTorns, vA, vB, agullaGran, capTorn, diposit6, ombraCtl, finestraCtl, portaHangar, la6, RETOLS, passa, vista6, cabina, PECES_BOMBA };
 }
 
 /** La Gris per la finestra de la cabina: una lluna grisa i el raig de la Draga, que hi baixa. */
@@ -185,24 +185,27 @@ function gris(scene: THREE.Scene, p: THREE.Vector3, w: number, h: number): THREE
   const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicNodeMaterial({ map: t })); m.position.copy(p); scene.add(m); return m;
 }
 
-/** Què es veu des de la cabina de la 6 al final: la porta de l'hangar, el raig, i la vall negada de la part 1. Es torna a pintar a cada pla. */
+/** Què es veu des de la cabina de la 6 al final: l'hangar, el raig, la vall negada de la part 1 i la vall que queda enrere, camí de Cabal.
+ *  Són captures del joc mateix (1492: public/cisterna/vista-*.webp; les de fora, de la vall negada des de dalt), i s'hi apropen a poc a poc, com qui vola. */
 export type Pla = 'hangar' | 'raig' | 'vall' | 'cabal';
 function vistaFinal(scene: THREE.Scene, p: THREE.Vector3) {
   const c = document.createElement('canvas'); c.width = 1024; c.height = 512; const g = c.getContext('2d')!, t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
   const m = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 1.7), new THREE.MeshBasicNodeMaterial({ map: t })); m.position.copy(p); scene.add(m);
-  const pinta = (pla: Pla) => {
-    g.fillStyle = pla === 'hangar' ? '#1a1c1e' : '#6f7880'; g.fillRect(0, 0, 1024, 512);
-    if (pla === 'hangar') { g.fillStyle = '#05070b'; g.fillRect(220, 90, 584, 340); g.fillStyle = '#9a9a96'; g.beginPath(); g.arc(512, 700, 420, 0, 7); g.fill(); }
-    if (pla === 'raig') { g.fillStyle = 'rgba(210,235,255,0.8)'; g.fillRect(470, 0, 90, 512); g.fillStyle = '#8b939a'; g.fillRect(0, 380, 1024, 132); }
-    if (pla === 'vall') {
-      g.fillStyle = '#7d858c'; g.fillRect(0, 0, 1024, 200); g.fillStyle = '#55605f'; g.beginPath(); g.moveTo(0, 200); g.lineTo(300, 150); g.lineTo(620, 190); g.lineTo(1024, 140); g.lineTo(1024, 512); g.lineTo(0, 512); g.fill();
-      g.fillStyle = '#2f4a48'; g.beginPath(); g.ellipse(520, 360, 420, 120, 0, 0, 7); g.fill();
-      g.fillStyle = '#6c5a4c'; for (const [x, y, w] of [[380, 330, 40], [440, 345, 34], [500, 325, 56], [580, 350, 30], [640, 335, 38]]) { g.beginPath(); g.moveTo(x, y); g.lineTo(x + w / 2, y - 18); g.lineTo(x + w, y); g.fill(); }
-      g.fillStyle = '#9a978f'; g.fillRect(820, 250, 26, 140); g.fillStyle = 'rgba(210,235,255,0.7)'; g.fillRect(300, 0, 40, 330);
-      g.fillStyle = '#3d3a35'; g.beginPath(); g.moveTo(560, 372); g.lineTo(600, 362); g.lineTo(596, 378); g.fill();      // la cua de la Llavor, sota l'aigua
-    }
-    if (pla === 'cabal') { g.fillStyle = '#4a4f55'; g.fillRect(0, 330, 1024, 182); g.fillStyle = '#c9ccce'; for (let i = 0; i < 7; i++) g.fillRect(120 + i * 120, 250 - (i % 3) * 30, 70, 80 + (i % 3) * 30); }
+  const imatges = Object.fromEntries((['hangar', 'raig', 'vall', 'cabal'] as Pla[]).map((k) => { const i = new Image(); i.src = `cisterna/vista-${k}.webp`; return [k, i]; })) as Record<Pla, HTMLImageElement>;
+  // cap on es mou cada pla (de quin zoom a quin, i cap on llisca): l'hangar, quiet; el raig s'apropa; la vall passa per sota; Cabal s'allunya
+  const MOU: Record<Pla, [number, number, number, number]> = { hangar: [1.02, 1.05, 0, 0], raig: [1.0, 1.12, 0.05, 0], vall: [1.06, 1.16, -0.08, 0.06], cabal: [1.12, 1.0, 0, -0.04] };
+  let ara: Pla = 'hangar', t0 = 0;
+  const dibuixa = (k: number) => {
+    const im = imatges[ara]; if (!im.complete || !im.naturalWidth) return;
+    const [z0, z1, dx, dy] = MOU[ara], z = z0 + (z1 - z0) * k, w = 1024 * z, h = 512 * z;
+    g.filter = 'contrast(1.18) saturate(1.1)'; g.drawImage(im, (1024 - w) / 2 + dx * 1024 * k, (512 - h) / 2 + dy * 512 * k, w, h); g.filter = 'none';
+    // el vidre: una mica de reflex de la cabina, fosc a baix
+    const r = g.createLinearGradient(0, 0, 0, 512); r.addColorStop(0, 'rgba(255,255,255,0.05)'); r.addColorStop(0.6, 'rgba(0,0,0,0)'); r.addColorStop(1, 'rgba(10,12,14,0.35)'); g.fillStyle = r; g.fillRect(0, 0, 1024, 512);
     t.needsUpdate = true;
   };
-  pinta('hangar'); return { m, pinta };
+  /** Canvia de pla (comença quiet). */
+  const pinta = (pla: Pla) => { ara = pla; t0 = performance.now(); dibuixa(0); };
+  /** Cada fotograma: el pla avança (en 14 s fa tot el recorregut). */
+  const pas = () => dibuixa(Math.min(1, (performance.now() - t0) / 14000));
+  pinta('hangar'); return { m, pinta, pas };
 }
