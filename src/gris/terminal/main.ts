@@ -71,7 +71,9 @@ const sabTot = () => e.sirena && e.aigua && e.registre;
 // ---- Les tecles ----
 const tecles = new Set<string>(); let bloqMaj = false, accio: Accio | null = null, pistaFi = 0;
 const potTocar = (x: Accio) => x.si() && !ocupada && !negre && e.fase !== 'final' && Math.hypot(x.on.x - bruna.pos.x, x.on.z - bruna.pos.z) < x.abast && Math.abs(x.on.y - bruna.pos.y - 1) < 1.6;
-const toca = (id?: string): boolean => { const x = id ? accions.find((k) => k.id === id && potTocar(k)) : accio; if (!x) return false; bruna.allarga(x.on); so.accio(familia(x.nom()), MA); x.fes(); return true; };
+/** (1593) L'última cosa tocada i d'on: mentre la Vet no es mou d'allà, la ràdio («Parlar amb l'Iri») passa al davant (si no, la E tornava a girar la comporta). */
+let tocada: { id: string; on: THREE.Vector3 } | null = null;
+const toca = (id?: string): boolean => { const x = id ? accions.find((k) => k.id === id && potTocar(k)) : accio; if (!x) return false; bruna.allarga(x.on); so.accio(familia(x.nom()), MA); x.fes(); tocada = { id: x.id, on: bruna.pos.clone() }; return true; };
 for (const n of ['keydown', 'keyup', 'mousemove'] as const) window.addEventListener(n, (v) => { bloqMaj = v.getModifierState('CapsLock'); });
 window.addEventListener('keydown', (v) => {
   engega(); tecles.add(v.code); if (v.repeat) return;
@@ -310,7 +312,9 @@ await renderer.setAnimationLoop(() => {
 
   if (DESA && ara - desatT > 2) { desatT = ara; desaAra(); }
   const fx = p.x + Math.sin(bruna.rumb) * 0.55, fz = p.z + Math.cos(bruna.rumb) * 0.55;
-  accio = accions.filter(potTocar).sort((x, w) => (x.id === 'radio' ? 1 : 0) - (w.id === 'radio' ? 1 : 0) || Math.hypot(x.on.x - fx, x.on.z - fz) - Math.hypot(w.on.x - fx, w.on.z - fz))[0] ?? null;      // (1563) el que té al davant, no el que té més a prop
+  if (tocada && Math.hypot(tocada.on.x - p.x, tocada.on.z - p.z) > 0.35) tocada = null;
+  const enrere = (x: Accio) => (x.id === 'radio' ? 1 : 0) + (tocada && x.id === tocada.id && x.id !== 'radio' ? 2 : 0);
+  accio = accions.filter(potTocar).sort((x, w) => enrere(x) - enrere(w) || Math.hypot(x.on.x - fx, x.on.z - fz) - Math.hypot(w.on.x - fx, w.on.z - fz))[0] ?? null;      // (1563) el que té al davant, no el que té més a prop
   el('accio').classList.toggle('hi', !!accio && !acabat); if (accio) el('accio').innerHTML = `<kbd>E</kbd> ${T.accions[accio.nom()]}`; el('pista').classList.toggle('hi', performance.now() < pistaFi);
   so.ambient(dt, { vent: 0, dins: true, bomba: 0, radio: RACONS.includes(z) && e.radio ? 0.25 : 0, aigua: z === 'canal' ? (e.oberta >= 0 ? 0.8 : 0.4) : 0, motor: 0, passes: Math.hypot(bruna.vel.x, bruna.vel.z) });
   renderer.render(scene, camera);
