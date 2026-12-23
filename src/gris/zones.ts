@@ -12,7 +12,7 @@ import { CASA, MOLL, NAU, PRESA, SOLC } from './mides';
 import { GIR_PRESA } from './vall';
 import { Antena } from './antena';
 import type { Bici, Peca } from './bici';
-import { Escola, PECES_ESCOLA, type PecaEscola } from './escola';
+import { Escola, PECES_ESCOLA, GIR_ESCOLA, aEscola, type PecaEscola } from './escola';
 import type { Barca } from './barca';
 import { Racons, type Raco } from './racons';
 import { fesFites } from './fites';
@@ -82,6 +82,9 @@ export class Zones {
     for (const x of [-27.5, -16.5]) solid(x, T, 4.2, 3.9, 1.1, 1.5);
     for (const x of [-44, -33, 0, 22, 33, 44]) solid(x, T, 4.4, 0.16, 4.6, 0.16);
     for (const x of [24.2, 30.8]) { for (const z of [-3.2, 3.2]) solid(x, T, z, 0.3, 5, 0.3); solid(x, T, -2.4, 0.3, 1.9, 1.7); }
+    // (1550) on el terraplè s'ajunta amb la presa, aigües avall hi ha un estimball de 15 m fins al peu de la presa: una paret (invisible, a tocar de
+    // l'ampit) que no deixa baixar pel talús cap al forat
+    for (const k of [-1, 1]) solid(k * 48.3, 0, -11.6, 0.4, T + 2.2, 12.6);
   }
 
   /** L'entrada del poble i els patis (models/poble.py). `xoc`: les caixes que fan nosa. */
@@ -89,6 +92,9 @@ export class Zones {
     const { peça, mats: [m] } = await this.carrega('poble', ['poble']), xoc = peça('xoc', m);
     this.poble.position.set(CASA.x, CASA.y, CASA.z); this.poble.add(peça('poble', m)); this.fora.add(this.poble);
     this.mon.createCollider(RAPIER.ColliderDesc.trimesh(new Float32Array(xoc.geometry.attributes.position.array), new Uint32Array(xoc.geometry.index!.array)).setTranslation(CASA.x, CASA.y, CASA.z).setFriction(0.8));
+    // (1547) els pilars de la portalada (poble.py: W(10,2 ± 3,1, 12), amb la duna de sorra al peu): rodons i una mica més grossos que la caixa, perquè qui hi
+    // va de biaix (o contra el cap de la tàpia) hi rellisqui cap al pas, en lloc de quedar-se enganxat a la cantonada
+    for (const s of [-1, 1]) this.mon.createCollider(RAPIER.ColliderDesc.cylinder(1.4, 0.72).setTranslation(CASA.x - 9.8 + s * 3.1, CASA.y + 1.3, CASA.z + 74).setFriction(0));
   }
 
   /** L'embarcador (models/moll.py). */
@@ -110,6 +116,8 @@ export class Zones {
   private async feEscola(): Promise<void> {
     const { peça, mats: [mf, ma, mh, mm] } = await this.carrega('escola', ['fora', 'aula', 'hort', 'mob']), xoc = peça('xoc', mf), e = this.escola;
     this.mon.createCollider(RAPIER.ColliderDesc.trimesh(new Float32Array(xoc.geometry.attributes.position.array), new Uint32Array(xoc.geometry.index!.array)).setTranslation(CASA.x, CASA.y, CASA.z).setFriction(0.8));
+    // (1548) el racó entre l'espantaocells i la cantonada del filat (escola.py: l'espantaocells a 19, -1,2; el filat a x 19,8 i z -2,8): tancat, que no s'hi encalli
+    { const c = aEscola(19.47, 0, -2.07); this.mon.createCollider(RAPIER.ColliderDesc.cuboid(0.38, 0.6, 0.78).setTranslation(c.x, CASA.y + 0.5, c.z).setRotation(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), GIR_ESCOLA)).setFriction(0.8)); }
     e.submergeix(ma); e.rega(mh); e.aclareix(mm); e.munta([peça('fora', mf), peça('aula', ma), peça('hort', mh)], Object.fromEntries(PECES_ESCOLA.map((n) => [n, peça(n, mm)])) as Record<PecaEscola, THREE.Mesh>, this.ac.vidre()); this.fora.add(e.grup);
   }
 

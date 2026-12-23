@@ -29,7 +29,7 @@ export class Veus {
   private una(id: Linia): Promise<void> {
     const [qui, text] = T.linies[id] as [keyof typeof T.noms, string];
     this.dites.push(id); this.onLinia(qui);
-    el('peu').innerHTML = `<b class="${qui}">${T.noms[qui]}</b> ${text}`; el('peu').classList.add('hi');
+    el('peu').innerHTML = `<b class="${qui}">${T.noms[qui]}</b> ${text}`; el('peu').classList.add('hi'); this.desde = performance.now();
     return new Promise((r) => {
       const fi = () => { clearTimeout(t); this.passa = null; this.ultima = { html: el('peu').innerHTML, t: performance.now() }; el('peu').classList.remove('hi'); setTimeout(r, 160); };
       const t = setTimeout(fi, 1500 + text.length * 58); this.passa = fi;
@@ -38,7 +38,11 @@ export class Veus {
   /** L'última línia dita: si una tria arriba just després, la pregunta es queda a la vista (1514). */
   private ultima = { html: '', t: -1e9 };
   get parlant(): boolean { return !!this.passa; }
-  avanca(): boolean { if (!this.passa) return false; this.passa(); return true; }
+  /** (1545) La E passa la línia, però no la que acaba de sortir: les E de més d'una acció (girar una manovella) no se salten el començament d'una conversa. */
+  avanca(): boolean { if (!this.passa) return false; if (performance.now() - this.desde > 600) this.passa(); return true; }
+  private desde = 0;
+  /** Si el que es diu ara és un comentari del que s'acaba de tocar (no una conversa): la E torna a tocar en lloc de passar-lo (1563). */
+  get comentant_(): boolean { return this.comentant && !!this.passa; }
 
   /** Espera que es triï una resposta. Torna null si algú la retira (perquè hi ha opcions noves o la conversa s'ha acabat). */
   async tria(...ops: Tria[]): Promise<Tria | null> {

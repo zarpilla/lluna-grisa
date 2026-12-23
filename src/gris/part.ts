@@ -14,6 +14,7 @@ export function partSeguent(p: Part): void { try { sessionStorage.setItem(CLAU, 
 export function posaTitolPart(): void {
   let p: string | null = null; try { p = sessionStorage.getItem(CLAU); sessionStorage.removeItem(CLAU); } catch { /* res */ }
   if (!p || !(p in T.ui.parts)) return;
+  document.documentElement.dataset.part = p;      // (1551) les parts ho miren: sense «Partida nova», i de la presa a la vall, sense clic
   const [titol, sub] = T.ui.parts[p as Part], portada = document.getElementById('portada'); if (!portada) return;
   portada.classList.add('part'); portada.querySelector('.titol')!.innerHTML = `<h1>${titol}</h1><p>${sub}</p>`;
 }

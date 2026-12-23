@@ -16,6 +16,10 @@ export const RIUADA = {
   cop: 17.9,
   /** Quants segons triga a pujar de `de` fins a `fi` (al mateix ritme que quan sortia del llac buit, d'1,2 a 17 en 230 s). */
   segons: 163,
+  /** Fins on puja mentre l'Iri no ha passat el poble: el camí de la riba i la plaça (15–16,3) queden amb l'aigua als genolls, que encara s'hi passa a peu i en bici (1549). */
+  cami: 15.35,
+  /** Passat el poble, on comença la pujada cap a la nau: a partir d'aquesta alçada, l'aigua ja pot continuar fins a `fi`. */
+  passat: 17.6,
   /** Si l'Iri és a l'aigua, l'aigua no li passa dels genolls: puja quan se'n va. */
   peus: 0.45,
 };

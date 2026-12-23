@@ -4,7 +4,7 @@
  */
 import * as THREE from 'three/webgpu';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { float, mix, mx_noise_float, normalWorld, normalize, positionWorld, smoothstep, time, transformNormalToView, vec3 } from 'three/tsl';
+import { float, mix, mx_noise_float, normalWorld, normalize, positionLocal, positionWorld, smoothstep, time, transformNormalToView, vec3 } from 'three/tsl';
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const mat = (color: string, roughness = 0.55, metalness = 0.5) => new THREE.MeshStandardNodeMaterial({ color, roughness, metalness });
@@ -102,7 +102,10 @@ export function aiguaPurga(llarg: number, ample: number): THREE.Mesh {
   const e = 0.05, h1 = mx_noise_float(vec3(p.x.add(e).mul(1.6).sub(corre), p.y.mul(2.2), p.z.mul(2.2).add(time.mul(0.7)))).sub(h), h2 = mx_noise_float(vec3(p.x.mul(1.6).sub(corre), p.y.mul(2.2), p.z.add(e).mul(2.2).add(time.mul(0.7)))).sub(h);
   m.normalNode = transformNormalToView(normalize(normalWorld.add(vec3(h1.mul(-6), 0, h2.mul(-6)).mul(smoothstep(0.7, 0.9, normalWorld.y)))));      // (només a sobre: als costats, les ratlles brillants semblaven vidre)
   m.roughnessNode = mix(float(0.35), float(0.95), front);      // (el llum que va amb la càmera feia una taca clara a tot el front)
-  const o = new THREE.Mesh(new THREE.BoxGeometry(llarg, 1, ample), m); return o;
+  // (1558) que no sigui una caixa: la cara de dalt fa onades que corren cap endavant, i el front s'aixeca una mica al mig
+  const dalt = smoothstep(0.3, 0.5, positionLocal.y), ona = mx_noise_float(vec3(positionLocal.x.mul(llarg * 0.9).sub(corre.mul(1.2)), 0, positionLocal.z.mul(ample * 2.5))).mul(0.09);
+  m.positionNode = positionLocal.add(vec3(0, dalt.mul(ona.add(0.03)), 0));
+  const o = new THREE.Mesh(new THREE.BoxGeometry(llarg, 1, ample, Math.max(8, Math.round(llarg * 6)), 1, 6), m); return o;
 }
 
 /** L'armari dels vestidors: metàl·lic, de dues portes amb reixetes; la de l'esquerra s'obre quan la Vet s'hi amaga o en surt. */

@@ -159,10 +159,10 @@ a('interfon1', () => 'ciInterfon', V(106.6, 1.3, 4.6), () => !e.porta1 && sup.t 
 }, 1.2);
 // el magatzem: la vàlvula vella i l'adaptador
 a('vella', () => 'ciVella', s.vella.position, () => e.valvula === 'no', () => { e.valvula = 'vella'; s.vella.visible = false; C('ci-mz-v'); }, 1.2);
-a('etiqueta4', () => 'ciEtiqueta4', V(120.5, 1, 0.7), () => e.valvula === 'vella' || e.valvula === 'adaptada', () => C('ci-mz-e4'), 1.6);
+a('etiqueta4', () => 'ciEtiqueta4', V(120.5, 1, 0.7), () => e.valvula === 'vella' || e.valvula === 'adaptada', () => C('ci-mz-e4'), 1.0);
 a('etiqueta6', () => 'ciEtiqueta6', V(119.6, 1, 0.7), () => true, () => C('ci-mz-e6'), 1.2);
 const nomsCables = ['ciSlotA', 'ciSlotB', 'ciSlotC'] as const;
-s.cables.forEach((m, i) => a('cable' + i, () => nomsCables[i], m.position, () => e.valvula !== 'adaptada' && e.valvula !== 'muntada', () => { e.cables[i] = (e.cables[i] + 1) % 3; so.cop(2200, 0.05, 0.12); pintaCables(); }, 0.45));
+s.cables.forEach((m, i) => a('cable' + i, () => nomsCables[i], m.position, () => e.valvula !== 'adaptada' && e.valvula !== 'muntada', () => { e.cables[i] = (e.cables[i] + 1) % 3; so.cop(2200, 0.05, 0.12); pintaCables(); }, 0.6));
 a('adaptador', () => 'ciAdaptador', V(121.35, 1, 0.9), () => e.valvula !== 'adaptada' && e.valvula !== 'muntada', () => {
   if (e.valvula === 'no') { C('ci-mz-sense'); return; }
   if (e.cables.every((c, k) => c === ADAPTADOR[k])) { e.valvula = 'adaptada'; so.to(500, 900, 0.4, 0.15); C('ci-mz-fet'); } else { so.cop(140, 0.2, 0.3); C('ci-mz-mal'); }
@@ -178,9 +178,9 @@ a('quadre', () => 'ciQuadre', V(124.5, 1.3, 0.4), () => e.cap && !e.quadre, () =
 }, 1.8);
 let plaquaQuadre = s.quadreTorns;
 function pintaQuadre(): void { const p = plaquaQuadre.position.clone(); scene.remove(plaquaQuadre); plaquaQuadre = placa(scene, 'QUADRE DE TORNS\n1 · RUTA  2 · RUTA\n6 · PROVA DE VOL (17)', p, 2.8, 1.2); }
-a('panell', () => 'ciPanell', V(129, 1.2, 0.4), () => e.cap, () => { if (fet.has('panell')) C('ci-a-panell'); else { fet.add('panell'); C('ci-a1', 'ci-a2', 'ci-a-panell'); } }, 1.0);
-a('vA', () => 'ciVA', s.vA.position, () => e.cap && !e.aiguaFet, () => { e.A = !e.A; so.to(220, 160, 0.6, 0.1); revisaAigua(); }, 0.65);
-a('vB', () => 'ciVB', s.vB.position, () => e.cap && !e.aiguaFet, () => { e.B = !e.B; so.to(220, 160, 0.6, 0.1); revisaAigua(); }, 0.65);
+a('panell', () => 'ciPanell', V(129, 1.2, 0.4), () => e.cap, () => { if (fet.has('panell')) C('ci-a-panell'); else { fet.add('panell'); C('ci-a1', 'ci-a2', 'ci-a-panell'); } }, 0.75);
+a('vA', () => 'ciVA', s.vA.position, () => e.cap && !e.aiguaFet, () => { e.A = !e.A; so.to(220, 160, 0.6, 0.1); revisaAigua(); }, 0.8);
+a('vB', () => 'ciVB', s.vB.position, () => e.cap && !e.aiguaFet, () => { e.B = !e.B; so.to(220, 160, 0.6, 0.1); revisaAigua(); }, 0.8);
 function revisaAigua(): void { if (e.aigua6 >= 1 && e.A && !e.B && !e.aiguaFet) { e.aiguaFet = true; C('ci-a-fet'); } }
 // l'hangar
 for (const x of [141.5, 148.5]) a('llanc' + x, () => 'ciLlancadora', V(x, 1, 6), () => true, () => C('ci-ll'), 2.2);
@@ -233,7 +233,7 @@ function pista(): keyof typeof T.pistes | null {
   if (sup.t >= 0) return 'ci-sup';
   switch (e.fase) {
     case 'proleg': return null;
-    case 'cantimplora': return !e.gravacio ? 'ci-filtre' : !e.moll ? 'ci-moll' : !e.ruta ? 'ci-ruta' : !e.tornada ? 'ci-tornada' : !bombaBona() ? 'ci-bomba' : 'ci-trapa';
+    case 'cantimplora': return !e.gravacio ? (fet.has('filtre') ? 'ci-filtre2' : 'ci-filtre') : !e.moll ? 'ci-moll' : !e.ruta ? 'ci-ruta' : !e.tornada ? 'ci-tornada' : !bombaBona() ? 'ci-bomba' : 'ci-trapa';
     case 'manega': return bruna.pos.x > MANEGA.x1 - 3 ? 'ci-ombra' : 'ci-manega';
     case 'nimbus':
       if (!e.granota) return 'ci-uniforme'; if (!e.caixa) return 'ci-caixa'; if (!e.porta1) return 'ci-porta';
@@ -259,6 +259,8 @@ function zona(p: THREE.Vector3): Zona {
 interface Cam { pos: THREE.Vector3; mira: THREE.Vector3; q: number; fov?: number; tall?: string }
 /** De quin costat de la Vet s'aparta la càmera (deCostat), i el tall d'ara; es tornen a triar a cada zona. */
 let costat = 0, tall = '';
+/** Cap on va la Vet per la mànega (+1 endavant, -1 enrere): només canvia si fa una estona que hi camina (1558). */
+let dirM = 1, dirT = 0, dirX = 0;
 /** Que una càmera arran de la paret de davant no quedi mai a sobre de la Vet ni a menys de `d` d'ella (en planta): s'aparta de costat al llarg
  *  de la paret, sempre cap al mateix costat mentre li cal, i només canvia de costat si topa amb la paret del final (1484). */
 function deCostat(p: THREE.Vector3, cx: number, cz: number, d: number, x0: number, x1: number): number {
@@ -297,7 +299,8 @@ const CAMERES: Record<Zona, (p: THREE.Vector3) => Cam> = {
   // la mànega: darrere seu; mai a menys d'1,5 m (la primera cambra comença a ENTRADA) i mai dins de l'aigua (mou() la retalla)
   // (1533) a la cambra de l'última vàlvula, des del fons i mirant enrere: el vidre (i l'ombra de darrere) de cara, i l'Iri al davant
   manega: (p) => (p.x > MANEGA.x1 - 4.5 ? { pos: V(MANEGA.x1 - 0.35, 1.7, MANEGA.z0 + 0.2), mira: V(MANEGA.x1 - 2.3, 1.0, MANEGA.z1 + 0.3), q: 0.6, fov: 72, tall: 'manega-vidre' }
-    : { pos: V(Math.max(p.x - 3, MANEGA.x0 + 0.3), 1.65, 3), mira: V(p.x + 2, 0.9, 3), q: 0.7, fov: 70 }),
+    // (1558) si torna enrere (cap a un resguard), la càmera passa a l'altra banda: sempre darrere seu i mirant cap on va
+    : { pos: V(clamp(p.x - 3 * dirM, MANEGA.x0 + 0.3, MANEGA.x1 - 0.5), 1.65, 3), mira: V(p.x + 2 * dirM, 0.9, 3), q: 0.7, fov: 70, tall: dirM > 0 ? 'manega' : 'manega-enrere' }),
   acoblament: sala(80, 90), vestidors: sala(90, 102), passadisN: sala(102, 112), magatzem: sala(112, 122), comptadors: sala(122, 134),
   // l'hangar: des de dalt de la paret de davant, apartant-se de costat a la franja del sud; al fons (darrere les llançadores i la 6, on es crida
   // el control), una altra càmera alta pel passadís del fons, darrere seu, que hi veu la Vet i la finestra del control
@@ -338,7 +341,7 @@ const toca = (id?: string): boolean => { const x = id ? accions.find((k) => k.id
 for (const n of ['keydown', 'keyup', 'mousemove'] as const) window.addEventListener(n, (v) => { bloqMaj = v.getModifierState('CapsLock'); });
 window.addEventListener('keydown', (v) => {
   engega(); tecles.add(v.code); if (v.repeat) return;
-  if (v.code === 'KeyE' && !veus.avanca()) toca(); if (v.code === 'Enter') veus.avanca();
+  if (v.code === 'KeyE' && !(veus.comentant_ && toca()) && !veus.avanca()) toca();      /* (1563) durant un comentari, la E torna a tocar */ if (v.code === 'Enter') veus.avanca();
   const n = /^(?:Digit|Numpad)([1-9])$/.exec(v.code); if (n) veus.numero(Number(n[1]));
   if (v.code === 'Escape') pistaFi = 0;
   if (v.code === 'KeyG') art.canvia();
@@ -360,12 +363,13 @@ function mou(dt: number): void {
   // la mànega: les purgues, tram a tram
   if (e.fase === 'manega') {
     const x = bruna.pos.x, i = clamp(Math.floor((x - MANEGA.x0) / MANEGA.tram), 0, TRAMS - 1);
+    { const v = (x - dirX) / Math.max(dt, 1e-3); dirX = x; if (Math.abs(v) > 0.6 && Math.sign(v) !== dirM) { dirT += dt; if (dirT > 0.5) { dirM = Math.sign(v); dirT = 0; } } else dirT = 0; }
     if (aResguard(x)) { const k = Math.round((x - MANEGA.x0) / MANEGA.tram); e.resguard = k === 0 ? ENTRADA : MANEGA.x0 + k * MANEGA.tram; }
     s.trams.forEach((t, k) => {
       const p = purga(k); (t.llum.material as THREE.MeshStandardNodeMaterial).emissiveIntensity = p > 0 && p < 1 ? (Math.sin(ara * 12) > 0 ? 2.5 : 0.3) : p >= 1 ? 1.2 : 0;
       // l'aigua, de a a b; la càmera no hi queda mai a dins (1484): si la Vet ja és més enllà, s'acaba darrere la càmera (i no es veu); si és dins del tram, comença on és ella
       let a0 = k === 0 ? ENTRADA + 0.5 : t.x0 + 0.5, b0 = t.x1 - 0.5; const cx = camera.position.x;
-      if (cx > a0 - 0.3 && cx < b0 + 0.3) { if (x > b0) b0 = cx - 0.4; else a0 = Math.max(a0, cx + 0.4, x - 0.8); }
+      if (cx > a0 - 0.3 && cx < b0 + 0.3) { if (cx < x) { if (x > b0) b0 = cx - 0.4; else a0 = Math.max(a0, cx + 0.4, x - 0.8); } else { if (x < a0) a0 = cx + 0.4; else b0 = Math.min(b0, cx - 0.4, x + 0.8); } }
       t.aigua.visible = p >= 1 && b0 - a0 > 0.05; t.aigua.scale.x = Math.max(0.01, b0 - a0) / (MANEGA.tram - 1); t.aigua.position.x = (a0 + b0) / 2;
       if (p >= 1) { const h = Math.min(1, (p - 1) * 3) * (MANEGA.alt - 0.15); t.aigua.scale.y = Math.max(0.01, h); t.aigua.position.y = h / 2; }
       t.valvula.rotation.z = damp(t.valvula.rotation.z, e.tancades[k] ? -7 : 0, 2, dt);
@@ -386,7 +390,7 @@ function mou(dt: number): void {
   if (e.fase === 'nimbus') {
     e.tNimbus += dt; purgaNimbus += dt; const ara2 = purgaNimbus % 14 < 2.5;
     if (ara2 && !purgaAbans && e.cap) {
-      un('k-purga', () => L('ci-k-purga'));
+      if (!ocupada && !veus.triant.length) un('k-purga', () => L('ci-k-purga'));
       if (!e.A && !e.B) { if (zonaAra === 'comptadors' && !resDit) { resDit = true; C('ci-a-res'); } }      // (un cop, fins que es toqui una vàlvula: 1487)
       else if (e.B && e.aigua6 < 1) { e.aigua6 = Math.min(1, e.aigua6 + (e.A ? 0.17 : 0.34)); if (e.A) un('mitja', () => C('ci-a-mitja')); if (e.aigua6 >= 1) C('ci-a-ple'); }
     }
@@ -399,7 +403,8 @@ function mou(dt: number): void {
     s.armari.porta.rotation.y = damp(s.armari.porta.rotation.y, ara < armariObert ? -1.6 : 0, 7, dt);
     s.porta1.posa(!e.porta1); s.caixa.visible = !e.caixa; s.vella.visible = e.valvula === 'no';
     // el rellotge (suau: només els altaveus)
-    if (e.tNimbus > 120) un('dura', () => L('ci-k-dura', 'ci-k-dura2')); if (e.tNimbus > 240) un('nau', () => L('ci-k-nau', 'ci-k-nau2')); if (e.tNimbus > 420) un('dura2', () => L('ci-k-dura'));
+    // (1562) mai enmig d'una conversa o d'una pregunta: s'esperen que s'acabi
+    if (!ocupada && !veus.parlant && !veus.triant.length) { if (e.tNimbus > 120) un('dura', () => L('ci-k-dura', 'ci-k-dura2')); if (e.tNimbus > 240) un('nau', () => L('ci-k-nau', 'ci-k-nau2')); if (e.tNimbus > 420) un('dura2', () => L('ci-k-dura')); }
     // una ombra que passa pel fons del passadís, a contrallum
     const tp = ara % 26; s.passa.visible = tp < 4 && zonaAra === 'passadisN'; s.passa.position.x = 103 + tp * 2.2;
     s.capTorn.position.y = 1.1 + Math.sin(ara * 0.8) * 0.02; s.ombraCtl.position.x = 156.4 + Math.sin(ara * 0.3) * 0.6;
@@ -477,7 +482,7 @@ await renderer.setAnimationLoop(() => {
   el('foscor').classList.toggle('negre', negre); el('foscor').classList.toggle('fora', !negre);
 
   if (DESA && ara - desatT > 2) { desatT = ara; desaAra(); }
-  accio = accions.filter(potTocar).sort((x, w) => Math.hypot(x.on.x - p.x, x.on.z - p.z) - Math.hypot(w.on.x - p.x, w.on.z - p.z))[0] ?? null;
+  { const fx = p.x + Math.sin(bruna.rumb) * 0.55, fz = p.z + Math.cos(bruna.rumb) * 0.55; accio = accions.filter(potTocar).sort((x, w) => Math.hypot(x.on.x - fx, x.on.z - fz) - Math.hypot(w.on.x - fx, w.on.z - fz))[0] ?? null; }      // (1563) el que té al davant, no el que té més a prop
   el('accio').classList.toggle('hi', !!accio && !acabat); if (accio) el('accio').innerHTML = `<kbd>E</kbd> ${T.accions[accio.nom()]}${accio.id.startsWith('cable') ? ` · <i>${POTES_VELLA[e.cables[+accio.id.slice(5)]]}</i>` : ''}`;      // (quin hi ha ara, que la plaqueta no es llegeix: 1488) el('pista').classList.toggle('hi', performance.now() < pistaFi);
   const aigua = e.fase === 'manega' ? s.trams.reduce((m, _, i) => Math.max(m, purga(i) >= 1 ? 1 / (1 + Math.abs((s.trams[i].x0 + s.trams[i].x1) / 2 - p.x) / 6) : 0), 0) : 0;
   so.ambient(dt, { vent: 0, dins: true, bomba: z === 'maquines' ? cabal() * 1.2 : 0, radio: e.fase === 'proleg' || z === 'cabina' ? 0.4 : 0, aigua, motor: girant > 0 ? 0.5 : 0, passes: Math.hypot(bruna.vel.x, bruna.vel.z) });

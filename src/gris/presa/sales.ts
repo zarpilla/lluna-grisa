@@ -132,6 +132,7 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
   cx(11.7, 15.5, 6.8, 7, 0, FONS, FERRO);
   barana(V(15.45, 7, 0), V(15.45, 7, 4.1)); barana(V(15.45, 7, 5.7), V(15.45, 7, FONS)); graons(ESCALES[0], 4.2, 5.6); barana(V(21.5, 2.1, 4.2), V(15.5, 7, 4.2)); barana(V(21.5, 2.1, 5.6), V(15.5, 7, 5.6));
   { const s = solta(15.5, 20, 2, 5, 4.1, 5.7, MUR); s.mesh.visible = false; }                                   // sota l'escala no s'hi passa
+  for (const [x0, x1, z0, z1] of [[28.25, 30.35, 5.35, FONS], [31.35, 32.7, 4.6, 5.95]]) solta(x0, x1, 2, 2.95, z0, z1, MUR).mesh.visible = false;      // el banc de treball i els bidons (models/sales.py): l'Iri no s'hi fica (1552)
   for (const x of [17.5, 28.5]) { peca(scene, cil(1.15, 6.4, 'y'), '#6f9aa6', V(x, 5.2, 1.0)); cx(x - 1, x + 1, 2, 4, 0, 2, MUR); }
   cx(21.2, 24.6, 2, 2.5, 0.6, 3.1, FERRO); cx(21.6, 24.2, 2.5, 4.6, 0.9, 2.8, '#7c8a78'); peca(scene, cil(0.8, 0.5, 'z'), FERRO, V(22.9, 3.6, 2.95));
   const volant = roda(scene, V(22.9, 3.6, 3.25)); volant.scale.setScalar(2.4);

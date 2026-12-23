@@ -125,7 +125,7 @@ const toca = (id?: string): boolean => { const x = id ? accions.find((k) => k.id
 for (const n of ['keydown', 'keyup', 'mousemove'] as const) window.addEventListener(n, (v) => { bloqMaj = v.getModifierState('CapsLock'); });
 window.addEventListener('keydown', (v) => {
   engega(); tecles.add(v.code); if (v.repeat) return;
-  if (v.code === 'KeyE' && !veus.avanca()) toca(); if (v.code === 'Enter') veus.avanca();
+  if (v.code === 'KeyE' && !(veus.comentant_ && toca()) && !veus.avanca()) toca();      /* (1563) durant un comentari, la E torna a tocar */ if (v.code === 'Enter') veus.avanca();
   const n = /^(?:Digit|Numpad)([1-9])$/.exec(v.code); if (n) veus.numero(Number(n[1]));
   if (v.code === 'Escape') pistaFi = 0;
   if (v.code === 'KeyG') art.canvia();
@@ -171,6 +171,8 @@ async function comptador(): Promise<void> {
   await L('ha-c-ok'); ocupada = false; C('ha-c-v'); e.fase = 'buida';
 }
 // la purga: el quadre ho diu, i l'Iri ho fa
+/** (1573) Quan la cambra s'ha buidat, l'Iri llegeix el quadre de dins per la ràdio: la Vet no ha de tornar del canal al quadre del moll 3 per saber-ho. */
+async function purgaDins(): Promise<void> { while (ocupada || veus.parlant) await espera(0.2); if (e.fase !== 'purgaV') return; ocupada = true; await L('ha-baixa', 'ha-pg0', 'ha-pg1', 'ha-pg2', 'ha-pg3'); ocupada = false; e.fase = 'purga'; await canvi('iri'); }
 async function purgaV(): Promise<void> { ocupada = true; await L('ha-quadre0', 'ha-pg1', 'ha-pg2', 'ha-pg3'); ocupada = false; e.fase = 'purga'; await canvi('iri'); }
 a('purga', 'iri', () => 'haPurga', PURGA, () => e.fase === 'purga', () => void (async () => {
   ocupada = true; for (let i = 0; i < 12; i++) { purga.rotation.x += 0.25; await espera(0.05); } so.to(2400, 1800, 2.2, 0.08); await espera(1.2);
@@ -225,7 +227,7 @@ const marc = (() => {
   return m;
 })();
 /** Les cares: un pla de dues (de cara al moll), o per sobre de l'espatlla de l'una cap a l'altra. */
-const IRI_T = V(xi - 0.45, PIS + 0.05, 10.3), VET_T = V(xi + 0.45, PIS + 0.05, 10.3), CARA = 1.57;
+const IRI_T = V(xi - 0.45, PIS + 0.05, 10.45), VET_T = V(xi + 0.5, PIS + 0.05, 10.72), CARA = 1.57;      // (la Vet, un pas cap al moll: la porta oberta arriba fins a z 10.38 i li sortia de l'esquena, 1571)
 const dues = (): typeof cine => ({ pos: V(xi + 0.1, 3.4, 12.7), mira: V(xi, 3.22, 10.3), fov: 38 });
 const sobre = (de: Bruna, a: Bruna): typeof cine => {
   // un primer pla de tres quarts de qui escolta (a), des del costat del moll (+z), una mica cap a qui parla: allà no hi ha res al mig
@@ -320,7 +322,7 @@ function pista(): keyof typeof T.pistes | null {
   switch (e.fase) {
     case 'quadre': return 'ha-quadre';
     case 'comporta': return 'ha-comporta';
-    case 'buida': case 'purgaV': return 'ha-tornaq';
+    case 'buida': case 'purgaV': return NOMES === 'purga5' ? 'ha-tornaq' : 'ha-buida';
     case 'purga': return 'ha-purga';
     case 'precinte': return 'ha-precinte';
     case 'tapa': return e.qui === 'iri' ? 'ha-reixa' : null;
@@ -350,7 +352,7 @@ function mou(dt: number): void {
   e.t += dt;
   // l'aigua de la cambra: en baixa quan la comporta és oberta i el canal va buit; en puja quan la Guarda 2 descarrega
   const pujant = g2.descarrega && (e.fase === 'tapa' || e.fase === 'cursa' || e.fase === 'roda'), entra = pujant && !ocupada && !negre;      // mentre parlen, no (no es perd per llegir)
-  if (e.fase === 'buida' || (e.oberta && e.fase === 'comporta')) { e.h = Math.max(0, e.h - dt * 0.03); e.nivell = Math.round(e.h / 0.15 * 40); if (e.h <= 0 && e.fase === 'buida') { pintaQ('NIVELL 0\nPRESSIÓ: SÍ\nNO OBRIR'); e.fase = 'purgaV'; C('ha-baixa'); } }
+  if (e.fase === 'buida' || (e.oberta && e.fase === 'comporta')) { e.h = Math.max(0, e.h - dt * 0.03); e.nivell = Math.round(e.h / 0.15 * 40); if (e.h <= 0 && e.fase === 'buida') { pintaQ('NIVELL 0\nPRESSIÓ: SÍ\nNO OBRIR'); e.fase = 'purgaV'; void purgaDins(); } }
   if (entra) {
     const cop = 0.5 + 0.5 * Math.sin(e.t * 4);                                                                // entra a cops
     e.h = Math.min(1.25, e.h + dt * (e.tapada ? 0.025 : 0.1 * cop));
@@ -418,7 +420,7 @@ if (PARTIDA) { /* ja és on era */ }
 else if (e.fase === 'proleg') void proleg();
 else if (NOMES === 'paper5') { e.h = 0.03; s.precinte.visible = false; s.retolPrecinte.visible = false; portaEsc = 1; void paper(); }
 else if (NOMES === 'trobada5') { e.h = 0.03; pintaQ('NIVELL 3\nNIVELL QUE DIEM: 0\nOBRIR'); void (async () => { await espera(1.5); await final(); })(); }
-else if (e.fase === 'purgaV') { pintaQ('NIVELL 0\nPRESSIÓ: SÍ\nNO OBRIR'); }
+else if (e.fase === 'purgaV') { pintaQ('NIVELL 0\nPRESSIÓ: SÍ\nNO OBRIR'); if (NOMES !== 'purga5') void purgaDins(); }
 else if (e.fase === 'precinte') pintaQ('NIVELL 0\nPRESSIÓ: NO\nNO OBRIR');
 const QUIETA: Entrada = { x: 0, z: 0, esprint: false, camina: true };
 
@@ -479,7 +481,7 @@ await renderer.setAnimationLoop(() => {
   omple.position.copy(camera.position); art.peus.value.copy(p); s.obreEscotilla(portaEsc);
   el('foscor').classList.toggle('negre', negre); el('foscor').classList.toggle('fora', !negre);
 
-  accio = accions.filter(potTocar).sort((x, w) => Math.hypot(x.on.x - p.x, x.on.z - p.z) - Math.hypot(w.on.x - p.x, w.on.z - p.z))[0] ?? null;
+  { const fx = p.x + Math.sin(b.rumb) * 0.55, fz = p.z + Math.cos(b.rumb) * 0.55; accio = accions.filter(potTocar).sort((x, w) => Math.hypot(x.on.x - fx, x.on.z - fz) - Math.hypot(w.on.x - fx, w.on.z - fz))[0] ?? null; }      // (1563) el que té al davant, no el que té més a prop
   el('accio').classList.toggle('hi', !!accio && !acabat); if (accio) el('accio').innerHTML = `<kbd>E</kbd> ${T.accions[accio.nom()]}`; el('pista').classList.toggle('hi', performance.now() < pistaFi);
   so.ambient(dt, { vent: 0, dins: true, bomba: z === 'cambra' ? 0.3 : 0, radio: 0, aigua: z === 'cambra' ? (raig.visible || e.h > 0.3 ? 0.8 : 0.3) : z === 'canal' ? 0.6 : 0, motor: g2.baixa && !g2.descarrega ? 0.6 : 0, passes: Math.hypot(b.vel.x, b.vel.z) });
   renderer.render(scene, camera);

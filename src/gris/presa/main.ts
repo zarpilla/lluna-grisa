@@ -15,6 +15,7 @@ import { So } from '../so';
 import { MA, familia } from '../sons-accions';
 import { Musica } from '../musica';
 import { T, Veus } from '../veus';
+import { partSeguent } from '../part';
 import { ESCALES, feSales } from './sales';
 import { AcabatSales } from './acabat';
 import { desa, desaPresa, esborraPresa, llegeix, llegeixPresa, posaZona } from '../desa';
@@ -106,7 +107,7 @@ function pista(): keyof typeof T.pistes | null {
 }
 
 // ---- On és, i d'on es mira ----
-const amagada = (p: THREE.Vector3) => p.y > 11.5 && p.x > 27.9 && p.x < 30.5 && p.z > 4.9;
+const amagada = (p: THREE.Vector3) => p.y > 11.5 && p.x > 27.6 && p.x < 31.9 && p.z > 4.9;      // (tot el darrere de l'armari, de punta a punta, i el racó fins a la paret de la gàbia: 1554)
 function zona(p: THREE.Vector3): Zona {
   if (p.x < -14.9) return 'caseta'; if (p.x < -6.9) return 'escala2';
   if (p.y > 16.2) return p.x < -0.5 ? 'replà' : p.x > 7.6 && p.x < 14.4 && p.z > 4 ? 'taula' : 'oficines';
@@ -123,7 +124,9 @@ const CAMERES: Record<Zona, (p: THREE.Vector3) => { pos: THREE.Vector3; mira: TH
   // sobre, la càmera es desplaça per la paret del fons fins a la cantonada del llac, alta, i mira cap al riu: el racó i la porta de la gàbia es veuen
   bombes: (p) => {
     const s = ss(p.x, 25, 31.5), alt = 2.4 * (1 - ss(p.x, 22.5, 25)) * (1 - ss(p.y, 2.6, 4.2));
-    return { pos: V(clamp(p.x + 8, 21.5, 32.5), p.y + 3.1 + alt + 2.6 * s, lerp(5.75, 0.9, s)), mira: V(p.x - 2 * s, p.y + 0.8, lerp(2.6, 4.5, s)), q: lerp(0.75, 0.5, s) };
+    // (1552) al fons, la càmera ja no va a la cantonada del llac (el dipòsit i el tub li tapaven l'Iri): passa a la paret del darrere, per sobre del
+    // banc, i mira cap a la palanca de la bomba i el pas de la gàbia; gairebé a plom de l'Iri, perquè el tub vertical (x 31.8, z 2.2) no li quedi al davant
+    return { pos: V(lerp(clamp(p.x + 8, 21.5, 32.5), clamp(p.x - 0.9, 26.5, 31.9), s), p.y + 3.1 + alt + 1.9 * s, lerp(5.75, 5.95, s)), mira: V(p.x + 1.6 * s, p.y + 0.8, lerp(2.6, 2.6, s)), q: lerp(0.75, 0.45, s) };
   },
   // el pas de les bombes (i el dels comptadors) a la gàbia: des de la sala, per sobre de l'Iri i mirant cap a la gàbia, la mateixa banda que la gàbia
   pas: (p) => { const b = p.y > 11 ? 12 : 2; return { pos: V(31.2, b + 2.5, 3.0), mira: V(p.x + 2.5, b + 0.9, 3.4), q: 0.5 }; },
@@ -157,7 +160,7 @@ for (const n of ['keydown', 'keyup', 'mousemove'] as const) window.addEventListe
 window.addEventListener('keydown', (v) => {
   engega(); tecles.add(v.code); if (v.repeat) return;
   if (v.code === 'KeyG') art.canvia();
-  if (v.code === 'KeyE' && !veus.avanca()) toca(); if (v.code === 'Enter') veus.avanca();      // (si algú parla, la E passa el text i prou, com a la vall: 1477)
+  if (v.code === 'KeyE' && !(veus.comentant_ && toca()) && !veus.avanca()) toca();      /* (1563) durant un comentari, la E torna a tocar */ if (v.code === 'Enter') veus.avanca();      // (si algú parla, la E passa el text i prou, com a la vall: 1477)
   if (v.code === 'Escape') pistaFi = 0;
   if (v.code === 'KeyQ') { const p = pista(); if (performance.now() < pistaFi) pistaFi = 0; else if (p) { el('pista').textContent = T.pistes[p]; pistaFi = performance.now() + 7000; } }
 });
@@ -224,6 +227,7 @@ function gent(dt: number): void {
   e.gentT += dt; const p = s.ombraPorta; p.visible = e.gent === 'sopen' || e.gent === 'avisats'; p.position.z = 4.9 + Math.sin(ara * 0.6) * (e.gent === 'avisats' ? 0.2 : 0.08);
   if (e.gent === 'avisats') {
     if (amagada(bruna.pos) && !veus.parlant && e.gentT > 2) { e.gent = 'passen'; e.gentT = 0; e.porta = 1; L('pr-veu1', 'pr-veu2', 'pr-veu3'); }
+    else if (!amagada(bruna.pos) && bruna.pos.y > 11.5 && bruna.pos.x > 26 && bruna.pos.z > 3.6 && !veus.parlant && ara > encara) { encara = ara + 9; C('pr-encara'); }      // (a prop però no prou: 1554)
     else if (e.gentT > 14 && ara > recorda) { recorda = ara + 14; L('pr-espera'); }
   }
   if (e.gent !== 'passen') return;
@@ -232,7 +236,7 @@ function gent(dt: number): void {
   if (t > 12.5 && !fet.has('baixen')) { fet.add('baixen'); e.ple = 0; if (e.y > 2.01) e.desti = 2; e.porta = 0; }      // se l'enduen: baixa buida, amb els cables, i a dalt queda el forat (1479)
   if (t > 15) { e.gent = 'fora'; for (const o of s.passen) o.visible = false; L('pr-passat', 'pr-passat2', 'pr-passat3'); }
 }
-let passaAbans = 0;
+let passaAbans = 0, encara = 0;
 
 /** Els comentaris en arribar a cada lloc. */
 function arriba(z: Zona): void {
@@ -290,7 +294,7 @@ await renderer.setAnimationLoop(() => {
   const p = bruna.pos, alt = p.x > 39 ? 2.6 : z === 'pas' ? 2.2 : z === 'bombes' && p.x > 15.5 ? 5.5 : 3.1; focus.position.lerp(V(p.x + (p.x > 39 ? 0.6 : 1.1), p.y + alt, clamp(p.z - 0.5, 1, 5)), frame < 3 ? 1 : 1 - Math.exp(-dt * 4)); focus.target.position.set(p.x - 0.3, p.y, clamp(p.z - 0.4, 0.8, 5)); focus.intensity = alt > 4 ? 130 : 52; omple.position.copy(camera.position);
 
   if (DESA && ara - desatT > 2) { desatT = ara; desaAra(); }
-  accio = accions.filter(potTocar).sort((a, b) => Math.hypot(a.on.x - p.x, a.on.z - p.z) - Math.hypot(b.on.x - p.x, b.on.z - p.z))[0] ?? null;
+  { const fx = p.x + Math.sin(bruna.rumb) * 0.55, fz = p.z + Math.cos(bruna.rumb) * 0.55; accio = accions.filter(potTocar).sort((a, b) => Math.hypot(a.on.x - fx, a.on.z - fz) - Math.hypot(b.on.x - fx, b.on.z - fz))[0] ?? null; }      // (1563) el que té al davant, no el que té més a prop
   el('accio').classList.toggle('hi', !!accio); if (accio) el('accio').innerHTML = `<kbd>E</kbd> ${T.accions[accio.nom()]}`; el('pista').classList.toggle('hi', performance.now() < pistaFi);
   so.ambient(dt, { vent: e.final > 0 ? 0.5 : 0, dins: true, bomba: p.x < 34 && p.y < 10 ? (e.bomba ? 1.4 : 0.25) : 0, radio: 0, aigua: (e.desguas && e.aigua > 0 ? 0.9 : 0) + (e.entrada && e.bomba ? 0.5 : 0) + (e.buida ? 0.8 : 0), motor: quieta() ? 0 : 0.8, passes: Math.hypot(bruna.vel.x, bruna.vel.z) });
   renderer.render(scene, camera);
@@ -301,7 +305,7 @@ function final(): boolean {
   if (e.final < 1.6) { if (e.final > 0.6) el('foscor').className = 'negre'; return false; }
   if (!acabat) {
     acabat = true; if (DESA) esborraPresa(); for (const id of ['accio', 'pista']) el(id).classList.remove('hi');
-    const p = DESA ? llegeix() : null; if (p) { p.fase = 'acte4-inici'; desa(p); posaZona('vall'); location.assign(location.pathname); } else { posaZona('vall'); location.assign(location.pathname + '?inici=acte4'); }
+    partSeguent('surt'); const p = DESA ? llegeix() : null; if (p) { p.fase = 'acte4-inici'; desa(p); posaZona('vall'); location.assign(location.pathname); } else { posaZona('vall'); location.assign(location.pathname + '?inici=acte4'); }
   }
   return true;
 }

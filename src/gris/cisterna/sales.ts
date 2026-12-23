@@ -57,6 +57,8 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
   const filtre = [-42.5, -41.7, -40.9].map((x) => { const m = peca(scene, new THREE.BoxGeometry(0.22, 0.32, 0.06), TOCA, V(x, 1.35, 0.38));
     // una pota fosca a dalt: es veu cap on mira cada peça (1493)
     const pota = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.1, 0.03), new THREE.MeshStandardNodeMaterial({ color: '#2a2622', roughness: 0.7 })); pota.position.set(0, 0.19, 0.03); m.add(pota); return m; });
+  // (1559) a sobre de cada peça, l'adhesiu del muntatge: cap on ha de mirar la pota (la posició bona, FILTRE a main.ts)
+  ['↘', '↑', '↙'].forEach((f, i) => placa(scene, f, V(-42.5 + i * 0.8, 1.66, 0.37), 0.16, 0.13, { fons: '#e9d9a8', px: 52 }));
   const agullaSoroll = peca(scene, new THREE.BoxGeometry(0.02, 0.24, 0.01), '#f2e7c9', V(-39.9, 1.2, 0.37)); agullaSoroll.geometry.translate(0, 0.12, 0);
   cx(-40.2, -39.6, 1.08, 1.5, 0.33, 0.36, '#23211e', false);
   const pantalla = placa(scene, 'NIMBUS ·\nKESSEL S.A.', V(-35.5, 1.45, 0.7), 1.3, 0.62, { rx: -0.5, fons: '#18221c', tinta: '#7dffb0' });
