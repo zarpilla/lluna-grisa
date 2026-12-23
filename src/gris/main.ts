@@ -305,6 +305,7 @@ async function main() {
     if (!dins) yawTecles = yaw;
     let yawE = yawTecles;
     if (bot && guio.finalT < 0 && !guio.vista) { const r = bot.entrada(dt, z); e = r.e; yawE = r.yaw; if (!dins && (e.x || e.z)) { let d = r.yaw - yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); yaw += d * Math.min(1, dt * 3); } }
+    if (guio.passeig) { const d = guio.passeig.clone().sub(bruna.pos).setY(0); if (d.length() > 0.2) { e = { x: 0, z: 1, esprint: false, camina: true }; yawE = Math.atan2(-d.x, -d.z); } else guio.passeig = null; }      // (en una escena: 1481)
     if (dins) e.maxim = 2.6;
     e.terra = dins ? 1 : cami.terra(bruna.pos.x, bruna.pos.z, bici.muntada, dt);
     if (vol) {

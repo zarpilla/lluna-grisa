@@ -217,15 +217,9 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
   peca(draga, new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V(0, -1.2, 1.7), V(0, -1.8, 2.4), V(0.3, -2.1, 2.95), V(1.0, -2.15, 3.5)]), 24, 0.12, 10), '#33383e', V(0, 0, 0));
   b.grup = 'tot';
 
-  // ---- Des de fora, per al final: el mur i l'aigua que ha pujat ----
-  const exterior = new THREE.Group(); exterior.visible = false; scene.add(exterior);
-  { const mur = new THREE.MeshStandardNodeMaterial({ color: new THREE.Color(MUR), roughness: 0.95 }), x = (w: number, h: number, d: number, p: THREE.Vector3, m: THREE.Material = mur) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.copy(p); exterior.add(o); return o; };
-    x(150, 30, 8, V(0, 8.2, 503)); x(6, 3.2, 6.6, V(-18, 24.8, 503)); x(6.6, 0.3, 7.2, V(-18, 26.5, 503)); x(5.4, 4, 0.3, V(5.5, 9, 498.9), new THREE.MeshStandardNodeMaterial({ color: 0xa4553f })); }
-  const llac = aigua(-75, 75, 300, 499, 5); exterior.add(llac);
-
   b.fes();
   for (const m of [invisible, portaFora, portaDins]) m.mesh.receiveShadow = true;
-  return { portaFora, portaDins, aigua1, rodaA, palancaB, volant, tubs, rodaE, palancaP, fletxa, nivell, gabia, fre, cadena, dip, dipAigua, cables, politja, terraGabia, reixes, agulles, iA, iB, iC, palanques, timbre, portaMenjador, ull, ombraPorta, passen, vidres, nanses, llum, escriu, portaDalt, portaCaseta, exterior, llac, draga };
+  return { portaFora, portaDins, aigua1, rodaA, palancaB, volant, tubs, rodaE, palancaP, fletxa, nivell, gabia, fre, cadena, dip, dipAigua, cables, politja, terraGabia, reixes, agulles, iA, iB, iC, palanques, timbre, portaMenjador, ull, ombraPorta, passen, vidres, nanses, llum, escriu, portaDalt, portaCaseta, draga };
 }
 
 /** Un dels tres vidres de la taula de llum: la panxa, la tromba, i les mides. Cada un sol no diu res. */

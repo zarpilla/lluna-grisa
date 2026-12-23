@@ -360,8 +360,19 @@ export class Guio {
   get riuada(): boolean { return this.fase === 'acte4' || this.fase === 'salt' || this.fase === 'negada'; }
   /** Si un punt és dins del llac (main.ts, amb el terreny): l'aigua de l'acte 4 tampoc no hi passa dels genolls de l'Iri (1466). */
   dinsLlac: (x: number, z: number) => boolean = () => false;
+  /** On ha d'anar l'Iri tota sola (main.ts hi camina), en una escena. */
+  passeig: THREE.Vector3 | null = null;
+  /** Fins on puja l'aigua de pressa, al pla de fora de l'acte 4 (1481). */
+  private pressa = 0;
   private async acte4() {
     this.fase = 'acte4'; this.des.tanca(); this.nivell4 = RIUADA.de; this.l.raigForca.value = RAIG.ple; this.radio = true;
+    // (1481) acaba de sortir de la presa: des del llac, l'aigua tapa la porta per on havia entrat; i després, l'Iri surt de la caseta
+    const iri = this.bruna.pos.clone();
+    this.amagada = true; this.vista = { pos: aPresa(-9, 12.5, 38), a: aPresa(4.5, 9.2, 3), fov: 42 }; this.pressa = 10.8;
+    await espera(0.8); await this.veus.diu('pr-final', 'pr-final2'); await espera(0.4); await this.veus.diu('pr-final3');
+    // (la porta de la caseta és a la cara de ponent, al costat de la finestra: lloc.ts) surt per la porta i s'allunya un parell de passes
+    this.bruna.teletransporta(aPresa(-21.15, iri.y, 1.5)); this.bruna.rumb = GIR_PRESA - Math.PI / 2; this.amagada = false; this.passeig = aPresa(-23.6, iri.y, 2.6);
+    this.vista = { pos: aPresa(-28, iri.y + 2.1, 4.6), a: aPresa(-21, iri.y + 1.1, 1.0), fov: 45 }; await espera(3.4); this.vista = null; this.passeig = null;
     await espera(1.5); await this.avis('k-a4', 'k-a4b');
     await espera(0.8); await this.veus.diu('v-a4', 'i-a4', 'v-a4c');
   }
@@ -372,6 +383,7 @@ export class Guio {
       const aigua = zona === 'fora' && (costatLlac(b.x, b.z) || this.dinsLlac(b.x, b.z)) && b.y < this.nivell4 + 1.5, sostre = aigua ? b.y + RIUADA.peus : Infinity;
       let n = this.nivell4 + dt * (RIUADA.fi - RIUADA.de) / RIUADA.segons; if (n > sostre) n = Math.max(this.nivell4, sostre); this.nivell4 = Math.min(n, RIUADA.fi);
     }
+    if (this.pressa > this.nivell4) this.nivell4 = Math.min(this.pressa, this.nivell4 + dt * 0.75); else this.pressa = 0;
     this.atm.nivell = this.nivell4; this.atm.aigua.value = this.nivell4;
     if (this.fase !== 'acte4' || this.veus.parlant || this.vista) return;
     const passa = (h: number) => abans < h && this.nivell4 >= h, prop = (p: { x: number; z: number }, r: number) => Math.hypot(b.x - p.x, b.z - p.z) < r;

@@ -161,6 +161,14 @@ export async function feLloc(scene: THREE.Scene, mon: RAPIER.World, alcada: (x: 
     far.position.copy(d(5.5 + s * 2.2, 5.85)).setY(11.62); scene.add(far);
   }
   const portaPresa = d(5.5, 5.4).setY(9.3);
+  // la porta de la caseta de control (models/presa.py, a la cara de ponent, x = −20,75): per on surt l'Iri a l'acte 4 (1481), oberta cap enfora
+  { const g = new THREE.Group(); g.position.copy(d(-20.78, 1.5)).setY(23.2); g.rotation.y = gir; scene.add(g);
+    const fosc = new THREE.MeshStandardNodeMaterial({ color: '#0c0d0e', roughness: 1 }), ferro = new THREE.MeshStandardNodeMaterial({ color: '#5d5f5c', roughness: 0.6, metalness: 0.5 }), fulla = new THREE.MeshStandardNodeMaterial({ color: '#6b4a38', roughness: 0.7, metalness: 0.3 });
+    const forat = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 2.1), fosc); forat.rotation.y = -Math.PI / 2; forat.position.set(-0.005, 1.05, 0); g.add(forat);
+    for (const [w, h, z, y] of [[0.08, 2.2, -0.54, 1.1], [0.08, 2.2, 0.54, 1.1], [1.16, 0.08, 0, 2.14]] as const) { const m = new THREE.Mesh(new THREE.BoxGeometry(0.06, h, w), ferro); m.position.set(-0.03, y, z); g.add(m); }
+    const f = new THREE.Group(); f.position.set(-0.04, 0, 0.5); f.rotation.y = 1.75; g.add(f);
+    const m = new THREE.Mesh(new THREE.BoxGeometry(0.05, 2.06, 0.98), fulla); m.position.set(0, 1.04, -0.49); m.castShadow = m.receiveShadow = true; f.add(m);
+    const n = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.04, 0.14), ferro); n.position.set(-0.04, 1.0, -0.88); f.add(n); }
 
   // ---- El raig de la Draga: aboca al mig de l'embassament ----
   const raigDraga = new THREE.Mesh(new THREE.CylinderGeometry(70, 7, 3200, 28, 1, true),

@@ -294,16 +294,12 @@ await renderer.setAnimationLoop(() => {
   renderer.render(scene, camera);
 });
 
-/** El final: des de fora, l'aigua ha pujat i tapa la porta per on ha entrat. */
+/** El final: es fon a negre i torna a la vall, on el pla de fora (la presa de debò, el llac que tapa la porta, l'Iri que surt de la caseta) és a guio.ts, acte4() (1481). */
 function final(): boolean {
   if (e.final < 1.6) { if (e.final > 0.6) el('foscor').className = 'negre'; return false; }
   if (!acabat) {
-    acabat = true; if (DESA) esborraPresa(); s.exterior.visible = true; scene.background = new THREE.Color('#8d98a0'); ambient.intensity = 2.2; focus.intensity = omple.intensity = 0; bruna.grup.visible = false; const sol = new THREE.DirectionalLight(0xfff0dc, 2.4); sol.position.set(-40, 60, 400); sol.target.position.set(0, 8, 500); scene.add(sol, sol.target);
-    for (const id of ['accio', 'pista']) el(id).classList.remove('hi'); el('foscor').className = 'fora';
-    void veus.diu('pr-final', 'pr-final2', 'pr-final3').then(() => {          // i torna a la vall: l'acte 4 (guio.ts), des de la porta de la caseta
-      const p = DESA ? llegeix() : null; if (p) { p.fase = 'acte4-inici'; desa(p); posaZona('vall'); location.assign(location.pathname); } else { posaZona('vall'); location.assign(location.pathname + '?inici=acte4'); }
-    });
+    acabat = true; if (DESA) esborraPresa(); for (const id of ['accio', 'pista']) el(id).classList.remove('hi');
+    const p = DESA ? llegeix() : null; if (p) { p.fase = 'acte4-inici'; desa(p); posaZona('vall'); location.assign(location.pathname); } else { posaZona('vall'); location.assign(location.pathname + '?inici=acte4'); }
   }
-  s.llac.position.y = Math.min(13.5, 8 + (e.final - 1.6) * 0.55); camera.position.set(-26 + e.final * 0.5, 27, 462); camera.lookAt(2, 10, 499); if (camera.fov !== 50) { camera.fov = 50; camera.updateProjectionMatrix(); }
   return true;
 }
