@@ -528,7 +528,7 @@
     "ci-f-1": ["vet", "Tres peces fora de lloc, i el soroll de la descàrrega pertot. Qui ha muntat això? Ah. Jo."],
     "ci-f-quasi": ["vet", "Menys soroll. Encara no."],
     "ci-f-bo": ["vet", "Ja. Ara, a escoltar."],
-    "ci-viva1": ["vet", "…Vet?"],
+    "ci-viva1": ["iri", "…Vet?"],
     "ci-viva2": ["vet", "És viva. És viva, i és a baix."],
     "ci-m1": ["vet", "Moll 7, aquí la Cantimplora. Tinc l'Iri a la Gris, sense nau."],
     "ci-m2": ["moll7", "A la Gris?"],
