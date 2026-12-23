@@ -50,7 +50,8 @@ export class Bici {
   /** La deixa dreta amb el peu, al lloc `p`. */
   aparca(p: THREE.Vector3, rumb: number): void {
     this.xoc.setEnabled(false); this.pos.copy(p); this.rumb = rumb; this.v = 0; this.gir = 0; this.dir = 0.28; this.roll = 0.11; this.plega = 0; this.y = p.y; this.assenta(1); this.assenta(1); this.pos.y = this.y; this.pinta();
-    this.cos.setTranslation({ x: p.x, y: this.y, z: p.z }, true); const q = new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), rumb); this.cos.setRotation(q, true); this.xoc.setEnabled(true);
+    // (1584) el xoc, inclinat com la bici: en un pendent, si no, un cap quedava enlaire i l'altre colgat, i no s'hi arribava
+    this.cos.setTranslation({ x: p.x, y: this.y, z: p.z }, true); const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(-this.pendent, rumb, 0, 'YXZ')); this.cos.setRotation(q, true); this.xoc.setEnabled(true);
   }
 
   puja(): void {
@@ -77,17 +78,20 @@ export class Bici {
     const wMax = M.lerp(2.7, 1.15, M.clamp(this.v / 9, 0, 1)) * M.clamp(0.55 + this.v / 1.6, 0, 1), volGir = vull && !enrere ? M.clamp(dif * 3.2, -wMax, wMax) : 0;
     this.gir += (volGir - this.gir) * (1 - Math.exp(-dt * 7)); this.rumb = VOLTA(this.rumb + this.gir * dt);
     // la velocitat
-    const sp = Math.sin(this.pendent), sostre = Math.min(e.maxim ?? Infinity, (e.camina ? 7 : 10.5) * (e.terra ?? 1) * M.clamp(1 - sp * 1.5, 0.3, 1.3)) * Math.max(0.22, Math.cos(dif));
+    // (1592) costa amunt, pedalant, el pendent ja és al sostre i no es resta un altre cop: al màxim pendent (0,75) va a 4,2 m/s, com l'Iri corrent
+    const sp = Math.sin(this.pendent), sostre = Math.min(e.maxim ?? Infinity, (e.camina ? 7 : 10.5) * (e.terra ?? 1) * M.clamp(1 - sp * 0.8, 0.6, 1.3)) * Math.max(0.22, Math.cos(dif));
     this.pedala = vull && !enrere && this.v < sostre + 0.2;
     let a = this.frena || enrere ? -8 : this.pedala ? (sostre - this.v) * 1.3 + 0.4 : (vull ? -1.2 : -0.9 - this.v * 0.05) - Math.max(0, 1 - (e.terra ?? 1)) * this.v * 0.55;      // (l'herba alta frena fins i tot de baixada)
     if (a > 3.2) a = 3.2;
-    this.v = M.clamp(this.v + (a - (this.v > 0.4 ? sp * 5.5 : 0)) * dt, 0, 13);
+    this.v = M.clamp(this.v + (a - (this.v > 0.4 && (!this.pedala || sp < 0) ? sp * 5.5 : 0)) * dt, 0, 13);
     if (this.pedala) this.v = Math.max(this.v, 0.8);                  // l'empenta amb el peu (més a poc a poc, la càpsula no es mou)
     // una paret al davant: la roda hi arriba abans que el cos
     const s = Math.sin(this.rumb), c = Math.cos(this.rumb), h = this.mon.castRayAndGetNormal(new RAPIER.Ray({ x: this.pos.x, y: this.pos.y + 0.75, z: this.pos.z }, { x: s, y: Math.max(0, sp), z: c }), 1.6, true, RAPIER.QueryFilterFlags.EXCLUDE_KINEMATIC);
-    if (h && h.normal.y < 0.6) this.v = Math.min(this.v, Math.max(0, (h.timeOfImpact - 0.95) * 7));
+    // (1592) només si hi va de cara: de biaix, hi llisca (el controlador la fa córrer arran de la paret) i la roda es gira cap on llisca
+    if (h && h.normal.y < 0.6 && -(h.normal.x * s + h.normal.z * c) / (Math.hypot(h.normal.x, h.normal.z) || 1) > 0.75) this.v = Math.min(this.v, Math.max(0, (h.timeOfImpact - 0.95) * 7));
     const de = b.pos.clone(); b.mouBici(dt, s * this.v, c * this.v);
-    const fet = ((b.pos.x - de.x) * s + (b.pos.z - de.z) * c) / Math.max(dt, 1e-4); if (this.v > 1 && fet < this.v * 0.55) this.v = Math.max(0, fet, this.v - 22 * dt);      // (un sol fotograma encallat gairebé no es nota)
+    const dx = b.pos.x - de.x, dz = b.pos.z - de.z, fet = Math.hypot(dx, dz) / Math.max(dt, 1e-4); if (this.v > 1 && fet < this.v * 0.55) this.v = Math.max(0, fet, this.v - 22 * dt);      // (un sol fotograma encallat gairebé no es nota)
+    if (this.v > 0.8 && fet > this.v * 0.3) { const d = VOLTA(Math.atan2(dx, dz) - this.rumb); if (Math.abs(d) > 0.08 && Math.abs(d) < 1.4) this.rumb = VOLTA(this.rumb + d * Math.min(1, dt * 5)); }
     this.pos.copy(b.pos); if (Math.abs(this.y - this.pos.y) > 1) this.y = this.pos.y; this.assenta(1 - Math.exp(-dt * 13));
     this.rodat += this.v * dt / R; if (this.pedala) this.volta += Math.max(this.v, 0.8) * dt / DESENVOLUPA * Math.PI * 2;
     // aturada, posa el peu esquerre a terra i s'hi recolza
