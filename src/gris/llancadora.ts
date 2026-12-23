@@ -45,7 +45,7 @@ export function llancadora(n = '6'): THREE.Group {
   m(new RoundedBoxGeometry(3.0, 0.6, 1.8, 3, 0.22), cos, 0.5, 3.05, 0);
   // la cabina: el morro inclinat amb el vidre
   const morro = m(new RoundedBoxGeometry(1.2, 1.5, 2.7, 3, 0.2), cos, -2.25, 1.95, 0); morro.rotation.z = -0.35;
-  const v = m(new THREE.PlaneGeometry(1.25, 2.1), vidre, -2.62, 2.25, 0); v.rotation.set(0, -Math.PI / 2, 0); v.rotateX(-0.5);
+  const v = m(new THREE.PlaneGeometry(2.1, 0.75), vidre, -2.25 - 0.615 * Math.cos(0.35) + 0.25 * Math.sin(0.35), 1.95 + 0.615 * Math.sin(0.35) + 0.25 * Math.cos(0.35), 0); v.rotation.set(0, -Math.PI / 2, 0); v.rotateX(-0.35);      // (a la cara del morro, amb la mateixa inclinació: abans en sortia la punta com un rombe negre, 1561)
   for (const z of [-1.56, 1.56]) { const f = m(new THREE.PlaneGeometry(0.9, 0.45), vidre, -1.6, 2.35, z); f.rotation.y = z > 0 ? 0 : Math.PI; }
   // el sensor del morro i els llums
   const s = m(new THREE.CylinderGeometry(0.22, 0.28, 0.5, 16), fosc, -2.85, 1.3, 0); s.rotation.z = Math.PI / 2;

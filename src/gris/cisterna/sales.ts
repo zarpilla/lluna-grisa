@@ -8,6 +8,7 @@
 import * as THREE from 'three/webgpu';
 import { Caixes, type Solta } from '../caixes';
 import { llancadora } from '../llancadora';
+import { banc, cabinaVet, caixaEines, carroRecanvis, cistell, contenidors, granota, prestatge, rentadora } from './mobles';
 import { aiguaPurga, armari as feArmari, bocaAcoblament, bomba, cabina6, trapa as feTrapa, valvulaManega } from './peces';
 import { esferaTex } from '../terminal/sales';
 import { ombra, peca, placa } from '../presa/sales';
@@ -51,6 +52,7 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
   cx(-43, -39.4, 0, 0.85, 0.15, 1.1, FUSTA); cx(-43.4, -39, 0.85, 1.9, 0.05, 0.35, FERRO);
   cx(-36.4, -34.6, 0, 1.05, 0.2, 1.0, FERRO);
   const cadira = () => cx(-41.6, -41, 0, 0.5, 1.5, 2.1, FUSTA); cadira();
+  cabinaVet(scene); solta(-43.9, -42.95, 0, 0.7, 2.55, 4.65, FUSTA).mesh.visible = false;      // (1557) els mobles de la Vet: la llitera topa
   const finestra = gris(scene, V(-37.9, 1.85, 0.02), 3.4, 1.7);
   const llumRadio = new THREE.PointLight(0x7dffb0, 0, 6, 1.6); llumRadio.position.set(-41.2, 1.4, 0.9); scene.add(llumRadio);
   // les tres peces del filtre i l'agulla del soroll
@@ -64,6 +66,7 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
   const pantalla = placa(scene, 'NIMBUS ·\nKESSEL S.A.', V(-35.5, 1.45, 0.7), 1.3, 0.62, { rx: -0.5, fons: '#18221c', tinta: '#7dffb0' });
   // la bodega: setze contenidors, dues fileres de vuit
   for (let i = 0; i < 8; i++) for (const z of [0.35, 1.95]) cx(-24.6 + i * 1.85, -23.1 + i * 1.85, 0, 2.1, z, z + 1.3, i % 2 ? '#7a8590' : '#86929c');
+  contenidors(scene, Array.from({ length: 8 }, (_, i) => -24.6 + i * 1.85), 1.5, 2.1, 3.25, 0.35);      // (1557) costelles, barres, cantoners i plaques
   // la sala de màquines: la bomba, la placa, el manòmetre i la trapa de la mànega
   // (la bomba, el tub i la trapa: models de three, peces.ts; 1491. De la bomba, aquí només el cos que topa)
   bomba(scene); solta(-7.5, -3.1, 0, 1.3, 0.2, 1.6, FERRO).mesh.visible = false;
@@ -116,14 +119,14 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
   for (let i = 0; i < 6; i++) cx(82.5 + i * 1.1, 83.3 + i * 1.1, 0.9, 1.7, 0.02, 0.2, '#e6dfcd', false);
   for (let i = 0; i < 6; i++) esfera(82.9 + i * 1.1, 1.3, 0.205, 0.33, ['AQUA', 'FERRUM', 'TERRA-2', 'LESSA', 'CABAL', 'NIMBUS'][i]);
   // els vestidors: les granotes penjades, la bugaderia, el cistell de les brutes, el banc amb la caixa d'eines i l'armari
-  for (let i = 0; i < 12; i++) cx(90.6 + i * 0.4, 90.9 + i * 0.4, 0.55, 1.75, 0.15, 0.55, i % 3 ? '#8d9297' : '#9aa0a5', false);
+  for (let i = 0; i < 12; i++) granota(scene, V(90.75 + i * 0.4, 1.78, 0.35), i % 3 ? '#8d9297' : '#9aa0a5').rotation.y = 0.65;      // (1561) les granotes, de debò
   cx(90.4, 95.6, 1.8, 1.86, 0.1, 0.6, FERRO);
-  cx(96.2, 98, 0, 1.6, 0.1, 1.3, BLANC); const comptadorBug = placa(scene, 'PENJADES 12 · ENTREN 0 · SURTEN 0', V(97.1, 1.35, 1.31), 1.4, 0.22, { fons: '#1d2124', tinta: '#e8e2c0' });
-  cx(98.5, 99.4, 0, 0.7, 0.3, 1.1, '#6d6a62');
-  cx(92, 95, 0, 0.45, 4.6, 5.3, FUSTA); const caixa = peca(scene, new THREE.BoxGeometry(0.55, 0.3, 0.28), TOCA, V(93.4, 0.6, 4.95));
+  cx(96.2, 98, 0, 1.6, 0.1, 1.3, BLANC); rentadora(scene, 97.1, 1.3); const comptadorBug = placa(scene, 'PENJADES 12 · ENTREN 0 · SURTEN 0', V(97.1, 1.35, 1.31), 1.4, 0.22, { fons: '#1d2124', tinta: '#e8e2c0' });
+  cistell(scene, V(98.95, 0, 0.7)); solta(98.5, 99.4, 0, 0.7, 0.3, 1.1, BLANC).mesh.visible = false;
+  banc(scene, 92, 95, 4.6, 5.3, 0.45); solta(92, 95, 0, 0.45, 4.6, 5.3, FUSTA).mesh.visible = false; const caixa = caixaEines(scene, V(93.4, 0.6, 4.95), TOCA);
   const armari = feArmari(scene, 100.2, 101.8, 0.1, 1.15, 2.3);
   // el magatzem: prestatges, la vàlvula vella, el banc de l'adaptador
-  for (const x of [113, 116.5]) { cx(x, x + 2.6, 0, 2.6, 0.1, 0.7, FERRO); for (const y of [0.6, 1.3, 2]) cx(x, x + 2.6, y, y + 0.05, 0.1, 0.75, '#6c7278', false); }
+  for (const x of [113, 116.5]) { prestatge(scene, x, x + 2.6, 0.1, 0.75, 2.6); solta(x, x + 2.6, 0, 2.6, 0.1, 0.7, FERRO).mesh.visible = false; for (const y of [0.6, 1.3, 2]) cx(x, x + 2.6, y, y + 0.05, 0.1, 0.75, '#6c7278', false); }      // (1561) oberts: s'hi veuen les existències i la vàlvula vella
   const vella = peca(scene, new THREE.CylinderGeometry(0.09, 0.09, 0.3, 12), '#b6893c', V(114.2, 1.36, 0.45)); vella.rotation.z = Math.PI / 2;
   { const v = new THREE.Mesh(new THREE.TorusGeometry(0.13, 0.025, 8, 18), vella.material); v.rotation.y = Math.PI / 2; v.position.x = 0.17; vella.add(v); }
   // el que hi ha als prestatges: caixes de recanvis, bidons, rotllos de junta (1491)
@@ -148,7 +151,7 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
   // l'hangar: les dues que volen, la 6 al racó i la cabina de control (una finestra amb llum, amunt, al fons)
   // les llançadores (models de three, src/gris/llancadora.ts; 1491): aquí només en queda el cos invisible que topa
   ([[139, 3.9, '1'], [146, 3.9, '2'], [152.5, 3.4, '6']] as const).forEach(([x, z, n]) => { const l = llancadora(n); l.position.set(x + 2.5, 0, z); scene.add(l); const c = solta(x - 0.4, x + 5, 0, 3.4, z - 1.7, z + 1.7, '#9c9a92'); c.mesh.visible = false; });
-  cx(150.6, 151.5, 0, 0.9, 5.8, 6.8, '#6d6a62');
+  carroRecanvis(scene, 150.6, 151.5, 5.8, 6.8, 0.9); solta(150.6, 151.5, 0, 0.9, 5.8, 6.8, FERRO).mesh.visible = false;      // (1561) el cub gris era això
   placa(scene, 'FORA DE SERVEI.\nNO HI HA FORA DE SERVEI.', V(155, 1.9, 5.12), 1.9, 0.55, { fons: '#e8c94a' });
   const diposit6 = peca(scene, new THREE.BoxGeometry(0.12, 1, 0.12), '#3f93aa', V(157.7, 0.5, 5.2)); cx(157.6, 157.8, 0, 2.0, 5.1, 5.14, '#2a2c2e', false);
   const finestraCtl = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 1.1), new THREE.MeshStandardNodeMaterial({ color: 0xdfe6e2, emissive: 0xffe2b0, emissiveIntensity: 0.6, transparent: true, opacity: 0.7, depthWrite: false })); finestraCtl.position.set(156, 3.9, 0.07); finestraCtl.renderOrder = 2; scene.add(finestraCtl);
