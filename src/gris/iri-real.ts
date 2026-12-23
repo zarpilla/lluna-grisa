@@ -42,8 +42,9 @@ export class IriReal {
 
     // la caçadora: el cuir de la textura, color mel, de lluny i a contrallum es llegia com pell nua; el fosquim i el tirem cap a
     // marró de sella, perquè el coll de llana i els pantalons verds hi facin contrast (1374)
-    const mj = roba(jc, jn, jo), jt: any = texture(jc, uv()).rgb, cuir = smoothstep(0.07, 0.18, jt.r.sub(jt.b)).mul(smoothstep(0.0, 0.05, jt.r.sub(jt.g)));
-    mj.colorNode = mix(jt, jt.mul(vec3(0.34, 0.26, 0.22)), cuir) as any;      // (més fosc i menys taronja: 1468)
+    const mj = roba(jc, jn, jo), jt: any = texture(jc, uv()),      // (1527: sense .rgb, que amb .r, .g i .b fa un «.xyz.x» que trenca el compilador de Chrome 153 amb Intel)
+       cuir = smoothstep(0.07, 0.18, jt.r.sub(jt.b)).mul(smoothstep(0.0, 0.05, jt.r.sub(jt.g)));
+    mj.colorNode = mix(jt.rgb, jt.rgb.mul(vec3(0.34, 0.26, 0.22)), cuir) as any;      // (més fosc i menys taronja: 1468)
     const mats: Record<string, THREE.Material> = { j_roba: mj, v_roba: roba(vc, vn, vo), cap: mp, cabell: mc, j_puntes: mc, j_trena: mt, pestanyes: pel, ulls: mu, v_visera: mv };
     bruna.grup.traverse((o) => {
       const x = o as THREE.Mesh; if (!x.isMesh) return; const nom = x.name.replace(/\.\d+$/, ''), m = mats[nom]; if (m) x.material = m; else console.warn('Lluna Grisa: iri-real, sense material', nom);

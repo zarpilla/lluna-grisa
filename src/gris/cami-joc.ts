@@ -27,7 +27,9 @@ export class Cami {
     const t = this.tex = new THREE.DataTexture(h, W, H, THREE.RGBAFormat, THREE.HalfFloatType); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true;
   }
 
-  private dist(xz: any) { return texture(this.tex, xz.sub(vec2(X0, Z0)).div(vec2(W * PAS, H * PAS))).rg; }
+  // (1527) sense `.rg`: el resultat es llegeix amb .x i .y, i un `.xy.x` sobre la variable de la mostra fa fallar el compilador de shaders de
+  // Chrome 153 amb gràfiques Intel («swizzle view instruction still has usages after lowering»); la vall queia a WebGL
+  private dist(xz: any) { return texture(this.tex, xz.sub(vec2(X0, Z0)).div(vec2(W * PAS, H * PAS))); }
   /** Les dues roderes, desfilades. */
   trepitjat = (xz: any): any => {
     const d = this.dist(xz), n = mx_noise_float(xz.mul(1.7)).mul(0.10).add(mx_noise_float(xz.mul(0.35)).mul(0.12)), rodera = (u: any) => baixa(0.13, 0.36, abs(u.add(n).sub(0.72)));
