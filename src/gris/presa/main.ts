@@ -97,7 +97,8 @@ function rumbAigua(): void { if (!e.bomba || !e.entrada) return; if (!e.fletxa) 
 
 function pista(): keyof typeof T.pistes | null {
   const p = bruna.pos;
-  if (e.dins < 0.5) return 'pr-resclosa';
+  // (1590) a la resclosa, la primera només posa en camí; després, el pas que toca ara (no tota la solució d'una vegada)
+  if (e.dins < 0.5) return !fet.has('q-resclosa') ? (fet.add('q-resclosa'), 'pr-resclosa') : !e.foraObj ? 'pr-resclosa-fora' : e.aigua > 0 && !e.desguas ? 'pr-resclosa-aigua' : e.aigua > 0 ? 'pr-resclosa-buida' : 'pr-resclosa-dins';
   if (e.planol) return 'pr-surt';
   if (p.x < 1.2 && p.y > 13 || p.y > 16) return 'pr-oficines';
   if (e.gent === 'fora') return p.x < 18 ? 'pr-puja' : 'pr-menjador';

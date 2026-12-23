@@ -210,12 +210,19 @@ async function main() {
     // (1543) si hi ha alguna cosa entre la càmera i el punt (la nau mateix), no es dibuixa a través: una fletxa a la vora, cap a la banda per on es volta
     const dCam = camera.position.distanceTo(on), cop = !darrere && dCam > 2.5 && on.distanceTo(bruna.pos) < 15 ? fisica.castRay(new RAPIER.Ray(camera.position, on.clone().sub(camera.position).divideScalar(dCam)), dCam - 1.5, true, RAPIER.QueryFilterFlags.EXCLUDE_KINEMATIC) : null, tapat = !!cop && cop.timeOfImpact > 0.3;
     if (tapat) { const dreta = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0), cap = on.clone().sub(bruna.pos); x = (Math.abs(x) > 40 ? Math.sign(x) : Math.sign(cap.dot(dreta)) || 1) * (W / 2 - 70); y = THREE.MathUtils.clamp(y, -H / 4, H / 4); }
+    // (1590) just darrere l'Iri (a la pantalla, el cercle li cauria al damunt i semblaria que la marca a ella): el cercle va per sobre del cap, «al darrere»
+    let tapaIri = false;
+    if (!tapat && !darrere && dCam > camera.position.distanceTo(bruna.pos) + 0.5) {
+      const pant = (v: THREE.Vector3) => { const r = v.clone().applyMatrix4(camera.matrixWorldInverse), kk = H / 2 / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) / Math.max(0.1, Math.abs(r.z)); return { x: r.x * kk, y: -r.y * kk }; };
+      const peus = pant(bruna.pos), cap = pant(bruna.pos.clone().setY(bruna.pos.y + 1.75)), ample = Math.max(45, Math.abs(peus.y - cap.y) * 0.3);
+      if (Math.abs(x - cap.x) < ample && y > cap.y - 5 && y < peus.y) { tapaIri = true; x = cap.x; y = cap.y - 58; }
+    }
     const fora = tapat || darrere || Math.abs(x) > W / 2 - 60 || Math.abs(y) > H / 2 - 60;
     if (fora && !tapat) { if (darrere) y = Math.max(y, H * 0.1); const s = Math.min((W / 2 - 70) / Math.max(1, Math.abs(x)), (H / 2 - 110) / Math.max(1, Math.abs(y))); x *= s; y *= s; }
     // (1556) mai a sobre del requadre de la pista: si hi cau, just a sota (la fletxa apunta on apuntava)
     const angle = Math.atan2(y, x); { const r = t.getBoundingClientRect(), sx = W / 2 + x, sy = H / 2 + y; if (r.width && sx > r.left - 50 && sx < r.right + 50 && sy < r.bottom + 50 && sy > r.top - 50) y = r.bottom + 52 - H / 2; }
     ONS.classList.toggle('fora', fora); ONS.style.transform = `translate(${W / 2 + x}px, ${H / 2 + y}px)`; (ONS.querySelector('.fletxa') as SVGElement).style.transform = `rotate(${angle}rad)`;
-    const m = on.distanceTo(bruna.pos); ONS.querySelector('span')!.textContent = tapat ? T.ui.altraBanda : m > 12 ? `${Math.round(m / 5) * 5} m` : '';
+    const m = on.distanceTo(bruna.pos); ONS.querySelector('span')!.textContent = tapat ? T.ui.altraBanda : tapaIri ? T.ui.darrere : m > 12 ? `${Math.round(m / 5) * 5} m` : '';
   };
 
   const tecles = new Set<string>(); let bloqMaj = false;
