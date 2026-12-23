@@ -7,12 +7,17 @@
  */
 import * as THREE from 'three/webgpu';
 import { Caixes, type Solta } from '../caixes';
+import { llancadora } from '../llancadora';
+import { esferaTex } from '../terminal/sales';
 import { ombra, peca, placa } from '../presa/sales';
 
 export const FONS = 6.2, HANGAR = 10.5;
 /** La mànega: d'on a on, els trams i les cambres de vàlvula (entre tram i tram). */
 export const MANEGA = { x0: 10, x1: 70, tram: 12, z0: 2.2, z1: 3.8, alt: 2.05 } as const;
 export const TRAMS = 5;
+/** On entra la Vet a la mànega (i on torna si la purga del tram 1 l'agafa): prou endins perquè la càmera, darrere seu, en quedi a 1,5 m (1484).
+ *  Una paret invisible, a x0 + 1,4, no la deixa tornar enrere fins a la trapa; l'aigua del tram 1 comença a ENTRADA + 0,5. */
+export const ENTRADA = MANEGA.x0 + 2.0;
 /** Les vàlvules que no es mouen (la 1 i la 3): aquests trams s'han de passar entre purga i purga. */
 export const ENCALLADES = [1, 3];
 
@@ -72,6 +77,7 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
   cx(M.x0, M.x1, -G, 0, M.z0, M.z1, MANEGA_C); cx(M.x0, M.x1, M.alt, M.alt + G, M.z0 - 0.6, M.z1 + 0.6, MANEGA_C);
   cx(M.x0, M.x1, 0, M.alt, M.z0 - G, M.z0, '#5e5a50'); cx(M.x0, M.x1 - 2.6, 0, M.alt, M.z1, M.z1 + G, '#5e5a50'); cx(M.x1 - 0.2, M.x1, 0, M.alt, M.z1, M.z1 + G, '#5e5a50'); cx(M.x1 - 2.6, M.x1 - 0.2, 0, 0.3, M.z1, M.z1 + G, '#5e5a50'); cx(M.x1 - 2.6, M.x1 - 0.2, 1.9, M.alt, M.z1, M.z1 + G, '#5e5a50');      // (amb el forat del vidre)
   trav(M.x0, M.alt, MANEGA_C, undefined); trav(M.x1, M.alt, MANEGA_C, undefined);
+  solta(M.x0 + 1.35, M.x0 + 1.45, 0, M.alt, M.z0, M.z1, MANEGA_C).mesh.visible = false;      // (la paret invisible de l'entrada: ENTRADA)
   // les costelles i les cambres de vàlvula (entre tram i tram, més amples: s'hi està a resguard)
   for (let x = M.x0 + 1.5; x < M.x1; x += 1.5) cx(x, x + 0.12, 1.85, M.alt, M.z0, M.z1, '#8d8673', false);
   const trams = Array.from({ length: TRAMS }, (_, i) => {
@@ -96,9 +102,15 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
   // la porta del passadís, amb l'interfon
   const porta1 = solta(106.85, 107.15, 0, 2.4, 2.2, 4.2, FERRO); cx(106.85, 107.15, 0, ALT, 0, 2.2, GRIS); cx(106.85, 107.15, 0, ALT, 4.2, FONS, GRIS); cx(106.85, 107.15, 2.4, ALT, 2.2, 4.2, GRIS);
   cx(106.4, 106.8, 1.2, 1.5, 4.25, 4.35, '#3a3c3f', false);
+  const esfera = (x: number, y: number, z: number, r: number, nom: string, agulla = true) => {
+    const e = new THREE.Mesh(new THREE.CircleGeometry(r, 40), new THREE.MeshStandardNodeMaterial({ map: esferaTex(nom), roughness: 0.35 })); e.position.set(x, y, z); scene.add(e);
+    const b = new THREE.Mesh(new THREE.TorusGeometry(r + 0.02, 0.025, 8, 40), new THREE.MeshStandardNodeMaterial({ color: '#7d7466', roughness: 0.35, metalness: 0.8 })); b.position.set(x, y, z + 0.005); scene.add(b);
+    const a = new THREE.Mesh(new THREE.BoxGeometry(0.02, r * 0.8, 0.01), new THREE.MeshStandardNodeMaterial({ color: '#23211e' })); a.geometry.translate(0, r * 0.4, 0); a.position.set(x, y, z + 0.01); a.rotation.z = -0.4 - Math.random() * 1.5; if (agulla) scene.add(a);
+  };
   // l'acoblament: la trapa per on surt, els comptadors i el vidre glaçat
   cx(80.2, 81.4, 0, 1.4, 2.4, 3.8, FERRO, false);
   for (let i = 0; i < 6; i++) cx(82.5 + i * 1.1, 83.3 + i * 1.1, 0.9, 1.7, 0.02, 0.2, '#e6dfcd', false);
+  for (let i = 0; i < 6; i++) esfera(82.9 + i * 1.1, 1.3, 0.205, 0.33, ['AQUA', 'FERRUM', 'TERRA-2', 'LESSA', 'CABAL', 'NIMBUS'][i]);
   // els vestidors: les granotes penjades, la bugaderia, el cistell de les brutes, el banc amb la caixa d'eines i l'armari
   for (let i = 0; i < 12; i++) cx(90.6 + i * 0.4, 90.9 + i * 0.4, 0.55, 1.75, 0.15, 0.55, i % 3 ? '#8d9297' : '#9aa0a5', false);
   cx(90.4, 95.6, 1.8, 1.86, 0.1, 0.6, FERRO);
@@ -108,7 +120,16 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
   const armari = solta(100.2, 101.8, 0, 2.3, 0.1, 1.1, '#6f757b', false); cx(100.2, 101.8, 0, 2.3, 1.1, 1.15, '#5e6368', false);
   // el magatzem: prestatges, la vàlvula vella, el banc de l'adaptador
   for (const x of [113, 116.5]) { cx(x, x + 2.6, 0, 2.6, 0.1, 0.7, FERRO); for (const y of [0.6, 1.3, 2]) cx(x, x + 2.6, y, y + 0.05, 0.1, 0.75, '#6c7278', false); }
-  const vella = peca(scene, new THREE.CylinderGeometry(0.09, 0.09, 0.3, 12), '#b6893c', V(114.2, 1.5, 0.45));
+  const vella = peca(scene, new THREE.CylinderGeometry(0.09, 0.09, 0.3, 12), '#b6893c', V(114.2, 1.36, 0.45)); vella.rotation.z = Math.PI / 2;
+  { const v = new THREE.Mesh(new THREE.TorusGeometry(0.13, 0.025, 8, 18), vella.material); v.rotation.y = Math.PI / 2; v.position.x = 0.17; vella.add(v); }
+  // el que hi ha als prestatges: caixes de recanvis, bidons, rotllos de junta (1491)
+  { let r = 7; const rnd = () => (r = (r * 9301 + 49297) % 233280) / 233280;
+    for (const x0 of [113, 116.5]) for (const y of [0.05, 0.65, 1.35, 2.05]) { let x = x0 + 0.1; while (x < x0 + 2.4) {
+      const k = rnd(), w = 0.25 + rnd() * 0.35; if (x0 === 113 && y === 1.35 && x > 113.9 && x < 114.6) { x += 0.15; continue; }
+      if (k < 0.5) peca(scene, new THREE.BoxGeometry(w, 0.2 + rnd() * 0.25, 0.35 + rnd() * 0.2), ['#8a7a5c', '#6f6a5e', '#9a8a68'][Math.floor(rnd() * 3)], V(x + w / 2, y + 0.12, 0.42)).position.y += 0.05;
+      else if (k < 0.8) { const h = 0.35 + rnd() * 0.2; peca(scene, new THREE.CylinderGeometry(0.14, 0.14, h, 14), ['#5e6a70', '#7a3a2a', '#4f5a4a'][Math.floor(rnd() * 3)], V(x + 0.15, y + h / 2, 0.42)); }
+      else { const t = peca(scene, new THREE.TorusGeometry(0.12, 0.04, 8, 16), '#2a2a2a', V(x + 0.15, y + 0.04, 0.42)); t.rotation.x = Math.PI / 2; }
+      x += w + 0.08; } } }
   cx(119.4, 121.6, 0, 0.9, 0.2, 1.2, FUSTA);
   const cables = [120.0, 120.5, 121.0].map((x) => placa(scene, '·', V(x, 1.1, 1.21), 0.42, 0.18, { fons: '#2a2c2e', tinta: '#e8e2c0' }));
   const llumAdaptador = peca(scene, new THREE.SphereGeometry(0.07, 12, 8), '#3a2a20', V(121.35, 1.0, 0.8));
@@ -117,12 +138,12 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
   cx(127.4, 130.6, 0.5, 2.2, 0.02, 0.3, FERRO);
   const vA = peca(scene, new THREE.TorusGeometry(0.17, 0.03, 8, 18), TOCA, V(128.2, 1.3, 0.34)), vB = peca(scene, new THREE.TorusGeometry(0.17, 0.03, 8, 18), TOCA, V(129.8, 1.3, 0.34));
   placa(scene, 'A · PURGA → DIPÒSIT', V(128.2, 1.75, 0.33), 0.9, 0.16); placa(scene, 'B · PURGA → HANGAR', V(129.8, 1.75, 0.33), 0.9, 0.16);
-  const agullaGran = peca(scene, new THREE.BoxGeometry(0.03, 0.4, 0.01), '#23211e', V(132, 1.6, 0.16)); agullaGran.geometry.translate(0, 0.2, 0); cx(131.4, 132.6, 1.2, 2.2, 0.02, 0.14, '#e6dfcd', false);
+  const agullaGran = peca(scene, new THREE.BoxGeometry(0.03, 0.4, 0.01), '#23211e', V(132, 1.6, 0.16)); agullaGran.geometry.translate(0, 0.2, 0); cx(131.4, 132.6, 1.2, 2.2, 0.02, 0.14, '#e6dfcd', false); esfera(132, 1.6, 0.145, 0.48, 'NIMBUS', false);
   const capTorn = ombra(scene, true); capTorn.position.set(132.4, 1.1, 0.02);
   const vidreCap = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 1.4), vidreMg.material); vidreCap.position.set(132.4, 1.35, 0.07); vidreCap.renderOrder = 2; scene.add(vidreCap);
   // l'hangar: les dues que volen, la 6 al racó i la cabina de control (una finestra amb llum, amunt, al fons)
-  for (const x of [139, 146]) { cx(x, x + 5, 0.4, 2.8, 2.2, 5.6, '#b9bdc0'); cx(x + 1, x + 4, 2.8, 3.4, 3, 4.8, '#a9adb0'); cx(x - 0.8, x, 1.2, 1.8, 3.4, 4.4, '#8f9396'); for (const dx of [0.6, 4.4]) cx(x + dx - 0.15, x + dx + 0.15, 0, 0.4, 2.6, 5.2, FERRO); }
-  cx(152.5, 157.5, 0.4, 2.8, 1.7, 5.1, '#9c9a92'); cx(153.5, 156.5, 2.8, 3.4, 2.5, 4.3, '#8e8c85'); for (const dx of [0.6, 4.4]) cx(152.5 + dx - 0.15, 152.5 + dx + 0.15, 0, 0.4, 2.1, 4.7, FERRO);
+  // les llançadores (models de three, src/gris/llancadora.ts; 1491): aquí només en queda el cos invisible que topa
+  ([[139, 3.9, '1'], [146, 3.9, '2'], [152.5, 3.4, '6']] as const).forEach(([x, z, n]) => { const l = llancadora(n); l.position.set(x + 2.5, 0, z); scene.add(l); const c = solta(x - 0.4, x + 5, 0, 3.4, z - 1.7, z + 1.7, '#9c9a92'); c.mesh.visible = false; });
   cx(150.6, 151.5, 0, 0.9, 5.8, 6.8, '#6d6a62');
   placa(scene, 'FORA DE SERVEI.\nNO HI HA FORA DE SERVEI.', V(155, 1.9, 5.12), 1.9, 0.55, { fons: '#e8c94a' });
   const diposit6 = peca(scene, new THREE.BoxGeometry(0.12, 1, 0.12), '#3f93aa', V(157.7, 0.5, 5.2)); cx(157.6, 157.8, 0, 2.0, 5.1, 5.14, '#2a2c2e', false);

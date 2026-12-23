@@ -7,6 +7,7 @@ import * as THREE from 'three/webgpu';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { Caixes, type Solta } from '../caixes';
 import { ombra, peca, placa } from '../presa/sales';
+import { llancadora } from '../llancadora';
 
 export const FONS = 6.2, TALLER = 9, HANGAR = 16;
 /** Els cinc molls de l'hangar (x del centre) i les seves comportes al canal. La Iri és al 3 (índex 2). */
@@ -27,6 +28,18 @@ const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 // Cabal és de la Kessel com Nimbus, però més vella i humida: grisos més foscos i una mica verds
 const MUR = '#9a9e9c', TERRA = '#717672', SOSTRE = '#b5b9b7', FERRO = '#5b626a', FUSTA = '#9a8463', TOCA = '#c8452e', GROC = '#d8b13a', AIGUA = '#2e4a45';
 
+/** L'esfera d'un comptador: graus de 0 a 100, el nom i «m³ × 1000». */
+export function esferaTex(nom: string): THREE.CanvasTexture {
+  const c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d')!; g.fillStyle = '#ebe4d2'; g.fillRect(0, 0, 512, 512);
+  const gr = g.createRadialGradient(256, 256, 120, 256, 256, 280); gr.addColorStop(0, 'rgba(90,70,40,0)'); gr.addColorStop(1, 'rgba(90,70,40,0.35)'); g.fillStyle = gr; g.fillRect(0, 0, 512, 512);
+  g.translate(256, 256); g.strokeStyle = '#23211e'; g.fillStyle = '#23211e'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  for (let i = 0; i <= 50; i++) { const a = -Math.PI * 0.75 + i / 50 * Math.PI * 1.5, r0 = i % 5 ? 205 : 185; g.lineWidth = i % 5 ? 2 : 5; g.beginPath(); g.moveTo(Math.sin(a) * r0, -Math.cos(a) * r0); g.lineTo(Math.sin(a) * 225, -Math.cos(a) * 225); g.stroke();
+    if (!(i % 10)) { g.font = '600 34px system-ui, sans-serif'; g.fillText(String(i * 2), Math.sin(a) * 150, -Math.cos(a) * 150); } }
+  g.fillStyle = '#8a2a1e'; g.beginPath(); g.arc(0, 0, 225, Math.PI * 0.25 - 0.35, Math.PI * 0.25, false); g.arc(0, 0, 210, Math.PI * 0.25, Math.PI * 0.25 - 0.35, true); g.fill();
+  g.fillStyle = '#23211e'; g.font = '700 38px system-ui, sans-serif'; g.fillText(nom, 0, 80); g.font = '500 24px system-ui, sans-serif'; g.fillText('m³ × 1000 · KESSEL', 0, 120);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
+}
+
 export type SalesTerminal = ReturnType<typeof feSales>;
 export function feSales(scene: THREE.Scene, b: Caixes) {
   const cx = (x0: number, x1: number, y0: number, y1: number, z0: number, z1: number, c: string, solid = true) => { if (x1 > x0 && y1 > y0 && z1 > z0) b.posa((x0 + x1) / 2, y0, (z0 + z1) / 2, x1 - x0, y1 - y0, z1 - z0, c, { solid }); };
@@ -45,16 +58,24 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
   // ================= El taller =================
   sala(0, 24, 6, TALLER); trav(0, 6, undefined, TALLER); trav(24, 6, [2.2, 4.2, 2.4], TALLER); const portaT = solta(23.85, 24.15, 0, 2.4, 2.2, 4.2, FERRO);
   // la 6, al mig: la mateixa llançadora de Nimbus (en caixes), que la grua s'endú al fons
-  const la6 = new THREE.Group(); scene.add(la6);
-  const peca6 = (w: number, h: number, d: number, c: string, p: THREE.Vector3) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshStandardNodeMaterial({ color: new THREE.Color(c), roughness: 0.6 })); m.position.copy(p); m.castShadow = m.receiveShadow = true; la6.add(m); };
-  peca6(5, 2.4, 3.4, '#9c9a92', V(0, 1.6, 0)); peca6(3, 0.6, 1.8, '#8e8c85', V(0, 3.1, 0)); peca6(0.8, 0.6, 1, '#8f9396', V(-2.9, 1.5, 0)); for (const dx of [-1.9, 1.9]) peca6(0.3, 0.4, 2.6, FERRO, V(dx, 0.2, 0));
+  const la6 = llancadora('6'); scene.add(la6);
   la6.position.set(8, 0, 4.8);
   const cos6 = b.solta(8, 0, 4.8, 5.2, 2.8, 3.4, '#9c9a92', { solid: true }); cos6.mesh.visible = false;
+  const cos6b = b.solta(3, 0, 4.8, 5.2, 2.8, 3.4, '#9c9a92', { solid: true }); cos6b.mesh.visible = false; cos6b.solida(false);     // on la deixa la grua
   // la grua: la biga al sostre i el carro
   cx(1, 23, 5.4, 5.7, 4.6, 5.0, FERRO, false); const carro = peca(scene, new THREE.BoxGeometry(1, 0.5, 1), GROC, V(8, 5.1, 4.8));
+  const cables = [-0.6, 1.6].map((dx) => { const c = peca(scene, new THREE.CylinderGeometry(0.025, 0.025, 1, 6), '#2a2b2d', V(8 + dx, 4.4, 4.8)); c.geometry.translate(0, -0.5, 0); c.userData.dx = dx; c.visible = false; return c; });
   // els bancs i el banc de la targeta, la roda groga i el rètol
   cx(13, 17, 0, 0.9, 0.2, 1.1, FUSTA); cx(13, 17, 0.9, 2.4, 0.02, 0.2, FERRO);
-  const targeta = peca(scene, new THREE.BoxGeometry(0.4, 0.12, 0.28), TOCA, V(49.9, 0.86, 0.75)); targeta.visible = false;
+  const targeta = new THREE.Group(); targeta.position.set(49.9, 0.81, 0.75); scene.add(targeta); targeta.visible = false;
+  { const c = document.createElement('canvas'); c.width = 256; c.height = 160; const g = c.getContext('2d')!; g.fillStyle = '#d9d2bf'; g.fillRect(0, 0, 256, 160); g.fillStyle = '#5e221b'; g.fillRect(0, 0, 256, 34);
+    g.fillStyle = '#efe9da'; g.font = '700 24px system-ui, sans-serif'; g.fillText('KESSEL', 12, 26); g.fillStyle = '#23211e'; g.font = '600 20px system-ui, sans-serif'; g.fillText('MANTENIMENT · CABAL', 12, 70); g.fillText('ACCÉS: HANGAR', 12, 100);
+    g.fillStyle = '#b48e2f'; g.fillRect(190, 110, 50, 34); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+    const tg = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.004, 0.11), [0, 0, new THREE.MeshStandardNodeMaterial({ map: t, roughness: 0.4 }), 0, 0, 0].map((m) => m || new THREE.MeshStandardNodeMaterial({ color: '#d9d2bf' })) as THREE.Material[]);
+    tg.position.set(-0.08, 0.002, 0); tg.rotation.y = 0.2; targeta.add(tg);
+    const fe = new THREE.MeshStandardNodeMaterial({ color: '#4c5257', roughness: 0.35, metalness: 0.9 }), mang = new THREE.MeshStandardNodeMaterial({ color: '#b02a1e', roughness: 0.6 });
+    for (const s of [-1, 1]) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.012, 0.018), mang); b.position.set(0.12, 0.006, s * 0.02); b.rotation.y = -s * 0.12; targeta.add(b);
+      const p = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.012, 0.012), fe); p.position.set(0.035, 0.006, s * 0.006); targeta.add(p); } }
   const roda = peca(scene, new THREE.TorusGeometry(1.4, 0.16, 10, 36), GROC, V(20.5, 1.75, 1.0)); cx(19, 22, 0, 0.3, 0.3, 1.7, FERRO); cx(19.1, 19.3, 0.3, 3.4, 0.9, 1.1, FERRO, false); cx(21.7, 21.9, 0.3, 3.4, 0.9, 1.1, FERRO, false);
   for (const a of [0, Math.PI / 2, Math.PI / 4, -Math.PI / 4]) { const r = new THREE.Mesh(new THREE.BoxGeometry(2.7, 0.12, 0.12), roda.material); r.rotation.z = a; roda.add(r); }
   const RODA = V(20.5, 1.2, 2.2); R('VÀLVULA DE DIPÒSIT · DRAGA · RECANVI', V(20.5, 3.8, 0.03), 2.6, 0.4);
@@ -67,6 +88,22 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
   sala(24, 40, 3.2); trav(40, 3.2, [2.2, 4.2, 2.4]);
   cx(28 - G / 2, 28 + G / 2, 0, 3.2, 0, 3.4, MUR);                                                         // el lavabo: un envà fins a mig passadís
   cx(24.4, 25.6, 0, 0.85, 0.1, 0.7, '#c9ccce'); cx(26.4, 27.6, 0, 0.85, 0.1, 0.7, '#c9ccce'); cx(24.4, 27.6, 1.4, 2.2, 0.02, 0.06, '#b9bdc0', false);
+  // les piques de debò damunt dels mobles, les aixetes i el mirall (1512)
+  { const esmalt = new THREE.MeshStandardNodeMaterial({ color: '#dfe2e0', roughness: 0.18, metalness: 0.05, side: THREE.DoubleSide }), crom = new THREE.MeshStandardNodeMaterial({ color: '#c9cdd0', roughness: 0.15, metalness: 1 });
+    const bol = new THREE.LatheGeometry([0, 0.05, 0.12, 0.2, 0.25, 0.27, 0.28].map((r, i) => new THREE.Vector2(r, -0.12 + i * 0.022)), 24);
+    for (const x of [25, 27]) {
+      const m = new THREE.Mesh(bol, esmalt); m.scale.set(1, 1, 0.8); m.position.set(x, 0.86, 0.42); m.receiveShadow = true; scene.add(m);
+      const fons = new THREE.Mesh(new THREE.CircleGeometry(0.06, 16), new THREE.MeshStandardNodeMaterial({ color: '#3a3836', roughness: 0.4 })); fons.rotation.x = -Math.PI / 2; fons.position.set(x, 0.745, 0.42); scene.add(fons);
+      const peu = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.03, 0.18, 10), crom); peu.position.set(x, 0.94, 0.14); scene.add(peu);
+      const broc = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.16, 8), crom); broc.rotation.x = Math.PI / 2; broc.position.set(x, 1.02, 0.21); scene.add(broc);
+      for (const d of [-0.09, 0.09]) { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.04, 8), crom); c.position.set(x + d, 0.88, 0.13); scene.add(c); }
+    }
+    const marc = new THREE.Mesh(new THREE.BoxGeometry(3.3, 0.9, 0.04), new THREE.MeshStandardNodeMaterial({ color: '#4f5456', roughness: 0.5, metalness: 0.6 })); marc.position.set(26, 1.8, 0.07); scene.add(marc);
+    const mirall = new THREE.Mesh(new THREE.PlaneGeometry(3.14, 0.74), new THREE.MeshStandardNodeMaterial({ color: '#a9b4b8', roughness: 0.12, metalness: 0.35, emissive: '#3a4448', emissiveIntensity: 0.6 }));
+    mirall.position.set(26, 1.8, 0.095); scene.add(mirall);
+    // la taca de l'humitat a les vores del mirall
+    const c = document.createElement('canvas'); c.width = 256; c.height = 64; const g = c.getContext('2d')!; const gr = g.createRadialGradient(128, 32, 20, 128, 32, 140); gr.addColorStop(0, 'rgba(40,40,30,0)'); gr.addColorStop(1, 'rgba(40,40,30,0.75)'); g.fillStyle = gr; g.fillRect(0, 0, 256, 64);
+    const taca = new THREE.Mesh(new THREE.PlaneGeometry(3.14, 0.74), new THREE.MeshBasicNodeMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false })); taca.position.set(26, 1.8, 0.098); scene.add(taca); }
   // el quadre de sirenes: sis botons, el del taller i els dels cinc molls
   cx(32.4, 36.6, 0.9, 2.2, 0.02, 0.18, FERRO, false); R('SIRENES · PROVA', V(34.5, 2.42, 0.03), 1.6, 0.3);
   const SIRENES = [-1, 0, 1, 2, 3, 4].map((k, i) => V(32.9 + i * 0.75, 1.45, 0.25));
@@ -83,6 +120,8 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
   const RELLOTGES = ['AQUA', 'FERRUM', 'TERRA-2', 'LESSA'];
   const agulles = RELLOTGES.map((t, i) => {
     const x = 41.8 + i * 2.1; cx(x - 0.7, x + 0.7, 1.1, 2.5, 0.02, 0.14, '#e6dfcd', false); placa(scene, t, V(x, 2.65, 0.03), 1.2, 0.22);
+    const esfera = new THREE.Mesh(new THREE.CircleGeometry(0.6, 48), new THREE.MeshStandardNodeMaterial({ map: esferaTex(t), roughness: 0.35 })); esfera.position.set(x, 1.8, 0.145); scene.add(esfera);
+    const bisell = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.035, 8, 48), new THREE.MeshStandardNodeMaterial({ color: '#7d7466', roughness: 0.35, metalness: 0.8 })); bisell.position.set(x, 1.8, 0.15); scene.add(bisell);
     const a = peca(scene, new THREE.BoxGeometry(0.03, 0.55, 0.01), '#23211e', V(x, 1.8, 0.16)); a.geometry.translate(0, 0.27, 0); return a;
   });
   // la taula de Manteniment, amb el registre de precintes
@@ -107,8 +146,16 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
   R('AQUÍ NO HI HA AIGUA.\nHI HA EXISTÈNCIES.', RETOLS.aigua, 1.9, 0.5); R('EL PERSONAL\nNO CORRE.', RETOLS.corre, 1.4, 0.5);
   /** Una comporta: la roda a la barana i, a l'aigua, la reixa que puja i baixa; la de la sortida, igual. */
   const comporta = (x: number, nom: string) => {
-    const r = peca(scene, new THREE.TorusGeometry(0.22, 0.035, 8, 20), x === SORTIDA ? GROC : TOCA, V(x, 1.15, PASSERA - 0.05));
-    const p = peca(scene, new THREE.BoxGeometry(0.15, 1.2, PASSERA - 0.3), FERRO, V(x, 0.1, (PASSERA - 0.1) / 2));
+    const r = peca(scene, new THREE.TorusGeometry(0.24, 0.03, 8, 28), x === SORTIDA ? GROC : TOCA, V(x, 1.12, PASSERA + 0.12));
+    for (const a of [0, Math.PI / 3, -Math.PI / 3]) { const radi = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.03, 0.03), r.material); radi.rotation.z = a; r.add(radi); }
+    const boto = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.08, 12), r.material); boto.rotation.x = Math.PI / 2; r.add(boto);
+    peca(scene, new THREE.CylinderGeometry(0.06, 0.08, 1.0, 10), FERRO, V(x, 0.5, PASSERA + 0.05)); peca(scene, new THREE.BoxGeometry(0.2, 0.2, 0.16), FERRO, V(x, 1.05, PASSERA + 0.05));
+    const p = new THREE.Group(); p.position.set(x, 0.1, (PASSERA - 0.1) / 2); scene.add(p); const fe = new THREE.MeshStandardNodeMaterial({ color: new THREE.Color('#3f4549'), roughness: 0.5, metalness: 0.6 });
+    const pp = (w: number, h: number, d: number, y: number, z: number) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), fe); o.position.set(0, y, z); o.castShadow = o.receiveShadow = true; p.add(o); };
+    pp(0.16, 0.12, PASSERA - 0.3, 0.55, 0); pp(0.16, 0.12, PASSERA - 0.3, -0.55, 0); pp(0.16, 0.12, PASSERA - 0.3, 0, 0);
+    for (let k = 0; k <= 8; k++) pp(0.06, 1.2, 0.05, 0, -(PASSERA - 0.4) / 2 + k * (PASSERA - 0.4) / 8);
+    // les guies a banda i banda, fins dalt
+    for (const dx of [-0.14, 0.14]) peca(scene, new THREE.BoxGeometry(0.06, 2.0, 0.1), FERRO, V(x + dx, 0.9, 0.08));
     placa(scene, nom, V(x, 1.55, PASSERA - 0.12), 0.8, 0.18, { fons: '#e8e4da', tinta: '#2a2c2e' }); return { roda: r, porta: p };
   };
   const comportes = COMPORTES.map((x, i) => comporta(x, 'MOLL ' + (i + 1)));
@@ -154,6 +201,6 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
   R('GUARDES · RECOLLIDA', V(122, 4.9, 0.08), 3, 0.6);
 
   b.fes();
-  return { retolPrecinte, portaT, la6, cos6, carro, targeta, roda, RODA, INTERFON_T, raig, SIRENES, botons, RETOLS, passa, agulles, registre, REGISTRE, quadre, capTorn, nivells, paper, NIVELLS,
+  return { retolPrecinte, portaT, la6, cos6, cos6b, carro, cables, targeta, roda, RODA, INTERFON_T, raig, SIRENES, botons, RETOLS, passa, agulles, registre, REGISTRE, quadre, capTorn, nivells, paper, NIVELLS,
     comportes, sortida, corrent, porta, LECTOR, guardes, obreEscotilla, precinte, ESCOTILLA };
 }

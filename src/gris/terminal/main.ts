@@ -99,10 +99,14 @@ async function revisio6(): Promise<void> {
   if (!ok) { await veus.diu('te-t-mal'); sup.calma = ara + 10; ocupada = false; return; }
   await veus.diu('te-t-ok'); e.taller = true; e.fase = 'serveis'; acabaTram('taller');
   // la grua s'endú la 6 al fons del taller
-  so.to(90, 70, 5, 0.12); const t0 = ara; while (ara - t0 < 5) { const k = (ara - t0) / 5; s.la6.position.set(8 - k * 5, Math.sin(Math.PI * k) * 0.8, 4.8 + k * 2.6); s.carro.position.x = s.la6.position.x; await espera(0.03); }
+  grua = true; so.to(90, 70, 6, 0.12); const t0 = ara; while (ara - t0 < 6) { const k = THREE.MathUtils.smootherstep((ara - t0) / 6, 0, 1); s.la6.position.set(8 - k * 5, Math.sin(Math.PI * k) * 0.9, 4.8); s.carro.position.x = s.la6.position.x; penja(); await espera(0.03); }
+  grua = false;
   posa6(); ocupada = false; C('te-p3');
 }
-function posa6(): void { if (!e.taller) return; s.la6.position.set(3, 0, 7.4); s.carro.position.x = 3; s.cos6.posa(false); s.portaT.posa(false); }
+/** Els cables de la grua, del carro a les anelles de la 6 (només mentre la porta). */
+function penja(): void { for (const c of s.cables) { c.visible = grua; c.position.set(s.carro.position.x + c.userData.dx, 4.85, 4.8); c.scale.y = Math.max(0.1, 4.85 - (s.la6.position.y + 3.5)); } }
+let grua = false;
+function posa6(): void { if (!e.taller) return; s.la6.position.set(3, 0, 4.8); s.carro.position.x = 3; s.cos6.posa(false); s.cos6b.solida(true); s.portaT.posa(false); penja(); }
 a('la6', () => 'te6', V(8, 1, 2.6), () => !e.taller, () => C('te-6'), 2.0);
 a('roda', () => 'teRoda', s.RODA, () => true, () => { if (fet.has('roda')) C('te-roda'); else { fet.add('roda'); C('te-roda', 'te-roda2'); } }, 1.8);
 a('targeta', () => 'teTargeta', V(49.9, 1, 1.6), () => e.revisio && !e.targeta, () => { e.targeta = true; e.fase = 'moll'; acabaTram('revisio'); s.targeta.visible = false; C('te-targeta'); }, 1.4);
@@ -187,7 +191,7 @@ const RETOL_L: Record<keyof typeof s.RETOLS, Linia> = { salut: 'te-r-salut', rev
 for (const [k, p] of Object.entries(s.RETOLS) as [keyof typeof s.RETOLS, THREE.Vector3][]) a('retol-' + k, () => 'teRetol', p.clone().setY(1.2).setZ(0.8), () => k !== 'salut' || e.taller || !fet.has('r-salut'), () => { fet.add('r-' + k); C(RETOL_L[k]); }, 1.6);      // (el de la salutació és damunt de l'interfon: llegit un cop, l'interfon passa davant)
 
 // ================= Acte 4 · El moll 3 =================
-a('lector', () => 'tePorta', s.LECTOR, () => !e.porta, () => { if (!e.targeta) { C('te-h-porta'); return; } e.porta = true; s.porta.posa(false); so.cop(700, 0.2, 0.3); }, 1.3);
+a('lector', () => 'tePorta', s.LECTOR, () => !e.porta, () => { if (!e.targeta) { C('te-h-porta'); return; } e.porta = true; so.cop(700, 0.2, 0.3); so.to(70, 55, 2, 0.1); void (async () => { const y0 = s.porta.mesh.position.y; for (let k = 0; k < 1; k += 0.03 / 1.8) { s.porta.mesh.position.y = y0 + 2.7 * THREE.MathUtils.smoothstep(k, 0, 1); await espera(0.03); } s.porta.posa(false); s.porta.mesh.position.y = y0; })(); }, 1.3);
 MOLLS.forEach((x, i) => { if (i !== MOLL_IRI && i !== 3) a('guarda' + i, () => 'teGuarda', V(x, 1, 13.2), () => true, () => C('te-guarda'), 2.4); });
 a('pica', () => 'tePica', s.ESCOTILLA, () => e.targeta && e.fase === 'moll', () => void final(), 1.6);
 async function final(): Promise<void> {
@@ -273,7 +277,7 @@ addEventListener('pagehide', desaAra); document.addEventListener('visibilitychan
 
 const cap = new THREE.Vector3();
 let ara = 0, frame = 0, zonaAra: Zona = zona(bruna.pos), yawFix = 0, yaw = 0, fov = 0; const rellotge = new THREE.Timer(), prova = { va: null as THREE.Vector3 | null, corre: true };
-(window as any).__terminal = { mon, e, bruna, veus, toca, prova, camera, scene, s, accions, sup, zona: () => zonaAra, pista, fi: () => acabat, ocupada: () => ocupada };
+(window as any).__terminal = { mon, e, bruna, veus, toca, prova, camera, scene, s, accions, sup, zona: () => zonaAra, pista, fi: () => acabat, ocupada: () => ocupada, grua: (v: boolean) => { grua = v; } };
 el('ajuda').innerHTML = T.ui.ajudaTerminal;
 posa6(); if (e.revisio) pintaQuadre(); s.targeta.visible = e.revisio && !e.targeta; if (e.porta) s.porta.posa(false);
 el('portada').remove(); el('foscor').style.transition = 'opacity .8s'; el('foscor').classList.add('fora');
@@ -292,7 +296,7 @@ await renderer.setAnimationLoop(() => {
   bruna.quietaFixa = veus.parlant || veus.triant.length > 0;
   bruna.pas(dt, n, y); mon.timestep = Math.max(dt, 1e-3); mon.step();
 
-  const z = zona(bruna.pos), k = CAMERES[z](bruna.pos), mira = V(bruna.pos.x, bruna.pos.y + 1, bruna.pos.z).lerp(k.mira, k.q);
+  const z = zona(bruna.pos), k = grua ? { pos: V(14, 4.2, TALLER - 1.4), mira: V(5, 1.6, 4.2), q: 1, fov: 66 } : CAMERES[z](bruna.pos), mira = V(bruna.pos.x, bruna.pos.y + 1, bruna.pos.z).lerp(k.mira, k.q);
   if (z !== zonaAra || frame < 3) { camera.position.copy(k.pos); cap.copy(mira); } else { camera.position.lerp(k.pos, 1 - Math.exp(-dt * 5)); cap.lerp(mira, 1 - Math.exp(-dt * 7)); }
   if (z !== zonaAra && zonaAra === 'canal') surtCanal();
   zonaAra = z; arriba(z); camera.lookAt(cap); const f = k.fov ?? 62; if (f !== fov) { camera.fov = fov = f; camera.updateProjectionMatrix(); }
