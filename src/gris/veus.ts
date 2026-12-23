@@ -31,10 +31,12 @@ export class Veus {
     this.dites.push(id); this.onLinia(qui);
     el('peu').innerHTML = `<b class="${qui}">${T.noms[qui]}</b> ${text}`; el('peu').classList.add('hi');
     return new Promise((r) => {
-      const fi = () => { clearTimeout(t); this.passa = null; el('peu').classList.remove('hi'); setTimeout(r, 160); };
+      const fi = () => { clearTimeout(t); this.passa = null; this.ultima = { html: el('peu').innerHTML, t: performance.now() }; el('peu').classList.remove('hi'); setTimeout(r, 160); };
       const t = setTimeout(fi, 1500 + text.length * 58); this.passa = fi;
     });
   }
+  /** L'última línia dita: si una tria arriba just després, la pregunta es queda a la vista (1514). */
+  private ultima = { html: '', t: -1e9 };
   get parlant(): boolean { return !!this.passa; }
   avanca(): boolean { if (!this.passa) return false; this.passa(); return true; }
 
@@ -42,8 +44,10 @@ export class Veus {
   async tria(...ops: Tria[]): Promise<Tria | null> {
     await this.cua;
     this.opcions = ops;
+    const peu = performance.now() - this.ultima.t < 600 && !this.passa;
+    if (peu) { el('peu').innerHTML = this.ultima.html; el('peu').classList.add('hi'); }
     el('tries').innerHTML = ops.map((o, i) => `<li><kbd>${i + 1}</kbd> ${T.tries[o]}</li>`).join(''); el('tries').classList.add('hi');
-    return new Promise((r) => { this.respon = (t) => { this.respon = null; this.opcions = []; el('tries').classList.remove('hi'); r(t); }; });
+    return new Promise((r) => { this.respon = (t) => { this.respon = null; this.opcions = []; el('tries').classList.remove('hi'); if (peu && !this.passa) el('peu').classList.remove('hi'); r(t); }; });
   }
   get triant(): Tria[] { return this.opcions; }
   numero(n: number): void { const o = this.opcions[n - 1]; if (o) this.respon?.(o); }

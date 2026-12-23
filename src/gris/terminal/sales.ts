@@ -54,7 +54,7 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
   cx(1, 23, 5.4, 5.7, 4.6, 5.0, FERRO, false); const carro = peca(scene, new THREE.BoxGeometry(1, 0.5, 1), GROC, V(8, 5.1, 4.8));
   // els bancs i el banc de la targeta, la roda groga i el rètol
   cx(13, 17, 0, 0.9, 0.2, 1.1, FUSTA); cx(13, 17, 0.9, 2.4, 0.02, 0.2, FERRO);
-  const targeta = peca(scene, new THREE.BoxGeometry(0.4, 0.12, 0.28), TOCA, V(16.2, 0.96, 0.6)); targeta.visible = false;
+  const targeta = peca(scene, new THREE.BoxGeometry(0.4, 0.12, 0.28), TOCA, V(49.9, 0.86, 0.75)); targeta.visible = false;
   const roda = peca(scene, new THREE.TorusGeometry(1.4, 0.16, 10, 36), GROC, V(20.5, 1.75, 1.0)); cx(19, 22, 0, 0.3, 0.3, 1.7, FERRO); cx(19.1, 19.3, 0.3, 3.4, 0.9, 1.1, FERRO, false); cx(21.7, 21.9, 0.3, 3.4, 0.9, 1.1, FERRO, false);
   for (const a of [0, Math.PI / 2, Math.PI / 4, -Math.PI / 4]) { const r = new THREE.Mesh(new THREE.BoxGeometry(2.7, 0.12, 0.12), roda.material); r.rotation.z = a; roda.add(r); }
   const RODA = V(20.5, 1.2, 2.2); R('VÀLVULA DE DIPÒSIT · DRAGA · RECANVI', V(20.5, 3.8, 0.03), 2.6, 0.4);
@@ -72,8 +72,8 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
   const SIRENES = [-1, 0, 1, 2, 3, 4].map((k, i) => V(32.9 + i * 0.75, 1.45, 0.25));
   const botons = SIRENES.map((p, i) => { const m = peca(scene, new THREE.CylinderGeometry(0.09, 0.09, 0.08, 14), i ? TOCA : '#7c8085', p); m.rotation.x = Math.PI / 2; return m; });
   SIRENES.forEach((p, i) => placa(scene, i ? 'MOLL ' + i : 'TALLER', p.clone().add(V(0, -0.24, -0.06)), 0.5, 0.14, { fons: '#e8e4da', tinta: '#2a2c2e' }));
-  const RETOLS = { salut: V(30.5, 2.2, 0.03), revisa: V(38, 2.2, 0.03), precinte: V(46, 3.22, 0.03), aigua: V(66, 2.1, 0.03), corre: V(62.6, 2.1, 0.03) };
-  R('EL PERSONAL NO SALUDA.\nDIU EL SEU NÚMERO, LA SEVA SECCIÓ\nI EL QUE TOCA.', RETOLS.salut, 2.2, 0.6); R('EL PERSONAL NO REVISA\nEL QUE NO LI TOCA.', RETOLS.revisa, 1.9, 0.5);
+  const RETOLS = { salut: V(12.15, 2.05, 0.03), revisa: V(38, 2.2, 0.03), precinte: V(46, 3.22, 0.03), aigua: V(66, 2.1, 0.03), corre: V(62.6, 2.1, 0.03) };
+  R('EL PERSONAL NO SALUDA.\nDIU EL SEU NÚMERO, LA SEVA SECCIÓ\nI EL QUE TOCA.', RETOLS.salut, 1.5, 0.5); R('EL PERSONAL NO REVISA\nEL QUE NO LI TOCA.', RETOLS.revisa, 1.9, 0.5);
   const passa = ombra(scene, false); passa.position.set(34, 1.0, 0.5); passa.visible = false;
 
   // ================= Comptadors =================
@@ -139,6 +139,7 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
     cx(x0, x1, PIS, PIS + 1.0, PAS1 - 0.04, PAS1, P); cx(x0, x0 + 0.04, PIS, PIS + 1.0, PAS0, PAS1, P);                                     // la barana del davant i la del costat
     cx(x1, x1 + 0.04, PIS, PIS + 1.0, PAS0, ESC0, P);                                                                                       // la del costat de l'escala, fins on comença
     for (let k = 0; k < GRAONS; k++) cx(x1 + k * PETJA, x1 + (k + 1) * PETJA, 0.15, PIS - (k + 1) * (PIS - 0.15) / (GRAONS + 1), ESC0, PAS1, P);   // els graons, de dalt a baix
+    { const llarg = (GRAONS + 1) * PETJA * PIS / (PIS - 0.15); b.rampa(V(x1, PIS, (ESC0 + PAS1) / 2), V(x1 + llarg, 0, (ESC0 + PAS1) / 2), PAS1 - ESC0 - 0.1); }      // (els graons, massa drets per al controlador: 1508)
     cx(x1, x1 + GRAONS * PETJA, PIS, PIS + 0.04, PAS1 - 0.04, PAS1, P, false);                                                            // (el passamà, de cara)
     cx(x + 4.35, x + 4.5, 0.15, 1.95, 11.35, 11.5, FERRO);                                                                               // el pal del quadre
   });
