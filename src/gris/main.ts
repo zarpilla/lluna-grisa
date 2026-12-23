@@ -364,8 +364,11 @@ async function main() {
     // (1542) es mira la fondària del terreny on va i d'on ve, no l'alçada de l'Iri: si el pas la porta a menys fondo, sempre el pot fer (abans, un mil·límetre
     // de baixada a cada pas la tornava enrere i quedava encallada a l'aigua). La bici, al llac, no s'hi fica: es para a la riba
     const aiguaAra = atm.aigua.value as number, mullat = (x: number, z: number) => ter.esLlac(x, z) || (guio.riuada && costatLlac(x, z));
+    // (1574) el terreny és el de sota del que trepitja: al terraplè i a la coronació de la presa (o en un moll) l'Iri és damunt de l'obra, i el fons del llac
+    // que hi ha a sota no compta (si no, cada pas cap a més fondo la tornava enrere i, anant recte, s'aturava en sec)
+    const sol = (x: number, z: number, y: number) => Math.max(ter.alcada(x, z), y - 0.3);
     if (!dins && !barca.muntada && mullat(bruna.pos.x, bruna.pos.z)) {
-      const fons = aiguaAra - ter.alcada(bruna.pos.x, bruna.pos.z), fonsAbans = mullat(abans.x, abans.z) ? aiguaAra - ter.alcada(abans.x, abans.z) : -Infinity;
+      const fons = aiguaAra - sol(bruna.pos.x, bruna.pos.z, bruna.pos.y), fonsAbans = mullat(abans.x, abans.z) ? aiguaAra - sol(abans.x, abans.z, abans.y) : -Infinity;
       if (fons > (bici.muntada ? (ter.esLlac(bruna.pos.x, bruna.pos.z) ? 0.12 : 0.4) : 0.9) && fons > fonsAbans + 0.002) bruna.teletransporta(abans);
     }
     // si tot i així l'aigua la cobreix (un forat, una roca), torna on era seca (1466)
