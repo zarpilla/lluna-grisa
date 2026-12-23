@@ -16,6 +16,7 @@ import { So } from '../so';
 import { MA, familia } from '../sons-accions';
 import { Musica } from '../musica';
 import { T, Veus, type Linia, type Tria } from '../veus';
+import { partSeguent } from '../part';
 import { placa } from '../presa/sales';
 import { ENCALLADES, ENTRADA, FONS, HANGAR, MANEGA, TRAMS, feSales, type Pla } from './sales';
 import { desaCisterna, esborraCisterna, llegeixCisterna, posaZona } from '../desa';
@@ -136,6 +137,7 @@ function purga(i: number): number {
 /** Les cambres de vàlvula: entre tram i tram, i els dos extrems. Allà la purga no arriba. La primera va fins a ENTRADA + 0,4 (sales.ts). */
 const aResguard = (x: number) => { const k = Math.round((x - MANEGA.x0) / MANEGA.tram); return k === 0 ? x < ENTRADA + 0.4 : Math.abs(x - (MANEGA.x0 + k * MANEGA.tram)) < 0.9; };
 const ombraGirada = () => ara % 8 > 4.5;
+let ombraEra = false;
 a('surt', () => 'ciSurt', V(MANEGA.x1 - 0.8, 1, 3), () => e.fase === 'manega', () => {
   if (!ombraGirada()) { C('ci-mg-arano'); return; }
   void (async () => { ocupada = true; so.cop(240, 0.4, 0.3); acabaTram('manega'); negre = true; await espera(0.8); e.fase = 'nimbus'; bruna.teletransporta(V(82.6, 0.05, 3.4)); bruna.rumb = -Math.PI / 2; await espera(0.4); negre = false; ocupada = false; L('ci-n1', 'ci-n2'); })();
@@ -288,7 +290,9 @@ const CAMERES: Record<Zona, (p: THREE.Vector3) => Cam> = {
     return { pos: V(deCostat(p, clamp(p.x - 3, -9.6, -0.4), cz, 2.0, -9.6, -0.4), 2.8, cz), mira: V(p.x + 0.8, 0.8, Math.min(p.z, 2.5)), q: 0.3, fov: 66, tall: 'maquines' };
   },
   // la mànega: darrere seu; mai a menys d'1,5 m (la primera cambra comença a ENTRADA) i mai dins de l'aigua (mou() la retalla)
-  manega: (p) => ({ pos: V(Math.max(p.x - 3, MANEGA.x0 + 0.3), 1.65, 3), mira: V(p.x + 2, 0.9, 3), q: 0.7, fov: 70 }),
+  // (1533) a la cambra de l'última vàlvula, des del fons i mirant enrere: el vidre (i l'ombra de darrere) de cara, i l'Iri al davant
+  manega: (p) => (p.x > MANEGA.x1 - 4.5 ? { pos: V(MANEGA.x1 - 0.35, 1.7, MANEGA.z0 + 0.2), mira: V(MANEGA.x1 - 2.3, 1.0, MANEGA.z1 + 0.3), q: 0.6, fov: 72, tall: 'manega-vidre' }
+    : { pos: V(Math.max(p.x - 3, MANEGA.x0 + 0.3), 1.65, 3), mira: V(p.x + 2, 0.9, 3), q: 0.7, fov: 70 }),
   acoblament: sala(80, 90), vestidors: sala(90, 102), passadisN: sala(102, 112), magatzem: sala(112, 122), comptadors: sala(122, 134),
   // l'hangar: des de dalt de la paret de davant, apartant-se de costat a la franja del sud; al fons (darrere les llançadores i la 6, on es crida
   // el control), una altra càmera alta pel passadís del fons, darrere seu, que hi veu la Vet i la finestra del control
@@ -366,7 +370,9 @@ function mou(dt: number): void {
       if (on >= 0) { const t = s.trams[on]; llumAvis.position.set((t.x0 + t.x1) / 2, MANEGA.alt - 0.3, 3); llumAvis.intensity = Math.sin(ara * 12) > 0 ? 14 : 3; } else llumAvis.intensity = 0; }
     const p = purga(i); if (p > 0 && p < 1) un('purga', () => L('ci-pg1', 'ci-pg2'));
     if (p >= 1.2 && !aResguard(x) && !ocupada) void agafa(i);
-    s.ombraVidre.material.opacity = 0.72; s.ombraVidre.scale.x = ombraGirada() ? 0.55 : 1;
+    // girada, l'ombra s'aprima i s'esvaeix (s'allunya del vidre), i se senten les passes que se'n van o que tornen
+    const gir = ombraGirada(); s.ombraVidre.material.opacity = gir ? 0.3 : 0.78; s.ombraVidre.scale.x = gir ? 0.4 : 1;
+    if (gir !== ombraEra && x > MANEGA.x1 - 6) so.cop(gir ? 140 : 180, 0.12, 0.25); ombraEra = gir;
     if (x > MANEGA.x1 - 4) un('ombra', () => C('ci-mg-ombra'));
   }
   // Nimbus: la purga de la mànega torna cada 14 s; va al dipòsit (A) o a la 6 (B)
@@ -412,7 +418,7 @@ function mostraFi(): void {
   el('fi').innerHTML = `<h1>${T.ui.fiPart2}</h1><p>${T.ui.continuara2}</p><table>${files.map((k) => `<tr><td>${T.ui.tramsCisterna[k]}</td><td>${mmss(e.trams[k]!)}</td></tr>`).join('')}<tr><th>${T.ui.total}</th><th>${mmss(total)}</th></tr></table><button onclick="location.reload()">${T.ui.torna}</button> <button id="aIri">${T.ui.continuaIri}</button>`;
   el('fi').classList.add('hi'); for (const id of ['accio', 'pista']) el(id).classList.remove('hi');
   // la part 3 (negada.ts), a la vall: main.ts la comença pel senyal de sessionStorage
-  document.getElementById('aIri')?.addEventListener('click', () => { try { sessionStorage.setItem('lluna-grisa-negada', '1'); } catch { /* res */ } posaZona('vall'); location.assign(location.pathname); });
+  document.getElementById('aIri')?.addEventListener('click', () => { partSeguent('negada'); try { sessionStorage.setItem('lluna-grisa-negada', '1'); } catch { /* res */ } posaZona('vall'); location.assign(location.pathname); });
 }
 
 // ---- L'autosave: cada 2 s i en sortir, només quan no passa res ----

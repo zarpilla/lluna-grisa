@@ -8,6 +8,7 @@
  *   sense ?inici, ?bot ni ?nou       on era la partida desada
  */
 import { zonaDesada } from './desa';
+import { posaTitolPart } from './part';
 
 const Q = new URLSearchParams(location.search), INICI = Q.get('inici');
 const INICIS_PRESA = ['resclosa', 'bombes', 'gabia', 'tunel', 'comptadors', 'menjador', 'oficines', 'caseta'];
@@ -20,5 +21,6 @@ const hangar = !epileg && (Q.has('hangar') || (INICI ? INICIS_HANGAR.includes(IN
 const terminal = !epileg && !hangar && (Q.has('terminal') || (INICI ? INICIS_TERMINAL.includes(INICI) : desada === 'terminal'));
 const cisterna = !hangar && !terminal && (Q.has('cisterna') || (INICI ? INICIS_CISTERNA.includes(INICI) : desada === 'cisterna'));
 const presa = !hangar && !cisterna && !terminal && (Q.has('presa') || (INICI ? INICIS_PRESA.includes(INICI) : desada === 'presa'));
+posaTitolPart();
 document.documentElement.dataset.zona = epileg ? 'cisterna' : hangar ? 'hangar' : terminal ? 'terminal' : cisterna ? 'cisterna' : presa ? 'presa' : 'vall';
 await (epileg ? import('./epileg/main') : hangar ? import('./hangar/main') : terminal ? import('./terminal/main') : cisterna ? import('./cisterna/main') : presa ? import('./presa/main') : import('./main'));

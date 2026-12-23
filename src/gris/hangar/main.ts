@@ -21,6 +21,7 @@ import { So } from '../so';
 import { MA, familia } from '../sons-accions';
 import { Musica } from '../musica';
 import { T, Veus, type Linia } from '../veus';
+import { partSeguent } from '../part';
 import { ombra, peca, placa } from '../presa/sales';
 import { FONS, GUARDA_Y, HANGAR, MOLLS, MOLL_IRI, PIS, PORTA_ESC, feSales } from '../terminal/sales';
 import { Banderola } from './banderola';
@@ -282,8 +283,10 @@ async function paper(): Promise<void> {
 }
 async function motiu(): Promise<void> {
   ocupada = true; so.to(880, 700, 0.4, 0.12); await espera(0.4);
+  // (1541) un pla de totes dues: la Vet al quadre (sense el pal del rètol al davant) i l'Iri a la passarel·la
+  cine = { pos: V(xi + 1.6, 2.8, 15.6), mira: V(xi + 1.9, 1.6, 11.2), fov: 64 }; snap = true;
   await L('ha-m-k'); const r = await veus.tria('ha-t-tomb', 'ha-t-gracies', 'ha-t-prova');
-  if (r !== 'ha-t-prova') { await L(r === 'ha-t-tomb' ? 'ha-m-mal' : 'ha-m-mal2'); ocupada = false; return; }
+  if (r !== 'ha-t-prova') { await L(r === 'ha-t-tomb' ? 'ha-m-mal' : 'ha-m-mal2'); cine = null; snap = true; ocupada = false; return; }
   await L('ha-m1', 'ha-m2', 'ha-m3', 'ha-m4', 'ha-m5'); acabaTram('paper'); pintaQ('GUARDA 3\nPROVA DE VOL\nSORTIDA: SÍ');
   await L('ha-m-i'); await surt();
 }
@@ -383,7 +386,7 @@ function mostraFi(): void {
   const files = (Object.keys(T.ui.tramsHangar) as Tram[]).filter((k) => e.trams[k] !== undefined), total = files.reduce((x, k) => x + e.trams[k]!, 0);
   el('fi').innerHTML = `<h1>${T.ui.fiHangar}</h1><p>${T.ui.continuaraHangar}</p><table>${files.map((k) => `<tr><td>${T.ui.tramsHangar[k]}</td><td>${mmss(e.trams[k]!)}</td></tr>`).join('')}<tr><th>${T.ui.total}</th><th>${mmss(total)}</th></tr></table><button onclick="location.reload()">${T.ui.torna}</button> <button id="aVol">${T.ui.continuaVol}</button>`;
   el('fi').classList.add('hi'); for (const id of ['accio', 'pista']) el(id).classList.remove('hi');
-  document.getElementById('aVol')?.addEventListener('click', () => { try { sessionStorage.setItem('lluna-grisa-part', 'vol'); } catch { /* res */ } if (DESA) { esborraHangar(); desaVol(''); posaZona('vol'); location.assign(location.pathname); } else location.assign(location.pathname + '?inici=negada-vol'); });
+  document.getElementById('aVol')?.addEventListener('click', () => { partSeguent('vol'); if (DESA) { esborraHangar(); desaVol(''); posaZona('vol'); location.assign(location.pathname); } else location.assign(location.pathname + '?inici=negada-vol'); });
 }
 
 const cap = new THREE.Vector3();

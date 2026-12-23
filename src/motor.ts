@@ -16,7 +16,12 @@ function preferencies(): ('high-performance' | 'low-power')[] {
   return /Linux/.test(navigator.userAgent) && !/Android/.test(navigator.userAgent) ? ['low-power', 'high-performance'] : ['high-performance'];
 }
 const PREFS = preferencies();
-const INTENT = Math.min(Number(Q.get('intent') ?? 0) || 0, PREFS.length - 1);
+/** (1534) El que ja ha fallat en aquesta pestanya: en canviar de zona la pàgina es torna a carregar sense `?intent`, i no cal tornar a provar
+ *  (ni a fer clicar la portada dos cops). Per pestanya: si la gràfica canvia, una pestanya nova ho torna a provar tot. */
+const RECORDA = 'lluna-grisa-intent';
+const recordat = (() => { try { return sessionStorage.getItem(RECORDA) ?? ''; } catch { return ''; } })();
+if (recordat === 'webgl' && !Q.has('webgl') && !Q.has('gpu')) { Q.set('webgl', ''); Q.set('sensewebgpu', ''); }
+const INTENT = Math.min(Math.max(Number(Q.get('intent') ?? 0) || 0, Q.has('gpu') ? 0 : Number(recordat) || 0), PREFS.length - 1);
 
 /** Si WebGPU falla en arrencar o als primers fotogrames, es torna a carregar la pàgina amb la gràfica següent i, al final, amb WebGL2. */
 let recarregant = false;
@@ -27,6 +32,7 @@ function webgpuHaFallat(motiu: string) {
   const q = new URLSearchParams(location.search);
   if (INTENT + 1 < PREFS.length) q.set('intent', String(INTENT + 1));
   else { q.delete('intent'); q.set('webgl', ''); q.set('sensewebgpu', ''); }
+  try { sessionStorage.setItem(RECORDA, q.has('webgl') ? 'webgl' : String(INTENT + 1)); } catch { /* res */ }
   try { sessionStorage.setItem('lluna-grisa-webgpu', `${PREFS[INTENT]}: ${motiu}`); } catch { /* res */ }      // (es perd amb la recàrrega: per saber-ho després)
   console.warn(`Lluna Grisa: WebGPU ha fallat amb ${PREFS[INTENT]} (${motiu}); torno a provar amb ${q.has('webgl') ? 'WebGL2' : PREFS[INTENT + 1]}`);
   location.replace(location.pathname + '?' + q.toString().replace(/=(&|$)/g, '$1') + location.hash);

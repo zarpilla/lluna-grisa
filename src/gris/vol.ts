@@ -28,7 +28,7 @@ const TERRA = 4, SOSTRE = 110, PARET = 7, PUJA = 15;
 
 export interface Comandament { endavant: number; costat: number; amunt: number; fons: boolean }
 export type Avis = 'terra' | 'sostre' | 'paret' | 'limit';
-export interface TextosVol { ajuda: string; avisos: Record<Avis, string>; estabilitzador: string; balisa: string; fi: string; salts: string[]; velocitat: string; alcada: string; torna: string }
+export interface TextosVol { ajuda: string; avisos: Record<Avis, string>; estabilitzador: string; balisa: string; enrere: string; fi: string; salts: string[]; velocitat: string; alcada: string; torna: string }
 
 export class GuardaVol {
   readonly grup = new THREE.Group();
@@ -170,11 +170,12 @@ export class ProvaVol {
       #vol .est { color: #8fd18a; } #vol .est.actiu { color: #ffb347; }
       #volAvis { left: 50%; top: 22vh; transform: translateX(-50%); font: 700 20px system-ui; letter-spacing: .06em; color: #1c1a21; background: #ffb347; padding: 8px 20px; border-radius: 6px; }
       #volMarca { left: 0; top: 0; color: #ffb347; font: 700 14px system-ui; } #volMarca i { position: absolute; left: -14px; top: -14px; width: 24px; height: 24px; border: 3px solid currentColor; border-radius: 50%; }
-      #volMarca span { position: absolute; left: -50px; top: 18px; width: 100px; text-align: center; }
+      #volMarca span { position: absolute; left: -70px; top: 18px; width: 140px; text-align: center; }
+      #volMarca b { position: absolute; left: -9px; top: -12px; font-size: 18px; display: none; transform-origin: 9px 12px; } #volMarca.fora b { display: block; }
       #volAjuda { left: 22px; top: 122px; font: 15px/1.6 system-ui; color: #eef0f1; background: rgba(11,13,16,.62); padding: 10px 16px; border-radius: 8px; white-space: pre-line; } #volAjuda kbd { font: 600 13px system-ui; border: 1px solid #eef0f1aa; border-radius: 4px; padding: 0 5px; }`;
     document.head.append(css);
     for (const [e, id] of [[this.hud, 'vol'], [this.marca, 'volMarca'], [this.avisEl, 'volAvis'], [this.ajudaEl, 'volAjuda']] as const) { e.id = id; e.className = 'hud'; document.body.append(e); }
-    this.hud.classList.add('hi'); this.ajudaEl.innerHTML = this.T.ajuda; this.ajudaEl.classList.add('hi'); this.marca.innerHTML = '<i></i><span></span>';
+    this.hud.classList.add('hi'); this.ajudaEl.innerHTML = this.T.ajuda; this.ajudaEl.classList.add('hi'); this.marca.innerHTML = '<i></i><b>➤</b><span></span>';
   }
 
   /** La balisa següent, o la que es digui. */
@@ -221,8 +222,13 @@ export class ProvaVol {
     const b = this.anelles[this.seguent]; this.marca.classList.toggle('hi', !!b); if (!b) return;
     camera.updateMatrixWorld(); const q = b.position.clone().applyMatrix4(camera.matrixWorldInverse), W = innerWidth, H = innerHeight, darrere = q.z > -0.1;
     const kk = H / 2 / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) / Math.max(0.1, Math.abs(q.z)); let x = q.x * kk, y = -q.y * kk;
-    if (darrere || Math.abs(x) > W / 2 - 50 || Math.abs(y) > H / 2 - 50) { if (darrere) { x = -x || 1; y = Math.abs(y); } const s = Math.min((W / 2 - 60) / Math.max(1, Math.abs(x)), (H / 2 - 60) / Math.max(1, Math.abs(y))); x *= s; y *= s; }
-    this.marca.style.transform = `translate(${W / 2 + x}px, ${H / 2 + y}px)`; this.marca.querySelector('span')!.textContent = `${this.T.balisa} · ${Math.round(b.position.distanceTo(g.pos))} m`;
+    // (1539) si és darrere, a la vora del costat cap on s'ha de girar, amb una fletxa i «enrere»; si és fora de la pantalla, la fletxa hi apunta
+    const fora = darrere || Math.abs(x) > W / 2 - 50 || Math.abs(y) > H / 2 - 50;
+    if (darrere) { x = (q.x >= 0 ? 1 : -1) * (W / 2 - 90); y = THREE.MathUtils.clamp(-q.y / Math.max(1, Math.hypot(q.x, q.z)) * H / 2, -H / 4, H / 4); }
+    else if (fora) { const s = Math.min((W / 2 - 90) / Math.max(1, Math.abs(x)), (H / 2 - 60) / Math.max(1, Math.abs(y))); x *= s; y *= s; }
+    this.marca.style.transform = `translate(${W / 2 + x}px, ${H / 2 + y}px)`; this.marca.classList.toggle('fora', fora);
+    const fl = this.marca.querySelector('b') as HTMLElement; fl.style.transform = `rotate(${Math.atan2(y, x)}rad) translateX(26px)`;
+    this.marca.querySelector('span')!.textContent = `${this.T.balisa}${darrere ? ' · ' + this.T.enrere : ''} · ${Math.round(b.position.distanceTo(g.pos))} m`;
   }
 
   get acabada(): boolean { return this.fet >= 0; }

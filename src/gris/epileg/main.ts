@@ -17,6 +17,7 @@ import { IriReal } from '../iri-real';
 import { So } from '../so';
 import { Musica } from '../musica';
 import { T, Veus } from '../veus';
+import { partSeguent } from '../part';
 import { feSales } from '../cisterna/sales';
 import { Banderola } from '../hangar/banderola';
 
@@ -125,8 +126,11 @@ function passaCredits(): void {
   r.el.style.transform = `translateY(${r.y.toFixed(1)}px)`;
   if (r.y <= r.fi) {
     r.acabat = true;
+    // (1540) la resta de crèdits s'esvaeix: només queda «Gràcies per jugar» al mig
+    const ultima = r.el.lastElementChild;
+    for (const f of Array.from(r.el.children)) if (f !== ultima) { (f as HTMLElement).style.transition = 'opacity 2.5s'; (f as HTMLElement).style.opacity = '0'; }
     setTimeout(() => {
-      const b = document.createElement('button'); b.id = 'aVall'; b.textContent = T.ui.continuaVall; b.addEventListener('click', () => location.assign(location.pathname + '?inici=negada-vol&tros=epileg'));
+      const b = document.createElement('button'); b.id = 'aVall'; b.textContent = T.ui.continuaVall; b.addEventListener('click', () => { partSeguent('vall'); location.assign(location.pathname + '?inici=negada-vol&tros=epileg'); });
       document.getElementById('credits')!.appendChild(b); requestAnimationFrame(() => b.classList.add('hi'));
     }, 2500);
   }

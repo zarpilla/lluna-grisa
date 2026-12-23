@@ -103,11 +103,17 @@ export class Guio {
     else void this.obertura();
     if (partida && (partida.fase === 'negada' || partida.fase === 'negada-inici')) { this.fuita = false; this.comencaP3(null, partida.fase === 'negada' ? partida.p3 : undefined); }
     if (inici || partida) this.l.nau.vestit.visible = true;
-    if (this.vist.has('a4-casc')) this.l.nau.casc.visible = false;      // (a l'acte 4 se l'ha endut)
+    if (this.vist.has('a4-casc') || this.fase === 'negada') { this.l.nau.casc.visible = false; this.l.nau.vestit.visible = false; void espera(0).then(() => this.vestit?.(true)); }      // (a l'acte 4 se l'ha endut i el porta posat: 1536)
   }
   /** La part 3: la vall negada (negada.ts). */
   private comencaP3(inici: string | null, foto?: Partida['p3']) {
     this.fase = 'negada'; this.radio = false; this.des.tanca(); this.p3 = new Negada(this, this.l, this.veus, this.so, this.atm, this.bruna, this.barca, this.bici); void this.p3.inicia(inici, foto);
+  }
+  /** (1536) Acte 4: s'endu el vestit plegat (no només el casc) i se'l posa, amb un fos; el porta a la part 3 i a l'hangar. */
+  private async posaVestit() {
+    this.vist.add('a4-casc'); this.negre = true; await espera(0.7);
+    this.l.nau.casc.visible = false; this.l.nau.vestit.visible = false; this.vestit?.(true); this.so.cop(900, 0.15, 0.2);
+    await espera(0.4); this.negre = false; void this.veus.comenta('i-a4-casc');
   }
   /** On és el casc plegat al costat de la nau. */
   private cascOn(): THREE.Vector3 { const c = this.l.nau.casc; c.updateWorldMatrix(true, false); return c.getWorldPosition(new THREE.Vector3()); }
@@ -123,6 +129,8 @@ export class Guio {
   /** Per posar el vestit (true) o la caçadora: ho fa main.ts, amb l'Iri realista. */
   vestit: ((casc: boolean) => void) | null = null;
   private ambCasc = false;
+  /** (1530) Que main.ts posi la càmera darrere l'Iri, mirant la nau (en acabar l'obertura). */
+  camaNau = false;
   private async obertura() {
     await espera(0);                                   // (main.ts encara ha de dir si hi ha vestit)
     if (!this.vestit) { this.l.nau.vestit.visible = true; await espera(2.5); await this.veus.diu('i-desperta'); await espera(1.2); await this.veus.diu('i-crida'); return; }
@@ -139,7 +147,7 @@ export class Guio {
     this.intro = 'ulls'; this.vista = { pos: b.clone(), a: new THREE.Vector3(-300, 140, -265) }; await espera(1.2); await this.veus.diu('i-sola'); await espera(1.2);
     this.negre = true; await espera(0.8); this.vestit(false); this.bruna.casc = null; this.l.nau.vestit.visible = true;
     this.intro = 'casc'; this.vista = { pos: b.clone().addScaledVector(f, -2.6).addScaledVector(dr, -0.8).setY(b.y + 1.7), a: b.clone().addScaledVector(f, 2).setY(b.y + 1.1) }; await espera(0.3); this.negre = false;
-    await espera(2.4); this.vista = null; this.intro = null; this.reobre = this.t + 45;
+    await espera(2.4); this.vista = null; this.intro = null; this.reobre = this.t + 45; this.camaNau = true;      // (1530) el control, amb la càmera darrere mirant la nau
   }
   // ---- L'autosave (desa.ts) ----
   /** El que cal per tornar on era, o null si ara passa alguna cosa (una conversa, una escena, l'escala, la bici): llavors val la foto d'abans. */
@@ -204,7 +212,7 @@ export class Guio {
       this.so.to(60, 190, 1.2, 0.2); this.veu('gira', 'i-engega');
     }, N, PN, GN);
     // acte 4: abans del salt, el casc del vestit plegat. És l'única ràdio que li quedarà (la de la nau, sota l'aigua), i fora de la vall no s'hi respira (guio.md)
-    a('casc', 'casc', this.cascOn(), 'fora', () => this.fase === 'acte4' && !this.vist.has('a4-casc'), () => { this.vist.add('a4-casc'); nau.casc.visible = false; void this.veus.comenta('i-a4-casc'); }, 1.6, [0.25, 0.3, 0.25]);
+    a('casc', 'casc', this.cascOn(), 'fora', () => this.fase === 'acte4' && !this.vist.has('a4-casc'), () => void this.posaVestit(), 1.6, [0.25, 0.3, 0.25]);
     a('motor', 'motor', nau.motor, 'fora', alaNau, () => this.veu('cremat', 'i-motor'), N, [0.55, 0.5, 0.7], GN);
     a('tapa', 'tapa', nau.diposit, 'fora', () => this.sobre.has('goma') && (this.fase === 'antena' || this.fase === 'goma'), () => void this.tapa(), N + 0.3, [0.5, 0.5, 0.6], GN);
     a('agulla', 'agulla', nau.agulla, 'fora', alaNau, () => this.veu('agulla', 'i-agulla'), N, PN, GN);
@@ -601,7 +609,7 @@ export class Guio {
       const ops: Tria[] = []; if (this.sobre.has('seca')) ops.push('seca'); if (this.sobre.has('bona')) ops.push('bona');
       const r = await this.veus.tria(...ops); if (!r) continue;
       if (r === 'bona') break;
-      await this.veus.diu('v-prem', 'i-cruix', 'v-galetes'); this.sobre.delete('seca'); this.pintaSobre();
+      await this.veus.diu('v-prem', 'i-cruix', this.sobre.has('bona') ? 'v-galetes2' : 'v-galetes'); this.sobre.delete('seca'); this.pintaSobre();
       if (!this.sobre.has('bona')) { this.radio = false; this.fase = 'poble'; this.provaSegona = true; return; }
     }
     await this.veus.diu('i-cuina', 'v-gent', 'i-gent', 'v-serveixi'); this.fase = 'munta';

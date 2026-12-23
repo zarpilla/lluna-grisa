@@ -32,6 +32,7 @@ import { CAMERES, GRAONS, feLloc, zona, type Zona } from './lloc';
 import { AIRE, Guio, type Accio, type Pista } from './guio';
 import { CASA, NAU, POBLE, SOLC } from './mides';
 import { Veus, T } from './veus';
+import { partSeguent } from './part';
 import { So } from './so';
 import { Musica, type Ambient } from './musica';
 import { Bot } from './bot';
@@ -86,8 +87,7 @@ const DALT: Record<string, number> = { ...Object.fromEntries(['negada', 'negada-
 
 async function main() {
   el('ajuda').innerHTML = T.ui.ajuda;                  // (els textos, tots a text/ca.json)
-  // venint de l'hangar, no la portada de l'acte 1: negre i el títol del vol (el clic cal igualment, per al so i el ratolí; 1526)
-  try { if (sessionStorage.getItem('lluna-grisa-part') === 'vol') { sessionStorage.removeItem('lluna-grisa-part'); el('portada').classList.add('part'); el('portada').querySelector('.titol')!.innerHTML = `<h1>${T.ui.partVol}</h1><p>${T.ui.partVol2}</p>`; } } catch { /* res */ }
+  // (el títol de la part, si s'hi arriba des d'una altra: joc.ts; 1526, 1535)
   el('estat').textContent = T.ui.preparant;
   await RAPIER.init();
   const { renderer, backend, confia } = await creaRenderer(T.ui.grafica);
@@ -249,7 +249,7 @@ async function main() {
   // (amb l'objectiu llarg del final no hi ha res a prop: el pla proper s'allunya, i així la presa no parpelleja)
   const posaFov = (f: number) => { if (Math.abs(camera.fov - f) > 0.01) { camera.fov = f; camera.near = f < 40 ? THREE.MathUtils.mapLinear(f, 40, 5, 0.1, 3) : 0.1; camera.updateProjectionMatrix(); } };
 
-  const boira = atm.boiraFar.value as number; let llarg = false, anant = 0, aula = INICI === 'aula' ? 1 : 0, solBase = atm.sol.intensity, nit = false; const celBase = [new THREE.Color(), new THREE.Color()];
+  const boira = atm.boiraFar.value as number; let llarg = false, eraMuntada = false, anant = 0, aula = INICI === 'aula' ? 1 : 0, solBase = atm.sol.intensity, nit = false; const celBase = [new THREE.Color(), new THREE.Color()];
   const premuda: { tecla: string; sentit: -1 | 0 | 1 } = { tecla: '', sentit: 0 };
   /** A l'escala del taller només es puja o es baixa: cap on va (1 amunt, -1 avall, 0 quieta), o null si no hi és. */
   const graons = (e: Entrada, yaw: number): -1 | 0 | 1 | null => {
@@ -297,6 +297,7 @@ async function main() {
     const t = (...c: string[]) => (c.some((x) => tecles.has(x)) ? 1 : 0);
     let e: Entrada = { z: t('KeyW', 'ArrowUp') - t('KeyS', 'ArrowDown'), x: t('KeyD', 'ArrowRight') - t('KeyA', 'ArrowLeft'), esprint: false, camina: bloqMaj === !!t('ShiftLeft', 'ShiftRight') };   // camina; amb Maj, corre. Amb BloqMaj, al revés
     if (guio.finalT >= 0 || guio.vista || guio.aDins || guio.intro || guio.negre && guio.p3) e = { x: 0, z: 0, esprint: false, camina: true };
+    if (guio.camaNau) { guio.camaNau = false; yaw = Math.atan2(bruna.pos.x - NAU.x, bruna.pos.z - NAU.z); pitch = -0.3; }
     if (guio.camFixa) { const k = guio.camFixa; yaw = Math.atan2(k.pos.x - k.a.x, k.pos.z - k.a.z); }      // (la cambra de bombes: les tecles van com la càmera)
     // a dins, la càmera no es mou: el rumb de les tecles es guarda mentre es premen, perquè un canvi d'habitació no les giri
     if (dins) { const k = CAMERES[z as 'cuina']; yawFix = Math.atan2(k.pos.x - k.mira.x, k.pos.z - k.mira.z); }
@@ -320,6 +321,9 @@ async function main() {
     const aPeu = !bici.muntada && !barca.muntada;
     let g = guio.finalT < 0 && aPeu ? graonsPorta(e, yawE) : null;
     if (g === null && guio.finalT < 0 && aPeu) { g = graons(e, yawE); if (g !== null) escalaAra = GRAONS; }
+    // (1537) en pujar a la barca, la càmera va a l'aigua, a l'altra banda de la barca: des d'on era l'Iri (una teulada, un moll) quedava darrere la vora
+    if (barca.muntada && !eraMuntada && Math.hypot(barca.pos.x - bruna.pos.x, barca.pos.z - bruna.pos.z) > 0.3) { yaw = Math.atan2(barca.pos.x - bruna.pos.x, barca.pos.z - bruna.pos.z); pitch = -0.22; }
+    eraMuntada = barca.muntada;
     barca.pas(dt, barca.muntada ? e : null, yawE); if (barca.cop) so.rem(barca.cop);
     if (barca.muntada) {
       // als rems va d'esquena a proa: si no es toca el ratolí, la càmera es posa a popa, de cara a ella
@@ -439,20 +443,22 @@ function triaMusica(g: Guio, z: Zona, p: THREE.Vector3): Ambient {
 
 const dirCam = (y: number, p: number) => new THREE.Vector3(Math.sin(y) * Math.cos(p), -Math.sin(p), Math.cos(y) * Math.cos(p));
 
+/** Els fps i les estrebades al cartell del final: només per provar (?fps, ?bot), no per a la jugadora (1535). */
+const TECNIC = new URLSearchParams(location.search).has('fps') || new URLSearchParams(location.search).has('bot');
 function mostraFi(g: Guio, m: Mesures, backend: string) {
   const mmss = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
   if (g.p3) {
     const t3 = g.p3.tramsFets, k3 = (Object.keys(T.ui.tramsNegada) as (keyof typeof T.ui.tramsNegada)[]).filter((k) => t3[k] !== undefined), tot = k3.reduce((a, k) => a + t3[k], 0), r3 = m.resum();
-    el('fi').innerHTML = `<h1>${T.ui.fiPart3}</h1><p>${T.ui.continuara3}</p><table>${k3.map((k) => `<tr><td>${T.ui.tramsNegada[k]}</td><td>${mmss(t3[k])}</td></tr>`).join('')}<tr><th>${T.ui.total}</th><th>${mmss(tot)}</th></tr></table><p>${backend} · ${r3.fps_mitjana} ${T.ui.mitjana} · ${r3.estrebades_50ms} ${T.ui.estrebades}</p><button onclick="location.reload()">${T.ui.torna}</button> <button id="aVet4">${T.ui.continuaVet}</button>`;
-    document.getElementById('aVet4')?.addEventListener('click', () => { posaZona('terminal'); location.assign(location.pathname + (new URLSearchParams(location.search).has('inici') ? '?terminal' : '')); });
+    el('fi').innerHTML = `<h1>${T.ui.fiPart3}</h1><p>${T.ui.continuara3}</p><table>${k3.map((k) => `<tr><td>${T.ui.tramsNegada[k]}</td><td>${mmss(t3[k])}</td></tr>`).join('')}<tr><th>${T.ui.total}</th><th>${mmss(tot)}</th></tr></table>${TECNIC ? `<p>${backend} · ${r3.fps_mitjana} ${T.ui.mitjana} · ${r3.estrebades_50ms} ${T.ui.estrebades}</p>` : ''}<button onclick="location.reload()">${T.ui.torna}</button> <button id="aVet4">${T.ui.continuaVet}</button>`;
+    document.getElementById('aVet4')?.addEventListener('click', () => { partSeguent('terminal'); posaZona('terminal'); location.assign(location.pathname + (new URLSearchParams(location.search).has('inici') ? '?terminal' : '')); });
     el('fi').classList.add('hi'); (window as any).__gris.resultat = { trams: t3, total: tot, ...r3, backend }; return;
   }
   const files = (Object.keys(T.ui.trams) as (keyof typeof T.ui.trams)[]).filter((k) => g.trams[k] !== undefined);
   const total = files.reduce((a, k) => a + g.trams[k]!, 0), r = m.resum();
-  el('fi').innerHTML = `<h1>${g.onEs === 'salt' ? T.ui.fiPart : T.ui.titol}</h1>${g.onEs === 'salt' ? `<p>${T.ui.continuara}</p>` : ''}<table>${files.map((k) => `<tr><td>${T.ui.trams[k]}</td><td>${mmss(g.trams[k]!)}</td></tr>`).join('')}<tr><th>${T.ui.total}</th><th>${mmss(total)}</th></tr></table><p>${backend} · ${r.fps_mitjana} ${T.ui.mitjana} · ${r.estrebades_50ms} ${T.ui.estrebades}</p><button onclick="location.reload()">${T.ui.torna}</button>${g.onEs === 'salt' ? ` <button id="aVet">${T.ui.continuaVet}</button>` : ''}`;
+  el('fi').innerHTML = `<h1>${g.onEs === 'salt' ? T.ui.fiPart : T.ui.titol}</h1>${g.onEs === 'salt' ? `<p>${T.ui.continuara}</p>` : ''}<table>${files.map((k) => `<tr><td>${T.ui.trams[k]}</td><td>${mmss(g.trams[k]!)}</td></tr>`).join('')}<tr><th>${T.ui.total}</th><th>${mmss(total)}</th></tr></table>${TECNIC ? `<p>${backend} · ${r.fps_mitjana} ${T.ui.mitjana} · ${r.estrebades_50ms} ${T.ui.estrebades}</p>` : ''}<button onclick="location.reload()">${T.ui.torna}</button>${g.onEs === 'salt' ? ` <button id="aVet">${T.ui.continuaVet}</button>` : ''}`;
   el('fi').classList.add('hi');
   // la part 2 (cisterna/main.ts): joc.ts la tria per la zona desada
-  document.getElementById('aVet')?.addEventListener('click', () => { posaZona('cisterna'); location.assign(location.pathname + (new URLSearchParams(location.search).has('inici') ? '?cisterna' : '')); });
+  document.getElementById('aVet')?.addEventListener('click', () => { partSeguent('cisterna'); posaZona('cisterna'); location.assign(location.pathname + (new URLSearchParams(location.search).has('inici') ? '?cisterna' : '')); });
   (window as any).__gris.resultat = { trams: g.trams, total, ...r, backend };
 }
 

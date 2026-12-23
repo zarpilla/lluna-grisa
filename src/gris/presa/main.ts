@@ -102,7 +102,7 @@ function pista(): keyof typeof T.pistes | null {
   if (e.gent === 'avisats') return 'pr-amaga';
   if (p.y > 11.5) return 'pr-comptadors';
   if (e.ple > 0.95) return 'pr-fre';
-  return e.fletxa ? (e.entrada && e.bomba ? 'pr-omple' : 'pr-aigua') : 'pr-bombes';
+  return e.fletxa ? (e.entrada && e.bomba ? 'pr-omple' : 'pr-aigua') : e.entrada ? 'pr-bombes' : 'pr-bombes2';
 }
 
 // ---- On és, i d'on es mira ----

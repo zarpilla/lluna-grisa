@@ -12,6 +12,7 @@ import type { Guio } from './guio';
 import type { Lloc } from './lloc';
 import type { So } from './so';
 import { T, type Veus, type Linia } from './veus';
+import { partSeguent } from './part';
 import { cops, type Balisa, type ProvaVol } from './vol';
 import { BARCA_BOIA, BOIA, DOC, NIVELL_P3 as N, TEULADA } from './negada';
 import { GIR_ESCOLA, aEscola } from './escola';
@@ -159,6 +160,6 @@ export class Volta {
     document.exitPointerLock?.(); const e = document.getElementById('fi')!;
     if (this.epileg) { e.innerHTML = `<h1>${T.vol.fiEpileg}</h1><button onclick="location.reload()">${T.ui.torna}</button>`; e.classList.add('hi'); return; }
     e.innerHTML = `<h1>${T.vol.fiVolta}</h1><p>${T.vol.fiVolta2}</p><p>${Math.floor(this.t / 60)}:${String(Math.floor(this.t % 60)).padStart(2, '0')} · ${cops(T.vol.fiFocus, this.enxampades)}</p><button onclick="location.reload()">${T.ui.torna}</button> <button id="aEpileg">${T.vol.continuaEpileg}</button>`; e.classList.add('hi');
-    document.getElementById('aEpileg')?.addEventListener('click', () => { if (this.desa) { desaVol(''); posaZona('epileg'); location.assign(location.pathname); } else location.assign(location.pathname + '?inici=epileg'); });
+    document.getElementById('aEpileg')?.addEventListener('click', () => { partSeguent('epileg'); if (this.desa) { desaVol(''); posaZona('epileg'); location.assign(location.pathname); } else location.assign(location.pathname + '?inici=epileg'); });
   }
 }
