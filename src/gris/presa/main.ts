@@ -156,7 +156,11 @@ const CAMERES: Record<Zona, (p: THREE.Vector3) => { pos: THREE.Vector3; mira: TH
 
 // ---- Les tecles ----
 const tecles = new Set<string>(); let bloqMaj = false, accio: Accio | null = null, pistaFi = 0;
-const toca = (id?: string): boolean => { const a = id ? accions.find((x) => x.id === id && potTocar(x)) : accio; if (!a) return false; bruna.allarga(a.on.y ? a.on : V(a.on.x, e.y + 1.2, a.on.z)); so.accio(familia(a.nom()), MA); a.fes(); return true; };
+// (1390) amb la E, l'Iri primer s'acosta a l'element (Bruna.acosta); les proves (amb `id`), de seguida
+const toca = (id?: string): boolean => {
+  const a = id ? accions.find((x) => x.id === id && potTocar(x)) : accio; if (!a) return false; const on = a.on.y ? a.on : V(a.on.x, e.y + 1.2, a.on.z), fes = () => { so.accio(familia(a.nom()), MA); a.fes(); };
+  if (id) { bruna.allarga(on); fes(); } else bruna.acosta(on, () => { if (potTocar(a)) fes(); }, Math.min(0.7, a.abast * 0.5)); return true;
+};
 const potTocar = (a: Accio) => a.si() && e.final < 0 && e.gent !== 'passen' && quieta() && Math.hypot(a.on.x - bruna.pos.x, a.on.z - bruna.pos.z) < a.abast && (!a.on.y || Math.abs(a.on.y - bruna.pos.y - 1) < 1.6);
 for (const n of ['keydown', 'keyup', 'mousemove'] as const) window.addEventListener(n, (v) => { bloqMaj = v.getModifierState('CapsLock'); });
 window.addEventListener('keydown', (v) => {

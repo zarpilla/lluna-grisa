@@ -795,14 +795,23 @@ export class Guio {
       if (a.zona !== zona || !a.si()) continue;
       if (this.p3 && !a.id.startsWith('n-') && !a.id.startsWith('barca')) continue;      // a la part 3, només el seu (el poble és sota l'aigua)
       const dx = a.on.x - p.x, dz = a.on.z - p.z, d = Math.hypot(dx, dz), dy = a.on.y - p.y;
-      if (d > a.abast || dy < (a.id.startsWith('barca') ? -2.4 : -1.2) || dy > 2.6) continue;      // (a la barca s'hi baixa des de la teulada: 1500)
-      const cara = d < 0.3 ? 1 : (dx * Math.sin(r) + dz * Math.cos(r)) / d, nota = d * 0.7 + (1 - cara) * 1.3 + (a.id === 'bici' ? 0.6 : 0) - (a === this.triada ? 0.3 : 0) - (a.id === 'n-entra' ? 1.5 : 0);      // (l'escotilla, oberta 12 s, mana: 1498)      // (on mira compta més, la bici cedeix, i la d'ara aguanta: 1470)
+      // (1390) l'abast es compta fins a la vora de l'element (la seva caixa), no fins al mig: un motor gros s'abasta per tots els costats
+      const k = a.caixa, cg = Math.cos(-k.gir), sg = Math.sin(-k.gir), lx = (p.x - k.c.x) * cg + (p.z - k.c.z) * sg, lz = -(p.x - k.c.x) * sg + (p.z - k.c.z) * cg;
+      const vora = Math.hypot(Math.max(0, Math.abs(lx) - k.m[0]), Math.max(0, Math.abs(lz) - k.m[2]));
+      if (Math.min(d, vora + 0.35) > a.abast || dy < (a.id.startsWith('barca') ? -2.4 : -1.2) || dy > 2.6) continue;      // (a la barca s'hi baixa des de la teulada: 1500)
+      const cara = d < 0.3 ? 1 : (dx * Math.sin(r) + dz * Math.cos(r)) / d;
+      if (cara < -0.3 && d > 0.6 && !a.id.startsWith('bici')) continue;      // (1390) el que té a l'esquena no: de cara a la bomba sortia «Mirar la cadira»
+      const nota = d * 0.7 + (1 - cara) * 1.3 + (a.id === 'bici' ? 0.6 : 0) - (a === this.triada ? 0.3 : 0) - (a.id === 'n-entra' ? 1.5 : 0);      // (l'escotilla, oberta 12 s, mana: 1498)      // (on mira compta més, la bici cedeix, i la d'ara aguanta: 1470)
       if (nota < m) { m = nota; millor = a; }
     }
     this.triada = millor; return millor;
   }
   private triada: Accio | null = null;
-  toca(a: Accio): void { if (!a.id.startsWith('bici')) this.bruna.allarga(a.on); this.so.accio(familia(a.nom), a.id.startsWith('bici') ? 0 : MA); a.fes(); }
+  // (1390) les accions de prop (no la bici ni la barca, ni les d'abast llarg, que es fan des de dalt o des de lluny) es fan sobre l'element: l'Iri s'hi acosta
+  toca(a: Accio): void {
+    if (a.id.startsWith('bici') || a.id.startsWith('barca') || a.abast > 2.0) { if (!a.id.startsWith('bici')) this.bruna.allarga(a.on); this.so.accio(familia(a.nom), a.id.startsWith('bici') ? 0 : MA); a.fes(); return; }
+    this.bruna.acosta(a.on, () => { if (!a.si()) return; this.so.accio(familia(a.nom), MA); a.fes(); }, Math.min(0.75, a.abast * 0.5));
+  }
 
   private pintaSobre() { document.getElementById('sobre')!.innerHTML = [...this.sobre].map((s) => `<span>${T.coses[s]}</span>`).join(''); }
 }

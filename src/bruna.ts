@@ -131,6 +131,15 @@ export class Bruna {
     this.gest.t = 0; this.gest.on.copy(p);
     if (this.estat === 'terra') this.rumb = Math.atan2(p.x - this.pos.x, p.z - this.pos.z);
   }
+  /** (1390) Una acció sobre un element: si és a més de `d`, primer hi camina (fins a `d`, o fins on la deixin passar), s'hi gira i llavors la fa i hi
+   *  allarga la mà. Qualsevol tecla de moure's ho atura (i l'acció no es fa). */
+  acosta(on: THREE.Vector3, fes: () => void, d = 0.7): void {
+    if (this.estat !== 'terra' || Math.hypot(on.x - this.pos.x, on.z - this.pos.z) <= d + 0.15) { this.anar = null; this.allarga(on); fes(); return; }
+    this.anar = { on: on.clone(), d, fes, t: 0, quiet: 0, de: this.pos.clone() };
+  }
+  /** Si va cap a fer una acció (acosta). */
+  get anant(): boolean { return !!this.anar; }
+  private anar: { on: THREE.Vector3; d: number; fes: () => void; t: number; quiet: number; de: THREE.Vector3 } | null = null;
 
   /** Puja o baixa una escala de mà, tota sola. */
   puja(e: Escala, amunt: boolean, fi?: () => void): void {
@@ -190,6 +199,16 @@ export class Bruna {
     const fw = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw)), dr = new THREE.Vector3(-fw.z, 0, fw.x);
     const vol = fw.multiplyScalar(e.z).add(dr.multiplyScalar(e.x));
     if (vol.lengthSq() > 1) vol.normalize();
+    if (this.anar) {                                                  // (1390) cap a l'element d'una acció: camina fins a tocar-lo i la fa
+      const a = this.anar; a.t += dt;
+      if (vol.lengthSq() > 0.01 || this.estat !== 'terra') this.anar = null;
+      else {
+        const dx = a.on.x - this.pos.x, dz = a.on.z - this.pos.z, h = Math.hypot(dx, dz);
+        a.quiet = a.t > 0.3 && Math.hypot(this.pos.x - a.de.x, this.pos.z - a.de.z) < 0.004 ? a.quiet + dt : 0; a.de.copy(this.pos);
+        if (h <= a.d || a.t > 2.5 || a.quiet > 0.2) { this.anar = null; this.vel.x = this.vel.z = 0; this.allarga(a.on); a.fes(); }
+        else { vol.set(dx / h, 0, dz / h); e = { ...e, camina: true, esprint: false }; }
+      }
+    }
     let mou = new THREE.Vector3();
 
     if (this.estat === 'pujant') {
