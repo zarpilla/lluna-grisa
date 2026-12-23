@@ -80,11 +80,12 @@ export function trapa(scene: THREE.Scene, c: THREE.Vector3): THREE.Group {
 /** Una vàlvula de la mànega, a la paret del fons (z0, mira a +z): el tub que puja, el cos, la tija i el volant. Torna el volant (gira sobre z). */
 export function valvulaManega(scene: THREE.Scene, p: THREE.Vector3, encallada: boolean, alt: number): THREE.Mesh {
   const tub = mat('#4e4b44', 0.6, 0.5), cos = mat('#3a3d3f', 0.5, 0.6);
+  const g = new THREE.Group(); scene.add(g); scene = g as unknown as THREE.Scene;      // (1595) el que no es mou, en un grup: l'acabat el substitueix
   posa(scene, cil(0.05, alt, 'y', 12), tub, V(p.x - 0.32, alt / 2, p.z + 0.07));
   posa(scene, new THREE.BoxGeometry(0.34, 0.1, 0.1), tub, V(p.x - 0.16, p.y - 0.12, p.z + 0.07));
   posa(scene, cil(0.09, 0.2, 'y', 14), cos, V(p.x, p.y - 0.12, p.z + 0.08)); posa(scene, cil(0.035, 0.16, 'z', 8), cos, V(p.x, p.y, p.z + 0.1));
   const roda = new THREE.Mesh(new THREE.TorusGeometry(0.13, 0.022, 8, 24), mat(encallada ? '#6e4a33' : '#a8321f', encallada ? 0.85 : 0.5, encallada ? 0.3 : 0.35));
-  roda.position.set(p.x, p.y, p.z + 0.18); roda.castShadow = true; scene.add(roda);
+  roda.position.set(p.x, p.y, p.z + 0.18); roda.castShadow = true; g.parent!.add(roda); roda.userData.cos = g;
   for (const a of [0, Math.PI / 3, -Math.PI / 3]) { const r = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.26, 0.018), roda.material); r.rotation.z = a; roda.add(r); }
   roda.add(new THREE.Mesh(cil(0.035, 0.04, 'z', 10), roda.material));
   return roda;

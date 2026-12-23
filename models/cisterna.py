@@ -13,12 +13,17 @@ import math, os, sys, json
 import bpy
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import sales as Sa
+import peces_cisterna as MC
 import cuina as C
 from cuina import G, M, P, S, b, tub
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 Sa.OUT = os.path.join(AQUI, '..', 'public', 'cisterna')
 Sa.CAIXES = json.load(open(os.path.join(AQUI, 'cisterna.json')))
+# (1595) la taula i l'aparell de la ràdio, el rellotge del soroll, la caixa i la consola de la cabina, el manòmetre de les màquines i el banc de
+# l'adaptador: ara són models (peces_cisterna.py), no caixes
+FETES = [(-41.2, 0, .625), (-41.2, .85, .2), (-41.3, 0, 1.8), (-39.9, 1.08, .345), (-35.5, 0, .6), (-2, 1.4, .06), (120.5, 0, .7)]
+Sa.CAIXES = [c for c in Sa.CAIXES if not any(abs(c[0] - x) < .01 and abs(c[1] - y) < .01 and abs(c[2] - z) < .01 for x, y, z in FETES)]
 Sa.ATLES = ATLES = {'cantimplora': [], 'manega': [], 'nimbus': []}
 Sa.MIDES = {'cantimplora': 4096, 'manega': 2048, 'nimbus': 4096}
 Sa.MODEL = set()
@@ -118,19 +123,29 @@ def vesteix():
 
 
 def main():
-    mats(); Sa.caixes(); llums(); vesteix(); Sa.neteja()
+    mats(); Sa.caixes(); llums(); vesteix(); Sa.neteja(); MC.fes()
     print('peces', {k: len(v) for k, v in ATLES.items()}, flush=True)
     if '--render' in C.ARGS: return imatges()
+    # --nomes cantimplora,…: només aquests atles es tornen a coure (els altres no canvien: mateixa geometria, mateixos UV); les peces, sempre
+    if '--nomes' in C.ARGS: Sa.NOMES = C.ARGS[C.ARGS.index('--nomes') + 1].split(',')
+    w = S.world or bpy.data.worlds.new('w'); S.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs[1].default_value = 0
+    g = MC.cou(Sa.OUT, Sa.desplega, Sa.suau, C.RAPID)
     Sa.cou()
+    f = os.path.join(Sa.OUT, 'llum.json'); info = json.load(open(f)); info['guany']['peces'] = g; json.dump(info, open(f, 'w'))
 
 
 def imatges():
     C.cycles(32 if C.RAPID else 128); S.view_settings.exposure = 0; w = S.world or bpy.data.worlds.new('w'); S.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs[1].default_value = 0
     c = bpy.data.cameras.new('c'); c.sensor_fit = 'VERTICAL'; c.clip_start = .05; o = bpy.data.objects.new('c', c); S.collection.objects.link(o); S.camera = o
     S.render.resolution_x, S.render.resolution_y = (640, 360) if C.RAPID else (1280, 720)
-    VISTES = {'cabina': ((-38, 1.8, 5.8), (-38, 1.3, 0), 60), 'bodega': ((-18, 1.8, 5.8), (-18, 1.3, 0), 60), 'manega': ((40, 1.2, 3.6), (30, 1, 3), 60),
+    VISTES = {'maquines': ((-5.2, 1.75, 3.9), (-5.2, .7, .8), 50), 'radio': ((-41.4, 1.55, 2.9), (-41.4, 1.2, .3), 55),
+              'trapa': ((-2.6, 1.5, 4.6), (-.2, 1., 3.2), 55), 'valvula': ((35.1, 1.3, 3.6), (35.1, 1.0, 2.2), 55), 'boca': ((83.2, 1.6, 5.6), (80.6, .8, 3.1), 55),
+              'vestidors': ((95.5, 1.7, 5.4), (95.5, 1.0, .6), 60), 'magatzem': ((117, 1.6, 4.2), (117, 1.2, 0), 60), 'purga': ((129, 1.6, 3.2), (129, 1.3, 0), 55),
+              'carro': ((151.5, 1.5, 9.5), (151, .5, 6.3), 50), 'llitera': ((-41.3, 1.7, 5.6), (-43.4, .5, 3.4), 55), 'manometre': ((-2.6, 1.6, 2.6), (-2, 1.3, 0), 50), 'banc': ((120.5, 1.7, 3.6), (120.5, .7, .7), 55), 'cabina': ((-38, 1.8, 5.8), (-38, 1.3, 0), 60), 'bodega': ((-18, 1.8, 5.8), (-18, 1.3, 0), 60), 'manega': ((40, 1.2, 3.6), (30, 1, 3), 60),
               'nimbus': ((96, 1.8, 5.8), (96, 1.3, 0), 60), 'hangar': ((147, 2.6, 10), (147, 1.8, 0), 60)}
+    nomes = C.ARGS[C.ARGS.index('--vistes') + 1].split(',') if '--vistes' in C.ARGS else list(VISTES)
     for nom, (a, q, f) in VISTES.items():
+        if nom not in nomes: continue
         c.angle = math.radians(f); o.location = P(*a); o.rotation_euler = (P(*q) - P(*a)).to_track_quat('-Z', 'Y').to_euler()
         S.render.filepath = os.path.join(C.ARGS[C.ARGS.index('--render') + 1], nom + '.png'); bpy.ops.render.render(write_still=True)
 

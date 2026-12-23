@@ -18,7 +18,7 @@ import { Musica } from '../musica';
 import { T, Veus, type Linia, type Tria } from '../veus';
 import { partSeguent } from '../part';
 import { placa } from '../presa/sales';
-import { ENCALLADES, ENTRADA, FONS, HANGAR, MANEGA, TRAMS, feSales, type Pla } from './sales';
+import { ENCALLADES, ENTRADA, FONS, HANGAR, MANEGA, TRAMS, acabatPeces, feSales, type Pla } from './sales';
 import { decideix, desaCisterna, esborraCisterna, llegeixCisterna, posaZona } from '../desa';
 
 const Q = new URLSearchParams(location.search), el = (id: string) => document.getElementById(id)!, V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
@@ -39,7 +39,7 @@ const engega = () => { so.engega(); if (!Q.has('sensemusica')) musica.engega(); 
 const ambient = new THREE.HemisphereLight(0xdfe4ea, 0x5a5148, 0.85), focus = new THREE.SpotLight(0xffe6c4, 60, 16, 1.05, 0.85, 1.6), omple = new THREE.PointLight(0xc9dcf0, 14, 18, 1.5);
 focus.castShadow = true; focus.shadow.mapSize.set(1024, 1024); focus.shadow.bias = -0.0006; focus.shadow.normalBias = 0.02; focus.shadow.camera.near = 0.3; scene.add(ambient, focus, focus.target, omple, llumAvis);
 // ---- L'acabat definitiu (models/cisterna.py): la Cantimplora i la mànega amb llum càlida, Nimbus amb la freda de la Kessel; ?gris, les caixes; la tecla G canvia ----
-const art = new AcabatSales(scene, caixes, 'cisterna', ['cantimplora', 'manega', 'nimbus'], { nimbus: new THREE.Color(0.92, 0.95, 1) }); if (!Q.has('gris')) await art.inicia(renderer);
+const art = new AcabatSales(scene, caixes, 'cisterna', ['cantimplora', 'manega', 'nimbus'], { nimbus: new THREE.Color(0.92, 0.95, 1) }); if (!Q.has('gris')) { await art.inicia(renderer); await acabatPeces(art, s); }
 
 const bruna = new Bruna(mon, 'vet');
 const INICIS: Record<string, [number, number, number]> = { cabina: [-38, 0.05, 3.6], maquines: [-6, 0.05, 4.2], manega: [ENTRADA, 0.05, 3], nimbus: [82.6, 0.05, 3.4], vestidors: [96, 0.05, 3.6], magatzem: [117, 0.05, 3.6], comptadors6: [125.5, 0.05, 3.6], hangar: [150, 0.05, 7.5], revisio: [156, 0.05, 1.8], baixar: [156, 0.05, 1.8] };
@@ -112,7 +112,7 @@ for (const k of ['acoblament', 'rodet', 'filtre'] as const) {
     e.bomba[k] = !e.bomba[k]; s.peces[k].visible = e.bomba[k]; so.cop(420, 0.15, 0.3);
     if (!e.bomba.acoblament) C('ci-b-acob'); else if (!e.bomba.rodet && !e.bomba.filtre) C('ci-b-tots');
     else if (bombaBona()) { const q = e.bomba.rodet ? 'ci-b-filtre' : 'ci-b-fet'; if (fet.has('bomba')) C(q); else { fet.add('bomba'); C(q, 'ci-b-fet2'); } } else if (e.bomba.rodet && e.bomba.acoblament && e.bomba.filtre) C('ci-b-ple');
-  }, 1.15);
+  }, k === 'acoblament' ? 1.5 : 1.2);      // (1595) l'acoblament és entre el motor i el reductor, més endins
 }
 a('trapa', () => 'ciTrapa', V(-0.6, 1, 3.2), () => e.fase === 'cantimplora', () => {
   if (!e.moll) C('ci-trapa-iri'); else if (!bombaBona() || !e.tornada) C('ci-trapa-no'); else void aLaManega();
@@ -410,7 +410,7 @@ function mou(dt: number): void {
     if (e.A || e.B) resDit = false;
     purgaAbans = ara2;
     s.agullaGran.rotation.z -= dt * (ara2 && e.A ? 3 : 0.4);
-    s.vA.rotation.x = damp(s.vA.rotation.x, e.A ? 0 : 3, 4, dt); s.vB.rotation.x = damp(s.vB.rotation.x, e.B ? 0 : 3, 4, dt);
+    s.vA.rotation.z = damp(s.vA.rotation.z, e.A ? 0 : 3, 4, dt); s.vB.rotation.z = damp(s.vB.rotation.z, e.B ? 0 : 3, 4, dt);      // (1595) volants: giren sobre el seu eix
     s.diposit6.scale.y = Math.max(0.02, e.aigua6 * 1.9); s.diposit6.position.y = e.aigua6 * 0.95;
     (s.llumAdaptador.material as THREE.MeshStandardNodeMaterial).emissive.set(e.valvula === 'adaptada' || e.valvula === 'muntada' ? 0xffc060 : 0);
     s.armari.porta.rotation.y = damp(s.armari.porta.rotation.y, ara < armariObert ? -1.6 : 0, 7, dt);

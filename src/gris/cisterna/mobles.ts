@@ -22,34 +22,38 @@ export function cabinaVet(scene: THREE.Scene): THREE.Group {
   const g = new THREE.Group(); g.name = 'cabinaVet'; scene.add(g);
   const fusta = mat('#7d6548', 0.7, 0), fustaC = mat('#a68a64', 0.65, 0), ferro = mat('#3d4246', 0.45, 0.6), acer = mat('#9aa0a4', 0.3, 0.85),
     negre = mat('#16171a', 0.8, 0.1), tela = mat('#5d6b58', 0.95, 0), manta = mat('#8c4a32', 0.95, 0), paper = mat('#e6dfcd', 0.85, 0), crema = mat('#d8d0b8', 0.6, 0.1);
+  // (1595) amb l'acabat, la taula, l'aparell i el que hi ha a sobre són de Blender (models/peces_cisterna.py): això, només amb les caixes grises
+  const t = new THREE.Group(); t.name = 'taulaRadio'; g.add(t);
   // la taula de la ràdio (x -43..-39,4, z 0,15..1,1, 0,85 d'alt): tres calaixos al davant, amb tiradors, i la sanefa del sobre
-  for (let i = 0; i < 3; i++) { const x = -42.4 + i * 1.2; posa(g, caixa(1.05, 0.22, 0.02, 0.006), fustaC, V(x, 0.62, 1.11)); posa(g, caixa(0.18, 0.03, 0.03, 0.01), acer, V(x, 0.62, 1.13)); }
-  posa(g, caixa(3.7, 0.04, 1.02, 0.01), fustaC, V(-41.2, 0.86, 0.63));
-  for (const x of [-42.9, -39.5]) posa(g, caixa(0.08, 0.4, 0.06), fusta, V(x, 0.2, 1.08));
+  for (let i = 0; i < 3; i++) { const x = -42.4 + i * 1.2; posa(t, caixa(1.05, 0.22, 0.02, 0.006), fustaC, V(x, 0.62, 1.11)); posa(t, caixa(0.18, 0.03, 0.03, 0.01), acer, V(x, 0.62, 1.13)); }
+  posa(t, caixa(3.7, 0.04, 1.02, 0.01), fustaC, V(-41.2, 0.86, 0.63));
+  for (const x of [-42.9, -39.5]) posa(t, caixa(0.08, 0.4, 0.06), fusta, V(x, 0.2, 1.08));
   // el panell de la ràdio (z 0,05..0,35): l'altaveu, les esferes i els botons, un marc i la placa del fabricant
-  posa(g, caixa(0.5, 0.36, 0.02, 0.005), negre, V(-39.45, 1.58, 0.36));
-  for (let k = 0; k < 6; k++) posa(g, caixa(0.42, 0.012, 0.01), acer, V(-39.45, 1.44 + k * 0.055, 0.375), false);
-  for (let k = 0; k < 4; k++) { posa(g, cil(0.045, 0.05, 'z', 14), negre, V(-43.1 + k * 0.28, 1.0, 0.37)); posa(g, caixa(0.01, 0.03, 0.01), crema, V(-43.1 + k * 0.28, 1.03, 0.4), false); }
-  for (const [x, y] of [[-43.15, 1.6], [-43.15, 1.3]] as const) { posa(g, cil(0.08, 0.02, 'z', 24), crema, V(x, y, 0.36)); posa(g, new THREE.TorusGeometry(0.085, 0.012, 6, 24), acer, V(x, y, 0.365)); }
-  posa(g, caixa(4.4, 0.03, 0.04), acer, V(-41.2, 1.88, 0.36)); posa(g, caixa(4.4, 0.03, 0.04), acer, V(-41.2, 0.88, 0.36));
+  posa(t, caixa(0.5, 0.36, 0.02, 0.005), negre, V(-39.45, 1.58, 0.36));
+  for (let k = 0; k < 6; k++) posa(t, caixa(0.42, 0.012, 0.01), acer, V(-39.45, 1.44 + k * 0.055, 0.375), false);
+  for (let k = 0; k < 4; k++) { posa(t, cil(0.045, 0.05, 'z', 14), negre, V(-43.1 + k * 0.28, 1.0, 0.37)); posa(t, caixa(0.01, 0.03, 0.01), crema, V(-43.1 + k * 0.28, 1.03, 0.4), false); }
+  for (const [x, y] of [[-43.15, 1.6], [-43.15, 1.3]] as const) { posa(t, cil(0.08, 0.02, 'z', 24), crema, V(x, y, 0.36)); posa(t, new THREE.TorusGeometry(0.085, 0.012, 6, 24), acer, V(x, y, 0.365)); }
+  posa(t, caixa(4.4, 0.03, 0.04), acer, V(-41.2, 1.88, 0.36)); posa(t, caixa(4.4, 0.03, 0.04), acer, V(-41.2, 0.88, 0.36));
   // els auriculars, damunt de la taula, i un llapis i un paper
-  { const a = posa(g, new THREE.TorusGeometry(0.09, 0.012, 6, 20, Math.PI), negre, V(-40.2, 0.9, 0.85)); a.rotation.x = -Math.PI / 2; for (const s of [-1, 1]) posa(g, cil(0.04, 0.03, 'y'), negre, V(-40.2 + s * 0.09, 0.885, 0.85)); }
-  posa(g, caixa(0.21, 0.003, 0.3), paper, V(-42.0, 0.872, 0.8)).rotation.y = 0.2; posa(g, cil(0.006, 0.16, 'x', 6), mat('#c9a43a', 0.6, 0), V(-41.9, 0.88, 0.78)).rotation.y = 0.5;
+  { const a = posa(t, new THREE.TorusGeometry(0.09, 0.012, 6, 20, Math.PI), negre, V(-40.2, 0.9, 0.85)); a.rotation.x = -Math.PI / 2; for (const s of [-1, 1]) posa(t, cil(0.04, 0.03, 'y'), negre, V(-40.2 + s * 0.09, 0.885, 0.85)); }
+  posa(t, caixa(0.21, 0.003, 0.3), paper, V(-42.0, 0.872, 0.8)).rotation.y = 0.2; posa(t, cil(0.006, 0.16, 'x', 6), mat('#c9a43a', 0.6, 0), V(-41.9, 0.88, 0.78)).rotation.y = 0.5;
+  // (1595) la llitera i el prestatge, de Blender amb l'acabat (models/peces_cisterna.py): això, només amb les caixes grises
+  const l = new THREE.Group(); l.name = 'llitera'; g.add(l);
   // la llitera, contra la paret del final (x = -44), entre la porta i la taula: el marc de ferro, el matalàs, la manta i el coixí
   const L = { x0: -43.85, x1: -43.0, z0: 2.6, z1: 4.6 };
-  for (const x of [L.x0 + 0.04, L.x1 - 0.04]) for (const z of [L.z0 + 0.04, L.z1 - 0.04]) posa(g, caixa(0.05, 0.5, 0.05), ferro, V(x, 0.25, z));
-  for (const x of [L.x0 + 0.04, L.x1 - 0.04]) posa(g, caixa(0.05, 0.06, L.z1 - L.z0), ferro, V(x, 0.42, (L.z0 + L.z1) / 2));
-  posa(g, caixa(L.x1 - L.x0 - 0.06, 0.14, L.z1 - L.z0 - 0.08, 0.05), tela, V((L.x0 + L.x1) / 2, 0.52, (L.z0 + L.z1) / 2));
-  posa(g, caixa(L.x1 - L.x0 - 0.02, 0.05, 1.15, 0.025), manta, V((L.x0 + L.x1) / 2, 0.61, L.z1 - 0.65)).rotation.y = 0.03;
-  posa(g, caixa(0.55, 0.1, 0.32, 0.05), crema, V((L.x0 + L.x1) / 2, 0.64, L.z0 + 0.25));
+  for (const x of [L.x0 + 0.04, L.x1 - 0.04]) for (const z of [L.z0 + 0.04, L.z1 - 0.04]) posa(l, caixa(0.05, 0.5, 0.05), ferro, V(x, 0.25, z));
+  for (const x of [L.x0 + 0.04, L.x1 - 0.04]) posa(l, caixa(0.05, 0.06, L.z1 - L.z0), ferro, V(x, 0.42, (L.z0 + L.z1) / 2));
+  posa(l, caixa(L.x1 - L.x0 - 0.06, 0.14, L.z1 - L.z0 - 0.08, 0.05), tela, V((L.x0 + L.x1) / 2, 0.52, (L.z0 + L.z1) / 2));
+  posa(l, caixa(L.x1 - L.x0 - 0.02, 0.05, 1.15, 0.025), manta, V((L.x0 + L.x1) / 2, 0.61, L.z1 - 0.65)).rotation.y = 0.03;
+  posa(l, caixa(0.55, 0.1, 0.32, 0.05), crema, V((L.x0 + L.x1) / 2, 0.64, L.z0 + 0.25));
   // el prestatge, a la paret del fons, a la dreta de la finestra: tassa, llibres, la foto, una llanterna
   const P = { x0: -34.3, x1: -32.5, y: 1.65 };
-  posa(g, caixa(P.x1 - P.x0, 0.04, 0.26), fusta, V((P.x0 + P.x1) / 2, P.y, 0.14));
-  for (const x of [P.x0 + 0.15, P.x1 - 0.15]) posa(g, caixa(0.03, 0.14, 0.2), ferro, V(x, P.y - 0.08, 0.11));
-  ['#6b3a2c', '#33475a', '#7a6a3c', '#3c5a44', '#5a3c52'].forEach((c, i) => { const h = 0.2 + ((i * 7) % 5) * 0.02; posa(g, caixa(0.045, h, 0.16), mat(c, 0.85, 0), V(P.x0 + 0.12 + i * 0.05, P.y + 0.02 + h / 2, 0.14)).rotation.z = i === 4 ? 0.25 : 0; });
-  { const t = posa(g, cil(0.045, 0.1, 'y', 16), mat('#b8c0c4', 0.35, 0.1), V(P.x0 + 0.7, P.y + 0.07, 0.15)); posa(t, new THREE.TorusGeometry(0.03, 0.008, 6, 12), t.material as THREE.Material, V(0.055, 0, 0)); }
-  { const f = new THREE.Group(); f.position.set(P.x0 + 1.05, P.y + 0.13, 0.12); f.rotation.x = -0.15; g.add(f); posa(f, caixa(0.18, 0.22, 0.015), fusta, V(0, 0, 0)); posa(f, new THREE.PlaneGeometry(0.14, 0.18), mat('#9c9484', 0.9, 0), V(0, 0, 0.009), false); }
-  posa(g, cil(0.03, 0.18, 'x', 10), mat('#8a2a22', 0.5, 0.3), V(P.x0 + 1.45, P.y + 0.05, 0.16));
+  posa(l, caixa(P.x1 - P.x0, 0.04, 0.26), fusta, V((P.x0 + P.x1) / 2, P.y, 0.14));
+  for (const x of [P.x0 + 0.15, P.x1 - 0.15]) posa(l, caixa(0.03, 0.14, 0.2), ferro, V(x, P.y - 0.08, 0.11));
+  ['#6b3a2c', '#33475a', '#7a6a3c', '#3c5a44', '#5a3c52'].forEach((c, i) => { const h = 0.2 + ((i * 7) % 5) * 0.02; posa(l, caixa(0.045, h, 0.16), mat(c, 0.85, 0), V(P.x0 + 0.12 + i * 0.05, P.y + 0.02 + h / 2, 0.14)).rotation.z = i === 4 ? 0.25 : 0; });
+  { const t = posa(l, cil(0.045, 0.1, 'y', 16), mat('#b8c0c4', 0.35, 0.1), V(P.x0 + 0.7, P.y + 0.07, 0.15)); posa(t, new THREE.TorusGeometry(0.03, 0.008, 6, 12), t.material as THREE.Material, V(0.055, 0, 0)); }
+  { const f = new THREE.Group(); f.position.set(P.x0 + 1.05, P.y + 0.13, 0.12); f.rotation.x = -0.15; l.add(f); posa(f, caixa(0.18, 0.22, 0.015), fusta, V(0, 0, 0)); posa(f, new THREE.PlaneGeometry(0.14, 0.18), mat('#9c9484', 0.9, 0), V(0, 0, 0.009), false); }
+  posa(l, cil(0.03, 0.18, 'x', 10), mat('#8a2a22', 0.5, 0.3), V(P.x0 + 1.45, P.y + 0.05, 0.16));
   // un mapa de la ruta, clavat a la paret de sobre la llitera
   placa(g, 'CANTIMPLORA · RUTA\nAQUA — LESSA — CABAL — NIMBUS', V(-43.84, 1.6, 3.6), 1.4, 0.7, { ry: Math.PI / 2, fons: '#ddd3b8', tinta: '#3a3226' });
   return g;
@@ -70,7 +74,7 @@ export function contenidors(scene: THREE.Scene, xs: number[], w: number, h: numb
     // els cantoners (la cara de davant) i una taca de rovell
     for (const x of [x0 + 0.07, x0 + w - 0.07]) for (const y of [0.07, h - 0.07]) posa(g, caixa(0.15, 0.15, 0.06), cantoner, V(x, y, zDavant + 0.02), false);
     if (i % 3 === 1) posa(g, new THREE.PlaneGeometry(0.35, 0.5), rovell, V(x0 + 0.3 + (i % 2) * 0.6, 0.35, zDavant + 0.036), false);
-    placa(g, `${i % 2 ? 'KESSEL' : 'CONFRARIA'} · ${String(31 + i * 7).padStart(3, '0')}\n${['ROSCA', 'JUNTES', 'FILTRES', 'BUIT', 'CORDA', 'LONA', 'BUIT', 'PEÇA'][i % 8]}`, V(cx - 0.42, 1.55, zDavant + 0.04), 0.42, 0.24, { fons: '#e4dcc4', tinta: '#2a2c2e' });
+    placa(scene, `${i % 2 ? 'KESSEL' : 'CONFRARIA'} · ${String(31 + i * 7).padStart(3, '0')}\n${['ROSCA', 'JUNTES', 'FILTRES', 'BUIT', 'CORDA', 'LONA', 'BUIT', 'PEÇA'][i % 8]}`, V(cx - 0.42, 1.55, zDavant + 0.04), 0.42, 0.24, { fons: '#e4dcc4', tinta: '#2a2c2e' });
   });
   return g;
 }
@@ -93,16 +97,18 @@ export function granota(pare: THREE.Object3D, p: THREE.Vector3, color: string): 
 }
 
 /** La rentadora dels vestidors (la caixa blanca de sales.ts): la porta rodona amb el vidre fosc, un panell i els botons. */
-export function rentadora(scene: THREE.Scene, cx: number, z: number): void {
+export function rentadora(scene: THREE.Scene, cx: number, z: number): THREE.Group {
+  const g = new THREE.Group(); scene.add(g); scene = g as unknown as THREE.Scene;
   const acer = mat('#a2a8ad', 0.3, 0.85), vidre = mat('#1d2328', 0.15, 0.3), negre = mat('#1a1c1e', 0.8, 0.1);
   posa(scene, new THREE.TorusGeometry(0.28, 0.04, 10, 32), acer, V(cx, 0.6, z + 0.03));
   posa(scene, cil(0.25, 0.02, 'z', 32), vidre, V(cx, 0.6, z + 0.01));
   posa(scene, caixa(0.06, 0.12, 0.04), acer, V(cx + 0.32, 0.6, z + 0.03));
   for (let k = 0; k < 3; k++) posa(scene, cil(0.025, 0.03, 'z', 10), negre, V(cx - 0.5 + k * 0.12, 1.1, z + 0.02));
+  return g;
 }
 
 /** El cistell de les brutes: de reixa, rodó, amb roba a dins. Fa el que feia la caixa (98,5..99,4, z 0,3..1,1). */
-export function cistell(scene: THREE.Scene, c: THREE.Vector3): void {
+export function cistell(scene: THREE.Scene, c: THREE.Vector3): THREE.Group {
   const g = new THREE.Group(); g.position.copy(c); scene.add(g);
   const ferro = mat('#7a8086', 0.4, 0.7);
   for (const y of [0.02, 0.35, 0.68]) posa(g, new THREE.TorusGeometry(0.38, 0.012, 6, 32), ferro, V(0, y, 0)).rotation.x = Math.PI / 2;
@@ -113,13 +119,16 @@ export function cistell(scene: THREE.Scene, c: THREE.Vector3): void {
   });
   // una màniga que penja per fora
   posa(g, caixa(0.08, 0.32, 0.05, 0.02), mat('#9aa0a5', 0.95, 0), V(0.4, 0.52, 0.05)).rotation.z = -0.2;
+  return g;
 }
 
 /** El banc dels vestidors, de llistons, amb els peus de ferro. */
-export function banc(scene: THREE.Scene, x0: number, x1: number, z0: number, z1: number, alt: number): void {
+export function banc(scene: THREE.Scene, x0: number, x1: number, z0: number, z1: number, alt: number): THREE.Group {
+  const g = new THREE.Group(); scene.add(g); scene = g as unknown as THREE.Scene;
   const fusta = mat('#8a6e4c', 0.7, 0), ferro = mat('#3d4246', 0.45, 0.6), d = z1 - z0;
   for (let k = 0; k < 3; k++) posa(scene, caixa(x1 - x0, 0.04, d / 3 - 0.03, 0.01), fusta, V((x0 + x1) / 2, alt - 0.02, z0 + (k + 0.5) * (d / 3)));
   for (const x of [x0 + 0.2, x1 - 0.2]) { for (const z of [z0 + 0.05, z1 - 0.05]) posa(scene, caixa(0.04, alt - 0.04, 0.04), ferro, V(x, (alt - 0.04) / 2, z)); posa(scene, caixa(0.04, 0.04, d - 0.06), ferro, V(x, 0.12, (z0 + z1) / 2)); }
+  return g;
 }
 
 /** La caixa d'eines (es pot agafar): el cos, la tapa, la nansa, els tancaments i un tornavís que en surt. */
@@ -136,15 +145,17 @@ export function caixaEines(scene: THREE.Scene, p: THREE.Vector3, color: string):
 }
 
 /** Els prestatges del magatzem, oberts: el fons, els quatre muntants i els travessers (abans, una caixa plena on no es veia res). */
-export function prestatge(scene: THREE.Scene, x0: number, x1: number, z0: number, z1: number, alt: number): void {
+export function prestatge(scene: THREE.Scene, x0: number, x1: number, z0: number, z1: number, alt: number): THREE.Group {
+  const g = new THREE.Group(); scene.add(g); scene = g as unknown as THREE.Scene;
   const ferro = mat('#4f565c', 0.45, 0.65), fons = mat('#6c7278', 0.7, 0.3);
   posa(scene, caixa(x1 - x0, alt, 0.03), fons, V((x0 + x1) / 2, alt / 2, z0 + 0.015));
   for (const x of [x0 + 0.02, x1 - 0.02]) for (const z of [z0 + 0.03, z1 - 0.02]) posa(scene, caixa(0.04, alt, 0.04), ferro, V(x, alt / 2, z));
   for (const y of [0.04, alt - 0.03]) posa(scene, caixa(x1 - x0, 0.05, 0.03), ferro, V((x0 + x1) / 2, y, z1 - 0.02));
+  return g;
 }
 
 /** El carro de recanvis de l'hangar (on hi havia un cub gris): una caixa de fusta oberta, amb llistons, rodes i el rètol. */
-export function carroRecanvis(scene: THREE.Scene, x0: number, x1: number, z0: number, z1: number, alt: number): void {
+export function carroRecanvis(scene: THREE.Scene, x0: number, x1: number, z0: number, z1: number, alt: number): THREE.Group {
   const g = new THREE.Group(); scene.add(g);
   const fusta = mat('#8a6e4c', 0.75, 0), fosc = mat('#3a2e22', 0.8, 0), ferro = mat('#3d4246', 0.45, 0.6), goma = mat('#1a1a1a', 0.9, 0);
   const w = x1 - x0, d = z1 - z0, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
@@ -156,5 +167,6 @@ export function carroRecanvis(scene: THREE.Scene, x0: number, x1: number, z0: nu
   posa(g, new THREE.TorusGeometry(0.13, 0.04, 8, 16), mat('#2a2a2a', 0.8, 0), V(cx - 0.1, alt - 0.05, cz)).rotation.x = Math.PI / 2;
   posa(g, cil(0.08, 0.26, 'x', 12), mat('#b6893c', 0.4, 0.7), V(cx + 0.15, alt - 0.02, cz + 0.15));
   posa(g, caixa(0.3, 0.1, 0.25, 0.04), mat('#c9bfa4', 0.95, 0), V(cx + 0.1, alt - 0.08, cz - 0.2));
-  placa(g, 'RECANVIS · 6\nNO TOCAR', V(cx, alt * 0.55, z1 + 0.01), 0.6, 0.24, { fons: '#e4dcc4', tinta: '#2a2c2e' });
+  placa(scene, 'RECANVIS · 6\nNO TOCAR', V(cx, alt * 0.55, z1 + 0.01), 0.6, 0.24, { fons: '#e4dcc4', tinta: '#2a2c2e' });
+  return g;
 }

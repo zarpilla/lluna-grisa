@@ -30,6 +30,7 @@ AQUI = os.path.dirname(os.path.abspath(__file__)); OUT = os.path.join(AQUI, '..'
 ARGS, RAPID = C.ARGS, C.RAPID
 C.LLEU = True
 CAIXES = json.load(open(os.path.join(AQUI, 'sales.json')))
+NOMES = None                                          # cisterna.py --nomes: només aquests atles es couen; els altres es queden (textures i guany)
 rnd = random.Random(11)
 FONS = 6.2
 TONS = {'#8d8a82': 'mur', '#6f6c66': 'terra', '#9a978f': 'sostre', '#5b626a': 'ferro', '#a08a68': 'fusta', '#5c5546': 'llot', '#7c8a78': 'bomba',
@@ -542,7 +543,9 @@ def cou():
     w = S.world or bpy.data.worlds.new('w'); S.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs[1].default_value = 0
     units, guany = {}, {}
     for nom, objs in ATLES.items(): units[nom] = o = C.uneix(objs, nom); desplega(o)
+    vell = json.load(open(os.path.join(OUT, 'llum.json')))['guany'] if NOMES else {}
     for nom, o in units.items():
+        if NOMES and nom not in NOMES: guany[nom] = vell[nom]; print('es queda', nom, flush=True); continue
         d = MIDES[nom] // (4 if RAPID else 1)
         C.cycles(16); C.desa(C.cuina_([o], nom, d, 'EMIT', 'color'), nom + '.webp', 88)
         C.cycles(32 if RAPID else 256)

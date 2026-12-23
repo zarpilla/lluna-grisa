@@ -18,7 +18,7 @@ import { So } from '../so';
 import { Musica } from '../musica';
 import { T, Veus } from '../veus';
 import { partSeguent } from '../part';
-import { feSales } from '../cisterna/sales';
+import { acabatPeces, feSales } from '../cisterna/sales';
 import { Banderola } from '../hangar/banderola';
 import { decidit, ombraVista } from '../desa';
 import type { Linia } from '../veus';
@@ -40,7 +40,7 @@ window.addEventListener('resize', () => { camera.aspect = innerWidth / innerHeig
 
 const ambient = new THREE.HemisphereLight(0xdfe4ea, 0x5a5148, 0.85), focus = new THREE.SpotLight(0xffe6c4, 52, 16, 1.05, 0.85, 1.6), omple = new THREE.PointLight(0xc9dcf0, 12, 18, 1.5);
 focus.castShadow = true; focus.shadow.mapSize.set(1024, 1024); focus.shadow.bias = -0.0006; focus.shadow.normalBias = 0.02; scene.add(ambient, focus, focus.target, omple);
-const art = new AcabatSales(scene, caixes, 'cisterna', ['cantimplora', 'manega', 'nimbus'], { nimbus: new THREE.Color(0.92, 0.95, 1) }); if (!Q.has('gris')) await art.inicia(renderer);
+const art = new AcabatSales(scene, caixes, 'cisterna', ['cantimplora', 'manega', 'nimbus'], { nimbus: new THREE.Color(0.92, 0.95, 1) }); if (!Q.has('gris')) { await art.inicia(renderer); await acabatPeces(art, s); }
 
 // ---- Les dues: la Vet, i l'Iri, ja sense el casc ----
 const atm = { solDir: uniform(V(0.2, 0.9, 0.4).normalize()), solColor: uniform(new THREE.Color(1, 0.9, 0.75)), horitzo: uniform(new THREE.Color('#8d98a0')), zenit: uniform(new THREE.Color('#3c4248')) } as never;

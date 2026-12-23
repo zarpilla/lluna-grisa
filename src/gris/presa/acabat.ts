@@ -36,16 +36,20 @@ export class AcabatSales {
   private visors: { m: THREE.Mesh; s: THREE.Vector3 }[] = [];
   private llums: THREE.PointLight[] = [];
   private fonts: number[][] = [];
+  private guany: Record<string, number> = {};
+  private tex?: (n: string, srgb: boolean) => Promise<THREE.Texture>;
+  private ombra?: THREE.Node<"float">;
 
   async inicia(renderer: THREE.WebGPURenderer, s?: Sales): Promise<void> {
     const aniso = Math.min(8, renderer.getMaxAnisotropy());
     const tex = async (n: string, srgb: boolean) => { const t = await textures.carrega(`${this.carpeta}/${n}.webp`, srgb); t.anisotropy = aniso; return t; };
+    this.tex = tex;
     const [glb, info, ...ts] = await Promise.all([new GLTFLoader().loadAsync(`${this.carpeta}/sales.glb`), fetch(`${this.carpeta}/llum.json`).then((r) => r.json()), ...this.atles.flatMap((n) => [tex(n, true), tex(n + '_l', false)])]);
     const nodes = new Map(glb.scene.children.map((o) => [o.name, o as THREE.Mesh]));
     if (s) await this.peces(s, tex);
-    this.fonts = info.llums ?? [];
+    this.fonts = info.llums ?? []; this.guany = info.guany;
     // l'ombra de l'Iri: una taca tova sota els peus, més com més a prop del terra
-    const d = positionWorld.sub(this.peus), ombra = sub(1, smoothstep(0.75, 0.1, length(d.xz)).mul(smoothstep(0.7, 0.05, d.y.abs())).mul(0.55));
+    const d = positionWorld.sub(this.peus), ombra = sub(1, smoothstep(0.75, 0.1, length(d.xz)).mul(smoothstep(0.7, 0.05, d.y.abs())).mul(0.55)); this.ombra = ombra;
     this.atles.forEach((n, i) => {
       const o = nodes.get(n); if (!o) return;
       const l = texture(ts[i * 2 + 1], uv()).r, m = new THREE.MeshBasicNodeMaterial();
@@ -87,6 +91,26 @@ export class AcabatSales {
     for (const o of s.draga.children) if (o instanceof THREE.Mesh && draga.has((o.material as THREE.MeshStandardNodeMaterial).color?.getHexString?.())) this.amagades.push(o);
     for (let i = 0; i < 4; i++) { const l = new THREE.PointLight(LLUM, 0, 14, 1.6); l.castShadow = false; this.scene.add(l); this.llums.push(l); }
   }
+
+  /** Les peces de debò d'un atles propi amb la llum cuita (cisterna: models/peces_cisterna.py): `nom`.glb, `nom`.webp i `nom`_l.webp, i el guany a
+   *  llum.json. Les que surten a `penja` es pengen de la seva peça de three (en repòs: es mouen i s'amaguen amb ella; la grisa deixa de pintar-se);
+   *  les altres són fixes i van amb la resta de l'acabat. Cal haver fet `inicia`. */
+  async pecesCuites(nom: string, penja: Record<string, THREE.Object3D>): Promise<void> {
+    if (!this.tex || !this.ombra) return;
+    const [glb, col, llum] = await Promise.all([new GLTFLoader().loadAsync(`${this.carpeta}/${nom}.glb`), this.tex(nom, true), this.tex(nom + '_l', false)]);
+    const l = texture(llum, uv()).r, m = new THREE.MeshBasicNodeMaterial();
+    m.colorNode = texture(col, uv()).rgb.mul(l.mul(l).div(this.guany[nom] ?? 1)).mul(vec3(LLUM.r, LLUM.g, LLUM.b)).mul(this.forca).mul(this.ombra);
+    for (const o of [...glb.scene.children] as THREE.Mesh[]) {
+      o.material = m; const on = penja[o.name];
+      if (!on) { this.grup.add(o); continue; }
+      on.updateWorldMatrix(true, true); o.applyMatrix4(on.matrixWorld.clone().invert()); on.add(o);
+      on.traverse((x) => { if (x !== o && x instanceof THREE.Mesh) { const mt = x.material as THREE.Material; if (mt === this.caixes.material) x.material = mt.clone(); if (!this.grises.includes(x.material as THREE.Material)) this.grises.push(x.material as THREE.Material); } });
+    }
+    this.posa(this.bo);
+  }
+
+  /** Objectes de three que l'acabat substitueix: només es veuen amb les caixes grises. */
+  nomesGris(...objs: THREE.Object3D[]): void { this.amagades.push(...objs); this.posa(this.bo); }
 
   /** Els llums del sostre més pròxims a `p` il·luminen les peces que es mouen. */
   segueix(p: THREE.Vector3): void {
