@@ -341,7 +341,8 @@ crèdits (`ui.credits` a `ca.json`; hi ha d'haver els autors CC-BY de la roba). 
 la barca a la teulada de l'escola, la corda de les banderoles i el raig, i «Fi».
 
 - **El focus** (`escombraVol`, a `negada.ts`): 12 s per anar i tornar, 0,16 rad a cada costat, i no compta a menys de 110 m del poble. Està calculat perquè la
-  vora del llac sigui sempre segura i anar recte costi una enxampada o dues. Si se'n toca un número, cal tornar-ho a comprovar.
+  vora del llac sigui sempre segura i anar recte costi una enxampada o dues (en una partida n'hi va haver tres). La primera només atura la guarda 3 s i la Vet
+  avisa; des de la segona, la Kessel la fa tornar 40 m enrere cap a la boia (`ENRERE`, `volta.ts`): pel mig ja no surt a compte. Si se'n toca un número, cal tornar-ho a comprovar.
 
 ## La part 4, la terminal (`?terminal`)
 

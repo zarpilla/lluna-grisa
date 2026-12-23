@@ -22,7 +22,8 @@ import { MA, familia } from '../sons-accions';
 import { Musica } from '../musica';
 import { T, Veus, type Linia } from '../veus';
 import { ombra, peca, placa } from '../presa/sales';
-import { FONS, GUARDA_Y, HANGAR, MOLLS, MOLL_IRI, PIS, feSales } from '../terminal/sales';
+import { FONS, GUARDA_Y, HANGAR, MOLLS, MOLL_IRI, PIS, PORTA_ESC, feSales } from '../terminal/sales';
+import { Banderola } from './banderola';
 import { desaHangar, desaVol, esborraHangar, llegeixHangar, ombraVista, posaZona } from '../desa';
 
 const Q = new URLSearchParams(location.search), el = (id: string) => document.getElementById(id)!, V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
@@ -61,8 +62,9 @@ const cambra = new Caixes(scene, mon);
 const PURGA = V(C0 + 0.1, 1.25, 2.1), REIXA = V(C1 - 0.1, 0.4, 1.6), BOMBA = V(202, 0.9, 1.0);
 const purga = peca(scene, new THREE.TorusGeometry(0.2, 0.035, 8, 20), '#c8452e', PURGA); purga.rotation.y = Math.PI / 2;
 placa(scene, 'PURGA', V(C0 + 0.02, 1.62, 2.1), 0.5, 0.14, { ry: Math.PI / 2, fons: '#e8e4da', tinta: '#2a2c2e' });
-const banderola = new THREE.Mesh(new THREE.PlaneGeometry(0.95, 0.62), new THREE.MeshStandardNodeMaterial({ color: new THREE.Color('#c99a2e'), roughness: 0.9, side: THREE.DoubleSide }));
-banderola.position.set(C1 - 0.12, 0.38, 1.6); banderola.rotation.y = -Math.PI / 2; banderola.visible = false; scene.add(banderola);
+// la banderola de la plaça (banderola.ts): tapa la reixa en dues files, de punta a punta
+const banderolaR = new Banderola(11, 0.2, 0.3), banderola = banderolaR.mesh; banderolaR.aire.value = 0.15;
+banderolaR.posa([V(C1 - 0.13, 0.68, 1.12), V(C1 - 0.13, 0.68, 2.08), V(C1 - 0.11, 0.4, 2.08), V(C1 - 0.11, 0.4, 1.12)], 0.03); banderola.visible = false; scene.add(banderola);
 const raig = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.12, 0.5), new THREE.MeshBasicNodeMaterial({ color: new THREE.Color('#bcd6dc'), transparent: true, opacity: 0.6 })); raig.position.set(C1 - 0.35, 0.3, 1.6); raig.visible = false; scene.add(raig);
 const aiguaC = new THREE.Mesh(new THREE.PlaneGeometry(C1 - C0, CF), new THREE.MeshStandardNodeMaterial({ color: new THREE.Color('#2e4a45'), roughness: 0.1, metalness: 0.1, transparent: true, opacity: 0.82 }));
 aiguaC.rotation.x = -Math.PI / 2; aiguaC.position.set((C0 + C1) / 2, 0.15, CF / 2); scene.add(aiguaC);
@@ -88,7 +90,9 @@ const vet = new Bruna(mon, 'vet'), iri = new Bruna(mon, 'iri-real');
 const fakeAtm = { solDir: uniform(V(0.2, 0.9, 0.4).normalize()), solColor: uniform(new THREE.Color(1, 0.9, 0.75)), horitzo: uniform(new THREE.Color('#8d98a0')), zenit: uniform(new THREE.Color('#3c4248')) } as never;
 await vet.inicia(scene, PARTIDA ? V(...PARTIDA.vet.pos).add(V(0, 0.05, 0)) : NOMES === 'trobada5' || NOMES === 'paper5' ? V(xi, 0.05, 13.7) : NOMES === 'cursa5' ? V(xi + 0.5, 0.05, 13.6) : V(xi + 1.6, 0.05, 12.4)); vet.aDins = true; vet.rumb = Math.PI;
 await iri.inicia(scene, PARTIDA ? V(...PARTIDA.iri.pos).add(V(0, 0.05, 0)) : V(202.6, 0.05, 2.2)); iri.aDins = true; iri.rumb = Math.PI;
-{ const v = new VetReal(); v.posaGrisa(true); await v.inicia(vet, fakeAtm, renderer); }      // (amb la granota grisa del 41: 1485) { const m = new IriReal(); m.casc = true; await m.inicia(iri, fakeAtm, renderer); }
+{ const v = new VetReal(); v.posaGrisa(true); await v.inicia(vet, fakeAtm, renderer); }      // (amb la granota grisa del 41: 1485)
+{ const m = new IriReal(); m.casc = true; await m.inicia(iri, fakeAtm, renderer); }      // (havia quedat dins del comentari de dalt: l'Iri sortia sense materials; 1516)
+
 
 // ---- L'estat ----
 const e = {
@@ -202,41 +206,79 @@ async function final(): Promise<void> {
 }
 
 // ================= Acte 3 · La trobada (una escena: no s'hi ha de fer res) =================
-/** Si hi ha pla de cinema, la càmera no segueix ningú. `llumCasc`: la llum de l'Iri, des de l'escotilla o des del seu cap. */
-let cine: { pos: THREE.Vector3; mira: THREE.Vector3; fov: number } | null = null, llumCasc: 'escotilla' | 'iri' | null = null;
+/** Si hi ha pla de cinema, la càmera no segueix ningú. `llumCasc`: la llum del casc de l'Iri des de dins de l'escotilla; `cares`: la conversa a la
+ *  passarel·la, amb la llum del moll de cara a totes dues. */
+let cine: { pos: THREE.Vector3; mira: THREE.Vector3; fov: number } | null = null, llumCasc: 'escotilla' | 'cares' | null = null;
 const vessa = new THREE.Mesh(new THREE.BoxGeometry(0.9, 1, 0.35), new THREE.MeshBasicNodeMaterial({ color: new THREE.Color('#bcd6dc'), transparent: true, opacity: 0.6 })); vessa.visible = false; scene.add(vessa);
-const banderolaMa = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.24), new THREE.MeshStandardNodeMaterial({ color: new THREE.Color('#a8822a'), roughness: 0.95, side: THREE.DoubleSide })); banderolaMa.visible = false; scene.add(banderolaMa);
+// la banderola de la reixa, molla: penja del casc que l'Iri du a les mans (o de la mà, si no en té)
+const banderolaMaR = new Banderola(3, 0.2, 0.22), banderolaMa = banderolaMaR.mesh; banderolaMa.visible = false; scene.add(banderolaMa);
+/** El marc de l'escotilla vist des de dins (1516): una planxa fosca amb el forat de la porta, només per al primer pla. La resta de la guarda,
+ *  des de dins, no es veu (les cares de fora), i el marc ho tapa tot menys el forat. */
+const marc = (() => {
+  const P = PORTA_ESC(xi), w = 0.43, h = 0.4, r = 0.09, f = new THREE.Shape([V(-1.6, -1.5, 0), V(1.6, -1.5, 0), V(1.6, 1.5, 0), V(-1.6, 1.5, 0)].map((v) => new THREE.Vector2(v.x, v.y)));
+  const forat = new THREE.Path(); forat.moveTo(-w + r, -h); forat.lineTo(w - r, -h); forat.quadraticCurveTo(w, -h, w, -h + r); forat.lineTo(w, h - r); forat.quadraticCurveTo(w, h, w - r, h); forat.lineTo(-w + r, h); forat.quadraticCurveTo(-w, h, -w, h - r); forat.lineTo(-w, -h + r); forat.quadraticCurveTo(-w, -h, -w + r, -h); f.holes.push(forat);
+  const m = new THREE.Mesh(new THREE.ExtrudeGeometry(f, { depth: 0.14, bevelEnabled: true, bevelSize: 0.02, bevelThickness: 0.02, bevelSegments: 2, curveSegments: 6 }), new THREE.MeshStandardNodeMaterial({ color: new THREE.Color('#3a3f44'), metalness: 0.55, roughness: 0.5, side: THREE.DoubleSide }));
+  m.position.set(P.x, P.y, P.z - 0.24); m.castShadow = m.receiveShadow = true; m.visible = false; scene.add(m);
+  // els cargols del marc, per dins
+  for (let i = 0; i < 14; i++) { const a = (i / 14) * Math.PI * 2, c = peca(scene, new THREE.CylinderGeometry(0.018, 0.018, 0.03, 8), '#6b7278', V(0, 0, 0)); scene.remove(c); m.add(c); c.rotation.x = Math.PI / 2; c.position.set(Math.cos(a) * (w + 0.09) * 1.05, Math.sin(a) * (h + 0.09) * 1.05, -0.03); }
+  return m;
+})();
+/** Les cares: un pla de dues (de cara al moll), o per sobre de l'espatlla de l'una cap a l'altra. */
+const IRI_T = V(xi - 0.45, PIS + 0.05, 10.3), VET_T = V(xi + 0.45, PIS + 0.05, 10.3), CARA = 1.57;
+const dues = (): typeof cine => ({ pos: V(xi + 0.1, 3.4, 12.7), mira: V(xi, 3.22, 10.3), fov: 38 });
+const sobre = (de: Bruna, a: Bruna): typeof cine => {
+  // un primer pla de tres quarts de qui escolta (a), des del costat del moll (+z), una mica cap a qui parla: allà no hi ha res al mig
+  const cap = de.pos.x > a.pos.x ? 1 : -1;
+  return { pos: V(a.pos.x + cap * 0.55, a.pos.y + 1.6, a.pos.z + 1.45), mira: V(a.pos.x + cap * 0.05, a.pos.y + CARA - 0.05, a.pos.z), fov: 34 };
+};
 async function trobada(): Promise<void> {
-  const vista = (y: number) => Math.atan2(Math.sin(y), Math.cos(y));
-  // en silenci: cap música fins que l'Iri és a terra
   const Y = PIS + 0.05;
-  musica.posaVolum(0); vet.teletransporta(V(xi - 0.1, Y, 10.45)); vet.rumb = Math.PI;
-  cine = { pos: V(xi + 0.05, 2.8, 9.5), mira: V(xi - 0.1, 3.25, 10.45), fov: 50 }; snap = true;                    // des de dins: el que veu l'Iri
+  // 1 · Des de dins: el marc de l'escotilla, la llum del casc i la Vet, en silenci (cap música fins que l'Iri és a fora)
+  musica.posaVolum(0); vet.teletransporta(V(xi - 0.05, Y, 10.75)); vet.rumb = Math.PI;
+  marc.visible = true; llumCasc = 'escotilla'; iri.grup.visible = false; const g3 = s.guardes[MOLL_IRI]; if (g3) g3.visible = false;      // des de dins, el buc (sense forat) tapava la Vet: el marc ja fa d'escotilla
+  cine = { pos: V(xi + 0.02, 2.86, 8.15), mira: V(xi - 0.05, 3.32, 10.75), fov: 58 }; snap = true;
   so.to(140, 90, 1.6, 0.18);
   for (let k = 0; k <= 1; k += 0.025) { portaEsc = k * k * (3 - 2 * k); await espera(0.03); }
   vessa.visible = true; so.to(500, 120, 1.4, 0.12); for (let k = 0; k <= 1; k += 0.05) { vessa.position.set(xi - 0.05, 2.2 - k * 0.35, 9.5 + k * 0.25); vessa.scale.set(1, 1 - k * 0.8, 1); await espera(0.04); } vessa.visible = false;
-  llumCasc = 'escotilla'; await espera(2.4);
-  // la Vet li dona la mà; a negre, l'Iri surt a la passarel·la
-  vet.allarga(V(xi, 2.6, 9.6)); await espera(1.2);
+  // la Vet la veu: un moment quieta, i després fa un pas cap a l'escotilla i li allarga la mà (la càmera s'hi acosta a poc a poc)
+  await espera(1.4);
+  vet.teletransporta(V(xi - 0.05, Y, 10.45)); vet.rumb = Math.PI; vet.allarga(V(xi, 2.75, 9.5));
+  for (let k = 0; k < 1; k += 0.02) { cine.pos.z = 8.15 + k * k * (3 - 2 * k) * 0.4; await espera(0.04); }
+  vet.allarga(V(xi, 2.7, 9.45)); await espera(1.0);
+  // 2 · A fora: les mans, el casc, i les cares
   negre = true; await espera(0.9);
-  iri.teletransporta(V(xi - 0.45, Y, 10.0)); iri.rumb = vista(Math.atan2(0.4, 0.65)); vet.teletransporta(V(xi + 0.05, Y, 10.7)); vet.rumb = vista(Math.atan2(-0.5, -0.7));
-  banderolaMa.visible = true; llumCasc = 'iri';
-  cine = { pos: V(xi + 3.0, 3.45, 12.9), mira: V(xi - 0.2, 2.95, 10.3), fov: 42 }; snap = true;
+  marc.visible = false; llumCasc = 'cares'; iri.grup.visible = true; if (g3) g3.visible = true;
+  iri.teletransporta(IRI_T); vet.teletransporta(VET_T); iri.rumb = 1.07; vet.rumb = -1.07;
+  cine = dues(); snap = true;
   await espera(0.3); negre = false; musica.posaVolum(1);
-  vet.allarga(V(xi - 0.2, 2.75, 10.35)); iri.allarga(V(xi - 0.15, 2.75, 10.4)); await espera(2.2);
-  // la banderola, molla i rebregada: la Vet se la mira
-  vet.rumb = vista(Math.atan2(-0.6, -0.55)); await espera(1.6);
-  await L('ha-tr1', 'ha-tr2'); await espera(2.5);
+  vet.allarga(V(xi + 0.04, 2.9, 10.42)); iri.allarga(V(xi - 0.04, 2.9, 10.42)); await espera(2.0);
+  iri.rumb = 1.07; vet.rumb = -1.07;
+  // l'Iri es treu el casc (com a l'obertura): ara la Vet li veu la cara
+  iri.casc = 0; { const t0 = performance.now(); while (performance.now() - t0 < 3400) { iri.casc = (performance.now() - t0) / 3400; await espera(0.02); } } iri.casc = 1; so.cop(900, 0.15, 0.2);
+  banderolaMa.visible = true; await espera(0.8);
+  // la banderola, molla i rebregada: la Vet se la mira, i després la mira a ella
+  vet.rumb = -1.07 - 0.35; await espera(1.4); vet.rumb = -1.07;
+  cine = sobre(vet, iri); snap = true; await espera(0.4); await L('ha-tr1');
+  cine = sobre(iri, vet); snap = true; await espera(0.4); await L('ha-tr2');
+  // la Vet li posa la mà a l'espatlla
+  cine = dues(); snap = true; await espera(0.3); vet.allarga(iri.pos.clone().add(V(0.12, 1.38, 0.02))); await espera(2.4);
 }
 
 // ================= Acte 4.1 · El paper (la Vet, un minut) =================
 /** Després de la trobada: l'Iri es queda al costat de l'escotilla i la Vet va al quadre. Tres motius; el bo, el diu el rètol. */
 async function paper(): Promise<void> {
-  negre = true; await espera(0.9);
-  cine = null; llumCasc = null; snap = true; e.fase = 'paper'; e.tTram = e.t;
-  iri.teletransporta(V(xi - 0.7, PIS + 0.05, 10.2)); iri.rumb = Math.PI * 0.85; banderolaMa.visible = true; vet.teletransporta(V(xi + 0.9, PIS + 0.05, 10.5)); vet.rumb = Math.PI * 0.75; portaEsc = 1;
+  // la conversa, de cara (1516): totes dues a la passarel·la, obertes cap al moll (si ve de la trobada, el mateix pla, sense tall); després la Vet
+  // baixa al quadre i la càmera torna a ser la de sempre
+  const seguit = cine !== null; if (!seguit) { negre = true; await espera(0.9); }
+  llumCasc = 'cares'; e.fase = 'paper'; e.tTram = e.t; iri.casc = 1; banderolaMa.visible = true; portaEsc = 1;
+  if (!seguit) { iri.teletransporta(IRI_T); vet.teletransporta(VET_T); snap = true; }
+  iri.rumb = 1.07; vet.rumb = -1.07; cine = dues();
   pintaQ('GUARDA 3\nREVISADA\nSORTIDA: MOTIU?');
-  await espera(0.3); negre = false; ocupada = true; await L('ha-pa1', 'ha-pa2', 'ha-pa3'); ocupada = false; C('ha-pa-q');
+  await espera(seguit ? 0.6 : 0.3); negre = false; ocupada = true; await L('ha-pa1', 'ha-pa2'); iri.rumb = 1.07 + 0.25; await L('ha-pa3'); await espera(0.6);
+  negre = true; await espera(0.7);
+  cine = null; llumCasc = null; snap = true;
+  iri.teletransporta(V(xi - 0.7, PIS + 0.05, 10.2)); iri.rumb = Math.PI * 0.85; vet.teletransporta(V(xi + 0.9, PIS + 0.05, 10.5)); vet.rumb = Math.PI * 0.75;
+  await espera(0.3); negre = false; ocupada = false; C('ha-pa-q');
 }
 async function motiu(): Promise<void> {
   ocupada = true; so.to(880, 700, 0.4, 0.12); await espera(0.4);
@@ -249,7 +291,7 @@ a('retol', 'vet', () => 'haRetol', RETOL, () => e.fase === 'paper', () => C('ha-
 /** Totes dues a dins; la guarda s'enlaira. Si la Vet va parlar amb l'ombra dels nivells (part 4), és a baix, amb el paper, i és l'única que mira amunt. */
 async function surt(): Promise<void> {
   e.fase = 'surt'; negre = true; await espera(1.0);
-  portaEsc = 0; vet.teletransporta(V(202.2, 0.05, 1.6)); iri.teletransporta(V(201.6, 0.05, 2.2)); banderolaMa.visible = false;
+  portaEsc = 0; vet.teletransporta(V(202.2, 0.05, 1.6)); iri.teletransporta(V(201.6, 0.05, 2.2)); banderolaMa.visible = false; iri.casc = null;
   const g = s.guardes[MOLL_IRI], altres = [V(xi + 2.4, 0.94, 14.4), V(xi + 8.2, 0.94, 12.6)].map((p) => { const o = ombra(scene, false); o.position.copy(p); o.rotation.y = Math.PI; o.material.opacity = 0.95; return o; }); void altres;                         // les altres ombres no miren amunt
   let mira: THREE.Mesh | null = null;
   if (OMBRA) {
@@ -346,7 +388,7 @@ function mostraFi(): void {
 
 const cap = new THREE.Vector3();
 let ara = 0, frame = 0, snap = true, zonaAra: Zona = zona(actiu().pos), yawFix = 0, yaw = 0, fov = 0; const rellotge = new THREE.Timer(), prova = { va: null as THREE.Vector3 | null, corre: true };
-(window as any).__hangar = { e, vet, iri, veus, toca, prova, camera, scene, s, accions, pista, fi: () => acabat, ocupada: () => ocupada, tecles, llum: () => llumCasc, surt };
+(window as any).__hangar = { e, vet, iri, veus, toca, prova, camera, scene, s, accions, pista, fi: () => acabat, ocupada: () => ocupada, tecles, llum: () => llumCasc, surt, marc, cine: () => cine, banderolaR, banderolaMaR };
 if (!Q.has('inici')) posaZona('hangar');
 el('ajuda').innerHTML = T.ui.ajudaHangar;
 el('portada').remove(); el('foscor').style.transition = 'opacity .8s'; el('foscor').classList.add('fora');
@@ -357,7 +399,7 @@ if (PARTIDA) {
   if (e.fase === 'comporta' && e.oberta && e.nivell >= 40) e.oberta = false;                           // (si es va tallar abans del comptador)
   if (['tapa', 'cursa', 'roda', 'nivell', 'paper'].includes(e.fase)) { g2.baixa = g2.descarrega = true; g2.y = GUARDA_Y; }
   if (e.fase === 'cursa') { e.portaT = -1; e.porta = 0; e.tapaT = 0; e.voltes0 = e.voltes; banderola.visible = e.tapada; }   // (la porta torna a comptar quan la Vet arrenca)
-  if (e.fase === 'paper') { s.precinte.visible = false; s.retolPrecinte.visible = false; portaEsc = 1; }
+  if (e.fase === 'paper') { s.precinte.visible = false; s.retolPrecinte.visible = false; portaEsc = 1; iri.casc = 1; }
   pintaQ(['proleg', 'quadre', 'comporta', 'buida'].includes(e.fase) ? `NIVELL ${e.nivell}\nPRESSIÓ: SÍ\nNO OBRIR` : e.fase === 'purgaV' || e.fase === 'purga' ? 'NIVELL 0\nPRESSIÓ: SÍ\nNO OBRIR'
     : e.fase === 'nivell' ? 'NIVELL 3\nNIVELL QUE DIEM: 0\nOBRIR' : e.fase === 'paper' ? 'GUARDA 3\nREVISADA\nSORTIDA: MOTIU?' : 'NIVELL 0\nPRESSIÓ: NO\nNO OBRIR');
   if (e.fase === 'paper') void paper(); else if (e.fase === 'proleg') void proleg();
@@ -384,7 +426,7 @@ await renderer.setAnimationLoop(() => {
   const b = actiu(), altra = e.qui === 'vet' ? iri : vet, p = b.pos;
   const t = (...c: string[]) => (c.some((x) => tecles.has(x)) ? 1 : 0);
   let n: Entrada = { z: t('KeyW', 'ArrowUp') - t('KeyS', 'ArrowDown'), x: t('KeyD', 'ArrowRight') - t('KeyA', 'ArrowLeft'), esprint: false, camina: bloqMaj === !!t('ShiftLeft', 'ShiftRight') };
-  const quieta = negre || e.fase === 'final' || e.fase === 'surt';
+  const quieta = negre || !!cine || e.fase === 'final' || e.fase === 'surt';
   if (quieta) n = { ...QUIETA };
   if (!n.x && !n.z) yaw = yawFix;
   let y = yaw; if (prova.va && !quieta) { const d = prova.va.clone().sub(p).setY(0); if (d.length() > 0.12) { y = Math.atan2(-d.x, -d.z); n = { x: 0, z: 1, esprint: false, camina: !prova.corre }; } }
@@ -404,12 +446,20 @@ await renderer.setAnimationLoop(() => {
   if (frame % 15 === 0) musica.posa(z === 'cambra' ? 'dins' : 'kessel'); musica.actualitza(false);
   // la llum: a la cambra, fosc i el llum del casc; a fora, com a la terminal
   // la banderola, a la mà de l'Iri
-  if (banderolaMa.visible) { const m = iri.os('R Hand'); if (m) { m.getWorldPosition(banderolaMa.position); banderolaMa.position.y -= 0.12; banderolaMa.rotation.set(0.3, iri.rumb + 0.6, 0.5); } }
-  if (llumCasc) {
-    // la trobada: a la penombra de l'hangar, la llum del casc de l'Iri a la cara de la Vet
-    ambient.intensity = 0.32; omple.intensity = 3; focus.angle = 0.42; focus.distance = 10; focus.intensity = 40;
-    if (llumCasc === 'escotilla') focus.position.set(xi, 2.85, 9.2); else iri.os('Head')?.getWorldPosition(focus.position);
-    focus.target.position.set(vet.pos.x, vet.pos.y + 1.55, vet.pos.z);
+  if (banderolaMa.visible) {
+    const c = iri.casc !== null && iri.casc >= 1 ? iri.os('Casc') : iri.os('R Hand');
+    if (c) { const a = c.getWorldPosition(new THREE.Vector3()), r = iri.rumb, f = V(Math.sin(r), 0, Math.cos(r)), esq = V(Math.cos(r), 0, -Math.sin(r)); a.addScaledVector(f, 0.16).y += 0.04;
+      banderolaMaR.posa([a, a.clone().addScaledVector(esq, 0.2).addScaledVector(f, 0.05).setY(a.y - 0.16), a.clone().addScaledVector(esq, 0.06).addScaledVector(f, 0.08).setY(a.y - 0.42)], 0.1); }
+  }
+  if (llumCasc === 'escotilla') {
+    // el primer pla des de dins: a la penombra de l'hangar, la llum del casc de l'Iri (al costat de la càmera, i es mou amb ella) a la cara de la Vet
+    ambient.intensity = 0.22; omple.intensity = 1.5; focus.angle = 0.38; focus.distance = 10; focus.intensity = 9;
+    focus.position.set(xi + 0.06 + Math.sin(ara * 0.9) * 0.02, 2.93 + Math.sin(ara * 1.3) * 0.015, 8.45);
+    focus.target.position.set(vet.pos.x, vet.pos.y + 1.5, vet.pos.z);
+  } else if (llumCasc === 'cares') {
+    // la conversa: la llum del moll, alta i de cara, a totes dues (el casc de l'Iri ja no fa llum de cara)
+    ambient.intensity = 0.45; omple.intensity = 6; focus.angle = 0.55; focus.distance = 16; focus.intensity = 150;
+    focus.position.set(xi + 0.6, 6.6, 13.6); focus.target.position.set(xi, PIS + 1.4, 10.3);
   } else if (e.fase === 'surt') {
     // la guarda s'enlaira: la llum de l'hangar, al moll 3 (la Vet ja és a dins)
     ambient.intensity = 0.85; omple.intensity = 14; focus.angle = 1.05; focus.distance = 30; focus.intensity = 160;

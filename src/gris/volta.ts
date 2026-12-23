@@ -35,6 +35,8 @@ export const RUTA_VOLTA: Balisa[] = [
   { x: RAIG.x + 95, z: RAIG.z + 60, alt: 22 }, { x: RAIG.x + 42, z: RAIG.z + 22, alt: 55 }, { x: RAIG.x + 30, z: RAIG.z - 28, alt: 98 },
 ];
 const B = { boia: 2, placa: 3, escola: 4, raig: 5 };
+/** Quant la fa tornar enrere el focus, des del segon cop (m). */
+const ENRERE = 40;
 type Fase = 'va' | 'beu' | 'agafa' | 'porta' | 'deixa' | 'raig' | 'fi';
 
 export class Volta {
@@ -43,7 +45,7 @@ export class Volta {
   enxampades = 0;
   /** El pla final, després de l'epíleg: sense guarda, la càmera quieta a la teulada. */
   private epileg = false;
-  private t = 0; private vist = new Set<string>(); private alFocus = 0; private lliureT = 0; private pistaFi = 0; private fiT = -1;
+  private t = 0; private vist = new Set<string>(); private alFocus = 0; private enrere = false; private lliureT = 0; private pistaFi = 0; private fiT = -1;
   /** El balanceig de la barca penjada, i la velocitat de la guarda d'abans. */
   private o = V(0, 0, 0); private ov = V(0, 0, 0); private abans = V(0, 0, 0); private barcaP = BARCA_BOIA.clone(); private barcaR = 0;
   private mou: { de: THREE.Vector3; r0: number; t: number } | null = null; private manega: THREE.Mesh;
@@ -112,12 +114,21 @@ export class Volta {
   pas(dt: number): void {
     this.t += dt; const G = this.vol.guarda, M = THREE.MathUtils;
     if (this.fase === 'porta' && this.vol.seguent > B.placa && !this.vist.has('placa')) { this.vist.add('placa'); void this.veus.diu('ci-k-nau', 'vo-p1'); }
-    // el focus va i ve sobre el mig del llac: per la vora no hi arriba mai, i recte sempre l’enxampa un cop o dos (48 fases calculades); si la troba amb la barca, la guarda s’atura fins que passa
+    // el focus va i ve sobre el mig del llac: per la vora no hi arriba mai, i recte sempre l’enxampa un cop o dos (48 fases calculades); si la troba amb la barca, la guarda s’atura fins que passa.
+    // El primer cop, només s'atura (i la Vet avisa); des del segon, la Kessel la fa tornar 40 m enrere, cap a la boia: anar pel mig ja no surt a compte (1524)
     const veu = this.g.p3!.escombraVol(dt, this.fase === 'porta' ? this.barcaP : null) && this.vol.seguent === B.placa && this.t > this.lliureT && Math.hypot(this.barcaP.x - POBLE.x, this.barcaP.z - POBLE.z) > 110;      // (entre les teulades ja no l'enxampa)
     if (veu && !this.alFocus) this.so.to(880, 660, 0.3, 0.2); this.alFocus = veu ? this.alFocus + dt : 0;
-    if (this.alFocus > 0.8 && this.fase === 'porta') {
-      this.alFocus = 0; this.enxampades++; this.lliureT = this.t + 10; const p = G.pos.clone(); G.fixa = p; const linies: Linia[] = this.enxampades === 1 ? ['vo-f1', 'vo-f2'] : ['vo-f1']; void this.g.p3!.avis(...linies);
-      void espera(3).then(() => { if (this.fase === 'porta' && G.fixa === p) G.fixa = null; });
+    if (this.alFocus > 0.8 && this.fase === 'porta' && !this.enrere) {
+      this.alFocus = 0; this.enxampades++; const primer = this.enxampades === 1, p = G.pos.clone(); G.fixa = p; this.lliureT = this.t + (primer ? 10 : 18);
+      const linies: Linia[] = primer ? ['vo-f1', 'vo-f2', 'vo-f4'] : ['vo-f3']; void this.g.p3!.avis(...linies);
+      void espera(primer ? 3 : 2).then(async () => {
+        if (this.fase !== 'porta' || G.fixa !== p) return;
+        if (primer) { G.fixa = null; return; }
+        // enrere: la guarda hi va sola, a poc a poc (la barca balla), i després torna a ser de la Vet
+        const d = V(BOIA.x - p.x, 0, BOIA.z - p.z), l = d.length(), cap = p.clone().addScaledVector(d.divideScalar(Math.max(l, 1e-3)), Math.min(ENRERE, Math.max(0, l - 15)));
+        this.enrere = true; G.fixa = cap; G.lenta = 0.35; await espera(6.5); this.enrere = false; G.lenta = 1.6;
+        if (this.fase === 'porta' && G.fixa === cap) { G.fixa = null; void this.veus.comenta('vo-f5'); }
+      });
     }
     this.pintaBarca(dt);
     // el final: amunt, i la càmera es queda a baix
