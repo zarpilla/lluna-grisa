@@ -131,7 +131,7 @@ async function main() {
   const fuita = new THREE.Group(); fuita.add(feFil(raja, atm, 0.03), feFil(corre, atm, 0.03)); fora.add(zones.antena.raig, fuita);
   const desguas = new Desguas(fora, fisica, atm);
   // «La Puntual», als seus cavallets, o on la vam deixar (1395)
-  let riuadaAra = () => false; const barca = new Barca(fisica, bruna, ter.alcada.bind(ter), (x, z) => ter.esLlac(x, z) || (riuadaAra() && costatLlac(x, z)), () => atm.aigua.value as number); zones.feBarca(barca);      // (amb la riuada, també sobre el poble negat)
+  let submergida = 0; const secaOn = new THREE.Vector3(); let riuadaAra = () => false; const barca = new Barca(fisica, bruna, ter.alcada.bind(ter), (x, z) => ter.esLlac(x, z) || (riuadaAra() && costatLlac(x, z)), () => atm.aigua.value as number); zones.feBarca(barca);      // (amb la riuada, també sobre el poble negat)
   if (PARTIDA?.barca) { barca.posa(PARTIDA.barca.estat, new THREE.Vector3(...PARTIDA.barca.pos), PARTIDA.barca.rumb); zones.racons.treuBarca(PARTIDA.barca.estat !== 'cavallets'); }
   const buidatge = new Buidatge(fora, ter.alcada.bind(ter));
   const riuada = feAigua(ter, atm, { x: 0, z: 0, mida: ter.info.aigua?.mida ?? 1536, mascara: mascaraRiuada }); riuada.visible = false; fora.add(riuada);      // l'acte 4: l'aigua surt del llac
@@ -139,7 +139,9 @@ async function main() {
   const cartell = document.createElement('div'); cartell.style.cssText = 'position:fixed;top:16px;left:50%;transform:translateX(-50%);padding:6px 16px;background:#1b1a1ecc;color:#fff;font:600 18px system-ui;border-radius:6px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:9'; document.body.append(cartell); let cartellFi = 0;
   el('estat').textContent = T.ui.compilant;
   await cami.mesura(renderer);
-  await renderer.compileAsync(scene, camera);
+  // també el que ara és amagat (els llums de la nau, la bici muntada, l'escala...): si no, es compila el primer cop que surt i fa una estrebada (1467)
+  { const amagats: THREE.Object3D[] = []; scene.traverse((o) => { if (!o.visible) { amagats.push(o); o.visible = true; } });
+    try { await renderer.compileAsync(scene, camera); } finally { for (const o of amagats) o.visible = false; } }
   if (!estil) await dibuix.prepara();
 
   const veus = new Veus(), so = new So();
@@ -158,7 +160,7 @@ async function main() {
   const surt = performance.now() + 2400;          // el fos d'entrada (#foscor: 0,4 s + 3 s): sense rètols damunt del negre (1381)
   const guio = new Guio(lloc, veus, so, atm, bruna, zones.antena, bici, barca, zones.escola, zones.racons, desguas, buidatge, INICI === 'aula' ? 'goma' : INICI, PARTIDA);
   if (iri) guio.vestit = (casc) => iri.posa(casc);
-  guio.escena = scene; guio.mon = fisica; riuadaAra = () => guio.riuada;
+  guio.escena = scene; guio.mon = fisica; riuadaAra = () => guio.riuada; guio.dinsLlac = (x, z) => ter.esLlac(x, z);
   guio.solid = (p, m, gir) => { fisica.createCollider(RAPIER.ColliderDesc.cuboid(m[0], m[1], m[2]).setTranslation(p.x, p.y, p.z).setRotation(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), gir)).setFriction(0.8)); };
   if (INICI === 'aula') { zones.escola.aigua = 0; zones.escola.alsHorts = 1; zones.escola.obre(); }
 
@@ -245,7 +247,7 @@ async function main() {
   // (amb l'objectiu llarg del final no hi ha res a prop: el pla proper s'allunya, i així la presa no parpelleja)
   const posaFov = (f: number) => { if (Math.abs(camera.fov - f) > 0.01) { camera.fov = f; camera.near = f < 40 ? THREE.MathUtils.mapLinear(f, 40, 5, 0.1, 3) : 0.1; camera.updateProjectionMatrix(); } };
 
-  const boira = atm.boiraFar.value as number; let llarg = false, anant = 0, aula = INICI === 'aula' ? 1 : 0;
+  const boira = atm.boiraFar.value as number; let llarg = false, anant = 0, aula = INICI === 'aula' ? 1 : 0, solBase = atm.sol.intensity, nit = false; const celBase = [new THREE.Color(), new THREE.Color()];
   const premuda: { tecla: string; sentit: -1 | 0 | 1 } = { tecla: '', sentit: 0 };
   /** A l'escala del taller només es puja o es baixa: cap on va (1 amunt, -1 avall, 0 quieta), o null si no hi és. */
   const graons = (e: Entrada, yaw: number): -1 | 0 | 1 | null => {
@@ -255,11 +257,11 @@ async function main() {
     if (!hi) {
       if (u < 3.4 || u > 4.75 || d < -0.6 || d > 3.6) return null;
       const peu = h < 0.2 && nord > (oest ? 0.85 : 0.3),      // (cap a la dreta no hi ha res més que l'escala)
-         mig = h > (oest && nord < 0.85 ? 0.45 : 0.2) && h < 3.1 && d < 2.95, dalt = h > 3.1 && nord < -0.5 && lloc.casa.trapa.mesh.rotation.z !== 0;
+         mig = h > (oest && nord < 0.85 ? 0.45 : 0.2) && h < 3.1 && d < 2.95, dalt = h > 3.1 && n > 0 && lloc.casa.trapa.mesh.rotation.z !== 0;      // (damunt del forat, cap on sigui: baixa, 1461)
       if (!peu && !mig && !dalt) return null;
     }
     // mentre no canvia de tecles, continua cap al mateix lloc, encara que a mitja escala canviï la càmera
-    const sentit = d < 0.6 && oest && nord < 0.85 ? -1 : nord > 0.3 ? 1 : nord < -0.3 || n > 0 && d < 0.6 ? -1 : 0, tecla = `${e.x},${e.z}`;      // (a baix de tot, cap als costats també en surt)
+    const sentit = !hi && h > 3.1 ? -1 : d < 0.6 && oest && nord < 0.85 ? -1 : nord > 0.3 ? 1 : nord < -0.3 || n > 0 && d < 0.6 ? -1 : 0, tecla = `${e.x},${e.z}`;      // (a baix de tot, cap als costats també en surt)
     if (!hi || bot || tecla !== premuda.tecla || !n) { premuda.tecla = tecla; premuda.sentit = sentit; }
     return premuda.sentit;
   };
@@ -328,6 +330,9 @@ async function main() {
     // no sap nedar: de l'embassament no en passa de la cintura
     const fondo = (atm.aigua.value as number) - (bici.muntada ? 0.4 : 0.9);
     if (!dins && !barca.muntada && bruna.pos.y < fondo && bruna.pos.y < abans.y && (ter.esLlac(bruna.pos.x, bruna.pos.z) || (guio.riuada && costatLlac(bruna.pos.x, bruna.pos.z)))) bruna.teletransporta(abans);
+    // si tot i així l'aigua la cobreix (un forat, una roca), torna on era seca (1466)
+    if (!dins && !barca.muntada && !guio.amagada && !guio.vista && guio.finalT < 0) { const aig = (ter.esLlac(bruna.pos.x, bruna.pos.z) || (guio.riuada && costatLlac(bruna.pos.x, bruna.pos.z))) && bruna.pos.y < (atm.aigua.value as number) - 1.1;
+      if (!aig) { submergida = 0; if (bruna.pos.y > (atm.aigua.value as number) + 0.3 || !ter.esLlac(bruna.pos.x, bruna.pos.z)) secaOn.copy(bruna.pos); } else if ((submergida += dt) > 2 && secaOn.lengthSq() > 0) { submergida = 0; bruna.teletransporta(secaOn.clone().setY(Math.max(secaOn.y, superficie(secaOn.x, secaOn.z)) + 0.2)); } }
     riuada.visible = guio.riuada;
     const tope = bruna.pos.x > 300 && bruna.pos.z < -330 ? 640 : 560;          // (al congost, l'esllavissada és més enllà)
     if (Math.hypot(bruna.pos.x, bruna.pos.z) > tope && Math.hypot(bruna.pos.x, bruna.pos.z) > Math.hypot(abans.x, abans.z)) bruna.teletransporta(abans);   // la vall s'acaba aquí (provisional)
@@ -361,17 +366,20 @@ async function main() {
     } else if (dins) {
       const k = CAMERES[z as 'cuina']; camera.position.copy(k.pos);
       // segueix una mica la cara, com qui gira el cap
-      camera.lookAt(new THREE.Vector3(bruna.pos.x, bruna.pos.y + 1, bruna.pos.z).lerp(k.mira, 0.72)); posaFov(z === 'cuina' ? 60 : 57);
+      const aprop = THREE.MathUtils.smoothstep(Math.hypot(bruna.pos.x - k.pos.x, bruna.pos.z - k.pos.z), 1.2, 2.6);      // (si és a tocar de la càmera, la mira més a ella: 1460)
+      camera.lookAt(new THREE.Vector3(bruna.pos.x, bruna.pos.y + 1, bruna.pos.z).lerp(k.mira, 0.3 + 0.42 * aprop)); posaFov(z === 'cuina' ? 60 : 57);
     } else {
       anant += ((bici.muntada || barca.muntada ? 1 : 0) - anant) * (1 - Math.exp(-dt * 2.5)); const distA = dist + anant * 1.1;
       posaFov(60 + anant * 8 * THREE.MathUtils.smoothstep(bici.v, 5, 12)); if (llarg) { llarg = false; atm.boiraFar.value = boira; }
       mira.lerp(new THREE.Vector3(bruna.pos.x, bruna.pos.y + 1.45, bruna.pos.z), 1 - Math.exp(-dt * 14));
       // si alguna cosa la deixaria massa a prop (enganxada a la nau o a una paret), puja i mira des de dalt
       let millor = { p: pitch, d: -1 };
+      // (només mira des de dalt de tot si no hi ha cap altra manera: sota una canonada o una biga, millor acostar-s'hi, 1463)
       for (const p of [pitch, pitch - 0.35, pitch - 0.7, -1.25]) {
+        if (p === -1.25 && millor.d >= 1.1) break;
         const q = Math.max(-1.25, p), r = dirCam(yaw, q), hit = fisica.castRay(new RAPIER.Ray(mira, r), distA + 0.3, true, RAPIER.QueryFilterFlags.EXCLUDE_KINEMATIC);
         const d = hit ? Math.max(0.8, hit.timeOfImpact - 0.3) : distA;
-        if (d > millor.d + 0.2) millor = { p: q, d }; if (d > (aula > 0.5 ? 1.5 : 2.4)) break;
+        if (d > millor.d + 0.2) millor = { p: q, d }; if (d > (aula > 0.5 ? 1.5 : 1.6)) break;
       }
       pitchCam += (millor.p - pitchCam) * (millor.p === pitch ? 1 - Math.exp(-dt * 12) : 1 - Math.exp(-dt * 7));
       if (Math.abs(pitchCam - pitch) < 0.02) pitchCam = pitch;
@@ -388,7 +396,11 @@ async function main() {
     // a l'aula hi arriba menys cel que a fora, i els ulls s'hi acostumen
     aula += ((!dins && zones.escola.dins(bruna.pos) ? 1 : 0) - aula) * (1 - Math.exp(-dt * 2.2)); carrer.acabat.menys = THREE.MathUtils.lerp(1, 0.42, aula); if (!dins) { atm.cel.intensity *= carrer.acabat.menys; renderer.toneMappingExposure *= THREE.MathUtils.lerp(1, 1.5, aula); }
     if (guio.vista?.llum) renderer.toneMappingExposure *= guio.vista.llum;
-    renderer.toneMappingExposure *= guio.foscor; if (guio.foscor < 1) atm.cel.intensity *= guio.foscor;
+    // de nit (la part 3): sense sol ni ombres, poc cel, i l'exposició no tan avall que el llum del casc no faci res (1504)
+    const zen = atm.zenit.value as THREE.Color, hor = atm.horitzo.value as THREE.Color;
+    if (guio.foscor >= 1) { if (nit) { zen.copy(celBase[0]); hor.copy(celBase[1]); atm.sol.intensity = solBase; nit = false; } solBase = atm.sol.intensity; celBase[0].copy(zen); celBase[1].copy(hor); }
+    else { nit = true; atm.sol.intensity = solBase * guio.foscor ** 3; atm.cel.intensity *= guio.foscor; const k = guio.foscor ** 0.7; zen.copy(celBase[0]).multiplyScalar(k); hor.copy(celBase[1]).multiplyScalar(k); }
+    renderer.toneMappingExposure *= Math.sqrt(guio.foscor);
     carrer.actualitza(cuina.acabat); zones.actualitza(cuina.acabat);
 
     ter.actualitza(camera.position, bruna.pos); if (frame % 15 === 0) roques.actualitza(bruna.pos);

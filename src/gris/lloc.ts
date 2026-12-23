@@ -136,6 +136,8 @@ export async function feLloc(scene: THREE.Scene, mon: RAPIER.World, alcada: (x: 
   b(2.9, 0, 2.7, 1.6, 1.0, 0.7, MOBLE); c.grup = 'tot';
   // (i aquí el bidó, el tamboret, les caixes i les llaunes)
   for (const [u, v, w, d, h] of [[2.86, -2.74, 0.5, 0.5, 0.8], [2.16, -2.62, 0.3, 0.3, 0.5], [1.17, 2.03, 0.54, 0.64, 0.7], [4.54, 0.97, 0.28, 0.7, 0.4]]) mon.createCollider(RAPIER.ColliderDesc.cuboid(w / 2, h / 2, d / 2).setTranslation(X + u, H + h / 2, Z + v));
+  // la franja sud del taller, arran de la càmera fixa, no la veu: s'hi posa una tanca invisible (1460)
+  for (const [u0, u1] of [[0.88, 2.1], [3.7, 4.7]]) mon.createCollider(RAPIER.ColliderDesc.cuboid((u1 - u0) / 2, 1, 0.42).setTranslation(X + (u0 + u1) / 2, H + 1, Z + 2.78));
   const armari = c.solta(X + 3.36, H + 0.25, Z - 1.75, 0.06, 1.1, 1.0, TOCA, { solid: false, pivot: [0, 0, -0.5] });
   const clau = c.solta(X + 3.3, H + 0.7, Z - 1.75, 0.08, 0.32, 0.32, '#c0553f', { solid: false, pivot: [0, 0.16, 0] }); clau.posa(false);
   const llumCuina = new THREE.PointLight('#dfe8f2', 0, 11, 1.4), llumTaller = new THREE.PointLight('#dfe8f2', 0, 10, 1.4);

@@ -91,7 +91,7 @@ def pupitre(x, z, gir=0., tomba=None):
     for s in (-1, 1): torn(.21, t + .015, s * .28, [(.022, 0), (.026, .004), (.018, .006), (0, .004)], 'esmalt', 12, None, q)
     for k in (-1, 1): b(-.62 + k * .075, .40, 0, .13, .025, 1.12, 'fusta_v', .006, on=q)
     if tomba: Z.recta(q, *tomba)
-    Z.recta(q, (0, gir, 0), (x, 0, z)); AULA.extend(q); xoc(x - .2, z, 1., 1.15, 0, .8)
+    Z.recta(q, (0, gir, 0), (x, 0, z)); AULA.extend(q); xoc(x - .2, z, .9, 1.0, 0, .8)      # (una mica més petit que el pupitre: que l'Iri hi passi entre mig, 1464)
 
 
 def aula():

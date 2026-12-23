@@ -37,7 +37,7 @@ export const TEULADA = aEscola(0, 4.12, 0), XEMENEIA = aEscola(-4.6, 4.12, -1.6)
 /** «La Puntual», encallada contra una teulada a l'altra banda de la plaça, i on queda quan arriba a l'escola. */
 const BARCA0 = aEscola(-1.2, 0, 15.5).setY(N), AMARRA = aEscola(-1.2, 0, 5.15).setY(N);
 /** La boia de recollida, davant de la presa, i on s'hi acobla la guarda (a l'altra banda de la boia que no pas la presa). */
-export const BOIA = aPresa(-8, N, 24), BOIA_R = 1.9, DOC_DIR = aPresa(-8, 0, 30).sub(aPresa(-8, 0, 24)).normalize(), DOC = BOIA.clone().addScaledVector(DOC_DIR, BOIA_R + 2.55).setY(N + 2.5);
+export const BOIA = aPresa(-8, N, 24), BOIA_R = 1.9, DOC_DIR = aPresa(-8, 0, 30).sub(aPresa(-8, 0, 24)).normalize(), DOC = BOIA.clone().addScaledVector(DOC_DIR, BOIA_R + 3.45).setY(N + 2.5);      // (un metre més lluny: els motors es ficaven dins la boia, 1503)
 /** On l'Iri deixa la barca, lligada a la boia (part 3), i on la troben a la part 5. */
 export const BARCA_BOIA = BOIA.clone().addScaledVector(DOC_DIR, -BOIA_R - 1.2);
 /** L'escotilla de la cambra de bombes, al costat de la guarda que mira la boia. */
@@ -159,7 +159,7 @@ export class Negada {
     this.focus = new THREE.SpotLight(0xfff4e0, 0, 420, 0.075, 0.35, 0.6); this.focus.position.copy(FOCUS); S.add(this.focus, this.focus.target);
     this.conF = this.con(0.075, 260, '#fff6e2'); this.conF.visible = false;
     // el llum del casc
-    this.llumCasc = new THREE.SpotLight(0xfff0dc, 0, 28, 0.5, 0.5, 1.4); S.add(this.llumCasc, this.llumCasc.target);
+    this.llumCasc = new THREE.SpotLight(0xfff0dc, 0, 34, 0.45, 0.45, 1.2); S.add(this.llumCasc, this.llumCasc.target);
     // la llançadora de la Vet (el pròleg)
     { const L = this.llancadora, X = Math.PI / 2;            // el morro mira a +z (lookAt)
       peca(new THREE.CapsuleGeometry(0.75, 3.4, 6, 16), KESSEL, V(0, 0, 0), L, new THREE.Euler(X, 0, 0)); peca(new THREE.SphereGeometry(0.55, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), mat('#1b2630', 0.1, 0.6), V(0, 0.35, 1.3), L, new THREE.Euler(0.5, 0, 0));
@@ -178,7 +178,7 @@ export class Negada {
     placa(s, 'GUARDA 3 · PLÀNOL\nDIPÒSIT · BOMBA · CAMBRA\nKESSEL S.A.', V(0.2, 1.5, -M.z + 0.03), 0.9, 0.6, { fons: '#ece6d6', tinta: '#2a2c2e' });     // la placa
     roda(0.16, GROC, V(M.x - 0.08, 1.2, -0.5), s, Math.PI / 2);                                                                     // la vàlvula de purga
     caixa(0.05, 1.5, 1.0, '#2d3136', V(M.x - 0.03, 0.85, 0.55), 0, s);                                                          // l'escotilla, per dins
-    { const ll = new THREE.PointLight(0xff4a2a, 1.2, 4, 1.5); ll.position.set(-M.x + 0.2, M.h - 0.2, M.z - 0.2); s.add(ll); caixa(0.12, 0.08, 0.12, '#ff4a2a', V(-M.x + 0.12, M.h - 0.1, M.z - 0.12), 0, s); }      // el llum d'emergència
+    { const ll = new THREE.PointLight(0xff4a2a, 6, 9, 1.2); ll.position.set(-M.x + 0.2, M.h - 0.2, M.z - 0.2); s.add(ll); caixa(0.12, 0.08, 0.12, '#ff4a2a', V(-M.x + 0.12, M.h - 0.1, M.z - 0.12), 0, s); }      // el llum d'emergència      // (més llum vermella: que es vegi la cambra, no només el disc del casc, 1506)
   }
   /** Un con de llum (només es veu), amb la punta a l'origen i mirant cap a -z. */
   private con(angle: number, llarg: number, color: string): THREE.Mesh {
@@ -231,7 +231,7 @@ export class Negada {
     while (!this.casc) await espera(0.2);
     await espera(0.4); await this.veus.diu('n-i-llum'); await espera(4);
     // trenc d'alba: la descàrrega del matí, i la llançadora de la Vet que passa per sobre
-    this.ocupat = true; const t0 = this.t; while (this.t - t0 < 6) { const k = (this.t - t0) / 6; this.g.foscor = THREE.MathUtils.lerp(0.1, 1, k * k); this.l.raigForca.value = THREE.MathUtils.lerp(0.35, 0.95, k); await espera(0.03); }
+    this.ocupat = true; const t0 = this.t; while (this.t - t0 < 16) { const k = (this.t - t0) / 16; this.g.foscor = THREE.MathUtils.lerp(0.1, 1, k * k); this.l.raigForca.value = THREE.MathUtils.lerp(0.35, 0.95, k); await espera(0.03); }
     this.g.foscor = 1; this.vist.add('alba');
     const ull = TEULADA.clone().setY(TEULADA.y + 1.4), de = V(-260, 140, 120), a = V(520, 120, -560);
     this.g.vista = { pos: ull, a: de.clone(), fov: 45 }; this.llancadora.visible = true; this.g.radio = true;
@@ -239,8 +239,9 @@ export class Negada {
     void this.veus.diu('n-radio', 'n-i-kessel'); const t1 = this.t; while (this.t - t1 < 12) { segueix((this.t - t1) / 12); this.so.to(70, 80, 0.1, 0.03); await espera(0.03); }
     this.llancadora.visible = false; this.g.radio = false; this.l.raigForca.value = 0.35;
     while (this.veus.parlant) await espera(0.1);
-    // la guarda: surt de la muntanya, beu i se'n va
-    await espera(1.5); this.estat = 'surt'; this.estatT = 0; this.avis('n-k-recollida');
+    // la guarda: surt de la muntanya, beu i se'n va (sense `ocupat`: la guarda no marxa mentre ho és, i s'esperaven l'una a l'altra, 1497;
+    // mentre dura el pla, `g.vista` ja no deixa tocar res)
+    this.ocupat = false; await espera(1.5); this.estat = 'surt'; this.estatT = 0; this.avis('n-k-recollida');
     while ((this.estat as Estat) !== 'fora') { this.g.vista = { pos: ull, a: this.guarda.position.clone(), fov: 14 }; if ((this.estat as Estat) === 'beu' && !this.vist.has('n-veu-beure')) { this.vist.add('n-veu-beure'); void this.veus.diu('n-i-pista', 'n-i-sendu'); } await espera(0.03); }
     this.g.vista = null; await this.veus.diu('n-i-amb'); this.esperaFora = RECOLLIDA.fora;
     this.acaba('nit'); this.pas = 'barca'; this.posaBarca(); this.ocupat = false;
@@ -291,7 +292,9 @@ export class Negada {
   }
   private recollida(dt: number) {
     this.estatT += dt; const G = this.guarda, R = RECOLLIDA, gir = Math.atan2(DOC_DIR.x, DOC_DIR.z) + Math.PI / 2;
-    const vol = (de: THREE.Vector3, a: THREE.Vector3, k: number) => { const e = THREE.MathUtils.smootherstep(k, 0, 1), p = de.clone().lerp(a, e); p.y += Math.sin(Math.PI * e) * 14; G.position.copy(p); };
+    const vol = (de: THREE.Vector3, a: THREE.Vector3, k: number) => { const e = THREE.MathUtils.smootherstep(k, 0, 1), p = de.clone().lerp(a, e); p.y += Math.sin(Math.PI * e) * 14;
+      if (de === DOC) { const u = THREE.MathUtils.smoothstep(e, 0, 0.2) * (1 - e); p.addScaledVector(DOC_DIR, 5 * u); p.y += 6 * u; }      // (en marxar, primer s'aparta de la boia i puja: no passa per sobre de l'Iri, 1503)
+      G.position.copy(p); };
     if (this.estat === 'fora') {
       G.visible = false; this.manega.visible = false; this.escotilla.visible = false; this.llanterna.intensity = 0; this.conLl.visible = false;
       if (this.pas !== 'rem') return;
@@ -378,7 +381,7 @@ export class Negada {
     this.t += dt; this.atm.nivell = N; this.atm.aigua.value = N;
     // el llum del casc
     const ull = this.bruna.ull(), f = V(Math.sin(this.bruna.rumb), -0.25, Math.cos(this.bruna.rumb)).normalize();
-    this.llumCasc.intensity = this.casc && this.pas !== 'vol' ? (this.pas === 'dins' ? 30 : 60) : 0; this.llumCasc.position.copy(ull); this.llumCasc.target.position.copy(ull.clone().addScaledVector(f, 5));
+    this.llumCasc.intensity = this.casc && this.pas !== 'vol' ? (this.pas === 'dins' ? 12 : 160) : 0; this.llumCasc.position.copy(ull); this.llumCasc.target.position.copy(ull.clone().addScaledVector(f, 5));
     // la corda de les banderoles: de la xemeneia (o del ganxo) a la barca
     const c0 = XEMENEIA.clone().setY(XEMENEIA.y + 1.0), c1 = this.barca.on.clone().setY(N + 0.4), mig = this.ganxo ? GANXO.clone().setY(GANXO.y + 0.15) : null;
     const tram = mig ?? c1; this.corda.visible = this.pas === 'barca' || this.pas === 'nit'; this.corda.position.copy(c0).lerp(tram, 0.5); this.corda.scale.y = c0.distanceTo(tram); this.corda.quaternion.setFromUnitVectors(V(0, 1, 0), tram.clone().sub(c0).normalize());

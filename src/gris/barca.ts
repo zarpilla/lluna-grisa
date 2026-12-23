@@ -129,7 +129,7 @@ export class Barca {
     const ritme = e.camina ? 0.75 : 1.0, abans = this.fase; this.rema += ((vull ? 1 : 0) - this.rema) * (1 - Math.exp(-dt * 4));
     if (vull || this.fase > 0.02 && this.fase < 0.98) this.fase = (this.fase + dt * ritme * (vull ? 1 : 1.6)) % 1; else this.fase = 0;
     this.cop = abans < 0.02 && this.fase >= 0.02 && vull ? 'entra' : abans < TIBA && this.fase >= TIBA ? 'surt' : null;
-    const tiba = this.fase < TIBA && vull, sostre = (e.camina ? 2.0 : 2.9) * Math.max(0, Math.cos(dif));
+    const tiba = this.fase < TIBA && vull, sostre = (e.camina ? 2.0 : 3.5) * Math.max(0, Math.cos(dif));      // (corrent, una mica més: de l'escola a la boia hi ha 270 m, 1501)
     if (tiba) this.v += (sostre * 1.35 - this.v) * dt * 2.2 * Math.sin(Math.PI * this.fase / TIBA); this.v *= Math.exp(-dt * 0.35);
     // gira: amb un rem que tiba i l'altre que frena, també parada
     const g = vull ? M.clamp(dif * 1.4, -0.75, 0.75) : 0; this.gir += (g - this.gir) * (1 - Math.exp(-dt * 2.5)); this.rumb = VOLTA(this.rumb + this.gir * dt);
@@ -137,8 +137,13 @@ export class Barca {
   }
   private avanca(dt: number) {
     const d = V(Math.sin(this.rumb), 0, Math.cos(this.rumb)), q = this.pos.clone().addScaledVector(d, this.v * dt), ara = this.calat(this.pos, this.rumb), nou = this.calat(q, this.rumb);
-    if ((nou > 0.25 || nou > ara + 0.001) && !this.topa(this.pos, q, this.rumb)) this.pos.copy(q);
-    else this.v = Math.max(0, this.v - 6 * dt) * 0.5;                    // encalla o topa: s'atura en sec
+    if ((nou > 0.25 || nou > ara + 0.001) && !this.topa(this.pos, q, this.rumb)) { this.pos.copy(q); return; }
+    // de cap contra una paret o una teulada: llisca cap al costat lliure i hi gira la proa a poc a poc, com la Iri a peu (1501)
+    if (this.muntada) for (const a of [0.7, -0.7, 1.2, -1.2]) {
+      const r = this.rumb + a, q2 = this.pos.clone().addScaledVector(V(Math.sin(r), 0, Math.cos(r)), this.v * dt * 0.6);
+      if (this.calat(q2, this.rumb) > 0.25 && !this.topa(this.pos, q2, r)) { this.pos.copy(q2); this.rumb = VOLTA(this.rumb + Math.sign(a) * dt * 0.9); this.v *= Math.exp(-dt * 1.5); return; }
+    }
+    this.v = Math.max(0, this.v - 6 * dt) * 0.5;                    // encalla o topa: s'atura en sec
   }
 
   private posaRems(a: number, b: number) {

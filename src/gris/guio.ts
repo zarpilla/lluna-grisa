@@ -16,6 +16,8 @@ import { GIR_PRESA, aPresa } from './zones';
 import { DALT, ESCALA_AIGUA, TOCA_DESGUAS, VEURE_PLACA, type Desguas } from './desguas';
 import type { Buidatge } from './buidatge';
 import { RIUADA, costatLlac } from './riuada';
+/** On el camí arriba a la presa: per baixar-ne a l'acte 4 (cami.ts, el final de TRONC). */
+const FI_CAMI = new THREE.Vector3(350, 20, -178);
 import { aEscola as aEsc } from './escola';
 import { TOCA, type Antena } from './antena';
 import { fita } from './fites';
@@ -348,6 +350,8 @@ export class Guio {
   solid: ((p: THREE.Vector3, m: [number, number, number], gir: number) => void) | null = null;
   /** Si l'aigua surt del llac (main.ts: el pla de la riuada, i no deixar passar l'Iri on és fondo). */
   get riuada(): boolean { return this.fase === 'acte4' || this.fase === 'salt' || this.fase === 'negada'; }
+  /** Si un punt és dins del llac (main.ts, amb el terreny): l'aigua de l'acte 4 tampoc no hi passa dels genolls de l'Iri (1466). */
+  dinsLlac: (x: number, z: number) => boolean = () => false;
   private async acte4() {
     this.fase = 'acte4'; this.des.tanca(); this.nivell4 = RIUADA.de; this.l.raigForca.value = RAIG.ple; this.radio = true;
     await espera(1.5); await this.avis('k-a4', 'k-a4b');
@@ -357,7 +361,7 @@ export class Guio {
   private puja(dt: number, zona: Zona) {
     const b = this.bruna.pos, abans = this.nivell4;
     if (this.fase === 'acte4') {
-      const aigua = zona === 'fora' && costatLlac(b.x, b.z) && b.y < this.nivell4 + 1.5, sostre = aigua ? b.y + RIUADA.peus : Infinity;
+      const aigua = zona === 'fora' && (costatLlac(b.x, b.z) || this.dinsLlac(b.x, b.z)) && b.y < this.nivell4 + 1.5, sostre = aigua ? b.y + RIUADA.peus : Infinity;
       let n = this.nivell4 + dt * (RIUADA.fi - RIUADA.de) / RIUADA.segons; if (n > sostre) n = Math.max(this.nivell4, sostre); this.nivell4 = Math.min(n, RIUADA.fi);
     }
     this.atm.nivell = this.nivell4; this.atm.aigua.value = this.nivell4;
@@ -367,6 +371,15 @@ export class Guio {
     if (passa(16.95)) void this.avis('k-a4-previst');
     if (this.nivell4 > 15.05 && !this.vist.has('a4-placa') && prop(POBLE, 70)) { this.vist.add('a4-placa'); void this.veus.comenta('i-a4-placa'); }
     if (this.nivell4 > 15.3 && !this.vist.has('a4-escola') && prop(ES.centre, 30)) { this.vist.add('a4-escola'); void this.veus.comenta('i-a4-escola'); }
+  }
+  /** Els trajectes llargs (nau–poble, poble–presa): una frase a mig camí, un sol cop cada una (1474). */
+  private pelCami(b: THREE.Vector3, zona: Zona) {
+    if (zona !== 'fora' || this.veus.parlant || this.vista || this.bici.muntada && this.fase !== 'antena' && this.fase !== 'goma') return;
+    const dN = Math.hypot(b.x - NAU.x, b.z - NAU.z), dP = Math.hypot(b.x - POBLE.x, b.z - POBLE.z), entre = dN > 30 && dP > 30 && dN + dP < Math.hypot(NAU.x - POBLE.x, NAU.z - POBLE.z) * 1.25;
+    const torna = this.sobre.has('bona') || this.sobre.has('seca');
+    if (entre && this.fase === 'poble' && !torna && !this.vist.has('cami1')) this.veu('cami1', 'i-cami1');
+    else if (entre && this.fase === 'poble' && torna && !this.vist.has('cami2')) this.veu('cami2', 'i-cami2');
+    else if ((this.fase === 'antena' || this.fase === 'goma') && dP > 120 && Math.hypot(b.x - 300, b.z + 215) > 90 && !this.vist.has('cami3')) this.veu('cami3', 'i-cami3');
   }
   /** A la nau: un salt fins al llac per omplir-se. La descàrrega cau més que mai, i la Llavor s'enfonsa a la plaça. */
   private async salt() {
@@ -444,7 +457,7 @@ export class Guio {
     a('rodaAula', 'rodaAula', ES.volant, 'fora', () => fora() && !E.roda && E.aigua > 0, () => roda(true), 1.6, [0.24, 0.12, 0.24], G);
     a('rodaAulaT', 'rodaAulaT', ES.volant, 'fora', () => fora() && E.roda && E.aigua > 0, () => roda(false), 1.6, [0.24, 0.12, 0.24], G);
     for (const k of ['carrer', 'horts'] as const) for (const puja of [true, false])
-      a(k + (puja ? 'Puja' : 'Baixa'), puja ? 'compPuja' : 'compBaixa', ES[k], 'fora', () => fora() && E.comporta[k] !== puja, () => { E.comporta[k] = puja; this.so.cop(240, 0.35, 0.4); if (E.roda) this.parlaAigua(); else if (k === 'horts' && puja) this.veu('compHorts', 'i-comp-horts'); }, 1.5, k === 'carrer' ? [0.3, 0.5, 0.1] : [0.1, 0.5, 0.3], G);
+      a(k + (puja ? 'Puja' : 'Baixa'), k === 'carrer' ? (puja ? 'compPuja' : 'compBaixa') : puja ? 'compPujaH' : 'compBaixaH', ES[k], 'fora', () => fora() && E.comporta[k] !== puja, () => { E.comporta[k] = puja; this.so.cop(240, 0.35, 0.4); if (E.roda) this.parlaAigua(); else if (k === 'horts' && puja) this.veu('compHorts', 'i-comp-horts'); else if (k === 'carrer' && !puja) this.veu('compCarrer', 'i-comp-carrer'); }, 1.5, k === 'carrer' ? [0.3, 0.5, 0.1] : [0.1, 0.5, 0.3], G);
     a('planta', 'planta', ES.planta, 'fora', () => true, () => this.veu('planta', ...(E.alsHorts > 0.5 ? ['i-planta3'] as const : ['i-planta', 'i-planta2'] as const)), 1.9, [0.4, 0.6, 0.4], G);
     a('pissarra', 'pissarra', ES.pissarra, 'fora', dins, () => this.veu('pissarra', 'i-pissarra', 'i-pissarra2'), 2.9, [0.1, 0.75, 2.1], G);
     a('marcaAula', 'marcaAula', ES.marca, 'fora', dins, () => this.veu('marcaAula', 'i-marca', 'i-marca2'), 2.2, [1.7, 0.2, 0.06], G);
@@ -497,7 +510,7 @@ export class Guio {
         const D = this.des, m = TOCA_DESGUAS.palanca; if (Math.hypot(p.x - m.x, p.z - m.z) > 14 || p.y < 20) return this.valBici(p, m) ? { text: 'bici', on: this.bici.on } : { text: 'desguasPresa', on: m };
         return D.equilibrat ? { text: 'desObre', on: m } : D.omple ? { text: 'omple', on: null } : this.vist.has('desGruny') ? { text: 'desIguala', on: TOCA_DESGUAS.roda } : { text: 'desPalanca', on: m };      // (de la comporta no en sap res fins que la palanca no gruny)
       }
-      case 'acte4': return !aLaNau ? { text: 'a4Nau', on: sostre } : v.has('a4-casc') ? { text: 'a4Engega', on: nau.engega } : { text: 'a4Casc', on: this.cascOn() };
+      case 'acte4': return !aLaNau ? { text: 'a4Nau', on: p.y > 21 && Math.hypot(p.x - 300, p.z + 215) < 90 && Math.hypot(p.x - FI_CAMI.x, p.z - FI_CAMI.z) > 10 ? FI_CAMI : sostre } : v.has('a4-casc') ? { text: 'a4Engega', on: nau.engega } : { text: 'a4Casc', on: this.cascOn() };      // (dalt de la presa, primer cap al camí: 1466)
       case 'salt': return null;
       case 'porta': {
         if (this.vista) return null;
@@ -558,7 +571,7 @@ export class Guio {
   // ---- Les converses ----
   private async primera() {
     this.fase = 'conversa'; this.radio = true; this.converses++;
-    if (this.converses === 1 && !this.ambCasc) await this.veus.diu('v-hola', 'i-hola', 'v-aterrat', 'i-respira', 'v-respira', 'i-respira2', 'v-que-fa'); else await this.veus.diu('v-torna-hi');
+    if (this.converses === 1 && !this.ambCasc) await this.veus.diu('v-hola', 'i-hola', 'v-aterrat', 'i-respira', 'v-respira', 'i-respira2', 'v-que-fa'); else await this.veus.diu((['v-torna-hi', 'v-torna-hi2', 'v-torna-hi3'] as const)[(this.converses - 2 + 3) % 3]);      // (que no soni a bucle: 1473)
     const dit = new Set<string>();
     while (!(this.vist.has('dit-gira') && this.vist.has('dit-goma'))) {
       const ops = (['gira', 'cremat', 'diposit', 'agulla'] as const).filter((o) => this.vist.has(o) && !dit.has(o) && !this.vist.has('dit-' + (o === 'cremat' ? 'goma' : o)));
@@ -602,8 +615,8 @@ export class Guio {
   private async final() {
     this.fase = 'final'; this.so.to(60, 240, 2.2, 0.25); this.motor = 1;
     for (const m of this.l.nau.llums) m.visible = true;
-    await this.veus.diu('i-encen'); await this.avis('k-informa', 'k-gracies');
-    this.finalT = 0;
+    await this.veus.diu('i-encen'); this.finalT = 0;      // (la càmera ja va cap al raig mentre parla l'altaveu: 1472)
+    await this.avis('k-informa', 'k-gracies');
     await this.veus.diu('i-cel', 'v-veus', 'i-vent', 'v-porta', 'i-kessel', 'i-algu', 'v-llums');
     for (const m of this.l.nau.llums) m.visible = false; this.motor = 0; this.so.to(240, 50, 1.4, 0.2); await espera(1.2);
     await this.veus.diu('i-fosc'); await espera(1.2);
@@ -715,7 +728,7 @@ export class Guio {
     const propE = zona === 'fora' && E.corre ? Math.max(0, 1 - ES.volant.distanceTo(b) / 16) : 0;
     // l'antena
     const A = this.ant, dA = aPresa(39, 24, -3.7).distanceTo(b), prop = zona === 'fora' ? Math.max(0, 1 - dA / 18) : 0, plat = A.corrent && this.fase === 'antena' ? prop * (1 - A.falten * 0.1) : 0;
-    A.actualitza(dt); const D = this.des; D.actualitza(dt, A.corrent); this.bt.actualitza(dt); if (this.fase === 'porta') this.mentreBaixa(zona); this.sotaPorta(); if (this.fase === 'acte4' || this.fase === 'salt') this.puja(dt, zona); const propD = zona !== 'fora' ? 0 : this.vista ? 1 : Math.max(D.omple && !D.equilibrat ? Math.max(0, 0.6 - TOCA_DESGUAS.roda.distanceTo(b) / 20) : 0, D.obert ? Math.max(0, 1 - aPresa(0, 4, -10).distanceTo(b) / 60) : 0);
+    A.actualitza(dt); const D = this.des; D.actualitza(dt, A.corrent); this.bt.actualitza(dt); if (this.fase === 'porta') this.mentreBaixa(zona); this.sotaPorta(); this.pelCami(b, zona); if (this.fase === 'acte4' || this.fase === 'salt') this.puja(dt, zona); const propD = zona !== 'fora' ? 0 : this.vista ? 1 : Math.max(D.omple && !D.equilibrat ? Math.max(0, 0.6 - TOCA_DESGUAS.roda.distanceTo(b) / 20) : 0, D.obert ? Math.max(0, 1 - aPresa(0, 4, -10).distanceTo(b) / 60) : 0);
     this.caixaBici.gir = this.bici.rumb; this.so.bici(dt, this.bici.muntada ? this.bici.v : 0, this.bici.pedala);
     this.so.ambient(dt, { vent: this.atm.vent.value as number, dins: zona !== 'fora', bomba: zona !== 'fora' && this.pas ? 1 : 0, radio: Math.max(this.radio ? 1 : 0, plat * 1.6), aigua: (this.aixeta && this.pressio > 0 && zona !== 'fora') || this.xop > 0 ? 1 : Math.max(A.raja ? prop : 0, propE, propD, zona === 'fora' ? ((this.l.raigForca.value as number) - RAIG.sempre) * 0.8 : 0), motor: Math.max(this.motor * (this.fase === 'final' || aLaNau ? 1 : 0), A.corrent ? prop * 0.7 : 0),
       passes: this.bruna.estat === 'graons' ? Math.abs(this.bruna.vel.y) * 2.4 : this.bruna.estat === 'terra' ? Math.hypot(this.bruna.vel.x, this.bruna.vel.z) : 0 });
@@ -732,12 +745,13 @@ export class Guio {
       if (a.zona !== zona || !a.si()) continue;
       if (this.p3 && !a.id.startsWith('n-') && !a.id.startsWith('barca')) continue;      // a la part 3, només el seu (el poble és sota l'aigua)
       const dx = a.on.x - p.x, dz = a.on.z - p.z, d = Math.hypot(dx, dz), dy = a.on.y - p.y;
-      if (d > a.abast || dy < -1.2 || dy > 2.6) continue;
-      const cara = d < 0.3 ? 1 : (dx * Math.sin(r) + dz * Math.cos(r)) / d, nota = d + (1 - cara) * 0.8;
+      if (d > a.abast || dy < (a.id.startsWith('barca') ? -2.4 : -1.2) || dy > 2.6) continue;      // (a la barca s'hi baixa des de la teulada: 1500)
+      const cara = d < 0.3 ? 1 : (dx * Math.sin(r) + dz * Math.cos(r)) / d, nota = d * 0.7 + (1 - cara) * 1.3 + (a.id === 'bici' ? 0.6 : 0) - (a === this.triada ? 0.3 : 0) - (a.id === 'n-entra' ? 1.5 : 0);      // (l'escotilla, oberta 12 s, mana: 1498)      // (on mira compta més, la bici cedeix, i la d'ara aguanta: 1470)
       if (nota < m) { m = nota; millor = a; }
     }
-    return millor;
+    this.triada = millor; return millor;
   }
+  private triada: Accio | null = null;
   toca(a: Accio): void { if (!a.id.startsWith('bici')) this.bruna.allarga(a.on); this.so.accio(familia(a.nom), a.id.startsWith('bici') ? 0 : MA); a.fes(); }
 
   private pintaSobre() { document.getElementById('sobre')!.innerHTML = [...this.sobre].map((s) => `<span>${T.coses[s]}</span>`).join(''); }
