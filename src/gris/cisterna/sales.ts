@@ -8,6 +8,7 @@
 import * as THREE from 'three/webgpu';
 import { Caixes, type Solta } from '../caixes';
 import { llancadora } from '../llancadora';
+import { aiguaPurga, armari as feArmari, bocaAcoblament, bomba, trapa as feTrapa, valvulaManega } from './peces';
 import { esferaTex } from '../terminal/sales';
 import { ombra, peca, placa } from '../presa/sales';
 
@@ -45,7 +46,7 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
   sala(-44, -32, ALT, VERD, VERD_T, SOSTRE_V); sala(-26, 0, ALT, VERD, VERD_T, SOSTRE_V);
   // el passadís: estret
   cx(-32, -26, -G, 0, 2, 4, VERD_T); cx(-32, -26, 2.4, 2.4 + G, 2, 4, SOSTRE_V); cx(-32, -26, 0, 2.4, 1.7, 2, VERD); cx(-32, -26, 0, 2.4, 4, 4.3, VERD);
-  trav(-44, ALT, VERD); trav(-32, ALT, VERD, [2, 4, 2.3]); trav(-26, ALT, VERD, [2, 4, 2.3]); trav(-10, ALT, VERD, [2.4, 4.6, 2.4]);
+  trav(-44, ALT, VERD); trav(0, ALT, VERD); trav(-32, ALT, VERD, [2, 4, 2.3]); trav(-26, ALT, VERD, [2, 4, 2.3]); trav(-10, ALT, VERD, [2.4, 4.6, 2.4]);
   // la cabina: la taula de la ràdio, la consola de la ruta i la finestra
   cx(-43, -39.4, 0, 0.85, 0.15, 1.1, FUSTA); cx(-43.4, -39, 0.85, 1.9, 0.05, 0.35, FERRO);
   cx(-36.4, -34.6, 0, 1.05, 0.2, 1.0, FERRO);
@@ -62,7 +63,8 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
   // la bodega: setze contenidors, dues fileres de vuit
   for (let i = 0; i < 8; i++) for (const z of [0.35, 1.95]) cx(-24.6 + i * 1.85, -23.1 + i * 1.85, 0, 2.1, z, z + 1.3, i % 2 ? '#7a8590' : '#86929c');
   // la sala de màquines: la bomba, la placa, el manòmetre i la trapa de la mànega
-  cx(-7.4, -3.2, 0, 1.3, 0.2, 1.6, FERRO); cx(-3.2, -0.3, 0.55, 0.85, 0.7, 1.0, MANEGA_C);
+  // (la bomba, el tub i la trapa: models de three, peces.ts; 1491. De la bomba, aquí només el cos que topa)
+  bomba(scene); solta(-7.5, -3.1, 0, 1.3, 0.2, 1.6, FERRO).mesh.visible = false;
   const PECES_BOMBA = { acoblament: V(-6.6, 1.3, 1.0), rodet: V(-5.3, 1.3, 1.0), filtre: V(-4.0, 1.3, 1.0) };
   const peces = Object.fromEntries(Object.entries(PECES_BOMBA).map(([k, p]) => [k, peca(scene, k === 'acoblament' ? new THREE.CylinderGeometry(0.22, 0.22, 0.25, 16) : k === 'rodet' ? new THREE.TorusGeometry(0.2, 0.07, 8, 18) : new THREE.BoxGeometry(0.4, 0.3, 0.3), TOCA, p.clone().add(V(0, 0.18, 0)))])) as unknown as Record<keyof typeof PECES_BOMBA, THREE.Mesh>;
   // l'altre rodet, el que es queda (la placa en diu dos: 1490), del color de la bomba perquè no sembli que també es toca
@@ -70,7 +72,7 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
   placa(scene, 'BOMBA DE MÀNEGA\nDOS RODETS: CADA UN, MITJA FORÇA\nUN SOL ACOBLAMENT: SENSE, RES', V(-8.4, 1.75, 0.03), 1.6, 0.6);
   cx(-2.4, -1.6, 1.4, 2.2, 0, 0.12, '#e6dfcd', false);
   const agullaBomba = peca(scene, new THREE.BoxGeometry(0.025, 0.32, 0.01), '#23211e', V(-2, 1.5, 0.14)); agullaBomba.geometry.translate(0, 0.16, 0);
-  const trapa = solta(-0.4, -0.1, 0, 1.8, 2.6, 3.8, TOCA);
+  const trapa = feTrapa(scene, V(-0.15, 0, 3.2));
 
   // ================= La mànega =================
   const M = MANEGA;
@@ -83,8 +85,8 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
   const trams = Array.from({ length: TRAMS }, (_, i) => {
     const x0 = M.x0 + i * M.tram, x1 = x0 + M.tram;
     const llum = new THREE.Mesh(new THREE.BoxGeometry(M.tram - 1.2, 0.05, 0.12), new THREE.MeshStandardNodeMaterial({ color: 0x331a14, emissive: 0xff3320, emissiveIntensity: 0 })); llum.position.set((x0 + x1) / 2, M.alt - 0.04, M.z1 - 0.1); scene.add(llum);
-    const aigua = new THREE.Mesh(new THREE.BoxGeometry(M.tram - 1, 1, M.z1 - M.z0), new THREE.MeshStandardNodeMaterial({ color: 0x2e4a45, transparent: true, opacity: 0.7, roughness: 0.2, depthWrite: false })); aigua.position.set((x0 + x1) / 2, 0, (M.z0 + M.z1) / 2); aigua.visible = false; scene.add(aigua);
-    const valvula = peca(scene, new THREE.TorusGeometry(0.2, 0.035, 8, 20), ENCALLADES.includes(i) ? '#7b5a45' : TOCA, V(x0 + 1.1, 1.05, M.z0 + 0.05)); valvula.rotation.y = 0;
+    const aigua = aiguaPurga(M.tram - 1, M.z1 - M.z0 - 0.02); aigua.position.set((x0 + x1) / 2, 0, (M.z0 + M.z1) / 2); aigua.visible = false; scene.add(aigua);
+    const valvula = valvulaManega(scene, V(x0 + 1.1, 1.05, M.z0), ENCALLADES.includes(i), M.alt);
     return { x0, x1, llum, aigua, valvula };
   });
   const ventall = placa(scene, 'MÀNEGA · TRAM 1', V(M.x0 + 0.5, 1.6, M.z0 + 0.02), 0.9, 0.3);
@@ -108,7 +110,7 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
     const a = new THREE.Mesh(new THREE.BoxGeometry(0.02, r * 0.8, 0.01), new THREE.MeshStandardNodeMaterial({ color: '#23211e' })); a.geometry.translate(0, r * 0.4, 0); a.position.set(x, y, z + 0.01); a.rotation.z = -0.4 - Math.random() * 1.5; if (agulla) scene.add(a);
   };
   // l'acoblament: la trapa per on surt, els comptadors i el vidre glaçat
-  cx(80.2, 81.4, 0, 1.4, 2.4, 3.8, FERRO, false);
+  bocaAcoblament(scene, V(80, 0.75, 3.1));
   for (let i = 0; i < 6; i++) cx(82.5 + i * 1.1, 83.3 + i * 1.1, 0.9, 1.7, 0.02, 0.2, '#e6dfcd', false);
   for (let i = 0; i < 6; i++) esfera(82.9 + i * 1.1, 1.3, 0.205, 0.33, ['AQUA', 'FERRUM', 'TERRA-2', 'LESSA', 'CABAL', 'NIMBUS'][i]);
   // els vestidors: les granotes penjades, la bugaderia, el cistell de les brutes, el banc amb la caixa d'eines i l'armari
@@ -117,7 +119,7 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
   cx(96.2, 98, 0, 1.6, 0.1, 1.3, BLANC); const comptadorBug = placa(scene, 'PENJADES 12 · ENTREN 0 · SURTEN 0', V(97.1, 1.35, 1.31), 1.4, 0.22, { fons: '#1d2124', tinta: '#e8e2c0' });
   cx(98.5, 99.4, 0, 0.7, 0.3, 1.1, '#6d6a62');
   cx(92, 95, 0, 0.45, 4.6, 5.3, FUSTA); const caixa = peca(scene, new THREE.BoxGeometry(0.55, 0.3, 0.28), TOCA, V(93.4, 0.6, 4.95));
-  const armari = solta(100.2, 101.8, 0, 2.3, 0.1, 1.1, '#6f757b', false); cx(100.2, 101.8, 0, 2.3, 1.1, 1.15, '#5e6368', false);
+  const armari = feArmari(scene, 100.2, 101.8, 0.1, 1.15, 2.3);
   // el magatzem: prestatges, la vàlvula vella, el banc de l'adaptador
   for (const x of [113, 116.5]) { cx(x, x + 2.6, 0, 2.6, 0.1, 0.7, FERRO); for (const y of [0.6, 1.3, 2]) cx(x, x + 2.6, y, y + 0.05, 0.1, 0.75, '#6c7278', false); }
   const vella = peca(scene, new THREE.CylinderGeometry(0.09, 0.09, 0.3, 12), '#b6893c', V(114.2, 1.36, 0.45)); vella.rotation.z = Math.PI / 2;

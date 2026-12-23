@@ -71,7 +71,7 @@ if (PARTIDA) { Object.assign(e, PARTIDA.e); if (e.fase === 'final') e.fase = 'ni
 const fet = new Set<string>(PARTIDA?.fet ?? []), un = (id: string, f: () => void) => { if (!fet.has(id)) { fet.add(id); f(); } };
 const L = (...ids: Linia[]) => void veus.diu(...ids), C = (...ids: Linia[]) => void veus.comenta(...ids);
 /** Mentre passa una cosa que no es pot interrompre (una conversa d'interfon, una escena): ni es toca res ni es desa. */
-let ocupada = false, girant = 0, amagada = false, negre = false, acabat = false;
+let armariObert = -1, ocupada = false, girant = 0, amagada = false, negre = false, acabat = false;
 /** El supervisor que ve quan la tapadora es nota: d'on ha vingut i quanta estona fa. Fins a `calma`, aquell interfon no torna a preguntar. */
 const sup = { t: -1, zona: '' as Zona | '', calma: 0 };
 const bombaBona = () => e.bomba.acoblament && !e.bomba.rodet, cabal = () => (!e.bomba.acoblament ? 0 : e.bomba.rodet ? 1 : 0.5);
@@ -150,7 +150,7 @@ for (const [k, p] of Object.entries(s.RETOLS) as [keyof typeof s.RETOLS, THREE.V
 a('granotes', () => 'ciGranotes', V(92.8, 1.1, 0.6), () => !e.granota, () => C('ci-v-compta'), 1.5);
 a('bruta', () => 'ciBruta', V(98.95, 0.8, 0.7), () => !e.granota, () => { void (async () => { ocupada = true; negre = true; so.cop(500, 0.3, 0.2); await espera(1.0); e.granota = true; negre = false; await veus.diu('ci-v-bruta', 'ci-v-granota'); ocupada = false; })(); }, 1.3);
 a('caixa', () => 'ciCaixa', s.caixa.position, () => !e.caixa, () => { e.caixa = true; s.caixa.visible = false; C('ci-v-caixa'); }, 1.3);
-a('armari', () => (amagada ? 'ciArmariSurt' : 'ciArmari'), V(101, 1, 1.5), () => e.fase === 'nimbus', () => { amagada = !amagada; bruna.grup.visible = !amagada; so.cop(260, 0.3, 0.3); if (amagada && sup.t >= 0) C('ci-sup-armari'); }, 1.3);
+a('armari', () => (amagada ? 'ciArmariSurt' : 'ciArmari'), V(101, 1, 1.5), () => e.fase === 'nimbus', () => { amagada = !amagada; bruna.grup.visible = !amagada; armariObert = ara + 0.8; so.cop(260, 0.3, 0.3); if (amagada && sup.t >= 0) C('ci-sup-armari'); }, 1.3);
 // la porta del passadís: el primer interfon
 a('interfon1', () => 'ciInterfon', V(106.6, 1.3, 4.6), () => !e.porta1 && sup.t < 0 && ara > sup.calma, () => {
   if (!e.granota || !e.caixa) { C('ci-d-no'); return; }
@@ -363,7 +363,9 @@ function mou(dt: number): void {
       if (cx > a0 - 0.3 && cx < b0 + 0.3) { if (x > b0) b0 = cx - 0.4; else a0 = Math.max(a0, cx + 0.4, x - 0.8); }
       t.aigua.visible = p >= 1 && b0 - a0 > 0.05; t.aigua.scale.x = Math.max(0.01, b0 - a0) / (MANEGA.tram - 1); t.aigua.position.x = (a0 + b0) / 2;
       if (p >= 1) { const h = Math.min(1, (p - 1) * 3) * (MANEGA.alt - 0.15); t.aigua.scale.y = Math.max(0.01, h); t.aigua.position.y = h / 2; }
-      t.valvula.rotation.x = damp(t.valvula.rotation.x, e.tancades[k] ? 4 : 0, 2, dt);
+      t.valvula.rotation.z = damp(t.valvula.rotation.z, e.tancades[k] ? -7 : 0, 2, dt);
+      // (la roda, a tocar de la càmera quan hi passa per davant, la tapava: 1491) mentre la càmera n'és a menys d'un metre, s'amaga
+      t.valvula.visible = !(camera.position.x > t.valvula.position.x - 1.1 && camera.position.x < t.valvula.position.x + 0.3);
     });
     // l'avís, que es vegi: el tram on és la Vet (o el següent) s'omple de llum vermella que parpelleja (1494)
     { let on = -1; for (const k of [i, i + 1]) if (k < TRAMS && purga(k) > 0 && purga(k) < 1) { on = k; break; }
@@ -389,6 +391,7 @@ function mou(dt: number): void {
     s.vA.rotation.x = damp(s.vA.rotation.x, e.A ? 0 : 3, 4, dt); s.vB.rotation.x = damp(s.vB.rotation.x, e.B ? 0 : 3, 4, dt);
     s.diposit6.scale.y = Math.max(0.02, e.aigua6 * 1.9); s.diposit6.position.y = e.aigua6 * 0.95;
     (s.llumAdaptador.material as THREE.MeshStandardNodeMaterial).emissive.set(e.valvula === 'adaptada' || e.valvula === 'muntada' ? 0xffc060 : 0);
+    s.armari.porta.rotation.y = damp(s.armari.porta.rotation.y, ara < armariObert ? -1.6 : 0, 7, dt);
     s.porta1.posa(!e.porta1); s.caixa.visible = !e.caixa; s.vella.visible = e.valvula === 'no';
     // el rellotge (suau: només els altaveus)
     if (e.tNimbus > 120) un('dura', () => L('ci-k-dura', 'ci-k-dura2')); if (e.tNimbus > 240) un('nau', () => L('ci-k-nau', 'ci-k-nau2')); if (e.tNimbus > 420) un('dura2', () => L('ci-k-dura'));
