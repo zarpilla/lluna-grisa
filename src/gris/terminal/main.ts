@@ -230,8 +230,11 @@ const sala = (x0: number, x1: number, alt = 2.75, fons = FONS) => (p: THREE.Vect
 const CAMERES: Record<Zona, (p: THREE.Vector3) => { pos: THREE.Vector3; mira: THREE.Vector3; q: number; fov?: number }> = {
   taller: sala(0, 24, 4.6, TALLER), lavabo: () => ({ pos: V(27.4, 2.8, 5.6), mira: V(25.6, 0.9, 1.4), q: 0.4, fov: 66 }), passadis: sala(28, 40), comptadors: sala(40, 60, 3.1),
   canal: (p) => ({ pos: V(clamp(p.x + 0.5, 63, 87), 2.5, FONS - 0.3), mira: V(p.x, 0.4, 2.2), q: 0.35, fov: 66 }),
-  hangar: (p) => ({ pos: V(clamp(p.x, 98, 146), 3.4, HANGAR - 0.4), mira: V(p.x, 3.2, 7), q: 0.55, fov: 68 }),
+  // (1587) pel davant de les guardes (z petita: l'entrada, el passadís del canal) la càmera va a la paret del canal: des del fons, la guarda i la passarel·la
+  // tapaven la Vet. A partir de mitja guarda, la del fons, que veu la passarel·la i l'escala
+  hangar: (p) => { const d = p.z < 6.5 ? true : p.z > 8.5 ? false : davantH; if (d !== davantH) { davantH = d; saltaCam = true; } return d ? { pos: V(clamp(p.x, 95, 148), 4.6, 0.6), mira: V(p.x, 0.9, 8.5), q: 0.45, fov: 68 } : { pos: V(clamp(p.x, 98, 146), 3.4, HANGAR - 0.4), mira: V(p.x, 3.2, 7), q: 0.55, fov: 68 }; },
 };
+let davantH = true, saltaCam = false;
 /** Els comentaris en arribar a cada lloc, i la primera ràdio (al passadís, el soroll; al lavabo, la conversa). */
 function arriba(z: Zona): void {
   if (e.fase === 'serveis' && z === 'passadis') un('soroll', () => C('te-soroll'));
@@ -300,7 +303,7 @@ await renderer.setAnimationLoop(() => {
   bruna.pas(dt, n, y); mon.timestep = Math.max(dt, 1e-3); mon.step();
 
   const z = zona(bruna.pos), k = grua ? { pos: V(14, 4.2, TALLER - 1.4), mira: V(5, 1.6, 4.2), q: 1, fov: 66 } : CAMERES[z](bruna.pos), mira = V(bruna.pos.x, bruna.pos.y + 1, bruna.pos.z).lerp(k.mira, k.q);
-  if (z !== zonaAra || frame < 3) { camera.position.copy(k.pos); cap.copy(mira); } else { camera.position.lerp(k.pos, 1 - Math.exp(-dt * 5)); cap.lerp(mira, 1 - Math.exp(-dt * 7)); }
+  if (z !== zonaAra || frame < 3 || saltaCam) { camera.position.copy(k.pos); cap.copy(mira); saltaCam = false; } else { camera.position.lerp(k.pos, 1 - Math.exp(-dt * 5)); cap.lerp(mira, 1 - Math.exp(-dt * 7)); }
   if (z !== zonaAra && zonaAra === 'canal') surtCanal();
   zonaAra = z; arriba(z); camera.lookAt(cap); const f = k.fov ?? 62; if (f !== fov) { camera.fov = fov = f; camera.updateProjectionMatrix(); }
   yawFix = Math.atan2(k.pos.x - mira.x, k.pos.z - mira.z);

@@ -301,7 +301,9 @@ const CAMERES: Record<Zona, (p: THREE.Vector3) => Cam> = {
   manega: (p) => (p.x > MANEGA.x1 - 4.5 ? { pos: V(MANEGA.x1 - 0.35, 1.7, MANEGA.z0 + 0.2), mira: V(MANEGA.x1 - 2.3, 1.0, MANEGA.z1 + 0.3), q: 0.6, fov: 72, tall: 'manega-vidre' }
     // (1558) si torna enrere (cap a un resguard), la càmera passa a l'altra banda: sempre darrere seu i mirant cap on va
     : { pos: V(clamp(p.x - 3 * dirM, MANEGA.x0 + 0.3, MANEGA.x1 - 0.5), 1.65, 3), mira: V(p.x + 2 * dirM, 0.9, 3), q: 0.7, fov: 70, tall: dirM > 0 ? 'manega' : 'manega-enrere' }),
-  acoblament: sala(80, 90), vestidors: sala(90, 102), passadisN: sala(102, 112), magatzem: sala(112, 122), comptadors: sala(122, 134),
+  acoblament: sala(80, 90), vestidors: sala(90, 102), magatzem: sala(112, 122), comptadors: sala(122, 134),
+  // (1587) el passadís té la paret de la porta de l'interfon al mig (x 106,85–107,15): la càmera, sempre a la banda de la Vet (abans quedava dins la paret)
+  passadisN: (p) => { const k = sala(102, 112)(p); k.pos.x = p.x < 107 ? clamp(p.x - 1.6, 102.6, 106.4) : clamp(p.x + 1.6, 107.6, 111.4); return k; },
   // l'hangar: des de dalt de la paret de davant, apartant-se de costat a la franja del sud; al fons (darrere les llançadores i la 6, on es crida
   // el control), una altra càmera alta pel passadís del fons, darrere seu, que hi veu la Vet i la finestra del control
   hangar: (p) => {

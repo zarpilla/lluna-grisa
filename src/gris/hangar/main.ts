@@ -341,10 +341,12 @@ function zona(p: THREE.Vector3): Zona {
   return 'hangar';
 }
 const sala = (x0: number, x1: number, alt = 2.75) => (p: THREE.Vector3) => ({ pos: V(clamp(p.x + 0.5, x0 + 3.2, x1 - 3.2), alt, FONS - 0.35), mira: V(p.x, 1.0, 1.9), q: 0.35, fov: 64 });
+let davantH = true;
 const CAMERES: Record<Zona, (p: THREE.Vector3) => { pos: THREE.Vector3; mira: THREE.Vector3; q: number; fov?: number }> = {
   taller: sala(0, 24, 4.6), lavabo: () => ({ pos: V(27.4, 2.8, 5.6), mira: V(25.6, 0.9, 1.4), q: 0.4, fov: 66 }), passadis: sala(28, 40), comptadors: sala(40, 60, 3.1),
   canal: (p) => ({ pos: V(clamp(p.x + 3, 63, 89), 2.7, FONS - 0.3), mira: V(p.x, 0.4, 2.2), q: 0.35, fov: 66 }),      // (de biaix: just a sobre es veia el monyo i mig cos tallat; 1515)
-  hangar: (p) => ({ pos: V(clamp(p.x, 98, 146), 3.6, HANGAR - 0.4), mira: V(p.x, 2.4, 7), q: 0.55, fov: 68 }),      // (la Vet es veu sencera de 12 m cap al fons: 1515)
+  // (la Vet es veu sencera de 12 m cap al fons: 1515) (1587) pel davant de les guardes, la càmera va a la paret del canal: des del fons, la guarda i la passarel·la la tapaven
+  hangar: (p) => { const d = p.z < 6.5 ? true : p.z > 8.5 ? false : davantH; if (d !== davantH) { davantH = d; snap = true; } return d ? { pos: V(clamp(p.x, 95, 148), 4.6, 0.6), mira: V(p.x, 0.9, 8.5), q: 0.45, fov: 68 } : { pos: V(clamp(p.x, 98, 146), 3.6, HANGAR - 0.4), mira: V(p.x, 2.4, 7), q: 0.55, fov: 68 }; },
   cambra: () => ({ pos: V(203.2, 2.1, 0.3), mira: V(201.3, 0.6, 2.0), q: 0.25, fov: 78 }),      // (a la cantonada de la purga, la purga no sortia: 1522)
 };
 
