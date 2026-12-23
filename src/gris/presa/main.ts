@@ -21,7 +21,7 @@ import { T, Veus } from '../veus';
 import { partSeguent } from '../part';
 import { ESCALES, feSales } from './sales';
 import { AcabatSales } from './acabat';
-import { desa, desaPresa, esborraPresa, llegeix, llegeixPresa, posaZona } from '../desa';
+import { decideix, desa, desaPresa, esborraPresa, llegeix, llegeixPresa, posaZona } from '../desa';
 
 const Q = new URLSearchParams(location.search), el = (id: string) => document.getElementById(id)!, V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const { clamp, lerp, damp, smoothstep: ss } = THREE.MathUtils;
@@ -80,7 +80,7 @@ const accions: Accio[] = [
   { id: 'retol', nom: () => 'prRetol', on: V(20.1, 14, 2.3), abast: 1.7, si: () => true, fes: () => C('pr-retol') },
   ...[0, 1].map((i): Accio => ({ id: 'pou' + i, nom: () => (['prPouA', 'prPouB', 'prPouAe', 'prPouBe'] as const)[i + (e.pou[i] ? 2 : 0)], on: V([24, 26.5][i], 12.75, 0.5), abast: 1.3, si: () => true, fes: () => { e.pou[i] = !e.pou[i]; e.preuObj += e.pou[i] ? 0.37 : -0.06; if (!e.pou[i]) C('pr-pou2'); else if (fet.has('preu')) C('pr-pou'); else un('preu', () => void veus.diu('pr-pou').then(() => new Promise((r) => setTimeout(r, 1400))).then(() => veus.diu('pr-preu', 'pr-preu2'))); } })),      // (1578) el preu puja, i quan torna a rajar, gairebé no baixa
   { id: 'preu', nom: () => 'prPreu', on: V(32.9, 13.8, 1.25), abast: 1.6, si: () => true, fes: () => L('pr-val', 'pr-val2', 'pr-val3', 'pr-val4') },
-  { id: 'aqua', nom: () => 'prAqua', on: V(29.6, 12.75, 0.5), abast: 1.3, si: () => e.gent === 'sopen', fes: () => { e.gent = 'avisats'; e.gentT = 0; fet.add('aqua-aturada'); L('pr-timbre', 'pr-timbre2', 'pr-timbre3'); } },
+  { id: 'aqua', nom: () => 'prAqua', on: V(29.6, 12.75, 0.5), abast: 1.3, si: () => e.gent === 'sopen', fes: () => { e.gent = 'avisats'; e.gentT = 0; fet.add('aqua-aturada'); if (DESA) decideix('aqua-aturada'); L('pr-timbre', 'pr-timbre2', 'pr-timbre3'); } },
   { id: 'portaMenjador', nom: () => 'prPorta', on: V(19.9, 13, 4.9), abast: 1.3, si: () => e.porta < 0.5, fes: () => { if (e.gent === 'fora') { e.porta = 1; so.cop(700, 0.2, 0.3); } else C('pr-ara-no'); } },
   { id: 'sopa', nom: () => 'prSopa', on: V(8, 12.8, 1.9), abast: 1.9, si: () => true, fes: () => C('pr-sopa4') },
 

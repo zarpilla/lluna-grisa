@@ -26,12 +26,15 @@ import { ES, GIR_ESCOLA, aEscola } from './escola';
 import { GIR_PRESA, aPresa } from './zones';
 import { dePresa } from './vall';
 import { placa } from './presa/sales';
+import { decideix, decidit } from './desa';
 import { abs, dot, float, normalView, positionView, positionViewDirection, pow, smoothstep, uv } from 'three/tsl';
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const espera = (s: number) => new Promise<void>((r) => setTimeout(r, s * 1000));
 /** L'aigua de tota la part: on la va deixar la descàrrega del final de la part 1. */
 export const NIVELL_P3 = RIUADA.cop;
+/** Si l'ombra de la caseta va veure l'Iri a la part 1 (desa.ts): el focus va més de pressa. */
+const VISTA = decidit('vista'), PROVA_BOT = new URLSearchParams(location.search).has('bot');
 const N = NIVELL_P3;
 /** La teulada de l'escola (escola.py: H = 4,1, i el terrat a sobre); z, cap a la plaça. */
 export const TEULADA = aEscola(0, 4.12, 0), XEMENEIA = aEscola(-4.6, 4.12, -1.6), GANXO = aEscola(-1.2, 4.12, 3.55), CLARABOIA = aEscola(2.6, 4.2, -1.3);
@@ -73,6 +76,7 @@ export class Negada {
   private estat: Estat = 'fora'; private estatT = 0; private esperaFora = 30; private purga: 'no' | 'avisa' | 'oberta' | 'feta' = 'no'; private purgaT = 0;
   private llumEsc = new THREE.PointLight(0xffa040, 0, 9, 1.4);
   private escotilla!: THREE.Mesh; private manega!: THREE.Mesh; private llanterna!: THREE.SpotLight; private conLl!: THREE.Mesh; private llAngle = 0;
+  private llibreta: THREE.Mesh | null = null;
   private focus!: THREE.SpotLight; private conF!: THREE.Mesh; private focusAngle = 0; private vista_ = 0; private enxampada = 0;
   private corda!: THREE.Mesh; private corda2!: THREE.Mesh; private llumCasc!: THREE.SpotLight; private casc = false;
   private llancadora = new THREE.Group(); private aigua!: THREE.Mesh; private sala = new THREE.Group();
@@ -224,6 +228,10 @@ export class Negada {
     a('n-ganxo', 'nGanxo', GANXO.clone().setY(GANXO.y + 0.2), () => enBarca() && !this.ganxo && this.estirades < 3, () => { this.ganxo = true; this.so.cop(500, 0.1, 0.2); void this.veus.comenta('n-i-ganxo'); }, 1.6);
     a('n-estira', 'nEstira', XEMENEIA.clone().setY(XEMENEIA.y + 0.9), () => enBarca() && this.estirades < 3 && lliure(), () => void this.estira(), 1.7, [0.4, 0.7, 0.4], GIR_ESCOLA);
     a('n-claraboia', 'nClaraboia', CLARABOIA.clone().setY(CLARABOIA.y + 0.35), () => (this.pas === 'barca' || this.pas === 'rem') && !this.barca.muntada && lliure() && !this.g.vista && this.bruna.pos.y > TEULADA.y - 0.3, () => void this.culpaPla('c-aula', ES.centre.clone()), 1.8, [0.65, 0.2, 0.5], GIR_ESCOLA);
+    // la llibreta de la cuina de la bomba, que sura a la plaça: recollir-la vol dir remar on el focus mira (l'epíleg se'n recorda)
+    { const on = this.l.poble.aixeta.clone().setY(N + 0.05), m = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.03, 0.22), new THREE.MeshStandardNodeMaterial({ color: new THREE.Color('#d9cfb8'), roughness: 0.9 }));
+      m.position.copy(on); m.visible = !decidit('llibreta'); this.escena.add(m); this.llibreta = m;
+      a('n-llibreta', 'nLlibreta', on, () => this.pas === 'rem' && m.visible && lliure(), () => { m.visible = false; this.so.cop(900, 0.1, 0.15); if (!PROVA_BOT) decideix('llibreta'); void this.veus.comenta('n-i-llibreta', 'n-i-llibreta2'); }, 2.4); }
     a('n-retol', 'nRetol', BOIA.clone().addScaledVector(DOC_DIR, -BOIA_R + 0.3).setY(N + 0.95), () => this.pas === 'rem' && !this.barca.muntada, () => void this.veus.comenta('n-retol'), 2.0, [0.45, 0.25, 0.05]);
     a('n-valvula', 'nValvula', BOIA.clone().addScaledVector(DOC_DIR, BOIA_R - 0.95).setY(N + 0.75), () => this.pas === 'rem' && !this.barca.muntada && lliure(), () => this.giraValvula(), 1.6);
     a('n-entra', 'nEntra', ESCOTILLA.clone(), () => this.pas === 'rem' && this.purga === 'oberta' && !this.barca.muntada && !this.ocupat, () => void this.entra(), 3.4, [0.55, 0.6, 0.1]);
@@ -268,6 +276,8 @@ export class Negada {
   private async nit() {
     this.ocupat = true; this.g.foscor = 0.1; this.bruna.teletransporta(aEscola(-0.5, 4.35, 0.5)); this.bruna.rumb = GIR_ESCOLA;
     await espera(3); await this.veus.diu('n-i-nit'); await espera(2.2); await this.veus.diu('n-i-ja'); await espera(1.5);
+    // la decisió de l'escola (part 1): cap on va deixar anar l'aigua de l'aula
+    if (decidit('horts')) { await this.veus.diu('n-i-horts'); await espera(1); } else if (decidit('carrer')) { await this.veus.diu('n-i-carrer'); await espera(1); }
     if (!this.casc) await this.veus.diu('n-i-fosc');
     this.ocupat = false;
     while (!this.casc) await espera(0.2);
@@ -372,7 +382,7 @@ export class Negada {
   private escombra(dt: number) {
     const on = this.pas === 'rem' && this.vist.has('bondia'); this.focus.intensity = on ? 90000 : 0; this.conF.visible = on; if (!on) return;
     // escombra el llac d'un costat a l'altre, cap al poble
-    this.focusAngle += dt * 0.22; const cap = Math.atan2(ES.centre.x - FOCUS.x, ES.centre.z - FOCUS.z), az = cap + Math.sin(this.focusAngle) * 0.62, dist = 120 + Math.sin(this.focusAngle * 0.37) * 90;
+    this.focusAngle += dt * (VISTA ? 0.3 : 0.22); const cap = Math.atan2(ES.centre.x - FOCUS.x, ES.centre.z - FOCUS.z), az = cap + Math.sin(this.focusAngle) * 0.62, dist = 120 + Math.sin(this.focusAngle * 0.37) * 90;
     const t = V(FOCUS.x + Math.sin(az) * dist, N, FOCUS.z + Math.cos(az) * dist); this.focus.target.position.copy(t); this.conF.position.copy(FOCUS); this.conF.lookAt(t);
     // l'enxampa si és dins el con i res no la tapa (les teulades fan ombra)
     const p = this.bruna.pos.clone().setY(this.bruna.pos.y + 1), d = p.clone().sub(FOCUS), dir = t.clone().sub(FOCUS).normalize(), l = d.length();
@@ -386,6 +396,7 @@ export class Negada {
   }
   /** El focus a la part 5 (volta.ts): va i ve sobre l'eix de la presa al poble, a l'alçada de la barca penjada (`p`), i diu si l'enxampa. Per la vora no hi arriba. Sense `p`, apagat. */
   escombraVol(dt: number, p: THREE.Vector3 | null): boolean {
+    if (this.llibreta) this.llibreta.visible = false;      // (al vol de la part 5, la plaça ja no és cosa seva)
     this.focus.intensity = p ? 90000 : 0; this.conF.visible = !!p; if (!p) return false;
     this.focusAngle += dt * Math.PI * 2 / 12; const a = Math.atan2(ES.centre.x - FOCUS.x, ES.centre.z - FOCUS.z) + Math.sin(this.focusAngle) * ESCOMBRA, d = Math.max(20, Math.hypot(p.x - FOCUS.x, p.z - FOCUS.z));
     const t = V(FOCUS.x + Math.sin(a) * d, p.y - 1, FOCUS.z + Math.cos(a) * d); this.focus.target.position.copy(t); this.conF.position.copy(FOCUS); this.conF.lookAt(t);
@@ -442,7 +453,7 @@ export class Negada {
     const c0 = XEMENEIA.clone().setY(XEMENEIA.y + 1.0), c1 = this.barca.on.clone().setY(N + 0.4), mig = this.ganxo ? GANXO.clone().setY(GANXO.y + 0.15) : null;
     const tram = (o: THREE.Mesh, a: THREE.Vector3, z: THREE.Vector3) => { o.position.copy(a).lerp(z, 0.5); o.scale.y = a.distanceTo(z); o.quaternion.setFromUnitVectors(V(0, 1, 0), z.clone().sub(a).normalize()); };
     this.corda.visible = this.pas === 'barca' || this.pas === 'nit'; this.corda2.visible = this.corda.visible && !!mig; tram(this.corda, c0, mig ?? c1); if (mig) tram(this.corda2, mig, c1);      // (i del ganxo a la barca, que abans no es veia)
-    if (this.pas === 'barca' && this.barca.muntada) { this.acaba('barca'); this.pas = 'rem'; void this.veus.diu('n-i-bondia').then(() => this.vist.add('bondia')); }
+    if (this.pas === 'barca' && this.barca.muntada) { this.acaba('barca'); this.pas = 'rem'; void this.veus.diu('n-i-bondia').then(() => { this.vist.add('bondia'); if (VISTA) void this.avis('n-k-vista'); }); }      // (si l'ombra de la caseta la va veure a la part 1, la Kessel ho recorda i el focus va més de pressa)
     if (this.pas === 'vol') return; this.recollida(dt); this.escombra(dt); if (this.pas === 'rem' || this.pas === 'barca') this.mira(dt);
     // de la boia estant: si la llanterna la troba mentre l'escotilla és oberta
     if (this.purga === 'oberta' && this.llanternaHiMira && !this.barca.muntada && this.bruna.pos.distanceTo(BOIA) < 3 && !this.vist.has('ll-' + Math.floor(this.t / 9))) { this.vist.add('ll-' + Math.floor(this.t / 9)); void this.veus.comenta('n-i-llanterna'); }

@@ -12,6 +12,22 @@ const CLAU_OMBRA = 'lluna-grisa-ombra';
 export function marcaOmbra(): void { try { localStorage.setItem(CLAU_OMBRA, '1'); } catch { /* res */ } }
 export function ombraVista(): boolean { try { return localStorage.getItem(CLAU_OMBRA) === '1'; } catch { return false; } }
 
+/**
+ * Les decisions (pla-llarg.md, «Gir: menys trencaclosques, més decisions»): passen d'una part a l'altra, i l'epíleg les recull. Duren fins que
+ * es comença de zero. Com l'ombra, només es marquen sense ?inici (les proves no les toquen).
+ *   coixa          la Llavor amb la vàlvula del ganxo (part 1)        aqua-aturada   l'Iri va aturar Aqua als comptadors (presa)
+ *   horts / carrer cap on va anar l'aigua de l'aula (part 1)          vista          l'ombra de la caseta la va veure (part 1, acte 3)
+ *   llibreta       l'Iri va salvar la llibreta de la cuina (part 3)
+ */
+const CLAU_DECISIONS = 'lluna-grisa-decisions';
+export type Decisio = 'coixa' | 'aqua-aturada' | 'horts' | 'carrer' | 'vista' | 'llibreta';
+const decisions = (): Set<Decisio> => { try { return new Set(JSON.parse(localStorage.getItem(CLAU_DECISIONS) ?? '[]')); } catch { return new Set(); } };
+export function decideix(d: Decisio, si = true): void {
+  const s = decisions(); if (si) s.add(d); else s.delete(d);
+  try { localStorage.setItem(CLAU_DECISIONS, JSON.stringify([...s])); } catch { /* res */ }
+}
+export function decidit(d: Decisio): boolean { return decisions().has(d); }
+
 /** El joc es deia Tèbia fins al 2026-12-21: les partides desades amb els noms vells passen als nous. */
 try {
   for (const [vella, nova] of [['tebia-gris', CLAU], ['tebia-presa', CLAU_PRESA], ['tebia-zona', CLAU_ZONA], ['tebia-musica', CLAU_MUSICA]]) {
@@ -41,7 +57,7 @@ export function llegeix(): Partida | null {
   try { const p = JSON.parse(localStorage.getItem(CLAU) ?? 'null') as Partida | null; return p && p.v === VERSIO ? p : null; } catch { return null; }
 }
 export function desa(p: Partida): void { try { localStorage.setItem(CLAU, JSON.stringify(p)); } catch { /* sense lloc: es juga igual */ } }
-export function esborra(): void { try { localStorage.removeItem(CLAU); localStorage.removeItem(CLAU_PRESA); localStorage.removeItem(CLAU_CISTERNA); localStorage.removeItem(CLAU_TERMINAL); localStorage.removeItem(CLAU_ZONA); localStorage.removeItem(CLAU_OMBRA); localStorage.removeItem(CLAU_HANGAR); localStorage.removeItem(CLAU_VOL); } catch { /* res */ } }
+export function esborra(): void { try { localStorage.removeItem(CLAU); localStorage.removeItem(CLAU_PRESA); localStorage.removeItem(CLAU_CISTERNA); localStorage.removeItem(CLAU_TERMINAL); localStorage.removeItem(CLAU_ZONA); localStorage.removeItem(CLAU_OMBRA); localStorage.removeItem(CLAU_DECISIONS); localStorage.removeItem(CLAU_HANGAR); localStorage.removeItem(CLAU_VOL); } catch { /* res */ } }
 export const VERSIO_PARTIDA = VERSIO;
 
 // ---- La presa ----

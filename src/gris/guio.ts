@@ -29,7 +29,7 @@ import { ES, GIR_ESCOLA, type Escola } from './escola';
 import type { Lloc, Zona } from './lloc';
 import type { So } from './so';
 import { T, type Linia, type Tria, type Veus } from './veus';
-import { VERSIO_PARTIDA, type Partida } from './desa';
+import { VERSIO_PARTIDA, decideix, type Partida } from './desa';
 import { MA, familia } from './sons-accions';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { Negada } from './negada';
@@ -65,6 +65,8 @@ export class Guio {
   radio = false;
   motor = 0;
   pressio = 1; pas = true; aixeta = false; private tos = 0;
+  /** Si les decisions es marquen per a les parts següents (desa.ts, `decideix`): no a les proves (?inici, ?bot). */
+  private readonly desa = (() => { const q = new URLSearchParams(location.search); return !q.get('inici') && !q.has('bot'); })();
   trams: Partial<Record<Tram, number>> = {};
   acabat = false;
   /** Quan és cert, la càmera mira la presa (el final). */
@@ -341,7 +343,7 @@ export class Guio {
         if (B.veu(this.bruna.pos)) { quieta += 0.1; if (quieta > 1.5 && !avisat) { avisat = true; void this.veus.comenta('i-ajup', 'v-ajup'); } } await espera(0.1);
       }
     }
-    await espera(1.5); B.encen(false); await espera(1); await this.avis('k-avaria'); if (avisat) void this.veus.comenta('i-perpoc');
+    await espera(1.5); B.encen(false); await espera(1); await this.avis('k-avaria'); if (avisat) { void this.veus.comenta('i-perpoc'); if (this.desa) decideix('vista'); }      // (si l'ha vista, a la part 3 el focus la busca més)
     this.vist.add('ombra'); this.ombra = false;
   }
   /** El «Què has fet?»: l'Iri sencera, d'esquena, a la barana, i el llac a mitges al davant (1385). Si era lluny de la presa (a l'escala de la porta, a la
@@ -505,6 +507,7 @@ export class Guio {
   private parlaAigua() {
     const E = this.esc, { carrer, horts } = E.comporta; if (E.aigua <= 0) return;
     void this.veus.comenta(carrer && horts ? 'i-mig' : carrer ? 'i-carrer' : horts ? 'i-horts' : 'i-enlloc');
+    if (this.desa) { decideix('horts', horts && !carrer); decideix('carrer', carrer && !horts); }      // (la decisió de l'escola: la part 3 i l'epíleg ho recorden)
   }
   /** (1545) Com arriba el senyal de la Vet, de 0 a 1, mentre l'Iri és a la manovella amb corrent (sense so també es veu quantes voltes falten); null si no. */
   get senyalPlat(): number | null {
@@ -660,9 +663,9 @@ export class Guio {
       await this.veus.diu('v-prem', 'i-cruix', 'v-coixa', 'v-coixa2');
       do r = await this.veus.tria('seca-si', this.sobre.has('bona') ? 'bona' : 'seca-no'); while (!r);
       if (r === 'seca-no') { await this.veus.diu('v-seca-no'); this.radio = false; this.fase = 'poble'; this.provaSegona = true; return; }
-      if (r === 'seca-si') { this.vist.add('coixa'); this.sobre.delete('bona'); this.pintaSobre(); await this.veus.diu('v-seca-si'); this.fase = 'munta'; return; }
+      if (r === 'seca-si') { this.vist.add('coixa'); if (this.desa) decideix('coixa'); this.sobre.delete('bona'); this.pintaSobre(); await this.veus.diu('v-seca-si'); this.fase = 'munta'; return; }
     }
-    this.sobre.delete('seca'); this.vist.delete('coixa'); this.pintaSobre();
+    this.sobre.delete('seca'); this.vist.delete('coixa'); if (this.desa) decideix('coixa', false); this.pintaSobre();
     await this.veus.diu('i-cuina', 'v-gent', 'i-gent', 'v-serveixi'); this.fase = 'munta';
   }
   private async munta() {
