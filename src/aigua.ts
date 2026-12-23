@@ -42,7 +42,7 @@ export function feAigua(ter: Terreny, atm: Atmosfera, fora?: AiguaFora): THREE.M
     m.opacityNode = Fn(() => max(max(tapa, fr), riba).mul(fora ? fora.mascara(dades) : smoothstep(0.05, 0.5, dades.r)).mul(smoothstep(0, 0.04, fons)))();
     m.alphaTest = 0.01; m.depthWrite = false;
   }
-  const mesh = new THREE.Mesh(g, m); mesh.renderOrder = 2;
+  const mesh = new THREE.Mesh(g, m); mesh.renderOrder = 2; mesh.userData.aigua = !!dades;      // (dibuix.ts: al gravat, l'aigua opaca, que tapi el que és a sota: 1566)
   mesh.position.set(fora ? fora.x : L.x, 0, fora ? fora.z : L.z); mesh.receiveShadow = !!dades;
   mesh.onBeforeRender = () => { mesh.position.y = atm.aigua.value as number; mesh.visible = (atm.aigua.value as number) > L.fons + 0.05 && (!fora || mesh.visible); };
   return mesh;

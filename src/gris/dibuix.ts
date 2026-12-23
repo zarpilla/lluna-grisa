@@ -214,6 +214,7 @@ export class Dibuix {
         if (!b && crea && !this.tornar.has(a) && ((a as any).isMeshStandardMaterial || (a as any).isMeshStandardNodeMaterial || (a as any).isMeshLambertNodeMaterial)) {
           const t = this.toon(a); b = t;
           if ((a as any).isMeshLambertNodeMaterial) { t.normalNode = (a as any).normalNode; t.colorNode = sat((a as any).colorNode, 1.5).mul(1.9); t.mrtNode = mrt({ tinta: vec4(0) }); }        // l'herba, sense contorn
+          if (x.userData.aigua) { t.transparent = false; t.depthWrite = true; t.alphaTest = 0.4; }      // (1566) l'aigua del llac i de la riuada: opaca i amb profunditat, que tapi el que hi ha a sota i en faci la línia
           if ((x as any).isSkinnedMesh) { t.color.multiplyScalar(1.7); t.mrtNode = marca(CODI.iri); }                                            // l'Iri, més clara: ha de destacar del fons
           this.mats.set(a, b);
         }

@@ -16,6 +16,7 @@ export class Musica {
   private proper = 0; private finsA = 0;
   volum = 1;
 
+  repren(): void { void this.c?.resume(); }
   engega(): void {
     if (this.c) return;
     this.c = new AudioContext(); this.sortida = this.c.createGain(); this.sortida.gain.value = this.volum; this.sortida.connect(this.c.destination);

@@ -7,6 +7,8 @@ export class So {
   private tot!: BiquadFilterNode; private totG!: GainNode;
   private soroll!: AudioBuffer; private passa = 0;
 
+  /** Si l'AudioContext s'ha creat sense un clic (en continuar sol: 1551), es reprèn amb la primera tecla o clic. */
+  repren(): void { void this.c?.resume(); }
   engega(): void {
     if (this.c) return;
     const c = this.c = new AudioContext(), sortida = c.createGain(); sortida.gain.value = 0.5; this.tot = c.createBiquadFilter(); this.tot.type = 'lowpass'; this.tot.frequency.value = 20000; sortida.connect(this.tot).connect(c.destination); this.totG = sortida;

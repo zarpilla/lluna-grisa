@@ -26,7 +26,7 @@ import { ES, GIR_ESCOLA, aEscola } from './escola';
 import { GIR_PRESA, aPresa } from './zones';
 import { dePresa } from './vall';
 import { placa } from './presa/sales';
-import { abs, dot, float, normalView, positionViewDirection, pow, smoothstep, uv } from 'three/tsl';
+import { abs, dot, float, normalView, positionView, positionViewDirection, pow, smoothstep, uv } from 'three/tsl';
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const espera = (s: number) => new Promise<void>((r) => setTimeout(r, s * 1000));
@@ -46,13 +46,15 @@ const ESCOTILLA = DOC.clone().addScaledVector(DOC_DIR, -2.0).setY(N + 0.95);
 /** La porta de la muntanya d'on surt la guarda, i cap on se'n va (a l'est, per sobre del congost). */
 const PORTA_G = aPresa(-118, 21.5, 8), EST = V(470, 95, -470);
 /** El focus de la caseta de dalt de la presa. */
-const FOCUS = aPresa(-18, 27.6, 1.2);
+export const FOCUS = aPresa(-18, 27.6, 1.2);
+/** Fins on escombra el focus a banda i banda de l'eix presa–escola (rad), i l'obertura del con: el que en queda fora, no ho veu mai (1568). */
+export const ESCOMBRA = 0.16, CON_F = 0.075;
 /** La cambra de bombes, a dins de la guarda: lluny de tot, a dalt del cel (és tancada i no es veu res de fora). */
 const SALA = V(0, 420, 0), SALA_M = { x: 1.6, z: 1.25, h: 2.3 };
 /** La marca de nivell nova, a la cara de la presa del costat del llac. */
 const MARCA = aPresa(14, N + 3.4, 3.15);
 /** La guarda: quant triga a sortir, quant beu, quant triga a marxar, i quant s'està fora. */
-const RECOLLIDA = { surt: 10, beu: 32, marxa: 9, fora: 55, purga: 3.2, oberta: 12 };
+const RECOLLIDA = { surt: 10, beu: 32, marxa: 9, fora: 55, purga: 3.2, oberta: 18 };      // (oberta: 18 s, i l'Iri avisa, 1565)
 
 export type PasP3 = 'nit' | 'barca' | 'rem' | 'dins' | 'vol' | 'fi';
 export interface FotoP3 { pas: PasP3; ganxo: boolean; estirades: number; valvula: number; vist: string[]; t: number; tram: number; trams: Record<string, number> }
@@ -69,6 +71,7 @@ export class Negada {
   private escena!: THREE.Scene; private mon!: RAPIER.World;
   private guarda = new THREE.Group(); private model: THREE.Object3D | null = null; private flames: THREE.Object3D[] = [];
   private estat: Estat = 'fora'; private estatT = 0; private esperaFora = 30; private purga: 'no' | 'avisa' | 'oberta' | 'feta' = 'no'; private purgaT = 0;
+  private llumEsc = new THREE.PointLight(0xffa040, 0, 9, 1.4);
   private escotilla!: THREE.Mesh; private manega!: THREE.Mesh; private llanterna!: THREE.SpotLight; private conLl!: THREE.Mesh; private llAngle = 0;
   private focus!: THREE.SpotLight; private conF!: THREE.Mesh; private focusAngle = 0; private vista_ = 0; private enxampada = 0;
   private corda!: THREE.Mesh; private corda2!: THREE.Mesh; private llumCasc!: THREE.SpotLight; private casc = false;
@@ -79,7 +82,14 @@ export class Negada {
   /** Per a la prova automàtica: el darrer que ha dit la guarda o la Kessel. */
   readonly avisos: string[] = [];
 
-  constructor(private g: Guio, private l: Lloc, private veus: Veus, private so: So, private atm: Atmosfera, private bruna: Bruna, private barca: Barca, private bici: Bici) {}
+  constructor(private g: Guio, private l: Lloc, private veus: Veus, private so: So, private atm: Atmosfera, private bruna: Bruna, private barca: Barca, private bici: Bici) {
+    // (1564) la barca no es fica sota el ràfec de l'escola (parets a ±6,9 i ±3,9; un metre de marge), i (1567) topa amb la boia en lloc de travessar-la
+    const o = aEscola(0, 0, 0), Y = V(0, 1, 0);
+    barca.vora = (x, z) => {
+      const l = V(x - o.x, 0, z - o.z).applyAxisAngle(Y, -GIR_ESCOLA), px = 8.0 - Math.abs(l.x), pz = 5.0 - Math.abs(l.z);
+      return Math.max(px > 0 && pz > 0 ? Math.min(px, pz) : 0, BOIA_R + 0.3 - Math.hypot(x - BOIA.x, z - BOIA.z));
+    };
+  }
 
   /** Comença (o torna on era). Espera que main.ts hagi posat `escena`, `mon` i `solid`. */
   async inicia(inici: string | null, foto?: FotoP3): Promise<void> {
@@ -156,6 +166,8 @@ export class Negada {
     S.add(this.guarda); this.guarda.visible = false;
     void new GLTFLoader().loadAsync('models/guarda.glb').then((gl) => { this.model = gl.scene; gl.scene.traverse((o) => { if (o.name.includes('flama')) this.flames.push(o); if (o instanceof THREE.Mesh) o.castShadow = true; }); this.guarda.add(gl.scene); });
     this.escotilla = caixa(1.1, 1.2, 0.12, '#2d3136', ESCOTILLA, Math.atan2(DOC_DIR.x, DOC_DIR.z)); this.escotilla.visible = false; this.escotilla.material = mat('#2d3136', 0.55, 0.45);
+    // (1565) quan s'obre, un llum taronja que fa pampallugues a la boca de l'escotilla: es veu des de la boia i des de l'aigua
+    this.llumEsc.position.copy(ESCOTILLA).addScaledVector(DOC_DIR, -0.6).setY(ESCOTILLA.y + 0.2); S.add(this.llumEsc);
     roda(0.22, GROC, V(0, 0, 0.1), this.escotilla); for (const y of [-0.45, 0.45]) peca(new THREE.BoxGeometry(1.0, 0.06, 0.05), FERRO, V(0, y, 0.08), this.escotilla);
     this.manega = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 1, 16), mat('#1d1e1f', 0.5)); this.manega.visible = false; S.add(this.manega);
     this.llanterna = new THREE.SpotLight(0xfff1d6, 0, 40, 0.42, 0.5, 1.2); S.add(this.llanterna, this.llanterna.target);
@@ -195,7 +207,7 @@ export class Negada {
     const g = new THREE.ConeGeometry(Math.tan(angle) * llarg, llarg, 24, 1, true).translate(0, -llarg / 2, 0).rotateX(-Math.PI / 2);
     // sense boira (additiu amb la boira, era una franja beix opaca: 1499), més fort a la sortida i esvaït a les vores i al lluny
     const mat = new THREE.MeshBasicNodeMaterial({ color: new THREE.Color(color), transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, fog: false });
-    mat.opacityNode = float(forca).mul(pow(uv().y, corba)).mul(smoothstep(0.05, 0.6, abs(dot(normalView, positionViewDirection))));
+    mat.opacityNode = float(forca).mul(pow(uv().y, corba)).mul(smoothstep(0.05, 0.6, abs(dot(normalView, positionViewDirection)))).mul(smoothstep(4, 16, positionView.length()));      // (i res a tocar de la càmera: era una cinta beix que travessava la guarda, 1570)
     const m = new THREE.Mesh(g, mat); this.escena.add(m); return m;
   }
   private posaBarca() {
@@ -318,6 +330,7 @@ export class Negada {
     if (this.valvula === 0 && this.purga === 'avisa') this.purga = 'no';
   }
   private recollida(dt: number) {
+    this.llumEsc.intensity = this.purga === 'oberta' ? 30 * (0.7 + 0.3 * Math.sign(Math.sin(this.t * 7))) : 0;
     this.estatT += dt; const G = this.guarda, R = RECOLLIDA, gir = Math.atan2(DOC_DIR.x, DOC_DIR.z) + Math.PI / 2;
     const vol = (de: THREE.Vector3, a: THREE.Vector3, k: number) => { const e = THREE.MathUtils.smootherstep(k, 0, 1), p = de.clone().lerp(a, e); p.y += Math.sin(Math.PI * e) * 14;
       if (de === DOC) { const u = THREE.MathUtils.smoothstep(e, 0, 0.2) * (1 - e); p.addScaledVector(DOC_DIR, 5 * u); p.y += 6 * u; }      // (en marxar, primer s'aparta de la boia i puja: no passa per sobre de l'Iri, 1503)
@@ -341,8 +354,8 @@ export class Negada {
       this.llAngle += dt * (Math.PI * 2 / 8); const on = BOIA.clone().add(V(Math.sin(this.llAngle) * 7, 0, Math.cos(this.llAngle) * 7)).setY(N); const ull = DOC.clone().setY(DOC.y + 0.6);
       this.llanterna.intensity = 260; this.llanterna.position.copy(ull); this.llanterna.target.position.copy(on); this.conLl.visible = true; this.conLl.position.copy(ull); this.conLl.lookAt(on);
       // la purga: si l'aigua hi arriba a raig fluix, es creu embussada i obre l'escotilla de la cambra de bombes uns segons
-      if (this.purga === 'avisa') { this.purgaT += dt; if (this.purgaT > R.purga) { this.purga = 'oberta'; this.purgaT = 0; this.escotilla.visible = true; this.escotilla.position.copy(ESCOTILLA).setY(ESCOTILLA.y + 1.3); void this.avis('n-g-purga'); } }
-      else if (this.purga === 'oberta') { this.purgaT += dt; if (this.purgaT > R.oberta && !this.ocupat) { this.purga = 'feta'; this.escotilla.visible = false; void this.avis('n-g-purgafeta'); } }
+      if (this.purga === 'avisa') { this.purgaT += dt; if (this.purgaT > R.purga) { this.purga = 'oberta'; this.purgaT = 0; this.escotilla.visible = true; this.escotilla.position.copy(ESCOTILLA).setY(ESCOTILLA.y + 1.3); void this.avis('n-g-purga').then(() => { if (this.purga === 'oberta' && !this.ocupat) void this.veus.comenta('n-i-escotilla'); }); } }
+      if (this.purga === 'oberta') { this.purgaT += dt; if (this.purgaT > R.oberta && !this.ocupat) { this.purga = 'feta'; this.escotilla.visible = false; void this.avis('n-g-purgafeta'); } }
       if (this.estatT > R.beu * (this.valvula === 1 ? 1.6 : 1) && this.purga !== 'oberta' && this.purga !== 'avisa' && !this.ocupat) { this.estat = 'marxa'; this.estatT = 0; this.purga = 'no'; }
     }
   }
@@ -371,9 +384,9 @@ export class Negada {
   /** El focus a la part 5 (volta.ts): va i ve sobre l'eix de la presa al poble, a l'alçada de la barca penjada (`p`), i diu si l'enxampa. Per la vora no hi arriba. Sense `p`, apagat. */
   escombraVol(dt: number, p: THREE.Vector3 | null): boolean {
     this.focus.intensity = p ? 90000 : 0; this.conF.visible = !!p; if (!p) return false;
-    this.focusAngle += dt * Math.PI * 2 / 12; const a = Math.atan2(ES.centre.x - FOCUS.x, ES.centre.z - FOCUS.z) + Math.sin(this.focusAngle) * 0.16, d = Math.max(20, Math.hypot(p.x - FOCUS.x, p.z - FOCUS.z));
+    this.focusAngle += dt * Math.PI * 2 / 12; const a = Math.atan2(ES.centre.x - FOCUS.x, ES.centre.z - FOCUS.z) + Math.sin(this.focusAngle) * ESCOMBRA, d = Math.max(20, Math.hypot(p.x - FOCUS.x, p.z - FOCUS.z));
     const t = V(FOCUS.x + Math.sin(a) * d, p.y - 1, FOCUS.z + Math.cos(a) * d); this.focus.target.position.copy(t); this.conF.position.copy(FOCUS); this.conF.lookAt(t);
-    return p.clone().sub(FOCUS).normalize().dot(t.sub(FOCUS).normalize()) > Math.cos(0.075);
+    return p.clone().sub(FOCUS).normalize().dot(t.sub(FOCUS).normalize()) > Math.cos(CON_F);
   }
   /** Si ara el focus la veu (per a la pista). */
   get alFocus(): boolean { return this.enxampada > 0.3; }

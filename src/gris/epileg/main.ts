@@ -1,8 +1,8 @@
 /**
  * La part 5, l'epíleg «Setze» (_esbossos/lluna-grisa/guio-hangar.md): una escena, sense res a fer, a la Cantimplora de la part 2 (cisterna/sales.ts, amb
  * l'acabat de models/cisterna.py). Totes dues entren per la mànega; la Kessel fa l'última broma; la Vet torna a posar el rodet; el Moll 7; la banderola
- * a la cabina (la de la plaça, banderola.ts); les cares, a la finestra; una pausa amb música; els crèdits, que passen a poc a poc sobre la finestra.
- * Després, la vall (volta.ts, &tros=epileg): la barca a la teulada, el raig i «Fi».
+ * a la cabina (la de la plaça, banderola.ts); les cares, a la finestra; una pausa amb música.
+ * Després, sense targeta ni clic, la vall (volta.ts, &tros=epileg): la barca a la teulada, el raig, els crèdits per sobre i «Fi» (1572).
  * La carrega joc.ts amb ?inici=epileg o amb el botó del final del vol.
  */
 import * as THREE from 'three/webgpu';
@@ -32,8 +32,7 @@ const mon = new RAPIER.World({ x: 0, y: -9.81, z: 0 }), caixes = new Caixes(scen
 let ambientM: 'dins' | 'vall' = 'dins', temaAra = false;
 const posaMusica = () => { musica.posa(ambientM); if (temaAra) (musica as unknown as { proper: number }).proper = 0; };      // (el tema, ara: si no, entra al cap de 25–45 s)
 const engega = () => { so.engega(); if (!Q.has('sensemusica')) { musica.engega(); posaMusica(); } };
-window.addEventListener('keydown', (v) => { engega(); if (v.code === 'KeyE' || v.code === 'Enter' || v.code === 'Space') { veus.avanca(); if (rodet) rodet.rapid = true; } if (v.code === 'KeyG') art.canvia(); });
-window.addEventListener('keyup', (v) => { if (rodet && (v.code === 'KeyE' || v.code === 'Enter' || v.code === 'Space')) rodet.rapid = false; });
+window.addEventListener('keydown', (v) => { engega(); if (v.code === 'KeyE' || v.code === 'Enter' || v.code === 'Space') veus.avanca(); if (v.code === 'KeyG') art.canvia(); });
 renderer.domElement.addEventListener('mousedown', () => { engega(); veus.avanca(); });
 window.addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
 
@@ -104,36 +103,8 @@ async function escena(): Promise<void> {
   mouCamera(V(-37.9, 1.62, 5.4), V(-37.9, 1.8, 0.3));
   ambientM = 'vall'; temaAra = true; posaMusica(); musica.posaVolum(1.25);
   await espera(8);
-  // 8 · Els crèdits, que passen a poc a poc per sobre de la finestra
-  credits();
-}
-
-/** Els crèdits (`ui.credits`: «# » és un títol de secció, «» un espai): pugen a poc a poc fins que l'última línia queda al mig. E (o espai), més de pressa. */
-let rodet: { el: HTMLElement; y: number; fi: number; rapid: boolean; acabat: boolean } | null = null;
-function credits(): void {
-  const c = document.createElement('div'); c.id = 'credits';
-  c.innerHTML = `<div class="rodet">${T.ui.credits.map((l) => (l === '' ? '<div class="espai"></div>' : l.startsWith('# ') ? `<h3>${l.slice(2)}</h3>` : `<p>${l}</p>`)).join('')}</div>`;
-  document.body.appendChild(c); const r = c.querySelector('.rodet') as HTMLElement, ultima = r.lastElementChild as HTMLElement;
-  r.style.transform = `translateY(${innerHeight}px)`;
-  rodet = { el: r, y: innerHeight, fi: innerHeight / 2 - (ultima.offsetTop + ultima.offsetHeight / 2), rapid: false, acabat: false };
-  requestAnimationFrame(() => c.classList.add('hi'));
-}
-let creditsT = 0;
-function passaCredits(): void {
-  const r = rodet; if (!r || r.acabat) return;
-  const ara = performance.now(), dt = creditsT ? Math.min((ara - creditsT) / 1000, 0.5) : 0; creditsT = ara;      // temps de rellotge: no depèn dels fotogrames
-  r.y = Math.max(r.fi, r.y - dt * innerHeight * (r.rapid ? 0.3 : 0.045));      // (uns 55 s a qualsevol mida de pantalla)
-  r.el.style.transform = `translateY(${r.y.toFixed(1)}px)`;
-  if (r.y <= r.fi) {
-    r.acabat = true;
-    // (1540) la resta de crèdits s'esvaeix: només queda «Gràcies per jugar» al mig
-    const ultima = r.el.lastElementChild;
-    for (const f of Array.from(r.el.children)) if (f !== ultima) { (f as HTMLElement).style.transition = 'opacity 2.5s'; (f as HTMLElement).style.opacity = '0'; }
-    setTimeout(() => {
-      const b = document.createElement('button'); b.id = 'aVall'; b.textContent = T.ui.continuaVall; b.addEventListener('click', () => { partSeguent('vall'); location.assign(location.pathname + '?inici=negada-vol&tros=epileg'); });
-      document.getElementById('credits')!.appendChild(b); requestAnimationFrame(() => b.classList.add('hi'));
-    }, 2500);
-  }
+  // 8 · A la vall, sense targeta ni clic: el pla de la teulada, i els crèdits per sobre (volta.ts; 1572)
+  negre = true; await espera(1.4); partSeguent('surt'); location.assign(location.pathname + '?inici=negada-vol&tros=epileg');
 }
 
 /** La Gris, per la finestra: el cel d'estrelles, la lluna amb mars, cràters (la llum ve de dalt a l'esquerra) i la vora fosca, i el raig de la Draga. */
@@ -168,7 +139,7 @@ function pintaLluna(): THREE.CanvasTexture {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
 }
 
-(window as any).__epileg = { vet, iri, veus, camera, scene, s, banderolaR, lluna, rodet: () => rodet, credits };
+(window as any).__epileg = { vet, iri, veus, camera, scene, s, banderolaR, lluna };
 el('portada').remove(); el('foscor').style.transition = 'opacity .8s';
 posaMusica();
 void escena();
@@ -188,7 +159,6 @@ await renderer.setAnimationLoop(() => {
     else if (banderolaDe) banderolaR.posa([banderolaDe, ma], 0.12);      // estirada del cantó de la finestra fins a la mà
     else banderolaR.posa([ma, ma.clone().addScaledVector(esq, 0.18).addScaledVector(f, 0.05).setY(ma.y - 0.14), ma.clone().addScaledVector(esq, 0.05).addScaledVector(f, 0.08).setY(ma.y - 0.42)], 0.1);      // molla, a la mà
   }
-  passaCredits();
   if (snap) { camera.position.copy(pla.pos); cap.copy(pla.mira); snap = false; } else { camera.position.lerp(pla.pos, 1 - Math.exp(-dt * 0.6)); cap.lerp(pla.mira, 1 - Math.exp(-dt * 0.6)); }
   camera.lookAt(cap);
   // la llum: un focus de sostre damunt de les dues, i el d'omplir a la càmera

@@ -52,8 +52,10 @@ export class Barca {
   }
 
   /** Quanta aigua hi ha a sota d'un punt (negatiu: terra seca): fins al terreny, o fins a allò que hi hagi submergit (la cornisa de la porta de la presa). */
+  /** On no s'hi pot ficar (la vall negada: el voltant de l'escola, sota el ràfec de la teulada, i la boia; 1564, 1567): quant s'hi entra (m), o 0. Com més endins, menys fons: així sempre se'n pot sortir. */
+  vora: ((x: number, z: number) => number) | null = null;
   private fons(x: number, z: number): number {
-    if (!this.esLlac(x, z)) return -1; const n = this.nivell(), h = this.mon.castRay(new RAPIER.Ray({ x, y: n + 0.3, z }, { x: 0, y: -1, z: 0 }), 1.2, true, F, undefined, this.xoc);
+    if (!this.esLlac(x, z)) return -1; const dins = this.vora?.(x, z) ?? 0; if (dins > 0) return -dins; const n = this.nivell(), h = this.mon.castRay(new RAPIER.Ray({ x, y: n + 0.3, z }, { x: 0, y: -1, z: 0 }), 1.2, true, F, undefined, this.xoc);
     return Math.min(n - this.alcada(x, z), h ? h.timeOfImpact - 0.3 : Infinity);
   }
   private punts(p: THREE.Vector3, rumb: number) { const d = V(Math.sin(rumb), 0, Math.cos(rumb)), c = V(d.z, 0, -d.x); return [p.clone(), p.clone().addScaledVector(d, MIG - 0.3), p.clone().addScaledVector(d, -MIG + 0.3), p.clone().addScaledVector(c, AMPLE * 0.8), p.clone().addScaledVector(c, -AMPLE * 0.8)]; }

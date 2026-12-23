@@ -22,7 +22,7 @@ const F = RAPIER.QueryFilterFlags.EXCLUDE_KINEMATIC | RAPIER.QueryFilterFlags.EX
 /** guarda.glb: el morro (l'ull) mira a -z, i de dalt a baix va de -2,8 a 3,3. */
 const SOTA = 2.8;
 /** Les velocitats (m/s): endavant, a fons, enrere, de costat, i amunt i avall. I quant gira (rad/s). */
-const VEL = { davant: 24, fons: 38, enrere: 8, costat: 10, amunt: 8, gir: 1.25 };
+const VEL = { davant: 24, fons: 38, enrere: 8, costat: 10, amunt: 8, gir: 1.5 };
 /** L'estabilitzador: el marge mínim per sota, el sostre per sobre del terra, el marge davant d'una paret, i quant pot pujar sol (m/s). */
 const TERRA = 4, SOSTRE = 110, PARET = 7, PUJA = 15;
 
@@ -37,6 +37,8 @@ export class GuardaVol {
   avis: Avis | null = null; activacions = 0;
   /** Quant més amunt ha d'anar (si porta una cosa penjada). I, si ha d'estar-se en un lloc (beu, la fan aturar...), on: hi va sola. */
   sobra = 0; fixa: THREE.Vector3 | null = null; lenta = 1.6;
+  /** (1569) La balisa següent: a prop, si s'hi va, la guarda frena i s'hi encara sola (no hi dona voltes). */
+  iman: THREE.Vector3 | null = null;
   private model = new THREE.Group();
   private gir = 0; private cap = 0; private balanc = 0; private empenta = 0; private t = 0; private abans: Avis | null = null; private terraAbans = 0;
 
@@ -68,14 +70,23 @@ export class GuardaVol {
     }
     // el rumb: cap on mira la càmera, però només quan es mou o se li demana (aturada, la càmera pot voltar-la)
     const mou = c.endavant !== 0 || c.costat !== 0 || Math.hypot(v.x, v.z) > 4;
-    const dif = VOLTA(yaw + Math.PI - this.rumb), volGir = mou ? M.clamp(dif * 2.2, -VEL.gir, VEL.gir) : 0;
-    this.gir += (volGir - this.gir) * (1 - Math.exp(-dt * 4)); this.rumb = VOLTA(this.rumb + this.gir * dt);
+    const dif = VOLTA(yaw + Math.PI - this.rumb), volGir = mou ? M.clamp(dif * 3, -VEL.gir, VEL.gir) : 0;
+    this.gir += (volGir - this.gir) * (1 - Math.exp(-dt * 5)); this.rumb = VOLTA(this.rumb + this.gir * dt);
     // el que volen les tecles: endavant i de costat, en el sentit de la guarda; amunt i avall, a part
     const f = V(Math.sin(this.rumb), 0, Math.cos(this.rumb)), d = V(-f.z, 0, f.x);
     const davant = c.endavant > 0 ? c.endavant * (c.fons ? VEL.fons : VEL.davant) : c.endavant * VEL.enrere;
     const vol = f.clone().multiplyScalar(davant).addScaledVector(d, c.costat * VEL.costat); vol.y = c.amunt * VEL.amunt;
-    // pesa: arrenca i frena a poc a poc (més de pressa per frenar que per arrencar)
-    const kH = 1 - Math.exp(-dt * (vol.lengthSq() > v.lengthSq() ? 0.9 : 1.6)), kV = 1 - Math.exp(-dt * 2.4);
+    // (1569) a menys de 35 m de la balisa, si s'hi va més o menys de cara: s'hi encara, alçada inclosa, i frena com més a prop (l'última passada, a poc a poc)
+    let prop = 0;
+    if (this.iman && c.endavant > 0) {
+      const a = this.iman.clone().sub(this.pos), l = Math.hypot(a.x, a.z), cap = V(a.x, 0, a.z).divideScalar(Math.max(l, 1e-3));
+      if (l < 35 && cap.dot(f) > 0.3) {
+        prop = 1 - M.smoothstep(l, 12, 35); const vmax = M.lerp(Math.hypot(vol.x, vol.z), Math.max(7, l * 0.55), prop), dir = V(vol.x, 0, vol.z).normalize().lerp(cap, prop).normalize();
+        vol.x = dir.x * vmax; vol.z = dir.z * vmax; if (!c.amunt) vol.y = M.clamp(a.y * 0.8, -VEL.amunt, VEL.amunt) * prop;
+      }
+    }
+    // pesa: arrenca i frena a poc a poc (més de pressa per frenar que per arrencar; a prop d'una balisa, més àgil)
+    const kH = 1 - Math.exp(-dt * (vol.lengthSq() > v.lengthSq() ? 1.1 : 2.0) * (1 + prop)), kV = 1 - Math.exp(-dt * 2.4);
     v.x += (vol.x - v.x) * kH; v.z += (vol.z - v.z) * kH; v.y += (vol.y - v.y) * kV;
     this.empenta += ((Math.abs(c.endavant) + Math.abs(c.costat) + Math.abs(c.amunt) > 0 ? (c.fons ? 1 : 0.65) : 0.25) - this.empenta) * (1 - Math.exp(-dt * 3));
 
@@ -186,7 +197,7 @@ export class ProvaVol {
 
   /** Cada fotograma. */
   pas(dt: number, c: Comandament, yaw: number): void {
-    this.t += dt; const g = this.guarda; g.pas(dt, c, yaw);
+    this.t += dt; const g = this.guarda; g.iman = this.anelles[this.seguent]?.position ?? null; g.pas(dt, c, yaw);
     // les balises: l'alçada, quan el terra ja s'ha carregat; la següent, ben encesa
     // (l'alçada, cada mig segon: una balisa sempre és on la guarda hi pot arribar, per sobre del que deixa l'estabilitzador)
     const alca = Math.floor(this.t * 2) !== Math.floor((this.t - dt) * 2);
@@ -198,7 +209,7 @@ export class ProvaVol {
     });
     const ara = this.anelles[this.seguent];
     // compta si hi passa a través, o per sobre si l'estabilitzador no la deixa baixar tant
-    if (ara && !this.ruta[this.seguent].atura && Math.hypot(ara.position.x - g.pos.x, ara.position.z - g.pos.z) < 13 && g.pos.y - ara.position.y > -11 && g.pos.y - ara.position.y < 24) { this.seguent++; this.so.to(660, 990, 0.3, 0.16); if (this.seguent === this.anelles.length) { this.fet = this.t; this.so.to(520, 1320, 0.9, 0.18); } }
+    if (ara && !this.ruta[this.seguent].atura && Math.hypot(ara.position.x - g.pos.x, ara.position.z - g.pos.z) < 14 && g.pos.y - ara.position.y > -14 && g.pos.y - ara.position.y < 24) { this.seguent++; this.so.to(660, 990, 0.3, 0.16); if (this.seguent === this.anelles.length) { this.fet = this.t; this.so.to(520, 1320, 0.9, 0.18); } }
     // l'avís de l'estabilitzador: es queda una estona a la pantalla, amb un xiulet quan comença
     if (g.avis) { if (g.avis !== this.avisAra) { this.avisEl.textContent = this.T.avisos[g.avis]; if (this.avisT <= 0) this.so.to(880, 660, 0.22, 0.12); } this.avisAra = g.avis; this.avisT = 1.6; }
     this.avisT -= dt; if (this.avisT <= 0) this.avisAra = null; this.avisEl.classList.toggle('hi', this.avisT > 0);

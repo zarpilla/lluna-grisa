@@ -14,11 +14,12 @@ import type { So } from './so';
 import { T, type Veus, type Linia } from './veus';
 import { partSeguent } from './part';
 import { cops, type Balisa, type ProvaVol } from './vol';
-import { BARCA_BOIA, BOIA, DOC, NIVELL_P3 as N, TEULADA } from './negada';
-import { GIR_ESCOLA, aEscola } from './escola';
+import { BARCA_BOIA, BOIA, CON_F, DOC, ESCOMBRA, FOCUS, NIVELL_P3 as N, TEULADA } from './negada';
+import { ES, GIR_ESCOLA, aEscola } from './escola';
 import { POBLE } from './mides';
 import { aPresa } from './zones';
 import { desaVol, posaZona } from './desa';
+import { Credits } from './credits';
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z), Y = V(0, 1, 0);
 const espera = (s: number) => new Promise<void>((r) => setTimeout(r, s * 1000));
@@ -29,13 +30,17 @@ const RAIG = V(-338, 0, -265), LLIT = aEscola(1.2, 4.2, 0).setY(TEULADA.y - 0.38
 const PENJA = 8, SOBRA = 3.5;
 const plana = (p: THREE.Vector3) => ({ x: p.x, z: p.z });
 /** La sortida, i la ruta: les que tenen `atura` no passen soles, s'hi ha de fer una cosa. */
+/** (1568) La balisa de la riba: fora del tros que escombra el focus (l'eix presa–escola ± ESCOMBRA, més el con), prou lluny que d'allà al poble
+ *  ja no s'hi entri: anant per les balises, el focus no l'enxampa. VORA_COSTAT: la banda de la boia (la riba nord, la del camí). */
+const VORA_COSTAT = 1, EIX_F = Math.atan2(ES.centre.x - FOCUS.x, ES.centre.z - FOCUS.z), VORA_A = EIX_F + VORA_COSTAT * (ESCOMBRA + CON_F + 0.3);
+export const VORA = V(FOCUS.x + Math.sin(VORA_A) * 225, 0, FOCUS.z + Math.cos(VORA_A) * 225);
 export const INICI_VOLTA: [number, number, number] = [372, -412, 2.59];
 export const RUTA_VOLTA: Balisa[] = [
-  { x: 318, z: -330, alt: 20 }, { ...plana(aPresa(4, 0, 0)), alt: 38 }, { ...plana(BOIA), alt: 9, atura: true },
+  { x: 318, z: -330, alt: 20 }, { ...plana(aPresa(4, 0, 0)), alt: 38 }, { ...plana(BOIA), alt: 9, atura: true }, { ...plana(VORA), alt: 14 },
   { x: POBLE.x + 14, z: POBLE.z + 2, alt: 16 }, { ...plana(TEULADA), alt: 0, y: TEULADA.y + 11, atura: true },
   { x: RAIG.x + 95, z: RAIG.z + 60, alt: 22 }, { x: RAIG.x + 42, z: RAIG.z + 22, alt: 55 }, { x: RAIG.x + 30, z: RAIG.z - 28, alt: 98 },
 ];
-const B = { boia: 2, placa: 3, escola: 4, raig: 5 };
+const B = { boia: 2, vora: 3, placa: 4, escola: 5, raig: 6 };
 /** Quant la fa tornar enrere el focus, des del segon cop (m). */
 const ENRERE = 40;
 type Fase = 'va' | 'beu' | 'agafa' | 'porta' | 'deixa' | 'raig' | 'fi';
@@ -46,7 +51,9 @@ export class Volta {
   enxampades = 0;
   /** El pla final, després de l'epíleg: sense guarda, la càmera quieta a la teulada. */
   private epileg = false;
-  private t = 0; private vist = new Set<string>(); private alFocus = 0; private enrere = false; private lliureT = 0; private pistaFi = 0; private fiT = -1;
+  /** (1572) Els crèdits, per sobre del pla final de l'epíleg. */
+  readonly credits = new Credits();
+  private t = 0; private fiCredits: number | undefined; private vist = new Set<string>(); private alFocus = 0; private enrere = false; private lliureT = 0; private pistaFi = 0; private fiT = -1;
   /** El balanceig de la barca penjada, i la velocitat de la guarda d'abans. */
   private o = V(0, 0, 0); private ov = V(0, 0, 0); private abans = V(0, 0, 0); private barcaP = BARCA_BOIA.clone(); private barcaR = 0;
   private mou: { de: THREE.Vector3; r0: number; t: number } | null = null; private manega: THREE.Mesh;
@@ -56,7 +63,7 @@ export class Volta {
     // la Llavor, enfonsada a la plaça, amb la cua amunt
     const nau = l.nau.obj; nau.visible = true; nau.parent!.updateWorldMatrix(true, false); nau.position.copy(nau.parent!.worldToLocal(V(POBLE.x + 14, N - 2.1, POBLE.z + 2))); nau.rotation.x += 0.45;
     const G = vol.guarda;
-    if (tros === 'porta') { vol.salta(B.placa); this.fase = 'porta'; G.sobra = SOBRA; this.lliureT = 6; G.pos.copy(BOIA).setY(N + 14); this.barcaP.copy(G.pos).setY(G.pos.y - PENJA); }
+    if (tros === 'porta') { vol.salta(B.vora); this.fase = 'porta'; G.sobra = SOBRA; this.lliureT = 6; G.pos.copy(BOIA).setY(N + 14); this.barcaP.copy(G.pos).setY(G.pos.y - PENJA); }
     else if (tros === 'raig') { vol.salta(B.raig); this.fase = 'raig'; G.pos.copy(TEULADA).setY(TEULADA.y + 14); this.barcaP.copy(LLIT); this.barcaR = GIR_LLIT; void this.descarrega(); }
     else if (tros === 'epileg') {
       this.epileg = true; vol.salta(RUTA_VOLTA.length); vol.amagaAjuda(); this.fase = 'fi'; this.fiT = 0; G.pos.copy(TEULADA).setY(TEULADA.y + 60); G.fixa = G.pos.clone(); G.grup.visible = false;
@@ -66,12 +73,12 @@ export class Volta {
   }
 
   // ---- El que fa l'Iri (E) ----
-  private aprop(p: THREE.Vector3, r: number): boolean { const G = this.vol.guarda; return Math.hypot(G.pos.x - p.x, G.pos.z - p.z) < r && G.pos.y - p.y < 26 && G.vel.length() < 9; }
+  private aprop(p: THREE.Vector3, r: number): boolean { const G = this.vol.guarda; return Math.hypot(G.pos.x - p.x, G.pos.z - p.z) < r && G.pos.y - p.y < 26 && G.vel.length() < 12; }
   /** L'acció d'ara (el text de l'acció), o null. */
   get accio(): keyof typeof T.accions | null {
-    if (this.fase === 'va' && this.vol.seguent === B.boia && this.aprop(BOIA, 10)) return 'voManega';
+    if (this.fase === 'va' && this.vol.seguent === B.boia && this.aprop(BOIA, 12)) return 'voManega';
     if (this.fase === 'agafa') return 'voBarca';
-    if (this.fase === 'porta' && this.vol.seguent === B.escola && this.aprop(TEULADA, 7)) return 'voDeixa';
+    if (this.fase === 'porta' && this.vol.seguent === B.escola && this.aprop(TEULADA, 9)) return 'voDeixa';
     return null;
   }
   toca(): boolean {
@@ -98,7 +105,7 @@ export class Volta {
   private get pista(): keyof typeof T.pistes {
     if (this.fase === 'va') return this.vol.seguent < B.boia ? 'vo-congost' : 'vo-boia';
     if (this.fase === 'beu' || this.fase === 'agafa') return 'vo-barca';
-    return this.fase === 'porta' || this.fase === 'deixa' ? (this.vol.seguent === B.placa ? 'vo-focus' : 'vo-teulada') : 'vo-raig';
+    return this.fase === 'porta' || this.fase === 'deixa' ? (this.vol.seguent === B.vora ? 'vo-vora' : this.vol.seguent === B.placa ? (this.enxampades >= 2 ? 'vo-focus2' : 'vo-focus') : 'vo-teulada') : 'vo-raig';
   }
 
   /** Quant pot córrer: amb la barca penjada, a poc a poc. */
@@ -117,7 +124,7 @@ export class Volta {
     if (this.fase === 'porta' && this.vol.seguent > B.placa && !this.vist.has('placa')) { this.vist.add('placa'); void this.veus.diu('ci-k-nau', 'vo-p1'); }
     // el focus va i ve sobre el mig del llac: per la vora no hi arriba mai, i recte sempre l’enxampa un cop o dos (48 fases calculades); si la troba amb la barca, la guarda s’atura fins que passa.
     // El primer cop, només s'atura (i la Vet avisa); des del segon, la Kessel la fa tornar 40 m enrere, cap a la boia: anar pel mig ja no surt a compte (1524)
-    const veu = this.g.p3!.escombraVol(dt, this.fase === 'porta' ? this.barcaP : null) && this.vol.seguent === B.placa && this.t > this.lliureT && Math.hypot(this.barcaP.x - POBLE.x, this.barcaP.z - POBLE.z) > 110;      // (entre les teulades ja no l'enxampa)
+    const veu = this.g.p3!.escombraVol(dt, this.fase === 'porta' ? this.barcaP : null) && (this.vol.seguent === B.vora || this.vol.seguent === B.placa) && this.t > this.lliureT && Math.hypot(this.barcaP.x - POBLE.x, this.barcaP.z - POBLE.z) > 110;      // (entre les teulades ja no l'enxampa)
     if (veu && !this.alFocus) this.so.to(880, 660, 0.3, 0.2); this.alFocus = veu ? this.alFocus + dt : 0;
     if (this.alFocus > 0.8 && this.fase === 'porta' && !this.enrere) {
       this.alFocus = 0; this.enxampades++; const primer = this.enxampades === 1, p = G.pos.clone(); G.fixa = p; this.lliureT = this.t + (primer ? 10 : 18);
@@ -125,6 +132,8 @@ export class Volta {
       void espera(primer ? 3 : 2).then(async () => {
         if (this.fase !== 'porta' || G.fixa !== p) return;
         if (primer) { G.fixa = null; return; }
+        // (1568) des del segon cop: torna a la balisa de la riba, i la pista diu per on (sense haver de prémer Q)
+        if (this.vol.seguent === B.placa) this.vol.salta(B.vora); this.pistaFi = this.t + 9;
         // enrere: la guarda hi va sola, a poc a poc (la barca balla), i després torna a ser de la Vet
         const d = V(BOIA.x - p.x, 0, BOIA.z - p.z), l = d.length(), cap = p.clone().addScaledVector(d.divideScalar(Math.max(l, 1e-3)), Math.min(ENRERE, Math.max(0, l - 15)));
         this.enrere = true; G.fixa = cap; G.lenta = 0.35; await espera(6.5); this.enrere = false; G.lenta = 1.6;
@@ -134,7 +143,11 @@ export class Volta {
     this.pintaBarca(dt);
     // el final: amunt, i la càmera es queda a baix
     if (this.vol.acabada && this.fase === 'raig') { this.fase = 'fi'; this.fiT = 0; for (const id of ['vol', 'volMarca', 'volAvis', 'accio']) document.getElementById(id)?.classList.remove('hi'); G.fixa = G.pos.clone().setY(G.pos.y + 420); G.lenta = 0.35; void this.veus.diu('vo-r2'); }
-    if (this.fiT >= 0) { this.fiT += dt; const fi = this.epileg ? 12 : 7; if (this.fiT > fi) this.g.negre = true; if (this.fiT > fi + 1.5) { this.fiT = -Infinity; this.mostraFi(); } }
+    if (this.fiT >= 0 && this.epileg) {
+      // l'epíleg: el pla, i al cap d'uns segons els crèdits per sobre; quan «Gràcies per jugar» és al mig, encara una estona, i «Fi»
+      this.fiT += dt; if (this.fiT > 5 && !this.credits.comencat) this.credits.comenca(); this.credits.pas();
+      if (this.credits.acabat) { this.fiCredits ??= this.fiT; if (this.fiT > this.fiCredits + 5) this.g.negre = true; if (this.fiT > this.fiCredits + 6.5) { this.fiT = -Infinity; this.credits.treu(); this.mostraFi(); } }
+    } else if (this.fiT >= 0) { this.fiT += dt; if (this.fiT > 7) this.g.negre = true; if (this.fiT > 8.5) { this.fiT = -Infinity; this.mostraFi(); } }
     const e = document.getElementById('pista')!; if (this.t < this.pistaFi) e.textContent = T.pistes[this.pista]; e.classList.toggle('hi', this.t < this.pistaFi);
     void M;
   }
