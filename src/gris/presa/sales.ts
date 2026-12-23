@@ -156,6 +156,18 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
     for (const y of [0.5, 1]) { t(2.4, 0.04, 0.04, 36.35, y, 1); t(2.4, 0.04, 0.04, 36.35, y, 5.2); t(0.04, 0.04, 2.4, 37.52, y, 2.2); } }
   const fre = peca(gabia, new THREE.BoxGeometry(0.06, 0.55, 0.06), TOCA, V(37.3, 1.15, 1.7)), cadena = peca(gabia, cil(0.02, 1.2, 'y'), TOCA, V(36.2, 1.9, 1.1)); peca(gabia, new THREE.SphereGeometry(0.07), TOCA, V(36.2, 1.3, 1.1));
   placa(gabia, T.retols.fre, V(37.46, 1.7, 1.7), 0.4, 0.18, { ry: -Math.PI / 2 });
+  // (1553) el que penja del sostre de la gàbia: el travesser d'una banda a l'altra i la politja de ganxo (galtes, gola i cargols), que tapa el dau del model
+  { const ferro = new THREE.MeshStandardNodeMaterial({ color: new THREE.Color('#4a5056'), roughness: 0.45, metalness: 0.7 }), groc = new THREE.MeshStandardNodeMaterial({ color: new THREE.Color('#b48e2f'), roughness: 0.5, metalness: 0.3 });
+    const m = (g: THREE.BufferGeometry, mt: THREE.Material, x: number, y: number, z: number) => { const o = new THREE.Mesh(g, mt); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; gabia.add(o); return o; };
+    m(new THREE.BoxGeometry(2.34, 0.1, 0.12), ferro, 36.35, 2.71, 2.1);
+    m(cil(0.215, 0.3, 'z'), groc, 36.35, 2.83, 2.1); for (const z of [1.93, 2.27]) m(cil(0.235, 0.025, 'z'), ferro, 36.35, 2.83, z);
+    m(new THREE.TorusGeometry(0.2, 0.025, 6, 28), ferro, 36.35, 2.83, 2.1);
+    for (let k = 0; k < 6; k++) { const a = (k / 6) * Math.PI * 2; for (const z of [1.91, 2.29]) m(cil(0.022, 0.03, 'z'), ferro, 36.35 + Math.cos(a) * 0.17, 2.83 + Math.sin(a) * 0.17, z); }
+    m(cil(0.045, 0.42, 'z'), ferro, 36.35, 2.83, 2.1); }
+  // (1553) el pou del contrapès, amb la seva reixa: el dipòsit corre darrere, i no pel costat de la gàbia
+  { const g = new THREE.Group(); scene.add(g); const mt = new THREE.MeshStandardNodeMaterial({ color: new THREE.Color('#3c4248'), roughness: 0.5, metalness: 0.6 });
+    for (let z = 0.75; z <= 3.3; z += 0.18) { const b = new THREE.Mesh(cil(0.012, 17.4, 'y'), mt); b.position.set(37.6, 1.2 + 8.7, z); g.add(b); }
+    for (let y = 1.4; y < 18.6; y += 1.2) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.05, 2.7), mt); b.position.set(37.6, y, 2.05); g.add(b); } }
   const dip = new THREE.Group(); scene.add(dip); { const m = new THREE.MeshStandardNodeMaterial({ color: new THREE.Color('#56707a'), transparent: true, opacity: 0.42, depthWrite: false }), c = new THREE.Mesh(new THREE.BoxGeometry(1.2, 2, 1.9), m); c.position.set(38.3, 1, 2.1); dip.add(c); for (const y of [0, 2]) { const a = new THREE.Mesh(new THREE.BoxGeometry(1.28, 0.08, 1.98), new THREE.MeshStandardNodeMaterial({ color: 0x3c4248 })); a.position.set(38.3, y, 2.1); dip.add(a); } }
   const dipAigua = peca(dip, new THREE.BoxGeometry(1.1, 1, 1.8), '#3d8ba0', V(38.3, 0, 2.1));
   const cables = [peca(scene, cil(0.025, 1, 'y'), '#2a2d30', V(36.35, 0, 2.1)), peca(scene, cil(0.025, 1, 'y'), '#2a2d30', V(38.3, 0, 2.1))], politja = peca(scene, new THREE.TorusGeometry(0.95, 0.07, 8, 40), FERRO, V(37.32, 17.2, 2.1));
