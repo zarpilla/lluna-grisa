@@ -376,8 +376,10 @@ export class Guio {
     this.fase = 'acte4'; this.des.tanca(); this.nivell4 = RIUADA.de; this.l.raigForca.value = RAIG.ple; this.radio = true;
     // (1481) acaba de sortir de la presa: des del llac, l'aigua tapa la porta per on havia entrat; i després, l'Iri surt de la caseta
     const iri = this.bruna.pos.clone();
-    this.amagada = true; this.vista = { pos: aPresa(-9, 12.5, 38), a: aPresa(4.5, 9.2, 3), fov: 42 }; this.pressa = 10.8;
-    await espera(0.8); await this.veus.diu('pr-final', 'pr-final2'); await espera(0.4); await this.veus.diu('pr-final3');
+    // (1586) l'aigua tapa les fulles de la porta (presa.py: del llindar, a 7, fins a 11,1) abans que l'Iri digui que ja no hi és
+    this.amagada = true; this.vista = { pos: aPresa(-9, 12.5, 38), a: aPresa(4.5, 9.2, 3), fov: 42 }; this.pressa = 11.6;
+    const t0 = performance.now(); await espera(0.8); while (this.nivell4 < 11.5 && performance.now() - t0 < 8000) await espera(0.1);
+    await this.veus.diu('pr-final', 'pr-final2'); await espera(0.4); await this.veus.diu('pr-final3');
     // (la porta de la caseta és a la cara de ponent, al costat de la finestra: lloc.ts) surt per la porta i s'allunya un parell de passes
     this.bruna.teletransporta(aPresa(-21.15, iri.y, 1.5)); this.bruna.rumb = GIR_PRESA - Math.PI / 2; this.amagada = false; this.passeig = aPresa(-23.6, iri.y, 2.6);
     this.vista = { pos: aPresa(-28, iri.y + 2.1, 4.6), a: aPresa(-21, iri.y + 1.1, 1.0), fov: 45 }; await espera(3.4); this.vista = null; this.passeig = null;
@@ -394,11 +396,11 @@ export class Guio {
       const tope = this.passatPoble ? RIUADA.fi : RIUADA.cami;
       let n = this.nivell4 + dt * (RIUADA.fi - RIUADA.de) / RIUADA.segons; if (n > sostre) n = Math.max(this.nivell4, sostre); this.nivell4 = Math.max(Math.min(this.nivell4, RIUADA.fi), Math.min(n, tope));
     }
-    if (this.pressa > this.nivell4) this.nivell4 = Math.min(this.pressa, this.nivell4 + dt * 0.75); else this.pressa = 0;
+    if (this.pressa > this.nivell4) this.nivell4 = Math.min(this.pressa, this.nivell4 + dt * 1.5); else this.pressa = 0;
     this.atm.nivell = this.nivell4; this.atm.aigua.value = this.nivell4;
     if (this.fase !== 'acte4' || this.veus.parlant || this.vista) return;
     const passa = (h: number) => abans < h && this.nivell4 >= h, prop = (p: { x: number; z: number }, r: number) => Math.hypot(b.x - p.x, b.z - p.z) < r;
-    if (passa(12.1)) void this.avis('k-nivell');
+    if (this.nivell4 >= 12.1 && !this.vist.has('k-nivell')) { this.vist.add('k-nivell'); void this.avis('k-nivell'); }      // (si l'aigua hi passa durant el pla de la porta, 1586, el diu després)
     if (passa(16.95)) void this.avis('k-a4-previst');
     if (this.nivell4 > 15.05 && !this.vist.has('a4-placa') && prop(POBLE, 70)) { this.vist.add('a4-placa'); void this.veus.comenta('i-a4-placa'); }
     if (this.nivell4 > 15.3 && !this.vist.has('a4-escola') && prop(ES.centre, 30)) { this.vist.add('a4-escola'); void this.veus.comenta('i-a4-escola'); }
