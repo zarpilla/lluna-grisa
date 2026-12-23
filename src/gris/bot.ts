@@ -66,7 +66,7 @@ export class Bot {
     if (this.g.intro) return { e, yaw };                          // l'obertura (el casc): només mira
     const ops = this.v.triant;
     if (ops.length) {
-      const vol: Tria[] = this.perdut ? ['cable', 'cremat', 'gira', 'seca', 'bona', 'motor-f'] : ['gira', 'cremat', 'goma', 'bona', 'motor-f'];
+      const vol: Tria[] = this.perdut ? ['cable', 'cremat', 'gira', 'seca', 'bona', 'seca-no', 'motor-f'] : ['gira', 'cremat', 'goma', 'bona', 'motor-f'];
       let o = vol.find((x) => ops.includes(x));
       if (this.perdut && ops.includes('diposit-f') && !this.v.dites.includes('v-reves')) o = 'diposit-f';
       if (o) this.v.numero(ops.indexOf(o) + 1);

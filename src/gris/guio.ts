@@ -3,8 +3,9 @@
  * els actes 1 i 2. El raig aboca aigua robada al llac i ningú no ha de saber que l'Iri hi és: la Kessel només parla per al seu personal. El llac no
  * baixa fins a l'acte 3, quan ella obre el desguàs (desguas.ts) i entra a la presa per la porta de sota (presa/main.ts).
  *
- * El trencaclosques de la casa: la vàlvula bona és a la bomba de la cuina i té pressió. Cal tancar la clau de pas (a l'armari de
- * sota l'escala, seguint el tub blau) i obrir l'aixeta de la pica perquè es buidi. Les altres dues vàlvules no serveixen.
+ * La casa és una decisió, no un trencaclosques (pla-llarg.md, «Gir: menys trencaclosques, més decisions»): la vàlvula bona és a la bomba de la
+ * cuina, l'última aigua de Lessa (la gota de la plaça s'atura), i per treure-la n'hi ha prou de tancar la clau de pas (a l'armari, seguint el tub
+ * blau) i afluixar-la. La del ganxo és seca: la Vet avisa que la Llavor hi anirà coixa, però es pot muntar, i a l'acte 4 la nau tus (`coixa`).
  */
 import * as THREE from 'three/webgpu';
 import type { Atmosfera } from '../atmosfera';
@@ -63,7 +64,7 @@ export class Guio {
   /** Si la Vet sent i es fa sentir. */
   radio = false;
   motor = 0;
-  pressio = 1; pas = true; aixeta = false;
+  pressio = 1; pas = true; aixeta = false; private tos = 0;
   trams: Partial<Record<Tram, number>> = {};
   acabat = false;
   /** Quan és cert, la càmera mira la presa (el final). */
@@ -209,7 +210,7 @@ export class Guio {
     const alaNau = () => this.fase === 'nau' || this.fase === 'conversa';
     a('engega', 'engega', nau.engega, 'fora', () => alaNau() || this.fase === 'engega' || this.fase === 'acte4', () => {
       if (this.fase === 'engega') { void this.final(); return; }
-      if (this.fase === 'acte4') { if (this.vist.has('a4-casc')) void this.salt(); else void this.veus.comenta('i-a4-sensecasc'); return; }
+      if (this.fase === 'acte4') { if (!this.vist.has('a4-casc')) void this.veus.comenta('i-a4-sensecasc'); else if (this.vist.has('coixa') && this.tos < 2) this.tus(); else void this.salt(); return; }
       this.so.to(60, 190, 1.2, 0.2); this.veu('gira', 'i-engega');
     }, N, PN, GN);
     // (1543) la cabina oberta: és el primer que es prova, i no s'hi engega res; ho diu, i on és el contacte
@@ -383,7 +384,7 @@ export class Guio {
     // (la porta de la caseta és a la cara de ponent, al costat de la finestra: lloc.ts) surt per la porta i s'allunya un parell de passes
     this.bruna.teletransporta(aPresa(-21.15, iri.y, 1.5)); this.bruna.rumb = GIR_PRESA - Math.PI / 2; this.amagada = false; this.passeig = aPresa(-23.6, iri.y, 2.6);
     this.vista = { pos: aPresa(-28, iri.y + 2.1, 4.6), a: aPresa(-21, iri.y + 1.1, 1.0), fov: 45 }; await espera(3.4); this.vista = null; this.passeig = null;
-    await espera(1.5); await this.avis('k-a4', 'k-a4b');
+    await espera(1.5); await this.avis('k-a4', 'k-a4b', ...(this.vist.has('aqua-aturada') ? ['k-a4-aqua'] as const : []));      // (si va aturar Aqua a la presa, la Kessel ho ha notat: l'aigua torna més de pressa)
     await espera(0.8); await this.veus.diu('v-a4', 'i-a4', 'v-a4c');
   }
   /** Cada fotograma de l'acte 4: l'aigua puja, però si l'Iri hi és a dins, no li passa dels genolls (puja quan se'n va). I el que es diu pel camí. */
@@ -394,7 +395,7 @@ export class Guio {
       // (1549) mentre no ha passat el poble, l'aigua no passa dels genolls al camí ni a la plaça (15): a peu i sense pressa, sempre s'arriba a la nau
       if (!this.passatPoble && b.y > RIUADA.passat && Math.hypot(b.x - NAU.x, b.z - NAU.z) < Math.hypot(POBLE.x - NAU.x, POBLE.z - NAU.z) - 40) this.passatPoble = true;
       const tope = this.passatPoble ? RIUADA.fi : RIUADA.cami;
-      let n = this.nivell4 + dt * (RIUADA.fi - RIUADA.de) / RIUADA.segons; if (n > sostre) n = Math.max(this.nivell4, sostre); this.nivell4 = Math.max(Math.min(this.nivell4, RIUADA.fi), Math.min(n, tope));
+      let n = this.nivell4 + dt * (RIUADA.fi - RIUADA.de) / (RIUADA.segons * (this.vist.has('aqua-aturada') ? 0.75 : 1)); if (n > sostre) n = Math.max(this.nivell4, sostre); this.nivell4 = Math.max(Math.min(this.nivell4, RIUADA.fi), Math.min(n, tope));
     }
     if (this.pressa > this.nivell4) this.nivell4 = Math.min(this.pressa, this.nivell4 + dt * 1.5); else this.pressa = 0;
     this.atm.nivell = this.nivell4; this.atm.aigua.value = this.nivell4;
@@ -413,6 +414,11 @@ export class Guio {
     if (entre && this.fase === 'poble' && !torna && !this.vist.has('cami1')) this.veu('cami1', 'i-cami1');
     else if (entre && this.fase === 'poble' && torna && !this.vist.has('cami2')) this.veu('cami2', 'i-cami2');
     else if ((this.fase === 'antena' || this.fase === 'goma') && dP > 120 && Math.hypot(b.x - 300, b.z + 215) > 90 && !this.vist.has('cami3')) this.veu('cami3', 'i-cami3');
+  }
+  /** Amb la vàlvula del ganxo, la Llavor no engega a la primera: dues vegades tus i s'apaga, mentre l'aigua puja. */
+  private tus() {
+    this.tos++; this.so.to(60, 120, 0.7, 0.22); setTimeout(() => this.so.cop(70, 0.6, 0.4), 700);
+    void this.veus.comenta(this.tos === 1 ? 'i-a4-tus' : 'i-a4-tus2');
   }
   /** A la nau: un salt fins al llac per omplir-se. La descàrrega cau més que mai, i la Llavor s'enfonsa a la plaça. */
   private async salt() {
@@ -573,7 +579,7 @@ export class Guio {
     }
     if (!v.has('bomba')) return { text: 'bomba', on: a('cuina', casa.valvula.mesh.position) };
     if (this.pas) return v.has('armari') ? { text: 'clau', on: a('taller', casa.clau.mesh.position), tub: true } : { text: 'tub', on: a('taller', new THREE.Vector3(CASA.x + 3.36, CASA.y + 0.8, CASA.z - 1.75)), tub: true };
-    if (this.pressio > 0.05) return this.aixeta ? { text: 'buida', on: null } : { text: 'aixeta', on: a('cuina', casa.aixeta.mesh.position) };
+    if (this.pressio > 0.05) return { text: 'buida', on: null };
     return { text: 'afluixa', on: a('cuina', casa.valvula.mesh.position) };
   }
 
@@ -647,13 +653,16 @@ export class Guio {
   private async segona() {
     this.fase = 'tornada'; this.radio = true; this.acabaTram('tornada');
     await this.veus.diu('v-segona');
-    while (true) {
-      const ops: Tria[] = []; if (this.sobre.has('seca')) ops.push('seca'); if (this.sobre.has('bona')) ops.push('bona');
-      const r = await this.veus.tria(...ops); if (!r) continue;
-      if (r === 'bona') break;
-      await this.veus.diu('v-prem', 'i-cruix', this.sobre.has('bona') ? 'v-galetes2' : 'v-galetes'); this.sobre.delete('seca'); this.pintaSobre();
-      if (!this.sobre.has('bona')) { this.radio = false; this.fase = 'poble'; this.provaSegona = true; return; }
+    // la tria: la del ganxo es pot muntar, però la Vet avisa que la Llavor hi anirà coixa; la de la cuina és l'aigua del poble
+    let r: Tria | null;
+    do { const ops: Tria[] = []; if (this.sobre.has('seca')) ops.push('seca'); if (this.sobre.has('bona')) ops.push('bona'); r = await this.veus.tria(...ops); } while (!r);
+    if (r === 'seca') {
+      await this.veus.diu('v-prem', 'i-cruix', 'v-coixa', 'v-coixa2');
+      do r = await this.veus.tria('seca-si', this.sobre.has('bona') ? 'bona' : 'seca-no'); while (!r);
+      if (r === 'seca-no') { await this.veus.diu('v-seca-no'); this.radio = false; this.fase = 'poble'; this.provaSegona = true; return; }
+      if (r === 'seca-si') { this.vist.add('coixa'); this.sobre.delete('bona'); this.pintaSobre(); await this.veus.diu('v-seca-si'); this.fase = 'munta'; return; }
     }
+    this.sobre.delete('seca'); this.vist.delete('coixa'); this.pintaSobre();
     await this.veus.diu('i-cuina', 'v-gent', 'i-gent', 'v-serveixi'); this.fase = 'munta';
   }
   private async munta() {
@@ -665,7 +674,7 @@ export class Guio {
   private async final() {
     this.fase = 'final'; this.so.to(60, 240, 2.2, 0.25); this.motor = 1;
     for (const m of this.l.nau.llums) m.visible = true;
-    await this.veus.diu('i-encen'); this.finalT = 0;      // (la càmera ja va cap al raig mentre parla l'altaveu: 1472)
+    await this.veus.diu('i-encen'); if (this.vist.has('coixa')) { this.so.cop(70, 0.5, 0.35); await this.veus.diu('v-coixa3'); } this.finalT = 0;      // (la càmera ja va cap al raig mentre parla l'altaveu: 1472)
     await this.avis('k-informa', 'k-gracies');
     await this.veus.diu('i-cel', 'v-veus', 'i-vent', 'v-porta', 'i-kessel', 'i-algu', 'v-llums');
     for (const m of this.l.nau.llums) m.visible = false; this.motor = 0; this.so.to(240, 50, 1.4, 0.2); await espera(1.2);
@@ -741,6 +750,7 @@ export class Guio {
     const perDir = (['gira', 'cremat', 'diposit', 'agulla'] as const).some((o) => this.vist.has(o) && !this.vist.has('dit-' + (o === 'cremat' ? 'goma' : o)));
     if (this.fase === 'nau' && !this.intro && aLaNau && this.t > this.reobre && (this.converses ? perDir : this.vist.size >= 2 || this.t > 50)) void this.primera();
     if (this.fase === 'poble' && aLaNau && !this.radio && (this.sobre.has('bona') || (this.sobre.has('seca') && !this.provaSegona))) void this.segona();
+    if (this.provaSegona && !aLaNau) this.provaSegona = false;      // (si torna amb la del ganxo i prou, la Vet li ho torna a preguntar)
     // les fites del camí (1371): la primera vegada que hi passa, l'Iri en diu alguna cosa; a l'acte 3, quan hi torna, sonen els altaveus
     if (zona === 'fora' && !this.veus.parlant && !this.radio && !this.vista && !this.intro && this.finalT < 0) for (const f of FITES) {
       const kessel = f.k && (this.fase === 'acte3' || this.fase === 'porta'), id = kessel ? 'k-' + f.id : f.id;
@@ -755,7 +765,7 @@ export class Guio {
 
     // l'aigua de la casa
     const abans = this.pressio;
-    if (this.pas) this.pressio = Math.min(1, this.pressio + dt); else if (this.aixeta) this.pressio = Math.max(0, this.pressio - dt / 3.5);
+    if (this.pas) this.pressio = Math.min(1, this.pressio + dt); else this.pressio = Math.max(0, this.pressio - dt / (this.aixeta ? 2.5 : 4));      // (tancada la clau, la bomba s'acaba sola el que queda: l'aixeta només hi ajuda)
     if (abans > 0 && this.pressio === 0 && !this.sobre.has('bona')) void this.veus.comenta('i-buida');
     casa.agulla.mesh.rotation.z = THREE.MathUtils.lerp(2.1, -1.5, this.pressio) + (this.pas ? Math.sin(this.t * 9) * 0.06 : 0);
     this.xop = Math.max(0, this.xop - dt);
