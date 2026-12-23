@@ -431,7 +431,10 @@ async function main() {
       distCam = volguda < distCam ? volguda : distCam + (volguda - distCam) * (1 - Math.exp(-dt * 5));
       camera.position.copy(mira).addScaledVector(dir, distCam);
       const h = ter.alcada(camera.position.x, camera.position.z); if (!Number.isNaN(h)) camera.position.y = Math.max(camera.position.y, h + 0.4);
-      camera.lookAt(mira);
+      // (1589) damunt d'una obra (la coronació de la presa), sense terreny a sota que l'aguanti, mirant amunt la càmera anava arran de terra: no baixa
+      // de les espatlles, i llavors mira cap on volia mirar (el llac, la presa) en lloc de mirar l'Iri des dels turmells
+      const sobre = bruna.pos.y - ter.alcada(bruna.pos.x, bruna.pos.z) > 1.5, espatlles = bruna.pos.y + 1.35;
+      if (sobre && camera.position.y < espatlles) { camera.position.y = espatlles; camera.lookAt(camera.position.clone().sub(dir)); } else camera.lookAt(mira);
     }
     lloc.casa.llums.cuina.intensity = dins ? 9 : 0; lloc.casa.llums.taller.intensity = dins ? 9 : 0;
     if (DBG && guio.finalT < 0) { if (tecles.has('BracketLeft')) atm.posa(atm.densitat - dt * 0.2); if (tecles.has('BracketRight')) atm.posa(atm.densitat + dt * 0.2); }
