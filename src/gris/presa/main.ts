@@ -20,9 +20,9 @@ import { AcabatSales } from './acabat';
 import { desa, desaPresa, esborraPresa, llegeix, llegeixPresa, posaZona } from '../desa';
 
 const Q = new URLSearchParams(location.search), el = (id: string) => document.getElementById(id)!, V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
-const { clamp, lerp, damp } = THREE.MathUtils;
+const { clamp, lerp, damp, smoothstep: ss } = THREE.MathUtils;
 interface Accio { id: string; nom: () => keyof typeof T.accions; on: THREE.Vector3; abast: number; si: () => boolean; fes: () => void }
-type Zona = 'resclosa' | 'bombes' | 'gabia' | 'tunel' | 'vidre' | 'comptadors' | 'amagada' | 'menjador' | 'sopa' | 'escala' | 'replà' | 'oficines' | 'taula' | 'escala2' | 'caseta';
+type Zona = 'resclosa' | 'bombes' | 'pas' | 'gabia' | 'tunel' | 'vidre' | 'comptadors' | 'amagada' | 'menjador' | 'sopa' | 'escala' | 'replà' | 'oficines' | 'taula' | 'escala2' | 'caseta';
 
 const { renderer, confia } = await creaRenderer(T.ui.grafica);
 await RAPIER.init();
@@ -48,12 +48,12 @@ await (VET ? new VetReal() : new IriReal()).inicia(bruna, { solDir: uniform(V(0.
 const e = {
   fora: ja('bombes') ? 1 : 0, foraObj: ja('bombes') ? 1 : 0, aigua: ja('bombes') ? 0 : 0.45, desguas: ja('bombes'), dins: ja('bombes') ? 1 : 0,            // la resclosa: 1, la porta de fora tancada
   entrada: !ja('gabia'), fletxa: ja('gabia'), bomba: false, ple: ja('gabia') ? 1 : 0,                                                                  // les bombes
-  y: ja('comptadors') ? 12 : INICI === 'tunel' ? 7 : 2, desti: null as number | null, buida: false,                                                             // la gàbia
+  y: ja('caseta') ? 12 : ja('menjador') ? 2 : ja('comptadors') ? 12 : INICI === 'tunel' ? 7 : 2, desti: null as number | null, buida: false,                                                             // la gàbia
   pou: [false, false], gent: (ja('menjador') ? 'fora' : 'sopen') as 'sopen' | 'avisats' | 'passen' | 'fora', gentT: 0, porta: ja('menjador') ? 1 : 0,
   vidres: [1, -1, 1], planol: ja('caseta'), dalt: ja('caseta') ? 1 : 0, final: -1,
 };
-// la partida desada: l'estat tal com era (la gàbia, quieta, i si ja s'havia resolt la taula, amunt com queda després)
-if (PARTIDA) { Object.assign(e, PARTIDA.e, { desti: null, gentT: 0 }); if (e.planol) Object.assign(e, { y: 12, ple: 1 }); }
+// la partida desada: l'estat tal com era (la gàbia on era, i si baixava buida, que acabi de baixar; si ja s'havia resolt la taula, amunt com queda després)
+if (PARTIDA) { Object.assign(e, PARTIDA.e, { gentT: 0 }); if (e.planol) Object.assign(e, { y: 12, ple: 1, desti: null }); else if (e.gent === 'fora' && e.desti === null && e.y > 2.01) e.desti = 2; }
 const fet = new Set<string>(PARTIDA?.fet ?? []), un = (id: string, f: () => void) => { if (!fet.has(id)) { fet.add(id); f(); } }, L = (...ids: Parameters<Veus['diu']>) => void veus.diu(...ids), C = (...ids: Parameters<Veus['diu']>) => void veus.comenta(...ids);
 const quieta = () => e.desti === null, aGabia = (p = bruna.pos) => p.x > 35.15 && p.x < 37.55 && Math.abs(p.y - e.y) < 0.6, aprop = (a: number, b: number) => Math.abs(a - b) < 0.01;
 
@@ -108,29 +108,44 @@ function pista(): keyof typeof T.pistes | null {
 // ---- On és, i d'on es mira ----
 const amagada = (p: THREE.Vector3) => p.y > 11.5 && p.x > 27.9 && p.x < 30.5 && p.z > 4.9;
 function zona(p: THREE.Vector3): Zona {
-  if (p.x < -14.9) return 'caseta'; if (p.x < -6.2) return 'escala2';
+  if (p.x < -14.9) return 'caseta'; if (p.x < -6.9) return 'escala2';
   if (p.y > 16.2) return p.x < -0.5 ? 'replà' : p.x > 7.6 && p.x < 14.4 && p.z > 4 ? 'taula' : 'oficines';
-  if (p.x < 1 && p.y > 11.5) return 'escala';
-  if (p.x > 39) return p.x > 100 ? 'vidre' : 'tunel'; if (p.x > 34.9) return 'gabia';
+  if ((p.x < 1 || p.x < 1.6 && p.z > 3.6) && p.y > 11.5) return 'escala';
+  if (p.x > 39) return p.x > 101.5 ? 'vidre' : 'tunel'; if (p.x > 34.9) return 'gabia';
+  if (p.x > 33.05 && (p.y < 10 || p.y > 11.5)) return 'pas';
   if (p.y > 11.5) return p.x < 18 && p.z < 3.4 ? 'sopa' : p.x < 19.6 ? 'menjador' : amagada(p) && e.gent !== 'sopen' && e.gent !== 'fora' ? 'amagada' : 'comptadors';
   return p.x < 11 ? 'resclosa' : 'bombes';
 }
 /** La càmera de cada sala: fixa, o que llisca pel sostre a les llargues. `q`: quant mira cap al lloc fix (1) o cap a l'Iri (0). */
 const CAMERES: Record<Zona, (p: THREE.Vector3) => { pos: THREE.Vector3; mira: THREE.Vector3; q: number; fov?: number }> = {
   resclosa: () => ({ pos: V(1.45, 10.4, 5.75), mira: V(6.6, 8, 2.2), q: 0.6, fov: 64 }),
-  bombes: (p) => ({ pos: V(clamp(p.x + 8, 21.5, 32.5), p.y + 3.1, 5.75), mira: V(p.x, p.y + 0.8, 2.6), q: 0.75 }),
-  gabia: (p) => ({ pos: V(35.35, p.y + 2.45, 5.0), mira: V(37.4, p.y + 0.9, 1.6), q: 0.6, fov: 70 }),
-  tunel: (p) => ({ pos: V(p.x + 4.5, 9.2, 4.9), mira: V(p.x, 8, 4.35), q: 0.5 }),
-  vidre: (p) => ({ pos: V(100.3, 9.4, 7.7), mira: V(122, 8.4, 3), q: 0.85, fov: 58 }),
-  comptadors: (p) => ({ pos: V(p.x < 26.5 ? Math.min(p.x + 5.5, 27.3) : clamp(p.x + 5.5, 26, 32.6), 14.85, 5.8), mira: V(p.x - 1, 13.1, 1.6), q: 0.7 }),
+  // (1476) davant de la bomba, la càmera s'enfila perquè la bomba i el volant no tapin l'Iri al volant de l'entrada; al fons, en lloc de quedar-li a
+  // sobre, la càmera es desplaça per la paret del fons fins a la cantonada del llac, alta, i mira cap al riu: el racó i la porta de la gàbia es veuen
+  bombes: (p) => {
+    const s = ss(p.x, 25, 31.5), alt = 2.4 * (1 - ss(p.x, 22.5, 25)) * (1 - ss(p.y, 2.6, 4.2));
+    return { pos: V(clamp(p.x + 8, 21.5, 32.5), p.y + 3.1 + alt + 2.6 * s, lerp(5.75, 0.9, s)), mira: V(p.x - 2 * s, p.y + 0.8, lerp(2.6, 4.5, s)), q: lerp(0.75, 0.5, s) };
+  },
+  // el pas de les bombes (i el dels comptadors) a la gàbia: des de la sala, per sobre de l'Iri i mirant cap a la gàbia, la mateixa banda que la gàbia
+  pas: (p) => { const b = p.y > 11 ? 12 : 2; return { pos: V(31.2, b + 2.5, 3.0), mira: V(p.x + 2.5, b + 0.9, 3.4), q: 0.5 }; },
+  // a la cantonada del costat del llac i alta: no queda a sobre de l'Iri en entrar, i es veuen el fre, la cadena i la sortida del túnel
+  gabia: (p) => ({ pos: V(35.45, p.y + 3.3, 0.85), mira: V(36.6, p.y + 0.9, 3.6), q: 0.45, fov: 70 }),
+  // per darrere de l'Iri, com la pista: anant cap a la pista es va endavant, sense girs; al final, la càmera passa la porta i entra a la sala
+  tunel: (p) => ({ pos: V(Math.max(p.x - 4.5, 38.2) + 3.3 * ss(p.x, 99, 101.5), 9 + 0.3 * ss(p.x, 43.5, 45), 4.75), mira: V(p.x + 2, 8, 4.35), q: 0.5 }),
+  vidre: (p) => ({ pos: V(100.4, 9.55, 7.85), mira: V(114, 8, 3.5), q: 0.55, fov: 66 }),
+  // per la banda del menjador (mirant cap a la gàbia, com el pas i el menjador); a la punta de l'avís, des de la paret dels rellotges; a la punta de la
+  // gàbia, abans de l'armari, perquè no la tapi
+  comptadors: (p) => ({ pos: V(Math.max(p.x - 5, 20.4), 15.05, p.x < 27 ? lerp(0.9, 5.85, ss(p.x, 21, 24.5)) : lerp(5.85, 3.9, ss(p.x, 29.5, 31.5))), mira: V(p.x + 1, 13.1, 1.6), q: 0.65 }),
   amagada: () => ({ pos: V(29.2, 15.25, 3.6), mira: V(29.2, 13.0, 6.1), q: 0.8, fov: 66 }),
-  menjador: (p) => ({ pos: V(clamp(p.x - 5.5, 1.4, 10), 14.8, 5.8), mira: V(p.x + 1, 13.1, 3), q: 0.6 }),
+  // al final del passadís, la càmera no arriba a la porta de l'escala i mira més cap a l'Iri: les cames no queden fora
+  menjador: (p) => ({ pos: V(clamp(p.x - 5.5, 2.6, 10), 15.0, 5.6), mira: V(p.x + 1, 13.1, 3), q: lerp(0.3, 0.6, ss(p.x, 3, 6)), fov: 62 }),
   sopa: () => ({ pos: V(12.6, 14.5, 2.9), mira: V(7.6, 12.9, 1.6), q: 0.75, fov: 50 }),
   escala: () => ({ pos: V(-5.8, 19.2, 5.8), mira: V(-1, 14.4, 4.9), q: 0.4, fov: 62 }),
   replà: () => ({ pos: V(1.6, 19.3, 5.7), mira: V(-5.5, 17.2, 1.8), q: 0.6, fov: 62 }),
   oficines: (p) => ({ pos: V(clamp(p.x - 5, -5.6, 8), 19.1, 5.7), mira: V(p.x + 1.5, 17.3, 2.6), q: 0.6 }),
-  taula: () => ({ pos: V(11, 19.75, 5.9), mira: V(11, 17.2, 3.15), q: 0.9, fov: 66 }),
-  escala2: (p) => ({ pos: V(Math.max(p.x - 4, -14.6), Math.min(p.y + 5, 25.9), 1.9), mira: V(p.x, p.y + 1, 1.3), q: 0.5, fov: 62 }),
+  // la de prop de la taula segueix l'Iri de costat (sense, a les puntes quedava tallada)
+  taula: (p) => ({ pos: V(11 + (p.x - 11) * 0.6, 19.75, 5.9), mira: V(11 + (p.x - 11) * 0.3, 17.2, 3.15), q: 0.8, fov: 66 }),
+  // per darrere i per sobre de l'Iri, mirant escala amunt: dalt es veu la porta de la caseta (abans, de cara i al final a sobre del cap)
+  escala2: (p) => ({ pos: V(Math.min(p.x + 3.4, -6.7), Math.min(p.y + 2.4, 25.6), 1.3), mira: V(p.x - 2.5, p.y + 1, 1.3), q: 0.35, fov: 64 }),
   caseta: () => ({ pos: V(-15.15, 25.8, 5.8), mira: V(-19.4, 24.1, 2.4), q: 0.6, fov: 64 }),
 };
 
@@ -212,7 +227,7 @@ function gent(dt: number): void {
   if (e.gent !== 'passen') return;
   const t = e.gentT; s.passen.forEach((o, i) => { const x = 22 + (t - 1.2 - i * 1.5) * 1.15; o.visible = x > 22 && x < 32.8; o.position.set(x, 13.15 + Math.abs(Math.sin(t * 5.2 + i)) * 0.05, 6.17); o.material.opacity = 0.5 * clamp(Math.min(x - 22, 32.8 - x), 0, 1); });
   const pas = Math.floor(t * 3.4); if (pas !== passaAbans && t > 1 && t < 12) { passaAbans = pas; so.cop(300, 0.08, 0.16 * clamp(1.2 - Math.abs(t - 6.5) / 6, 0.2, 1)); }
-  if (t > 12.5 && !fet.has('baixen')) { fet.add('baixen'); e.ple = 0; e.y = 12; e.desti = 2; e.porta = 0; }
+  if (t > 12.5 && !fet.has('baixen')) { fet.add('baixen'); e.ple = 0; if (e.y > 2.01) e.desti = 2; e.porta = 0; }      // se l'enduen: baixa buida, amb els cables, i a dalt queda el forat (1479)
   if (t > 15) { e.gent = 'fora'; for (const o of s.passen) o.visible = false; L('pr-passat', 'pr-passat2', 'pr-passat3'); }
 }
 let passaAbans = 0;
@@ -238,7 +253,7 @@ let ara = 0, frame = 0, zonaAra: Zona = zona(bruna.pos), yawFix = 0, yaw = 0, ac
 // ---- L'autosave: cada 2 s i en sortir, només quan no passa res (cap conversa, gàbia en marxa, ombres ni final) ----
 let desatT = 0;
 function desaAra(): void {
-  if (!DESA || acabat || e.final >= 0 || !quieta() || e.gent === 'passen' || veus.parlant || veus.triant.length || bruna.estat !== 'terra') return;
+  if (!DESA || acabat || e.final >= 0 || !quieta() && aGabia() || e.gent === 'passen' || veus.parlant || veus.triant.length || bruna.estat !== 'terra') return;
   const b = bruna.pos; desaPresa({ v: 1, e: { ...e, pou: [...e.pou], vidres: [...e.vidres] }, fet: [...fet], iri: { pos: [b.x, b.y, b.z], rumb: bruna.rumb } });
 }
 addEventListener('pagehide', desaAra); document.addEventListener('visibilitychange', () => { if (document.hidden) desaAra(); });
@@ -270,7 +285,7 @@ await renderer.setAnimationLoop(() => {
   yawFix = Math.atan2(k.pos.x - mira.x, k.pos.z - mira.z);
   // la llum: a prop del sostre de la sala on és
   art.peus.value.copy(bruna.pos); art.segueix(bruna.pos);
-  const p = bruna.pos, alt = p.x > 39 ? 2.6 : z === 'bombes' && p.x > 15.5 ? 5.5 : 3.1; focus.position.lerp(V(p.x + (p.x > 39 ? 0.6 : 1.1), p.y + alt, clamp(p.z - 0.5, 1, 5)), frame < 3 ? 1 : 1 - Math.exp(-dt * 4)); focus.target.position.set(p.x - 0.3, p.y, clamp(p.z - 0.4, 0.8, 5)); focus.intensity = alt > 4 ? 130 : 52; omple.position.copy(camera.position);
+  const p = bruna.pos, alt = p.x > 39 ? 2.6 : z === 'pas' ? 2.2 : z === 'bombes' && p.x > 15.5 ? 5.5 : 3.1; focus.position.lerp(V(p.x + (p.x > 39 ? 0.6 : 1.1), p.y + alt, clamp(p.z - 0.5, 1, 5)), frame < 3 ? 1 : 1 - Math.exp(-dt * 4)); focus.target.position.set(p.x - 0.3, p.y, clamp(p.z - 0.4, 0.8, 5)); focus.intensity = alt > 4 ? 130 : 52; omple.position.copy(camera.position);
 
   if (DESA && ara - desatT > 2) { desatT = ara; desaAra(); }
   accio = accions.filter(potTocar).sort((a, b) => Math.hypot(a.on.x - p.x, a.on.z - p.z) - Math.hypot(b.on.x - p.x, b.on.z - p.z))[0] ?? null;
