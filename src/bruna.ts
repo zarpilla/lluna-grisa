@@ -322,6 +322,8 @@ export class Bruna {
         return !!this.mon.castRay(new RAPIER.Ray({ x, y: this.pos.y + 0.5, z }, { x: 0, y: -1, z: 0 }), 0.5 + VORA, true, RAPIER.QueryFilterFlags.EXCLUDE_SENSORS, undefined, this.col); });
     };
     if (ferm(mou.x, mou.z)) { this.voraT = Math.max(0, this.voraT - dt * 2); return; }
+    // (1483) amb una barana o una paret al davant (a l'alçada del maluc) no hi ha cap vora: ja l'atura el cos, i no cal balancejar-se
+    if (this.mon.castRay(new RAPIER.Ray({ x: this.pos.x, y: this.pos.y + 0.6, z: this.pos.z }, { x: mou.x / L, y: 0, z: mou.z / L }), RADI + MARGE + 0.25, true, RAPIER.QueryFilterFlags.EXCLUDE_SENSORS, undefined, this.col)) { this.voraT = 0; return; }
     // al costat de la vora: el tros del moviment que no hi va
     const x = Math.abs(mou.x) > 1e-5 && ferm(mou.x, 0), z = Math.abs(mou.z) > 1e-5 && ferm(0, mou.z);
     const kx = x && (!z || Math.abs(mou.x) >= Math.abs(mou.z)) ? 1 : 0, kz = z && !kx ? 1 : 0;

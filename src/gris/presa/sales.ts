@@ -3,7 +3,7 @@
  * l'alçada de la vall i z va del llac (0) al riu (6,2). Aquí hi ha el que no canvia, i les peces que el joc mou.
  */
 import * as THREE from 'three/webgpu';
-import { mix, mx_noise_float, normalize, positionWorld, smoothstep, time, transformNormalToView, vec2, vec3 } from 'three/tsl';
+import { float, mix, mx_noise_float, normalize, positionWorld, smoothstep, time, transformNormalToView, uniform, vec2, vec3 } from 'three/tsl';
 import { T } from '../veus';
 import type { Graons } from '../../bruna';
 import { Caixes, type Solta } from '../caixes';
@@ -97,15 +97,30 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
   // per la porta de fora, la galeria que hi havia sota l'aigua: mullada, amb la marca de l'aigua i els llims a sota, i el llac buit al fons (1378)
   { const g = new THREE.Group(); scene.add(g);
     const mur = new THREE.MeshStandardNodeMaterial({ roughness: 0.85 });
-    mur.colorNode = mix(mix(vec3(0.10, 0.12, 0.08), vec3(0.17, 0.17, 0.12), mx_noise_float(positionWorld.mul(vec3(2.2, 5, 2.2))).mul(0.5).add(0.5)), mix(vec3(0.33, 0.32, 0.29), vec3(0.42, 0.41, 0.38), mx_noise_float(positionWorld.mul(1.4)).mul(0.5).add(0.5)), smoothstep(0, 0.06, positionWorld.y.sub(9.35).add(mx_noise_float(positionWorld.mul(vec3(0.8, 0, 0.8))).mul(0.12))));
-    const terraM = new THREE.MeshStandardNodeMaterial({ color: 0x1b1d17, roughness: 0.22 });
+    // (1483) a dalt de la ratlla, el formigó era gairebé blanc i llis: més fosc, amb regalims que baixen i els junts de l'encofrat cada 1,2 m
+    const pw = positionWorld, regalims = mx_noise_float(pw.mul(vec3(3.5, 0.25, 3.5))).mul(0.5).add(0.5), junt = smoothstep(0.03, 0.0, pw.z.div(1.2).fract().sub(0.5).abs().sub(0.47));
+    const dalt = mix(vec3(0.15, 0.145, 0.13), vec3(0.22, 0.215, 0.195), mx_noise_float(pw.mul(1.4)).mul(0.5).add(0.5)).mul(mix(float(1), float(0.72), smoothstep(0.55, 0.8, regalims))).mul(float(1).sub(junt.mul(0.35)));
+    mur.colorNode = mix(mix(vec3(0.07, 0.085, 0.055), vec3(0.13, 0.13, 0.09), mx_noise_float(pw.mul(vec3(2.2, 5, 2.2))).mul(0.5).add(0.5)), dalt, smoothstep(0, 0.06, pw.y.sub(9.35).add(mx_noise_float(pw.mul(vec3(0.8, 0, 0.8))).mul(0.12))));
+    // el terra: llot (clar on s'ha assecat, fosc i brillant on encara hi ha bassal), sense els tres bassals rodons d'abans
+    const terraM = new THREE.MeshStandardNodeMaterial({ metalness: 0 }), bassal = smoothstep(0.25, 0.4, mx_noise_float(pw.mul(vec3(0.45, 0, 0.3))).add(mx_noise_float(pw.mul(2.1)).mul(0.25)));
+    terraM.colorNode = mix(mix(vec3(0.075, 0.07, 0.055), vec3(0.12, 0.11, 0.085), mx_noise_float(pw.mul(3.3)).mul(0.5).add(0.5)), vec3(0.03, 0.035, 0.03), bassal);
+    terraM.roughnessNode = mix(float(0.85), float(0.08), bassal);
     const caixa = (w: number, h: number, d: number, x: number, y: number, z: number, m: THREE.Material) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); o.receiveShadow = true; g.add(o); return o; };
     caixa(6.4, 0.2, 14, 5.5, 6.9, -7, terraM); caixa(0.3, 4.4, 14, 2.25, 9.1, -7, mur); caixa(0.3, 4.4, 14, 8.75, 9.1, -7, mur); caixa(6.8, 0.3, 14, 5.5, 11.45, -7, mur);
     for (let z = -2.5; z > -14; z -= 4) { const l = caixa(0.12, 0.08, 0.5, 2.45, 10.6, z, new THREE.MeshBasicNodeMaterial({ color: 0x6e6a5c })); l.rotation.z = 0.2; }       // els llums de la galeria, apagats
     const fons = new THREE.Mesh(new THREE.PlaneGeometry(6.4, 4.4), new THREE.MeshBasicNodeMaterial({ color: 0x5b6466 })); fons.position.set(5.5, 9.1, -13.9); g.add(fons);        // la boca, cap al llac buit: claror grisa
-    for (const [x, z, r] of [[4.2, -3.5, 0.6], [6.6, -6, 0.9], [5, -9.5, 0.7]] as const) { const t = new THREE.Mesh(new THREE.CircleGeometry(r, 20).rotateX(-Math.PI / 2), aiguaMat()); t.position.set(x, 7.01, z); g.add(t); } }
-  const portaFora = solta(2.7, 8.3, 7, 10.7, 0.02, 0.16, '#a4553f'), portaDins = solta(10.02, 10.16, 7, 9.35, 3.2, 5, '#a4553f');
-  const aigua1 = aigua(1, 10, 0, FONS, 7.45);
+ }
+  // (1483) la porta de dins gira sobre la frontissa (a z = 5) cap a la sala de bombes: corrent, passava pel davant del penjador
+  const portaFora = solta(2.7, 8.3, 7, 10.7, 0.02, 0.16, '#a4553f'), portaDins = b.solta(10.09, 7, 4.1, 0.14, 2.35, 1.8, '#a4553f', { pivot: [0, 1.175, 0.9] });
+  const aigua1 = aigua(1, 10, 0, FONS, 7.45); aigua1.receiveShadow = false;      // (amb ombres, la paret del fons hi feia una franja fosca)
+  // el terra mullat quan s'ha buidat: fosc i brillant, i s'asseca a poc a poc; on fa clot, el bassal s'hi queda més
+  const moll = uniform(0), mollM = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false });      // (sense llum: enfosqueix i prou; amb llum, els focus el tornaven gris)
+  { const pw = positionWorld, n = mx_noise_float(pw.mul(vec3(0.7, 0, 0.7))).mul(0.5).add(0.5).add(mx_noise_float(pw.mul(3)).mul(0.12));
+    const quant = smoothstep(float(1).sub(moll).sub(0.08), float(1).sub(moll).add(0.08), n);
+    mollM.colorNode = vec3(0.01, 0.012, 0.01); mollM.opacityNode = quant.mul(mix(float(0.4), float(0.6), smoothstep(0.7, 0.95, n))); }
+  const terraMoll = new THREE.Mesh(new THREE.PlaneGeometry(9, FONS).rotateX(-Math.PI / 2), mollM); terraMoll.position.set(5.5, 7.03, FONS / 2); terraMoll.renderOrder = 1; scene.add(terraMoll);
+  // la roda del desguàs: un cos que no deixa que l'Iri s'hi fiqui a dins quan la fa girar
+  b.solta(1.25, 7, 2.5, 0.5, 1.4, 0.7, FERRO).mesh.visible = false;
   cx(9.86, 9.98, 8.75, 8.85, 0.4, 2.9, FUSTA, false);
   for (let i = 0; i < 5; i++) { const z = 0.65 + i * 0.5; placa(scene, String(i + 1), V(9.84, 8.95, z), 0.16, 0.16, { ry: -Math.PI / 2, px: 380 }); peca(scene, cil(0.015, 0.12, 'x'), '#3c4248', V(9.82, 8.72, z)); if (i !== 1 && i !== 4) peca(scene, new THREE.BoxGeometry(0.16, 1.05, 0.4), '#3a4a63', V(9.82, 8.15, z)); }
   const rodaA = roda(scene, V(1.2, 8.1, 2.5), Math.PI / 2); cx(1, 1.12, 7, 8.1, 2.4, 2.6, FERRO, false);
@@ -219,7 +234,7 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
 
   b.fes();
   for (const m of [invisible, portaFora, portaDins]) m.mesh.receiveShadow = true;
-  return { portaFora, portaDins, aigua1, rodaA, palancaB, volant, tubs, rodaE, palancaP, fletxa, nivell, gabia, fre, cadena, dip, dipAigua, cables, politja, terraGabia, reixes, agulles, iA, iB, iC, palanques, timbre, portaMenjador, ull, ombraPorta, passen, vidres, nanses, llum, escriu, portaDalt, portaCaseta, draga };
+  return { portaFora, portaDins, aigua1, moll, terraMoll, rodaA, palancaB, volant, tubs, rodaE, palancaP, fletxa, nivell, gabia, fre, cadena, dip, dipAigua, cables, politja, terraGabia, reixes, agulles, iA, iB, iC, palanques, timbre, portaMenjador, ull, ombraPorta, passen, vidres, nanses, llum, escriu, portaDalt, portaCaseta, draga };
 }
 
 /** Un dels tres vidres de la taula de llum: la panxa, la tromba, i les mides. Cada un sol no diu res. */

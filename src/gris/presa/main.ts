@@ -187,10 +187,12 @@ const color = (m: THREE.Mesh, c: string) => (m.material as THREE.MeshStandardNod
 function mou(dt: number): void {
   // la resclosa
   e.fora = damp(e.fora, e.foraObj, 1.6, dt); const tancada = e.fora > 0.97; s.portaFora.mesh.position.y = 8.85 + (1 - e.fora) * 3.55; s.portaFora.solida(e.foraObj > 0);
-  if (e.desguas) e.aigua = Math.max(0, e.aigua - dt * 0.085);
+  if (e.desguas) e.aigua = Math.max(0, e.aigua - dt * 0.045);      // (1483: a 0,085 es buidava en un parell de segons)
+  // el terra queda moll i s'asseca en uns quaranta segons (els bassals, els últims)
+  s.moll.value = e.aigua > 0.005 ? 1 : Math.max(0, (s.moll.value as number) - dt / 40); s.terraMoll.visible = (s.moll.value as number) > 0.01 && e.aigua < 0.02;
   if (tancada && !e.aigua && !e.dins) { e.dins = 1; so.cop(260, 0.6, 0.4); L('pr-seca'); }
   s.aigua1.position.y = 7 + e.aigua; s.aigua1.visible = e.aigua > 0.005; s.rodaA.rotation.z = damp(s.rodaA.rotation.z, e.desguas ? 4 : 0, 3, dt); s.palancaB.rotation.x = damp(s.palancaB.rotation.x, e.foraObj ? 0.6 : -0.6, 8, dt);
-  s.portaDins.solida(e.dins < 0.5); s.portaDins.mesh.position.z = damp(s.portaDins.mesh.position.z, 4.1 - e.dins * 1.75, 2, dt);
+  s.portaDins.solida(e.dins < 0.5); s.portaDins.mesh.rotation.y = damp(s.portaDins.mesh.rotation.y, -e.dins * 1.55, 2, dt);
   // les bombes
   const passa = e.entrada && e.bomba, alPes = passa && e.fletxa && e.y < 2.1 && !e.buida;
   if (alPes && e.ple < 1) { e.ple = Math.min(1, e.ple + dt / 8); if (e.ple === 1) { e.bomba = false; L('pr-ple'); } }
