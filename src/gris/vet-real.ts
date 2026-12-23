@@ -11,7 +11,7 @@ import { textures } from './textures';
 export class VetReal {
   /** La granota blava de la Cantimplora, o la grisa del cistell de les brutes de Nimbus (cisterna, 1485): una altra textura (r_color_gris,
    *  feta de r_color amb només la tela blava tornada grisa), no un colorNode, que a WebGPU trencava el pas de les ombres. */
-  private roba?: THREE.MeshStandardNodeMaterial; private blava?: THREE.Texture; private grisaT?: Promise<THREE.Texture>; private vol = false;
+  private roba?: THREE.MeshPhysicalNodeMaterial; private blava?: THREE.Texture; private grisaT?: Promise<THREE.Texture>; private vol = false;
   posaGrisa(si: boolean): void { if (si !== this.vol) { this.vol = si; void this.aplica(); } }
   private async aplica(): Promise<void> {
     if (!this.roba || !this.blava) return;
@@ -27,7 +27,7 @@ export class VetReal {
     const entorn = new THREE.PMREMGenerator(renderer).fromScene(es, 0, 0.1, 30).texture;
     const sol = atm.solDir as any, solC = atm.solColor as any;
 
-    const roba = new THREE.MeshStandardNodeMaterial({ map: rc, normalMap: rn, roughnessMap: ro, metalnessMap: ro, roughness: 1, metalness: 1, side: THREE.DoubleSide }); roba.envMap = entorn; roba.envMapIntensity = 0.35;
+    const roba = new THREE.MeshPhysicalNodeMaterial({ map: rc, normalMap: rn, roughnessMap: ro, metalnessMap: ro, roughness: 1, metalness: 1, specularIntensity: 0.35, side: THREE.DoubleSide });      // (amb tot el reflex, el focus de la cisterna tornava la bota fosca grisa clara, com pell: 1532) roba.envMap = entorn; roba.envMapIntensity = 0.35;
     this.roba = roba; this.blava = rc; await this.aplica();
 
     // la pell: la llum hi entra una mica, i la vora de l'ombra es torna vermellosa (com la de l'Iri, amb menys vermell: és més fosca)
