@@ -69,7 +69,7 @@ const VOLTA = INICI === 'negada-vol', VOL = INICI === 'vol' || VOLTA;
 const DESA = (!Q.get('inici') || P3) && !Q.has('bot') && !VOL;
 if (Q.has('nou')) esborra();
 const PARTIDA = DESA ? llegeix() : null;
-if (P3 && PARTIDA) { PARTIDA.fase = 'negada-inici'; delete PARTIDA.p3; PARTIDA.iri.pos = [aEscola(-0.5, 4.22, 0.5).x, aEscola(-0.5, 4.22, 0.5).y, aEscola(-0.5, 4.22, 0.5).z]; }
+if (P3 && PARTIDA) { PARTIDA.fase = 'negada-inici'; delete PARTIDA.p3; PARTIDA.iri.pos = [aEscola(-0.5, 4.35, 0.5).x, aEscola(-0.5, 4.35, 0.5).y, aEscola(-0.5, 4.35, 0.5).z]; }
 const el = (id: string) => document.getElementById(id)!;
 const C = (s: string) => new THREE.Color(s);
 const GRIS: Paleta = {

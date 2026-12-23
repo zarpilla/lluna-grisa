@@ -99,15 +99,17 @@ export class Negada {
     this.atm.nivell = N; this.atm.aigua.value = N; this.l.nau.obj.visible = false; this.l.nau.vestit.visible = false; this.l.nau.casc.visible = false;
     this.l.raigForca.value = 0.35;
     this.fesEscena(); this.feAccions();
-    this.g.solid?.(TEULADA, [6.8, 0.06, 3.8], GIR_ESCOLA);
+    // (1588) el terrat d'escola.py és a 4,3 (la llosa de xoc de zones.ts): el sòlid hi arriba just, i l'Iri hi va damunt; abans era a 4,18, i l'Iri, que hi
+    // apareixia a 4,22, quedava ficada dins la llosa i s'encallava caminant (a 2,3 m de la xemeneia, o de seguida)
+    this.g.solid?.(TEULADA.clone().setY(TEULADA.y + 0.12), [6.8, 0.06, 3.8], GIR_ESCOLA);
     if (inici === 'negada-vol') { this.pas = 'vol'; return; }
     if (foto) { this.ganxo = foto.ganxo; this.estirades = foto.estirades; this.valvula = foto.valvula; for (const v of foto.vist) this.vist.add(v); this.t = foto.t; this.tram = foto.tram; this.trams = { ...foto.trams }; }
     const pas = foto?.pas ?? (inici === 'negada-barca' ? 'barca' : inici === 'negada-rem' || inici === 'negada-boia' ? 'rem' : inici === 'negada-dins' ? 'dins' : 'nit');
     if (pas === 'nit') { void this.nit(); return; }
     this.vist.add('alba'); this.casc = true; this.pas = pas;
-    if (pas === 'barca') { this.posaBarca(); if (!foto) this.bruna.teletransporta(TEULADA.clone().setY(TEULADA.y + 0.1)); }
+    if (pas === 'barca') { this.posaBarca(); if (!foto) this.bruna.teletransporta(TEULADA.clone().setY(TEULADA.y + 0.23)); }
     if (pas === 'rem') {
-      if (inici === 'negada-rem') { this.barca.posa('aigua', AMARRA, GIR_ESCOLA); this.bruna.teletransporta(aEscola(-1.2, 4.22, 3.2)); }
+      if (inici === 'negada-rem') { this.barca.posa('aigua', AMARRA, GIR_ESCOLA); this.bruna.teletransporta(aEscola(-1.2, 4.35, 3.2)); }
       if (inici === 'negada-boia') { this.barca.posa('aigua', BOIA.clone().addScaledVector(DOC_DIR, -BOIA_R - 1.2), 0); this.bruna.teletransporta(BOIA.clone().setY(N + 0.45)); this.esperaFora = 6; }
       this.estirades = 3; this.vist.add('bondia');
     }
@@ -264,7 +266,7 @@ export class Negada {
 
   // ---- El pròleg ----
   private async nit() {
-    this.ocupat = true; this.g.foscor = 0.1; this.bruna.teletransporta(aEscola(-0.5, 4.22, 0.5)); this.bruna.rumb = GIR_ESCOLA;
+    this.ocupat = true; this.g.foscor = 0.1; this.bruna.teletransporta(aEscola(-0.5, 4.35, 0.5)); this.bruna.rumb = GIR_ESCOLA;
     await espera(3); await this.veus.diu('n-i-nit'); await espera(2.2); await this.veus.diu('n-i-ja'); await espera(1.5);
     if (!this.casc) await this.veus.diu('n-i-fosc');
     this.ocupat = false;
