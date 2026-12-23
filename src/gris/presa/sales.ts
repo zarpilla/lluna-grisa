@@ -110,7 +110,16 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
     const caixa = (w: number, h: number, d: number, x: number, y: number, z: number, m: THREE.Material) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); o.receiveShadow = true; g.add(o); return o; };
     caixa(6.4, 0.2, 14, 5.5, 6.9, -7, terraM); caixa(0.3, 4.4, 14, 2.25, 9.1, -7, mur); caixa(0.3, 4.4, 14, 8.75, 9.1, -7, mur); caixa(6.8, 0.3, 14, 5.5, 11.45, -7, mur);
     for (let z = -2.5; z > -14; z -= 4) { const l = caixa(0.12, 0.08, 0.5, 2.45, 10.6, z, new THREE.MeshBasicNodeMaterial({ color: 0x6e6a5c })); l.rotation.z = 0.2; }       // els llums de la galeria, apagats
-    const fons = new THREE.Mesh(new THREE.PlaneGeometry(6.4, 4.4), new THREE.MeshBasicNodeMaterial({ color: 0x5b6466 })); fons.position.set(5.5, 9.1, -13.9); g.add(fons);        // la boca, cap al llac buit: claror grisa
+    // (1483) la boca, cap al llac buit: el cel clar, la riba de l'altra banda, el fang del llac i un bri d'aigua que hi queda (abans, un pla gris), i la
+    // claror de fora que entra per la galeria
+    const cv = document.createElement('canvas'); cv.width = 256; cv.height = 176; const c2 = cv.getContext('2d')!;
+    const cel = c2.createLinearGradient(0, 0, 0, 100); cel.addColorStop(0, '#e4e8e4'); cel.addColorStop(1, '#c3cac6'); c2.fillStyle = cel; c2.fillRect(0, 0, 256, 100);
+    c2.fillStyle = '#8a8c83'; c2.beginPath(); c2.moveTo(0, 100); for (let x = 0; x <= 256; x += 16) c2.lineTo(x, 84 + Math.sin(x * 0.05) * 6 + Math.sin(x * 0.13) * 3); c2.lineTo(256, 100); c2.fill();
+    const fang = c2.createLinearGradient(0, 100, 0, 176); fang.addColorStop(0, '#6d6a5a'); fang.addColorStop(1, '#2e2c24'); c2.fillStyle = fang; c2.fillRect(0, 100, 256, 76);
+    c2.fillStyle = 'rgba(190,204,204,0.75)'; c2.fillRect(0, 104, 256, 5); c2.fillStyle = 'rgba(160,176,178,0.5)'; for (let i = 0; i < 14; i++) c2.fillRect(Math.random() * 256, 112 + Math.random() * 40, 10 + Math.random() * 40, 2);
+    const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
+    const fons = new THREE.Mesh(new THREE.PlaneGeometry(6.4, 4.4), new THREE.MeshBasicNodeMaterial({ map: tex })); fons.position.set(5.5, 9.1, -13.9); g.add(fons);
+    const clar = new THREE.PointLight(0xdfe6e6, 22, 16, 1.4); clar.position.set(5.5, 10.2, -12.6); g.add(clar);
  }
   // (1483) la porta de dins gira sobre la frontissa (a z = 5) cap a la sala de bombes: corrent, passava pel davant del penjador
   const portaFora = solta(2.7, 8.3, 7, 10.7, 0.02, 0.16, '#a4553f'), portaDins = b.solta(10.09, 7, 4.1, 0.14, 2.35, 1.8, '#a4553f', { pivot: [0, 1.175, 0.9] });
