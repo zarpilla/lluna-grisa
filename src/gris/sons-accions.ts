@@ -8,7 +8,7 @@ export type Familia = 'cap' | 'mira' | 'paper' | 'porta' | 'baldo' | 'trapa' | '
 const PER_FAMILIA: Record<Exclude<Familia, 'cap'>, string[]> = {
   mira: ['motor', 'agulla', 'plats', 'escola', 'gota', 'cadira', 'capsa', 'ganxo', 'bomba', 'caseta', 'vall', 'antena', 'planta', 'pissarra', 'marcaAula', 'retol', 'avall', 'marques', 'retolVell',
     'prPenjadors', 'prRetol', 'prSopa', 'prVidre'],
-  paper: ['botiga', 'tauler', 'llibreta'],
+  paper: ['botiga', 'tauler', 'llibreta', 'rebut'],
   porta: ['portaFora', 'armari', 'prPorta', 'prPuja'],
   baldo: ['portaDins', 'prBaldo'],
   trapa: ['trapa'],

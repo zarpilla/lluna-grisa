@@ -50,7 +50,7 @@ const e = {
   fora: ja('bombes') ? 1 : 0, foraObj: ja('bombes') ? 1 : 0, aigua: ja('bombes') ? 0 : 0.45, desguas: ja('bombes'), dins: ja('bombes') ? 1 : 0,            // la resclosa: 1, la porta de fora tancada
   entrada: !ja('gabia'), fletxa: ja('gabia'), bomba: false, ple: ja('gabia') ? 1 : 0,                                                                  // les bombes
   y: ja('caseta') ? 12 : ja('menjador') ? 2 : ja('comptadors') ? 12 : INICI === 'tunel' ? 7 : 2, desti: null as number | null, buida: false,                                                             // la gàbia
-  pou: [false, false], gent: (ja('menjador') ? 'fora' : 'sopen') as 'sopen' | 'avisats' | 'passen' | 'fora', gentT: 0, porta: ja('menjador') ? 1 : 0,
+  pou: [false, false], preu: 1, preuObj: 1, gent: (ja('menjador') ? 'fora' : 'sopen') as 'sopen' | 'avisats' | 'passen' | 'fora', gentT: 0, porta: ja('menjador') ? 1 : 0,
   vidres: [1, -1, 1], planol: ja('caseta'), dalt: ja('caseta') ? 1 : 0, final: -1,
 };
 // la partida desada: l'estat tal com era (la gàbia on era, i si baixava buida, que acabi de baixar; si ja s'havia resolt la taula, amunt com queda després)
@@ -76,7 +76,8 @@ const accions: Accio[] = [
   { id: 'cadena', nom: () => 'prCadena', on: V(36.2, 0, 1.2), abast: 1.1, si: () => aGabia() && quieta() && !e.buida && e.ple > 0.95 && e.y > 2.1, fes: () => { e.buida = true; C('pr-cadena'); } },
 
   { id: 'retol', nom: () => 'prRetol', on: V(20.1, 14, 2.3), abast: 1.7, si: () => true, fes: () => C('pr-retol') },
-  ...[0, 1].map((i): Accio => ({ id: 'pou' + i, nom: () => (['prPouA', 'prPouB', 'prPouAe', 'prPouBe'] as const)[i + (e.pou[i] ? 2 : 0)], on: V([24, 26.5][i], 12.75, 0.5), abast: 1.3, si: () => true, fes: () => { e.pou[i] = !e.pou[i]; if (e.pou[i]) C('pr-pou'); else C('pr-pou2'); } })),
+  ...[0, 1].map((i): Accio => ({ id: 'pou' + i, nom: () => (['prPouA', 'prPouB', 'prPouAe', 'prPouBe'] as const)[i + (e.pou[i] ? 2 : 0)], on: V([24, 26.5][i], 12.75, 0.5), abast: 1.3, si: () => true, fes: () => { e.pou[i] = !e.pou[i]; e.preuObj += e.pou[i] ? 0.37 : -0.06; if (!e.pou[i]) C('pr-pou2'); else if (fet.has('preu')) C('pr-pou'); else un('preu', () => void veus.diu('pr-pou').then(() => new Promise((r) => setTimeout(r, 1400))).then(() => veus.diu('pr-preu', 'pr-preu2'))); } })),      // (1578) el preu puja, i quan torna a rajar, gairebé no baixa
+  { id: 'preu', nom: () => 'prPreu', on: V(32.9, 13.8, 1.25), abast: 1.6, si: () => true, fes: () => L('pr-val', 'pr-val2', 'pr-val3', 'pr-val4') },
   { id: 'aqua', nom: () => 'prAqua', on: V(29.6, 12.75, 0.5), abast: 1.3, si: () => e.gent === 'sopen', fes: () => { e.gent = 'avisats'; e.gentT = 0; L('pr-timbre', 'pr-timbre2', 'pr-timbre3'); } },
   { id: 'portaMenjador', nom: () => 'prPorta', on: V(19.9, 13, 4.9), abast: 1.3, si: () => e.porta < 0.5, fes: () => { if (e.gent === 'fora') { e.porta = 1; so.cop(700, 0.2, 0.3); } else C('pr-ara-no'); } },
   { id: 'sopa', nom: () => 'prSopa', on: V(8, 12.8, 1.9), abast: 1.9, si: () => true, fes: () => C('pr-sopa4') },
@@ -210,6 +211,7 @@ function mou(dt: number): void {
   for (const [c, y] of [[s.cables[0], e.y + 2.7], [s.cables[1], 16 - e.y]] as const) { c.scale.y = Math.max(0.1, 17.2 - y); c.position.y = (17.2 + y) / 2; } s.politja.rotation.z = -e.y / 0.95;
   s.reixes.forEach((r, i) => r.posa(!(quieta() && aprop(e.y, [2, 7, 12][i]))));
   // els comptadors
+  { const d = e.preuObj - e.preu; e.preu += Math.sign(d) * Math.min(Math.abs(d), dt * 0.12); s.preu(e.preu, d > 0.004); }
   s.agulles.forEach((a, i) => { const parat = i === s.iA && e.pou[0] || i === s.iB && e.pou[1] || i === s.iC && (e.gent === 'avisats' || e.gent === 'passen'); if (!parat) a.m.rotation.z -= dt * a.v; });
   s.palanques.forEach((p, i) => { p.rotation.x = damp(p.rotation.x, (i < 2 ? e.pou[i] : e.gent === 'avisats' || e.gent === 'passen') ? 0.7 : -0.3, 8, dt); });
   const toc = e.gent === 'avisats' && Math.sin(ara * 9) > 0; (s.timbre.material as THREE.MeshStandardNodeMaterial).emissive.set(toc ? 0xff5030 : 0); if (toc && !tocAbans) so.to(1150, 1140, 0.16, 0.05); tocAbans = toc;

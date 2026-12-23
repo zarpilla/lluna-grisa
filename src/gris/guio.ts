@@ -54,7 +54,7 @@ const TEULADA = () => aEsc(0, 4.12, 0);      // (escola.py: H = 4,1, i el terrat
 const D0 = (d: Desguas) => { d.omple = true; d.igual = 1; d.obre(); d.baixat = 0.02; };
 
 /** Les fites del camí: el que hi diu l'Iri i, a l'acte 3, els altaveus. */
-const FITES = ([['rec', 'i-rec', 'k-nivell'], ['mollo', 'i-mollo', null], ['tanca', 'i-fita-tanca', 'k-ningu']] as const).map(([f, l, k]) => ({ id: 'fita-' + f, on: fita(f), l, k }));
+const FITES = ([['rec', 'i-rec', 'k-nivell'], ['mollo', 'i-mollo', 'k-escas'], ['tanca', 'i-fita-tanca', 'k-ningu']] as const).map(([f, l, k]) => ({ id: 'fita-' + f, on: fita(f), l, k }));
 
 export class Guio {
   readonly accions: Accio[] = [];
@@ -227,6 +227,8 @@ export class Guio {
     a('botiga', 'botiga', poble.botiga, 'fora', () => true, () => this.veu('botiga', 'i-botiga'), 2, [0.6, 1.1, 0.25], poble.girs.botiga);
     this.feEscola(a);
     a('tauler', 'tauler', poble.tauler, 'fora', () => true, () => this.veu('tauler', 'i-tauler'), 2, [1.15, 0.6, 0.25]);
+    // (1576) la pintada de la botiga: la Vet només hi diu la seva si ja la sent (de l'antena endavant)
+    a('pintada', 'pintada', poble.pintada.centre, 'fora', () => this.fase !== 'negada', () => this.veu('pintada', 'i-pintada', ...(this.vist.has('connectada') && this.radio ? ['v-pintada' as const] : [])), 3, [1.3, 0.55, 0.08], poble.girs.botiga);
     a('gota', 'gota', poble.aixeta, 'fora', () => !this.sobre.has('bona'), () => this.veu('gota', 'i-gota'), 2, [0.25, 0.3, 0.4]);
     this.fePresa(a); this.feDesguas(a); this.feAntena(a); this.feRacons(a);
     const bi = this.bici; a('bici', 'bici', bi.on, 'fora', () => !bi.muntada && this.bruna.estat === 'terra', () => { bi.puja(); if (!this.vist.has('bici')) { this.vist.add('bici'); if (!this.veus.parlant) void this.veus.comenta('i-bici'); } }, 1.5, [0.3, 0.55, 0.95], 0, bi.centre); this.caixaBici = this.accions.at(-1)!.caixa;
@@ -253,6 +255,7 @@ export class Guio {
     a('trapaDins', 'trapa', trapa.clone().add(new THREE.Vector3(0, -1.2, 0.3)), 'taller', () => !this.vist.has('trapa'), () => { obreTrapa(); this.vist.add('trapa'); }, 1.9, [0.8, 0.15, 1.75], 0, trapa);      // des de l'escala
 
     a('llibreta', 'llibreta', casa.llibreta, 'cuina', () => true, () => this.veu('llibreta', 'i-llibreta'), 1.7, [0.2, 0.04, 0.16], 0, casa.llibreta.clone().setY(CASA.y + 0.812));
+    a('rebut', 'rebut', casa.rebut, 'cuina', () => true, () => this.veu('rebut', 'i-rebut', ...(this.vist.has('connectada') && this.radio ? ['v-rebut' as const] : [])), 1.6, [0.14, 0.18, 0.03]);      // (1577)
     a('cadira', 'cadira', casa.cadira, 'cuina', () => true, () => this.veu('cadira', 'i-cadira'), 1.1, [0.28, 0.5, 0.28]);
     a('bomba', 'bomba', casa.valvula.mesh.position, 'cuina', () => !this.vist.has('bomba'), () => this.veu('bomba', 'i-bomba'));
     a('bombaTreu', 'bombaTreu', casa.valvula.mesh.position, 'cuina', () => this.vist.has('bomba') && !this.sobre.has('bona'), () => this.afluixa());

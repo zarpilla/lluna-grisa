@@ -5,6 +5,8 @@ import { abs, cameraPosition, dot, mx_noise_float, normalWorld, normalize, posit
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import type { Graons } from '../bruna';
 import { Caixes } from './caixes';
+import { Pintada, paper } from './pintada';
+import { T as T_ } from './veus';
 import { CASA, NAU, POBLE, PRESA, TERRA_POBLE } from './mides';
 
 const GRIS = '#8d9093', CLAR = '#b4b5b3', FOSC = '#55595e', MOBLE = '#77706a', TUB = '#4f7f94', TOCA = '#d9a441';   // TOCA: el que es pot tocar
@@ -70,6 +72,8 @@ export async function feLloc(scene: THREE.Scene, mon: RAPIER.World, alcada: (x: 
   c.posa(P.x, T, P.z + 2.5, 0.3, 1.5, 0.3, TUB); c.posa(P.x, T + 1.25, P.z + 2.8, 0.1, 0.1, 0.4, TUB, { solid: false }); c.posa(P.x, T, P.z + 2.95, 0.7, 0.25, 0.6, FOSC);
   const gota = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 6), new THREE.MeshStandardNodeMaterial({ color: '#bfe6f5', roughness: 0.1 })); scene.add(gota);
   const aixetaPlaca = V(P.x, T + 1.2, P.z + 2.97);
+  // (1576) la pintada dels veïns, a la façana de la botiga, entre la porta i la finestra; alta, perquè a la part 3 la primera línia surti de l'aigua
+  const pintada = new Pintada(scene, V(-0.1, 2.6, 7 / 2 + 0.05).applyAxisAngle(V(0, 1, 0), botiga.gir).add(V(1, T, -26)), botiga.gir, 3.0, 1.2);
   // el tauler de la Kessel
   c.posa(P.x - 7, T, P.z + 9, 0.15, 2, 0.15, FOSC); c.posa(P.x - 5, T, P.z + 9, 0.15, 2, 0.15, FOSC); c.posa(P.x - 6, T + 0.9, P.z + 9.05, 2.2, 1.1, 0.12, '#c96a5c');
 
@@ -132,6 +136,7 @@ export async function feLloc(scene: THREE.Scene, mon: RAPIER.World, alcada: (x: 
   b(-2.4, 0, 0.6, 1.6, 0.76, 0.95, MOBLE); for (const [u, v] of [[-3, 1.4], [-1.8, 1.4], [-3, -0.2]]) { b(u, 0, v, 0.42, 0.45, 0.42, '#6c655f'); }
   b(-0.9, 0, -0.5, 0.42, 0.45, 0.42, '#6c655f');                                                              // la cadira enretirada
   b(-2.2, 0.76, 0.6, 0.3, 0.03, 0.22, '#e6e2d8', false);                                                      // la llibreta
+  const rebut = paper(scene, T_.retols.rebut, V(X - 1.3, H + 1.45, Z - 3.19), 0, 0.24, 0.32);                   // (1577) el rebut de l'aigua, clavat a la paret
   // el tub: de la bomba, arran de terra, cap al taller i l'armari de sota l'escala
   b(-0.15, 0.18, -3.12, 1.7, 0.09, 0.09, TUB, false); c.grup = 'taller'; b(2.1, 0.18, -3.12, 2.6, 0.09, 0.09, TUB, false); b(3.36, 0.18, -2.5, 0.09, 0.09, 1.3, TUB, false);
   // (a l'acabat hi ha una cuina econòmica i un armari que a les caixes no hi eren; només hi ha la física)
@@ -208,8 +213,8 @@ export async function feLloc(scene: THREE.Scene, mon: RAPIER.World, alcada: (x: 
   c.fes();
   return {
     nau: { obj: nau as THREE.Object3D, engega: aNau(-0.75, 0.15, -1.7), motor: aNau(1.35, 0.2, 1.7), agulla: aNau(-0.75, 0.1, -0.35), diposit: aNau(0.3, 0.1, 1.35), centre: V(NAU.x, yNau, NAU.z), llums, velles, vestit, casc },
-    poble: { girs: { plats: plats.gir, botiga: botiga.gir, escola: escola.gir }, plats: plats.finestra, botiga: botiga.porta, escola: escola.finestra, tauler: V(P.x - 6, T + 1.4, P.z + 9.1), aixeta: aixetaPlaca, gota },
-    casa: { trapa, portaCasa, aixeta, raig, valvula, agulla, capsa, ganxo, armari, clau, llibreta: V(X - 2.2, H + 0.8, Z + 0.6), cadira: V(X - 0.9, H + 0.5, Z - 0.5), llums: { cuina: llumCuina, taller: llumTaller } },
+    poble: { girs: { plats: plats.gir, botiga: botiga.gir, escola: escola.gir }, plats: plats.finestra, botiga: botiga.porta, escola: escola.finestra, tauler: V(P.x - 6, T + 1.4, P.z + 9.1), aixeta: aixetaPlaca, gota, pintada },
+    casa: { trapa, portaCasa, aixeta, raig, valvula, agulla, capsa, ganxo, armari, clau, llibreta: V(X - 2.2, H + 0.8, Z + 0.6), rebut: rebut.position, cadira: V(X - 0.9, H + 0.5, Z - 0.5), llums: { cuina: llumCuina, taller: llumTaller } },
     portaPresa, raigForca, caixes: c,
   };
 }

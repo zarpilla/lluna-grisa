@@ -84,6 +84,7 @@ export class Negada {
 
   constructor(private g: Guio, private l: Lloc, private veus: Veus, private so: So, private atm: Atmosfera, private bruna: Bruna, private barca: Barca, private bici: Bici) {
     // (1564) la barca no es fica sota el ràfec de l'escola (parets a ±6,9 i ±3,9; un metre de marge), i (1567) topa amb la boia en lloc de travessar-la
+    l.poble.pintada.neta();      // (1576) l'aigua se n'ha endut el gris de la Kessel
     const o = aEscola(0, 0, 0), Y = V(0, 1, 0);
     barca.vora = (x, z) => {
       const l = V(x - o.x, 0, z - o.z).applyAxisAngle(Y, -GIR_ESCOLA), px = 8.0 - Math.abs(l.x), pz = 5.0 - Math.abs(l.z);
@@ -403,10 +404,12 @@ export class Negada {
     let pos: THREE.Vector3, a: THREE.Vector3, linia: Linia;
     if (id === 'c-aula') { pos = aEscola(-5.6, 1.5, -2.6); a = aEscola(5.5, 0.7, 0.6); linia = 'n-i-c-aula'; }
     else if (id === 'c-placa') { const d = V(b.x - p.x, 0, b.z - p.z).setLength(3.6); pos = p.clone().add(d).setY(Math.min(sota, p.y + 0.6)); a = p.clone().setY(p.y - 0.5); linia = 'n-i-c-placa'; }
+    else if (id === 'c-pintada') { const n = V(0, 0, 1).applyAxisAngle(V(0, 1, 0), this.l.poble.girs.botiga); pos = p.clone().addScaledVector(n, 3.4).setY(sota); a = p.clone().setY(p.y - 0.25); linia = 'n-i-c-pintada'; }
     else { const d = V(b.x - p.x, 0, b.z - p.z).setLength(2.2); pos = p.clone().add(d).setY(Math.min(sota, p.y + 0.9)); a = p.clone().setY(p.y + 0.3); linia = 'n-i-c-bici'; }
     this.g.vista = { pos, a, fov: 55 }; this.vel.position.copy(pos); this.vel.visible = true;
     await Promise.all([espera(4.2), this.veus.diu(linia)]);
     this.g.vista = null; this.vel.visible = false; this.ocupat = false;
+    if (id === 'c-pintada') return;      // (la pintada no és culpa seva: no compta per a «Ja t'ho explicaré»)
     if (this.culpaPunts().every((c) => this.vist.has(c.id)) && !this.vist.has('explicare')) { this.vist.add('explicare'); await this.veus.comenta('n-i-explicare'); }
   }
   private mira(dt: number) {
@@ -417,6 +420,8 @@ export class Negada {
       if (c.id === 'c-aula' || this.vist.has(c.id) || Math.hypot(b.x - c.p.x, b.z - c.p.z) > 7 || !this.barca.muntada || Math.abs(this.barca.v) > 2.2) continue;
       void this.culpaPla(c.id, c.p); return;
     }
+    // (1576) la pintada de la botiga, ara sense el gris: també a poc a poc, des de la barca
+    { const p = this.l.poble.pintada.centre; if (!this.vist.has('c-pintada') && this.barca.muntada && Math.abs(this.barca.v) <= 2.2 && Math.hypot(b.x - p.x, b.z - p.z) < 7) { void this.culpaPla('c-pintada', p); return; } }
     if (this.pas !== 'rem') return;
     // les marques de la presa, i l'antena desconnectada
     const p = dePresa(b.x, b.z);
