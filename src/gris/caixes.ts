@@ -63,6 +63,13 @@ export class Caixes {
     this.geos.clear();
   }
 
+  /** Una rampa invisible de `a` a `b` (la cara de dalt hi passa), de `ample` d'amplada: sota una escala massa dreta per al controlador (1508). */
+  rampa(a: THREE.Vector3, b: THREE.Vector3, ample: number): void {
+    const l = a.distanceTo(b), dir = b.clone().sub(a).normalize(), q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(1, 0, 0), dir);
+    const n = new THREE.Vector3(0, 1, 0).applyQuaternion(q), c = a.clone().lerp(b, 0.5).addScaledVector(n, -0.05);
+    this.mon.createCollider(RAPIER.ColliderDesc.cuboid(l / 2, 0.05, ample / 2).setTranslation(c.x, c.y, c.z).setRotation(q).setFriction(0.8));
+  }
+
   private cos(x: number, y: number, z: number, w: number, h: number, d: number, gir: number): RAPIER.Collider {
     const q = new THREE.Quaternion().setFromAxisAngle(Y, gir);
     return this.mon.createCollider(RAPIER.ColliderDesc.cuboid(w / 2, h / 2, d / 2).setTranslation(x, y + h / 2, z).setRotation(q).setFriction(0.8));

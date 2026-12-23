@@ -249,7 +249,21 @@ export class Bruna {
 
     if (this.estat === 'terra' && !this.lliure) this.surtDelCantell(mou, dt);
     this.kcc.computeColliderMovement(this.col, mou, RAPIER.QueryFilterFlags.EXCLUDE_SENSORS);
-    const m = this.kcc.computedMovement();
+    let m = this.kcc.computedMovement();
+    // de cara a l'aresta d'un brancal o d'una cantonada, el controlador no la fa lliscar i s'atura en sec: si a peu gairebé no avança, prova
+    // la mateixa passa girada una mica a cada costat i es queda la que va més lluny (1475)
+    if (this.estat === 'terra' && !this.lliure) {
+      const vol = Math.hypot(mou.x, mou.z);
+      if (vol > 0.004 && Math.hypot(m.x, m.z) < vol * 0.35) {
+        let millor = Math.hypot(m.x, m.z), tria = mou;
+        for (const a of [0.45, -0.45, 0.85, -0.85]) {
+          const c = Math.cos(a), sn = Math.sin(a), prova = new THREE.Vector3(mou.x * c + mou.z * sn, mou.y, -mou.x * sn + mou.z * c);
+          this.kcc.computeColliderMovement(this.col, prova, RAPIER.QueryFilterFlags.EXCLUDE_SENSORS); const n = this.kcc.computedMovement(), d = Math.hypot(n.x, n.z);
+          if (d > millor + 0.002 && d > vol * 0.4) { millor = d; tria = prova; }
+        }
+        this.kcc.computeColliderMovement(this.col, tria, RAPIER.QueryFilterFlags.EXCLUDE_SENSORS); m = this.kcc.computedMovement();      // (que el controlador es quedi amb la triada)
+      }
+    }
     const t = this.body.translation();
     this.body.setNextKinematicTranslation({ x: t.x + m.x, y: t.y + m.y, z: t.z + m.z });
     this.pos.set(t.x + m.x, t.y + m.y - ALCADA / 2, t.z + m.z);
@@ -320,7 +334,9 @@ export class Bruna {
   private surtDelCantell(mou: THREE.Vector3, dt: number): void {
     const alt = (dx: number, dz: number) => { const h = this.mon.castRay(new RAPIER.Ray({ x: this.pos.x + dx, y: this.pos.y + 0.3, z: this.pos.z + dz }, { x: 0, y: -1, z: 0 }), 2, true, RAPIER.QueryFilterFlags.EXCLUDE_SENSORS, undefined, this.col); return h ? this.pos.y + 0.3 - h.timeOfImpact : this.pos.y - 2; };
     const sota = alt(0, 0); if (sota > this.pos.y - 0.06) return;
-    const r = 0.22, gx = alt(r, 0) - alt(-r, 0), gz = alt(0, r) - alt(0, -r), g = Math.hypot(gx, gz);
+    const r = 0.22, xa = alt(r, 0), xb = alt(-r, 0), za = alt(0, r), zb = alt(0, -r), gx = xa - xb, gz = za - zb, g = Math.hypot(gx, gz);
+    // al peu d'una rampa la càpsula ja toca el pendent i s'aixeca uns centímetres: el terra de pujada és més amunt que els peus, no és cap cantell (1508)
+    if (Math.max(xa, xb, za, zb) > this.pos.y + 0.03) return;
     // en un pendent la càpsula toca més amunt del centre i el terra de sota queda RADI·(1/cos − 1) per sota dels peus: això no és cap
     // cantell (si no, a partir d'uns 24° l'empenta avall valia el que camina i no podia pujar la vora del solc, darrere la nau)
     // (fins al pendent que pot pujar, 52°: un cantell de debò hi fa un salt més gran i continua lliscant)
