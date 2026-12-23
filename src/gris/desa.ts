@@ -18,9 +18,11 @@ export function ombraVista(): boolean { try { return localStorage.getItem(CLAU_O
  *   coixa          la Llavor amb la vàlvula del ganxo (part 1)        aqua-aturada   l'Iri va aturar Aqua als comptadors (presa)
  *   horts / carrer cap on va anar l'aigua de l'aula (part 1)          vista          l'ombra de la caseta la va veure (part 1, acte 3)
  *   llibreta       l'Iri va salvar la llibreta de la cuina (part 3)
+ *   bomba-rodet / bomba-filtre   què treu la Vet de la bomba de la Cantimplora (part 2): la Confraria paga hores de mànega, o beu aigua tèrbola
+ *   motiu-arreglo / motiu-cap    el motiu que la Vet dona a Nimbus (part 2; si no, «prova de vol»): a Cabal (part 4) ha de dir el mateix
  */
 const CLAU_DECISIONS = 'lluna-grisa-decisions';
-export type Decisio = 'coixa' | 'aqua-aturada' | 'horts' | 'carrer' | 'vista' | 'llibreta';
+export type Decisio = 'coixa' | 'aqua-aturada' | 'horts' | 'carrer' | 'vista' | 'llibreta' | 'bomba-rodet' | 'bomba-filtre' | 'motiu-arreglo' | 'motiu-cap';
 const decisions = (): Set<Decisio> => { try { return new Set(JSON.parse(localStorage.getItem(CLAU_DECISIONS) ?? '[]')); } catch { return new Set(); } };
 export function decideix(d: Decisio, si = true): void {
   const s = decisions(); if (si) s.add(d); else s.delete(d);

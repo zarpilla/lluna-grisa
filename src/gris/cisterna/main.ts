@@ -19,7 +19,7 @@ import { T, Veus, type Linia, type Tria } from '../veus';
 import { partSeguent } from '../part';
 import { placa } from '../presa/sales';
 import { ENCALLADES, ENTRADA, FONS, HANGAR, MANEGA, TRAMS, feSales, type Pla } from './sales';
-import { desaCisterna, esborraCisterna, llegeixCisterna, posaZona } from '../desa';
+import { decideix, desaCisterna, esborraCisterna, llegeixCisterna, posaZona } from '../desa';
 
 const Q = new URLSearchParams(location.search), el = (id: string) => document.getElementById(id)!, V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const { clamp, damp } = THREE.MathUtils;
@@ -74,7 +74,8 @@ const L = (...ids: Linia[]) => void veus.diu(...ids), C = (...ids: Linia[]) => v
 let armariObert = -1, ocupada = false, girant = 0, amagada = false, negre = false, acabat = false;
 /** El supervisor que ve quan la tapadora es nota: d'on ha vingut i quanta estona fa. Fins a `calma`, aquell interfon no torna a preguntar. */
 const sup = { t: -1, zona: '' as Zona | '', calma: 0 };
-const bombaBona = () => e.bomba.acoblament && !e.bomba.rodet, cabal = () => (!e.bomba.acoblament ? 0 : e.bomba.rodet ? 1 : 0.5);
+// (gir del 2026-12-23) espatllar-la és una decisió: sense el rodet, raig fluix (la Confraria paga hores de mànega); sense el filtre, Nimbus para a netejar (i a la Draga beuen aigua tèrbola)
+const bombaBona = () => e.bomba.acoblament && e.bomba.rodet !== e.bomba.filtre, cabal = () => (!e.bomba.acoblament ? 0 : e.bomba.rodet ? 1 : 0.5);
 const llesta = () => e.valvula === 'muntada' && e.aiguaFet && e.quadre;
 const acabaTram = (n: Tram) => { if (e.trams[n] === undefined) { e.trams[n] = e.t - e.tTram; e.tTram = e.t; } };
 
@@ -90,8 +91,8 @@ const a = (id: string, nom: Accio['nom'], on: THREE.Vector3, si: () => boolean, 
 
 // ================= Acte 1 · La Cantimplora =================
 const fils = ['ciFiltreA', 'ciFiltreB', 'ciFiltreC'] as const;
-s.filtre.forEach((m, i) => a('filtre' + i, () => fils[i], m.position, () => !e.gravacio && e.fase !== 'proleg', () => {
-  e.filtre[i] = (e.filtre[i] + 1) % 3; so.cop(1800, 0.06, 0.12); un('filtre', () => C('ci-f-1'));
+s.filtre.forEach((m, i) => a('filtre' + i, () => fils[i], m.position, () => !e.gravacio && e.fase !== 'proleg' && e.filtre[i] !== FILTRE[i], () => {
+  e.filtre[i] = FILTRE[i]; so.cop(1800, 0.06, 0.12); un('filtre', () => C('ci-f-1'));      // (gir del 2026-12-23: cada peça, al seu lloc d'un toc)
   const bones = e.filtre.filter((f, k) => f === FILTRE[k]).length;
   if (bones === 3) void gravacio(); else if (bones === 2) un('filtre-quasi', () => C('ci-f-quasi'));
 }, 1.45));
@@ -109,8 +110,8 @@ for (const k of ['acoblament', 'rodet', 'filtre'] as const) {
   const noms = { acoblament: ['ciAcoblament', 'ciAcoblamentP'], rodet: ['ciRodet', 'ciRodetP'], filtre: ['ciFiltre', 'ciFiltreP'] } as const;
   a('bomba-' + k, () => noms[k][e.bomba[k] ? 0 : 1], s.PECES_BOMBA[k], () => e.fase === 'cantimplora', () => {
     e.bomba[k] = !e.bomba[k]; s.peces[k].visible = e.bomba[k]; so.cop(420, 0.15, 0.3);
-    if (!e.bomba.acoblament) C('ci-b-acob'); else if (k === 'filtre' && !e.bomba.filtre) C('ci-b-filtre');
-    else if (bombaBona()) { if (fet.has('bomba')) C('ci-b-fet'); else { fet.add('bomba'); C('ci-b-fet', 'ci-b-fet2'); } } else if (e.bomba.rodet && e.bomba.acoblament && e.bomba.filtre) C('ci-b-ple');
+    if (!e.bomba.acoblament) C('ci-b-acob'); else if (!e.bomba.rodet && !e.bomba.filtre) C('ci-b-tots');
+    else if (bombaBona()) { const q = e.bomba.rodet ? 'ci-b-filtre' : 'ci-b-fet'; if (fet.has('bomba')) C(q); else { fet.add('bomba'); C(q, 'ci-b-fet2'); } } else if (e.bomba.rodet && e.bomba.acoblament && e.bomba.filtre) C('ci-b-ple');
   }, 1.15);
 }
 a('trapa', () => 'ciTrapa', V(-0.6, 1, 3.2), () => e.fase === 'cantimplora', () => {
@@ -118,6 +119,7 @@ a('trapa', () => 'ciTrapa', V(-0.6, 1, 3.2), () => e.fase === 'cantimplora', () 
 }, 1.6);
 async function aLaManega(): Promise<void> {
   ocupada = true; so.cop(200, 0.8, 0.4); acabaTram('cantimplora'); negre = true; await espera(0.8);
+  if (DESA) { decideix('bomba-rodet', !e.bomba.rodet); decideix('bomba-filtre', !e.bomba.filtre); }      // (l'epíleg ho recorda: el Moll 7)
   await veus.diu('ci-acob'); so.cop(90, 1.4, 0.5); await espera(0.6); await veus.diu('ci-acob2');
   e.fase = 'manega'; bruna.teletransporta(V(ENTRADA, 0.05, 3)); bruna.rumb = -Math.PI / 2; e.resguard = ENTRADA; await espera(0.4); negre = false; ocupada = false;
   L('ci-mg1', 'ci-mg2');
@@ -162,7 +164,7 @@ a('vella', () => 'ciVella', s.vella.position, () => e.valvula === 'no', () => { 
 a('etiqueta4', () => 'ciEtiqueta4', V(120.5, 1, 0.7), () => e.valvula === 'vella' || e.valvula === 'adaptada', () => C('ci-mz-e4'), 1.0);
 a('etiqueta6', () => 'ciEtiqueta6', V(119.6, 1, 0.7), () => true, () => C('ci-mz-e6'), 1.2);
 const nomsCables = ['ciSlotA', 'ciSlotB', 'ciSlotC'] as const;
-s.cables.forEach((m, i) => a('cable' + i, () => nomsCables[i], m.position, () => e.valvula !== 'adaptada' && e.valvula !== 'muntada', () => { e.cables[i] = (e.cables[i] + 1) % 3; so.cop(2200, 0.05, 0.12); pintaCables(); }, 0.6));
+s.cables.forEach((m, i) => a('cable' + i, () => nomsCables[i], m.position, () => e.valvula !== 'adaptada' && e.valvula !== 'muntada' && e.cables[i] !== ADAPTADOR[i], () => { e.cables[i] = ADAPTADOR[i]; so.cop(2200, 0.05, 0.12); pintaCables(); }, 0.6));      // (gir del 2026-12-23: cada cable, al seu lloc d'un toc; les etiquetes diuen per què)
 a('adaptador', () => 'ciAdaptador', V(121.35, 1, 0.9), () => e.valvula !== 'adaptada' && e.valvula !== 'muntada', () => {
   if (e.valvula === 'no') { C('ci-mz-sense'); return; }
   if (e.cables.every((c, k) => c === ADAPTADOR[k])) { e.valvula = 'adaptada'; so.to(500, 900, 0.4, 0.15); C('ci-mz-fet'); } else { so.cop(140, 0.2, 0.3); C('ci-mz-mal'); }
@@ -195,7 +197,13 @@ a('control', () => 'ciControl', V(156, 1.2, 0.8), () => e.fase === 'nimbus' && a
 // ================= Acte 4 · Baixar =================
 async function revisio(): Promise<void> {
   ocupada = true;
-  const ok = await pregunta('ci-rv1', ['ci-t-rv41', 'ci-t-rvjo', 'ci-t-rvbon'], 'ci-t-rv41') && await pregunta('ci-rv2', ['ci-t-rvprova', 'ci-t-rvarreglo', 'ci-t-rvcap'], 'ci-t-rvprova') && await pregunta('ci-rv3', ['ci-t-rvno', 'ci-t-rvja', 'ci-t-rvperque'], 'ci-t-rvno');
+  // (gir del 2026-12-23) el motiu no té resposta bona: el que digui aquí és el que haurà de repetir a Cabal (part 4)
+  const motiu = async (): Promise<boolean> => {
+    await veus.diu('ci-rv2'); const r = await veus.tria('ci-t-rvprova', 'ci-t-rvarreglo', 'ci-t-rvcap'); if (!r) return false;
+    if (DESA) { decideix('motiu-arreglo', r === 'ci-t-rvarreglo'); decideix('motiu-cap', r === 'ci-t-rvcap'); }
+    if (r !== 'ci-t-rvprova') await veus.diu(r === 'ci-t-rvarreglo' ? 'ci-rv-arreglo' : 'ci-rv-cap'); return true;
+  };
+  const ok = await pregunta('ci-rv1', ['ci-t-rv41', 'ci-t-rvjo', 'ci-t-rvbon'], 'ci-t-rv41') && await motiu() && await pregunta('ci-rv3', ['ci-t-rvno', 'ci-t-rvja', 'ci-t-rvperque'], 'ci-t-rvno');
   if (!ok) { await veus.diu('ci-rv-mal'); sup.calma = ara + 20; ocupada = false; return; }
   await veus.diu('ci-rv-ok'); acabaTram('nimbus'); await baixar();
 }

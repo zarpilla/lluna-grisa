@@ -57,7 +57,9 @@ const FIN_E = V(-39.4, 2.5, 0.08), FIN_D = V(-36.4, 2.5, 0.08);
 // la llum de la lluna, per la finestra: només al final, a les cares
 const lluna = new THREE.SpotLight(0xcfdcff, 0, 9, 0.95, 1, 1.4); lluna.position.set(-37.9, 2.15, 0.2); lluna.target.position.set(-37.9, 1.35, 1.8); scene.add(lluna, lluna.target);
 // el rodet: tret a la part 2 (cisterna/main.ts); la Vet l'hi torna a posar
-s.peces.rodet.visible = false;
+/** La peça de la bomba que la Vet va treure a la part 2 (desa.ts): el rodet, o el filtre. */
+const PECA = (decidit('bomba-filtre') || Q.getAll('decisio').includes('bomba-filtre')) && !decidit('bomba-rodet') ? 'filtre' : 'rodet';
+s.peces[PECA].visible = false;
 
 // ---- La càmera: un pla quiet que es mou a poc a poc cap a un altre ----
 let pla = { pos: V(44, 1.6, 3), mira: V(62, 0.95, 3) }, negre = true, snap = true; const cap = new THREE.Vector3();
@@ -91,13 +93,15 @@ async function escena(): Promise<void> {
   // 3 · La bomba: el rodet, al seu lloc
   vet.teletransporta(V(-5.3, 0.05, 2.0)); vet.rumb = Math.PI; iri.teletransporta(V(-3.2, 0.05, 3.3)); gira(iri, V(-5.3, 1, 1.4));
   posa(V(-3.4, 2.3, 5.7), V(-5.4, 1.1, 1.1)); await espera(0.3); negre = false; await espera(0.8);
-  vet.allarga(s.PECES_BOMBA.rodet); await espera(0.6); s.peces.rodet.visible = true; so.cop(240, 0.3, 0.4); await espera(0.7);
+  vet.allarga(s.PECES_BOMBA[PECA]); await espera(0.6); s.peces[PECA].visible = true; so.cop(240, 0.3, 0.4); await espera(0.7);
   await veus.diu('ep-r1'); await espera(0.8);
   // 4 · El Moll 7, a la ràdio de la cabina
   negre = true; await espera(0.9);
   vet.teletransporta(V(-41.2, 0.05, 2.15)); vet.rumb = Math.PI; iri.teletransporta(V(-39.2, 0.05, 2.6)); gira(iri, V(-41.2, 1.4, 1.0));
   s.llumRadio.intensity = 3; posa(V(-38.6, 2.2, 5.6), V(-40.6, 1.25, 1.2)); await espera(0.3); negre = false; await espera(0.8);
   await veus.diu('ep-m1', 'ep-m2', 'ep-m3'); await espera(0.6); await veus.diu('ep-m4'); await espera(1.0);
+  // (gir del 2026-12-23) la bomba de la part 2, que la Confraria ha pagat d'una manera o d'una altra
+  { const d = (x: Parameters<typeof decidit>[0]) => decidit(x) || Q.getAll('decisio').includes(x); if (d('bomba-filtre')) await veus.diu('ep-d-filtre'); else if (d('bomba-rodet')) await veus.diu('ep-d-rodet'); await espera(0.5); }
   // (gir del 2026-12-23) el que s'ha decidit pel camí: tres coses com a molt, les que pesen més
   for (const l of recull()) { await veus.diu(...l); await espera(0.5); }
   // 5 · Les dues meitats: l'Iri penja la banderola de punta a punta de la finestra (per la finestra, la Gris i el raig de la Draga)

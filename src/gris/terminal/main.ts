@@ -20,7 +20,7 @@ import { T, Veus, type Linia, type Tria } from '../veus';
 import { partSeguent } from '../part';
 import { placa } from '../presa/sales';
 import { FONS, GUARDA_Y, HANGAR, MOLLS, MOLL_IRI, TALLER, feSales } from './sales';
-import { desaTerminal, esborraHangar, esborraTerminal, llegeixTerminal, marcaOmbra, posaZona } from '../desa';
+import { decidit, desaTerminal, esborraHangar, esborraTerminal, llegeixTerminal, marcaOmbra, posaZona } from '../desa';
 
 const Q = new URLSearchParams(location.search), el = (id: string) => document.getElementById(id)!, V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const { clamp } = THREE.MathUtils;
@@ -101,8 +101,11 @@ const a = (id: string, nom: Accio['nom'], on: THREE.Vector3, si: () => boolean, 
 a('interfonT', () => 'teInterfon', s.INTERFON_T, () => !e.taller && ara > sup.calma, () => void revisio6(), 1.4);
 async function revisio6(): Promise<void> {
   ocupada = true;
-  const ok = await pregunta('te-t1', ['te-t-bon', 'te-t-41', 'te-t-jo'], 'te-t-41') && await pregunta('te-t2', ['te-t-prova', 'te-t-arreglo', 'te-t-cap'], 'te-t-prova') && await pregunta('te-t3', ['te-t-adaptat', 'te-t-perdo', 'te-t-nohi'], 'te-t-nohi');
-  if (!ok) { await veus.diu('te-t-mal'); sup.calma = ara + 10; ocupada = false; return; }
+  // (gir del 2026-12-23) el motiu bo és el que va dir a Nimbus (part 2): si en diu un altre, Nimbus ja ho té apuntat
+  const dit = decidit('motiu-arreglo') ? 'te-t-arreglo' : decidit('motiu-cap') ? 'te-t-cap' : 'te-t-prova';
+  let altre = false;
+  const ok = await pregunta('te-t1', ['te-t-bon', 'te-t-41', 'te-t-jo'], 'te-t-41') && (await pregunta('te-t2', ['te-t-prova', 'te-t-arreglo', 'te-t-cap'], dit) || (altre = true, false)) && await pregunta('te-t3', ['te-t-adaptat', 'te-t-perdo', 'te-t-nohi'], 'te-t-nohi');
+  if (!ok) { await veus.diu(altre ? 'te-t-altre' : 'te-t-mal'); sup.calma = ara + 10; ocupada = false; return; }
   await veus.diu('te-t-ok'); e.taller = true; e.fase = 'serveis'; acabaTram('taller');
   // la grua s'endú la 6 al fons del taller
   grua = true; so.to(90, 70, 6, 0.12); const t0 = ara; while (ara - t0 < 6) { const k = THREE.MathUtils.smootherstep((ara - t0) / 6, 0, 1); s.la6.position.set(8 - k * 5, Math.sin(Math.PI * k) * 0.9, 4.8); s.carro.position.x = s.la6.position.x; penja(); await espera(0.03); }
