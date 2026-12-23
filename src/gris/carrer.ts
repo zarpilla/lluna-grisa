@@ -7,7 +7,7 @@
  */
 import * as THREE from 'three/webgpu';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { Fn, abs, attribute, cameraViewMatrix, float, max, mix, mx_noise_float, normalWorld, normalize, positionLocal, positionWorld, sin, smoothstep, texture, time, uv, vec2, vec3, vec4 } from 'three/tsl';
+import { Fn, abs, attribute, cameraPosition, cameraViewMatrix, float, max, mix, mx_noise_float, normalWorld, normalize, positionLocal, positionWorld, sin, smoothstep, texture, time, uv, vec2, vec3, vec4 } from 'three/tsl';
 import type { Atmosfera } from '../atmosfera';
 import { Acabat } from './acabat';
 import type { Solta } from './caixes';
@@ -90,6 +90,8 @@ export class Carrer {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setAttribute('mou', new THREE.Float32BufferAttribute(mou, 2)); g.computeVertexNormals();
     const m = new THREE.MeshStandardNodeMaterial({ roughness: 0.95, side: THREE.DoubleSide }), w = attribute('mou', 'vec2') as any, { atm } = this;
     m.colorNode = attribute('color', 'vec3') as any;
+    // (1591) a tocar de la càmera no es pinten: quan la càmera passava entre les cordes, un triangle tapava mig pla
+    m.opacityNode = smoothstep(0.9, 1.8, positionWorld.sub(cameraPosition).length()); m.alphaTest = 0.5;
     m.positionNode = Fn(() => {
       const x = sin(time.mul(3.1).add(w.y)).mul(0.5).add(sin(time.mul(5.3).add(w.y.mul(1.7))).mul(0.3)).add(0.55).mul(atm.vent).mul(w.x);
       return positionLocal.add(vec3(atm.ventDir.x, 0.25, atm.ventDir.y).mul(x.mul(0.2)));
