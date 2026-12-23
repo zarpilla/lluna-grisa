@@ -167,7 +167,7 @@ export class Negada {
       peca(new THREE.CylinderGeometry(0.36, 0.3, 0.6, 20), mat('#3c4248', 0.5, 0.5), V(0, 0.05, 0), x, new THREE.Euler(Math.PI / 2, 0, 0));
       peca(new THREE.CircleGeometry(0.33, 20), new THREE.MeshBasicNodeMaterial({ color: new THREE.Color('#fff3da') }), V(0, 0.05, 0.31), x); }
     this.focus = new THREE.SpotLight(0xfff4e0, 0, 420, 0.075, 0.35, 0.6); this.focus.position.copy(FOCUS); S.add(this.focus, this.focus.target);
-    this.conF = this.con(0.075, 260, '#fff6e2'); this.conF.visible = false;
+    this.conF = this.con(0.075, 260, '#fff6e2', 0.035, 3.2);      // (1507: de dia, amb 0,1, el con de 260 m feia un arc blanc al cel i una franja clara a la riba) this.conF.visible = false;
     // el llum del casc
     this.llumCasc = new THREE.SpotLight(0xfff0dc, 0, 34, 0.45, 0.45, 1.2); S.add(this.llumCasc, this.llumCasc.target);
     // la llançadora de la Vet (el pròleg)
@@ -191,11 +191,11 @@ export class Negada {
     { const ll = new THREE.PointLight(0xff4a2a, 6, 9, 1.2); ll.position.set(-M.x + 0.2, M.h - 0.2, M.z - 0.2); s.add(ll); caixa(0.12, 0.08, 0.12, '#ff4a2a', V(-M.x + 0.12, M.h - 0.1, M.z - 0.12), 0, s); }      // el llum d'emergència      // (més llum vermella: que es vegi la cambra, no només el disc del casc, 1506)
   }
   /** Un con de llum (només es veu), amb la punta a l'origen i mirant cap a -z. */
-  private con(angle: number, llarg: number, color: string): THREE.Mesh {
+  private con(angle: number, llarg: number, color: string, forca = 0.1, corba = 1.6): THREE.Mesh {
     const g = new THREE.ConeGeometry(Math.tan(angle) * llarg, llarg, 24, 1, true).translate(0, -llarg / 2, 0).rotateX(-Math.PI / 2);
     // sense boira (additiu amb la boira, era una franja beix opaca: 1499), més fort a la sortida i esvaït a les vores i al lluny
     const mat = new THREE.MeshBasicNodeMaterial({ color: new THREE.Color(color), transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, fog: false });
-    mat.opacityNode = float(0.1).mul(pow(uv().y, 1.6)).mul(smoothstep(0.05, 0.6, abs(dot(normalView, positionViewDirection))));
+    mat.opacityNode = float(forca).mul(pow(uv().y, corba)).mul(smoothstep(0.05, 0.6, abs(dot(normalView, positionViewDirection))));
     const m = new THREE.Mesh(g, mat); this.escena.add(m); return m;
   }
   private posaBarca() {

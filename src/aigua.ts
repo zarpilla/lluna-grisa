@@ -33,11 +33,13 @@ export function feAigua(ter: Terreny, atm: Atmosfera, fora?: AiguaFora): THREE.M
     m.normalNode = transformNormalToView(n); const r = reflex(atm, n);
     // a un pam de fondària es veu el fons; a dos metres, ja no
     const tapa = sub(1, exp(fons.mul(-1.35)));
-    m.colorNode = Fn(() => mix(cs(0.30, 0.38, 0.35), cs(0.07, 0.16, 0.19), smoothstep(0.2, 4, fons)).mul(sub(1, r.f)))();
-    m.emissiveNode = r.cel.mul(r.f);
-    // una línia clara on toca la riba
-    const riba = smoothstep(0.02, 0.10, fons).mul(sub(1, smoothstep(0.10, 0.34, fons.add(mx_noise_float(vec3(positionWorld.xz.mul(0.9), time.mul(0.25))).mul(0.14))))).mul(0.35);
-    m.opacityNode = Fn(() => max(max(tapa, r.f), riba).mul(fora ? fora.mascara(dades) : smoothstep(0.05, 0.5, dades.r)).mul(smoothstep(0, 0.04, fons)))();
+    // (1507) a tocar de la riba, on no hi ha ni un pam d'aigua, el reflex del cel (rasant, de lluny) feia franges blanques com de neu: s'hi apaga
+    const fr = r.f.mul(smoothstep(0.04, 0.5, fons));
+    m.colorNode = Fn(() => mix(cs(0.30, 0.38, 0.35), cs(0.07, 0.16, 0.19), smoothstep(0.2, 4, fons)).mul(sub(1, fr)))();
+    m.emissiveNode = r.cel.mul(fr);
+    // una línia suau on toca la riba
+    const riba = smoothstep(0.02, 0.10, fons).mul(sub(1, smoothstep(0.10, 0.34, fons.add(mx_noise_float(vec3(positionWorld.xz.mul(0.9), time.mul(0.25))).mul(0.14))))).mul(0.25);
+    m.opacityNode = Fn(() => max(max(tapa, fr), riba).mul(fora ? fora.mascara(dades) : smoothstep(0.05, 0.5, dades.r)).mul(smoothstep(0, 0.04, fons)))();
     m.alphaTest = 0.01; m.depthWrite = false;
   }
   const mesh = new THREE.Mesh(g, m); mesh.renderOrder = 2;
