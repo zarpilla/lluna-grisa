@@ -9,7 +9,7 @@ import { alCami } from '../src/gris/cami.ts';
 import { cou } from './cou-mon.ts';
 
 const MIDA = 1536, n = 512, pas = MIDA / n;
-// ---- L'embassament: tot el que l'aigua ompliria fins a la cota 14,5, de la presa cap amunt ----
+// ---- L'embassament: tot el que l'aigua ompliria fins a 14,5 m (la cota 81,5: el coronament, a 23,2 m, és la cota 90), de la presa cap amunt ----
 const h = new Float32Array(n * n), a = (i: number) => (i + 0.5) * pas - MIDA / 2;
 for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) h[j * n + i] = alcada(a(i), a(j));
 const ple = new Uint8Array(n * n), cua: number[] = [], cel = (x: number, z: number) => Math.floor((z + MIDA / 2) / pas) * n + Math.floor((x + MIDA / 2) / pas);

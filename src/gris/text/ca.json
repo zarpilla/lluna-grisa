@@ -96,11 +96,11 @@
   },
   "retols": {
     "desguas": ["DESGUÀS DE FONS", "No obrir sense avisar"], "omplir": ["OMPLIR EL TUB"], "comporta": ["COMPORTA"],
-    "galeria": ["ACCÉS A LA GALERIA", "Cota 8,9  ↓"],
+    "galeria": ["ACCÉS A LA GALERIA", "Cota 75,9  ↓"],
     "entrada": "ENTRADA", "aFora": "A FORA     MUNTACÀRREGUES", "bomba": "BOMBA", "diposit": "DIPÒSIT", "fre": "FRE",
     "pouQuimeta": "POU QUIMETA", "pouCanRos": "POU CAN ROS", "aqua": "AQUA", "ferrum": "FERRUM", "terra2": "TERRA-2", "pou": "POU",
     "avis": "SI S'ATURA AQUA, AVISEU.\nSI S'ATURA UN POU, NO CAL.", "draga": "DRAGA", "projeccio": "PROJECCIÓ. ORIGINAL: AL NUCLI.",
-    "menjador": "MENJADOR", "cota23": "COTA 23", "nivellDiem": "KESSEL S.A.\nEl nivell que diem\nés el nivell que hi ha",
+    "menjador": "MENJADOR", "cota90": "COTA 90", "nivellDiem": "KESSEL S.A.\nEl nivell que diem\nés el nivell que hi ha",
     "torns": "TORNS\nMatí · Tarda · Descàrrega", "guardia": "GUÀRDIA\nsense novetat\nsense novetat\nsense novetat"
   },
   "coses": { "vella": "vàlvula cremada", "seca": "vàlvula del ganxo", "bona": "vàlvula de la cuina", "goma": "goma de la porta de l'aula" },
@@ -1040,7 +1040,7 @@
     "ha-t-prova": "«Prova de vol. Amb càrrega.»"
   },
   "models": { "_": "Rètols cuits als models de Blender (models/textos.py): si es canvien, cal tornar a fer el model. Només els que diuen alguna cosa que no es veu: res de rètols obvis (tasca 1388).",
-    "cota7": "COTA 7", "salaBombes": "SALA DE BOMBES", "cota2": "COTA 2", "menjador": "MENJADOR", "oficines": "OFICINES · COTA 16", "caseta": "CASETA", "pista": "PISTA",
+    "cota74": "COTA 74", "salaBombes": "SALA DE BOMBES", "cota69": "COTA 69", "menjador": "MENJADOR", "oficines": "OFICINES · COTA 83", "caseta": "CASETA", "pista": "PISTA",
     "muntacarregues": "MUNTACÀRREGUES", "noObrir": "NO ES POT OBRIR AMB AIGUA", "kessel": "KESSEL S.A.", "trasllat": "TRASLLAT VOLUNTARI", "obligatori": "OBLIGATORI A PARTIR DE DIJOUS", "forn": "FORN", "perill": "PERILL · AIGUA A PRESSIÓ",
     "perillSobtada": "PERILL · AIGUA SOBTADA", "puntRecollida": "PUNT DE RECOLLIDA", "maleta": "UNA MALETA PER PERSONA", "escola": "ESCOLA",
     "prohibitPescar": "PROHIBIT PESCAR", "aiguaKessel": "L'AIGUA ÉS DE KESSEL S.A.", "graciesMirar": "GRÀCIES PER MIRAR-LA",

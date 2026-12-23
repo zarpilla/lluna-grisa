@@ -180,7 +180,7 @@ PORTES = [('x', 10, 7, 3.3, 4.9, 2.3), ('x', 11.7, 7, 3.3, 4.9, 2.4), ('x', 33, 
 # (x0, x1, sostre, z del tub): les sales llargues, amb dos tubs a tocar de la paret del llac
 SOSTRES = [(1, 10, 11.1, .3), (12, 33, 10.6, .3), (20, 33, 15.4, .3), (1, 18, 15.4, .3), (-6.2, 24, 20, .3), (39.3, 99.7, 9.8, 3.68), (-20.7, -14.9, 26.2, .3), (100, 108, 9.8, .8)]
 # (text, x, y, z, mida, cap on mira): la pintura de les parets
-RETOLS = [(text('cota7'), 9.1, 9.7, 0, .28, 'z'), (text('salaBombes'), 25.5, 8.7, 0, .5, 'z'), (text('cota2'), 13.4, 4.6, 0, .34, 'z'), (text('menjador'), 9.6, 14.75, 0, .36, 'z'),
+RETOLS = [(text('cota74'), 9.1, 9.7, 0, .28, 'z'), (text('salaBombes'), 25.5, 8.7, 0, .5, 'z'), (text('cota69'), 13.4, 4.6, 0, .34, 'z'), (text('menjador'), 9.6, 14.75, 0, .36, 'z'),
           (text('oficines'), 6, 19.25, 0, .34, 'z'), (text('caseta'), -17.8, 25.5, 0, .3, 'z'), (text('pista'), 60, 9.0, 3.5, .3, 'z'), (text('pista'), 84, 9.0, 3.5, .3, 'z'),
           (text('muntacarregues'), 30.5, 9.2, 0, .3, 'z'), (text('noObrir'), 5.5, 10.75, 0, .17, 'z'), (text('perill'), 22.9, 6.1, 0, .2, 'z')]
 
