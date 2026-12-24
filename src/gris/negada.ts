@@ -186,7 +186,7 @@ export class Negada {
       peca(new THREE.CylinderGeometry(0.36, 0.3, 0.6, 20), mat('#3c4248', 0.5, 0.5), V(0, 0.05, 0), x, new THREE.Euler(Math.PI / 2, 0, 0));
       peca(new THREE.CircleGeometry(0.33, 20), new THREE.MeshBasicNodeMaterial({ color: new THREE.Color('#fff3da') }), V(0, 0.05, 0.31), x); }
     this.focus = new THREE.SpotLight(0xfff4e0, 0, 420, 0.075, 0.35, 0.6); this.focus.position.copy(FOCUS); S.add(this.focus, this.focus.target);
-    this.conF = this.con(0.075, 260, '#fff6e2', 0.035, 3.2);      // (1507: de dia, amb 0,1, el con de 260 m feia un arc blanc al cel i una franja clara a la riba) this.conF.visible = false;
+    this.conF = this.con(0.075, 260, '#fff6e2', 0.035, 3.2); this.conF.visible = false;      // (1507: de dia, amb 0,1, el con de 260 m feia un arc blanc al cel i una franja clara a la riba)
     // el llum del casc
     this.llumCasc = new THREE.SpotLight(0xfff0dc, 0, 34, 0.45, 0.45, 1.2); S.add(this.llumCasc, this.llumCasc.target);
     // la llançadora de la Vet (el pròleg)
@@ -445,10 +445,12 @@ export class Negada {
 
   // ---- Cada fotograma ----
   pas_(dt: number): void {
+    if (!this.llumCasc) return;      // (1581) inicia() espera un tic abans de fer l'escena: fins llavors, res
     this.t += dt; this.atm.nivell = N; this.atm.aigua.value = N;
     // el llum del casc
     const ull = this.bruna.ull(), f = V(Math.sin(this.bruna.rumb), -0.25, Math.cos(this.bruna.rumb)).normalize();
-    this.llumCasc.intensity = this.casc && this.pas !== 'vol' ? (this.pas === 'dins' ? 12 : 160 * THREE.MathUtils.clamp((1 - this.g.foscor) / 0.6, 0, 1)) : 0;      // (de dia s'apaga: feia una taca verda a l'aigua, 1507) this.llumCasc.position.copy(ull); this.llumCasc.target.position.copy(ull.clone().addScaledVector(f, 5));
+    this.llumCasc.intensity = this.casc && this.pas !== 'vol' ? (this.pas === 'dins' ? 12 : 160 * THREE.MathUtils.clamp((1 - this.g.foscor) / 0.6, 0, 1)) : 0;      // (de dia s'apaga: feia una taca verda a l'aigua, 1507)
+    this.llumCasc.position.copy(ull); this.llumCasc.target.position.copy(ull.clone().addScaledVector(f, 5));
     // la corda de les banderoles: de la xemeneia (o del ganxo) a la barca
     const c0 = XEMENEIA.clone().setY(XEMENEIA.y + 1.0), c1 = this.barca.on.clone().setY(N + 0.4), mig = this.ganxo ? GANXO.clone().setY(GANXO.y + 0.15) : null;
     const tram = (o: THREE.Mesh, a: THREE.Vector3, z: THREE.Vector3) => { o.position.copy(a).lerp(z, 0.5); o.scale.y = a.distanceTo(z); o.quaternion.setFromUnitVectors(V(0, 1, 0), z.clone().sub(a).normalize()); };
