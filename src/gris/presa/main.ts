@@ -105,6 +105,7 @@ function pista(): keyof typeof T.pistes | null {
   if (e.gent === 'fora') return p.x < 18 ? 'pr-puja' : 'pr-menjador';
   if (e.gent === 'avisats') return 'pr-amaga';
   if (p.y > 11.5) return 'pr-comptadors';
+  if (e.desti !== null) return 'pr-gabia-va';      // (1602) el fre ja és deixat anar
   if (e.ple > 0.95) return 'pr-fre';
   return e.fletxa ? 'pr-omple' : 'pr-bombes';
 }
@@ -207,7 +208,7 @@ function mou(dt: number): void {
   // les bombes
   const passa = e.entrada && e.bomba, alPes = passa && e.fletxa && e.y < 2.1 && !e.buida;
   if (alPes && e.ple < 1) { e.ple = Math.min(1, e.ple + dt / 8); if (e.ple === 1) { e.bomba = false; L('pr-ple'); } }
-  if (e.buida) { e.ple = Math.max(0, e.ple - dt / 3); if (!e.ple) e.buida = false; }
+  if (e.buida) { e.ple = Math.max(0, e.ple - dt / 3); if (!e.ple) { e.buida = false; if (e.entrada) e.bomba = true; } }      // (1602) buidat amb la cadena, la bomba torna a engegar: a baix es torna a omplir sol
   color(s.tubs.entra, AMB); color(s.tubs.bomba, e.entrada ? AMB : SEC); color(s.tubs.surt, e.entrada ? AMB : SEC); color(s.tubs.fora, e.entrada && !e.fletxa ? AMB : SEC); for (const t of [s.tubs.pes, s.tubs.puja]) color(t, alPes || e.entrada && e.fletxa ? AMB : SEC);
   s.volant.rotation.z -= dt * (e.bomba ? (e.entrada ? 3 : 8) : 0); s.rodaE.rotation.z = damp(s.rodaE.rotation.z, e.entrada ? 0 : 4, 3, dt); s.fletxa.rotation.z = damp(s.fletxa.rotation.z, e.fletxa ? 0 : Math.PI, 5, dt); s.palancaP.rotation.x = damp(s.palancaP.rotation.x, e.bomba ? 0.6 : -0.4, 8, dt);
   s.nivell.scale.y = Math.max(0.01, e.ple * 2); s.nivell.position.y = 2.1 + e.ple;
