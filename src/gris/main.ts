@@ -366,7 +366,11 @@ async function main() {
     let g = guio.finalT < 0 && aPeu ? graonsPorta(e, yawE) : null;
     if (g === null && guio.finalT < 0 && aPeu) { g = graons(e, yawE); if (g !== null) escalaAra = GRAONS; }
     // (1537) en pujar a la barca, la càmera va a l'aigua, a l'altra banda de la barca: des d'on era l'Iri (una teulada, un moll) quedava darrere la vora
-    if (barca.muntada && !eraMuntada && Math.hypot(barca.pos.x - bruna.pos.x, barca.pos.z - bruna.pos.z) > 0.3) { yaw = Math.atan2(barca.pos.x - bruna.pos.x, barca.pos.z - bruna.pos.z); pitch = -0.22; }
+    // (1617) pujant-hi a tocar de l'escola, la càmera sempre al cantó del llac, mirant la barca i la paret: si l'Iri ja era dins de la barca el primer
+    // fotograma, la càmera es quedava on era, damunt de la teulada, i la teulada tapava la barca
+    const ce = aEscola(0, 0, 0), vora = Math.hypot(barca.pos.x - ce.x, barca.pos.z - ce.z) < 14;
+    if (barca.muntada && !eraMuntada && vora) { yaw = Math.atan2(barca.pos.x - ce.x, barca.pos.z - ce.z); pitch = -0.22; }
+    else if (barca.muntada && !eraMuntada && Math.hypot(barca.pos.x - bruna.pos.x, barca.pos.z - bruna.pos.z) > 0.3) { yaw = Math.atan2(barca.pos.x - bruna.pos.x, barca.pos.z - bruna.pos.z); pitch = -0.22; }
     eraMuntada = barca.muntada;
     barca.pas(dt, barca.muntada ? e : null, yawE); if (barca.cop) so.rem(barca.cop);
     if (barca.muntada) {
