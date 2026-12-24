@@ -202,7 +202,11 @@ def talussos():
         obj('talus', bm, 'talus', True, TALUS)
         for k in range(300):
             x = 38 + (x1 - 40) * rnd.random() ** 1.2; c = carena(x, x1, y1); la = rnd.random() ** .8 * 24; y = c - math.hypot(la, max(0, 48.6 - x) * 2.4) * .72
-            if y > 1.6: r = rnd.uniform(.5, 1.5); bloc(s * x, y, 4.6 * (1 - .4 * (x - 36) / (x1 - 36)) + r * 1.1 + la, r)
+            if y > 1.6:
+                r = rnd.uniform(.5, 1.5); bloc(s * x, y, 4.6 * (1 - .4 * (x - 36) / (x1 - 36)) + r * 1.1 + la, r)
+                # (1614) cap al capdamunt, els de tocar el llom fan nosa a qui hi baixa en línia recta (a peu s'hi aturava, i la bici s'hi encallava):
+                # fora (sense canviar l'atzar, que les altres es quedin on eren)
+                if x > 60 and la + r * 1.1 < 5.5: o = TALUS.pop(); bpy.data.objects.remove(o)
     for k in range(60): bloc(rnd.uniform(-46, 46), 2.05, 6.2 + abs(rnd.gauss(0, 4)), rnd.uniform(.2, .8))
 
 
