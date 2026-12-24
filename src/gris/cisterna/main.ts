@@ -180,10 +180,18 @@ a('quadre', () => 'ciQuadre', V(124.5, 1.3, 0.4), () => e.cap && !e.quadre, () =
 }, 1.8);
 let plaquaQuadre = s.quadreTorns;
 function pintaQuadre(): void { const p = plaquaQuadre.position.clone(); scene.remove(plaquaQuadre); plaquaQuadre = placa(scene, 'QUADRE DE TORNS\n1 · RUTA  2 · RUTA\n6 · PROVA DE VOL (17)', p, 2.8, 1.2); }
-a('panell', () => 'ciPanell', V(129, 1.2, 0.4), () => e.cap, () => { if (fet.has('panell')) C('ci-a-panell'); else { fet.add('panell'); C('ci-a1', 'ci-a2', 'ci-a-panell'); } }, 1.25);
-a('vA', () => 'ciVA', s.vA.position, () => e.cap && !e.aiguaFet, () => { e.A = !e.A; so.to(220, 160, 0.6, 0.1); revisaAigua(); }, 1.25);
-a('vB', () => 'ciVB', s.vB.position, () => e.cap && !e.aiguaFet, () => { e.B = !e.B; so.to(220, 160, 0.6, 0.1); revisaAigua(); }, 1.25);      // (1608) des d'1,2 m del panell, com una persona s'hi planta
-function revisaAigua(): void { if (e.aigua6 >= 1 && e.A && !e.B && !e.aiguaFet) { e.aiguaFet = true; C('ci-a-fet'); } }
+a('panell', () => 'ciPanell', V(129, 1.2, 0.4), () => e.cap, () => { if (fet.has('panell')) C('ci-a-panell'); else { fet.add('panell'); C('ci-a1', 'ci-a2', 'ci-a-panell'); } }, 0.95);      // (1616) més curt: davant de la roda A, la E la gira i no llegeix el panell
+a('vA', () => 'ciVA', s.vA.position, () => e.cap && !e.aiguaFet, () => { e.A = !e.A; so.to(220, 160, 0.6, 0.1); pintaValvules(); if (!revisaAigua()) C(e.A ? 'ci-va-a1' : 'ci-va-a0'); }, 1.25);
+a('vB', () => 'ciVB', s.vB.position, () => e.cap && !e.aiguaFet, () => { e.B = !e.B; so.to(220, 160, 0.6, 0.1); pintaValvules(); if (!revisaAigua()) C(e.B ? 'ci-va-b1' : 'ci-va-b0'); }, 1.25);      // (1608) des d'1,2 m del panell, com una persona s'hi planta
+function revisaAigua(): boolean { if (e.aigua6 >= 1 && e.A && !e.B && !e.aiguaFet) { e.aiguaFet = true; C('ci-a-fet'); return true; } return false; }
+/** (1616) Sota cada roda, una placa que diu com és: girar-les a cegues no deixava saber com quedaven. */
+let placaA: THREE.Mesh | null = null, placaB: THREE.Mesh | null = null;
+function pintaValvules(): void {
+  for (const m of [placaA, placaB]) if (m) { scene.remove(m); m.geometry.dispose(); }
+  const o = (si: boolean) => ({ fons: si ? '#2f5a3a' : '#7a2a20', tinta: '#efe9da' });
+  placaA = placa(scene, e.A ? 'OBERTA' : 'TANCADA', V(s.vA.position.x + 0.4, 1.3, 0.32), 0.34, 0.1, o(e.A)); placaB = placa(scene, e.B ? 'OBERTA' : 'TANCADA', V(s.vB.position.x + 0.4, 1.3, 0.32), 0.34, 0.1, o(e.B));      // (al costat de la roda: a sota, el tub la tapava)
+}
+pintaValvules();
 // l'hangar
 for (const x of [141.5, 148.5]) a('llanc' + x, () => 'ciLlancadora', V(x, 1, 6), () => true, () => C('ci-ll'), 2.2);
 a('la6', () => 'ciLa6', V(155, 1, 5.7), () => true, () => { if (llesta()) C('ci-6-llesta'); else if (!fet.has('la6')) { fet.add('la6'); C('ci-h-r'); C('ci-6-falta'); }
