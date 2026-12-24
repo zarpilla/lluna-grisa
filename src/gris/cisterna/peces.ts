@@ -166,8 +166,9 @@ export function cabina6(scene: THREE.Scene, esfera: (nom: string) => THREE.Textu
   const vidreVerd = new THREE.MeshStandardNodeMaterial({ color: '#0d1a14', emissive: '#4dff9a', emissiveIntensity: 0.35, roughness: 0.2 });
   const llumGroc = new THREE.MeshStandardNodeMaterial({ color: '#3a2a10', emissive: '#ffb347', emissiveIntensity: 1.2 }), llumVermell = new THREE.MeshStandardNodeMaterial({ color: '#3a1010', emissive: '#ff4a2a', emissiveIntensity: 1.2 });
   ['ALT', 'VEL', 'RUMB'].forEach((nom, i) => { const e = new THREE.Mesh(new THREE.CircleGeometry(0.1, 32), new THREE.MeshStandardNodeMaterial({ map: esfera(nom), roughness: 0.35 })); e.position.set(-1.25 + i * 0.26, 0.05, 0.065); tauler.add(e); posa(tauler, anell(0.105, 0.012, 'z'), acer, V(-1.25 + i * 0.26, 0.05, 0.065)); });
-  for (const x of [-0.35, 0.45]) { posa(tauler, new THREE.PlaneGeometry(0.42, 0.26), vidreVerd, V(x, 0.04, 0.062)); posa(tauler, new THREE.BoxGeometry(0.46, 0.3, 0.01), fosc, V(x, 0.04, 0.058)); }
-  for (let i = 0; i < 8; i++) posa(tauler, new THREE.BoxGeometry(0.035, 0.025, 0.02), i % 3 ? llumGroc : llumVermell, V(0.95 + (i % 4) * 0.09, -0.12 + Math.floor(i / 4) * 0.09, 0.065));
+  const queda = new Set<THREE.Object3D>();      // el que fa llum es queda de three; la resta, amb l'acabat, és de Blender (models/peces_cisterna.py, cabina6)
+  for (const x of [-0.35, 0.45]) { queda.add(posa(tauler, new THREE.PlaneGeometry(0.42, 0.26), vidreVerd, V(x, 0.04, 0.062))); posa(tauler, new THREE.BoxGeometry(0.46, 0.3, 0.01), fosc, V(x, 0.04, 0.058)); }
+  for (let i = 0; i < 8; i++) queda.add(posa(tauler, new THREE.BoxGeometry(0.035, 0.025, 0.02), i % 3 ? llumGroc : llumVermell, V(0.95 + (i % 4) * 0.09, -0.12 + Math.floor(i / 4) * 0.09, 0.065)));
   for (let i = 0; i < 6; i++) { const t = posa(tauler, cil(0.012, 0.06, 'z', 6), acer, V(-1.3 + i * 0.12, -0.2, 0.08)); t.rotation.x = 0.3; }
   // les palanques (una per seient) i la consola del mig, amb el gas
   const seients = [201.25, 202.75], mans: THREE.Vector3[][] = [];
@@ -187,5 +188,6 @@ export function cabina6(scene: THREE.Scene, esfera: (nom: string) => THREE.Textu
   // el llum del parabrisa (el que es veu a fora il·lumina la cabina) i el dels llumets
   const fora = new THREE.PointLight(0xd8e0e6, 3, 5, 1.5); fora.position.set(202, 1.6, 0.4); g.add(fora);
   const verd = new THREE.PointLight(0x7dffb0, 0.6, 2, 1.6); verd.position.set(202, 1.05, 0.7); g.add(verd);
-  return { grup: g, seient: V(seients[0], 0.6, 1.45), mans: mans[0] as [THREE.Vector3, THREE.Vector3], peus: [V(seients[0] + 0.1, 0.14, 0.82), V(seients[0] - 0.1, 0.14, 0.82)] as [THREE.Vector3, THREE.Vector3], fora };
+  const gris: THREE.Object3D[] = []; g.traverse((o) => { if ((o as THREE.Mesh).isMesh && !queda.has(o)) gris.push(o); });
+  return { grup: g, gris, seient: V(seients[0], 0.6, 1.45), mans: mans[0] as [THREE.Vector3, THREE.Vector3], peus: [V(seients[0] + 0.1, 0.14, 0.82), V(seients[0] - 0.1, 0.14, 0.82)] as [THREE.Vector3, THREE.Vector3], fora };
 }

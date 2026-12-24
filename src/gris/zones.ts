@@ -23,6 +23,8 @@ import { textures } from './textures';
 export const aPresa = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z).applyAxisAngle(new THREE.Vector3(0, 1, 0), GIR_PRESA).add(new THREE.Vector3(PRESA.x, 0, PRESA.z));
 export { GIR_PRESA };
 type Alcada = (x: number, z: number) => number;
+/** La boia de la vall negada (models/boia.py): la carrega Zones i la posa negada.ts. Buida si encara no hi és (llavors, la de three). */
+export const MODEL_BOIA = new THREE.Group();
 
 export class Zones {
   readonly nau = new THREE.Group(); /** La Llavor sola (la nau i el vidre), sense el solc ni la runa: el que s'enlaira a l'acte 4. */ readonly llavor = new THREE.Group(); readonly presa = new THREE.Group(); readonly poble = new THREE.Group(); readonly moll = new THREE.Group(); readonly antena = new Antena(); readonly escola: Escola; readonly racons = new Racons();
@@ -31,7 +33,7 @@ export class Zones {
 
   constructor(private fora: THREE.Object3D, private ac: Acabat, private lloc: Lloc, private mon: RAPIER.World, private renderer: THREE.WebGPURenderer, private atm: Atmosfera) { this.escola = new Escola(atm, mon); }
 
-  async inicia(alcada: Alcada): Promise<void> { await Promise.all([this.feNau(alcada), this.fePresa(), this.fePoble(), this.feMoll(), this.feAntena(), this.feEscola(), this.feRacons(alcada)]); }
+  async inicia(alcada: Alcada): Promise<void> { await Promise.all([this.feNau(alcada), this.fePresa(), this.fePoble(), this.feMoll(), this.feAntena(), this.feEscola(), this.feRacons(alcada), this.feBoia()]); }
 
   private async carrega(zona: string, atles: string[]) {
     const aniso = Math.min(8, this.renderer.getMaxAnisotropy());
@@ -104,6 +106,10 @@ export class Zones {
   }
 
   /** L'embarcador (models/moll.py). */
+  private async feBoia(): Promise<void> {
+    const { peça, mats: [m] } = await this.carrega('boia', ['boia']); MODEL_BOIA.add(peça('boia', m));
+  }
+
   private async feMoll(): Promise<void> {
     const { peça, mats: [m] } = await this.carrega('moll', ['moll']), xoc = peça('xoc', m);
     this.moll.position.set(MOLL.x, 0, MOLL.z); this.moll.add(peça('moll', m)); this.fora.add(this.moll);

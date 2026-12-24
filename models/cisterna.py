@@ -101,6 +101,9 @@ def llums():
     for x in (83, 87.5, 93, 96.5, 100, 105, 109.5, 115, 119.5, 125, 129, 132.5): L(x, 3.2, 3.1, 1.4, .25, 75, 'nimbus')
     for x in (138, 143.5, 149, 154.5): L(x, 5.2, 3.2, 2.2, .3, 160, 'nimbus'); L(x, 5.2, 7.6, 2.2, .3, 160, 'nimbus')
     L(202, 2.4, 1.5, .8, .2, 22, 'nimbus')
+    # la cabina de la 6: la claror de la finestra (a fora, el dia gris), que el joc fa amb un llum de three (cisterna/peces.ts, `fora`)
+    l = bpy.data.lights.new('fin6', 'AREA'); l.shape = 'RECTANGLE'; l.size, l.size_y = 3.3, 1.6; l.energy = 70; l.color = (.85, .9, .96)
+    o = bpy.data.objects.new('fin6', l); S.collection.objects.link(o); o.location = P(202, 1.4, .02); o.rotation_euler = (-math.pi / 2, 0, 0)
 
 
 def vesteix():
@@ -142,7 +145,8 @@ def imatges():
               'trapa': ((-2.6, 1.5, 4.6), (-.2, 1., 3.2), 55), 'valvula': ((35.1, 1.3, 3.6), (35.1, 1.0, 2.2), 55), 'boca': ((83.2, 1.6, 5.6), (80.6, .8, 3.1), 55),
               'vestidors': ((95.5, 1.7, 5.4), (95.5, 1.0, .6), 60), 'magatzem': ((117, 1.6, 4.2), (117, 1.2, 0), 60), 'purga': ((129, 1.6, 3.2), (129, 1.3, 0), 55),
               'carro': ((151.5, 1.5, 9.5), (151, .5, 6.3), 50), 'llitera': ((-41.3, 1.7, 5.6), (-43.4, .5, 3.4), 55), 'manometre': ((-2.6, 1.6, 2.6), (-2, 1.3, 0), 50), 'banc': ((120.5, 1.7, 3.6), (120.5, .7, .7), 55), 'cabina': ((-38, 1.8, 5.8), (-38, 1.3, 0), 60), 'bodega': ((-18, 1.8, 5.8), (-18, 1.3, 0), 60), 'manega': ((40, 1.2, 3.6), (30, 1, 3), 60),
-              'nimbus': ((96, 1.8, 5.8), (96, 1.3, 0), 60), 'hangar': ((147, 2.6, 10), (147, 1.8, 0), 60)}
+              'nimbus': ((96, 1.8, 5.8), (96, 1.3, 0), 60), 'hangar': ((147, 2.6, 10), (147, 1.8, 0), 60),
+              'cabina6': ((200.42, 1.68, 2.8), (202.3, 1.15, .2), 55), 'cabina6b': ((202, 1.35, 2.6), (202, 1.0, 0), 55)}
     nomes = C.ARGS[C.ARGS.index('--vistes') + 1].split(',') if '--vistes' in C.ARGS else list(VISTES)
     for nom, (a, q, f) in VISTES.items():
         if nom not in nomes: continue

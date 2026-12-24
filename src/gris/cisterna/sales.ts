@@ -183,7 +183,7 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
   return { finestra, llumRadio, filtre, agullaSoroll, pantalla, peces, agullaBomba, trapa, trams, ventall, ombraVidre, porta1, comptadorBug, caixa, armari, vella, cables, llumAdaptador,
     quadreTorns, vA, vB, agullaGran, capTorn, diposit6, ombraCtl, finestraCtl, portaHangar, la6, RETOLS, passa, vista6, cabina, PECES_BOMBA,
     /** (1595) el que l'acabat de Blender substitueix: només amb les caixes grises */
-    grisos: [bombaGris, rodet2, taulaRadio, llitera, trapa, contenidorsGris, ...trams.map((t) => t.valvula.userData.cos as THREE.Object3D), bocaGris, ...granotes, rentadoraGris, cistellGris, bancGris,
+    grisos: [bombaGris, ...cabina.gris, rodet2, taulaRadio, llitera, trapa, contenidorsGris, ...trams.map((t) => t.valvula.userData.cos as THREE.Object3D), bocaGris, ...granotes, rentadoraGris, cistellGris, bancGris,
       ...armari.grup.children.filter((o) => o !== armari.porta), ...prestatges, carroGris] };
 }
 

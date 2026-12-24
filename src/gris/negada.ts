@@ -23,7 +23,7 @@ import type { Veus, Linia } from './veus';
 import type { Accio, Caixa, Guio, Pista } from './guio';
 import { RIUADA, costatLlac } from './riuada';
 import { ES, GIR_ESCOLA, aEscola } from './escola';
-import { GIR_PRESA, aPresa } from './zones';
+import { GIR_PRESA, MODEL_BOIA, aPresa } from './zones';
 import { dePresa } from './vall';
 import { placa } from './presa/sales';
 import { decideix, decidit } from './desa';
@@ -147,19 +147,27 @@ export class Negada {
     this.g.solid?.(CLARABOIA.clone().setY(CLARABOIA.y + 0.3), [0.65, 0.3, 0.49], GIR_ESCOLA);
     // sota l'aigua (els plans de la culpa): un vel verd al voltant de la càmera, que no deixa veure el reflex de dalt
     { const m = new THREE.MeshBasicNodeMaterial({ color: new THREE.Color('#1c3a36'), transparent: true, opacity: 0.42, side: THREE.BackSide, depthTest: false, depthWrite: false, fog: false }); this.vel = new THREE.Mesh(new THREE.SphereGeometry(0.4, 16, 10), m); this.vel.renderOrder = 999; this.vel.frustumCulled = false; this.vel.visible = false; S.add(this.vel); }
-    // la boia: una plataforma rodona que sura, l'acoblament, la vàlvula i el rètol
-    const boia = peca(new THREE.CylinderGeometry(BOIA_R, BOIA_R * 1.05, 0.9, 32), mat('#b5523c', 0.6, 0.15), BOIA.clone().setY(N - 0.1));
-    peca(new THREE.CylinderGeometry(BOIA_R + 0.005, BOIA_R + 0.005, 0.16, 32, 1, true), mat('#e4e0d4', 0.6), V(0, 0.12, 0), boia);                              // la franja blanca
-    peca(new THREE.CylinderGeometry(BOIA_R * 1.06, BOIA_R * 1.06, 0.12, 32), NEGRE, V(0, -0.32, 0), boia);                                                       // la defensa de goma
-    peca(new THREE.CylinderGeometry(BOIA_R - 0.06, BOIA_R - 0.06, 0.03, 32), mat('#5b6066', 0.75, 0.3), V(0, 0.46, 0), boia);                                    // la coberta
-    peca(new THREE.TorusGeometry(BOIA_R - 0.12, 0.025, 6, 48), FERRO, V(0, 1.45, 0), boia, new THREE.Euler(Math.PI / 2, 0, 0));                                // la barana
-    for (let k = 0; k < 12; k++) { const a = k / 12 * Math.PI * 2; peca(new THREE.CylinderGeometry(0.022, 0.022, 1.0, 6), FERRO, V(Math.cos(a) * (BOIA_R - 0.12), 0.95, Math.sin(a) * (BOIA_R - 0.12)), boia); }
-    peca(new THREE.CylinderGeometry(0.05, 0.05, 1.4, 8), FERRO, V(-0.6, 1.15, -0.6), boia); peca(new THREE.SphereGeometry(0.09, 12, 8), mat('#ffb347', 0.3), V(-0.6, 1.9, -0.6), boia);       // el llum de la boia
-    this.g.solid?.(BOIA.clone().setY(N - 0.1), [BOIA_R * 0.72, 0.45, BOIA_R * 0.72], 0);
-    { const p = BOIA.clone().addScaledVector(DOC_DIR, BOIA_R - 0.4).setY(N + 0.35); peca(new THREE.CylinderGeometry(0.22, 0.26, 0.6, 16), FERRO, p.clone().setY(p.y + 0.3));
-      peca(new THREE.CylinderGeometry(0.32, 0.32, 0.06, 16), FERRO, p.clone().setY(p.y + 0.62)); peca(new THREE.CylinderGeometry(0.17, 0.17, 0.08, 16), NEGRE, p.clone().setY(p.y + 0.68)); }      // l'acoblament
-    { const p = BOIA.clone().addScaledVector(DOC_DIR, BOIA_R - 0.95).setY(N + 0.4); peca(new THREE.CylinderGeometry(0.06, 0.06, 0.4, 8), FERRO, p.clone().setY(p.y + 0.2));
-      roda(0.18, GROC, p.clone().setY(p.y + 0.42), S).rotation.x = -Math.PI / 2; }                                                                              // la vàlvula (la roda)
+    // la boia: una plataforma rodona que sura, l'acoblament, la vàlvula i el rètol. La de debò és de models/boia.py (+z cap a la guarda); el
+    // llum del fanal és de three. Si no hi és (sense l'acabat), la d'abans, de peces de three
+    const girBoia = Math.atan2(DOC_DIR.x, DOC_DIR.z), deBoia = (x: number, y: number, z: number) => V(x, y, z).applyAxisAngle(V(0, 1, 0), girBoia).add(BOIA);
+    if (MODEL_BOIA.children.length) {
+      MODEL_BOIA.position.copy(BOIA); MODEL_BOIA.rotation.y = girBoia; S.add(MODEL_BOIA);
+      peca(new THREE.SphereGeometry(0.065, 12, 8), new THREE.MeshStandardNodeMaterial({ color: '#3a2a10', emissive: '#ffb347', emissiveIntensity: 1.4 }), deBoia(-1.15, 1.95, -0.75)).castShadow = false;
+      this.g.solid?.(BOIA.clone().setY(N - 0.1), [BOIA_R * 0.72, 0.45, BOIA_R * 0.72], 0);
+    } else {
+      const boia = peca(new THREE.CylinderGeometry(BOIA_R, BOIA_R * 1.05, 0.9, 32), mat('#b5523c', 0.6, 0.15), BOIA.clone().setY(N - 0.1));
+      peca(new THREE.CylinderGeometry(BOIA_R + 0.005, BOIA_R + 0.005, 0.16, 32, 1, true), mat('#e4e0d4', 0.6), V(0, 0.12, 0), boia);                              // la franja blanca
+      peca(new THREE.CylinderGeometry(BOIA_R * 1.06, BOIA_R * 1.06, 0.12, 32), NEGRE, V(0, -0.32, 0), boia);                                                       // la defensa de goma
+      peca(new THREE.CylinderGeometry(BOIA_R - 0.06, BOIA_R - 0.06, 0.03, 32), mat('#5b6066', 0.75, 0.3), V(0, 0.46, 0), boia);                                    // la coberta
+      peca(new THREE.TorusGeometry(BOIA_R - 0.12, 0.025, 6, 48), FERRO, V(0, 1.45, 0), boia, new THREE.Euler(Math.PI / 2, 0, 0));                                // la barana
+      for (let k = 0; k < 12; k++) { const a = k / 12 * Math.PI * 2; peca(new THREE.CylinderGeometry(0.022, 0.022, 1.0, 6), FERRO, V(Math.cos(a) * (BOIA_R - 0.12), 0.95, Math.sin(a) * (BOIA_R - 0.12)), boia); }
+      peca(new THREE.CylinderGeometry(0.05, 0.05, 1.4, 8), FERRO, V(-0.6, 1.15, -0.6), boia); peca(new THREE.SphereGeometry(0.09, 12, 8), mat('#ffb347', 0.3), V(-0.6, 1.9, -0.6), boia);       // el llum de la boia
+      this.g.solid?.(BOIA.clone().setY(N - 0.1), [BOIA_R * 0.72, 0.45, BOIA_R * 0.72], 0);
+      { const p = BOIA.clone().addScaledVector(DOC_DIR, BOIA_R - 0.4).setY(N + 0.35); peca(new THREE.CylinderGeometry(0.22, 0.26, 0.6, 16), FERRO, p.clone().setY(p.y + 0.3));
+        peca(new THREE.CylinderGeometry(0.32, 0.32, 0.06, 16), FERRO, p.clone().setY(p.y + 0.62)); peca(new THREE.CylinderGeometry(0.17, 0.17, 0.08, 16), NEGRE, p.clone().setY(p.y + 0.68)); }      // l'acoblament
+      { const p = BOIA.clone().addScaledVector(DOC_DIR, BOIA_R - 0.95).setY(N + 0.4); peca(new THREE.CylinderGeometry(0.06, 0.06, 0.4, 8), FERRO, p.clone().setY(p.y + 0.2));
+        roda(0.18, GROC, p.clone().setY(p.y + 0.42), S).rotation.x = -Math.PI / 2; }                                                                              // la vàlvula (la roda)
+    }
     placa(S, 'KESSEL S.A. · RECOLLIDA 3\nNO HI TOQUIN', BOIA.clone().addScaledVector(DOC_DIR, -BOIA_R + 0.3).setY(N + 0.95), 0.9, 0.5, { ry: Math.atan2(DOC_DIR.x, DOC_DIR.z), fons: '#ece6d6', tinta: '#2a2c2e' });     // el rètol
     // la marca de nivell nova, pintada de fresc a la cara de la presa
     caixa(3.2, 0.12, 0.05, '#f2efe4', MARCA, GIR_PRESA); placa(S, '17,9', MARCA.clone().setY(MARCA.y + 0.32), 0.9, 0.42, { ry: GIR_PRESA, fons: '#f2efe4', tinta: '#2a2c2e' });
