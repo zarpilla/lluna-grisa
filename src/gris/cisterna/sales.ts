@@ -52,7 +52,7 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
   // la cabina: la taula de la ràdio, la consola de la ruta i la finestra
   cx(-43, -39.4, 0, 0.85, 0.15, 1.1, FUSTA); cx(-43.4, -39, 0.85, 1.9, 0.05, 0.35, FERRO);
   cx(-36.4, -34.6, 0, 1.05, 0.2, 1.0, FERRO);
-  const cadira = () => cx(-41.6, -41, 0, 0.5, 1.5, 2.1, FUSTA); cadira();
+  const cadira = () => cx(-43.85, -43.25, 0, 0.5, 1.5, 2.1, FUSTA); cadira();      // (1621) entre la taula i la paret: al mig (-41,6..-41) tapava la peça del mig del filtre
   const cv = cabinaVet(scene), taulaRadio = cv.getObjectByName('taulaRadio')!, llitera = cv.getObjectByName('llitera')!; solta(-43.9, -42.95, 0, 0.7, 2.55, 4.65, FUSTA).mesh.visible = false;      // (1557) els mobles de la Vet: la llitera topa
   const finestra = gris(scene, V(-37.9, 1.85, 0.02), 3.4, 1.7);
   const llumRadio = new THREE.PointLight(0x7dffb0, 0, 6, 1.6); llumRadio.position.set(-41.2, 1.4, 0.9); scene.add(llumRadio);
@@ -92,12 +92,13 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
   for (let x = M.x0 + 1.5; x < M.x1; x += 1.5) cx(x, x + 0.12, 1.85, M.alt, M.z0, M.z1, '#8d8673', false);
   const trams = Array.from({ length: TRAMS }, (_, i) => {
     const x0 = M.x0 + i * M.tram, x1 = x0 + M.tram;
-    const llum = new THREE.Mesh(new THREE.BoxGeometry(M.tram - 1.2, 0.05, 0.12), new THREE.MeshStandardNodeMaterial({ color: 0x331a14, emissive: 0xff3320, emissiveIntensity: 0 })); llum.position.set((x0 + x1) / 2, M.alt - 0.04, M.z1 - 0.1); scene.add(llum);
+    const llum = new THREE.Mesh(new THREE.BoxGeometry(M.tram - 2.2, 0.05, 0.12),      // (1621) comença 1,6 m endins: a l'entrada, a tocar de la càmera, feia una biga rosa
+      new THREE.MeshStandardNodeMaterial({ color: 0x331a14, emissive: 0xff3320, emissiveIntensity: 0 })); llum.position.set((x0 + x1) / 2 + 0.5, M.alt - 0.04, M.z1 - 0.1); scene.add(llum);
     const aigua = aiguaPurga(M.tram - 1, M.z1 - M.z0 - 0.02); aigua.position.set((x0 + x1) / 2, 0, (M.z0 + M.z1) / 2); aigua.visible = false; scene.add(aigua);
     const valvula = valvulaManega(scene, V(x0 + 1.1, 1.05, M.z0), ENCALLADES.includes(i), M.alt);
     return { x0, x1, llum, aigua, valvula };
   });
-  const ventall = placa(scene, 'MÀNEGA · TRAM 1', V(M.x0 + 0.5, 1.6, M.z0 + 0.02), 0.9, 0.3);
+  const ventall = placa(scene, 'MÀNEGA · TRAM 1', V(M.x0 + 2.4, 1.6, M.z0 + 0.02), 0.9, 0.3);      // (1621) passada la vàlvula: a x0 + 0,5 la càmera de l'entrada el tenia a tocar (un pla blanc)
   // a l'altre extrem: el vidre glaçat de la sala d'acoblament, i l'ombra de darrere
   const ombraVidre = ombra(scene, false); ombraVidre.position.set(M.x1 - 1.4, 1.0, M.z1 + 0.75);
   const vidreMg = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 1.6), new THREE.MeshStandardNodeMaterial({ color: 0xdfe6e2, emissive: 0xffe2b0, emissiveIntensity: 0.35, transparent: true, opacity: 0.55, roughness: 0.35, depthWrite: false, side: THREE.DoubleSide }));

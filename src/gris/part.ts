@@ -34,7 +34,7 @@ export function passaA(p: Part, url: string): void { partSeguent(p); document.ex
 /** La taula del final: tots els trams de totes les parts que s'han jugat, per parts (la presa, dins de la vall, abans de fugir). */
 export function taulaTemps(): string {
   const t = llegeixTemps(), mmss = (s: number) => { const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, ss = String(Math.floor(s % 60)).padStart(2, '0'); return h ? `${h}:${String(m).padStart(2, '0')}:${ss}` : `${m}:${ss}`; }, TT = T.ui.temps;
-  const noms: Record<Exclude<PartTemps, 'presa'>, Record<string, string>> = { vall: T.ui.trams, cisterna: T.ui.tramsCisterna, negada: T.ui.tramsNegada, terminal: T.ui.tramsTerminal, hangar: T.ui.tramsHangar, vol: { vol: TT.vol } };
+  const noms: Record<Exclude<PartTemps, 'presa'>, Record<string, string>> = { vall: T.ui.trams, cisterna: T.ui.tramsCisterna, negada: T.ui.tramsNegada, terminal: T.ui.tramsTerminal, hangar: T.ui.tramsHangar, vol: { vol: TT.vol }, epileg: { epileg: TT.epileg } };      // (1621) també l'epíleg
   let total = 0; const blocs: string[] = [];
   for (const p of Object.keys(noms) as (keyof typeof noms)[]) {
     const trams = t[p] ?? {}; let files = Object.keys(noms[p]).filter((k) => trams[k] !== undefined).map((k) => [noms[p][k], trams[k]] as [string, number]);

@@ -33,7 +33,7 @@ import { CAMERES, GRAONS, feLloc, zona, type Zona } from './lloc';
 import { AIRE, Guio, type Accio, type Pista } from './guio';
 import { CASA, NAU, POBLE, SOLC } from './mides';
 import { Veus, T } from './veus';
-import { partSeguent, passaA } from './part';
+import { esperaTitol, partSeguent, passaA } from './part';
 import { So } from './so';
 import { Musica, type Ambient } from './musica';
 import { Bot } from './bot';
@@ -157,8 +157,8 @@ async function main() {
   const ambBot = Q.has('bot');
   // la portada (1368): amb partida desada, «Continua» i «Partida nova»; un clic a qualsevol altre lloc també continua
   // (1551) si ve d'una altra part, la targeta d'aquella part, sense «Partida nova»; i de la presa, sense clic: continua sola
-  const PART = document.documentElement.dataset.part, sola = PART === 'surt';      // (també de l'epíleg al pla final de la vall: 1572)
-  if (PART) el('estat').textContent = sola ? '' : T.ui.clicaPresa;
+  const PART = document.documentElement.dataset.part, sola = !!PART;      // (1619) d'una altra part, sempre sense clic (també de l'epíleg al pla final de la vall: 1572)
+  if (PART) { el('estat').textContent = ''; await esperaTitol(); }
   else if (PARTIDA) {
     el('estat').innerHTML = `<button>${T.ui.continua}</button><button class="secundari" id="nova">${T.ui.nova}</button>`;
     el('nova').addEventListener('pointerdown', (ev) => { ev.stopPropagation(); esborra(); location.reload(); });

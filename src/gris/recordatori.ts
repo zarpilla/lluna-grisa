@@ -4,6 +4,7 @@
  *   Quan   al cap d'uns 3,5 minuts sense cap fita nova del guió (una cosa tocada, un objecte, una fase) ni cap tros de món nou, si l'objectiu de la
  *          pista (guio.pista, la de la Q) és a més de LLUNY metres. Mai durant una conversa, una escena, una tria o una targeta.
  *   Escala el primer, el què; el segon, on; el tercer, que la Q dona una pista (amb un rètol, #recordaQ). Tres com a molt per acte.
+ * A les parts de la Vet i a l'hangar (1622), cada grup de pistes hi fa d'acte (grupDe): «rc-<grup>-que|on|q-<i|v>».
  * Cada frase surt un sol cop per partida (desa.ts, recordats). Les frases són a text/ca.json: «rc-<grup>-que|on-<i|v>» i «rc-<acte>-q-<i|v>»
  * (i, l'Iri; v, la Vet). Si un grup no té la frase de qui parla ara, aquell pas se salta.
  *   ?recorda=10     els segons sense avançar abans d'un recordatori (per provar-ho)
@@ -15,7 +16,7 @@ import { marcaRecordat, recordats } from './desa';
 /** Els grups d'objectius: el text de la pista (guio.pista) que hi va. 'bici' depèn de l'acte. */
 const GRUPS: Record<string, string[]> = {
   nau: ['nau', 'toca', 'toca-gira', 'toca-cremat', 'toca-agulla', 'toca-diposit', 'treu', 'munta', 'engega'],
-  valvula: ['poble', 'gota', 'casa', 'escala', 'trapa', 'bomba', 'tub', 'clau', 'aixeta', 'afluixa'],
+  valvula: ['poble', 'gota', 'casa', 'escala', 'trapa', 'bomba', 'bombaQuieta', 'tub', 'clau', 'aixeta', 'afluixa'],
   torna: ['surt', 'torna', 'biciTorna'],
   antena: ['antena', 'entra', 'purga', 'palanca', 'plat'],
   escola: ['escola', 'biciEscola', 'portaAula', 'comportes', 'desguas', 'gomaAula'],
@@ -25,7 +26,20 @@ const GRUPS: Record<string, string[]> = {
   fuig: ['a4Nau', 'a4Casc', 'a4Engega'],
   nbarca: ['n-ganxo', 'n-estira', 'n-puja'],
   nrem: ['n-rema', 'n-baixa', 'n-entra', 'n-llanterna', 'n-valvula'],
+  // (1622) les parts de la Vet i l'hangar: cada grup hi fa d'acte (tres com a molt cadascun), amb el seu «-q-»
+  ccant: ['ci-filtre', 'ci-filtre2', 'ci-moll', 'ci-ruta', 'ci-bomba', 'ci-tornada', 'ci-trapa'],
+  cmanega: ['ci-manega', 'ci-ombra'],
+  cvesteix: ['ci-uniforme', 'ci-caixa', 'ci-porta'],
+  cnimbus: ['ci-tres', 'ci-falta-va', 'ci-falta-vp', 'ci-falta-ap', 'ci-falta-v', 'ci-falta-a', 'ci-falta-p', 'ci-adaptador', 'ci-posa', 'ci-aigua', 'ci-aiguatorna', 'ci-escolta', 'ci-quadre', 'ci-control'],
+  tserveis: ['te-interfon', 'te-surt', 'te-lavabo'],
+  tescolta: ['te-sirena', 'te-aigua', 'te-registre', 'te-quadre'],
+  tmoll: ['te-targeta', 'te-moll3'],
+  hpurga: ['ha-quadre', 'ha-comporta', 'ha-tornaq', 'ha-buida', 'ha-purga'],
+  hcursa: ['ha-precinte', 'ha-reixa', 'ha-cursa', 'ha-volta', 'ha-roda'],
+  hfinal: ['ha-final', 'ha-paper'],
 };
+/** (1622) A la cisterna, la terminal i l'hangar, l'«acte» és el grup de la pista d'ara: el nom que han de donar com a `acte()`. */
+export const grupDe = (pista: string | null): string | null => (pista ? Object.keys(GRUPS).find((g) => GRUPS[g].includes(pista)) ?? null : null);
 const BICI: Record<string, string> = { a2: 'antena', a3: 'desguas' };
 /** Quants segons sense avançar, i a quants metres de l'objectiu comença a ser «lluny». */
 const ESPERA = 210, LLUNY = 30, CEL = 20, PER_ACTE = 3;
@@ -71,4 +85,5 @@ export class Recordatori {
   }
 }
 /** Els grups de cada acte, per comptar-ne els recordatoris (tres com a molt per acte). */
-const GRUPS_ACTE: Record<string, string[]> = { a1: ['nau', 'valvula', 'torna'], a2: ['antena', 'escola', 'tapa'], a3: ['desguas', 'porta'], a4: ['fuig'], p3: ['nbarca', 'nrem'] };
+const GRUPS_ACTE: Record<string, string[]> = { a1: ['nau', 'valvula', 'torna'], a2: ['antena', 'escola', 'tapa'], a3: ['desguas', 'porta'], a4: ['fuig'], p3: ['nbarca', 'nrem'],
+  ...Object.fromEntries(['ccant', 'cmanega', 'cvesteix', 'cnimbus', 'tserveis', 'tescolta', 'tmoll', 'hpurga', 'hcursa', 'hfinal'].map((g) => [g, [g]])) };

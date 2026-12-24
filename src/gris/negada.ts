@@ -298,10 +298,13 @@ export class Negada {
     this.g.foscor = 1; this.vist.add('alba');
     const ull = TEULADA.clone().setY(TEULADA.y + 1.4), de = V(-260, 140, 120), a = V(520, 120, -560);
     this.g.vista = { pos: ull, a: de.clone(), fov: 45 }; this.llancadora.visible = true; this.g.radio = true;
-    const segueix = (k: number) => { const p = de.clone().lerp(a, k); p.y += Math.sin(Math.PI * k) * -60; this.llancadora.position.copy(p); this.llancadora.lookAt(a); this.g.vista!.a.lerp(p, 0.15); };
+    // (1620) si la Vet va voler baixar a buscar-la (final de la part 2), la llançadora s'enfonsa cap a la vall i torna a pujar
+    const baixa = decidit('desvia') || new URLSearchParams(location.search).getAll('decisio').includes('desvia');
+    const segueix = (k: number) => { const p = de.clone().lerp(a, k); p.y += Math.sin(Math.PI * k) * (baixa ? -60 - 45 * Math.sin(Math.PI * Math.min(1, Math.max(0, (k - 0.3) / 0.4))) : -60); this.llancadora.position.copy(p); this.llancadora.lookAt(a); this.g.vista!.a.lerp(p, 0.15); };
     void this.veus.diu('n-radio', 'n-i-kessel'); const t1 = this.t; while (this.t - t1 < 12) { segueix((this.t - t1) / 12); this.so.to(70, 80, 0.1, 0.03); await espera(0.03); }
     this.llancadora.visible = false; this.g.radio = false; this.l.raigForca.value = 0.35;
     while (this.veus.parlant) await espera(0.1);
+    if (baixa) { await espera(0.4); await this.veus.diu('n-i-baixa'); }
     // la guarda: surt de la muntanya, beu i se'n va (sense `ocupat`: la guarda no marxa mentre ho és, i s'esperaven l'una a l'altra, 1497;
     // mentre dura el pla, `g.vista` ja no deixa tocar res)
     this.ocupat = false; await espera(1.5); this.estat = 'surt'; this.estatT = 0; this.avis('n-k-recollida');

@@ -20,9 +20,10 @@ export function ombraVista(): boolean { try { return localStorage.getItem(CLAU_O
  *   llibreta       l'Iri va salvar la llibreta de la cuina (part 3)
  *   bomba-rodet / bomba-filtre   què treu la Vet de la bomba de la Cantimplora (part 2): la Confraria paga hores de mànega, o beu aigua tèrbola
  *   motiu-arreglo / motiu-cap    el motiu que la Vet dona a Nimbus (part 2; si no, «prova de vol»): a Cabal (part 4) ha de dir el mateix
+ *   desvia         la Vet va voler baixar a buscar l'Iri des de la llançadora (final de la part 2): a la part 3 l'Iri la veu baixar, i l'epíleg ho recorda
  */
 const CLAU_DECISIONS = 'lluna-grisa-decisions';
-export type Decisio = 'coixa' | 'aqua-aturada' | 'horts' | 'carrer' | 'vista' | 'llibreta' | 'bomba-rodet' | 'bomba-filtre' | 'motiu-arreglo' | 'motiu-cap';
+export type Decisio = 'coixa' | 'aqua-aturada' | 'horts' | 'carrer' | 'vista' | 'llibreta' | 'bomba-rodet' | 'bomba-filtre' | 'motiu-arreglo' | 'motiu-cap' | 'desvia';
 const decisions = (): Set<Decisio> => { try { return new Set(JSON.parse(localStorage.getItem(CLAU_DECISIONS) ?? '[]')); } catch { return new Set(); } };
 export function decideix(d: Decisio, si = true): void {
   const s = decisions(); if (si) s.add(d); else s.delete(d);
@@ -35,7 +36,7 @@ export function decidit(d: Decisio): boolean { return decisions().has(d); }
  * crèdits), no entre una part i l'altra. Com les decisions, dura fins que es comença de zero, i les proves (?inici) no el toquen.
  */
 const CLAU_TEMPS = 'lluna-grisa-temps';
-export type PartTemps = 'vall' | 'presa' | 'cisterna' | 'negada' | 'terminal' | 'hangar' | 'vol';
+export type PartTemps = 'vall' | 'presa' | 'cisterna' | 'negada' | 'terminal' | 'hangar' | 'vol' | 'epileg';
 export function llegeixTemps(): Partial<Record<PartTemps, Record<string, number>>> { try { return JSON.parse(localStorage.getItem(CLAU_TEMPS) ?? '{}') ?? {}; } catch { return {}; } }
 export function desaTemps(p: PartTemps, trams: Record<string, number>): void {
   const t = llegeixTemps(); t[p] = { ...trams }; try { localStorage.setItem(CLAU_TEMPS, JSON.stringify(t)); } catch { /* res */ }

@@ -183,7 +183,7 @@ export async function feLloc(scene: THREE.Scene, mon: RAPIER.World, alcada: (x: 
   // tou de les vores i esvaït cap amunt; `raigForca` (0–1) és quant aboca. El vermell és el feix, i no una barra: va a bandes que baixen (1369)
   const raigForca = uniform(0.35), cara = abs(dot(normalize(cameraPosition.sub(positionWorld)), normalWorld)), q = positionWorld;
   const bandes = mx_noise_float(vec3(q.x.mul(0.04), q.y.mul(0.006).add(time.mul(0.45)), q.z.mul(0.04))).mul(0.55).add(0.7).clamp(0.25, 1);
-  raigDraga.material.opacityNode = smoothstep(0.05, 0.95, cara).mul(smoothstep(3000, 500, positionWorld.y)).mul(raigForca).mul(bandes).mul(0.75);
+  raigDraga.material.opacityNode = smoothstep(0.05, 0.95, cara).mul(smoothstep(3000, 500, positionWorld.y)).mul(raigForca.min(0.7)).mul(bandes).mul(0.75);      // (1621) a tota força, el vermell no passa de 0,7: hi mana l'aigua blanca de dins (si no, semblava un làser)
   raigDraga.position.set(-338, 1600, -265); raigDraga.rotation.z = 0.08; scene.add(raigDraga);
   // quan descarrega: a dins, l'aigua que cau, blanca i a ratlles; i a baix, els esquitxos
   const cauQuant = smoothstep(0.1, 0.95, raigForca);      // (també en repòs n'hi cau una mica: és aigua, no un làser)

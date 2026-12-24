@@ -88,6 +88,7 @@ const accions: Accio[] = [
   { id: 'draga', nom: () => 'prVidre', on: V(107.9, 8.4, 4.35), abast: 2.2, si: () => true, fes: () => fet.has('draga') ? C('pr-draga4') : C('pr-draga', 'pr-draga2', 'pr-draga3') },      // (de prop, una cosa nova: 1478)
 
   ...[0, 1, 2].map((i): Accio => ({ id: 'vidre' + i, nom: () => (['prVidreA', 'prVidreB', 'prVidreC'] as const)[i], on: V([9.4, 11, 12.6][i], 17.3, 4.36), abast: 1.15, si: () => !e.planol && e.vidres[i] !== 0, fes: () => {
+    if (fet.has('vidres') && veus.comentant_) veus.avanca();      // (1621) el comentari del primer vidre passa: si no, en córrer el segon semblava que es repetia
     e.vidres[i] = 0; so.cop(2600, 0.12, 0.14); un('vidres', () => C('pr-vidres'));      // (gir del 2026-12-23: cada vidre va al seu lloc d'un toc; el que compta és què s'hi veu)
     if (e.vidres.every((v) => v === 0)) { e.planol = true;      // (només encaixa al mig, damunt la taula: 1480)
     setTimeout(() => void veus.diu('pr-planol', 'pr-planol-mestra', 'pr-planol2', 'pr-planol3', 'pr-planol4', 'pr-planol5').then(() => { e.y = 2; e.ple = 1; e.desti = 12; return veus.diu('pr-cables', 'pr-cables2'); }), 900); }
@@ -124,7 +125,8 @@ function zona(p: THREE.Vector3): Zona {
 }
 /** La càmera de cada sala: fixa, o que llisca pel sostre a les llargues. `q`: quant mira cap al lloc fix (1) o cap a l'Iri (0). */
 const CAMERES: Record<Zona, (p: THREE.Vector3) => { pos: THREE.Vector3; mira: THREE.Vector3; q: number; fov?: number }> = {
-  resclosa: () => ({ pos: V(1.45, 10.4, 5.75), mira: V(6.6, 8, 2.2), q: 0.6, fov: 64 }),
+  // (1621) llisca pel sostre cap a la porta amb l'Iri: fixa a l'esquerra, girada cap a la porta, la paret de la dreta tapava un quart de la imatge
+  resclosa: (p) => ({ pos: V(clamp(p.x - 4, 1.45, 4.6), 10.4, 5.75), mira: V(clamp(p.x + 1, 6.6, 8.6), 8, 2.2), q: 0.6, fov: 64 }),
   // (1476) davant de la bomba, la càmera s'enfila perquè la bomba i el volant no tapin l'Iri al volant de l'entrada; al fons, en lloc de quedar-li a
   // sobre, la càmera es desplaça per la paret del fons fins a la cantonada del llac, alta, i mira cap al riu: el racó i la porta de la gàbia es veuen
   bombes: (p) => {
@@ -164,7 +166,7 @@ const toca = (id?: string): boolean => {
   const a = id ? accions.find((x) => x.id === id && potTocar(x)) : accio; if (!a) return false; const on = a.on.y ? a.on : V(a.on.x, e.y + 1.2, a.on.z), fes = () => { veus.tocat = a.id + ':' + a.nom(); so.accio(familia(a.nom()), MA); a.fes(); };
   if (id) { bruna.allarga(on, familia(a.nom())); fes(); } else bruna.acosta(on, () => { if (potTocar(a)) fes(); }, Math.min(0.7, a.abast * 0.5), familia(a.nom())); return true;
 };
-const potTocar = (a: Accio) => a.si() && e.final < 0 && e.gent !== 'passen' && quieta() && Math.hypot(a.on.x - bruna.pos.x, a.on.z - bruna.pos.z) < a.abast && (!a.on.y || Math.abs(a.on.y - bruna.pos.y - 1) < 1.6);
+const potTocar = (a: Accio) => a.si() && !(veus.parlant && !veus.comentant_) && e.final < 0      /* (1621) durant una conversa, la E passa el text: sense rètol, que no sembli que la porta respon */ && e.gent !== 'passen' && quieta() && Math.hypot(a.on.x - bruna.pos.x, a.on.z - bruna.pos.z) < a.abast && (!a.on.y || Math.abs(a.on.y - bruna.pos.y - 1) < 1.6);
 for (const n of ['keydown', 'keyup', 'mousemove'] as const) window.addEventListener(n, (v) => { bloqMaj = v.getModifierState('CapsLock'); });
 window.addEventListener('keydown', (v) => {
   engega(); tecles.add(v.code); if (v.repeat) return;

@@ -5,6 +5,7 @@
  */
 import * as THREE from 'three/webgpu';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import RAPIER from '@dimforge/rapier3d-compat';
 import { Caixes, type Solta } from '../caixes';
 import { ombra, peca, placa } from '../presa/sales';
 import { llancadora } from '../llancadora';
@@ -21,6 +22,13 @@ export const GUARDA_Y = 0.15 + 2.88;
 /** La passarel·la de cada moll, davant de l'escotilla de la guarda (que mira cap al moll, a 2,7 m): el pis a PIS, de z PAS0 a PAS1 i de x−1,4 a x+1,5;
  *  l'escala baixa cap a +x. Les caixes són de color PASSARELLA: models/terminal.py no les cou, i hi posa la reixa, les baranes i l'escala de ferro. */
 export const PIS = 1.8, PAS0 = 9.6, PAS1 = 11.0, ESC0 = 9.95, GRAONS = 7, PETJA = 0.32, PASSARELLA = '#5c6167';
+/** (1607, 1618) Sota la Guarda 3 no s'hi pot ficar (la Vet hi quedava tapada), però sense parets a l'aire: el que topa segueix el que es veu de
+ *  la guarda fins a 1,6 m (guarda.glb, girada al moll): els dos motors de baix, el dipòsit del mig i la panxa, que passa per sobre del cap. */
+export function cosGuarda3(mon: RAPIER.World): void {
+  const x = MOLLS[MOLL_IRI];
+  for (const [x0, x1, z0, z1] of [[-1.35, 0.15, 4.0, 5.1], [-1.35, 0.15, 9.9, 11.0], [-1.7, 1.75, 6.4, 8.6], [-1.0, 1.5, 4.0, 11.0]])
+    mon.createCollider(RAPIER.ColliderDesc.cuboid((x1 - x0) / 2, 0.8, (z1 - z0) / 2).setTranslation(x + (x0 + x1) / 2, 0.8, (z0 + z1) / 2).setFriction(0));
+}
 /** L'escotilla (models/guarda.py), amb la guarda girada cap al moll: el centre de la porta, i on s'hi toca des de la passarel·la. */
 export const PORTA_ESC = (x: number) => V(x, 2.74, 9.36);
 

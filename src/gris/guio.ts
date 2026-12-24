@@ -285,7 +285,7 @@ export class Guio {
     a('llibreta', 'llibreta', casa.llibreta, 'cuina', () => true, () => this.veu('llibreta', 'i-llibreta'), 1.7, [0.2, 0.04, 0.16], 0, casa.llibreta.clone().setY(CASA.y + 0.812));
     a('rebut', 'rebut', casa.rebut, 'cuina', () => true, () => this.veu('rebut', 'i-rebut', ...(this.vist.has('connectada') && this.radio ? ['v-rebut' as const] : [])), 1.6, [0.14, 0.18, 0.03]);      // (1577)
     a('cadira', 'cadira', casa.cadira, 'cuina', () => true, () => this.veu('cadira', 'i-cadira'), 1.1, [0.28, 0.5, 0.28]);
-    a('bomba', 'bomba', casa.valvula.mesh.position, 'cuina', () => !this.vist.has('bomba'), () => this.veu('bomba', 'i-bomba'));
+    a('bomba', 'bomba', casa.valvula.mesh.position, 'cuina', () => !this.vist.has('bomba'), () => this.veu('bomba', this.pas ? 'i-bomba' : 'i-bomba-quieta'));
     a('bombaTreu', 'bombaTreu', casa.valvula.mesh.position, 'cuina', () => this.vist.has('bomba') && !this.sobre.has('bona'), () => this.afluixa());
     a('aixetaObre', 'aixetaObre', casa.aixeta.mesh.position, 'cuina', () => !this.aixeta, () => this.giraAixeta(true));
     a('aixetaTanca', 'aixetaTanca', casa.aixeta.mesh.position, 'cuina', () => this.aixeta, () => this.giraAixeta(false));
@@ -602,13 +602,13 @@ export class Guio {
     if (this.sobre.has('bona') && zona === 'fora' && !this.bici.muntada && Math.hypot(p.x - NAU.x, p.z - NAU.z) > 120 && Math.hypot(this.bici.pos.x - p.x, this.bici.pos.z - p.z) < 40) return { text: 'biciTorna', on: this.bici.on };
     if (this.sobre.has('bona')) return zona === 'fora' ? { text: 'torna', on: sostre } : { text: 'surt', on: surt() };
     if (zona === 'fora') {
-      if (v.has('portaOberta')) return { text: 'bomba', on: porta };
+      if (v.has('portaOberta')) return { text: this.pas ? 'bomba' : 'bombaQuieta', on: porta };      // (1621) amb la clau tancada, la bomba no batega
       if (p.y > CASA.y + 2.5 && Math.abs(p.x - CASA.x) < 5.5 && Math.abs(p.z - CASA.z) < 4) return { text: 'trapa', on: casa.trapa.mesh.position.clone().add(new THREE.Vector3(-0.75, 0, v.has('trapa') ? 1.6 : 0)) };
       if (v.has('porta')) return { text: 'escala', on: new THREE.Vector3(ESCALA.peu.x - 0.36, ESCALA.peu.y + 1.5, ESCALA.peu.z) };
       if (v.has('gota')) return { text: 'casa', on: porta };
       return Math.hypot(p.x - POBLE.x, p.z - POBLE.z) > 45 ? { text: 'poble', on: poble.aixeta } : { text: 'gota', on: poble.aixeta };
     }
-    if (!v.has('bomba')) return { text: 'bomba', on: a('cuina', casa.valvula.mesh.position) };
+    if (!v.has('bomba')) return { text: this.pas ? 'bomba' : 'bombaQuieta', on: a('cuina', casa.valvula.mesh.position) };
     if (this.pas) return v.has('armari') ? { text: 'clau', on: a('taller', casa.clau.mesh.position), tub: true } : { text: 'tub', on: a('taller', new THREE.Vector3(CASA.x + 3.36, CASA.y + 0.8, CASA.z - 1.75)), tub: true };
     if (this.pressio > 0.05) return { text: 'buida', on: null };
     return { text: 'afluixa', on: a('cuina', casa.valvula.mesh.position) };
@@ -627,6 +627,9 @@ export class Guio {
   /** (1598) Si és a baix, a la riba del llac sota el cap est de la presa: primer, al capdamunt del terraplè (on s'acaba el camí). En línia recta cap a
    *  la coronació, la pista passava per l'escullera, entre roques on l'Iri s'encallava. */
   private alTerraple(p: THREE.Vector3): THREE.Vector3 | null { return p.y < 20 && Math.hypot(p.x - 300, p.z + 215) < 90 && Math.hypot(p.x - FI_CAMI.x, p.z - FI_CAMI.z) > 6 ? FI_CAMI : null; }
+  /** (1621) Cap al poble des de la presa: de dalt, primer on baixa el camí (FI_CAMI); després, pel camí de la riba. Com la fugida de l'acte 4:
+   *  de la coronació, en línia recta, la pista passava per sobre del llac. */
+  private capAlPoble(p: THREE.Vector3): THREE.Vector3 | null { return p.y > 21 && Math.hypot(p.x - 300, p.z + 215) < 90 && Math.hypot(p.x - FI_CAMI.x, p.z - FI_CAMI.z) > 10 ? FI_CAMI : this.perCami(p, -1); }
   /** Si la bicicleta ve de pas per anar a `m`, i és lluny. */
   private valBici(p: THREE.Vector3, m: THREE.Vector3): boolean { const c = this.bici.pos, lluny = Math.hypot(p.x - m.x, p.z - m.z); return !this.bici.muntada && lluny > 150 && Math.hypot(p.x - c.x, p.z - c.z) < lluny && Math.hypot(c.x - m.x, c.z - m.z) < lluny + 20; }
   /** (1601) Cap a la porta de l'aula, per on es pot passar: si és darrere l'escola (hi arriba qui ve de la presa), primer el cap de ponent i la façana.
@@ -640,12 +643,12 @@ export class Guio {
   private pistaGoma(p: THREE.Vector3, diposit: THREE.Vector3): Pista {
     const E = this.esc;
     if (!this.fuita) return { text: 'escolta', on: null };
-    if (!E.goma) return { text: 'tapa', on: diposit };
+    if (!E.goma) return { text: 'tapa', on: this.capAlPoble(p) ?? diposit };
     if (E.oberta) return { text: 'gomaAula', on: this.aPorta(p) };
     if (E.aigua <= 0) return { text: 'portaAula', on: this.aPorta(p) };
     if (E.corre) return { text: 'buidaAula', on: null };
     if (this.vist.has('portaAula') || E.roda) return E.comporta.horts ? { text: 'desguas', on: ES.volant } : { text: 'comportes', on: ES.horts };
-    return this.valBici(p, ES.centre) ? { text: 'biciEscola', on: this.bici.on } : { text: 'escola', on: this.aPorta(p) };
+    return this.valBici(p, ES.centre) ? { text: 'biciEscola', on: this.bici.on } : { text: 'escola', on: (Math.hypot(p.x - ES.centre.x, p.z - ES.centre.z) > 60 ? this.capAlPoble(p) : null) ?? this.aPorta(p) };
   }
 
   // ---- La casa ----

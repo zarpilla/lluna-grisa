@@ -17,9 +17,10 @@ import { So } from '../so';
 import { MA, familia } from '../sons-accions';
 import { Musica } from '../musica';
 import { T, Veus, type Linia, type Tria } from '../veus';
-import { passaA } from '../part';
+import { esperaTitol, passaA } from '../part';
+import { Recordatori, grupDe } from '../recordatori';
 import { placa } from '../presa/sales';
-import { FONS, GUARDA_Y, HANGAR, MOLLS, MOLL_IRI, TALLER, feSales } from './sales';
+import { FONS, GUARDA_Y, HANGAR, MOLLS, MOLL_IRI, TALLER, cosGuarda3, feSales } from './sales';
 import { decidit, desaTemps, desaTerminal, esborraHangar, esborraTerminal, llegeixTerminal, marcaOmbra, posaZona } from '../desa';
 
 const Q = new URLSearchParams(location.search), el = (id: string) => document.getElementById(id)!, V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
@@ -35,8 +36,7 @@ const { renderer, confia } = await creaRenderer(T.ui.grafica);
 await RAPIER.init();
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.1, 400); scene.background = new THREE.Color('#0b0d10');
 const mon = new RAPIER.World({ x: 0, y: -9.81, z: 0 }), caixes = new Caixes(scene, mon), s = feSales(scene, caixes), veus = new Veus(), so = new So(), musica = new Musica();
-// (1607) sota la Guarda 3 i la seva passarel·la, entre els motors de baix, no s'hi pot ficar: la Vet hi quedava tapada des de totes les càmeres
-mon.createCollider(RAPIER.ColliderDesc.cuboid(1.45, 0.8, 3.35).setTranslation(MOLLS[MOLL_IRI], 0.8, 7.65).setFriction(0));
+cosGuarda3(mon);      // (1607, 1618) sota la Guarda 3 no s'hi pot ficar, i el que topa és el que es veu
 const engega = () => { so.engega(); if (!Q.has('sensemusica')) musica.engega(); };
 
 // ---- La llum: com a la cisterna, un focus que la segueix i ambient ----
@@ -71,6 +71,16 @@ const acabaTram = (n: Tram) => { if (e.trams[n] === undefined) { e.trams[n] = e.
 const sabTot = () => e.sirena && e.aigua && e.registre;
 
 // ---- Les tecles ----
+// (1622) els recordatoris (recordatori.ts): si fa estona que no avança i és lluny del que diu la Q, la Vet es recorda el pla (la ràdio, només als racons)
+const ON_PISTA: Partial<Record<keyof typeof T.pistes, () => THREE.Vector3>> = {
+  'te-interfon': () => s.INTERFON_T, 'te-surt': () => V(23, 1, 3), 'te-lavabo': () => V(26, 1, 3), 'te-sirena': () => V(34.5, 1.4, 0.3), 'te-aigua': () => s.sortida.roda.position, 'te-registre': () => s.REGISTRE,
+  'te-quadre': () => V(54.5, 1.3, 0.5), 'te-targeta': () => V(49.9, 1, 1.6), 'te-moll3': () => V(MOLLS[MOLL_IRI], 0, 11.5),
+};
+const recorda = Q.has('bot') ? null : new Recordatori({
+  acte: () => (e.fase === 'final' ? null : grupDe(pista())), fita: () => `${e.fase}|${pista()}|${fet.size}`, pos: () => bruna.pos, vet: () => true,
+  objectiu: () => { const p = pista(); return p ? { text: p, on: ON_PISTA[p]?.() ?? null } : null; },
+  ocupat: () => ocupada || negre || acabat || sup.t >= 0 || performance.now() < pistaFi || document.body.classList.contains('targeta'),
+}, veus, DESA);
 const tecles = new Set<string>(); let bloqMaj = false, accio: Accio | null = null, pistaFi = 0;
 const potTocar = (x: Accio) => x.si() && !ocupada && !negre && e.fase !== 'final' && Math.hypot(x.on.x - bruna.pos.x, x.on.z - bruna.pos.z) < x.abast && Math.abs(x.on.y - bruna.pos.y - 1) < 1.6;
 /** (1593) L'última cosa tocada i d'on: mentre la Vet no es mou d'allà, la ràdio («Parlar amb l'Iri») passa al davant (si no, la E tornava a girar la comporta). */
@@ -86,7 +96,7 @@ window.addEventListener('keydown', (v) => {
   const n = /^(?:Digit|Numpad)([1-9])$/.exec(v.code); if (n) veus.numero(Number(n[1]));
   if (v.code === 'Escape') pistaFi = 0;
   if (v.code === 'KeyG') art.canvia();
-  if (v.code === 'KeyQ') { const p = pista(); if (performance.now() < pistaFi) pistaFi = 0; else if (p) { el('pista').textContent = T.pistes[p]; pistaFi = performance.now() + 7000; } }
+  if (v.code === 'KeyQ') { recorda?.activitat(); const p = pista(); if (performance.now() < pistaFi) pistaFi = 0; else if (p) { el('pista').textContent = T.pistes[p]; pistaFi = performance.now() + 7000; } }
 });
 window.addEventListener('keyup', (v) => tecles.delete(v.code)); window.addEventListener('blur', () => tecles.clear());
 renderer.domElement.addEventListener('mousedown', () => { engega(); veus.avanca(); });
@@ -293,12 +303,13 @@ let ara = 0, frame = 0, zonaAra: Zona = zona(bruna.pos), yawFix = 0, yaw = 0, fo
 (window as any).__terminal = { mon, e, bruna, veus, toca, prova, camera, scene, s, accions, sup, zona: () => zonaAra, pista, fi: () => acabat, ocupada: () => ocupada, grua: (v: boolean) => { grua = v; } };
 el('ajuda').innerHTML = T.ui.ajudaTerminal;
 posa6(); if (e.revisio) pintaQuadre(); s.targeta.visible = e.revisio && !e.targeta; if (e.porta) s.porta.posa(false);
+await esperaTitol();      // (1619) la targeta de la part, una estona a la vista, com a les altres
 el('portada').remove(); el('foscor').style.transition = 'opacity .8s'; el('foscor').classList.add('fora');
 if (e.fase === 'taller' && !PARTIDA) void (async () => { ocupada = true; await espera(1.2); await veus.diu('te-p1', 'te-p2'); ocupada = false; })();
 
 await renderer.setAnimationLoop(() => {
   rellotge.update(); const dt = Math.min(rellotge.getDelta(), 0.05); ara += dt; if (++frame === 120) confia();
-  mou(dt);
+  mou(dt); recorda?.pas(dt);
   const t = (...c: string[]) => (c.some((x) => tecles.has(x)) ? 1 : 0);
   let n: Entrada = { z: t('KeyW', 'ArrowUp') - t('KeyS', 'ArrowDown'), x: t('KeyD', 'ArrowRight') - t('KeyA', 'ArrowLeft'), esprint: false, camina: bloqMaj === !!t('ShiftLeft', 'ShiftRight') };
   const quieta = negre || e.fase === 'final';

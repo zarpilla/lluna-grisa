@@ -364,8 +364,8 @@ def radio():
 
 
 def caixa_fusta():
-    """La caixa de fusta on s'enfila l'Iri (x -41,6..-41, z 1,5..2,1, 0,5 d'alt): taulons, cantoneres i la tapa."""
-    on = FIXES['caixa']; cx, cz = -41.3, 1.8
+    """La caixa de fusta (x -43,85..-43,25, z 1,5..2,1, 0,5 d'alt): taulons, cantoneres i la tapa. Entre la taula i la paret: al mig tapava la peça del mig del filtre (1621)."""
+    on = FIXES['caixa']; cx, cz = -43.55, 1.8
     for k in range(4):
         y = .065 + k * .123
         for s in (-1, 1):

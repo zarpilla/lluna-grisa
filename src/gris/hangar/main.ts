@@ -21,9 +21,10 @@ import { So } from '../so';
 import { MA, familia } from '../sons-accions';
 import { Musica } from '../musica';
 import { T, Veus, type Linia } from '../veus';
-import { passaA } from '../part';
+import { esperaTitol, passaA } from '../part';
+import { Recordatori, grupDe } from '../recordatori';
 import { ombra, peca, placa } from '../presa/sales';
-import { FONS, GUARDA_Y, HANGAR, MOLLS, MOLL_IRI, PIS, PORTA_ESC, feSales } from '../terminal/sales';
+import { FONS, GUARDA_Y, HANGAR, MOLLS, MOLL_IRI, PIS, PORTA_ESC, cosGuarda3, feSales } from '../terminal/sales';
 import { Banderola } from './banderola';
 import { desaHangar, desaTemps, desaVol, esborraHangar, llegeixHangar, ombraVista, posaZona } from '../desa';
 
@@ -40,8 +41,7 @@ const { renderer, confia } = await creaRenderer(T.ui.grafica);
 await RAPIER.init();
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.1, 400); scene.background = new THREE.Color('#0b0d10');
 const mon = new RAPIER.World({ x: 0, y: -9.81, z: 0 }), caixes = new Caixes(scene, mon), s = feSales(scene, caixes), veus = new Veus(), so = new So(), musica = new Musica();
-// (1607) sota la Guarda 3 i la seva passarel·la, entre els motors de baix, no s'hi pot ficar: la Vet hi quedava tapada des de totes les càmeres
-mon.createCollider(RAPIER.ColliderDesc.cuboid(1.45, 0.8, 3.35).setTranslation(MOLLS[MOLL_IRI], 0.8, 7.65).setFriction(0));
+cosGuarda3(mon);      // (1607, 1618) sota la Guarda 3 no s'hi pot ficar, i el que topa és el que es veu
 const engega = () => { so.engega(); if (!Q.has('sensemusica')) musica.engega(); };
 
 // ---- La llum: com a la terminal; a la cambra, només el llum del casc ----
@@ -121,6 +121,17 @@ async function canvi(q: Qui): Promise<void> {
 }
 
 // ---- Les tecles ----
+// (1622) els recordatoris (recordatori.ts): si fa estona que no avança i és lluny del que diu la Q, qui es controla es recorda el pla
+const ON_PISTA: Partial<Record<keyof typeof T.pistes, () => THREE.Vector3>> = {
+  'ha-quadre': () => QUADRE, 'ha-buida': () => QUADRE, 'ha-tornaq': () => QUADRE, 'ha-comporta': () => s.comportes[MOLL_IRI].roda.position, 'ha-purga': () => PURGA,
+  'ha-precinte': () => s.ESCOTILLA, 'ha-reixa': () => REIXA, 'ha-cursa': () => s.comportes[MOLL_IRI].roda.position, 'ha-volta': () => s.LECTOR.clone().setX(92.6),
+  'ha-roda': () => s.comportes[MOLL_IRI].roda.position, 'ha-final': () => s.ESCOTILLA, 'ha-paper': () => RETOL,
+};
+const recorda = Q.has('bot') ? null : new Recordatori({
+  acte: () => (e.fase === 'final' || e.fase === 'surt' ? null : grupDe(pista())), fita: () => `${e.fase}|${e.qui}|${pista()}|${fet.size}`, pos: () => actiu().pos, vet: () => e.qui === 'vet',
+  objectiu: () => { const p = pista(); return p ? { text: p, on: ON_PISTA[p]?.() ?? null } : null; },
+  ocupat: () => ocupada || negre || acabat || !!cine || performance.now() < pistaFi || document.body.classList.contains('targeta'),
+}, veus, DESA);
 const tecles = new Set<string>(); let bloqMaj = false, accio: Accio | null = null, pistaFi = 0;
 const potTocar = (x: Accio) => x.qui === e.qui && x.si() && !ocupada && !negre && e.fase !== 'final' && e.fase !== 'surt' && Math.hypot(x.on.x - actiu().pos.x, x.on.z - actiu().pos.z) < x.abast && Math.abs(x.on.y - actiu().pos.y - 1) < 1.6;
 const toca = (id?: string): boolean => {      // (1390) amb la E, primer s'acosta a l'element (Bruna.acosta); les proves (amb `id`), de seguida
@@ -134,7 +145,7 @@ window.addEventListener('keydown', (v) => {
   const n = /^(?:Digit|Numpad)([1-9])$/.exec(v.code); if (n) veus.numero(Number(n[1]));
   if (v.code === 'Escape') pistaFi = 0;
   if (v.code === 'KeyG') art.canvia();
-  if (v.code === 'KeyQ') { const p = pista(); if (performance.now() < pistaFi) pistaFi = 0; else if (p) { el('pista').textContent = T.pistes[p]; pistaFi = performance.now() + 7000; } }
+  if (v.code === 'KeyQ') { recorda?.activitat(); const p = pista(); if (performance.now() < pistaFi) pistaFi = 0; else if (p) { el('pista').textContent = T.pistes[p]; pistaFi = performance.now() + 7000; } }
 });
 window.addEventListener('keyup', (v) => tecles.delete(v.code)); window.addEventListener('blur', () => tecles.clear());
 renderer.domElement.addEventListener('mousedown', () => { engega(); veus.avanca(); });
@@ -352,7 +363,7 @@ const CAMERES: Record<Zona, (p: THREE.Vector3) => { pos: THREE.Vector3; mira: TH
   canal: (p) => ({ pos: V(clamp(p.x + 3, 63, 89), 2.7, FONS - 0.3), mira: V(p.x, 0.4, 2.2), q: 0.35, fov: 66 }),      // (de biaix: just a sobre es veia el monyo i mig cos tallat; 1515)
   // (la Vet es veu sencera de 12 m cap al fons: 1515) (1587) pel davant de les guardes, la càmera va a la paret del canal: des del fons, la guarda i la passarel·la la tapaven
   hangar: (p) => { const d = p.z < 6.5 ? true : p.z > 8.5 ? false : davantH; if (d !== davantH) { davantH = d; snap = true; } return d ? { pos: V(clamp(p.x, 95, 148), 4.6, 0.6), mira: V(p.x, 0.9, 8.5), q: 0.45, fov: 68 } : { pos: V(clamp(p.x, 98, 146), 3.6, HANGAR - 0.4), mira: V(p.x, 2.4, 7), q: 0.55, fov: 68 }; },
-  cambra: () => ({ pos: V(203.2, 2.1, 0.3), mira: V(201.3, 0.6, 2.0), q: 0.25, fov: 78 }),      // (a la cantonada de la purga, la purga no sortia: 1522)
+  cambra: () => ({ pos: V(203.75, 2.15, 0.2), mira: V(201.3, 0.6, 2.0), q: 0.25, fov: 74 }),      // (a la cantonada de la purga, la purga no sortia: 1522; a 203,2 la bomba li quedava a tocar, una falca blanca: 1621)
 };
 
 function mou(dt: number): void {
@@ -401,6 +412,7 @@ let ara = 0, frame = 0, snap = true, zonaAra: Zona = zona(actiu().pos), yawFix =
 (window as any).__hangar = { e, vet, iri, veus, toca, prova, camera, scene, s, accions, pista, fi: () => acabat, ocupada: () => ocupada, tecles, llum: () => llumCasc, surt, marc, cine: () => cine, banderolaR, banderolaMaR };
 if (!Q.has('inici')) posaZona('hangar');
 el('ajuda').innerHTML = T.ui.ajudaHangar;
+await esperaTitol();      // (1619) la targeta de la part, una estona a la vista, com a les altres
 el('portada').remove(); el('foscor').style.transition = 'opacity .8s'; el('foscor').classList.add('fora');
 // ---- La partida desada: es torna just abans de l'escena on era ----
 if (PARTIDA) {
@@ -432,7 +444,7 @@ const QUIETA: Entrada = { x: 0, z: 0, esprint: false, camina: true };
 await renderer.setAnimationLoop(() => {
   rellotge.update(); const dt = Math.min(rellotge.getDelta(), 0.05); ara += dt; if (++frame === 120) confia();
   if (DESA && ara - desatT > 2) { desatT = ara; desaAra(); }
-  mou(dt);
+  mou(dt); recorda?.pas(dt);
   const b = actiu(), altra = e.qui === 'vet' ? iri : vet, p = b.pos;
   const t = (...c: string[]) => (c.some((x) => tecles.has(x)) ? 1 : 0);
   let n: Entrada = { z: t('KeyW', 'ArrowUp') - t('KeyS', 'ArrowDown'), x: t('KeyD', 'ArrowRight') - t('KeyA', 'ArrowLeft'), esprint: false, camina: bloqMaj === !!t('ShiftLeft', 'ShiftRight') };

@@ -20,7 +20,7 @@ import { T, Veus } from '../veus';
 import { esperaTitol, partSeguent } from '../part';
 import { acabatPeces, feSales } from '../cisterna/sales';
 import { Banderola } from '../hangar/banderola';
-import { decidit, ombraVista } from '../desa';
+import { decidit, desaTemps, ombraVista } from '../desa';
 import type { Linia } from '../veus';
 
 const Q = new URLSearchParams(location.search), el = (id: string) => document.getElementById(id)!, V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
@@ -72,11 +72,12 @@ const caminant = new Map<Bruna, THREE.Vector3>();
 const camina = async (b: Bruna, a: THREE.Vector3) => { caminant.set(b, a); while (caminant.has(b)) await espera(0.1); };
 const gira = (b: Bruna, cap_: THREE.Vector3) => { b.rumb = Math.atan2(cap_.x - b.pos.x, cap_.z - b.pos.z); };
 
-/** Les decisions de tot el joc (desa.ts), per ordre de pes: la Llavor, la llibreta, l'ombra dels nivells, Aqua i l'escola. Tres com a molt. */
+/** Les decisions de tot el joc (desa.ts), per ordre de pes: la Llavor, la llibreta, la llançadora que va baixar, l'ombra dels nivells, Aqua i l'escola. Tres com a molt. */
 function recull(): Linia[][] {
   const r: Linia[][] = [], d = (x: Parameters<typeof decidit>[0]) => decidit(x) || Q.getAll('decisio').includes(x);
   r.push([d('coixa') ? 'ep-d-coixa' : 'ep-d-bona']);
   if (d('llibreta')) r.push(['ep-d-llibreta', 'ep-d-llibreta2']);
+  if (d('desvia')) r.push(['ep-d-desvia', 'ep-d-desvia2']);      // (1620) la llançadora que va baixar
   if (ombraVista() || Q.has('ombra')) r.push(['ep-d-ombra']);
   if (d('aqua-aturada')) r.push(['ep-d-aqua']);
   if (d('horts')) r.push(['ep-d-horts']); else if (d('carrer')) r.push(['ep-d-carrer']);
@@ -84,7 +85,7 @@ function recull(): Linia[][] {
 }
 
 async function escena(): Promise<void> {
-  await espera(0.8);
+  const t0 = performance.now(); await espera(0.8);
   // 1 · La mànega: per entre les dues pells, per on la Vet va marxar, ara n'entren dues
   negre = false; void camina(vet, V(52, 0.05, 2.75)); const vaIri = camina(iri, V(53.4, 0.05, 3.25));
   await espera(2.5); await veus.diu('ep-g1'); await vaIri; await espera(0.8);
@@ -123,7 +124,8 @@ async function escena(): Promise<void> {
   ambientM = 'vall'; temaAra = true; posaMusica(); musica.posaVolum(1.25);
   await espera(8);
   // 8 · A la vall, sense targeta ni clic: el pla de la teulada, i els crèdits per sobre (volta.ts; 1572)
-  negre = true; await espera(1.4); partSeguent('surt'); location.assign(location.pathname + '?inici=negada-vol&tros=epileg');
+  negre = true; await espera(1.4); if (!Q.has('inici')) desaTemps('epileg', { epileg: (performance.now() - t0) / 1000 });      // (1621) a la taula del final
+  partSeguent('surt'); location.assign(location.pathname + '?inici=negada-vol&tros=epileg');
 }
 
 /** La Gris, per la finestra: el cel d'estrelles, la lluna amb mars, cràters (la llum ve de dalt a l'esquerra) i la vora fosca, i el raig de la Draga. */
