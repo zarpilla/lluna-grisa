@@ -107,6 +107,7 @@ function pista(): keyof typeof T.pistes | null {
   if (p.y > 11.5) return 'pr-comptadors';
   if (e.desti !== null) return 'pr-gabia-va';      // (1602) el fre ja és deixat anar
   if (e.ple > 0.95) return 'pr-fre';
+  if (e.fletxa && !e.buida && e.ple < 0.05 && e.y > 2.1) return 'pr-gabia-baixa';      // (1613) a dalt i buida no s'omple: només beu a baix
   return e.fletxa ? 'pr-omple' : 'pr-bombes';
 }
 

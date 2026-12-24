@@ -944,6 +944,7 @@
     "pr-omple": "S'està omplint. Un moment.",
     "pr-fre": "El dipòsit és ple. A la gàbia hi ha un fre.",
     "pr-gabia-va": "La gàbia ja es mou. Un moment.",
+    "pr-gabia-baixa": "El dipòsit només s'omple a baix, on arriba el tub. Si deixo anar el fre, la gàbia hi torna.",
     "pr-comptadors": "Hi ha algú al menjador. Si una cosa que els importa s'espatlla, sortiran a mirar-la. Si no, potser s'acaba el torn. Tu tries.",
     "pr-amaga": "Darrere l'armari no em veuran.",
     "pr-menjador": "Ja no hi són. La porta del fons.",
