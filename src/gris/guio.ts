@@ -14,7 +14,7 @@ import { ESCALA } from './escala';
 import type { Racons } from './racons';
 import { CASA, NAU, POBLE } from './mides';
 import { GIR_PRESA, aPresa } from './zones';
-import { DALT, ESCALA_AIGUA, TOCA_DESGUAS, VEURE_PLACA, type Desguas } from './desguas';
+import { DALT, ESCALA_AIGUA, MITGES, TOCA_DESGUAS, VEURE_PLACA, type Desguas } from './desguas';
 import type { Buidatge } from './buidatge';
 import { RIUADA, costatLlac } from './riuada';
 import { CAMINS } from './cami';
@@ -585,7 +585,8 @@ export class Guio {
         if (this.ombra) return { text: 'amaga', on: aPresa(-21.5, DALT + 0.1, -0.4) };
         if (!this.vist.has('des-fet')) return !this.vist.has('marques') && (this.atm.aigua.value as number) < 10.5 ? { text: 'marques', on: aPresa(-2.1, DALT + 1.05, 4.7) } : { text: 'baixa', on: null };
         // l'escala de la porta s'acaba dins l'aigua: cal la barca (1395)
-        if (p.y > 6.5 && Math.hypot(p.x - TOCA_DESGUAS.porta.x, p.z - TOCA_DESGUAS.porta.z) < 14 && p.y < DALT - 3) return { text: p.y > 6.6 && Math.hypot(p.x - TOCA_DESGUAS.porta.x, p.z - TOCA_DESGUAS.porta.z) < 5 ? 'portaRoda' : 'portaPresa', on: TOCA_DESGUAS.porta };      // (ja al replà: la roda, 1555)
+        // (1603) ja baixada de la barca a l'escala (6,2), amunt; i dalt del replà (6,95), la roda: abans, al peu de l'escala encara deia «remo», i dalt, «amunt»
+        if (!this.barca.muntada && p.y > MITGES - 0.3 && p.y < DALT - 3 && Math.hypot(p.x - TOCA_DESGUAS.porta.x, p.z - TOCA_DESGUAS.porta.z) < 14 && (p.y > 6.5 || p.distanceTo(ESCALA_AIGUA) < 4 || Math.hypot(this.barca.pos.x - ESCALA_AIGUA.x, this.barca.pos.z - ESCALA_AIGUA.z) < 6)) return { text: p.y > 6.75 ? 'portaRoda' : 'portaPresa', on: TOCA_DESGUAS.porta };      // (ja al replà: la roda, 1555)
         if (this.barca.muntada) return { text: 'barcaEscala', on: ESCALA_AIGUA };
         return { text: this.barca.estat === 'aigua' ? 'barcaPuja' : 'barca', on: this.barca.on };
       }
