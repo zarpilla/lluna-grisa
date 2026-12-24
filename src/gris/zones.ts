@@ -95,6 +95,12 @@ export class Zones {
     // (1547) els pilars de la portalada (poble.py: W(10,2 ± 3,1, 12), amb la duna de sorra al peu): rodons i una mica més grossos que la caixa, perquè qui hi
     // va de biaix (o contra el cap de la tàpia) hi rellisqui cap al pas, en lloc de quedar-se enganxat a la cantonada
     for (const s of [-1, 1]) this.mon.createCollider(RAPIER.ColliderDesc.cylinder(1.4, 0.72).setTranslation(CASA.x - 9.8 + s * 3.1, CASA.y + 1.3, CASA.z + 74).setFriction(0));
+    // (1600) els trams caiguts de les dues tàpies (poble.py, tapia(..., trenca)) són un pas de debò, però estret (1,3 m a la de llevant): qui hi anava de
+    // biaix topava amb el cap de la paret i lliscava enfora. Com als pilars, un cap rodó i sense fregament a cada banda, que la fa lliscar cap al pas
+    for (const [x0, z0, x1, z1, on, ample] of [[13.8, 12, 26.7, 13.2, 10.2, 1.1], [6.6, 12, -7.3, 14.2, 7.5, 1.6]]) {
+      const l = Math.hypot(x1 - x0, z1 - z0), ux = (x1 - x0) / l, uz = (z1 - z0) / l, R = 0.4;
+      for (const s of [-1, 1]) { const d = on + s * (ample * 0.6 + R); this.mon.createCollider(RAPIER.ColliderDesc.cylinder(0.6, R).setTranslation(x0 + ux * d, CASA.y + 0.5, z0 + uz * d).setFriction(0)); }
+    }
   }
 
   /** L'embarcador (models/moll.py). */
