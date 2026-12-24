@@ -43,7 +43,7 @@ const engega = () => { so.engega(); if (!Q.has('sensemusica')) musica.engega(); 
 const ambient = new THREE.HemisphereLight(0xdfe4ea, 0x5a5148, 0.85), focus = new THREE.SpotLight(0xffe6c4, 60, 22, 1.05, 0.85, 1.6), omple = new THREE.PointLight(0xc9dcf0, 14, 18, 1.5);
 focus.castShadow = true; focus.shadow.mapSize.set(1024, 1024); focus.shadow.bias = -0.0006; focus.shadow.normalBias = 0.02; focus.shadow.camera.near = 0.3; scene.add(ambient, focus, focus.target, omple);
 // ---- L'acabat definitiu (models/terminal.py): llum freda de la Kessel; ?gris, les caixes; la tecla G canvia ----
-const art = new AcabatSales(scene, caixes, 'terminal', ['taller', 'serveis', 'canal', 'hangar'], { taller: new THREE.Color(0.95, 0.96, 1), serveis: new THREE.Color(0.92, 0.95, 1), canal: new THREE.Color(0.85, 0.95, 0.95), hangar: new THREE.Color(0.92, 0.95, 1) }); if (!Q.has('gris')) { await art.inicia(renderer); art.nomesGris(s.roda); }      // (1596) la roda groga és a l'acabat
+const art = new AcabatSales(scene, caixes, 'terminal', ['taller', 'serveis', 'canal', 'hangar'], { taller: new THREE.Color(0.95, 0.96, 1), serveis: new THREE.Color(0.92, 0.95, 1), canal: new THREE.Color(0.85, 0.95, 0.95), hangar: new THREE.Color(0.92, 0.95, 1) }); if (!Q.has('gris')) { await art.inicia(renderer); art.nomesGris(s.roda, s.piques); }      // (1596) la roda groga és a l'acabat
 
 const bruna = new Bruna(mon, 'vet');
 const INICIS: Record<string, [number, number, number]> = { cabal: [14, 0.05, 2.2], serveis: [30, 0.05, 4.6], escolta: [26, 0.05, 1.6], signa: [54.5, 0.05, 2.6], moll3: [95, 0.05, 5] };

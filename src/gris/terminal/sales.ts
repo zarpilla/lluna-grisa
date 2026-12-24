@@ -74,6 +74,7 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
   // la grua: la biga al sostre i el carro
   cx(1, 23, 5.4, 5.7, 4.6, 5.0, FERRO, false); const carro = peca(scene, new THREE.BoxGeometry(1, 0.5, 1), GROC, V(8, 5.1, 4.8));
   const cables = [-0.6, 1.6].map((dx) => { const c = peca(scene, new THREE.CylinderGeometry(0.025, 0.025, 1, 6), '#2a2b2d', V(8 + dx, 4.4, 4.8)); c.geometry.translate(0, -0.5, 0); c.userData.dx = dx; c.visible = false; return c; });
+  vesteix('grua', [{ nom: 'carro', pare: carro, grisos: [carro] }], 'grua');      // (1630)
   // els bancs i el banc de la targeta, la roda groga i el rètol
   cx(13, 17, 0, 0.9, 0.2, 1.1, BANC); cx(13, 17, 0.9, 2.4, 0.02, 0.2, FERRO);      // (1596) el banc, a l'acabat, és de debò (models/terminal.py, banc)
   const targeta = new THREE.Group(); targeta.position.set(49.9, 0.81, 0.75); scene.add(targeta); targeta.visible = false;
@@ -97,15 +98,16 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
   sala(24, 40, 3.2); trav(40, 3.2, [2.2, 4.2, 2.4]);
   cx(28 - G / 2, 28 + G / 2, 0, 3.2, 0, 3.4, MUR);                                                         // el lavabo: un envà fins a mig passadís
   cx(24.4, 25.6, 0, 0.85, 0.1, 0.7, '#c9ccce'); cx(26.4, 27.6, 0, 0.85, 0.1, 0.7, '#c9ccce'); cx(24.4, 27.6, 1.4, 2.2, 0.02, 0.06, '#b9bdc0', false);
-  // les piques de debò damunt dels mobles, les aixetes i el mirall (1512)
+  // les piques i les aixetes (només amb les caixes grises: a l'acabat són de models/terminal.py, piques(), 1630) i el mirall (1512)
+  const piques = new THREE.Group(); scene.add(piques);
   { const esmalt = new THREE.MeshStandardNodeMaterial({ color: '#dfe2e0', roughness: 0.18, metalness: 0.05, side: THREE.DoubleSide }), crom = new THREE.MeshStandardNodeMaterial({ color: '#c9cdd0', roughness: 0.15, metalness: 1 });
     const bol = new THREE.LatheGeometry([0, 0.05, 0.12, 0.2, 0.25, 0.27, 0.28].map((r, i) => new THREE.Vector2(r, -0.12 + i * 0.022)), 24);
     for (const x of [25, 27]) {
-      const m = new THREE.Mesh(bol, esmalt); m.scale.set(1, 1, 0.8); m.position.set(x, 0.86, 0.42); m.receiveShadow = true; scene.add(m);
-      const fons = new THREE.Mesh(new THREE.CircleGeometry(0.06, 16), new THREE.MeshStandardNodeMaterial({ color: '#3a3836', roughness: 0.4 })); fons.rotation.x = -Math.PI / 2; fons.position.set(x, 0.745, 0.42); scene.add(fons);
-      const peu = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.03, 0.18, 10), crom); peu.position.set(x, 0.94, 0.14); scene.add(peu);
-      const broc = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.16, 8), crom); broc.rotation.x = Math.PI / 2; broc.position.set(x, 1.02, 0.21); scene.add(broc);
-      for (const d of [-0.09, 0.09]) { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.04, 8), crom); c.position.set(x + d, 0.88, 0.13); scene.add(c); }
+      const m = new THREE.Mesh(bol, esmalt); m.scale.set(1, 1, 0.8); m.position.set(x, 0.86, 0.42); m.receiveShadow = true; piques.add(m);
+      const fons = new THREE.Mesh(new THREE.CircleGeometry(0.06, 16), new THREE.MeshStandardNodeMaterial({ color: '#3a3836', roughness: 0.4 })); fons.rotation.x = -Math.PI / 2; fons.position.set(x, 0.745, 0.42); piques.add(fons);
+      const peu = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.03, 0.18, 10), crom); peu.position.set(x, 0.94, 0.14); piques.add(peu);
+      const broc = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.16, 8), crom); broc.rotation.x = Math.PI / 2; broc.position.set(x, 1.02, 0.21); piques.add(broc);
+      for (const d of [-0.09, 0.09]) { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.04, 8), crom); c.position.set(x + d, 0.88, 0.13); piques.add(c); }
     }
     const marc = new THREE.Mesh(new THREE.BoxGeometry(3.3, 0.9, 0.04), new THREE.MeshStandardNodeMaterial({ color: '#4f5456', roughness: 0.5, metalness: 0.6 })); marc.position.set(26, 1.8, 0.07); scene.add(marc);
     const mirall = new THREE.Mesh(new THREE.PlaneGeometry(3.14, 0.74), new THREE.MeshStandardNodeMaterial({ color: '#a9b4b8', roughness: 0.12, metalness: 0.35, emissive: '#3a4448', emissiveIntensity: 0.6 }));
@@ -214,6 +216,6 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
   R('GUARDES · RECOLLIDA', V(122, 4.9, 0.08), 3, 0.6);
 
   b.fes();
-  return { retolPrecinte, portaT, la6, cos6, cos6b, carro, cables, targeta, roda, RODA, INTERFON_T, raig, SIRENES, botons, RETOLS, passa, agulles, registre, REGISTRE, quadre, capTorn, nivells, paper, NIVELLS,
+  return { retolPrecinte, portaT, la6, cos6, cos6b, carro, cables, piques, targeta, roda, RODA, INTERFON_T, raig, SIRENES, botons, RETOLS, passa, agulles, registre, REGISTRE, quadre, capTorn, nivells, paper, NIVELLS,
     comportes, sortida, corrent, porta, LECTOR, guardes, obreEscotilla, precinte, ESCOTILLA };
 }
