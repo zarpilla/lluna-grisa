@@ -177,12 +177,14 @@ export class Guio {
   /** El que cal per tornar on era, o null si ara passa alguna cosa (una conversa, una escena, l'escala, la bici): llavors val la foto d'abans. */
   foto(): Partida | null {
     const p3 = this.p3?.foto(); if (this.p3 && !p3) return null;
-    if (this.intro || this.vista || this.negre || this.ombra || this.fase === 'salt' || this.finalT >= 0 || this.aDins || this.acabat || this.veus.parlant || this.veus.triant.length || this.bici.muntada || this.barca.muntada || this.bruna.estat !== 'terra' || this.xop > 0) return null;
+    if (this.intro || this.vista || this.negre || this.ombra || this.fase === 'salt' || this.finalT >= 0 || this.aDins || this.acabat || this.veus.parlant || this.veus.triant.length || this.barca.muntada || (this.bici.muntada ? this.bici.enfilant : this.bruna.estat !== 'terra') || this.xop > 0) return null;
+    // (1599) en bici també es desa: la bici on és, i l'Iri a peu al seu costat (els trams en bici són llargs, i un F5 els perdia sencers)
+    const iri = this.bici.muntada ? this.bici.costat() : this.bruna.pos;
     const v = (p: THREE.Vector3): [number, number, number] => [p.x, p.y, p.z], E = this.esc, A = this.ant, D = this.des;
     return {
       v: VERSIO_PARTIDA, fase: this.fase, sobre: [...this.sobre], vist: [...this.vist], radio: this.radio, pas: this.pas, aixeta: this.aixeta, pressio: this.pressio,
       trams: { ...this.trams } as Record<string, number>, t: this.t, tTram: this.tTram, converses: this.converses, provaSegona: this.provaSegona, ambCasc: this.ambCasc, fuita: this.fuita,
-      iri: { pos: v(this.bruna.pos), rumb: this.bruna.rumb }, bici: { pos: v(this.bici.pos), rumb: this.bici.rumb }, barca: { estat: this.barca.estat, pos: v(this.barca.pos), rumb: this.barca.rumb },
+      iri: { pos: v(iri), rumb: this.bruna.rumb }, bici: { pos: v(this.bici.pos), rumb: this.bici.rumb }, barca: { estat: this.barca.estat, pos: v(this.barca.pos), rumb: this.barca.rumb },
       escola: { aigua: E.aigua, alCarrer: E.alCarrer, alsHorts: E.alsHorts, roda: E.roda, comporta: { ...E.comporta }, oberta: E.oberta, goma: E.goma },
       antena: { entra: A.entra, purga: A.purga, pressio: A.pressio, corrent: A.corrent, voltes: A.voltes },
       desguas: { omple: D.omple, igual: D.igual, obert: D.obert, baixat: D.baixat }, riuada: this.fase === 'acte4' ? this.nivell4 : undefined, p3: p3 ?? undefined,

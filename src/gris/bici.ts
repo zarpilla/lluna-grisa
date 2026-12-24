@@ -59,9 +59,15 @@ export class Bici {
   }
   /** Frena i, quan gairebé està aturada, en baixa. */
   baixa(): void { if (this.muntada && !this.de) this.frena = true; }
-  private desmunta() {
+  /** On es queda l'Iri quan en baixa: al costat lliure (l'esquerre, si pot). */
+  costat(): THREE.Vector3 {
     const esq = V(Math.cos(this.rumb), 0, -Math.sin(this.rumb)), lliure = (s: number) => !this.mon.castRay(new RAPIER.Ray({ x: this.pos.x, y: this.pos.y + 0.8, z: this.pos.z }, esq.clone().multiplyScalar(s)), 1, true, RAPIER.QueryFilterFlags.EXCLUDE_KINEMATIC);
-    const s = lliure(1) || !lliure(-1) ? 1 : -1, p = this.pos.clone().addScaledVector(esq, s * 0.62); p.y = this.terra(p.x, p.z, this.pos.y) + 0.04;
+    const s = lliure(1) || !lliure(-1) ? 1 : -1, p = this.pos.clone().addScaledVector(esq, s * 0.62); p.y = this.terra(p.x, p.z, this.pos.y) + 0.04; return p;
+  }
+  /** Si s'hi està enfilant (encara no hi va). */
+  get enfilant(): boolean { return !!this.de; }
+  private desmunta() {
+    const p = this.costat();
     this.muntada = this.frena = false; this.w = 0; this.aparca(this.pos.clone().setY(this.y), this.rumb); this.bruna.rumb = this.rumb; this.bruna.teletransporta(p);
   }
 
