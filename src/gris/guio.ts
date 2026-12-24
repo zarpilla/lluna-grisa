@@ -276,7 +276,8 @@ export class Guio {
     a('escalaBaixa', 'baixa', e.dalt.clone().add(new THREE.Vector3(0.7, 0.6, 0)), 'fora', () => alTerrat() && this.bruna.estat === 'terra', () => this.bruna.puja(e, false), 1.5, [0.45, 0.55, 0.3], 0, V(e.peu.x - 0.7, e.dalt.y + 0.5, e.peu.z));
     const obreTrapa = () => { casa.trapa.mesh.rotation.z = -1.75; casa.trapa.solida(false); this.so.cop(160, 0.4, 0.5); };
     const trapa = casa.trapa.mesh.position.clone().add(new THREE.Vector3(-0.75, 0, 0));
-    a('trapa', 'trapa', trapa, 'fora', () => !this.vist.has('trapa'), () => { obreTrapa(); this.veu('trapa', 'i-trapa'); }, 2.6, [0.85, 0.2, 1.8]);
+    a('trapa', 'trapa', trapa, 'fora', () => alTerrat() && !this.vist.has('trapa'),      // (1609) només dalt: des de terra, al peu de l'escala, es quedava la E i l'Iri no hi pujava
+      () => { obreTrapa(); this.veu('trapa', 'i-trapa'); }, 2.6, [0.85, 0.2, 1.8]);
     a('trapaDins', 'trapa', trapa.clone().add(new THREE.Vector3(0, -1.2, 0.3)), 'taller', () => !this.vist.has('trapa'), () => { obreTrapa(); this.vist.add('trapa'); }, 1.9, [0.8, 0.15, 1.75], 0, trapa);      // des de l'escala
 
     a('llibreta', 'llibreta', casa.llibreta, 'cuina', () => true, () => this.veu('llibreta', 'i-llibreta'), 1.7, [0.2, 0.04, 0.16], 0, casa.llibreta.clone().setY(CASA.y + 0.812));
