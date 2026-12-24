@@ -135,6 +135,7 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
   for (const x of [113, 116.5]) { prestatges.push(prestatge(scene, x, x + 2.6, 0.1, 0.75, 2.6)); solta(x, x + 2.6, 0, 2.6, 0.1, 0.7, FERRO).mesh.visible = false; for (const y of [0.6, 1.3, 2]) cx(x, x + 2.6, y, y + 0.05, 0.1, 0.75, '#6c7278', false); }      // (1561) oberts: s'hi veuen les existències i la vàlvula vella
   const vella = peca(scene, new THREE.CylinderGeometry(0.09, 0.09, 0.3, 12), '#b6893c', V(114.2, 1.36, 0.45)); vella.rotation.z = Math.PI / 2;
   { const v = new THREE.Mesh(new THREE.TorusGeometry(0.13, 0.025, 8, 18), vella.material); v.rotation.y = Math.PI / 2; v.position.x = 0.17; vella.add(v); }
+  vesteix('petites', [{ nom: 'vella', pare: vella, grisos: [vella] }], 'petites');      // (models/petites.py, 1634: dreta, damunt del prestatge)
   // el que hi ha als prestatges: caixes de recanvis, bidons, rotllos de junta (1491)
   { let r = 7; const rnd = () => (r = (r * 9301 + 49297) % 233280) / 233280;
     for (const x0 of [113, 116.5]) for (const y of [0.05, 0.65, 1.35, 2.05]) { let x = x0 + 0.1; while (x < x0 + 2.4) {
