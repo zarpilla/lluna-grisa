@@ -17,6 +17,7 @@ import type { Atmosfera } from '../atmosfera';
 import type { Bruna } from '../bruna';
 import type { Barca } from './barca';
 import { Manega } from './manega';
+import { Motors } from './motors';
 import type { Bici } from './bici';
 import type { Lloc } from './lloc';
 import type { So } from './so';
@@ -80,7 +81,7 @@ export class Negada {
   readonly vist = new Set<string>();
   private t = 0; private tram = 0; private trams: Record<string, number> = {};
   private escena!: THREE.Scene; private mon!: RAPIER.World;
-  private guarda = new THREE.Group(); private model: THREE.Object3D | null = null; private flames: THREE.Object3D[] = [];
+  private guarda = new THREE.Group(); private model: THREE.Object3D | null = null; private motors: Motors | null = null;
   private estat: Estat = 'fora'; private estatT = 0; private esperaFora = 30; private purga: 'no' | 'avisa' | 'oberta' | 'feta' = 'no'; private purgaT = 0;
   private llumEsc = new THREE.PointLight(0xffa040, 0, 9, 1.4);
   private escotilla!: THREE.Mesh; private manega!: Manega; private llanterna!: THREE.SpotLight; private conLl!: THREE.Mesh; private llAngle = 0;
@@ -187,7 +188,7 @@ export class Negada {
       peca(new THREE.SphereGeometry(0.16, 12, 8), mat('#ff8a3a', 0.3), V(3.9, 7.8, 0.7), x); }
     // la guarda: el model de Vesper (models/guarda.glb), l'escotilla de la cambra de bombes, la mànega i la llanterna
     S.add(this.guarda); this.guarda.visible = false;
-    void new GLTFLoader().loadAsync('models/guarda.glb').then((gl) => { this.model = gl.scene; gl.scene.traverse((o) => { if (o.name.includes('flama')) this.flames.push(o); if (o instanceof THREE.Mesh) o.castShadow = true; }); this.guarda.add(gl.scene); });
+    void new GLTFLoader().loadAsync('models/guarda.glb').then((gl) => { this.model = gl.scene; this.motors = new Motors(gl.scene, false); gl.scene.traverse((o) => { if (o instanceof THREE.Mesh) o.castShadow = true; }); this.guarda.add(gl.scene); });
     this.escotilla = caixa(1.1, 1.2, 0.12, '#2d3136', ESCOTILLA, Math.atan2(DOC_DIR.x, DOC_DIR.z)); this.escotilla.visible = false; this.escotilla.material = mat('#2d3136', 0.55, 0.45);
     // (1565) quan s'obre, un llum taronja que fa pampallugues a la boca de l'escotilla: es veu des de la boia i des de l'aigua
     this.llumEsc.position.copy(ESCOTILLA).addScaledVector(DOC_DIR, -0.6).setY(ESCOTILLA.y + 0.2); S.add(this.llumEsc);
@@ -378,7 +379,7 @@ export class Negada {
       if (this.estatT > this.esperaFora && !this.ocupat) { this.estat = 'surt'; this.estatT = 0; void this.avis('n-k-recollida'); }
       return;
     }
-    G.visible = true; G.rotation.set(0, gir, 0); for (const f of this.flames) f.visible = this.estat !== 'beu';
+    G.visible = true; G.rotation.set(0, gir, 0); this.motors?.pas(dt, this.estat === 'beu' ? 0 : 0.6);
     if (this.estat === 'surt') { vol(PORTA_G.clone().setY(PORTA_G.y + 4.5), DOC, Math.min(1, this.estatT / R.surt)); if (this.estatT >= R.surt) { this.estat = 'beu'; this.estatT = 0; this.purga = 'no'; this.reaccio(); } }
     else if (this.estat === 'marxa') { this.escotilla.visible = false; this.manega.amaga(); this.llanterna.intensity = 0; this.conLl.visible = false; vol(DOC, EST, Math.min(1, this.estatT / R.marxa)); if (this.estatT >= R.marxa) { this.estat = 'fora'; this.estatT = 0; this.esperaFora = R.fora; } }
     else if (this.estat === 'beu') {

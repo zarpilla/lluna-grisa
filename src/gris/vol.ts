@@ -12,6 +12,7 @@
  */
 import * as THREE from 'three/webgpu';
 import RAPIER from '@dimforge/rapier3d-compat';
+import { Motors } from './motors';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
@@ -39,7 +40,7 @@ export class GuardaVol {
   sobra = 0; fixa: THREE.Vector3 | null = null; lenta = 1.6;
   /** (1569) La balisa següent: a prop, si s'hi va, la guarda frena i s'hi encara sola (no hi dona voltes). */
   iman: THREE.Vector3 | null = null;
-  private model = new THREE.Group();
+  private model = new THREE.Group(); private motors: Motors | null = null;
   private gir = 0; private cap = 0; private balanc = 0; private empenta = 0; private t = 0; private abans: Avis | null = null; private terraAbans = 0;
 
   constructor(private mon: RAPIER.World, private superficie: (x: number, z: number) => number, private limit: (x: number, z: number) => number) {
@@ -49,7 +50,7 @@ export class GuardaVol {
   async carrega(escena: THREE.Object3D): Promise<void> {
     const gl = await new GLTFLoader().loadAsync('models/guarda.glb');
     gl.scene.traverse((o) => { if (o instanceof THREE.Mesh) o.castShadow = true; });
-    this.model.add(gl.scene); escena.add(this.grup);
+    this.motors = new Motors(gl.scene, true); this.model.add(gl.scene); escena.add(this.grup);
   }
 
   posa(p: THREE.Vector3, rumb: number): void { this.pos.copy(p); this.rumb = rumb; this.vel.set(0, 0, 0); this.pinta(0); }
@@ -141,6 +142,7 @@ export class GuardaVol {
 
   /** La inclinació: es tomba en els girs i de costat, i abaixa el morro quan accelera. */
   private pinta(dt: number) {
+    this.motors?.pas(dt, this.empenta);
     const M = THREE.MathUtils, f = V(Math.sin(this.rumb), 0, Math.cos(this.rumb)), d = V(-f.z, 0, f.x), k = 1 - Math.exp(-dt * 3);
     this.balanc += (M.clamp(this.gir * 0.18 + this.vel.dot(d) * 0.015, -0.28, 0.28) - this.balanc) * k;
     this.cap += (M.clamp(this.vel.dot(f) * 0.0035, -0.06, 0.14) - this.cap) * k;
