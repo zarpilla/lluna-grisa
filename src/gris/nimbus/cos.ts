@@ -10,7 +10,7 @@ const kg = (a: number, b: number, l: number, dt: number) => { let d = (b - a) % 
 
 export class Cos {
   readonly gir = new THREE.Quaternion(); /** cap on té el cos girat (el gel va al davant) */ readonly davant = V(0, 0, 1); rumb = 0;
-  private incl = 0; private alca = 0; private empenta = 0; private agafa = 0; private porta = 0; private t = 0;
+  private incl = 0; private alca = 0; private empenta = 0; private agafa = 0; private porta = 0; private t = 0; /** saluda: el braç dret enlaire (0–1) */ saluda = 0; private bras = 0;
   private m: Muntada = { seient: V(), mans: [V(), V()], pedals: [V(), V()], gir: this.gir, w: 1, peu: 0, terra: V(), talo: [0.7, 0.7] };
   private brolls: THREE.Mesh[] = []; private ossos = new Map<string, THREE.Object3D>(); private vestit = new THREE.Group(); private motxilla = new THREE.Group();
   private p = new Map<string, THREE.Object3D>();
@@ -22,7 +22,7 @@ export class Cos {
     for (const x of [-0.37, 0.37]) for (const y of [-0.24, 0.24]) { const c = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.75, 14, 1, true).translate(0, -0.375, 0).rotateX(Math.PI / 2), doll); c.position.set(x, y, -0.36); c.rotation.y = x > 0 ? -0.36 : 0.36; this.motxilla.add(c); this.brolls.push(c); }
     if (art) {
       this.motxilla.add(art.peces.motxilla.clone()); const posa = (n: string, k = n, e = 1) => { const g = new THREE.Group(), m = art.peces[n].clone(); m.scale.setScalar(e); g.add(m); this.p.set(k, g); this.vestit.add(g); return g; };
-      posa('casc').add(art.peces.visor.clone()); posa('pit'); for (const c of ['L', 'R']) { posa('puny', c + 'puny'); posa('guant', c + 'guant', 1.05); posa('junta_cos', c + 'colze', 0.74); posa('junta_cos', c + 'genoll', 0.98); posa('bota', c + 'bota', 1.02); posa('canya', c + 'canya', 1.14); }
+      posa('casc').add(art.peces.visor.clone()); posa('pit'); for (const c of ['L', 'R']) { posa('puny', c + 'puny'); posa(c === 'L' ? 'guant_e' : 'guant_d', c + 'guant', 1.05); posa('junta_cos', c + 'colze', 0.74); posa('junta_cos', c + 'genoll', 0.98); posa('bota', c + 'bota', 1.02); posa('canya', c + 'canya', 1.14); }
       bruna.grup.traverse((o) => { if ((o as THREE.Mesh).isMesh && o.name.startsWith('mans')) o.visible = false; });      // (a dins dels guants)
       const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d')!; g.fillStyle = '#d8d3c5'; g.font = '700 92px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('41', 64, 70); g.globalCompositeOperation = 'destination-out'; for (let i = 0; i < 90; i++) { g.fillStyle = `rgba(0,0,0,${Math.random() * 0.8})`; g.fillRect(Math.random() * 128, Math.random() * 128, 1 + Math.random() * 6, 1 + Math.random() * 3); }
       const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const n = new THREE.Mesh(new THREE.PlaneGeometry(0.24, 0.24), new THREE.MeshStandardNodeMaterial({ map: t, transparent: true, roughness: 0.8, depthWrite: false })); n.position.set(0, -0.02, -0.383); n.rotation.y = Math.PI; this.motxilla.add(n);
@@ -39,7 +39,8 @@ export class Cos {
     if (!this.p.size) return; dret('casc', cap.clone().addScaledVector(T, 0.02), T.clone().lerp(V(0, 1, 0).applyQuaternion(this.gir), 0.5), endavant); dret('pit', pit.clone().addScaledVector(T, 0.14), T.clone(), endavant);
     for (const c of ['L', 'R']) {
       const colze = this.on(c + 'Forearm'), ma = this.on(c + 'Hand'), dit = this.on(c + 'Finger2'), espatlla = this.on(c + 'UpperArm'), genoll = this.on(c + 'Calf'), cuixa = this.on(c + 'Thigh'), peu = this.on(c + 'Foot'), punta = this.on(c + 'Toe0');
-      al(c + 'puny', ma, ma.clone().sub(colze)); al(c + 'guant', ma, dit.clone().sub(ma)); al(c + 'colze', colze, ma.clone().sub(colze).normalize().add(colze.clone().sub(espatlla).normalize())); al(c + 'genoll', genoll, peu.clone().sub(genoll).normalize().add(genoll.clone().sub(cuixa).normalize()));
+      al(c + 'puny', ma, ma.clone().sub(colze)); { const g = this.p.get(c + 'guant')!, x = dit.clone().sub(ma).normalize(), y = this.on(c + 'Finger1').sub(this.on(c + 'Finger4')).multiplyScalar(c === 'L' ? 1 : -1); if (c === 'R' && this.bras > 0.01) { const X2 = V(Math.sin(this.t * 7) * 0.3, 1, 0.05).applyQuaternion(this.gir); x.lerp(X2, this.bras).normalize(); y.lerp(V().crossVectors(endavant, X2), this.bras); }      // (saludant: la mà oberta, el palmell endavant)
+        y.addScaledVector(x, -y.dot(x)).normalize(); g.position.copy(ma); g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, V().crossVectors(x, y))); } al(c + 'colze', colze, ma.clone().sub(colze).normalize().add(colze.clone().sub(espatlla).normalize())); al(c + 'genoll', genoll, peu.clone().sub(genoll).normalize().add(genoll.clone().sub(cuixa).normalize()));
       const d = punta.sub(peu), cama = genoll.clone().sub(peu).normalize(); al(c + 'canya', peu, cama.clone()); dret(c + 'bota', peu, cama.clone().addScaledVector(d.clone().normalize(), -cama.dot(d.clone().normalize())), d);
     }
   }
@@ -47,7 +48,7 @@ export class Cos {
   /** `cap`: cap on mira la càmera. */
   pas(dt: number, v: Vestit, cap: THREE.Vector3): void {
     this.t += dt; const { t, m, bruna } = this, s = v.vel.length(), ag = v.estat === 'agafada', carrega = !!v.gel;
-    this.agafa = damp(this.agafa, ag ? 1 : 0, 9, dt); this.empenta = damp(this.empenta, v.sura ? smoothstep(s, 4, 9) : 0, v.sura ? 6 : 2.5, dt); this.porta = damp(this.porta, carrega ? 1 : 0, 6, dt);
+    this.agafa = damp(this.agafa, ag ? 1 : 0, 9, dt); this.empenta = damp(this.empenta, v.sura ? smoothstep(s, 4, 9) : 0, v.sura ? 6 : 2.5, dt); this.porta = damp(this.porta, carrega ? 1 : 0, 6, dt); this.bras = damp(this.bras, this.saluda, 5, dt);
     // agafada mirant la paret, de cara; mirant enfora, d'esquena, a punt de saltar. Volant, cap on mira; disparada, cap on va
     const surt = v.sura && s > 3 ? v.vel.clone().normalize() : v.estat === 'torna' ? v.vel.clone().normalize() : cap, pla = Math.hypot(surt.x, surt.z);
     if (pla > 0.15) this.rumb = kg(this.rumb, Math.atan2(surt.x, surt.z), carrega ? 1.6 : ag ? 7 : 4, dt);
@@ -58,17 +59,17 @@ export class Cos {
     const aqui = (x: number, y: number, z: number) => V(x, y, z).applyQuaternion(this.gir).add(m.seient);
     const respira = Math.sin(t * 1.1) * 0.03; m.seient.copy(v.pos).add(V(0, -0.12 + respira * (1 - this.agafa), 0).applyQuaternion(this.gir));
     // la paret: les mans i els peus, allà on la toca
-    const n = v.nMa, T = V().crossVectors(Math.abs(n.y) > 0.9 ? V(Math.cos(this.rumb), 0, -Math.sin(this.rumb)) : V(0, 1, 0), n).normalize(), U = V().crossVectors(n, T).normalize(), enfora = smoothstep(cap.dot(n), -0.1, 0.5), plega = v.forca;
+    const n = v.nMa, T = V().crossVectors(Math.abs(n.y) > 0.9 ? V(Math.cos(this.rumb), 0, -Math.sin(this.rumb)) : V(0, 1, 0), n).normalize(), U = V().crossVectors(n, T).normalize(), enfora = smoothstep(cap.dot(n), -0.1, 0.5), plega = v.forca, dreta = smoothstep(n.y, 0.75, 0.95);      // (a sobre d'una cosa plana, dreta: els peus a sota i les mans lliures)
     if (T.dot(V(1, 0, 0).applyQuaternion(this.gir)) < 0) T.negate(); if (U.y < 0) U.negate();
     for (const [i, c] of [[0, 1], [1, -1]] as const) {
       const o = Math.sin(t * 1.3 + i * 2.1), lliureMa = aqui(c * (0.42 + 0.03 * o), 0.22 + 0.06 * o, 0.26), lliurePeu = aqui(c * 0.13, -0.72 - 0.03 * o, -0.22 - 0.05 * o - (i ? 0.1 : 0));
       lliureMa.lerp(aqui(c * 0.2, 1.02, 0.16), this.empenta); lliurePeu.lerp(aqui(c * 0.1, -0.84, -0.06), this.empenta); lliureMa.lerp(aqui(c * 0.34, 0.3, 0.62), this.porta);
-      const maParet = v.ma.clone().addScaledVector(T, c * 0.34).addScaledVector(U, 0.34).addScaledVector(n, 0.03).lerp(aqui(c * 0.3, 0.12, 0.42), enfora);
-      const peuParet = v.ma.clone().addScaledVector(T, c * 0.16).addScaledVector(U, -0.42 + 0.22 * plega).addScaledVector(n, 0.06);
-      m.mans[i].copy(lliureMa.lerp(maParet, this.agafa)); m.pedals[i].copy(lliurePeu.lerp(peuParet, this.agafa)); m.talo[i] = lerp(1.0, 0.35, this.agafa);
+      const maParet = v.ma.clone().addScaledVector(T, c * 0.34).addScaledVector(U, 0.34).addScaledVector(n, 0.03).lerp(aqui(c * 0.3, 0.12, 0.42), enfora).lerp(aqui(c * 0.36, 0.0 + 0.03 * o, 0.3), dreta);
+      const peuParet = v.ma.clone().addScaledVector(T, c * 0.16).addScaledVector(U, -0.86 + 0.36 * plega).addScaledVector(n, 0.24 - 0.18 * plega).lerp(v.ma.clone().addScaledVector(T, c * 0.17).addScaledVector(n, 0.03), dreta);
+      m.mans[i].copy(lliureMa.lerp(maParet, this.agafa)); if (i) m.mans[i].lerp(aqui(-0.56 + Math.sin(t * 7) * 0.07, 0.9, 0.12), this.bras); m.pedals[i].copy(lliurePeu.lerp(peuParet, this.agafa)); m.talo[i] = lerp(1.0, lerp(0.35, 0.02, dreta), this.agafa);
     }
     // (encongida: com més força, més arrambada a la paret)
-    m.seient.addScaledVector(n, -0.14 * plega * this.agafa);
+    m.seient.addScaledVector(n, (0.2 * dreta - 0.14 * plega) * this.agafa);
     bruna.pos.copy(v.pos).y -= 0.95; bruna.rumb = this.rumb; bruna.animaBici(dt, m, 0.25);
     bruna.grup.updateMatrixWorld(true);
     this.vesteix();

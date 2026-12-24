@@ -5,7 +5,9 @@
 import * as THREE from 'three/webgpu';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { Discard, Fn, If, cameraPosition, float, mix, normalView, normalWorld, normalize, positionGeometry, positionViewDirection, positionWorld, sin, smoothstep, texture, uniform, uv, vec3 } from 'three/tsl';
+import { Discard, Fn, If, cameraPosition, float, mix, normalView, normalWorld, normalize, positionGeometry, positionViewDirection, positionWorld, sin, smoothstep, texture, uniform, uv, vec2, vec3 } from 'three/tsl';
+import { carregaPeces } from '../peces';
+import { T } from '../veus';
 import { LLOCS, MATES, PAL, RADI, TUB, aRoda, enfora } from './formes';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), Y = V(0, 1, 0), rad = THREE.MathUtils.degToRad;
@@ -23,7 +25,7 @@ const ATLES: Record<string, string[]> = {
   diposit: ['diposit'], roda: ['unio', 'brac', 'eix', 'pal', 'penell', 'cara', 'cara_b', 'tapa'],
   fora: ['porta_fora', 'llum_porta', 'finestra', 'vidre', 'boca', 'llum_boca', 'clima', 'antena', 'manega', 'mirador', 'interior4', 'pantalla4', 'porta4', 'valvula4', 'peu_llum', 'llum_vermell', 'cable'],
   cantimplora: ['cantimplora', 'vidres_cabina'], gel: ['mata0', 'mata1', 'mata2', 'mata3', 'bloc'],
-  persona: ['motxilla', 'casc', 'visor', 'pit', 'puny', 'guant', 'junta_cos', 'bota', 'canya', 'pintor', 'pintor_brac'], draga: ['draga'],
+  persona: ['motxilla', 'casc', 'visor', 'pit', 'puny', 'guant', 'junta_cos', 'bota', 'canya'], draga: ['draga'],
 };
 
 export class Acabat {
@@ -48,11 +50,15 @@ export class Acabat {
       }
       for (const n of noms) { const p = glb.scene.getObjectByName(n) as THREE.Mesh; p.removeFromParent(); p.material = m; p.castShadow = p.receiveShadow = true; this.peces[n] = p; }
     }
+    Object.assign(this.peces, await carregaPeces('pintor', 'pintor', ['pintor', 'pintor_brac', 'guant_e', 'guant_d']));
     const L = this.llums, pg = positionGeometry;
     // els vidres: la llum de dins, amb una persiana mig baixada i més clara a dalt
     L.calida.colorNode = Fn(() => { const p = smoothstep(0.35, 0.65, sin(pg.y.mul(72)).mul(0.5).add(0.5)).mul(smoothstep(0.02, 0.1, pg.y)).mul(0.7), c = mix(vec3(0.55, 0.27, 0.09), vec3(1.15, 0.78, 0.42), smoothstep(-0.55, 0.5, pg.y)); return c.mul(float(1).sub(p)).mul(this.encesa as any); })();
     L.verda.colorNode = vec3(0.32, 1, 0.5).mul((this.verda as any)); L.groga.colorNode = mix(vec3(0.12, 0.08, 0.03), vec3(1.6, 1.05, 0.32), this.groga as any);
-    L.pantalla.colorNode = Fn(() => { const l = smoothstep(0.3, 0.6, sin(pg.y.mul(130))).mul(smoothstep(0.36, 0.38, pg.x.abs()).oneMinus()).mul(smoothstep(-0.12, -0.1, pg.y)); return vec3(0.03, 0.10, 0.06).add(vec3(0.25, 0.85, 0.42).mul(l).mul(0.8)); })();
+    { // la pantalla de dins de la 4: el que hi va quedar escrit (el lloc i la mida, de models/nimbus.py, pantalla4)
+      const c = document.createElement('canvas'); c.width = 1024; c.height = 500; const x = c.getContext('2d')!, [titol, ...files] = T.linies['nf-4a'][1].replace(/\.$/, '').split('. '); x.fillStyle = '#07180e'; x.fillRect(0, 0, 1024, 500); x.fillStyle = '#58d884'; x.textBaseline = 'middle';
+      x.font = '700 64px ui-monospace, monospace'; x.fillText(titol, 60, 92, 904); x.fillRect(60, 142, 904, 4); x.font = '500 52px ui-monospace, monospace'; files.forEach((f, k) => x.fillText(f, 60, 212 + k * 84, 904)); x.fillRect(60, 440, 26, 34);
+      const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; L.pantalla.colorNode = texture(t, vec2(pg.x.div(0.86).add(0.5), pg.y.sub(0.55).div(0.42).add(0.5))).rgb.mul(sin(pg.y.mul(900)).mul(0.12).add(1.05)); }
     const lluen: Record<string, THREE.Material> = { vidre: L.calida, vidres_cabina: L.calida, llum_porta: L.verda, llum_boca: L.groga, llum_vermell: L.vermella, pantalla4: L.pantalla };
     for (const [n, m] of Object.entries(lluen)) { this.peces[n].material = m; this.peces[n].castShadow = this.peces[n].receiveShadow = false; }
     { // el visor: gairebé no es veu, tret de la vora i d'un reflex del sol
@@ -98,7 +104,7 @@ export class Acabat {
         const m = (nm.material as THREE.MeshStandardNodeMaterial).clone(), pg = positionGeometry, c = texture(m.map!, uv()); m.colorNode = Fn(() => { If(pg.x.sub(0.6).abs().lessThan(0.5).and(pg.y.sub(1.45).abs().lessThan(0.75)).and(pg.z.greaterThan(1.2)), () => { Discard(); }); return c; })(); nm.material = m; }; forada(); }
     naus.forEach((nau) => { const p = this.peces.peu_llum.clone(), l = this.peces.llum_vermell.clone(); p.position.set(0.55, 3.32, -0.35); l.position.copy(p.position); nau.add(p, l); this.vermelles.push(l); });
     // el que pinta
-    { this.pintor.add(this.peces.pintor.clone(), this.bras); this.bras.position.set(0.22, 0.12, 0); this.bras.add(this.peces.pintor_brac.clone()); this.grup.add(this.pintor); }
+    { this.pintor.add(this.peces.pintor.clone(), this.bras); this.bras.position.set(0.2, 0.12, 0); this.bras.add(this.peces.pintor_brac.clone()); this.grup.add(this.pintor); }
   }
 
   /** El gel, de debò: els cossos de les mates, en lloc dels cilindres de les caixes. */

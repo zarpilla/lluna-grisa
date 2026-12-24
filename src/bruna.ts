@@ -655,8 +655,8 @@ export class Bruna {
       for (const i of [1, 2, 3, 4]) for (const [a, b, k] of [[`${c} Finger${i}`, `${c} Finger${i}1`, 0.28 + i * 0.05], [`${c} Finger${i}1`, `${c} Finger${i}2`, 0.85 + i * 0.10]] as const) this.apuntaMon(a, b, DIR.copy(d).addScaledVector(palma, k), w * 0.85);
     }
   }
-  /** Gira un os al voltant d'un eix del món. */
-  private giraMon(nom: string, eix: THREE.Vector3, angle: number): void {
+  /** Gira un os al voltant d'un eix del món (de fora: després de `pas`, per abaixar el cap en una escena). */
+  giraMon(nom: string, eix: THREE.Vector3, angle: number): void {
     const o = this.ossos.get(nom); if (!o) return; Q2.setFromAxisAngle(eix, angle); o.getWorldQuaternion(TMP); o.parent!.getWorldQuaternion(PARE).invert(); o.quaternion.copy(PARE.multiply(Q2).multiply(TMP)); o.updateMatrixWorld(true);
   }
   private eix(a: string, b: string): THREE.Vector3 { return this.ossos.get(b)!.getWorldPosition(new THREE.Vector3()).sub(this.ossos.get(a)!.getWorldPosition(A)).normalize(); }

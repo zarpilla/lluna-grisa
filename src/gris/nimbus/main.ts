@@ -15,6 +15,7 @@ import { T, Veus, type Linia } from '../veus';
 import { entraFora, passaA, segueixProva } from '../part';
 import { decideix, decidit, desaCisterna, desaFora, llegeixCisterna, llegeixFora, posaZona } from '../desa';
 import { llancadora } from '../llancadora';
+import { Pla } from '../pla';
 import { posaControls } from '../pausa';
 import { opcions } from '../opcions';
 import { despres, tempsJoc } from '../temps';
@@ -59,7 +60,7 @@ const DESA = !Q.has('vestit') && !Q.has('inici'), PART = DESA || Q.has('part'), 
 const e = { fase: (Q.get('vestit') === 'nit' ? 'gel' : 'anada') as Fase, nit: false, t: 0, canvia: false, agafades: 0, saluda: false, defensada: false }, fet = new Set<string>(PARTIDA?.fet);
 if (PARTIDA) Object.assign(e, { saluda: decidit('pintor-si') }, PARTIDA.e, { canvia: false });
 const L = (...ids: Linia[]) => void veus.diu(...ids), un = (id: string, f: () => void) => { if (!fet.has(id)) { fet.add(id); f(); } };
-let yaw = 0, pitch = 0; const cap = V(), tecles = new Set<string>(), prova = { ordres: null as Partial<Ordres> | null, cam: null as [THREE.Vector3, THREE.Vector3] | null };
+const pla = new Pla(); let yaw = 0, pitch = 0; const cap = V(), tecles = new Set<string>(), prova = { ordres: null as Partial<Ordres> | null, cam: null as [THREE.Vector3, THREE.Vector3] | null };
 const miraCap = (d: THREE.Vector3) => { yaw = Math.atan2(-d.x, -d.z); pitch = Math.asin(clamp(d.y, -1, 1)); };
 function posaNit(si: boolean): void { e.nit = si; est.posaDia(!si); llum.intensity = si ? 260 : 0; halo.intensity = si ? 2.2 : 0; solColor.value.setRGB(si ? 0.02 : 1, si ? 0.02 : 0.9, si ? 0.03 : 0.75); matGel.emissiveIntensity = si ? 0.55 : 0.15; }
 function comenca(porta: 'vestidors' | 'magatzem'): void { const l = LLOCS[porta]; v.posa(l.p.clone().addScaledVector(l.n, 1.3)); v.agafaPorta(); cos.rumb = Math.atan2(l.n.x, l.n.z); miraCap(l.n.clone().setY(-0.12).normalize()); }
@@ -100,20 +101,44 @@ const objectiu = (): THREE.Vector3 | null => {
 let pistaFins = 0, marcaFins = 0, ajudaT = 30; const mostraPista = (t: string, s: number) => { el('pista').innerHTML = t; pistaFins = tempsJoc() + s * 1000; };
 function demanaPista(): void { if (e.fase === 'fi') return; mostraPista(X.pistes[e.fase === 'gel' && v.gel ? 'boca' : e.fase], 7); marcaFins = tempsJoc() + 14000; }
 
+// ---- Les escenes: la càmera deixa la Vet i mira el que cal ----
+/** Dins de la 4: la pantalla, els seients baixos i la vàlvula, que es queda. */
+async function laQuatre(): Promise<void> {
+  const E = LLOCS.escotilla, a_ = (x: number, y: number, z: number) => V(x, y, z).add(E); e.canvia = true; v.vel.set(0, 0, 0); so.cop(900, 0.1, 0.35);
+  pla.posa([a_(0.3, 0.36, 0.35), a_(-0.22, 0.48, 3)], [a_(0.12, 0.44, 1.05), a_(-0.08, 0.53, 3)], 6, 38); await veus.diu('nf-4a', 'nf-4b');
+  pla.posa([a_(0.1, 0.35, 0.5), a_(-0.75, -0.6, 1.7)], [a_(0.25, 0.2, 0.75), a_(-0.8, -0.65, 1.8)], 6, 52); await veus.diu('nf-4c');
+  pla.posa([a_(0.35, 0.25, 1.35), a_(-0.36, -0.42, 0.22)], [a_(0.22, 0.1, 1.1), a_(-0.36, -0.42, 0.22)], 4, 46); await veus.diu('nf-4d'); so.cop(520, 0.15, 0.4); if (art) art.valvula.visible = false; await espera(0.6);
+  pla.treu(); e.fase = 'tornada'; v.agafaPorta(); e.canvia = false; await veus.diu('nf-4e');
+}
+/** El que pinta: ell, de prop, que saluda; i ella, si li torna la salutació. */
+async function elPintor(): Promise<void> {
+  pintant = true; e.canvia = true; v.sura = false; const P = est.pintorPos, d = v.pos.clone().sub(P).normalize(), c = V().crossVectors(d, V(0, 1, 0)).normalize(); miraCap(d.clone().negate()); est.saluda = 1e3;
+  const de = (l: number, x: number, y: number) => { const q = d.clone().multiplyScalar(l).addScaledVector(c, x).add(V(0, y, 0)), m = q.length(); return P.clone().addScaledVector(q.divideScalar(m), lliure(P, q, m)); };
+  pla.posa([de(3.1, 0.9, 0.1), P.clone().add(V(0, 0.05, 0))], [de(2.3, 0.6, 0.2), P.clone().add(V(0, 0.2, 0))], 7, 46); await veus.diu('nf-pintor'); const r = await veus.tria('nf-t-saluda', 'nf-t-res'); e.saluda = r === 'nf-t-saluda';
+  if (DESA) { decideix('pintor-si', e.saluda); decideix('pintor-no', !e.saluda); }
+  if (e.saluda) { const f = P.clone().sub(v.pos).normalize(), o = v.pos.clone().addScaledVector(f, 2.1).addScaledVector(V().crossVectors(f, V(0, 1, 0)).normalize(), 0.7).add(V(0, 0.35, 0)); cos.saluda = 1; pla.va(() => [o, v.pos.clone().add(V(0, 0.38, 0))], 44); await espera(0.7); await veus.diu('nf-pintor2'); await espera(0.7); cos.saluda = 0; est.saluda = 2; }
+  else { await espera(1.1); est.saluda = 0; await espera(1.9); }      // (la mà es queda enlaire un moment, i torna a la feina)
+  pla.treu(); e.canvia = false; pintant = false;
+}
+/** El gel, boca avall: la 6 se l'empassa. */
+let engolit: { m: THREE.Mesh; de: THREE.Vector3; q: THREE.Quaternion; t: number } | null = null;
+async function laBoca(m: THREE.Mesh): Promise<void> {
+  e.canvia = true; const B = LLOCS.boca.p, n = enfora(353), t = V(n.z, 0, -n.x); if (v.pos.clone().sub(B).dot(t) > 0) t.negate();      // (la càmera, a la banda on ella no és; i ella, a la vora, mirant-s'ho)
+  v.posa(B.clone().addScaledVector(t, -4.2).add(V(0, 1.7, 0))); miraCap(t.clone().setY(-0.25).normalize()); engolit = { m, de: m.position.clone(), q: m.quaternion.clone(), t: 0 }; so.cop(300, 0.3, 0.4);
+  pla.posa([B.clone().addScaledVector(n, 1.5).addScaledVector(t, 5.0).add(V(0, 3.9, 0)), B.clone().add(V(0, 0.9, 0))], [B.clone().addScaledVector(n, 1.1).addScaledVector(t, 4.0).add(V(0, 4.1, 0)), B.clone().add(V(0, 0.5, 0))], 5, 50); await espera(2.5); so.cop(150, 0.9, 0.6); await espera(0.8); e.canvia = false; acaba(); await espera(2.6); pla.treu();
+}
+
 // ---- Els llocs: el que diu en passar-hi ----
 const aprop = (p: THREE.Vector3, d: number) => v.pos.distanceTo(p) < d;
 const tocant = (p: THREE.Vector3, d: number, s: number) => v.estat === 'agafada' && v.agafT > s && v.ma.distanceTo(p) < d;
 function llocs(): void {
   if (v.sura) un('impuls', () => L('nf-impuls'));
-  if (e.fase === 'anada' && tocant(LLOCS.escotilla, 2.6, 0.7)) { e.fase = 'tornada'; so.cop(900, 0.1, 0.35); if (art) art.valvula.visible = false; L('nf-4a', 'nf-4b', 'nf-4c', 'nf-4d', 'nf-4e'); }
+  if (e.fase === 'anada' && tocant(LLOCS.escotilla, 2.6, 0.7)) void laQuatre();
   if (e.fase === 'tornada' && !e.canvia && tocant(LLOCS.magatzem.p, 3.2, 0.5) && !veus.parlant) void entra();
   if (aprop(LLOCS.penell, 7)) un('penell', () => L('nf-penell')); if (tocant(LLOCS.mirador, 4, 0.4)) un('mirador', () => L('nf-mirador1', 'nf-mirador2', 'nf-mirador3'));
   if (aprop(LLOCS.cabina, 9)) un('cantimplora', () => L('nf-canti1', 'nf-canti2'));
   if (!e.nit && v.pos.y < -30 && cap.y > 0.3 && Math.hypot(v.pos.x - LLOCS.lletres.x * 0.7, v.pos.z - LLOCS.lletres.z * 0.7) < 38) un('nom', () => L('nf-nom1', 'nf-nom2', 'nf-nom3', 'nf-nom4'));
-  if (!e.nit && aprop(est.pintorPos, 16)) un('pintor', () => void (async () => {
-    pintant = true; est.saluda = 9; await veus.diu('nf-pintor'); const r = await veus.tria('nf-t-saluda', 'nf-t-res'); e.saluda = r === 'nf-t-saluda';
-    if (DESA) { decideix('pintor-si', e.saluda); decideix('pintor-no', !e.saluda); } if (e.saluda) { est.saluda = 4; await veus.diu('nf-pintor2'); } pintant = false;
-  })());
+  if (!e.nit && aprop(est.pintorPos, 16)) un('pintor', () => void elPintor());
   if (e.nit) {
     if (tocant(LLOCS.comptadors.p, 6, 0.8)) un('bondia', () => L('nf-f1', 'nf-f2', 'nf-f3', 'nf-f4', 'nf-f5')); if (tocant(LLOCS.control.p, 6, 0.8)) un('control', () => L('nf-c1', 'nf-c2', 'nf-c3'));
     if (aprop(LLOCS.gelera, 26)) { un('gelera', () => L('nf-gel1')); purgaFins = Math.min(purgaFins, 5); }
@@ -150,16 +175,16 @@ function toca(): void {      // la E i el clic, en prémer
 
 // ---- Les tecles i el ratolí ----
 let clic = false; posaControls(() => 'vestit');
-window.addEventListener('keydown', (k) => { tecles.add(k.code); if (k.repeat || !engegat) return; if (k.code === 'KeyE') toca(); if (k.code === 'KeyQ') demanaPista(); if (k.code === 'Enter') veus.avanca(); const num = /^(?:Digit|Numpad)([1-9])$/.exec(k.code); if (num) veus.numero(Number(num[1])); if (k.code === 'KeyN' && !PART) posaNit(!e.nit); if (k.code === 'KeyG' && art) est.ensenya(!art.grup.visible); if (k.code === 'KeyR' && e.fase === 'fi') location.reload(); if (k.code === 'Space') k.preventDefault(); });
+window.addEventListener('keydown', (k) => { tecles.add(k.code); if (k.repeat || !engegat) return; if (k.code === 'KeyE') { if (pla.hi) veus.avanca(); else toca(); } if (k.code === 'KeyQ') demanaPista(); if (k.code === 'Enter') veus.avanca(); const num = /^(?:Digit|Numpad)([1-9])$/.exec(k.code); if (num) veus.numero(Number(num[1])); if (k.code === 'KeyN' && !PART) posaNit(!e.nit); if (k.code === 'KeyG' && art) est.ensenya(!art.grup.visible); if (k.code === 'KeyR' && e.fase === 'fi') location.reload(); if (k.code === 'Space') k.preventDefault(); });
 window.addEventListener('keyup', (k) => tecles.delete(k.code)); addEventListener('blur', () => { tecles.clear(); clic = false; }); window.addEventListener('mouseup', () => { clic = false; });
-renderer.domElement.addEventListener('mousedown', () => { if (!engegat) return; if (document.pointerLockElement) { clic = true; toca(); } else void renderer.domElement.requestPointerLock()?.catch?.(() => {}); });
+renderer.domElement.addEventListener('mousedown', () => { if (!engegat) return; if (document.pointerLockElement) { if (pla.hi) veus.avanca(); else { clic = true; toca(); } } else void renderer.domElement.requestPointerLock()?.catch?.(() => {}); });
 window.addEventListener('mousemove', (m) => { if (document.pointerLockElement !== renderer.domElement) return; yaw -= m.movementX * 0.0023 * opcions.ratoli; pitch = clamp(pitch - m.movementY * 0.0021 * opcions.ratoli, -1.4, 1.4); });
 addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
 
 // ---- L'HUD del vestit: el punt del mig (on sortirà), l'aigua i la zona ----
 const css = document.createElement('style'); css.textContent = `#vsHud { left: 22px; top: 18px; font: 500 14px/1.6 ui-monospace, monospace; color: #ffb35c; text-shadow: 0 0 6px rgba(255,150,60,.5); } #vsHud .zona { color: #ff7a6b; }
   #vsPunt { left: 50%; top: 50%; width: 8px; height: 8px; margin: -4px; border-radius: 50%; background: #eef0f1; } #vsPunt::after { content: ""; position: absolute; inset: -11px; border-radius: 50%; border: 2px solid #7ef0d0; opacity: var(--f, 0); transform: scale(calc(1.7 - .7 * var(--f, 0))); }
-  #vsAjuda { left: 22px; top: 84px; font: 15px/1.75 system-ui; background: rgba(11,13,16,.62); padding: 10px 16px; border-radius: 8px; white-space: pre-line; } #ajuda { display: none; }`; document.head.append(css);
+  #vsAjuda { left: 22px; top: 84px; font: 15px/1.75 system-ui; background: rgba(11,13,16,.62); padding: 10px 16px; border-radius: 8px; white-space: pre-line; } #ajuda { display: none; } html.pla #vsHud, html.pla #vsAjuda, html.pla #vsPunt, html.pla #pista { opacity: 0 !important; }`; document.head.append(css);
 const hud = (id: string) => { const d = document.createElement('div'); d.id = id; d.className = 'hud'; document.body.append(d); return d; }, hVest = hud('vsHud'), hPunt = hud('vsPunt'), hAjuda = hud('vsAjuda'); hAjuda.innerHTML = X.ajuda;
 
 const F = RAPIER.QueryFilterFlags.EXCLUDE_KINEMATIC, pivot = V(), rellotge = new THREE.Timer(); let dist = 4.6, frame = 0, engegat = false, fov = 66, ag = 0;
@@ -172,6 +197,7 @@ function mouCamera(dt: number): void {
   const p = v.pos.clone().addScaledVector(aparta, lliure(v.pos, aparta, l)); pivot.lerp(p, frame < 3 ? 1 : 1 - Math.exp(-dt * 14));
   const vol = 5 + (v.gel ? 1 : 0) + v.vel.length() * 0.1, enrere = cap.clone().negate(), d = lliure(pivot, enrere, vol); dist = d < dist ? damp(dist, d, 22, dt) : damp(dist, d, 3, dt); dist = Math.min(dist, Math.max(d, 0.05) + 0.12);
   camera.position.copy(pivot).addScaledVector(enrere, dist); camera.lookAt(V().copy(pivot).add(cap)); if (purgaT < 3 && aprop(LLOCS.gelera, 45)) camera.position.add(V(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).multiplyScalar(0.05));
+  if (!prova.cam && pla.pas(dt, camera)) { cos.mostra(true); return; }
   const f = 66 + smoothstep(v.vel.length(), 6, 14) * 12; fov = damp(fov, f, 4, dt); if (Math.abs(fov - camera.fov) > 0.02) { camera.fov = fov; camera.updateProjectionMatrix(); }
   if (prova.cam) { camera.position.copy(prova.cam[0]); camera.lookAt(prova.cam[1]); cos.mostra(true); return; }
   cos.mostra(camera.position.distanceTo(v.pos) > 0.6);
@@ -189,26 +215,28 @@ function pas(dt: number): void {
   cap.set(-Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch));
   const o: Ordres = { endavant: t('KeyW', 'ArrowUp') - t('KeyS', 'ArrowDown'), costat: t('KeyD', 'ArrowRight') - t('KeyA', 'ArrowLeft'), amunt: t('Space') - t('KeyC'), fons: !!t('ShiftLeft', 'ShiftRight'), agafa: !!t('KeyE') || clic, ...prova.ordres };
   pasRuta(dt); if (arros) v.pas(dt, { endavant: 1, costat: 0, amunt: 0, fons: false, agafa: false }, arros.clone().sub(v.pos).normalize()); else
-  v.pas(dt, atura ? { endavant: 0, costat: 0, amunt: 0, fons: false, agafa: true } : o, cap);
+  v.pas(dt, atura ? { endavant: 0, costat: 0, amunt: 0, fons: false, agafa: v.estat === 'agafada' } : o, cap);
   if (v.estat === 'torna') { const n = v.proper.n.clone().negate(), k = 1 - Math.exp(-dt * 1.6); let d = (Math.atan2(-n.x, -n.z) - yaw) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; if (Math.hypot(n.x, n.z) > 0.2) yaw += d * k; pitch += (Math.asin(clamp(n.y, -1, 1)) - pitch) * k; }
   cos.pas(dt, v, cap); v.pasGel(dt, gels, cos.davant); if (!atura) llocs();
   // la purga: cada dos minuts, de nit
   if (e.nit && e.fase === 'gel') { purgaFins -= dt; if (purgaFins <= 0) { purgaFins = 120; purga(); } } purgaT += dt; raig.visible = purgaT < 4.5;
   if (raig.visible) { for (let i = 0; i < RAIG; i++) { const u = purgaT - (i / RAIG) * 2.2, a = Math.max(0, u) * 9, r = a * 0.12; raig.setMatrixAt(i, M.makeScale(u > 0 && a < 24 ? 1 : 0, u > 0 && a < 24 ? 1 : 0, u > 0 && a < 24 ? 1 : 0).setPosition(surt.x + cap47.x * a + Math.sin(i * 2.4) * r, surt.y + Math.cos(i * 3.7) * r + a * 0.1, surt.z + cap47.z * a + Math.cos(i * 2.4) * r)); } raig.instanceMatrix.needsUpdate = true; }
   gels.forEach((g, i) => { const m = mallesGel[i]; m.visible = true; m.position.copy(g.pos); if (g === v.gel) m.quaternion.slerp(new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), cos.rumb), 1 - Math.exp(-dt * 3)); else m.quaternion.premultiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(g.gir.x * dt, g.gir.y * dt, g.gir.z * dt))); });
-  if (e.fase === 'gel') { const b = LLOCS.boca.p.clone().add(V(0, 1.4, 0)), i = gels.findIndex((g) => g.pos.distanceTo(b) < 2.7); if (i >= 0) { if (gels[i] === v.gel) v.deixaGel(); gels.splice(i, 1); const m = mallesGel.splice(i, 1)[0]; mallesGel.push(m); for (const x of mallesGel) x.visible = false; so.cop(150, 0.9, 0.6); acaba(); } }
+  if (engolit) { const g = engolit, u = (g.t += dt), B = LLOCS.boca.p, k = smoothstep(u, 0, 1.1); g.m.visible = u < 3; g.m.position.lerpVectors(g.de, B.clone().add(V(0, 1.75, 0)), k).y -= 3.4 * smoothstep(u, 1.0, 2.8); g.m.quaternion.copy(g.q).slerp(new THREE.Quaternion().setFromUnitVectors(V(1, 0, 0), V(0, 1, 0)), k); }
+  if (e.fase === 'gel' && !e.canvia) { const b = LLOCS.boca.p.clone().add(V(0, 1.4, 0)), i = gels.findIndex((g) => g.pos.distanceTo(b) < 2.7); if (i >= 0) { if (gels[i] === v.gel) v.deixaGel(); gels.splice(i, 1); const m = mallesGel.splice(i, 1)[0]; mallesGel.push(m); for (const x of mallesGel) x.visible = false; void laBoca(m); } }
   for (let i = 0; i < N; i++) { const g = grans[i]; for (const c of ['x', 'y', 'z'] as const) { const d = g[c] - v.pos[c]; if (d > 18) g[c] -= 36; else if (d < -18) g[c] += 36; } pols.setMatrixAt(i, M.makeTranslation(g.x, g.y, g.z)); } pols.instanceMatrix.needsUpdate = true;
 }
 
 function pinta(dt: number): void {
   mouCamera(dt); est.pas(e.t, v.pos); llum.position.copy(v.pos).addScaledVector(cap, 0.5).setY(v.pos.y + 0.6); llum.target.position.copy(llum.position).addScaledVector(cap, 10); halo.position.copy(v.pos).addScaledVector(cap, -0.8).setY(v.pos.y + 1);
-  const agaf = v.estat === 'agafada', gel = !v.gel && v.estat === 'vola' ? v.abastGel(gels) : null, prop = !v.gel && v.estat === 'vola' && v.proper.d < v.k.abast, text = v.gel ? X.deixaGel : gel ? X.agafaGel : agaf ? (tecles.has('KeyE') || clic ? X.deixa : X.primer) : prop ? X.agafat : '';
-  el('accio').classList.toggle('hi', !!text && !e.canvia); if (text) el('accio').innerHTML = `<kbd>E</kbd> ${text}`; hPunt.classList.toggle('hi', agaf || v.sura || prop); hPunt.style.setProperty('--f', agaf ? v.forca.toFixed(2) : '0');
+  if (engolit && pla.hi) { halo.position.copy(LLOCS.boca.p).addScaledVector(enfora(353), 0.8).add(V(0, 3.4, 0)); halo.intensity = 10; halo.distance = 14; halo.color.set(0xffd9a0); } else if (halo.distance > 7) { halo.intensity = e.nit ? 2.2 : 0; halo.distance = 7; halo.color.set(0xcfe0ff); }
+  const agaf = v.estat === 'agafada', gel = !v.gel && v.estat === 'vola' ? v.abastGel(gels) : null, prop = !v.gel && v.estat === 'vola' && v.proper.d < v.k.abast, text = pla.hi ? '' : v.gel ? X.deixaGel : gel ? X.agafaGel : agaf ? (tecles.has('KeyE') || clic ? X.deixa : X.primer) : prop ? X.agafat : '';
+  el('accio').classList.toggle('hi', !!text && !e.canvia); if (text) el('accio').innerHTML = `<kbd>E</kbd> ${text}`; hPunt.classList.toggle('hi', !pla.hi && (agaf || v.sura || prop)); hPunt.style.setProperty('--f', agaf ? v.forca.toFixed(2) : '0');
   const d = v.proper.d; hVest.classList.add('hi'); hVest.innerHTML = `${X.aigua} ${v.litres.toFixed(2).replace('.', ',')} l<br>${v.vel.length().toFixed(1).replace('.', ',')} m/s${d > v.k.lliure ? `<br><span class="zona">${X.zona} · ${Math.round(d)} m</span>` : ''}`;
   ajudaT -= 1 / 60; hAjuda.classList.toggle('hi', ajudaT > 0); el('pista').classList.toggle('hi', tempsJoc() < pistaFins); marca();
   so.aire(0.45); so.ambient(1 / 60, { vent: 0, dins: true, bomba: 0, radio: 0.12, aigua: agaf ? 0 : v.brolla * 0.6, motor: 0, passes: 0 }); renderer.render(scene, camera);
 }
-(window as any).__nimbus = { v, e, est, cos, veus, gels, ruta, troba, prova, camera, scene, renderer, bruna, LLOCS, purga, posaNit, comenca, miraCap, fet, pas, pinta, engega: () => { engegat = true; }, info: () => ({ fase: e.fase, estat: v.estat, pos: v.pos.toArray().map((x) => +x.toFixed(1)), vel: +v.vel.length().toFixed(1), prop: +v.proper.d.toFixed(1), dites: veus.dites.length }) };
+(window as any).__nimbus = { pla, laQuatre, elPintor, laBoca, v, e, est, cos, veus, gels, ruta, troba, prova, camera, scene, renderer, bruna, LLOCS, purga, posaNit, comenca, miraCap, fet, pas, pinta, engega: () => { engegat = true; }, info: () => ({ fase: e.fase, estat: v.estat, pos: v.pos.toArray().map((x) => +x.toFixed(1)), vel: +v.vel.length().toFixed(1), prop: +v.proper.d.toFixed(1), dites: veus.dites.length }) };
 
 posaNit(e.fase === 'gel'); comenca(e.nit ? 'magatzem' : 'vestidors'); if (e.fase === 'tornada' && art) art.valvula.visible = false;
 if (PARTIDA?.on) { v.posa(V(...PARTIDA.on.pos)); cos.rumb = PARTIDA.on.rumb; miraCap(V(Math.sin(cos.rumb), 0, Math.cos(cos.rumb))); } cap.copy(LLOCS.vestidors.n); cos.pas(0.02, v, cap); mouCamera(1);

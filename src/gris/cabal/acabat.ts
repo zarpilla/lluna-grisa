@@ -78,8 +78,8 @@ export class Acabat {
     P('barana', mursBarana().map((b) => a(b.x, 0, b.z, b.gir, V(b.l / 4.1, 1, 1)))); { const T: THREE.Matrix4[] = []; for (let x = -LIMIT.x + 3; x < LIMIT.x; x += 6) if (Math.abs(x - 10.7) > 15) T.push(a(x, 0, LIMIT.z1)); for (let z = LIMIT.z0 + 3; z < LIMIT.z1; z += 6) T.push(a(LIMIT.x, 0, z, -Math.PI / 2), a(-LIMIT.x, 0, z, Math.PI / 2)); for (let x = -LIMIT.x + 3; x < LIMIT.x; x += 6) T.push(a(x, 0, LIMIT.z0, 0)); P('tanca', T); }
     P('reixa', [a((REIXA.x0 + REIXA.x1) / 2, 0, REIXA.z)]); P('pal', PALS.map(([x, z, g]) => a(x, 0, z, g))); [3.35, 3.7, 4.05].forEach((y, k) => this.bombetes[k] = P('bombeta', PALS.map(([x, z, g]) => a(x + Math.sin(g) * 0.22, y, z + Math.cos(g) * 0.22, g))) as THREE.InstancedMesh);
     P('bidons', TRASTOS.filter((t) => t.bidons).map((t) => a(t.x, 0, t.z, t.gir))); P('caixes', TRASTOS.filter((t) => !t.bidons).map((t) => a(t.x, 0, t.z, t.gir)));
-    // el que es toca i el que es mira
-    const LL = LLOCS, est = Math.PI / 2; P('pila', [a(LL.pila.x, 0, LL.pila.z)]); P('caseta', [a(LL.caseta.x, 0, LL.caseta.z)]); P('penjador', [a(-103.88, 0, LL.mascareta.z + 0.72, est)]); this.visites = P('visites', [a(-103.8, 1.2, LL.mascareta.z, est)]);
+    // el que es toca i el que es mira (la pila i l'andana de la torre, de models/torre.py: enlairament.ts i main.ts)
+    const LL = LLOCS, est = Math.PI / 2; P('caseta', [a(LL.caseta.x, 0, LL.caseta.z)]); P('penjador', [a(-103.88, 0, LL.mascareta.z + 0.72, est)]); this.visites = P('visites', [a(-103.8, 1.2, LL.mascareta.z, est)]);
     P('r_fora', [a(-103.88, 0, LL.retolFora.z, est)]); P('r_pols', [a(-17.18, 0, LL.retolPols.z, est)]); P('quadre', [a(-17.22, 0, LL.sirenes.z, est)]); P('comporta', [a(LL.comporta.x, 0, LL.comporta.z - 0.5)]); P('r_guarda', [a(LL.guarda4.x, 0, LL.guarda4.z + 3.9)]);
     P('torre', [a(LL.torre.x, 0, LL.torre.z, 0.4)]); P('portal', [a(30, 0, 398, Math.PI)]); P('penya', [a(30, 0, 402, Math.PI)]);
     // la Guarda 4, mig colgada

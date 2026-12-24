@@ -19,7 +19,7 @@ export const PONTS: Record<Pont, { x: number; z: number; gir: number }> = { nord
 /** Les tres canonades que surten de l'hangar, i on s'hi pica. L'Iri només sent la de Lessa. */
 export const CANONADES: { punts: [number, number][]; toc: THREE.Vector3; lessa?: boolean }[] = [
   { punts: [[50, -43], [50, -61.7], [-34, -61.7], [-62, -61.7]], toc: V(47, 1, -60.6) }, { punts: [[88, -35], [88, -6]], toc: V(89.1, 1, -22) }, { punts: [[129.3, -35], [129.3, 40.7], [112.3, 40.7]], toc: V(128.2, 1, 3), lessa: true }];
-export const LLOCS = { mascareta: V(-103.4, 1.4, 44.2), compta: V(-70, 0, 20), sirenes: V(-16.9, 1.4, -6.6), comporta: V(48.2, 1.1, -35.2), pila: V(31, 0, -15), pilaToc: V(26.6, 1, -10.6), guix: V(90.1, 1.5, 40.7), caseta: V(88.3, 0, 70), galleda: V(90, 0.5, 71), guarda4: V(37, 0, -83), torre: V(-110, 0, 76.7), retolFora: V(-103.4, 1.6, 38.6), retolPols: V(-16.9, 1.6, -2) };
+export const LLOCS = { mascareta: V(-103.4, 1.4, 44.2), compta: V(-70, 0, 20), sirenes: V(-16.9, 1.4, -6.6), comporta: V(48.2, 1.1, -35.2), pila: V(31, 0, -15), pilaToc: V(26.4, 0.5, -10.4), guix: V(90.1, 1.5, 40.7), caseta: V(88.3, 0, 70), galleda: V(90, 0.5, 71), guarda4: V(37, 0, -83), torre: V(-110, 0, 76.7), retolFora: V(-103.4, 1.6, 38.6), retolPols: V(-16.9, 1.6, -2) };
 /** Els molls de l'hangar: d'on surt cada sirena. L'Iri és al 3. OIDA_Y: s'escolta per sobre de canonades i ponts; només tapen els dipòsits. */
 export const SIRENES = [82.3, 94.7, 107, 119.3, 131.7].map((x) => V(x, 12, -36)), OIDA_Y = 5.5, TONS = [330, 410, 470, 610, 700], MOLL_IRI = 2;
 /** La reixa que tanca el pas entre l'hangar i la vora de llevant. */
