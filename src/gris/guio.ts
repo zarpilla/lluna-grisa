@@ -518,8 +518,9 @@ export class Guio {
       if (this.vist.has('connectada')) void this.veus.diu('i-goma-aula', 'i-ells', 'v-serveix', 'i-aguantat'); else this.veu('gomaAula', 'i-goma-aula', 'i-aguantat');
     }, 1.8, P, G);
     const roda = (obre: boolean) => { E.roda = obre; this.so.cop(650, 0.5, 0.3); if (obre) this.parlaAigua(); };
-    a('rodaAula', 'rodaAula', ES.volant, 'fora', () => fora() && !E.roda && E.aigua > 0, () => roda(true), 1.6, [0.24, 0.12, 0.24], G);
-    a('rodaAulaT', 'rodaAulaT', ES.volant, 'fora', () => fora() && E.roda && E.aigua > 0, () => roda(false), 1.6, [0.24, 0.12, 0.24], G);
+    // (1601) la roda, alta damunt del canal: 2 m, que s'abasti també des del canal (abans només des de la banda de llevant)
+    a('rodaAula', 'rodaAula', ES.volant, 'fora', () => fora() && !E.roda && E.aigua > 0, () => roda(true), 2.0, [0.24, 0.12, 0.24], G);
+    a('rodaAulaT', 'rodaAulaT', ES.volant, 'fora', () => fora() && E.roda && E.aigua > 0, () => roda(false), 2.0, [0.24, 0.12, 0.24], G);
     for (const k of ['carrer', 'horts'] as const) for (const puja of [true, false])
       a(k + (puja ? 'Puja' : 'Baixa'), k === 'carrer' ? (puja ? 'compPuja' : 'compBaixa') : puja ? 'compPujaH' : 'compBaixaH', ES[k], 'fora', () => fora() && E.comporta[k] !== puja, () => { E.comporta[k] = puja; this.so.cop(240, 0.35, 0.4); if (E.roda) this.parlaAigua(); else if (k === 'horts' && puja) this.veu('compHorts', 'i-comp-horts'); else if (k === 'carrer' && !puja) this.veu('compCarrer', 'i-comp-carrer'); }, 1.5, k === 'carrer' ? [0.3, 0.5, 0.1] : [0.1, 0.5, 0.3], G);
     a('planta', 'planta', ES.planta, 'fora', () => true, () => this.veu('planta', ...(E.alsHorts > 0.5 ? ['i-planta3'] as const : ['i-planta', 'i-planta2'] as const)), 1.9, [0.4, 0.6, 0.4], G);
@@ -625,15 +626,23 @@ export class Guio {
   private alTerraple(p: THREE.Vector3): THREE.Vector3 | null { return p.y < 20 && Math.hypot(p.x - 300, p.z + 215) < 90 && Math.hypot(p.x - FI_CAMI.x, p.z - FI_CAMI.z) > 6 ? FI_CAMI : null; }
   /** Si la bicicleta ve de pas per anar a `m`, i és lluny. */
   private valBici(p: THREE.Vector3, m: THREE.Vector3): boolean { const c = this.bici.pos, lluny = Math.hypot(p.x - m.x, p.z - m.z); return !this.bici.muntada && lluny > 150 && Math.hypot(p.x - c.x, p.z - c.z) < lluny && Math.hypot(c.x - m.x, c.z - m.z) < lluny + 20; }
+  /** (1601) Cap a la porta de l'aula, per on es pot passar: si és darrere l'escola (hi arriba qui ve de la presa), primer el cap de ponent i la façana.
+   *  En línia recta, la pista la portava a la paret del darrere i al racó del filat dels horts, sense sortida. */
+  private aPorta(p: THREE.Vector3): THREE.Vector3 {
+    if (this.esc.dins(p)) return ES.porta;
+    const l = p.clone().sub(aEsc(0, 0, 0)).setY(0).applyAxisAngle(new THREE.Vector3(0, 1, 0), -GIR_ESCOLA);
+    if (l.z > 4.5 || l.z > 3.2 && l.x > -6.9 || Math.abs(l.x) > 40 || l.z < -40) return ES.porta;
+    return l.x < -7.4 ? aEsc(-8, 1.1, 6.8) : aEsc(-9.8, 1.1, THREE.MathUtils.clamp(l.z, -5, 2));
+  }
   private pistaGoma(p: THREE.Vector3, diposit: THREE.Vector3): Pista {
     const E = this.esc;
     if (!this.fuita) return { text: 'escolta', on: null };
     if (!E.goma) return { text: 'tapa', on: diposit };
-    if (E.oberta) return { text: 'gomaAula', on: ES.porta };
-    if (E.aigua <= 0) return { text: 'portaAula', on: ES.porta };
+    if (E.oberta) return { text: 'gomaAula', on: this.aPorta(p) };
+    if (E.aigua <= 0) return { text: 'portaAula', on: this.aPorta(p) };
     if (E.corre) return { text: 'buidaAula', on: null };
     if (this.vist.has('portaAula') || E.roda) return E.comporta.horts ? { text: 'desguas', on: ES.volant } : { text: 'comportes', on: ES.horts };
-    return this.valBici(p, ES.centre) ? { text: 'biciEscola', on: this.bici.on } : { text: 'escola', on: ES.porta };
+    return this.valBici(p, ES.centre) ? { text: 'biciEscola', on: this.bici.on } : { text: 'escola', on: this.aPorta(p) };
   }
 
   // ---- La casa ----
@@ -831,6 +840,8 @@ export class Guio {
     if (this.finalT >= 0 || this.vista || this.negre || this.intro) return null;
     if (this.bici.muntada) return this.accions.find((a) => a.id === 'biciBaixa')!;
     const p = this.bruna.pos, r = this.bruna.rumb; let millor: Accio | null = null, m = Infinity;
+    // (1601) el que diu la pista (Q) passa una mica al davant: a la roda de l'escola, des del canal, la portella dels horts (més a prop) se la quedava
+    const ara = this.p3 ? null : this.pista(zona)?.on ?? null;
     for (const a of this.accions) {
       if (a.zona !== zona || !a.si()) continue;
       if (this.p3 && !a.id.startsWith('n-') && !a.id.startsWith('barca')) continue;      // a la part 3, només el seu (el poble és sota l'aigua)
@@ -841,7 +852,7 @@ export class Guio {
       if (Math.min(d, vora + 0.35) > a.abast || dy < (a.id.startsWith('barca') ? -2.4 : -1.2) || dy > 2.6) continue;      // (a la barca s'hi baixa des de la teulada: 1500)
       const cara = d < 0.3 ? 1 : (dx * Math.sin(r) + dz * Math.cos(r)) / d;
       if (cara < -0.3 && d > 0.6 && !a.id.startsWith('bici') && !ESQUENA.has(a.id)) continue;      // (1390) el que té a l'esquena no: de cara a la bomba sortia «Mirar la cadira»
-      const nota = d * 0.7 + (1 - cara) * 1.3 + (a.id === 'bici' ? 0.6 : 0) - (a === this.triada ? 0.3 : 0) - (a.id === 'n-entra' ? 1.5 : 0);      // (l'escotilla, oberta 12 s, mana: 1498)      // (on mira compta més, la bici cedeix, i la d'ara aguanta: 1470)
+      const nota = d * 0.7 + (1 - cara) * 1.3 + (a.id === 'bici' ? 0.6 : 0) - (a === this.triada ? 0.3 : 0) - (a.id === 'n-entra' ? 1.5 : 0) - (ara && cara > 0.5 && a.on.distanceToSquared(ara) < 0.01 ? 0.9 : 0);      // (l'escotilla, oberta 12 s, mana: 1498)      // (on mira compta més, la bici cedeix, i la d'ara aguanta: 1470)
       if (nota < m) { m = nota; millor = a; }
     }
     this.triada = millor; return millor;
