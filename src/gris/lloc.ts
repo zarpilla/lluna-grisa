@@ -121,6 +121,8 @@ export async function feLloc(scene: THREE.Scene, mon: RAPIER.World, alcada: (x: 
   c.grup = 'carrer'; b(5.8, -0.1, 1.2, 1.3, 1.1, 1.3, MOBLE); b(5.7, -0.1, -0.4, 1.2, 2.0, 1.2, MOBLE); c.grup = 'tot';
   // la porta de davant
   const portaCasa = c.solta(X - 0.2, H, Z + 3.35, 1.1, 2.1, 0.1, TOCA, { pivot: [-0.55, 0, 0] });
+  // (1610) el llindar: el terra de dins és 7 cm més alt que el carrer, i el controlador no hi pujava (s'hi entrava només per la trapa). Una rampa invisible
+  { const L = 0.8, a = Math.atan2(0.08, L); mon.createCollider(RAPIER.ColliderDesc.cuboid(0.55, 0.05, L / 2).setTranslation(X - 0.2, H - 0.04 - 0.05 * Math.cos(a), Z + 3.5 + L / 2 - 0.05).setRotation(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), a)).setFriction(0.8)); }
 
   c.grup = 'cuina';
   // la cuina: pica, bomba, taula, cadires
