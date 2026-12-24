@@ -106,7 +106,7 @@ export class Barca {
     this.bruna.rumb = Math.atan2(p.x - this.pos.x, p.z - this.pos.z); this.bruna.teletransporta(p); this.xoc.setEnabled(true); this.pinta(0);
   }
   /** Per tornar-la a posar on era (la partida desada). */
-  posa(estat: Estat, p: THREE.Vector3, rumb: number): void { this.estat = estat; this.pos.copy(p); this.rumb = rumb; this.xoc.setEnabled(estat !== 'cavallets'); this.pinta(0); }
+  posa(estat: Estat, p: THREE.Vector3, rumb: number): void { this.surt = null; this.estat = estat; this.pos.copy(p); this.rumb = rumb; this.xoc.setEnabled(estat !== 'cavallets'); this.pinta(0); }
 
   /** Cada fotograma: flota, encalla o es queda on és. Si l'Iri hi va, `e` i `yaw` són les tecles i la càmera. */
   pas(dt: number, e: Entrada | null, yaw: number): void {
@@ -125,8 +125,29 @@ export class Barca {
     else if (this.estat !== 'cavallets') { const t = this.cos.translation(); if (Math.abs(t.x - this.pos.x) + Math.abs(t.y - this.pos.y) + Math.abs(t.z - this.pos.z) > 0.01) { this.cos.setTranslation(this.pos, true); this.cos.setRotation(this.grup.quaternion, true); } }
   }
 
+  /** (1597) Si fa estona que rema i no es mou (la vora de l'escola no la deixa girar cap on vol, i de cara no avança), la barca s'aparta sola cap a l'aigua
+   *  lliure més propera, millor cap on vol anar: on és l'aigua, cap a on mira la proa, i d'on surt. */
+  private surt: { a: THREE.Vector3; rumb: number; de: THREE.Vector3; rumb0: number; t: number } | null = null;
+  private quiet = 0; private quietDe = new THREE.Vector3();
+  private sortida(vol: THREE.Vector3): { a: THREE.Vector3; rumb: number } | null {
+    const vull = vol.lengthSq() > 0.01 ? Math.atan2(vol.x, vol.z) : this.rumb; let millor: { a: THREE.Vector3; rumb: number } | null = null, m = Infinity;
+    for (let r = 0.8; r <= 8; r += 0.4) for (let k = 0; k < 32; k++) {
+      const ang = k / 32 * Math.PI * 2, p = this.pos.clone().add(V(Math.sin(ang) * r, 0, Math.cos(ang) * r)), nota = r - Math.cos(VOLTA(ang - vull)) * 1.5; if (nota >= m) continue;
+      const rumb = [vull, ang, this.rumb].find((q) => this.calat(p, q) > 0.45); if (rumb === undefined || this.topa(this.pos, p, ang)) continue;
+      m = nota; millor = { a: p, rumb };
+    }
+    return millor;
+  }
   private rem(dt: number, e: Entrada, yaw: number) {
     const M = THREE.MathUtils, vol = V(-Math.sin(yaw) * e.z + Math.cos(yaw) * e.x, 0, -Math.cos(yaw) * e.z - Math.sin(yaw) * e.x), vull = vol.lengthSq() > 0.01;
+    if (this.surt) {
+      const s = this.surt; s.t = Math.min(1, s.t + dt / Math.max(0.8, s.de.distanceTo(s.a) / 1.2)); const k = M.smoothstep(s.t, 0, 1);
+      this.pos.lerpVectors(s.de, s.a, k).setY(s.de.y); this.rumb = VOLTA(s.rumb0 + VOLTA(s.rumb - s.rumb0) * k); this.v = 0; this.gir = 0;
+      this.fase = (this.fase + dt) % 1; this.rema += (1 - this.rema) * (1 - Math.exp(-dt * 4));
+      if (s.t >= 1) { this.surt = null; this.quiet = 0; this.quietDe.copy(this.pos); } return;
+    }
+    if (!vull || this.pos.distanceTo(this.quietDe) > 0.3) { this.quiet = 0; this.quietDe.copy(this.pos); }
+    else if ((this.quiet += dt) > 2.2) { this.quiet = 0; const o = this.sortida(vol); if (o) this.surt = { ...o, de: this.pos.clone(), rumb0: this.rumb, t: 0 }; }
     const dif = vull ? VOLTA(Math.atan2(vol.x, vol.z) - this.rumb) : 0;
     // els rems: una estrebada cada segon i poc; corrent (Maj), més seguides
     const ritme = e.camina ? 0.75 : 1.0, abans = this.fase; this.rema += ((vull ? 1 : 0) - this.rema) * (1 - Math.exp(-dt * 4));
