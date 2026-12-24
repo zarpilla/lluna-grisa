@@ -860,8 +860,8 @@ export class Guio {
   private triada: Accio | null = null;
   // (1390) les accions de prop (no la bici ni la barca, ni les d'abast llarg, que es fan des de dalt o des de lluny) es fan sobre l'element: l'Iri s'hi acosta
   toca(a: Accio): void {
-    if (a.id.startsWith('bici') || a.id.startsWith('barca') || a.abast > 2.0) { if (!a.id.startsWith('bici')) this.bruna.allarga(a.on); this.so.accio(familia(a.nom), a.id.startsWith('bici') ? 0 : MA); a.fes(); return; }
-    this.bruna.acosta(a.on, () => { if (!a.si()) return; this.so.accio(familia(a.nom), MA); a.fes(); }, Math.min(0.75, a.abast * 0.5));
+    if (a.id.startsWith('bici') || a.id.startsWith('barca') || a.abast > 2.0) { if (!a.id.startsWith('bici')) this.bruna.allarga(a.on, familia(a.nom)); this.so.accio(familia(a.nom), a.id.startsWith('bici') ? 0 : MA); a.fes(); return; }
+    this.bruna.acosta(a.on, () => { if (!a.si()) return; this.so.accio(familia(a.nom), MA); a.fes(); }, Math.min(0.75, a.abast * 0.5), familia(a.nom));
   }
 
   private pintaSobre() { document.getElementById('sobre')!.innerHTML = [...this.sobre].map((s) => `<span>${T.coses[s]}</span>`).join(''); }

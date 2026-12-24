@@ -23,6 +23,8 @@ for nom,cada in (('pestanyes',3),):
     bm.to_mesh(o.data); bm.free()
 z=min(v.co.z for v in bpy.data.objects['j_roba'].data.vertices); print('sola',z)
 INFO={}; ANIMS={'dreta':'f_idle_neutral_01','dreta2':'f_idle_neutral_02','dreta3':'f_idle_look_around_02','dreta4':'f_idle_breathe_01','dreta5':'f_idle_neutral_03','camina':'f_walk_neutral','camina2':'f_walk_fast_01','camina3':'f_walk_self-assured','corre':'f_run_neutral','esprinta':'f_run_fast_01'}
+# (1390) els gestos de tocar coses: trossos de clips de Rocketbox, de quiet fins al contacte (src/bruna.ts, GESTOS)
+ANIMS.update({'g_ajup':('f_crouch_in',13,52),'g_taula':('f_work_table',7,40),'g_pit':('f_work_mid',7,34),'g_agafa':('f_documents_take',25,52),'g_alt':('f_knock_door',4,28),'g_estira':('f_try_door_inwards',19,139),'g_empeny':('f_try_door_outwards',16,148)})
 bo=[b for b in arm.data.bones if b.name!='Bip01']; orde=[]; pend=list(bo)
 while pend:
     for b in list(pend):
@@ -32,6 +34,7 @@ for pb in arm.pose.bones: pb.rotation_mode='QUATERNION'
 arm.animation_data_create(); ref=None; sc.render.fps=30
 # els peus de MakeHuman miren 11 graus mes endins que els de Rocketbox, i les botes 4 mes: s'obren des del maluc (i el genoll hi va) i al turmell
 OBRE={'dreta':(2,8),'dreta2':(2,8),'dreta3':(2,8),'dreta4':(2,8),'dreta5':(2,8),'camina':(2,8),'camina2':(2,8),'camina3':(2,8),'corre':(5,13),'esprinta':(5,10)}
+OBRE.update({n:(2,8) for n in ANIMS if n.startswith('g_')})
 def cadena(Q,t0):
     pos={}
     for b in orde:
@@ -41,11 +44,14 @@ def cadena(Q,t0):
     return pos
 def gira(eix,graus): return Quaternion(eix.normalized(),math.radians(graus))
 for nom,fx in ANIMS.items():
+    fx,tros=(fx,None) if isinstance(fx,str) else (fx[0],fx[1:])
     abans=set(bpy.data.objects); bpy.ops.import_scene.fbx(filepath=CACHE+f'anim/{fx}.fbx'); sc.render.fps=30; nous=set(bpy.data.objects)-abans; aa=next(o for o in nous if o.type=='ARMATURE'); f0,f1=(int(x) for x in aa.animation_data.action.frame_range)
+    if tros: f0,f1=tros
     act=bpy.data.actions.new(nom); act.use_fake_user=True; arm.animation_data.action=act; mes=[]
     rot=lambda: aa.matrix_world.to_quaternion(); pel=lambda: aa.matrix_world@aa.pose.bones['Bip01 Pelvis'].matrix.translation
     if ref is None: sc.frame_set(FI); ref=(pel(),rot().inverted()); k=P0.z/ref[0].z; print('cames',k)
     sc.frame_set(f0); p0=pel(); sc.frame_set(f1); viatge=pel()-p0; viatge.z=0
+    if tros: viatge=Vector((0,0,0))   # un gest no camina: el que es mou el maluc es queda
     for fr in range(f0,f1+1):
         sc.frame_set(fr); D=ref[1]@rot(); pe,pd=(aa.matrix_world@aa.pose.bones[f'Bip01 {c} Foot'].matrix.translation for c in 'LR'); mes.append((fr,aa.matrix_world.translation.copy(),pe,pd)); 
         Q={b.name:D@aa.pose.bones[b.name].matrix.to_quaternion() for b in orde}      # la inclinacio i el balanceig dels malucs (D) son a l'objecte de Rocketbox, no als ossos

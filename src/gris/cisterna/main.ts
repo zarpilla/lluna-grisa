@@ -349,7 +349,7 @@ const tecles = new Set<string>(); let bloqMaj = false, accio: Accio | null = nul
 const potTocar = (x: Accio) => x.si() && !ocupada && !negre && girant <= 0 && e.fase !== 'final' && (!amagada || x.id === 'armari') && Math.hypot(x.on.x - bruna.pos.x, x.on.z - bruna.pos.z) < x.abast && Math.abs(x.on.y - bruna.pos.y - 1) < 1.6;
 const toca = (id?: string): boolean => {      // (1390) amb la E, la Vet primer s'acosta a l'element (Bruna.acosta); les proves (amb `id`), de seguida
   const x = id ? accions.find((k) => k.id === id && potTocar(k)) : accio; if (!x) return false; const fes = () => { so.accio(familia(x.nom()), MA); x.fes(); };
-  if (id) { bruna.allarga(x.on); fes(); } else bruna.acosta(x.on, () => { if (potTocar(x)) fes(); }, Math.min(0.7, x.abast * 0.5)); return true;
+  if (id) { bruna.allarga(x.on, familia(x.nom())); fes(); } else bruna.acosta(x.on, () => { if (potTocar(x)) fes(); }, Math.min(0.7, x.abast * 0.5), familia(x.nom())); return true;
 };
 for (const n of ['keydown', 'keyup', 'mousemove'] as const) window.addEventListener(n, (v) => { bloqMaj = v.getModifierState('CapsLock'); });
 window.addEventListener('keydown', (v) => {

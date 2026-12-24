@@ -58,5 +58,47 @@
   "durada": 0.7,
   "esquerre": 0.19,
   "vol": 0.433
+ },
+ "g_ajup": {
+  "velocitat": 0.004,
+  "durada": 1.3,
+  "esquerre": 1.0,
+  "vol": 1.3
+ },
+ "g_taula": {
+  "velocitat": 0.044,
+  "durada": 1.1,
+  "esquerre": 0.0,
+  "vol": 0.033
+ },
+ "g_pit": {
+  "velocitat": 0.016,
+  "durada": 0.9,
+  "esquerre": 0.148,
+  "vol": 0.8
+ },
+ "g_agafa": {
+  "velocitat": 0.031,
+  "durada": 0.9,
+  "esquerre": 0.963,
+  "vol": 0.733
+ },
+ "g_alt": {
+  "velocitat": 0.015,
+  "durada": 0.8,
+  "esquerre": 0.958,
+  "vol": 0.267
+ },
+ "g_estira": {
+  "velocitat": 0.064,
+  "durada": 4.0,
+  "esquerre": 0.817,
+  "vol": 3.533
+ },
+ "g_empeny": {
+  "velocitat": 0.032,
+  "durada": 4.4,
+  "esquerre": 0.0,
+  "vol": 0.3
  }
 }
