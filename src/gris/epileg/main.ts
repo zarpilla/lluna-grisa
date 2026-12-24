@@ -3,7 +3,7 @@
  * l'acabat de models/cisterna.py). Totes dues entren per la mànega; la Kessel fa l'última broma; la Vet torna a posar el rodet; el Moll 7; la banderola
  * a la cabina (la de la plaça, banderola.ts); les cares, a la finestra; una pausa amb música.
  * Després, sense targeta ni clic, la vall (volta.ts, &tros=epileg): la barca a la teulada, el raig, els crèdits per sobre i «Fi» (1572).
- * La carrega joc.ts amb ?inici=epileg o amb el botó del final del vol.
+ * La carrega joc.ts amb ?inici=epileg, o sola en acabar el vol (volta.ts, des del 2026-12-24 sense cartell entremig).
  */
 import * as THREE from 'three/webgpu';
 import RAPIER from '@dimforge/rapier3d-compat';
@@ -17,7 +17,7 @@ import { IriReal } from '../iri-real';
 import { So } from '../so';
 import { Musica } from '../musica';
 import { T, Veus } from '../veus';
-import { partSeguent } from '../part';
+import { esperaTitol, partSeguent } from '../part';
 import { acabatPeces, feSales } from '../cisterna/sales';
 import { Banderola } from '../hangar/banderola';
 import { decidit, ombraVista } from '../desa';
@@ -159,6 +159,7 @@ function pintaLluna(): THREE.CanvasTexture {
 }
 
 (window as any).__epileg = { vet, iri, veus, camera, scene, s, banderolaR, lluna };
+await esperaTitol();      // (2026-12-24) la targeta «La Cantimplora · totes dues», una estona a la vista
 el('portada').remove(); el('foscor').style.transition = 'opacity .8s';
 posaMusica();
 void escena();

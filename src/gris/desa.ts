@@ -30,6 +30,17 @@ export function decideix(d: Decisio, si = true): void {
 }
 export function decidit(d: Decisio): boolean { return decisions().has(d); }
 
+/**
+ * El temps de cada tros, de totes les parts: cada part desa els seus trams en acabar, i la taula surt al final del joc (volta.ts, després dels
+ * crèdits), no entre una part i l'altra. Com les decisions, dura fins que es comença de zero, i les proves (?inici) no el toquen.
+ */
+const CLAU_TEMPS = 'lluna-grisa-temps';
+export type PartTemps = 'vall' | 'presa' | 'cisterna' | 'negada' | 'terminal' | 'hangar' | 'vol';
+export function llegeixTemps(): Partial<Record<PartTemps, Record<string, number>>> { try { return JSON.parse(localStorage.getItem(CLAU_TEMPS) ?? '{}') ?? {}; } catch { return {}; } }
+export function desaTemps(p: PartTemps, trams: Record<string, number>): void {
+  const t = llegeixTemps(); t[p] = { ...trams }; try { localStorage.setItem(CLAU_TEMPS, JSON.stringify(t)); } catch { /* res */ }
+}
+
 /** El joc es deia Tèbia fins al 2026-12-21: les partides desades amb els noms vells passen als nous. */
 try {
   for (const [vella, nova] of [['tebia-gris', CLAU], ['tebia-presa', CLAU_PRESA], ['tebia-zona', CLAU_ZONA], ['tebia-musica', CLAU_MUSICA]]) {
@@ -59,7 +70,7 @@ export function llegeix(): Partida | null {
   try { const p = JSON.parse(localStorage.getItem(CLAU) ?? 'null') as Partida | null; return p && p.v === VERSIO ? p : null; } catch { return null; }
 }
 export function desa(p: Partida): void { try { localStorage.setItem(CLAU, JSON.stringify(p)); } catch { /* sense lloc: es juga igual */ } }
-export function esborra(): void { try { localStorage.removeItem(CLAU); localStorage.removeItem(CLAU_PRESA); localStorage.removeItem(CLAU_CISTERNA); localStorage.removeItem(CLAU_TERMINAL); localStorage.removeItem(CLAU_ZONA); localStorage.removeItem(CLAU_OMBRA); localStorage.removeItem(CLAU_DECISIONS); localStorage.removeItem(CLAU_HANGAR); localStorage.removeItem(CLAU_VOL); } catch { /* res */ } }
+export function esborra(): void { try { localStorage.removeItem(CLAU); localStorage.removeItem(CLAU_PRESA); localStorage.removeItem(CLAU_CISTERNA); localStorage.removeItem(CLAU_TERMINAL); localStorage.removeItem(CLAU_ZONA); localStorage.removeItem(CLAU_OMBRA); localStorage.removeItem(CLAU_DECISIONS); localStorage.removeItem(CLAU_HANGAR); localStorage.removeItem(CLAU_VOL); localStorage.removeItem(CLAU_TEMPS); } catch { /* res */ } }
 export const VERSIO_PARTIDA = VERSIO;
 
 // ---- La presa ----

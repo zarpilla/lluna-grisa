@@ -16,10 +16,10 @@ import { So } from '../so';
 import { MA, familia } from '../sons-accions';
 import { Musica } from '../musica';
 import { T, Veus, type Linia, type Tria } from '../veus';
-import { partSeguent } from '../part';
+import { passaA } from '../part';
 import { placa } from '../presa/sales';
 import { ENCALLADES, ENTRADA, FONS, HANGAR, MANEGA, TRAMS, acabatPeces, feSales, type Pla } from './sales';
-import { decideix, desaCisterna, esborraCisterna, llegeixCisterna, posaZona } from '../desa';
+import { decideix, desaCisterna, desaTemps, esborraCisterna, llegeixCisterna, posaZona } from '../desa';
 
 const Q = new URLSearchParams(location.search), el = (id: string) => document.getElementById(id)!, V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const { clamp, damp } = THREE.MathUtils;
@@ -438,13 +438,11 @@ async function agafa(i: number): Promise<void> {
   C(fet.has('agafa') ? 'ci-pg-agafa2' : 'ci-pg-agafa'); fet.add('agafa');
 }
 
+/** El final de la part 2: sense cartell (2026-12-24), es desen els temps per a la taula del final del joc i es passa sola a la part 3 (negada.ts), a la vall: main.ts la comença pel senyal de sessionStorage. */
 function mostraFi(): void {
-  const mmss = (t: number) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
-  const files = (Object.keys(T.ui.tramsCisterna) as Tram[]).filter((k) => e.trams[k] !== undefined), total = files.reduce((x, k) => x + e.trams[k]!, 0);
-  el('fi').innerHTML = `<h1>${T.ui.fiPart2}</h1><p>${T.ui.continuara2}</p><table>${files.map((k) => `<tr><td>${T.ui.tramsCisterna[k]}</td><td>${mmss(e.trams[k]!)}</td></tr>`).join('')}<tr><th>${T.ui.total}</th><th>${mmss(total)}</th></tr></table><button onclick="location.reload()">${T.ui.torna}</button> <button id="aIri">${T.ui.continuaIri}</button>`;
-  el('fi').classList.add('hi'); for (const id of ['accio', 'pista']) el(id).classList.remove('hi');
-  // la part 3 (negada.ts), a la vall: main.ts la comença pel senyal de sessionStorage
-  document.getElementById('aIri')?.addEventListener('click', () => { partSeguent('negada'); try { sessionStorage.setItem('lluna-grisa-negada', '1'); } catch { /* res */ } posaZona('vall'); location.assign(location.pathname); });
+  for (const id of ['accio', 'pista']) el(id).classList.remove('hi');
+  if (DESA) desaTemps('cisterna', e.trams as Record<string, number>);
+  try { sessionStorage.setItem('lluna-grisa-negada', '1'); } catch { /* res */ } posaZona('vall'); passaA('negada', location.pathname);
 }
 
 // ---- L'autosave: cada 2 s i en sortir, només quan no passa res ----

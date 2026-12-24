@@ -21,11 +21,11 @@ import { So } from '../so';
 import { MA, familia } from '../sons-accions';
 import { Musica } from '../musica';
 import { T, Veus, type Linia } from '../veus';
-import { partSeguent } from '../part';
+import { passaA } from '../part';
 import { ombra, peca, placa } from '../presa/sales';
 import { FONS, GUARDA_Y, HANGAR, MOLLS, MOLL_IRI, PIS, PORTA_ESC, feSales } from '../terminal/sales';
 import { Banderola } from './banderola';
-import { desaHangar, desaVol, esborraHangar, llegeixHangar, ombraVista, posaZona } from '../desa';
+import { desaHangar, desaTemps, desaVol, esborraHangar, llegeixHangar, ombraVista, posaZona } from '../desa';
 
 const Q = new URLSearchParams(location.search), el = (id: string) => document.getElementById(id)!, V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const { clamp, damp } = THREE.MathUtils;
@@ -388,12 +388,10 @@ function mou(dt: number): void {
 }
 let portaY0: number | null = null;
 
+/** El final de l'hangar: sense cartell (2026-12-24), es desen els temps per a la taula del final del joc i es passa sol al vol (la targeta, negra: el vol és dins de «L'hangar»). */
 function mostraFi(): void {
-  const mmss = (t: number) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
-  const files = (Object.keys(T.ui.tramsHangar) as Tram[]).filter((k) => e.trams[k] !== undefined), total = files.reduce((x, k) => x + e.trams[k]!, 0);
-  el('fi').innerHTML = `<h1>${T.ui.fiHangar}</h1><p>${T.ui.continuaraHangar}</p><table>${files.map((k) => `<tr><td>${T.ui.tramsHangar[k]}</td><td>${mmss(e.trams[k]!)}</td></tr>`).join('')}<tr><th>${T.ui.total}</th><th>${mmss(total)}</th></tr></table><button onclick="location.reload()">${T.ui.torna}</button> <button id="aVol">${T.ui.continuaVol}</button>`;
-  el('fi').classList.add('hi'); for (const id of ['accio', 'pista']) el(id).classList.remove('hi');
-  document.getElementById('aVol')?.addEventListener('click', () => { partSeguent('vol'); if (DESA) { esborraHangar(); desaVol(''); posaZona('vol'); location.assign(location.pathname); } else location.assign(location.pathname + '?inici=negada-vol'); });
+  for (const id of ['accio', 'pista']) el(id).classList.remove('hi');
+  if (DESA) { desaTemps('hangar', e.trams as Record<string, number>); esborraHangar(); desaVol(''); posaZona('vol'); passaA('vol', location.pathname); } else passaA('vol', location.pathname + '?inici=negada-vol');
 }
 
 const cap = new THREE.Vector3();

@@ -33,6 +33,7 @@ import { VERSIO_PARTIDA, decideix, type Partida } from './desa';
 import { MA, familia } from './sons-accions';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { Negada } from './negada';
+import { targeta } from './targeta';
 
 export interface Accio { id: string; nom: keyof typeof T.accions; on: THREE.Vector3; abast: number; zona: Zona; si: () => boolean; fes: () => void; caixa: Caixa }
 /** El que s'ha de tornar vermell quan es demana una pista: centre, mitges mides i gir. */
@@ -119,6 +120,8 @@ export class Guio {
     this.l.nau.casc.visible = false; this.l.nau.vestit.visible = false; this.vestit?.(true); this.so.cop(900, 0.15, 0.2);
     await espera(0.4); this.negre = false; void this.veus.comenta('i-a4-casc');
   }
+  /** (2026-12-24) La targeta de l'acte que comença (targeta.ts), amb la pantalla ja en negre: quan no parla ningú. */
+  private targeta(k: keyof typeof T.ui.actes): Promise<void> { const [t, s] = T.ui.actes[k]; return targeta(t, s, () => !this.veus.parlant && !this.veus.triant.length); }
   /** On és el casc plegat al costat de la nau. */
   private cascOn(): THREE.Vector3 { const c = this.l.nau.casc; c.updateWorldMatrix(true, false); return c.getWorldPosition(new THREE.Vector3()); }
   /** Salta al segon acte: el motor va, el dipòsit perd i la nau és a les fosques. */
@@ -137,7 +140,7 @@ export class Guio {
   camaNau = false;
   private async obertura() {
     await espera(0);                                   // (main.ts encara ha de dir si hi ha vestit)
-    if (!this.vestit) { this.l.nau.vestit.visible = true; await espera(2.5); await this.veus.diu('i-desperta'); await espera(1.2); await this.veus.diu('i-crida'); return; }
+    if (!this.vestit) { this.l.nau.vestit.visible = true; this.negre = true; await this.targeta('nau'); this.negre = false; await espera(2.5); await this.veus.diu('i-desperta'); await espera(1.2); await this.veus.diu('i-crida'); return; }
     this.ambCasc = true; this.intro = 'visera'; this.vestit(true); await espera(3);
     await this.veus.diu('i-desperta'); await espera(1); await this.veus.diu('i-crida'); await espera(1.4); this.radio = true;
     await this.veus.diu('v-hola', 'i-hola', 'v-aterrat', 'i-respira', 'v-respira', 'i-respira2', 'v-casc');
@@ -150,6 +153,7 @@ export class Guio {
     // (des dels seus ulls, sense la visera: així no es veu el vestit de darrere; quan ja va de carrer, sí)
     this.intro = 'ulls'; this.vista = { pos: b.clone(), a: new THREE.Vector3(-300, 140, -265) }; await espera(1.2); await this.veus.diu('i-sola'); await espera(1.2);
     this.negre = true; await espera(0.8); this.vestit(false); this.bruna.casc = null; this.l.nau.vestit.visible = true;
+    await this.targeta('nau');      // (2026-12-24) el pròleg del casc s'ha acabat: comença el joc
     this.intro = 'casc'; this.vista = { pos: b.clone().addScaledVector(f, -2.6).addScaledVector(dr, -0.8).setY(b.y + 1.7), a: b.clone().addScaledVector(f, 2).setY(b.y + 1.1) }; await espera(0.3); this.negre = false;
     await espera(2.4); this.vista = null; this.intro = null; this.reobre = this.t + 45; this.camaNau = true;      // (1530) el control, amb la càmera darrere mirant la nau
   }
@@ -377,6 +381,7 @@ export class Guio {
   private passatPoble = false;
   private async acte4() {
     this.fase = 'acte4'; this.des.tanca(); this.nivell4 = RIUADA.de; this.l.raigForca.value = RAIG.ple; this.radio = true;
+    this.negre = true; await this.targeta('fugida'); this.negre = false;      // (2026-12-24) acaba d'arribar de la presa, a negre
     // (1481) acaba de sortir de la presa: des del llac, l'aigua tapa la porta per on havia entrat; i després, l'Iri surt de la caseta
     const iri = this.bruna.pos.clone();
     // (1586) l'aigua tapa les fulles de la porta (presa.py: del llindar, a 7, fins a 11,1) abans que l'Iri digui que ja no hi és
@@ -682,7 +687,7 @@ export class Guio {
     await this.veus.diu('i-cel', 'v-veus', 'i-vent', 'v-porta', 'i-kessel', 'i-algu', 'v-llums');
     for (const m of this.l.nau.llums) m.visible = false; this.motor = 0; this.so.to(240, 50, 1.4, 0.2); await espera(1.2);
     await this.veus.diu('i-fosc'); await espera(1.2);
-    this.acabaTram('final'); this.negre = true; await espera(1.2); this.finalT = -1; this.l.raigForca.value = RAIG.sempre; this.fuita = true; this.fase = 'acte2'; await espera(0.4); this.negre = false;
+    this.acabaTram('final'); this.negre = true; await espera(1.2); this.finalT = -1; this.l.raigForca.value = RAIG.sempre; this.fuita = true; this.fase = 'acte2'; await espera(0.4); await this.targeta('antena'); this.negre = false;
     void this.acte2();
   }
   /** Els altaveus de la vall: tres notes i un avís per al personal. Sonen sols; a l'Iri no li parla ningú. */
@@ -735,7 +740,7 @@ export class Guio {
     if (aLaNau) this.finalT = 0; else this.l.raigForca.value = RAIG.ple;
     await this.veus.diu('i-don', 'v-iri', 'i-soroll', 'v-no', 'i-nomes'); while (aLaNau && this.finalT < 15) await espera(0.2);
     await espera(1.5);
-    this.acabaTram('tapar'); this.negre = true; await espera(1.2); this.finalT = -1; this.l.raigForca.value = 0.6; this.fase = 'acte3'; await espera(0.4); this.negre = false;
+    this.acabaTram('tapar'); this.negre = true; await espera(1.2); this.finalT = -1; this.l.raigForca.value = 0.6; this.fase = 'acte3'; await espera(0.4); await this.targeta('desguas'); this.negre = false;
     await espera(1.2); await this.veus.diu('v-sota', 'i-sota', 'v-sota2', 'i-sota2');
   }
 

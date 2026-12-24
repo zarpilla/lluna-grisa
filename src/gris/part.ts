@@ -1,13 +1,16 @@
 /**
- * (1526, 1535) En passar d'una part a la següent amb el botó del cartell del final, la pàgina es torna a carregar i cal un clic (so i ratolí).
- * En lloc de la portada del joc, un cartell negre amb el títol de la part que ve: el botó ho apunta aquí i joc.ts ho llegeix en carregar.
+ * (1526, 1535) En passar d'una part a la següent, la pàgina es torna a carregar i cal un clic (so i ratolí).
+ * En lloc de la portada del joc, un cartell negre amb el lloc i qui hi juga («La cisterna · la Vet»), sense números: qui passa de part ho apunta
+ * aquí i joc.ts ho llegeix en carregar. Des del 2026-12-24 el pas és sol (passaA): sense cartell de «Fi de la … part» ni taula de temps entre
+ * parts; els temps es desen (desa.ts, desaTemps) i la taula sencera surt al final del joc (taulaTemps, a volta.ts).
  */
 import { T } from './veus';
+import { llegeixTemps, type PartTemps } from './desa';
 
 const CLAU = 'lluna-grisa-part';
 export type Part = keyof typeof T.ui.parts;
 
-/** L'apunta el botó «Continua» abans de canviar de pàgina. */
+/** L'apunta qui canvia de part abans de canviar de pàgina. */
 export function partSeguent(p: Part): void { try { sessionStorage.setItem(CLAU, p); } catch { /* res */ } }
 
 /** Si s'hi arriba des d'una altra part, la portada passa a ser el títol d'aquesta. Ho crida joc.ts, abans de carregar la part. */
@@ -17,4 +20,29 @@ export function posaTitolPart(): void {
   document.documentElement.dataset.part = p;      // (1551) les parts ho miren: sense «Partida nova», i de la presa a la vall, sense clic
   const [titol, sub] = T.ui.parts[p as Part], portada = document.getElementById('portada'); if (!portada) return;
   portada.classList.add('part'); portada.querySelector('.titol')!.innerHTML = `<h1>${titol}</h1><p>${sub}</p>`;
+}
+
+/** Les parts que entren soles, sense clic (la presa, l'epíleg): el títol es queda a la vista com a mínim fins als `ms` de la pàgina. */
+export async function esperaTitol(ms = 3200): Promise<void> {
+  const p = document.documentElement.dataset.part; if (!p || !(p in T.ui.parts) || !T.ui.parts[p as Part][0]) return;
+  const falta = ms - performance.now(); if (falta > 0) await new Promise((r) => setTimeout(r, falta));
+}
+
+/** El pas a la part següent, sense clic ni cartell: el títol d'aquella part (si en té) surt a la portada de la pàgina nova. */
+export function passaA(p: Part, url: string): void { partSeguent(p); document.exitPointerLock?.(); location.assign(url); }
+
+/** La taula del final: tots els trams de totes les parts que s'han jugat, per parts (la presa, dins de la vall, abans de fugir). */
+export function taulaTemps(): string {
+  const t = llegeixTemps(), mmss = (s: number) => { const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, ss = String(Math.floor(s % 60)).padStart(2, '0'); return h ? `${h}:${String(m).padStart(2, '0')}:${ss}` : `${m}:${ss}`; }, TT = T.ui.temps;
+  const noms: Record<Exclude<PartTemps, 'presa'>, Record<string, string>> = { vall: T.ui.trams, cisterna: T.ui.tramsCisterna, negada: T.ui.tramsNegada, terminal: T.ui.tramsTerminal, hangar: T.ui.tramsHangar, vol: { vol: TT.vol } };
+  let total = 0; const blocs: string[] = [];
+  for (const p of Object.keys(noms) as (keyof typeof noms)[]) {
+    const trams = t[p] ?? {}; let files = Object.keys(noms[p]).filter((k) => trams[k] !== undefined).map((k) => [noms[p][k], trams[k]] as [string, number]);
+    if (p === 'vall' && t.presa?.presa !== undefined) { const i = files.findIndex(([n]) => n === T.ui.trams.acte4); files.splice(i < 0 ? files.length : i, 0, [TT.presa, t.presa.presa]); }
+    if (!files.length) continue;
+    const sub = files.reduce((a, [, s]) => a + s, 0); total += sub; files = files.filter(([, s]) => s >= 0);
+    blocs.push(`<table><tr><th>${TT.parts[p]}</th><th>${mmss(sub)}</th></tr>${files.map(([n, s]) => `<tr><td>${n}</td><td>${mmss(s)}</td></tr>`).join('')}</table>`);
+  }
+  if (!blocs.length) return '';
+  return `<p>${TT.titol}</p><div class="temps">${blocs.join('')}</div><table class="total"><tr><th>${T.ui.total}</th><th>${mmss(total)}</th></tr></table>`;
 }

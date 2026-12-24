@@ -32,11 +32,11 @@ import { CAMERES, GRAONS, feLloc, zona, type Zona } from './lloc';
 import { AIRE, Guio, type Accio, type Pista } from './guio';
 import { CASA, NAU, POBLE, SOLC } from './mides';
 import { Veus, T } from './veus';
-import { partSeguent } from './part';
+import { partSeguent, passaA } from './part';
 import { So } from './so';
 import { Musica, type Ambient } from './musica';
 import { Bot } from './bot';
-import { CLAU_MUSICA, desa, esborra, esborraPresa, llegeix, llegeixVol, posaZona, zonaDesada } from './desa';
+import { CLAU_MUSICA, desa, desaTemps, esborra, esborraPresa, llegeix, llegeixVol, posaZona, zonaDesada } from './desa';
 import { Cuina } from './cuina';
 import { Carrer } from './carrer';
 import { Zones, aPresa } from './zones';
@@ -472,8 +472,8 @@ async function main() {
     el('visera').classList.toggle('hi', guio.intro === 'visera'); if (guio.intro === 'visera' && frame % 6 === 0) pintaVisera(el('visera'), ara());
     el('radio').classList.toggle('hi', guio.radio); el('esquitx').style.opacity = String(guio.esquitx * 0.7);
     if (DESA && performance.now() - desatT > 2000) { desatT = performance.now(); desaAra(); }
-    if (guio.aDins && !bot && !fi) { fi = true; esborraPresa(); posaZona('presa'); try { sessionStorage.setItem('lluna-grisa-de-la-vall', '1'); } catch { /* res */ } const q = new URLSearchParams(location.search); for (const k of ['inici', 'nou', 'bici', 'auto']) q.delete(k); location.assign(location.pathname + (q.size ? '?' + q : '')); }
-    if (guio.acabat && !fi) { fi = true; document.exitPointerLock?.(); mostraFi(guio, mesures, backend); }
+    if (guio.aDins && !bot && !fi) { fi = true; esborraPresa(); posaZona('presa'); partSeguent('presa'); try { sessionStorage.setItem('lluna-grisa-de-la-vall', '1'); } catch { /* res */ } const q = new URLSearchParams(location.search); for (const k of ['inici', 'nou', 'bici', 'auto']) q.delete(k); location.assign(location.pathname + (q.size ? '?' + q : '')); }
+    if (guio.acabat && !fi) { fi = true; document.exitPointerLock?.(); mostraFi(guio, mesures, backend, DESA, !!bot); }
     if (DBG && frame % 10 === 0) { const s = mesures.finestra(); el('mesures').textContent = `${backend} · ${s.fps.toFixed(0)} fps (pitjor ${s.pitjor.toFixed(0)} ms) · ${quadre.vores} ${Math.round(resolucio.grau.mida * 100)}% · ${renderer.info.render.drawCalls} crides · gràfica ${(renderer.info.memory.texturesSize / 1e6).toFixed(0)} MB de textures, ${((renderer.info.memory.attributesSize + renderer.info.memory.indexAttributesSize) / 1e6).toFixed(0)} de malles (${textures.senceres} senceres de prop) · ${bruna.estat} · ${z} · ${guio.onEs}\nx ${bruna.pos.x.toFixed(1)} y ${bruna.pos.y.toFixed(1)} z ${bruna.pos.z.toFixed(1)}${bot ? '\n' + bot.pas + ' ' + bot.avaria : ''}`; }
   });
 }
@@ -491,21 +491,27 @@ const dirCam = (y: number, p: number) => new THREE.Vector3(Math.sin(y) * Math.co
 
 /** Els fps i les estrebades al cartell del final: només per provar (?fps, ?bot), no per a la jugadora (1535). */
 const TECNIC = new URLSearchParams(location.search).has('fps') || new URLSearchParams(location.search).has('bot');
-function mostraFi(g: Guio, m: Mesures, backend: string) {
-  const mmss = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+/**
+ * El final de la vall (la part 1, al salt; o la part 3, a Cabal). (2026-12-24, 1604) Sense cartell de «Fi de la … part» ni taula: la pantalla ja és
+ * negra, els temps es desen per a la taula del final del joc (part.ts) i es passa sol a la part següent, que surt amb el seu títol. Amb el bot,
+ * el cartell de sempre amb els temps (la prova automàtica els llegeix).
+ */
+function mostraFi(g: Guio, m: Mesures, backend: string, desaT: boolean, ambBot: boolean) {
+  const mmss = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`, prova = new URLSearchParams(location.search).has('inici');
   if (g.p3) {
     const t3 = g.p3.tramsFets, k3 = (Object.keys(T.ui.tramsNegada) as (keyof typeof T.ui.tramsNegada)[]).filter((k) => t3[k] !== undefined), tot = k3.reduce((a, k) => a + t3[k], 0), r3 = m.resum();
-    el('fi').innerHTML = `<h1>${T.ui.fiPart3}</h1><p>${T.ui.continuara3}</p><table>${k3.map((k) => `<tr><td>${T.ui.tramsNegada[k]}</td><td>${mmss(t3[k])}</td></tr>`).join('')}<tr><th>${T.ui.total}</th><th>${mmss(tot)}</th></tr></table>${TECNIC ? `<p>${backend} · ${r3.fps_mitjana} ${T.ui.mitjana} · ${r3.estrebades_50ms} ${T.ui.estrebades}</p>` : ''}<button onclick="location.reload()">${T.ui.torna}</button> <button id="aVet4">${T.ui.continuaVet}</button>`;
-    document.getElementById('aVet4')?.addEventListener('click', () => { partSeguent('terminal'); posaZona('terminal'); location.assign(location.pathname + (new URLSearchParams(location.search).has('inici') ? '?terminal' : '')); });
-    el('fi').classList.add('hi'); (window as any).__gris.resultat = { trams: t3, total: tot, ...r3, backend }; return;
+    (window as any).__gris.resultat = { trams: t3, total: tot, ...r3, backend };
+    if (!ambBot) { if (desaT) desaTemps('negada', t3); posaZona('terminal'); passaA('terminal', location.pathname + (prova ? '?terminal' : '')); return; }
+    el('fi').innerHTML = `<h1>${T.ui.titol}</h1><table>${k3.map((k) => `<tr><td>${T.ui.tramsNegada[k]}</td><td>${mmss(t3[k])}</td></tr>`).join('')}<tr><th>${T.ui.total}</th><th>${mmss(tot)}</th></tr></table>${TECNIC ? `<p>${backend} · ${r3.fps_mitjana} ${T.ui.mitjana} · ${r3.estrebades_50ms} ${T.ui.estrebades}</p>` : ''}<button onclick="location.reload()">${T.ui.torna}</button>`;
+    el('fi').classList.add('hi'); return;
   }
   const files = (Object.keys(T.ui.trams) as (keyof typeof T.ui.trams)[]).filter((k) => g.trams[k] !== undefined);
   const total = files.reduce((a, k) => a + g.trams[k]!, 0), r = m.resum();
-  el('fi').innerHTML = `<h1>${g.onEs === 'salt' ? T.ui.fiPart : T.ui.titol}</h1>${g.onEs === 'salt' ? `<p>${T.ui.continuara}</p>` : ''}<table>${files.map((k) => `<tr><td>${T.ui.trams[k]}</td><td>${mmss(g.trams[k]!)}</td></tr>`).join('')}<tr><th>${T.ui.total}</th><th>${mmss(total)}</th></tr></table>${TECNIC ? `<p>${backend} · ${r.fps_mitjana} ${T.ui.mitjana} · ${r.estrebades_50ms} ${T.ui.estrebades}</p>` : ''}<button onclick="location.reload()">${T.ui.torna}</button>${g.onEs === 'salt' ? ` <button id="aVet">${T.ui.continuaVet}</button>` : ''}`;
-  el('fi').classList.add('hi');
-  // la part 2 (cisterna/main.ts): joc.ts la tria per la zona desada
-  document.getElementById('aVet')?.addEventListener('click', () => { partSeguent('cisterna'); posaZona('cisterna'); location.assign(location.pathname + (new URLSearchParams(location.search).has('inici') ? '?cisterna' : '')); });
   (window as any).__gris.resultat = { trams: g.trams, total, ...r, backend };
+  // la part 2 (cisterna/main.ts): joc.ts la tria per la zona desada
+  if (g.onEs === 'salt' && !ambBot) { if (desaT) desaTemps('vall', g.trams as Record<string, number>); posaZona('cisterna'); passaA('cisterna', location.pathname + (prova ? '?cisterna' : '')); return; }
+  el('fi').innerHTML = `<h1>${T.ui.titol}</h1><table>${files.map((k) => `<tr><td>${T.ui.trams[k]}</td><td>${mmss(g.trams[k]!)}</td></tr>`).join('')}<tr><th>${T.ui.total}</th><th>${mmss(total)}</th></tr></table>${TECNIC ? `<p>${backend} · ${r.fps_mitjana} ${T.ui.mitjana} · ${r.estrebades_50ms} ${T.ui.estrebades}</p>` : ''}<button onclick="location.reload()">${T.ui.torna}</button>`;
+  el('fi').classList.add('hi');
 }
 
 main().catch((e) => { const s = document.getElementById('estat'); if (s) s.textContent = T.ui.error + (e?.message ?? e); console.error(e); });

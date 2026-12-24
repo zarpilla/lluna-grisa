@@ -17,10 +17,10 @@ import { So } from '../so';
 import { MA, familia } from '../sons-accions';
 import { Musica } from '../musica';
 import { T, Veus, type Linia, type Tria } from '../veus';
-import { partSeguent } from '../part';
+import { passaA } from '../part';
 import { placa } from '../presa/sales';
 import { FONS, GUARDA_Y, HANGAR, MOLLS, MOLL_IRI, TALLER, feSales } from './sales';
-import { decidit, desaTerminal, esborraHangar, esborraTerminal, llegeixTerminal, marcaOmbra, posaZona } from '../desa';
+import { decidit, desaTemps, desaTerminal, esborraHangar, esborraTerminal, llegeixTerminal, marcaOmbra, posaZona } from '../desa';
 
 const Q = new URLSearchParams(location.search), el = (id: string) => document.getElementById(id)!, V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const { clamp } = THREE.MathUtils;
@@ -271,12 +271,11 @@ function mou(dt: number): void {
 /** En sortir del canal: si la sortida és tancada o un moll obert, l'avís i el supervisor a la sala d'arribada; algú ho deixa com era. */
 function surtCanal(): void { if (e.sortida && e.oberta < 0) return; e.sortida = true; e.oberta = -1; L('te-c-zero'); sup.t = 0; sup.zona = zonaAra; }
 
+/** El final de la part 4: sense cartell (2026-12-24), es desen els temps per a la taula del final del joc i es passa sola a l'hangar. */
 function mostraFi(): void {
-  const mmss = (t: number) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
-  const files = (Object.keys(T.ui.tramsTerminal) as Tram[]).filter((k) => e.trams[k] !== undefined), total = files.reduce((x, k) => x + e.trams[k]!, 0);
-  el('fi').innerHTML = `<h1>${T.ui.fiPart4}</h1><p>${T.ui.continuara4}</p><table>${files.map((k) => `<tr><td>${T.ui.tramsTerminal[k]}</td><td>${mmss(e.trams[k]!)}</td></tr>`).join('')}<tr><th>${T.ui.total}</th><th>${mmss(total)}</th></tr></table><button onclick="location.reload()">${T.ui.torna}</button> <button id="aTotes">${T.ui.continuaTotes}</button>`;
-  el('fi').classList.add('hi'); for (const id of ['accio', 'pista']) el(id).classList.remove('hi');
-  document.getElementById('aTotes')?.addEventListener('click', () => { partSeguent('hangar'); esborraHangar(); posaZona('hangar'); location.assign(location.pathname); });
+  for (const id of ['accio', 'pista']) el(id).classList.remove('hi');
+  if (DESA) desaTemps('terminal', e.trams as Record<string, number>);
+  esborraHangar(); posaZona('hangar'); passaA('hangar', location.pathname);
 }
 
 // ---- L'autosave ----

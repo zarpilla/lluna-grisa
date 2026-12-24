@@ -58,6 +58,16 @@
   #credits .espai { height: 7vh; }
   #credits button { position: absolute; left: 50%; bottom: 14vh; transform: translateX(-50%); opacity: 0; transition: opacity 1.5s; font: inherit; color: inherit; background: #2b3138; border: 1px solid #59636d; border-radius: 6px; padding: 8px 20px; cursor: pointer; }
   #credits button.hi { opacity: 1; }
+  /* la taula de temps del final (part.ts, taulaTemps): un bloc per part */
+  #fi .temps { columns: 3 260px; column-gap: 36px; width: min(980px, 92vw); max-height: 66vh; overflow: auto; font-size: 14px; }
+  #fi .temps table { width: 100%; margin-bottom: 12px; break-inside: avoid; } #fi .temps td, #fi .temps th { padding: 2px 8px; } #fi .temps th { font-weight: 600; border-bottom: 1px solid rgba(238, 240, 241, .25); }
+  #fi table.total { font-size: 18px; }
+  /* la targeta d'un acte, dins de la vall (targeta.ts): el títol sobre el negre, com el de les parts; la resta de la UI s'amaga */
+  #targeta { position: fixed; inset: 0; z-index: 3; display: grid; place-content: center; text-align: center; pointer-events: none; opacity: 0; transition: opacity .8s; text-shadow: 0 2px 12px rgba(0, 0, 0, .55); }
+  #targeta.hi { opacity: 1; transition: opacity .9s; }
+  #targeta h1 { margin: 0; font: 300 clamp(32px, 5.5vw, 72px)/1 "IBM Plex Sans", system-ui, sans-serif; letter-spacing: .16em; text-transform: uppercase; }
+  #targeta p { margin: 14px 0 0; font-size: 15px; letter-spacing: .34em; text-transform: uppercase; opacity: .8; }
+  body.targeta #accio, body.targeta #sobre, body.targeta #ajuda, body.targeta #radio, body.targeta #pista, body.targeta #on { visibility: hidden; }
   #fi button { font: inherit; color: inherit; background: #2b3138; border: 1px solid #59636d; border-radius: 6px; padding: 8px 20px; cursor: pointer; }
   #visera { inset: 0; background: radial-gradient(ellipse 72% 78% at 50% 46%, transparent 62%, rgba(18, 14, 8, .55) 80%, #0b0a08 96%); transition: opacity .6s; }
   #visera::before { content: ""; position: absolute; inset: 0; background: linear-gradient(170deg, rgba(255, 214, 150, .10), transparent 45%, rgba(255, 190, 110, .08)); }

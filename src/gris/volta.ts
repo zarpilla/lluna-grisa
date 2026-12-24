@@ -12,13 +12,13 @@ import type { Guio } from './guio';
 import type { Lloc } from './lloc';
 import type { So } from './so';
 import { T, type Veus, type Linia } from './veus';
-import { partSeguent } from './part';
-import { cops, type Balisa, type ProvaVol } from './vol';
+import { passaA, taulaTemps } from './part';
+import { type Balisa, type ProvaVol } from './vol';
 import { BARCA_BOIA, BOIA, CON_F, DOC, ESCOMBRA, FOCUS, NIVELL_P3 as N, TEULADA } from './negada';
 import { ES, GIR_ESCOLA, aEscola } from './escola';
 import { POBLE } from './mides';
 import { aPresa } from './zones';
-import { desaVol, posaZona } from './desa';
+import { desaTemps, desaVol, posaZona } from './desa';
 import { Credits } from './credits';
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z), Y = V(0, 1, 0);
@@ -169,10 +169,12 @@ export class Volta {
     this.manega.visible = !!b; if (b) { this.manega.position.copy(a).lerp(b, 0.5); this.manega.scale.y = a.distanceTo(b); this.manega.quaternion.setFromUnitVectors(Y, b.sub(a).normalize()); }
   }
 
+  /** El final del vol: sense cartell (2026-12-24), es desa el temps i es passa sol a l'epíleg. I després dels crèdits de l'epíleg, «Fi» i la taula de
+   *  temps de tot el joc (part.ts, taulaTemps). */
   private mostraFi() {
     document.exitPointerLock?.(); const e = document.getElementById('fi')!;
-    if (this.epileg) { e.innerHTML = `<h1>${T.vol.fiEpileg}</h1><button onclick="location.reload()">${T.ui.torna}</button>`; e.classList.add('hi'); return; }
-    e.innerHTML = `<h1>${T.vol.fiVolta}</h1><p>${T.vol.fiVolta2}</p><p>${Math.floor(this.t / 60)}:${String(Math.floor(this.t % 60)).padStart(2, '0')} · ${cops(T.vol.fiFocus, this.enxampades)}</p><button onclick="location.reload()">${T.ui.torna}</button> <button id="aEpileg">${T.vol.continuaEpileg}</button>`; e.classList.add('hi');
-    document.getElementById('aEpileg')?.addEventListener('click', () => { partSeguent('epileg'); if (this.desa) { desaVol(''); posaZona('epileg'); location.assign(location.pathname); } else location.assign(location.pathname + '?inici=epileg'); });
+    if (this.epileg) { e.innerHTML = `<h1>${T.vol.fiEpileg}</h1>${taulaTemps()}<button onclick="location.reload()">${T.ui.torna}</button>`; e.classList.add('hi'); return; }
+    if (this.desa) { desaTemps('vol', { vol: this.t }); desaVol(''); posaZona('epileg'); passaA('epileg', location.pathname); } else passaA('epileg', location.pathname + '?inici=epileg');
   }
+
 }

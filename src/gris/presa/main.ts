@@ -18,10 +18,10 @@ import { So } from '../so';
 import { MA, familia } from '../sons-accions';
 import { Musica } from '../musica';
 import { T, Veus } from '../veus';
-import { partSeguent } from '../part';
+import { esperaTitol, partSeguent } from '../part';
 import { ESCALES, feSales } from './sales';
 import { AcabatSales } from './acabat';
-import { decideix, desa, desaPresa, esborraPresa, llegeix, llegeixPresa, posaZona } from '../desa';
+import { decideix, desa, desaPresa, desaTemps, esborraPresa, llegeix, llegeixPresa, posaZona } from '../desa';
 
 const Q = new URLSearchParams(location.search), el = (id: string) => document.getElementById(id)!, V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const { clamp, lerp, damp, smoothstep: ss } = THREE.MathUtils;
@@ -55,6 +55,7 @@ const e = {
   y: ja('caseta') ? 12 : ja('menjador') ? 2 : ja('comptadors') ? 12 : INICI === 'tunel' ? 7 : 2, desti: null as number | null, buida: false,                                                             // la gàbia
   pou: [false, false], preu: 1, preuObj: 1, gent: (ja('menjador') ? 'fora' : 'sopen') as 'sopen' | 'avisats' | 'passen' | 'fora', gentT: 0, porta: ja('menjador') ? 1 : 0,
   vidres: [1, -1, 1], planol: ja('caseta'), dalt: ja('caseta') ? 1 : 0, final: -1,
+  t: 0,         // els segons de joc dins de la presa (la taula de temps del final: part.ts)
   torn: 0,      // els segons que fa que l'Iri és als comptadors sense tocar Aqua: al cap de TORN, el canvi de torn els fa sortir igualment
 };
 // la partida desada: l'estat tal com era (la gàbia on era, i si baixava buida, que acabi de baixar; si ja s'havia resolt la taula, amunt com queda després)
@@ -279,10 +280,11 @@ el('ajuda').innerHTML = T.ui.ajudaPresa;
 // si s'hi arriba des de la vall, entra de dret; si s'obre el joc i la partida era aquí, primer la portada (1368)
 let deLaVall = Q.has('inici'); try { deLaVall ||= sessionStorage.getItem('lluna-grisa-de-la-vall') === '1'; sessionStorage.removeItem('lluna-grisa-de-la-vall'); } catch { /* res */ }
 if (!deLaVall) { el('estat').textContent = T.ui.clicaPresa; await new Promise<void>((r) => addEventListener('pointerdown', () => { engega(); r(); }, { once: true })); }
+else await esperaTitol();      // (2026-12-24) de la vall, sense clic: la targeta «La presa · l'Iri» es queda una estona a la vista
 el('portada').remove(); if (Q.has('inici')) el('foscor').style.transition = 'opacity .8s'; el('foscor').classList.add('fora');      // (el fos llarg, només quan s'hi arriba des de la vall)
 
 await renderer.setAnimationLoop(() => {
-  rellotge.update(); const dt = Math.min(rellotge.getDelta(), 0.05); ara += dt; if (++frame === 120) confia();
+  rellotge.update(); const dt = Math.min(rellotge.getDelta(), 0.05); ara += dt; if (!acabat) e.t += dt; if (++frame === 120) confia();
   if (e.final >= 0) { e.final += dt; if (final()) { renderer.render(scene, camera); return; } }
   mou(dt);
   const t = (...c: string[]) => (c.some((x) => tecles.has(x)) ? 1 : 0);
@@ -316,6 +318,7 @@ function final(): boolean {
   if (e.final < 1.6) { if (e.final > 0.6) el('foscor').className = 'negre'; return false; }
   if (!acabat) {
     acabat = true; if (DESA) esborraPresa(); for (const id of ['accio', 'pista']) el(id).classList.remove('hi');
+    if (DESA) desaTemps('presa', { presa: e.t });
     partSeguent('surt'); const p = DESA ? llegeix() : null; if (p) { p.fase = 'acte4-inici'; if (fet.has('aqua-aturada') && !p.vist.includes('aqua-aturada')) p.vist.push('aqua-aturada'); desa(p); posaZona('vall'); location.assign(location.pathname); } else { posaZona('vall'); location.assign(location.pathname + '?inici=acte4'); }
   }
   return true;
