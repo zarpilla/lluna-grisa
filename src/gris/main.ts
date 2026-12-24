@@ -135,7 +135,10 @@ async function main() {
   const fuita = new THREE.Group(); fuita.add(feFil(raja, atm, 0.03), feFil(corre, atm, 0.03)); fora.add(zones.antena.raig, fuita);
   const desguas = new Desguas(fora, fisica, atm);
   // «La Puntual», als seus cavallets, o on la vam deixar (1395)
-  let mat3 = false, submergida = 0; const secaOn = new THREE.Vector3(); let riuadaAra = () => false; const barca = new Barca(fisica, bruna, ter.alcada.bind(ter), (x, z) => ter.esLlac(x, z) || (riuadaAra() && costatLlac(x, z)), () => atm.aigua.value as number); zones.feBarca(barca);      // (amb la riuada, també sobre el poble negat)
+  let mat3 = false, submergida = 0; const secaOn = new THREE.Vector3();
+  // (1598) les molles: on ha passat fa poc (un punt cada 2 m). Si la jugadora prova de sortir cap a banda i banda i no es mou en 2,5 s, està
+  // encallada (entre les roques de l'escullera, per exemple): torna a una molla d'uns metres enrere. Empènyer una paret cap a un sol costat no compta.
+  const molles: THREE.Vector3[] = [], encalla = { t: 0, de: new THREE.Vector3(), x: 0, z: 0, n: 0 }; let riuadaAra = () => false; const barca = new Barca(fisica, bruna, ter.alcada.bind(ter), (x, z) => ter.esLlac(x, z) || (riuadaAra() && costatLlac(x, z)), () => atm.aigua.value as number); zones.feBarca(barca);      // (amb la riuada, també sobre el poble negat)
   if (PARTIDA?.barca) { barca.posa(PARTIDA.barca.estat, new THREE.Vector3(...PARTIDA.barca.pos), PARTIDA.barca.rumb); zones.racons.treuBarca(PARTIDA.barca.estat !== 'cavallets'); }
   const buidatge = new Buidatge(fora, ter.alcada.bind(ter));
   const riuada = feAigua(ter, atm, { x: 0, z: 0, mida: ter.info.aigua?.mida ?? 1536, mascara: mascaraRiuada }); riuada.visible = false; fora.add(riuada);      // l'acte 4: l'aigua surt del llac
@@ -388,6 +391,18 @@ async function main() {
     // si tot i així l'aigua la cobreix (un forat, una roca), torna on era seca (1466)
     if (!dins && !barca.muntada && !guio.amagada && !guio.vista && guio.finalT < 0) { const aig = (ter.esLlac(bruna.pos.x, bruna.pos.z) || (guio.riuada && costatLlac(bruna.pos.x, bruna.pos.z))) && bruna.pos.y < (atm.aigua.value as number) - 1.1;
       if (!aig) { submergida = 0; if (bruna.pos.y > (atm.aigua.value as number) + 0.3 || !ter.esLlac(bruna.pos.x, bruna.pos.z)) secaOn.copy(bruna.pos); } else if ((submergida += dt) > 2 && secaOn.lengthSq() > 0) { submergida = 0; bruna.teletransporta(secaOn.clone().setY(Math.max(secaOn.y, superficie(secaOn.x, secaOn.z)) + 0.2)); } }
+    if (!dins && !barca.muntada && !guio.vista && guio.finalT < 0 && (bruna.estat === 'terra' || bici.muntada) && !bruna.anant) {
+      if (!molles.length || bruna.pos.distanceTo(molles[molles.length - 1]) > 2) { molles.push(bruna.pos.clone()); if (molles.length > 8) molles.shift(); }
+      if (e.x || e.z) {
+        if (encalla.n === 0 || bruna.pos.distanceTo(encalla.de) > 0.5) Object.assign(encalla, { t: 0, x: 0, z: 0, n: 0 }), encalla.de.copy(bruna.pos);
+        const a = yawE + Math.atan2(e.x, e.z); encalla.t += dt; encalla.x += Math.cos(a) * dt; encalla.z += Math.sin(a) * dt; encalla.n++;
+        if (encalla.t > 2.5 && Math.hypot(encalla.x, encalla.z) / encalla.t < 0.6) {
+          const m = [...molles].reverse().find((q) => q.distanceTo(bruna.pos) > 3.5);
+          if (m) { if (bici.muntada) bici.v = 0; bruna.teletransporta(m.clone().setY(m.y + 0.15)); molles.length = 0; molles.push(m.clone()); }
+          encalla.n = 0;
+        }
+      }
+    } else encalla.n = 0;
     riuada.visible = guio.riuada;
     const tope = bruna.pos.x > 300 && bruna.pos.z < -330 ? 640 : 560;          // (al congost, l'esllavissada és més enllà)
     if (Math.hypot(bruna.pos.x, bruna.pos.z) > tope && Math.hypot(bruna.pos.x, bruna.pos.z) > Math.hypot(abans.x, abans.z)) bruna.teletransporta(abans);   // la vall s'acaba aquí (provisional)

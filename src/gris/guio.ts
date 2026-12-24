@@ -564,7 +564,7 @@ export class Guio {
         const A = this.ant, P = (k: keyof typeof TOCA) => { const [x, y, z] = TOCA[k]; return aPresa(x, y, z); }, m = aPresa(40, 24.5, -3);
         if (Math.hypot(p.x - m.x, p.z - m.z) > 14 || p.y < 20) {
           if (this.valBici(p, m)) return { text: 'bici', on: this.bici.on };
-          return { text: 'antena', on: this.perCami(p, 1) ?? aPresa(42.4, 29.5, -3.7) };
+          return { text: 'antena', on: this.perCami(p, 1) ?? this.alTerraple(p) ?? aPresa(42.4, 29.5, -3.7) };
         }
         if (A.corrent) return { text: 'plat', on: P('maneta') };
         if (!A.entra) return { text: 'entra', on: P('roda') };
@@ -572,7 +572,7 @@ export class Guio {
         return A.plena ? { text: 'palanca', on: P('palanca') } : { text: 'omple', on: null };
       }
       case 'acte3': {
-        const D = this.des, m = TOCA_DESGUAS.palanca; if (Math.hypot(p.x - m.x, p.z - m.z) > 14 || p.y < 20) return this.valBici(p, m) ? { text: 'bici', on: this.bici.on } : { text: 'desguasPresa', on: this.perCami(p, 1) ?? m };
+        const D = this.des, m = TOCA_DESGUAS.palanca; if (Math.hypot(p.x - m.x, p.z - m.z) > 14 || p.y < 20) return this.valBici(p, m) ? { text: 'bici', on: this.bici.on } : { text: 'desguasPresa', on: this.perCami(p, 1) ?? this.alTerraple(p) ?? m };
         return D.equilibrat ? { text: 'desObre', on: m } : D.omple ? { text: 'omple', on: null } : this.vist.has('desGruny') ? { text: 'desIguala', on: TOCA_DESGUAS.roda } : { text: 'desPalanca', on: m };      // (de la comporta no en sap res fins que la palanca no gruny)
       }
       case 'acte4': return !aLaNau ? { text: 'a4Nau', on: p.y > 21 && Math.hypot(p.x - 300, p.z + 215) < 90 && Math.hypot(p.x - FI_CAMI.x, p.z - FI_CAMI.z) > 10 ? FI_CAMI : this.perCami(p, -1) ?? sostre } : v.has('a4-casc') ? { text: 'a4Engega', on: nau.engega } : { text: 'a4Casc', on: this.cascOn() };      // (dalt de la presa, primer cap al camí: 1466)
@@ -614,6 +614,9 @@ export class Guio {
     if (cap > 0 && m > 25 && i === 0 && Math.hypot(p.x - 300, p.z + 215) < Math.hypot(F[0][0] - 300, F[0][1] + 215)) return null;
     return new THREE.Vector3(F[j][0], p.y + 1, F[j][1]);
   }
+  /** (1598) Si és a baix, a la riba del llac sota el cap est de la presa: primer, al capdamunt del terraplè (on s'acaba el camí). En línia recta cap a
+   *  la coronació, la pista passava per l'escullera, entre roques on l'Iri s'encallava. */
+  private alTerraple(p: THREE.Vector3): THREE.Vector3 | null { return p.y < 20 && Math.hypot(p.x - 300, p.z + 215) < 90 && Math.hypot(p.x - FI_CAMI.x, p.z - FI_CAMI.z) > 6 ? FI_CAMI : null; }
   /** Si la bicicleta ve de pas per anar a `m`, i és lluny. */
   private valBici(p: THREE.Vector3, m: THREE.Vector3): boolean { const c = this.bici.pos, lluny = Math.hypot(p.x - m.x, p.z - m.z); return !this.bici.muntada && lluny > 150 && Math.hypot(p.x - c.x, p.z - c.z) < lluny && Math.hypot(c.x - m.x, c.z - m.z) < lluny + 20; }
   private pistaGoma(p: THREE.Vector3, diposit: THREE.Vector3): Pista {
