@@ -35,6 +35,8 @@ const { renderer, confia } = await creaRenderer(T.ui.grafica);
 await RAPIER.init();
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.1, 400); scene.background = new THREE.Color('#0b0d10');
 const mon = new RAPIER.World({ x: 0, y: -9.81, z: 0 }), caixes = new Caixes(scene, mon), s = feSales(scene, caixes), veus = new Veus(), so = new So(), musica = new Musica();
+// (1607) sota la Guarda 3 i la seva passarel·la, entre els motors de baix, no s'hi pot ficar: la Vet hi quedava tapada des de totes les càmeres
+mon.createCollider(RAPIER.ColliderDesc.cuboid(1.45, 0.8, 3.35).setTranslation(MOLLS[MOLL_IRI], 0.8, 7.65).setFriction(0));
 const engega = () => { so.engega(); if (!Q.has('sensemusica')) musica.engega(); };
 
 // ---- La llum: com a la cisterna, un focus que la segueix i ambient ----
