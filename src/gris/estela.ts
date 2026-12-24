@@ -44,6 +44,16 @@ export class CampOnes {
       const g = Math.exp(-((i - ci) ** 2 + (j - cj) ** 2) * D * D / (r * r)), k = j * N + i; this.h[k] += a * g; this.f[k] = Math.min(1, this.f[k] + escuma * g);
     }
   }
+  /** L'aire que baixa de la guarda (`s`, 0–1): enfonsa l'aigua a sota, en surten rotllanes i un arrissat, i un cercle d'escuma. `t`: el rellotge; `v`: a quina velocitat hi passa. */
+  aire(x: number, z: number, s: number, t: number, v: number): void {
+    const ci = x / D - this.i0, cj = z / D - this.j0, R = Math.ceil(5 / D), p = 4.2 * s * (1 + 0.55 * Math.sin(t * 8) + 0.4 * Math.sin(t * 13 + 1)) * PAS, e = s * s * (0.9 + Math.min(v, 30) * 0.12) * PAS;
+    for (let j = Math.max(1, Math.floor(cj) - R); j <= Math.min(N - 2, cj + R); j++) for (let i = Math.max(1, Math.floor(ci) - R); i <= Math.min(N - 2, ci + R); i++) {
+      const d2 = ((i - ci) ** 2 + (j - cj) ** 2) * D * D, k = j * N + i, vora = (Math.sqrt(d2) - 2.7) / 0.9; this.v[k] -= p * Math.exp(-d2 / 3.6); this.f[k] = Math.min(1, Math.max(this.f[k], Math.min(0.42, this.f[k] + e * Math.exp(-vora * vora))));
+    }
+    for (let q = 0; q < 5; q++) { const g = Math.random() * Math.PI * 2, d = 1 + Math.random() * 3.6; this.cop(x + Math.cos(g) * d, z + Math.sin(g) * d, 0.16, (Math.random() - 0.5) * 0.05 * s); }
+  }
+  /** El buc ha canviat de lloc de cop: el pas següent no compta. */
+  oblida(): void { this.net = true; }
   /** Quanta aigua aparta el buc ara: on ha crescut des del pas anterior, l'aigua puja; on ha minvat, baixa. `calat`: fins on s'enfonsa, des de l'origen del model. */
   buc(x: number, z: number, rumb: number, calat: number, v: number, forca: number): void {
     const { ara, abans, h, f } = this, s = Math.sin(rumb), c = Math.cos(rumb), ci = x / D - this.i0, cj = z / D - this.j0, R = Math.ceil(2.4 / D); ara.fill(0);
@@ -68,7 +78,7 @@ export class CampOnes {
   }
 }
 
-const GOTES = 90;
+const GOTES = 260, NUVOLS = 18;
 export class Estela {
   readonly camp = new CampOnes();
   private dades = new Uint16Array(N * N * 2);
@@ -79,6 +89,9 @@ export class Estela {
   readonly riuada = uniform(0);
   private gotes!: THREE.InstancedMesh; private g = Array.from({ length: GOTES }, () => ({ p: new THREE.Vector3(), v: new THREE.Vector3(), r: 0, viva: false })); private seg = 0;
   private barca: Barca | null = null; private nivell: () => number = () => 0; private resta = 0; private pales = [0, 1].map(() => ({ p: new THREE.Vector3(), ara: new THREE.Vector3(), dins: 0, a: 0, degota: 0 })); private de = new THREE.Vector3(1e9, 0, 0);
+  /** La guarda, si vola a sobre de l'aigua: on, a quina velocitat i amb quina força hi arriba l'aire (0–1). La posa main.ts cada fotograma. */
+  readonly guarda = { p: new THREE.Vector3(), v: new THREE.Vector3(), s: 0 };
+  private nuvols: { s: THREE.Sprite; v: THREE.Vector3; t: number; o: number }[] = []; private mig = new THREE.Vector3(1e9, 0, 0); private viu = 0; private rell = 0; private ruixa = 0; private boira = 0; private xopa = 0; private degota = 0; private yAbans = 0; private capB = 0;
   /** La malla de l'aigua de prop (la fa aigua.ts). */
   malla: THREE.Mesh | null = null;
 
@@ -89,6 +102,9 @@ export class Estela {
     this.barca = barca; this.nivell = nivell;
     const m = new THREE.MeshStandardNodeMaterial({ color: '#cfd8da', roughness: 0.12, transparent: true, opacity: 0.75 }); m.depthWrite = false;
     this.gotes = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), m, GOTES); this.gotes.frustumCulled = false; this.gotes.renderOrder = 3; this.gotes.visible = false; escena.add(this.gotes);
+    // la boirina que aixeca la guarda: taques toves que creixen i es desfan
+    const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d')!, d = x.createRadialGradient(32, 32, 0, 32, 32, 32); d.addColorStop(0, 'rgba(255,255,255,1)'); d.addColorStop(0.45, 'rgba(255,255,255,.4)'); d.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = d; x.fillRect(0, 0, 64, 64);
+    const t = new THREE.CanvasTexture(c); for (let i = 0; i < NUVOLS; i++) { const s = new THREE.Sprite(new THREE.SpriteNodeMaterial({ map: t, color: '#aab6ba', transparent: true, opacity: 0, depthWrite: false })); s.visible = false; s.renderOrder = 4; escena.add(s); this.nuvols.push({ s, v: new THREE.Vector3(), t: 1, o: 0 }); }
   }
 
   // ---- El que en llegeix el material de l'aigua ----
@@ -108,7 +124,8 @@ export class Estela {
   /** A quants metres és del buc, per fora (negatiu: a dins), a l'alçada de l'aigua. */
   alBuc(): any {
     const p = this.inversa.mul(vec4(positionWorld, 1)).xyz, u = clamp(abs(p.z).div(LLARG), 0, 1), a = pow(max(float(0.02), sub(1, pow(u, 2.6))), 0.6).mul(0.74), h = u.mul(u).mul(0.22).add(0.58);
-    return max(abs(p.x).sub(a.mul(pow(clamp(p.y.sub(FONS).div(h), 0.0001, 1), 0.2727))), abs(p.z).sub(LLARG + 0.02));
+    // (i si la barca penja, l'aigua de sota no és a dins)
+    return max(float(FONS).sub(p.y), max(abs(p.x).sub(a.mul(pow(clamp(p.y.sub(FONS).div(h), 0.0001, 1), 0.2727))), abs(p.z).sub(LLARG + 0.02)));
   }
   /** L'escuma (0–1): la que ha deixat la simulació, trencada en grumolls, i el fil que llepa el buc. */
   escuma(xz: any, buc: any): any {
@@ -123,11 +140,16 @@ export class Estela {
   // ---- Cada fotograma ----
   private gota(p: THREE.Vector3, v: THREE.Vector3, r: number): void { const g = this.g[this.seg]; this.seg = (this.seg + 1) % GOTES; g.p.copy(p); g.v.copy(v); g.r = r; g.viva = true; }
   pas(dt: number, camera: THREE.Vector3): void {
-    const b = this.barca; if (!b || !this.malla) return; const hi = b.estat === 'aigua' && camera.distanceTo(b.pos) < 120, n = this.nivell();
-    if (!hi) { if (this.hiEs.value) { this.camp.buida(); for (const g of this.g) g.viva = false; this.de.set(1e9, 0, 0); } this.hiEs.value = 0; this.malla.visible = this.gotes.visible = false; return; }
-    if (this.de.distanceTo(b.pos) > 1.5) { this.camp.buida(); this.resta = 0; for (const p of this.pales) p.dins = p.a = 0; }          // acaba d'arribar (o l'han posada en un altre lloc)
+    const b = this.barca, G = this.guarda, camp = this.camp, n = this.nivell(); if (!b || !this.malla) return; const sura = b.estat === 'aigua' && camera.distanceTo(b.pos) < 120, vola = G.s > 0.02;
+    this.viu = sura || vola ? 5 : this.viu - dt;          // (quan la guarda se'n va, les ones encara duren una mica)
+    if (this.viu <= 0) { if (this.hiEs.value) { camp.buida(); for (const g of this.g) g.viva = false; for (const q of this.nuvols) q.s.visible = false; this.de.set(1e9, 0, 0); this.mig.x = 1e9; this.xopa = 0; } this.hiEs.value = 0; this.malla.visible = this.gotes.visible = false; return; }
+    if (this.de.distanceTo(b.pos) > 1.5) { camp.oblida(); this.xopa = 0; this.yAbans = b.grup.position.y; for (const p of this.pales) p.dins = p.a = 0; }          // acaba d'arribar (o l'han posada en un altre lloc)
     this.de.copy(b.pos); this.hiEs.value = 1; this.malla.visible = this.gotes.visible = true;
-    const s = Math.sin(b.rumb), c = Math.cos(b.rumb), camp = this.camp; camp.centra(b.pos.x - s * 2.5, b.pos.z - c * 2.5);
+    const s = Math.sin(b.rumb), c = Math.cos(b.rumb);
+    // el quadrat: darrere de la barca, a sota de la guarda, o entre totes dues si són a prop; hi va de pressa, però sense salts
+    { const cap = new THREE.Vector3(b.pos.x - s * 2.5 * (vola ? 0 : 1), 0, b.pos.z - c * 2.5 * (vola ? 0 : 1)), gp = G.p.clone().setY(0);
+      if (vola) { if (sura && cap.distanceTo(gp) < 14) cap.lerp(gp, 0.5); else cap.copy(gp); } else if (!sura) cap.copy(this.mig);
+      if (this.mig.distanceTo(cap) > 20) this.mig.copy(cap); else this.mig.lerp(cap, 1 - Math.exp(-dt * 10)); camp.centra(this.mig.x, this.mig.z); }
     this.resta = Math.min(this.resta + dt, PAS * 4); const passos = Math.floor(this.resta / PAS); this.resta -= passos * PAS;
     if (passos) {
       const tmp = new THREE.Vector3(), vel = new THREE.Vector3();
@@ -143,9 +165,22 @@ export class Estela {
         // fora de l'aigua, la pala degota
         if (dins === 0 && q.degota > 0) { q.degota -= passos * PAS; q.a += passos * PAS * 26 * Math.max(0, q.degota); while (q.a > 1) { q.a--; this.gota(tmp.copy(q.p).add(new THREE.Vector3((Math.random() - 0.5) * 0.3, -0.05, (Math.random() - 0.5) * 0.3)), new THREE.Vector3(s * b.v * 0.6, 0, c * b.v * 0.6), 0.005 + Math.random() * 0.004); } }
       });
-      for (let k = 0; k < passos; k++) { camp.buc(b.pos.x, b.pos.z, b.rumb, n - b.grup.position.y, b.v, 1.1); camp.pas(); }
+      const T = passos * PAS, yB = b.grup.position.y, calat = b.estat === 'sec' ? 0 : n - yB, puja = (yB - this.yAbans) / T; this.yAbans = yB; const atzar = (a: number) => (Math.random() - 0.5) * a;
+      // la barca que surt de l'aigua (l'aixeca la guarda): escuma al voltant, i després degota una bona estona
+      if (calat > FONS + 0.03) this.xopa = 1; else if (this.xopa > 0) {
+        this.xopa -= T / 13; this.degota += T * (12 + 150 * this.xopa ** 5);
+        while (this.degota > 1) { this.degota--; const lz = atzar(3.6), [am] = buc(lz); this.gota(tmp.set(atzar(am * 1.1), FONS - 0.03, lz).applyMatrix4(b.grup.matrixWorld), vel.set(G.v.x * 0.9 + atzar(0.3), Math.min(0, puja), G.v.z * 0.9 + atzar(0.3)), 0.009 + Math.random() * 0.012); }
+      }
+      if (vola) {
+        const cv = Math.hypot(G.v.x, G.v.z), fora = (y: number, r: number) => { const g = Math.random() * Math.PI * 2, d = 2 + Math.random() * 1.2; tmp.set(G.p.x + Math.cos(g) * d, n + 0.03, G.p.z + Math.sin(g) * d); vel.set(Math.cos(g) * r + G.v.x * 0.35, y, Math.sin(g) * r + G.v.z * 0.35); };
+        this.ruixa = Math.min(12, this.ruixa + T * 170 * Math.max(0, G.s - 0.25) ** 1.5); while (this.ruixa > 1) { this.ruixa--; fora(1 + Math.random() * 1.8, 2.5 + Math.random() * 2.5); this.gota(tmp, vel, 0.01 + Math.random() * 0.018); }
+        this.boira += T * 17 * Math.max(0, G.s - 0.15); if (this.boira > 1) { this.boira = 0; fora(0.5 + Math.random() * 0.5, 2.6); const q = this.nuvols[this.capB = (this.capB + 1) % NUVOLS]; q.s.position.copy(tmp); q.s.position.y += 0.25; q.v.copy(vel); q.t = 0; q.o = 0.2 * Math.min(1, G.s * 1.3); q.s.material.rotation = Math.random() * 6; }
+        for (let k = 0; k < passos; k++) { this.rell += PAS; camp.aire(G.p.x, G.p.z, G.s, this.rell, cv); }
+      }
+      for (let k = 0; k < passos; k++) { camp.buc(b.pos.x, b.pos.z, b.rumb, calat, Math.max(b.v, puja > 0.15 && calat > FONS ? 2.4 : 0), 1.1); camp.pas(); }
       this.puja();
     }
+    for (const q of this.nuvols) if (q.t < 1) { q.t = Math.min(1, q.t + dt / 1.2); q.s.visible = q.t < 1; q.s.position.addScaledVector(q.v, dt); q.v.multiplyScalar(Math.exp(-dt * 1.4)); q.s.scale.setScalar(0.7 + q.t * 2.6); q.s.material.opacity = q.o * Math.min(1, q.t * 6) * (1 - q.t) ** 1.4; }
     // les gotes: cauen, i en tocar l'aigua hi fan una rotllana
     const M = new THREE.Matrix4(); this.g.forEach((g, i) => {
       if (g.viva) { g.v.y -= 9.8 * dt; g.p.addScaledVector(g.v, dt); if (g.p.y < n) { g.viva = false; camp.cop(g.p.x, g.p.z, 0.08, -0.6 * g.r); } }

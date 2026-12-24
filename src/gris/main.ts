@@ -419,7 +419,10 @@ async function main() {
     if (bici.muntada && bruna.estat === 'terra') { bruna.estat = 'bici'; bici.v = 0; }
     }
     fisica.step();
-    if (!vol || volta) guio.pas_(dt, z); fuita.visible = guio.fuita; estela.riuada.value = guio.riuada ? 1 : 0; estela.pas(dt, camera.position); recorda?.pas(dt);
+    if (!vol || volta) guio.pas_(dt, z); fuita.visible = guio.fuita; estela.riuada.value = guio.riuada ? 1 : 0;
+    // l'aire de la guarda a l'aigua: com més baix vola i més empeny, més (a sobre de terra, gens)
+    { const G = vol?.guarda, n = atm.aigua.value as number, E = estela.guarda; E.s = 0; if (G && G.grup.visible) { const s = superficie(G.pos.x, G.pos.z); E.p.copy(G.pos); E.v.copy(G.vel); if (s <= n + 0.01) E.s = (1 - THREE.MathUtils.smoothstep(G.pos.y - 2.8 - n, 3, 26)) * (0.55 + 0.45 * G.motor); } }
+    estela.pas(dt, camera.position); recorda?.pas(dt);
     if (guio.p3 && !mat3) { mat3 = true; for (const o of [llac, riuada, estela.malla!]) (o.material as THREE.MeshStandardNodeMaterial).roughness = 0.32; }      // la vall negada: amb 0,16, el sol a contrallum feia taques blanques cremades a l'aigua (1507)
     el('foscor').classList.toggle('negre', guio.negre);
 

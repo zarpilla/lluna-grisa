@@ -14,7 +14,8 @@ import type { So } from './so';
 import { T, type Veus, type Linia } from './veus';
 import { passaA, taulaTemps } from './part';
 import { type Balisa, type ProvaVol } from './vol';
-import { BARCA_BOIA, BOIA, CON_F, DOC, ESCOMBRA, FOCUS, NIVELL_P3 as N, TEULADA } from './negada';
+import { Manega } from './manega';
+import { ACOBLA, BARCA_BOIA, BOIA, CON_F, DOC, DOC_DIR, ESCOMBRA, FOCUS, GIR_BARCA_BOIA, NIVELL_P3 as N, TEULADA, surtManega } from './negada';
 import { ES, GIR_ESCOLA, aEscola } from './escola';
 import { POBLE } from './mides';
 import { aPresa } from './zones';
@@ -55,11 +56,17 @@ export class Volta {
   readonly credits = new Credits();
   private t = 0; private fiCredits: number | undefined; private vist = new Set<string>(); private alFocus = 0; private enrere = false; private lliureT = 0; private pistaFi = 0; private fiT = -1;
   /** El balanceig de la barca penjada, i la velocitat de la guarda d'abans. */
-  private o = V(0, 0, 0); private ov = V(0, 0, 0); private abans = V(0, 0, 0); private barcaP = BARCA_BOIA.clone(); private barcaR = 0;
-  private mou: { de: THREE.Vector3; r0: number; t: number } | null = null; private manega: THREE.Mesh;
+  private o = V(0, 0, 0); private ov = V(0, 0, 0); private abans = V(0, 0, 0); private barcaP = BARCA_BOIA.clone(); private barcaR = GIR_BARCA_BOIA;
+  private mou: { de: THREE.Vector3; r0: number; t: number } | null = null;
+  /** La mànega: on és lligada, des de quan (0–1), i on era el cap, des de la guarda, quan ha canviat. */
+  private manega = new Manega(0.13); private lligada: 'boia' | 'barca' | null = null; private canvi = 1; private capDe = V(0, -2.6, 0); private cap = V(0, 0, 0);
+
+  /** De l'acoblament de la mànega a la borda: quatre cordes, que la mànega sola no aguantaria la barca pel mig. On es lliguen, al model de la barca. */
+  private cordes: THREE.Mesh[] = []; private static readonly NUSOS = [V(0.68, 1.09, 1.15), V(-0.68, 1.09, 1.15), V(0.68, 1.09, -1.15), V(-0.68, 1.09, -1.15)]; private static readonly GANXO = V(0, 2.9, 0);
 
   constructor(escena: THREE.Object3D, private g: Guio, private vol: ProvaVol, private barca: Barca, private l: Lloc, private veus: Veus, private so: So, tros: string | null, private desa = false) {
-    this.manega = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 1, 12), new THREE.MeshStandardNodeMaterial({ color: new THREE.Color('#1d1e1f'), roughness: 0.5 })); this.manega.visible = false; escena.add(this.manega);
+    escena.add(this.manega.grup);
+    { const m = new THREE.MeshStandardNodeMaterial({ color: '#a08a5c', roughness: 0.95 }); for (let i = 0; i < 4; i++) { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 1, 7), m); c.castShadow = true; c.visible = false; escena.add(c); this.cordes.push(c); } } barca.posa('aigua', BARCA_BOIA.clone(), GIR_BARCA_BOIA);
     // la Llavor, enfonsada a la plaça, amb la cua amunt
     const nau = l.nau.obj; nau.visible = true; nau.parent!.updateWorldMatrix(true, false); nau.position.copy(nau.parent!.worldToLocal(V(POBLE.x + 14, N - 2.1, POBLE.z + 2))); nau.rotation.x += 0.45;
     const G = vol.guarda;
@@ -92,7 +99,7 @@ export class Volta {
   }
   private agafa() {
     this.fase = 'porta'; this.vol.avanca(); this.so.cop(220, 0.4, 0.5); const G = this.vol.guarda; G.fixa = null; G.sobra = SOBRA; this.lliureT = this.t + 9;
-    this.mou = { de: this.barcaP.clone(), r0: this.barcaR, t: 0 }; void this.veus.diu('vo-b5', 'vo-f0'); if (this.desa) desaVol('porta');
+    this.mou = { de: this.barca.pos.clone(), r0: this.barcaR, t: -0.3 }; void this.veus.diu('vo-b5', 'vo-f0'); if (this.desa) desaVol('porta');
   }
   private async deixa() {
     this.fase = 'deixa'; const G = this.vol.guarda; G.fixa = LLIT.clone().setY(G.pos.y); this.mou = { de: this.barcaP.clone(), r0: this.barcaR, t: 0 };
@@ -120,7 +127,7 @@ export class Volta {
 
   /** Cada fotograma, després de moure la guarda. */
   pas(dt: number): void {
-    this.t += dt; const G = this.vol.guarda, M = THREE.MathUtils;
+    this.t += dt; const G = this.vol.guarda;
     if (this.fase === 'porta' && this.vol.seguent > B.placa && !this.vist.has('placa')) { this.vist.add('placa'); void this.veus.diu('ci-k-nau', 'vo-p1'); }
     // el focus va i ve sobre el mig del llac: per la vora no hi arriba mai, i recte sempre l’enxampa un cop o dos (48 fases calculades); si la troba amb la barca, la guarda s’atura fins que passa.
     // El primer cop, només s'atura (i la Vet avisa); des del segon, la Kessel la fa tornar 40 m enrere, cap a la boia: anar pel mig ja no surt a compte (1524)
@@ -149,7 +156,6 @@ export class Volta {
       if (this.credits.acabat) { this.fiCredits ??= this.fiT; if (this.fiT > this.fiCredits + 5) this.g.negre = true; if (this.fiT > this.fiCredits + 6.5) { this.fiT = -Infinity; this.credits.treu(); this.mostraFi(); } }
     } else if (this.fiT >= 0) { this.fiT += dt; if (this.fiT > 7) this.g.negre = true; if (this.fiT > 8.5) { this.fiT = -Infinity; this.mostraFi(); } }
     const e = document.getElementById('pista')!; if (this.t < this.pistaFi) e.textContent = T.pistes[this.pista]; e.classList.toggle('hi', this.t < this.pistaFi);
-    void M;
   }
 
   private pintaBarca(dt: number) {
@@ -158,15 +164,31 @@ export class Volta {
     const ac = G.vel.clone().sub(this.abans).divideScalar(Math.max(dt, 1e-3)).setY(0).clampLength(0, 9); this.abans.copy(G.vel);
     if (this.fase === 'porta') { this.ov.addScaledVector(this.o, -2.2 * dt).addScaledVector(ac, -0.8 * dt).multiplyScalar(Math.exp(-dt * 0.55)); this.o.addScaledVector(this.ov, dt).clampLength(0, 2.6); }
     const sota = G.pos.clone().add(this.o).setY(G.pos.y - PENJA + this.o.lengthSq() * 0.1);
-    if (this.mou) {
-      this.mou.t = Math.min(1, this.mou.t + dt / 2.6); const k = M.smootherstep(this.mou.t, 0, 1), cap = this.fase === 'deixa' ? LLIT : sota, r = this.fase === 'deixa' ? GIR_LLIT : G.rumb;
-      this.barcaP.copy(this.mou.de).lerp(cap, k); this.barcaR = this.mou.r0 + Math.atan2(Math.sin(r - this.mou.r0), Math.cos(r - this.mou.r0)) * k; if (this.mou.t >= 1) this.mou = null;
-    } else if (this.fase === 'porta') { this.barcaP.copy(sota); this.barcaR += Math.atan2(Math.sin(G.rumb - this.barcaR), Math.cos(G.rumb - this.barcaR)) * (1 - Math.exp(-dt * 1.2)); }
-    this.barca.posa('cavallets', this.barcaP, this.barcaR);
-    if (this.fase === 'porta') this.barca.grup.quaternion.setFromEuler(new THREE.Euler(0, 0, 0)).setFromUnitVectors(Y, G.pos.clone().sub(this.barcaP).normalize()).multiply(new THREE.Quaternion().setFromAxisAngle(Y, this.barcaR));
-    // la mànega: a la boia, o a la barca
-    const a = G.pos.clone().setY(G.pos.y - 2.6), b = penjada ? this.barcaP.clone().setY(this.barcaP.y + 0.9) : this.fase === 'beu' || this.fase === 'agafa' ? BOIA.clone().setY(N + 0.9) : null;
-    this.manega.visible = !!b; if (b) { this.manega.position.copy(a).lerp(b, 0.5); this.manega.scale.y = a.distanceTo(b); this.manega.quaternion.setFromUnitVectors(Y, b.sub(a).normalize()); }
+    let recta = 1;          // quant penja recta sota la guarda (mentre s'aixeca, encara no)
+    // amarrada a la boia: sura (i mentre la mànega hi arriba, també)
+    if (this.fase === 'va' || this.fase === 'beu' || this.fase === 'agafa' || this.fase === 'porta' && this.mou && this.mou.t < 0) {
+      this.barca.pas(dt, null, 0); if (this.mou) { this.mou.t += dt / 3.4; this.mou.de.copy(this.barca.pos); }
+    } else {
+      if (this.mou) {
+        const agafa = this.fase !== 'deixa'; this.mou.t = Math.min(1, this.mou.t + dt / (agafa ? 3.4 : 2.6)); const k = M.smootherstep(this.mou.t, 0, 1), cap = agafa ? sota : LLIT, r = agafa ? G.rumb : GIR_LLIT;
+        this.barcaP.copy(this.mou.de).lerp(cap, k); this.barcaR = this.mou.r0 + Math.atan2(Math.sin(r - this.mou.r0), Math.cos(r - this.mou.r0)) * k;
+        // agafant-la: primer surt de l'aigua recta amunt, i després, per sobre de la boia, va a sota de la guarda
+        if (agafa) { const lloc = M.smootherstep(this.mou.t, 0.3, 1), y = M.smootherstep(this.mou.t, 0, 0.6); this.barcaP.set(M.lerp(this.mou.de.x, cap.x, lloc), M.lerp(this.mou.de.y, Math.max(cap.y, this.mou.de.y), y) + Math.sin(Math.PI * k) * 2, M.lerp(this.mou.de.z, cap.z, lloc)); recta = lloc; }
+        if (this.mou.t >= 1) this.mou = null;
+      } else if (this.fase === 'porta') { this.barcaP.copy(sota); this.barcaR += Math.atan2(Math.sin(G.rumb - this.barcaR), Math.cos(G.rumb - this.barcaR)) * (1 - Math.exp(-dt * 1.2)); }
+      this.barca.posa('cavallets', this.barcaP, this.barcaR);
+      if (this.fase === 'porta') { const u = Y.clone().lerp(G.pos.clone().sub(this.barcaP).normalize(), recta * recta).normalize(); this.barca.grup.quaternion.setFromUnitVectors(Y, u).multiply(new THREE.Quaternion().setFromAxisAngle(Y, this.barcaR)); }
+    }
+    // la mànega: a la boia, a la barca, o recollida; quan canvia, el cap hi va des d'on era
+    const on = penjada ? 'barca' : this.fase === 'beu' || this.fase === 'agafa' ? 'boia' : null, panxa = G.pos.clone().setY(G.pos.y - 2.5);
+    if (on !== this.lligada) { this.capDe.copy(this.lligada ? this.cap : panxa).sub(G.pos); this.lligada = on; this.canvi = 0; }
+    this.canvi = Math.min(1, this.canvi + dt / 1.1); const u = M.smootherstep(this.canvi, 0, 1); if (on !== 'barca') for (const c of this.cordes) c.visible = false; if (!on && this.canvi >= 1) { this.manega.amaga(); return; }
+    this.barca.grup.updateMatrixWorld(true); const cap = on === 'barca' ? Volta.GANXO.clone().applyMatrix4(this.barca.grup.matrixWorld) : on === 'boia' ? ACOBLA : panxa;
+    // (surt del costat de la boia quan beu, i de la panxa quan porta la barca)
+    const deBoia = on === 'boia' ? 1 : on === 'barca' ? 1 - u : 0, a = panxa.lerp(surtManega(G.pos), deBoia); this.cap.copy(this.capDe).add(G.pos).lerp(cap, u);
+    if (on === 'barca') this.cordes.forEach((c, i) => { const q = Volta.NUSOS[i].clone().applyMatrix4(this.barca.grup.matrixWorld), d = this.cap.clone().sub(q); c.visible = u > 0.8; c.position.copy(q).addScaledVector(d, 0.5); c.scale.y = d.length(); c.quaternion.setFromUnitVectors(Y, d.normalize()); });
+    const l = a.distanceTo(this.cap), ta = DOC_DIR.clone().multiplyScalar(-0.9 * deBoia).setY(-0.5 - 0.3 * l * (1 - deBoia)), arriba = on === 'barca' ? V(0, 1, 0).applyQuaternion(this.barca.grup.quaternion).multiplyScalar(0.3 * l * u + 0.3) : V(0, 1.1 * u + 0.1, 0);
+    this.manega.posa(dt, a, ta, this.cap, arriba, on === 'barca' && !this.mou ? 0.5 : 1);
   }
 
   /** El final del vol: sense cartell (2026-12-24), es desa el temps i es passa sol a l'epíleg. I després dels crèdits de l'epíleg, «Fi» i la taula de

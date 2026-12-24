@@ -16,6 +16,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import type { Atmosfera } from '../atmosfera';
 import type { Bruna } from '../bruna';
 import type { Barca } from './barca';
+import { Manega } from './manega';
 import type { Bici } from './bici';
 import type { Lloc } from './lloc';
 import type { So } from './so';
@@ -44,6 +45,11 @@ const BARCA0 = aEscola(-1.2, 0, 15.5).setY(N), AMARRA = aEscola(-1.2, 0, 5.15).s
 export const BOIA = aPresa(-8, N, 24), BOIA_R = 1.9, DOC_DIR = aPresa(-8, 0, 30).sub(aPresa(-8, 0, 24)).normalize(), DOC = BOIA.clone().addScaledVector(DOC_DIR, BOIA_R + 3.45).setY(N + 2.5);      // (un metre més lluny: els motors es ficaven dins la boia, 1503)
 /** On l'Iri deixa la barca, lligada a la boia (part 3), i on la troben a la part 5. */
 export const BARCA_BOIA = BOIA.clone().addScaledVector(DOC_DIR, -BOIA_R - 1.2);
+/** De costat a la boia (de punta, la proa travessava la barana). */
+export const GIR_BARCA_BOIA = Math.atan2(DOC_DIR.x, DOC_DIR.z) + Math.PI / 2;
+/** La mànega quan la guarda beu: on s'acobla a la boia, i d'on surt i cap on, amb la guarda a `p`. */
+export const ACOBLA = BOIA.clone().addScaledVector(DOC_DIR, BOIA_R - 0.4).setY(N + 0.8);
+export const surtManega = (p: THREE.Vector3) => p.clone().addScaledVector(DOC_DIR, -1.7).setY(p.y - 1.3);
 /** L'escotilla de la cambra de bombes, al costat de la guarda que mira la boia. */
 const ESCOTILLA = DOC.clone().addScaledVector(DOC_DIR, -2.0).setY(N + 0.95);
 /** La porta de la muntanya d'on surt la guarda, i cap on se'n va (a l'est, per sobre del congost). */
@@ -77,7 +83,7 @@ export class Negada {
   private guarda = new THREE.Group(); private model: THREE.Object3D | null = null; private flames: THREE.Object3D[] = [];
   private estat: Estat = 'fora'; private estatT = 0; private esperaFora = 30; private purga: 'no' | 'avisa' | 'oberta' | 'feta' = 'no'; private purgaT = 0;
   private llumEsc = new THREE.PointLight(0xffa040, 0, 9, 1.4);
-  private escotilla!: THREE.Mesh; private manega!: THREE.Mesh; private llanterna!: THREE.SpotLight; private conLl!: THREE.Mesh; private llAngle = 0;
+  private escotilla!: THREE.Mesh; private manega!: Manega; private llanterna!: THREE.SpotLight; private conLl!: THREE.Mesh; private llAngle = 0;
   private llibreta: THREE.Mesh | null = null;
   private focus!: THREE.SpotLight; private conF!: THREE.Mesh; private focusAngle = 0; private vista_ = 0; private enxampada = 0;
   private corda!: THREE.Mesh; private corda2!: THREE.Mesh; private llumCasc!: THREE.SpotLight; private casc = false;
@@ -116,7 +122,7 @@ export class Negada {
     if (pas === 'barca') { this.posaBarca(); if (!foto) this.bruna.teletransporta(TEULADA.clone().setY(TEULADA.y + 0.23)); }
     if (pas === 'rem') {
       if (inici === 'negada-rem') { this.barca.posa('aigua', AMARRA, GIR_ESCOLA); this.bruna.teletransporta(aEscola(-1.2, 4.35, 3.2)); }
-      if (inici === 'negada-boia') { this.barca.posa('aigua', BOIA.clone().addScaledVector(DOC_DIR, -BOIA_R - 1.2), 0); this.bruna.teletransporta(BOIA.clone().setY(N + 0.45)); this.esperaFora = 6; }
+      if (inici === 'negada-boia') { this.barca.posa('aigua', BARCA_BOIA.clone(), GIR_BARCA_BOIA); this.bruna.teletransporta(BOIA.clone().setY(N + 0.45)); this.esperaFora = 6; }
       this.estirades = 3; this.vist.add('bondia');
     }
     if (pas === 'dins') void this.dins();
@@ -186,7 +192,7 @@ export class Negada {
     // (1565) quan s'obre, un llum taronja que fa pampallugues a la boca de l'escotilla: es veu des de la boia i des de l'aigua
     this.llumEsc.position.copy(ESCOTILLA).addScaledVector(DOC_DIR, -0.6).setY(ESCOTILLA.y + 0.2); S.add(this.llumEsc);
     roda(0.22, GROC, V(0, 0, 0.1), this.escotilla); for (const y of [-0.45, 0.45]) peca(new THREE.BoxGeometry(1.0, 0.06, 0.05), FERRO, V(0, y, 0.08), this.escotilla);
-    this.manega = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 1, 16), mat('#1d1e1f', 0.5)); this.manega.visible = false; S.add(this.manega);
+    this.manega = new Manega(0.13); S.add(this.manega.grup);
     this.llanterna = new THREE.SpotLight(0xfff1d6, 0, 40, 0.42, 0.5, 1.2); S.add(this.llanterna, this.llanterna.target);
     this.conLl = this.con(0.42, 22, '#fff4dc'); this.conLl.visible = false;
     // el focus de la presa
@@ -365,7 +371,7 @@ export class Negada {
       if (de === DOC) { const u = THREE.MathUtils.smoothstep(e, 0, 0.2) * (1 - e); p.addScaledVector(DOC_DIR, 5 * u); p.y += 6 * u; }      // (en marxar, primer s'aparta de la boia i puja: no passa per sobre de l'Iri, 1503)
       G.position.copy(p); };
     if (this.estat === 'fora') {
-      G.visible = false; this.manega.visible = false; this.escotilla.visible = false; this.llanterna.intensity = 0; this.conLl.visible = false;
+      G.visible = false; this.manega.amaga(); this.escotilla.visible = false; this.llanterna.intensity = 0; this.conLl.visible = false;
       if (this.pas !== 'rem') return;
       // si l'Iri ja és a prop de la boia, no la fa esperar gaire
       if (this.bruna.pos.distanceTo(BOIA) < 40 && this.esperaFora - this.estatT > 12) this.esperaFora = this.estatT + 12;
@@ -374,11 +380,11 @@ export class Negada {
     }
     G.visible = true; G.rotation.set(0, gir, 0); for (const f of this.flames) f.visible = this.estat !== 'beu';
     if (this.estat === 'surt') { vol(PORTA_G.clone().setY(PORTA_G.y + 4.5), DOC, Math.min(1, this.estatT / R.surt)); if (this.estatT >= R.surt) { this.estat = 'beu'; this.estatT = 0; this.purga = 'no'; this.reaccio(); } }
-    else if (this.estat === 'marxa') { this.escotilla.visible = false; this.manega.visible = false; this.llanterna.intensity = 0; this.conLl.visible = false; vol(DOC, EST, Math.min(1, this.estatT / R.marxa)); if (this.estatT >= R.marxa) { this.estat = 'fora'; this.estatT = 0; this.esperaFora = R.fora; } }
+    else if (this.estat === 'marxa') { this.escotilla.visible = false; this.manega.amaga(); this.llanterna.intensity = 0; this.conLl.visible = false; vol(DOC, EST, Math.min(1, this.estatT / R.marxa)); if (this.estatT >= R.marxa) { this.estat = 'fora'; this.estatT = 0; this.esperaFora = R.fora; } }
     else if (this.estat === 'beu') {
       G.position.copy(DOC).setY(DOC.y + Math.sin(this.t * 1.3) * 0.05);
       // la mànega, de la guarda a l'acoblament de la boia
-      const a = DOC.clone().setY(DOC.y - 1.5), b = BOIA.clone().addScaledVector(DOC_DIR, BOIA_R - 0.4).setY(N + 0.8); this.manega.visible = true; this.manega.position.copy(a).lerp(b, 0.5); this.manega.scale.y = a.distanceTo(b); this.manega.quaternion.setFromUnitVectors(V(0, 1, 0), b.clone().sub(a).normalize());
+      this.manega.posa(dt, surtManega(G.position), DOC_DIR.clone().multiplyScalar(-0.9).setY(-0.5), ACOBLA, V(0, 1.1, 0), 1);
       // la llanterna fa voltes a frec d'aigua, al voltant de la boia
       this.llAngle += dt * (Math.PI * 2 / 8); const on = BOIA.clone().add(V(Math.sin(this.llAngle) * 7, 0, Math.cos(this.llAngle) * 7)).setY(N); const ull = DOC.clone().setY(DOC.y + 0.6);
       this.llanterna.intensity = 260; this.llanterna.position.copy(ull); this.llanterna.target.position.copy(on); this.conLl.visible = true; this.conLl.position.copy(ull); this.conLl.lookAt(on);
