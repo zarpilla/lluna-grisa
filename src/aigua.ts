@@ -1,9 +1,10 @@
 import * as THREE from 'three/webgpu';
-import { Fn, abs, attribute, cameraPosition, dot, exp, float, length, max, mix, mx_noise_float, normalize, positionWorld, smoothstep, sub, time, transformNormalToView, vec2, vec3 } from 'three/tsl';
+import { Fn, abs, attribute, cameraPosition, dot, exp, float, length, max, mix, mx_noise_float, modelWorldMatrix, normalize, positionLocal, positionWorld, smoothstep, sub, time, transformNormalToView, vec2, vec3, vec4 } from 'three/tsl';
 import type { Atmosfera } from './atmosfera';
 import type { Terreny } from './terreny';
 import type { Fil } from './gris/vall';
 import { cs } from './tsl';
+import { Estela } from './gris/estela';
 
 /** El cel que es reflecteix a l'aigua, vist des d'on és la càmera: rasant, l'horitzó; de prop, a sobre, gairebé res. */
 export const reflex = (atm: Atmosfera, n: any) => { const v = normalize(cameraPosition.sub(positionWorld)), c = max(dot(v, n), 0), f = sub(1, c).pow(5).mul(0.9).add(0.03); return { f, cel: mix(atm.horitzo as any, atm.zenit as any, smoothstep(0, 0.6, c)).mul(0.62) }; };
@@ -17,9 +18,11 @@ export const ones = (xz: any, amb: any, vel: any = 1) => {
 /** Amb `fora`, un altre pla per a l'aigua que surt del llac (la riuada de l'acte 4 de la Gris): on és, quina mida té i on hi ha aigua (una màscara
  * en lloc de la del llac). Quan es veu, ho diu qui el fa servir (`visible`, cada fotograma: amagat, onBeforeRender ja no es crida). */
 export interface AiguaFora { x: number; z: number; mida: number; mascara: (dades: any) => any }
-export function feAigua(ter: Terreny, atm: Atmosfera, fora?: AiguaFora): THREE.Mesh {
+/** Amb `estela`, l'aigua sap on és la barca (gris/estela.ts): no es veu a dins del buc, i deixa el forat de la malla de prop. `prop`: és aquesta malla, que puja i
+ * baixa amb les ones i en té l'escuma. */
+export function feAigua(ter: Terreny, atm: Atmosfera, fora?: AiguaFora, estela?: Estela, prop = false): THREE.Mesh {
   const L = ter.info.llac, dades = ter.aigua(positionWorld.xz);
-  const g = fora ? new THREE.PlaneGeometry(fora.mida, fora.mida, 1, 1) : new THREE.PlaneGeometry(L.rx * 2.6, L.rz * 2.6, 1, 1); g.rotateX(-Math.PI / 2);
+  const g = prop ? Estela.geometria() : fora ? new THREE.PlaneGeometry(fora.mida, fora.mida, 1, 1) : new THREE.PlaneGeometry(L.rx * 2.6, L.rz * 2.6, 1, 1); if (!prop) g.rotateX(-Math.PI / 2);
   const m = new THREE.MeshStandardNodeMaterial({ roughness: dades ? 0.16 : 0.06, metalness: 0.0, transparent: true });
   const lluny = length(positionWorld.sub(cameraPosition));
   if (!dades) {
@@ -29,21 +32,34 @@ export function feAigua(ter: Terreny, atm: Atmosfera, fora?: AiguaFora): THREE.M
     })();
     m.opacityNode = Fn(() => mix(float(0.55), float(0.92), smoothstep(5, 80, lluny)))();
   } else {
-    const fons = max(atm.aigua.sub(dades.b), 0), amb = mix(float(0.35), float(0.05), smoothstep(15, 160, lluny)).mul(atm.vent.mul(0.8).add(0.2)), n = ones(positionWorld.xz, amb);
+    const fons = max(atm.aigua.sub(dades.b), 0), força: any = atm.vent.mul(0.8).add(0.2), amb = mix(float(0.35), float(0.05), smoothstep(15, 160, lluny)).mul(força), n0 = ones(positionWorld.xz, amb);
+    // a prop de la barca, les seves ones s'hi sumen; i la malla puja i baixa (el pendent d'ones(), tornat a alçada)
+    let n: any = n0; const buc: any = estela?.alBuc();
+    if (estela && prop) {
+      const p: any = estela.pendent(positionWorld.xz); n = normalize(vec3(n0.x.div(n0.y).sub(p.x), 1, n0.z.div(n0.y).sub(p.y)));
+      const w: any = modelWorldMatrix.mul(vec4(positionLocal, 1)).xz, q = w.mul(0.55), mar = mx_noise_float(vec3(q, time.mul(0.5))).add(mx_noise_float(vec3(q.mul(2.7).add(7) as any, time.mul(0.9))).mul(0.5)).mul(0.08).mul(força);
+      m.positionNode = positionLocal.add(vec3(0, estela.alcada(w, mar), 0));
+    }
     m.normalNode = transformNormalToView(n); const r = reflex(atm, n);
     // a un pam de fondària es veu el fons; a dos metres, ja no
     const tapa = sub(1, exp(fons.mul(-1.35)));
     // (1507) a tocar de la riba, on no hi ha ni un pam d'aigua, el reflex del cel (rasant, de lluny) feia franges blanques com de neu: s'hi apaga
     const fr = r.f.mul(smoothstep(0.04, 0.5, fons));
-    m.colorNode = Fn(() => mix(cs(0.30, 0.38, 0.35), cs(0.07, 0.16, 0.19), smoothstep(0.2, 4, fons)).mul(sub(1, fr)))();
-    m.emissiveNode = r.cel.mul(fr);
+    const blanc: any = estela && prop ? estela.escuma(positionWorld.xz, buc) : float(0);
+    // el buc es reflecteix a l'aigua del costat, trencat per les ones, i li treu cel
+    const casc: any = estela && prop ? exp(max(buc.add(n.x.add(n.z).mul(0.5)), 0).mul(-4)).mul(0.55) : float(0);
+    m.colorNode = Fn(() => mix(mix(cs(0.30, 0.38, 0.35), cs(0.07, 0.16, 0.19), smoothstep(0.2, 4, fons)).mul(sub(1, fr)).add(cs(0.36, 0.42, 0.37).mul(casc).mul(0.35)), cs(0.80, 0.85, 0.86), blanc))();
+    m.emissiveNode = r.cel.mul(fr).mul(sub(1, blanc)).mul(sub(1, casc));
     // una línia suau on toca la riba
     const riba = smoothstep(0.02, 0.10, fons).mul(sub(1, smoothstep(0.10, 0.34, fons.add(mx_noise_float(vec3(positionWorld.xz.mul(0.9), time.mul(0.25))).mul(0.14))))).mul(0.25);
-    m.opacityNode = Fn(() => max(max(tapa, fr), riba).mul(fora ? fora.mascara(dades) : smoothstep(0.05, 0.5, dades.r)).mul(smoothstep(0, 0.04, fons)))();
+    const llac: any = smoothstep(0.05, 0.5, dades.r), on: any = !fora ? llac : prop ? max(llac, fora.mascara(dades).mul(estela!.riuada)) : fora.mascara(dades);
+    const lliure: any = !estela ? float(1) : prop ? smoothstep(-0.035, -0.02, buc) : sub(1, estela.forat());
+    m.opacityNode = Fn(() => max(max(max(tapa, fr), riba), blanc).mul(on).mul(smoothstep(0, 0.04, fons)).mul(lliure))();
     m.alphaTest = 0.01; m.depthWrite = false;
   }
-  const mesh = new THREE.Mesh(g, m); mesh.renderOrder = 2; mesh.userData.aigua = !!dades;      // (dibuix.ts: al gravat, l'aigua opaca, que tapi el que és a sota: 1566)
+  const mesh = new THREE.Mesh(g, m); mesh.renderOrder = 2; if (prop) mesh.frustumCulled = false; mesh.userData.aigua = !!dades;      // (dibuix.ts: al gravat, l'aigua opaca, que tapi el que és a sota: 1566)
   mesh.position.set(fora ? fora.x : L.x, 0, fora ? fora.z : L.z); mesh.receiveShadow = !!dades;
+  if (prop) return mesh;      // (on és i si es veu, ho diu estela.ts)
   mesh.onBeforeRender = () => { mesh.position.y = atm.aigua.value as number; mesh.visible = (atm.aigua.value as number) > L.fons + 0.05 && (!fora || mesh.visible); };
   return mesh;
 }

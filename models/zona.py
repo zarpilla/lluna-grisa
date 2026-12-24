@@ -73,8 +73,10 @@ def separa(tot):
     return surt
 
 
-def cou(nom, atles, mats, sense=(), marge=.0009, llums={}):
-    """atles: {nom: (objectes units, mida, uv pròpies o None)}; sense: els que només s'exporten (els vidres). llums: {nom: (mostres, guany)}. Les malles han de portar ja el nom."""
+def cou(nom, atles, mats, sense=(), marge=.0009, llums={}, sagna=None):
+    """atles: {nom: (objectes units, mida, uv pròpies o None)}; sense: els que només s'exporten (els vidres). llums: {nom: (mostres, guany)}. Les malles han de portar ja el nom.
+    sagna: píxels que cada objecte vessa fora dels seus trossos (si en són més que el marge entre trossos, tenyeix els altres objectes de l'atles)."""
+    if sagna: C.SAGNA = sagna
     C.OUT = K.OUT = os.path.join(C.AQUI, '..', 'public', nom); os.makedirs(C.OUT, exist_ok=True)
     for n, (objs, _, uv) in atles.items():
         if uv is None: C.desplega(objs, marge); continue

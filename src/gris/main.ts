@@ -44,6 +44,7 @@ import { Zones, aPresa } from './zones';
 import { feEscala } from './escala';
 import { Bici } from './bici';
 import { Barca } from './barca';
+import { Estela } from './estela';
 import { aEscola, GIR_ESCOLA } from './escola';
 import { Quadre, Resolucio } from './quadre';
 import { Cami } from './cami-joc';
@@ -102,7 +103,7 @@ async function main() {
   const roques = new Roques(fora, atm, fisica, 'mon-gris'); await roques.inicia();
   const N = Number(Q.get('herba') ?? 512), herba = N > 0 ? new Herba(atm, ter, N, 102.4 / N) : null;
   if (herba) fora.add(herba.mesh);
-  const llac = feAigua(ter, atm); fora.add(llac, feFil(RIEROL, atm), feFil(ENTRADA, atm), ...[-2.5, 0, 2.5].map((x, i) => feFil(RAIG.map(([d, y]) => { const p = aPresa(x, y, -d); return { x: p.x, y: p.y, z: p.z, w: i === 1 ? 0.42 : 0.2 }; }), atm, 0.05))); scene.add(fora);          // (tot el de fora plegat: la cuina acabada l'amaga)
+  const estela = new Estela(), llac = feAigua(ter, atm, undefined, estela); fora.add(llac, feFil(RIEROL, atm), feFil(ENTRADA, atm), ...[-2.5, 0, 2.5].map((x, i) => feFil(RAIG.map(([d, y]) => { const p = aPresa(x, y, -d); return { x: p.x, y: p.y, z: p.z, w: i === 1 ? 0.42 : 0.2 }; }), atm, 0.05))); scene.add(fora);          // (tot el de fora plegat: la cuina acabada l'amaga)
   (atm.solDir.value as THREE.Vector3).set(-0.78, 0.5, 0.28).normalize();          // de ponent i de darrere: la vall i la presa, il·luminades
   atm.posa(AIRE.inici);
 
@@ -141,7 +142,8 @@ async function main() {
   const molles: THREE.Vector3[] = [], encalla = { t: 0, de: new THREE.Vector3(), x: 0, z: 0, n: 0 }; let riuadaAra = () => false; const barca = new Barca(fisica, bruna, ter.alcada.bind(ter), (x, z) => ter.esLlac(x, z) || (riuadaAra() && costatLlac(x, z)), () => atm.aigua.value as number); zones.feBarca(barca);      // (amb la riuada, també sobre el poble negat)
   if (PARTIDA?.barca) { barca.posa(PARTIDA.barca.estat, new THREE.Vector3(...PARTIDA.barca.pos), PARTIDA.barca.rumb); zones.racons.treuBarca(PARTIDA.barca.estat !== 'cavallets'); }
   const buidatge = new Buidatge(fora, ter.alcada.bind(ter));
-  const riuada = feAigua(ter, atm, { x: 0, z: 0, mida: ter.info.aigua?.mida ?? 1536, mascara: mascaraRiuada }); riuada.visible = false; fora.add(riuada);      // l'acte 4: l'aigua surt del llac
+  const riuada = feAigua(ter, atm, { x: 0, z: 0, mida: ter.info.aigua?.mida ?? 1536, mascara: mascaraRiuada }, estela); riuada.visible = false; fora.add(riuada);      // l'acte 4: l'aigua surt del llac
+  estela.malla = feAigua(ter, atm, { x: 0, z: 0, mida: 0, mascara: mascaraRiuada }, estela, true); estela.malla.visible = false; fora.add(estela.malla); estela.posa(barca, () => atm.aigua.value as number, fora);      // l'aigua de prop de la barca, amb ones
   const dibuix = new Dibuix(renderer, scene, camera, fora, atm, ter, carrer, cuina, zones); const estil = Q.get('estil'); if (estil) { if (estil in ESTILS) dibuix.estil = estil as Estil; await dibuix.posa(true); }
   const cartell = document.createElement('div'); cartell.style.cssText = 'position:fixed;top:16px;left:50%;transform:translateX(-50%);padding:6px 16px;background:#1b1a1ecc;color:#fff;font:600 18px system-ui;border-radius:6px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:9'; document.body.append(cartell); let cartellFi = 0;
   const senyal = document.createElement('div'); senyal.style.cssText = 'position:fixed;left:50%;top:69%;transform:translateX(-50%);padding:4px 12px;background:#0b0d10a0;color:#cfe7ff;font:600 16px system-ui;letter-spacing:.08em;border-radius:6px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:9'; document.body.append(senyal);      // la ràdio del plat (1545)
@@ -281,7 +283,7 @@ async function main() {
     desa(f);
   };
   addEventListener('pagehide', desaAra); document.addEventListener('visibilitychange', () => { if (document.hidden) desaAra(); });
-  (window as any).__gris = { musica, renderer, scene, camera, atm, ter, cami, quadre, resolucio, bruna, guio, veus, bici, barca, lloc, cuina, carrer, zones, dibuix, iri, mesures, bot, toca, vol, volta, vista: (y: number, p: number, d: number) => { yaw = y; pitch = p; dist = d; } };
+  (window as any).__gris = { estela, musica, renderer, scene, camera, atm, ter, cami, quadre, resolucio, bruna, guio, veus, bici, barca, lloc, cuina, carrer, zones, dibuix, iri, mesures, bot, toca, vol, volta, vista: (y: number, p: number, d: number) => { yaw = y; pitch = p; dist = d; } };
   // (amb l'objectiu llarg del final no hi ha res a prop: el pla proper s'allunya, i així la presa no parpelleja)
   /** (1544) El raig de la càmera: la física, i a dalt de la presa també les malles de l'antena (el plat, els corns i la torre no tenen cos). */
   const ANTENA = aPresa(40, 24, -3.5), rc = new THREE.Raycaster();
@@ -417,8 +419,8 @@ async function main() {
     if (bici.muntada && bruna.estat === 'terra') { bruna.estat = 'bici'; bici.v = 0; }
     }
     fisica.step();
-    if (!vol || volta) guio.pas_(dt, z); fuita.visible = guio.fuita; recorda?.pas(dt);
-    if (guio.p3 && !mat3) { mat3 = true; for (const o of [llac, riuada]) (o.material as THREE.MeshStandardNodeMaterial).roughness = 0.32; }      // la vall negada: amb 0,16, el sol a contrallum feia taques blanques cremades a l'aigua (1507)
+    if (!vol || volta) guio.pas_(dt, z); fuita.visible = guio.fuita; estela.riuada.value = guio.riuada ? 1 : 0; estela.pas(dt, camera.position); recorda?.pas(dt);
+    if (guio.p3 && !mat3) { mat3 = true; for (const o of [llac, riuada, estela.malla!]) (o.material as THREE.MeshStandardNodeMaterial).roughness = 0.32; }      // la vall negada: amb 0,16, el sol a contrallum feia taques blanques cremades a l'aigua (1507)
     el('foscor').classList.toggle('negre', guio.negre);
 
     // ---- La càmera ----

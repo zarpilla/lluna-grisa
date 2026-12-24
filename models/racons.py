@@ -57,7 +57,9 @@ def barca(x):
     for e in (-1, 1): tub([(lambda r: (r[0] * 1.02, r[1] + .01, r[2]))(costat(.5 + e * .5, t)) for t in [.02 + .96 * k / 18 for k in range(19)]], .032, 'fusta_y', q, .04, 6)
     b(0, .40, 0, .07, .09, 3.5, 'fusta_v', .01, on=q)
     for z in (-.95, .35, 1.25): b(0, .82, z, 1.25 - abs(z) * .22, .04, .25, 'fusta_u', .01, on=q)
-    for s in (-1, 1): tub([(s * .30, .90, -1.5), (s * .20, .92, 1.1)], .022, 'fusta_y', q, n=8); b(s * .33, .88, -1.75, .13, .03, .55, 'fusta_v', .012, on=q)
+    # l'entaulat del fons, on l'Iri fa força amb els peus (els rems són els de rem(): aquí n'hi havia dos més, que li travessaven les cames)
+    for z in (-1.0, 0, 1.0): b(0, .488, z, .60, .022, .07, 'fusta_y', .005, on=q)
+    for x_ in (-.215, 0, .215): b(x_, .51, 0, .195, .02, 2.7, 'fusta_u', .006, on=q, sacs=.004)
     qc = []
     for z in (-1.15, 1.15):                                         # els cavallets: a part, perquè la barca se'n pot treure (1395)
         b(0, .34, z, 1.5, .10, .12, 'fusta_u', .012, on=qc, sacs=.006)
@@ -120,7 +122,7 @@ def main():
     if TAPA[0].data.polygons[0].normal.z < 0: TAPA[0].data.flip_normals()
     if '--render' in Z.ARGS:
         Z.imatges({'pou': ((-2.2, 2.0, 4.0), (0, 1.1, 0), 45), 'barca': ((23.6, 2.2, 3.6), (20, .9, 0), 45), 'retol': ((41.6, 1.9, 3.6), (40, 1.2, -2), 50), 'trampoli': ((55.5, 3.0, -4.5), (60.3, 2.2, 1), 55)}); return
-    Z.cou('racons', {'racons': ([C.uneix(POU, 'pou'), C.uneix(BARCA, 'barca'), C.uneix(CAVALLETS, 'cavallets'), C.uneix(REM, 'rem'), C.uneix(RETOL, 'retol'), C.uneix(TRAMPOLI, 'trampoli')], 2048, None)}, mats, marge=.0012)
+    Z.cou('racons', {'racons': ([C.uneix(POU, 'pou'), C.uneix(BARCA, 'barca'), C.uneix(CAVALLETS, 'cavallets'), C.uneix(REM, 'rem'), C.uneix(RETOL, 'retol'), C.uneix(TRAMPOLI, 'trampoli')], 2048, None)}, mats, marge=.0012, sagna=2)
 
 
 main()

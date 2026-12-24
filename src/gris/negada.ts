@@ -50,6 +50,8 @@ const ESCOTILLA = DOC.clone().addScaledVector(DOC_DIR, -2.0).setY(N + 0.95);
 const PORTA_G = aPresa(-118, 21.5, 8), EST = V(470, 95, -470);
 /** El focus de la caseta de dalt de la presa. */
 export const FOCUS = aPresa(-18, 27.6, 1.2);
+/** La força del focus (cd): de dia ha de fer una taca clara. Amb 90.000 cremava la riba i l'aigua, i semblava neu. */
+const FOCUS_CD = 900;
 /** Fins on escombra el focus a banda i banda de l'eix presa–escola (rad), i l'obertura del con: el que en queda fora, no ho veu mai (1568). */
 export const ESCOMBRA = 0.16, CON_F = 0.075;
 /** La cambra de bombes, a dins de la guarda: lluny de tot, a dalt del cel (és tancada i no es veu res de fora). */
@@ -394,7 +396,7 @@ export class Negada {
 
   // ---- El focus de la presa ----
   private escombra(dt: number) {
-    const on = this.pas === 'rem' && this.vist.has('bondia'); this.focus.intensity = on ? 90000 : 0; this.conF.visible = on; if (!on) return;
+    const on = this.pas === 'rem' && this.vist.has('bondia'); this.focus.intensity = on ? FOCUS_CD : 0; this.conF.visible = on; if (!on) return;
     // escombra el llac d'un costat a l'altre, cap al poble
     this.focusAngle += dt * (VISTA ? 0.3 : 0.22); const cap = Math.atan2(ES.centre.x - FOCUS.x, ES.centre.z - FOCUS.z), az = cap + Math.sin(this.focusAngle) * 0.62, dist = 120 + Math.sin(this.focusAngle * 0.37) * 90;
     const t = V(FOCUS.x + Math.sin(az) * dist, N, FOCUS.z + Math.cos(az) * dist); this.focus.target.position.copy(t); this.conF.position.copy(FOCUS); this.conF.lookAt(t);
@@ -411,7 +413,7 @@ export class Negada {
   /** El focus a la part 5 (volta.ts): va i ve sobre l'eix de la presa al poble, a l'alçada de la barca penjada (`p`), i diu si l'enxampa. Per la vora no hi arriba. Sense `p`, apagat. */
   escombraVol(dt: number, p: THREE.Vector3 | null): boolean {
     if (this.llibreta) this.llibreta.visible = false;      // (al vol de la part 5, la plaça ja no és cosa seva)
-    this.focus.intensity = p ? 90000 : 0; this.conF.visible = !!p; if (!p) return false;
+    this.focus.intensity = p ? FOCUS_CD : 0; this.conF.visible = !!p; if (!p) return false;
     this.focusAngle += dt * Math.PI * 2 / 12; const a = Math.atan2(ES.centre.x - FOCUS.x, ES.centre.z - FOCUS.z) + Math.sin(this.focusAngle) * ESCOMBRA, d = Math.max(20, Math.hypot(p.x - FOCUS.x, p.z - FOCUS.z));
     const t = V(FOCUS.x + Math.sin(a) * d, p.y - 1, FOCUS.z + Math.cos(a) * d); this.focus.target.position.copy(t); this.conF.position.copy(FOCUS); this.conF.lookAt(t);
     return p.clone().sub(FOCUS).normalize().dot(t.sub(FOCUS).normalize()) > Math.cos(CON_F);

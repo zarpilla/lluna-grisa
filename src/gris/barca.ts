@@ -10,7 +10,7 @@ import type { Bruna, Entrada, Muntada } from '../bruna';
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z), Y = V(0, 1, 0);
 /** Del model (racons.py, barca): proa a +z. El banc del mig, l'escàlem, on fan força els peus, la quilla i fins on s'enfonsa, i la mida del buc. */
-const SEIENT = V(0, 0.86, 0.38), ESCALEM = V(0.765, 1.14, 0), PEUS = [V(0.13, 0.5, -0.3), V(-0.13, 0.5, -0.3)], QUILLA = 0.4, CALAT = 0.62, MIG = 2.1, AMPLE = 0.76;
+const SEIENT = V(0, 0.86, 0.38), ESCALEM = V(0.765, 1.14, 0), PEUS = [V(0.13, 0.53, -0.3), V(-0.13, 0.53, -0.3)], QUILLA = 0.4, CALAT = 0.62, MIG = 2.1, AMPLE = 0.76;
 /** El rem (racons.py, rem): on el té la mà i on és el mig de la pala, des de l'escàlem. */
 const PUNY = 0.58, PALA = 1.3;
 /** Els angles del rem: endavant (la pala cap a proa) quan entra, enrere quan surt; i quant s'enfonsa la pala (i, al revés, quant s'aixeca el puny). */
@@ -102,7 +102,7 @@ export class Barca {
   }
   /** Baixa al lloc `p` (de baixada()). */
   baixa(p: THREE.Vector3): void {
-    this.muntada = false; this.w = 0; this.rema = 0; this.v = 0; this.posaRems(DESATS.a, DESATS.b);
+    this.muntada = false; this.w = 0; this.rema = 0; this.v = 0; for (const g of this.rems) g.children[0].children[0].rotation.x = 0; this.posaRems(DESATS.a, DESATS.b);
     this.bruna.rumb = Math.atan2(p.x - this.pos.x, p.z - this.pos.z); this.bruna.teletransporta(p); this.xoc.setEnabled(true); this.pinta(0);
   }
   /** Per tornar-la a posar on era (la partida desada). */
@@ -185,16 +185,21 @@ export class Barca {
       this.pos.y = this.pos.y ? this.pos.y + (y - this.pos.y) * Math.min(1, dt * 3 || 1) : y;
       // es gronxa una mica a l'aigua, i quan rema, cabeceja a cada estrebada
       const ona = sec ? 0 : 1, tiba = this.muntada && this.fase < TIBA ? Math.sin(Math.PI * this.fase / TIBA) * this.rema : 0;
-      this.balanc.set((Math.sin(this.t * 1.3) * 0.012 - tiba * 0.012) * ona, this.rumb, (Math.sin(this.t * 0.9 + 1) * 0.018 + this.gir * this.v * 0.02) * ona + (sec ? 0.05 : 0), 'YXZ');
-      g.position.copy(this.pos).setY(this.pos.y + Math.sin(this.t * 1.1) * 0.015 * ona); g.quaternion.setFromEuler(this.balanc);
+      this.balanc.set((Math.sin(this.t * 1.3) * 0.012 + Math.sin(this.t * 2.1 + 2) * 0.007 - tiba * 0.02 - Math.min(this.v, 3) * 0.006) * ona, this.rumb, (Math.sin(this.t * 0.9 + 1) * 0.02 + Math.sin(this.t * 1.7) * 0.012 + this.gir * this.v * 0.02) * ona + (sec ? 0.05 : 0), 'YXZ');
+      g.position.copy(this.pos).setY(this.pos.y + (Math.sin(this.t * 1.1) * 0.018 + Math.sin(this.t * 1.9 + 1) * 0.008) * ona); g.quaternion.setFromEuler(this.balanc);
     }
     g.updateMatrixWorld(true); this.on.copy(V(0, 0.5, SEIENT.z)).applyMatrix4(g.matrixWorld);
   }
+  /** On és el mig de la pala d'un rem (estela.ts). */
+  pala(i: 0 | 1, a: THREE.Vector3): THREE.Vector3 { return this.rems[i].localToWorld(a.set(i ? -PALA : PALA, -0.065, 0)); }
   /** Els rems i la pose: el cos es tira endavant quan la pala entra i enrere quan tiba. */
   private anima(dt: number) {
     const M = THREE.MathUtils, f = this.fase, r = this.rema, tiba = f < TIBA;
     const k = tiba ? M.smootherstep(f / TIBA, 0, 1) : 1 - M.smootherstep((f - TIBA) / (1 - TIBA), 0, 1);       // 0: pala endavant; 1: al pit
     const a = M.lerp(REPOS.a, M.lerp(ENTRA, SURT, k), r), entra = Math.min(M.smoothstep(f, 0, 0.06), 1 - M.smoothstep(f, TIBA - 0.06, TIBA + 0.04)), b = M.lerp(REPOS.b, M.lerp(FORA, DINS, tiba ? entra : 0), r);
+    // tornant endavant, fora de l'aigua, la pala va plana (talla l'aire i no pica les ones)
+    const plana = tiba ? 0 : M.smoothstep(f, TIBA + 0.04, TIBA + 0.16) * (1 - M.smoothstep(f, 0.84, 0.97)) * r;
+    for (const g of this.rems) g.children[0].children[0].rotation.x = plana * 1.25;
     this.posaRems(a, b); this.grup.updateMatrixWorld(true);
     const m = this.m; m.w = this.w; m.peu = 0; m.talo = [0, 0]; m.gir.copy(this.grup.quaternion).multiply(new THREE.Quaternion().setFromAxisAngle(Y, Math.PI));
     m.seient.copy(SEIENT).applyMatrix4(this.grup.matrixWorld); m.terra.copy(this.on);

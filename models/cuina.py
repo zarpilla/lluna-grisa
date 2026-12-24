@@ -526,6 +526,7 @@ def desplega(objs, marge):
     bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.select_all(action='SELECT'); bpy.ops.uv.pack_islands(rotate=True, rotate_method='CARDINAL', margin_method='FRACTION', margin=marge, shape_method='AABB'); bpy.ops.object.mode_set(mode='OBJECT')
 
 
+SAGNA = None                                                       # (zona.py, cou)
 def cuina_(objs, nom, mida, tipus, mode='surt', colorspace='sRGB', flotant=False, marge=None, **k):
     im = bpy.data.images.new(nom, mida, mida, float_buffer=flotant); im.colorspace_settings.name = 'Linear Rec.709' if flotant else colorspace
     for m in {s.material for o in objs for s in o.material_slots}:
@@ -535,7 +536,7 @@ def cuina_(objs, nom, mida, tipus, mode='surt', colorspace='sRGB', flotant=False
     bpy.ops.object.select_all(action='DESELECT')
     for o in objs: o.select_set(True)
     bpy.context.view_layer.objects.active = objs[0]; print('bake', nom, flush=True)
-    bpy.ops.object.bake(type=tipus, margin=marge or (24 if im.size[0] > 2048 else 12), margin_type='EXTEND', use_clear=True, **k); return im
+    bpy.ops.object.bake(type=tipus, margin=marge or SAGNA or (24 if im.size[0] > 2048 else 12), margin_type='EXTEND', use_clear=True, **k); return im
 
 
 def desa(im, nom, q=90):
