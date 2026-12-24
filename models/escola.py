@@ -109,7 +109,7 @@ def aula():
     g = F(il, 0, -math.pi / 2, AULA); g.b(0, .98, .02, 4.2, 1.50, .035, 'pissarra', .004)
     for y in (.93, 2.48): g.b(0, y, .025, 4.36, .07, .05, 'fusta_v', .008)
     for s in (-1, 1): g.b(s * 2.14, .93, .025, .07, 1.62, .05, 'fusta_y', .008)
-    g.b(0, .90, .06, 4.2, .025, .10, 'fusta_v', .006); g.text(text('perDilluns'), -1.15, 2.22, .041, .19, 'guix'); g.text(text('dibuixeu'), -.05, 1.86, .041, .33, 'guix')
+    g.b(0, .90, .06, 4.2, .025, .10, 'fusta_v', .006); g.text(text('perQuanTorneu'), -.98, 2.22, .041, .19, 'guix'); g.text(text('dibuixeu'), -.05, 1.86, .041, .33, 'guix')
     tub([g.p(-1.75 + 3.4 * t, 1.655 + .018 * math.sin(t * 21), .042) for t in [k / 40 for k in range(41)]], .004, 'guix', AULA, .01, 4)
     g.b(1.4, .28, .02, .46, .46, .03, 'ferral', .01); [g.b(1.4 + (k - 2.5) * .07, .32, .035, .018, .38, .02, 'ferral', .004) for k in range(6)]        # la reixa del desguàs
     # la taula del mestre, amb la bola del món
