@@ -25,6 +25,7 @@ import { esperaTitol, passaA } from '../part';
 import { Recordatori, grupDe } from '../recordatori';
 import { ombra, peca, placa } from '../presa/sales';
 import { FONS, GUARDA_Y, HANGAR, MOLLS, MOLL_IRI, PIS, PORTA_ESC, cosGuarda3, feSales } from '../terminal/sales';
+import { carregaPeces } from '../peces';
 import { Banderola } from './banderola';
 import { desaHangar, desaTemps, desaVol, esborraHangar, llegeixHangar, ombraVista, posaZona } from '../desa';
 
@@ -63,7 +64,12 @@ const cambra = new Caixes(scene, mon);
   cambra.fes();
 }
 const PURGA = V(C0 + 0.1, 1.25, 2.1), REIXA = V(C1 - 0.1, 0.4, 1.6), BOMBA = V(202, 0.9, 1.0);
-const purga = peca(scene, new THREE.TorusGeometry(0.2, 0.035, 8, 20), '#c8452e', PURGA); purga.rotation.y = Math.PI / 2;
+const purga = new THREE.Group(); purga.position.copy(PURGA); purga.rotation.y = Math.PI / 2; scene.add(purga);
+const purgaGrisa = peca(scene, new THREE.TorusGeometry(0.2, 0.035, 8, 20), '#c8452e', V(0, 0, 0)); purga.add(purgaGrisa);
+// l'acabat (models/cambra.py); amb la G, les caixes grises
+const cambraBona = Q.has('gris') ? null : await carregaPeces('cambra', 'hangar', ['hangar', 'roda5']).then((p) => ({ sala: p.hangar, roda: p.roda5 }));
+const posaCambra = (bo: boolean): void => { if (!cambraBona) return; cambraBona.sala.visible = cambraBona.roda.visible = bo; purgaGrisa.visible = !bo; for (const m of cambra.malles.values()) m.visible = !bo; };
+if (cambraBona) { cambraBona.sala.position.set(C0, 0, 0); scene.add(cambraBona.sala); purga.add(cambraBona.roda); posaCambra(true); }
 placa(scene, 'PURGA', V(C0 + 0.02, 1.62, 2.1), 0.5, 0.14, { ry: Math.PI / 2, fons: '#e8e4da', tinta: '#2a2c2e' });
 // la banderola de la plaça (banderola.ts): tapa la reixa en dues files, de punta a punta
 const banderolaR = new Banderola(11, 0.2, 0.3), banderola = banderolaR.mesh; banderolaR.aire.value = 0.15;
@@ -144,7 +150,7 @@ window.addEventListener('keydown', (v) => {
   if (v.code === 'KeyE' && !(veus.retoca(accio ? accio.id + ':' + accio.nom() : null) && toca()) && !veus.avanca()) toca();      /* (1563) durant un comentari, la E torna a tocar */ if (v.code === 'Enter') veus.avanca();
   const n = /^(?:Digit|Numpad)([1-9])$/.exec(v.code); if (n) veus.numero(Number(n[1]));
   if (v.code === 'Escape') pistaFi = 0;
-  if (v.code === 'KeyG') art.canvia();
+  if (v.code === 'KeyG') { art.canvia(); posaCambra(!cambraBona?.sala.visible); }
   if (v.code === 'KeyQ') { recorda?.activitat(); const p = pista(); if (performance.now() < pistaFi) pistaFi = 0; else if (p) { el('pista').textContent = T.pistes[p]; pistaFi = performance.now() + 7000; } }
 });
 window.addEventListener('keyup', (v) => tecles.delete(v.code)); window.addEventListener('blur', () => tecles.clear());
