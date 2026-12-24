@@ -1,16 +1,20 @@
 /**
- * La prova del vol per fora de Nimbus, amb el vestit de la Kessel (el guió: _esbossos/lluna-grisa/guio-exteriors.md). La carrega joc.ts amb ?vestit;
- * ?vestit=nit comença a la segona sortida; ?gris, sense l'acabat (i la tecla G el treu i el posa). Encara no és dins de la part 2: no desa res ni hi passa ningú.
+ * El vol per fora de Nimbus, amb el vestit de la Kessel (el guió: _esbossos/lluna-grisa/guio-exteriors.md): les dues sortides de la part 2. S'hi entra des de
+ * la cisterna (cisterna/main.ts, surtFora) i cada una hi torna; es desa a part (../desa.ts, PartidaFora). Com a prova solta, amb ?vestit, les dues seguides i
+ * sense desar res; =nit comença a la segona, i amb &part, també torna a la cisterna. ?gris, sense l'acabat (i la tecla G el treu i el posa).
  * Primera sortida: la vàlvula de la 4 i tornar a entrar pel magatzem. Segona, de nit: atrapar un bloc de gel i portar-lo a la boca de la 6.
  */
 import * as THREE from 'three/webgpu';
 import RAPIER from '@dimforge/rapier3d-compat';
-import { uniform } from 'three/tsl';
+import { normalView, positionGeometry, positionViewDirection, uniform, vec3 } from 'three/tsl';
 import { Bruna } from '../../bruna';
 import { creaRenderer } from '../../motor';
 import { VetReal } from '../vet-real';
 import { So } from '../so';
 import { T, Veus, type Linia } from '../veus';
+import { entraFora, passaA, segueixProva } from '../part';
+import { decideix, decidit, desaCisterna, desaFora, llegeixCisterna, llegeixFora, posaZona } from '../desa';
+import { llancadora } from '../llancadora';
 import { posaControls } from '../pausa';
 import { opcions } from '../opcions';
 import { despres, tempsJoc } from '../temps';
@@ -19,6 +23,7 @@ import { Acabat } from './acabat';
 import { Cos } from './cos';
 import { Estacio } from './estacio';
 import { LLOCS, RADI, aRoda, enfora } from './formes';
+import { RUTA, Ruta } from './ruta';
 import { Gel, Vestit, type Ordres } from './vestit';
 
 const Q = new URLSearchParams(location.search), el = (id: string) => document.getElementById(id)!, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), { clamp, damp, smoothstep } = THREE.MathUtils, X = T.vestit;
@@ -49,7 +54,10 @@ const N = 260, pols = new THREE.InstancedMesh(new THREE.BoxGeometry(0.022, 0.022
 
 // ---- L'estat ----
 type Fase = 'anada' | 'tornada' | 'gel' | 'fi';
-const e = { fase: (Q.get('vestit') === 'nit' ? 'gel' : 'anada') as Fase, nit: false, t: 0, canvia: false, agafades: 0 }, fet = new Set<string>();
+/** DESA: és la partida. PART: en acabar la sortida, torna a la cisterna. */
+const DESA = !Q.has('vestit') && !Q.has('inici'), PART = DESA || Q.has('part'), PARTIDA = DESA ? llegeixFora('nimbus') : null;
+const e = { fase: (Q.get('vestit') === 'nit' ? 'gel' : 'anada') as Fase, nit: false, t: 0, canvia: false, agafades: 0, saluda: false, defensada: false }, fet = new Set<string>(PARTIDA?.fet);
+if (PARTIDA) Object.assign(e, { saluda: decidit('pintor-si') }, PARTIDA.e, { canvia: false });
 const L = (...ids: Linia[]) => void veus.diu(...ids), un = (id: string, f: () => void) => { if (!fet.has(id)) { fet.add(id); f(); } };
 let yaw = 0, pitch = 0; const cap = V(), tecles = new Set<string>(), prova = { ordres: null as Partial<Ordres> | null, cam: null as [THREE.Vector3, THREE.Vector3] | null };
 const miraCap = (d: THREE.Vector3) => { yaw = Math.atan2(-d.x, -d.z); pitch = Math.asin(clamp(d.y, -1, 1)); };
@@ -60,11 +68,27 @@ v.onTorna = (n) => { so.to(520, 390, 0.5, 0.12); if (n === 1) L('nf-zona1', 'nf-
 
 /** De la porta del magatzem, a la segona sortida: a dins hi va el que ja hi ha a la part 2 (l'adaptador i el quadre). */
 async function entra(): Promise<void> {
+  if (PART) return torna();
   e.canvia = true; so.cop(200, 0.8, 0.5); el('foscor').classList.remove('fora'); el('foscor').classList.add('negre'); await veus.diu('nf-entra'); await espera(1.4);
   e.fase = 'gel'; posaNit(true); comenca('magatzem'); el('foscor').classList.remove('negre'); el('foscor').classList.add('fora'); e.canvia = false; L('nf-nit1', 'nf-nit2'); ajudaT = 14;
 }
+/** A la partida: la porta torna a la cisterna, que ja és desada al lloc on s'entra; aquí s'hi apunta el que ha portat. */
+let fora = false;
+async function torna(): Promise<void> {
+  const gel = e.fase !== 'tornada'; e.canvia = true; if (gel) { while (veus.parlant) await espera(0.1); await espera(0.6); } so.cop(200, 0.8, 0.5); el('foscor').classList.remove('fora'); el('foscor').classList.add('negre');
+  if (!gel) await veus.diu('nf-entra'); await espera(1.2); fora = true;
+  if (!DESA) { passaA('surt', segueixProva(`inici=${gel ? 'hangar' : 'torna2'}`)); return; }
+  const p = llegeixCisterna(); if (p) { p.e.t = (p.e.t as number) + e.t; p.e.tNimbus = 0; p.e.fora = [...fet].filter((x) => x !== 'gelera'); if (gel) { p.e.aiguaFet = true; p.e.aigua6 = 1; } else p.e.valvula = 'vella'; desaCisterna(p); }
+  posaZona('cisterna'); passaA('surt', location.pathname);
+}
+let desatT = 0, /** la conversa amb el que pinta, que acaba en una tria */ pintant = false;
+function desaAra(): void {
+  if (!DESA || fora || !engegat || e.canvia || e.fase === 'fi' || v.estat === 'torna' || ruta.quieta || pintant) return;      // (parlant sí que es desa: volant es parla molt)
+  desaFora('nimbus', { v: 1, e: JSON.parse(JSON.stringify(e)), fet: [...fet], on: { pos: [v.pos.x, v.pos.y, v.pos.z], rumb: cos.rumb } });
+}
+addEventListener('pagehide', desaAra); document.addEventListener('visibilitychange', () => { if (document.hidden) desaAra(); });
 function acaba(): void {
-  e.fase = 'fi'; so.to(300, 600, 0.6, 0.15); L('nf-boca1', 'nf-boca2'); const m = Math.floor(e.t / 60), s = String(Math.floor(e.t % 60)).padStart(2, '0');
+  e.fase = 'fi'; so.to(300, 600, 0.6, 0.15); L('nf-boca1', 'nf-boca2'); if (PART) { void torna(); return; } const m = Math.floor(e.t / 60), s = String(Math.floor(e.t % 60)).padStart(2, '0');
   mostraPista(X.fi.replace('{t}', `${m}:${s}`).replace('{i}', String(v.impulsos)).replace('{m}', String(Math.round(v.metres / 10) * 10)).replace('{z}', String(v.tornades)), 40);
 }
 
@@ -86,11 +110,38 @@ function llocs(): void {
   if (aprop(LLOCS.penell, 7)) un('penell', () => L('nf-penell')); if (tocant(LLOCS.mirador, 4, 0.4)) un('mirador', () => L('nf-mirador1', 'nf-mirador2', 'nf-mirador3'));
   if (aprop(LLOCS.cabina, 9)) un('cantimplora', () => L('nf-canti1', 'nf-canti2'));
   if (!e.nit && v.pos.y < -30 && cap.y > 0.3 && Math.hypot(v.pos.x - LLOCS.lletres.x * 0.7, v.pos.z - LLOCS.lletres.z * 0.7) < 38) un('nom', () => L('nf-nom1', 'nf-nom2', 'nf-nom3', 'nf-nom4'));
-  if (!e.nit && aprop(est.pintorPos, 16)) un('pintor', () => { est.saluda = 5; L('nf-pintor'); });
+  if (!e.nit && aprop(est.pintorPos, 16)) un('pintor', () => void (async () => {
+    pintant = true; est.saluda = 9; await veus.diu('nf-pintor'); const r = await veus.tria('nf-t-saluda', 'nf-t-res'); e.saluda = r === 'nf-t-saluda';
+    if (DESA) { decideix('pintor-si', e.saluda); decideix('pintor-no', !e.saluda); } if (e.saluda) { est.saluda = 4; await veus.diu('nf-pintor2'); } pintant = false;
+  })());
   if (e.nit) {
     if (tocant(LLOCS.comptadors.p, 6, 0.8)) un('bondia', () => L('nf-f1', 'nf-f2', 'nf-f3', 'nf-f4', 'nf-f5')); if (tocant(LLOCS.control.p, 6, 0.8)) un('control', () => L('nf-c1', 'nf-c2', 'nf-c3'));
     if (aprop(LLOCS.gelera, 26)) { un('gelera', () => L('nf-gel1')); purgaFins = Math.min(purgaFins, 5); }
   }
+}
+
+// ---- La ronda: la 1 i la 2, amb el llum (ruta.ts) ----
+const ruta = new Ruta(), naus = ['1', '2'].map((n) => { const l = llancadora(n); l.visible = false; scene.add(l); return l; }), far = new THREE.SpotLight(0xfff0cf, 0, 150, RUTA.angle, 0.45, 0.9), bombeta = new THREE.Mesh(new THREE.SphereGeometry(0.28, 14, 10), new THREE.MeshBasicNodeMaterial({ color: new THREE.Color(4, 3.6, 2.8), fog: false }));
+/** El feix, que es vegi venir i se'n pugui fugir: només un vel de llum, més fi com més lluny. */
+const vel = uniform(1), feix = (() => { const l = 78, m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false }), u = positionGeometry.z.div(l); m.colorNode = vec3(1, 0.93, 0.78); m.opacityNode = u.oneMinus().max(0).pow(1.7).mul(normalView.dot(positionViewDirection).abs().pow(1.4)).mul(vel).mul(0.2); return new THREE.Mesh(new THREE.ConeGeometry(Math.tan(RUTA.angle) * l, l, 48, 1, true).translate(0, -l / 2, 0).rotateX(-Math.PI / 2), m); })();
+scene.add(far, far.target, bombeta, feix); bombeta.visible = feix.visible = false;
+/** El vestit la porta cap a la porta més propera (quan no se la creuen). */
+let arros: THREE.Vector3 | null = null;
+async function troba(): Promise<void> {
+  ruta.quieta = true; so.to(660, 660, 0.25, 0.1); await veus.diu('nf-ll'); const r = await veus.tria('nf-t-entro', 'nf-t-bonvol', 'nf-t-closca');
+  if (r !== 'nf-t-closca' && e.saluda && !e.defensada) { e.defensada = true; await veus.diu('nf-ll-pintor', 'nf-ll-ok'); }      // (el que pinta respon per ella, un sol cop)
+  else if (r === 'nf-t-closca') await veus.diu('nf-ll-ok');
+  else {
+    if (v.gel) v.deixaGel(); const porta = v.pos.distanceTo(LLOCS.vestidors.p) < v.pos.distanceTo(LLOCS.magatzem.p) ? 'vestidors' : 'magatzem'; arros = LLOCS[porta].p; e.canvia = true; void veus.diu('nf-ll-mal', 'nf-ll-mal2'); await espera(3.4);
+    el('foscor').classList.remove('fora'); el('foscor').classList.add('negre'); await espera(1.1); arros = null; comenca(porta); e.canvia = false; ruta.quieta = false; ruta.u = -1; ruta.falta = RUTA.cada; await espera(0.4); el('foscor').classList.remove('negre'); el('foscor').classList.add('fora'); return;
+  }
+  ruta.quieta = false; ruta.creuen = true;
+}
+function pasRuta(dt: number): void {
+  if (e.fase === 'fi' || (e.canvia && !ruta.quieta)) return; if (ruta.pas(dt, v.pos, mon) && !veus.parlant && !veus.triant.length && !e.canvia) void troba();
+  const passa = ruta.u >= 0; naus.forEach((n, i) => { n.visible = passa && ruta.quina === i + 1; if (n.visible) { n.position.copy(ruta.pos).addScaledVector(V(0, 1, 0), -1.6); n.rotation.y = Math.atan2(ruta.dir.z, -ruta.dir.x); } });
+  bombeta.visible = feix.visible = passa; far.intensity = passa ? (e.nit ? 700 : 1100) : 0; if (passa) { const m = ruta.mira.clone().sub(ruta.pos).normalize(); far.position.copy(ruta.pos).addScaledVector(m, 2.6).setY(ruta.pos.y - 1.9); bombeta.position.copy(far.position); bombeta.scale.setScalar(Math.max(1, ruta.pos.distanceTo(v.pos) * 0.03)); feix.position.copy(far.position); feix.lookAt(ruta.mira); { const d = camera.position.clone().sub(far.position); vel.value = smoothstep(d.angleTo(m), RUTA.angle * 0.7, RUTA.angle * 1.5); }      // (des de dins del feix no es veu el vel, només el llum)
+    far.target.position.copy(ruta.mira); }
 }
 function toca(): void {      // la E i el clic, en prémer
   if (v.gel) { v.deixaGel(); so.cop(500, 0.08, 0.2); return; }
@@ -99,7 +150,7 @@ function toca(): void {      // la E i el clic, en prémer
 
 // ---- Les tecles i el ratolí ----
 let clic = false; posaControls(() => 'vestit');
-window.addEventListener('keydown', (k) => { tecles.add(k.code); if (k.repeat || !engegat) return; if (k.code === 'KeyE') toca(); if (k.code === 'KeyQ') demanaPista(); if (k.code === 'Enter') veus.avanca(); if (k.code === 'KeyN') posaNit(!e.nit); if (k.code === 'KeyG' && art) est.ensenya(!art.grup.visible); if (k.code === 'KeyR' && e.fase === 'fi') location.reload(); if (k.code === 'Space') k.preventDefault(); });
+window.addEventListener('keydown', (k) => { tecles.add(k.code); if (k.repeat || !engegat) return; if (k.code === 'KeyE') toca(); if (k.code === 'KeyQ') demanaPista(); if (k.code === 'Enter') veus.avanca(); const num = /^(?:Digit|Numpad)([1-9])$/.exec(k.code); if (num) veus.numero(Number(num[1])); if (k.code === 'KeyN' && !PART) posaNit(!e.nit); if (k.code === 'KeyG' && art) est.ensenya(!art.grup.visible); if (k.code === 'KeyR' && e.fase === 'fi') location.reload(); if (k.code === 'Space') k.preventDefault(); });
 window.addEventListener('keyup', (k) => tecles.delete(k.code)); addEventListener('blur', () => { tecles.clear(); clic = false; }); window.addEventListener('mouseup', () => { clic = false; });
 renderer.domElement.addEventListener('mousedown', () => { if (!engegat) return; if (document.pointerLockElement) { clic = true; toca(); } else void renderer.domElement.requestPointerLock()?.catch?.(() => {}); });
 window.addEventListener('mousemove', (m) => { if (document.pointerLockElement !== renderer.domElement) return; yaw -= m.movementX * 0.0023 * opcions.ratoli; pitch = clamp(pitch - m.movementY * 0.0021 * opcions.ratoli, -1.4, 1.4); });
@@ -137,6 +188,7 @@ function pas(dt: number): void {
   e.t += e.fase === 'fi' ? 0 : dt; const t = (...c: string[]) => (c.some((x) => tecles.has(x)) ? 1 : 0), atura = e.canvia;
   cap.set(-Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch));
   const o: Ordres = { endavant: t('KeyW', 'ArrowUp') - t('KeyS', 'ArrowDown'), costat: t('KeyD', 'ArrowRight') - t('KeyA', 'ArrowLeft'), amunt: t('Space') - t('KeyC'), fons: !!t('ShiftLeft', 'ShiftRight'), agafa: !!t('KeyE') || clic, ...prova.ordres };
+  pasRuta(dt); if (arros) v.pas(dt, { endavant: 1, costat: 0, amunt: 0, fons: false, agafa: false }, arros.clone().sub(v.pos).normalize()); else
   v.pas(dt, atura ? { endavant: 0, costat: 0, amunt: 0, fons: false, agafa: true } : o, cap);
   if (v.estat === 'torna') { const n = v.proper.n.clone().negate(), k = 1 - Math.exp(-dt * 1.6); let d = (Math.atan2(-n.x, -n.z) - yaw) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; if (Math.hypot(n.x, n.z) > 0.2) yaw += d * k; pitch += (Math.asin(clamp(n.y, -1, 1)) - pitch) * k; }
   cos.pas(dt, v, cap); v.pasGel(dt, gels, cos.davant); if (!atura) llocs();
@@ -156,11 +208,14 @@ function pinta(dt: number): void {
   ajudaT -= 1 / 60; hAjuda.classList.toggle('hi', ajudaT > 0); el('pista').classList.toggle('hi', tempsJoc() < pistaFins); marca();
   so.aire(0.45); so.ambient(1 / 60, { vent: 0, dins: true, bomba: 0, radio: 0.12, aigua: agaf ? 0 : v.brolla * 0.6, motor: 0, passes: 0 }); renderer.render(scene, camera);
 }
-(window as any).__nimbus = { v, e, est, cos, veus, gels, prova, camera, scene, renderer, bruna, LLOCS, purga, posaNit, comenca, miraCap, fet, pas, pinta, engega: () => { engegat = true; }, info: () => ({ fase: e.fase, estat: v.estat, pos: v.pos.toArray().map((x) => +x.toFixed(1)), vel: +v.vel.length().toFixed(1), prop: +v.proper.d.toFixed(1), dites: veus.dites.length }) };
+(window as any).__nimbus = { v, e, est, cos, veus, gels, ruta, troba, prova, camera, scene, renderer, bruna, LLOCS, purga, posaNit, comenca, miraCap, fet, pas, pinta, engega: () => { engegat = true; }, info: () => ({ fase: e.fase, estat: v.estat, pos: v.pos.toArray().map((x) => +x.toFixed(1)), vel: +v.vel.length().toFixed(1), prop: +v.proper.d.toFixed(1), dites: veus.dites.length }) };
 
-posaNit(e.fase === 'gel'); comenca(e.nit ? 'magatzem' : 'vestidors'); cap.copy(LLOCS.vestidors.n); cos.pas(0.02, v, cap); mouCamera(1);
+posaNit(e.fase === 'gel'); comenca(e.nit ? 'magatzem' : 'vestidors'); if (e.fase === 'tornada' && art) art.valvula.visible = false;
+if (PARTIDA?.on) { v.posa(V(...PARTIDA.on.pos)); cos.rumb = PARTIDA.on.rumb; miraCap(V(Math.sin(cos.rumb), 0, Math.cos(cos.rumb))); } cap.copy(LLOCS.vestidors.n); cos.pas(0.02, v, cap); mouCamera(1);
 await escalfa(renderer, scene, () => renderer.render(scene, camera));
-el('estat').textContent = X.clica; await new Promise<void>((r) => addEventListener('pointerdown', () => { so.engega(); void renderer.domElement.requestPointerLock()?.catch?.(() => {}); r(); }, { once: true }));
-el('portada').remove(); el('foscor').style.transition = 'opacity .8s'; el('foscor').classList.add('fora'); engegat = true; if (e.nit) L('nf-nit1', 'nf-nit2'); else L('nf-surt1', 'nf-surt2');
-{ const r = v.onImpuls; let primer = !e.nit; v.onImpuls = (s) => { r(s); if (primer) { primer = false; L('nf-surt3'); } }; }
-await renderer.setAnimationLoop(() => { rellotge.update(); const dt = Math.min(rellotge.getDelta(), 0.05); if (++frame === 120) confia(); pas(dt); pinta(dt); });
+if (DESA || PART && document.documentElement.dataset.part) await entraFora(renderer.domElement, () => { so.engega(); so.repren(); });
+else { el('estat').textContent = X.clica; await new Promise<void>((r) => addEventListener('pointerdown', () => { so.engega(); void renderer.domElement.requestPointerLock()?.catch?.(() => {}); r(); }, { once: true })); }
+const seguida = !!PARTIDA?.on;
+el('portada').remove(); el('foscor').style.transition = 'opacity .8s'; el('foscor').classList.add('fora'); engegat = true; if (seguida) ajudaT = 0; else if (e.nit) L('nf-nit1', 'nf-nit2'); else L('nf-surt1', 'nf-surt2');
+{ const r = v.onImpuls; let primer = !e.nit && !seguida; v.onImpuls = (s) => { r(s); if (primer) { primer = false; L('nf-surt3'); } }; }
+await renderer.setAnimationLoop(() => { rellotge.update(); const dt = Math.min(rellotge.getDelta(), 0.05); if (++frame === 120) confia(); pas(dt); pinta(dt); if (DESA && e.t - desatT > 2) { desatT = e.t; desaAra(); } });

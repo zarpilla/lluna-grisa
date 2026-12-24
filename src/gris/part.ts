@@ -32,6 +32,18 @@ export async function esperaTitol(ms = 3200): Promise<void> {
 /** El pas a la part següent, sense clic ni cartell: el títol d'aquella part (si en té) surt a la portada de la pàgina nova. */
 export function passaA(p: Part, url: string): void { partSeguent(p); alliberaRatoli(); location.assign(url); }
 
+/**
+ * Les parts per fora (Cabal i Nimbus) es porten amb el ratolí. Si s'hi ve d'una sala, entren soles i, fins que no s'hi clica, el rètol del menú de pausa
+ * demana el clic; si s'obre el joc allà, a la portada, com sempre. `engega`: el so, que també vol un gest.
+ */
+export async function entraFora(canvas: HTMLCanvasElement, engega: () => void): Promise<void> {
+  const estat = document.getElementById('estat')!, captura = () => void canvas.requestPointerLock()?.catch?.(() => {}); engega();
+  if (document.documentElement.dataset.part) { estat.textContent = ''; addEventListener('pointerdown', engega, { once: true }); addEventListener('keydown', engega, { once: true }); await esperaTitol(); document.getElementById('clicaRatoli')?.classList.add('hi'); return; }
+  estat.textContent = T.ui.clica; await new Promise<void>((r) => addEventListener('pointerdown', () => { engega(); captura(); r(); }, { once: true }));
+}
+/** Els paràmetres de les proves que es conserven en passar de pàgina (amb ?inici no hi ha partida que ho recordi). */
+export const segueixProva = (q: string): string => { const Q = new URLSearchParams(location.search), n = new URLSearchParams(q); for (const k of ['gris', 'sensemusica', 'bot']) if (Q.has(k)) n.set(k, Q.get(k)!); return `${location.pathname}?${n}`; };
+
 /** La taula del final: tots els trams de totes les parts que s'han jugat, per parts (la presa, dins de la vall, abans de fugir). */
 export function taulaTemps(): string {
   const t = llegeixTemps(), mmss = (s: number) => { const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, ss = String(Math.floor(s % 60)).padStart(2, '0'); return h ? `${h}:${String(m).padStart(2, '0')}:${ss}` : `${m}:${ss}`; }, TT = T.ui.temps;

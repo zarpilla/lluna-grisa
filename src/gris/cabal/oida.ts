@@ -4,7 +4,7 @@ import { apuntaSo } from '../temps';
 
 export class Oida {
   private c: AudioContext | null = null; private surt!: GainNode;
-  engega(): void { if (this.c) return; this.c = new AudioContext(); apuntaSo(this.c); this.surt = sortida(this.c, 'so'); }
+  engega(): void { if (this.c) { void this.c.resume(); return; } this.c = new AudioContext(); apuntaSo(this.c); this.surt = sortida(this.c, 'so'); }
   /** `pan`: −1 esquerra, 1 dreta; `enrere`: 0 al davant, 1 al darrere; `forca`: 0–1; `tapada`: hi ha alguna cosa al mig. */
   toca(f: number, pan: number, enrere: number, forca: number, tapada: boolean, durada = 0.75): void {
     const c = this.c; if (!c || forca < 0.005) return; const t = c.currentTime, o = c.createOscillator(), o2 = c.createOscillator(), b = c.createBiquadFilter(), g = c.createGain(), p = c.createStereoPanner();

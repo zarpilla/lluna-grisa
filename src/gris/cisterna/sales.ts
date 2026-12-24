@@ -23,6 +23,8 @@ export const TRAMS = 5;
 /** On entra la Vet a la mànega (i on torna si la purga del tram 1 l'agafa): prou endins perquè la càmera, darrere seu, en quedi a 1,5 m (1484).
  *  Una paret invisible, a x0 + 1,4, no la deixa tornar enrere fins a la trapa; l'aigua del tram 1 comença a ENTRADA + 0,5. */
 export const ENTRADA = MANEGA.x0 + 2.0;
+/** Les portes de fora de Nimbus, al passadís (x del centre). */
+export const RESCLOSES = { vestidors: 103.25, magatzem: 110.6 };
 /** Les vàlvules que no es mouen (la 1 i la 3): aquests trams s'han de passar entre purga i purga. */
 export const ENCALLADES = [1, 3];
 
@@ -151,8 +153,8 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
   // comptadors: el quadre de torns, el panell de la purga (vàlvules A i B), el comptador gran i el vidre del cap de torn
   cx(123, 126, 1.0, 2.4, 0.02, 0.12, '#e6dfcd', false); const quadreTorns = placa(scene, 'QUADRE DE TORNS\n1 · RUTA  2 · RUTA  6 · —', V(124.5, 1.7, 0.13), 2.8, 1.2);
   cx(127.4, 130.6, 0.5, 2.2, 0.02, 0.3, FERRO);
-  const vA = peca(scene, new THREE.TorusGeometry(0.17, 0.03, 8, 18), TOCA, V(128.2, 1.3, 0.34)), vB = peca(scene, new THREE.TorusGeometry(0.17, 0.03, 8, 18), TOCA, V(129.8, 1.3, 0.34));
-  placa(scene, 'A · PURGA → DIPÒSIT', V(128.2, 1.75, 0.33), 0.9, 0.16); placa(scene, 'B · PURGA → HANGAR', V(129.8, 1.75, 0.33), 0.9, 0.16);
+  // (2026-12-24) la purga ja no s'hi desvia: perd per fora, i l'aigua de la 6 ve del gel (nimbus/main.ts)
+  placa(scene, 'PURGA: PERD PER FORA.\nCOM QUE ÉS A FORA,\nNO ES COMPTA.', V(129, 1.5, 0.32), 1.3, 0.62, { fons: '#e8e4da', tinta: '#2a2c2e' });
   const agullaGran = peca(scene, new THREE.BoxGeometry(0.03, 0.4, 0.01), '#23211e', V(132, 1.6, 0.16)); agullaGran.geometry.translate(0, 0.2, 0); cx(131.4, 132.6, 1.2, 2.2, 0.02, 0.14, '#e6dfcd', false); esfera(132, 1.6, 0.145, 0.48, 'NIMBUS', false);
   const capTorn = ombra(scene, true); capTorn.position.set(132.4, 1.1, 0.02);
   const vidreCap = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 1.4), vidreMg.material); vidreCap.position.set(132.4, 1.35, 0.07); vidreCap.renderOrder = 2; scene.add(vidreCap);
@@ -171,10 +173,18 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
   vesteix('hangar', [{ nom: 'portaH', pare: portaHangar.mesh, pos: V(-0.13, -2.6, 0), grisos: [portaHangar.mesh] }, { nom: 'nivell', pare: scene, pos: V(157.7, 0, 5.2), grisos: [] }]);
   const la6 = { centre: V(155, 0, 3.4), valvula: V(152.5, 1.3, 3.4), diposit: V(157.6, 1.1, 5.3) };
 
+  // les dues rescloses, a la paret del fons del passadís (2026-12-24): la dels vestidors, abans de l'interfon, i la del magatzem. Només el model: la paret ja topa
+  for (const [x, t] of [[RESCLOSES.vestidors, 'RESCLOSA · VESTIDORS'], [RESCLOSES.magatzem, 'RESCLOSA · MAGATZEM']] as const) {
+    const g = new THREE.Group(); g.position.set(x, 1.2, 0.02); g.rotation.y = -Math.PI / 2; g.scale.z = 0.8; scene.add(g); const f = peca(g, new THREE.BoxGeometry(0.1, 2.4, 2), FERRO, V(0, 0, 0));
+    vesteix('porta', [{ nom: 'porta', pare: g, grisos: [f] }, { nom: 'marc', pare: g, grisos: [] }]); placa(scene, t, V(x, 2.53, 0.14), 1.2, 0.15, { fons: '#c9a43a', tinta: '#23211e' });
+  }
+  // l'etiqueta del prestatge on hi havia la vàlvula
+  placa(scene, 'VÀLVULA D\'ENCEBAR, MODEL 4.\nRETIRADA. A FORA.', V(114.25, 1.5, 0.77), 0.5, 0.17, { fons: '#e8c94a', tinta: '#23211e' });
+
   // ---- Els rètols de les parets (el paper de la Kessel s'aprèn llegint-los) ----
   const R = (t: string, p: THREE.Vector3, w = 1.8, h = 0.5) => placa(scene, t, p, w, h, { fons: '#e8e4da', tinta: '#2a2c2e' });
   const RETOLS = {
-    aigua: V(87.5, 2.2, 0.03), salut: V(98.6, 2.25, 0.03), pregunta: V(105.2, 2.2, 0.03), explica: V(109.5, 2.2, 0.03), gracies: V(124.8, 2.8, 0.03), aigua2: V(136.5, 3, 0.03),
+    aigua: V(87.5, 2.2, 0.03), salut: V(98.6, 2.25, 0.03), pregunta: V(105.2, 2.2, 0.03), explica: V(108.3, 2.2, 0.03), gracies: V(124.8, 2.8, 0.03), aigua2: V(136.5, 3, 0.03),
   };
   R('AQUÍ NO HI HA AIGUA.\nHI HA EXISTÈNCIES.', RETOLS.aigua); R('EL PERSONAL NO SALUDA.', RETOLS.salut, 1.8, 0.3);
   R('EL PERSONAL NO PREGUNTA.\nEL PERSONAL DIU EL SEU NÚMERO.', RETOLS.pregunta, 2, 0.5); R('EL PERSONAL NO EXPLICA.\nDIU EL NÚMERO, LA SECCIÓ\nI EL QUE TOCA.', RETOLS.explica, 2, 0.7);
@@ -188,7 +198,7 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
 
   b.fes();
   return { finestra, llumRadio, filtre, agullaSoroll, pantalla, peces, agullaBomba, trapa, trams, ventall, ombraVidre, porta1, comptadorBug, caixa, armari, vella, cables, llumAdaptador,
-    quadreTorns, vA, vB, agullaGran, capTorn, diposit6, ombraCtl, finestraCtl, portaHangar, la6, RETOLS, passa, vista6, cabina, PECES_BOMBA,
+    quadreTorns, agullaGran, capTorn, diposit6, ombraCtl, finestraCtl, portaHangar, la6, RETOLS, passa, vista6, cabina, PECES_BOMBA,
     /** (1595) el que l'acabat de Blender substitueix: només amb les caixes grises */
     grisos: [bombaGris, ...cabina.gris, rodet2, taulaRadio, llitera, trapa, contenidorsGris, ...trams.map((t) => t.valvula.userData.cos as THREE.Object3D), bocaGris, ...granotes, rentadoraGris, cistellGris, bancGris,
       ...armari.grup.children.filter((o) => o !== armari.porta), ...prestatges, carroGris] };
@@ -233,6 +243,6 @@ function vistaFinal(scene: THREE.Scene, p: THREE.Vector3) {
  *  penjades de la seva peça de three. Després d'`art.inicia`. */
 export async function acabatPeces(art: AcabatSales, s: SalesCisterna): Promise<void> {
   await art.pecesCuites('peces', { acoblament: s.peces.acoblament, rodet: s.peces.rodet, filtre: s.peces.filtre, filtre0: s.filtre[0], filtre1: s.filtre[1], filtre2: s.filtre[2], agulla: s.agullaSoroll, agullaBomba: s.agullaBomba,
-    ...Object.fromEntries(s.trams.map((t, i) => ['valvula' + i, t.valvula])), armariPorta: s.armari.porta, caixaEines: s.caixa, purgaA: s.vA, purgaB: s.vB });
+    ...Object.fromEntries(s.trams.map((t, i) => ['valvula' + i, t.valvula])), armariPorta: s.armari.porta, caixaEines: s.caixa });
   art.nomesGris(...s.grisos);
 }

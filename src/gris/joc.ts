@@ -2,11 +2,12 @@
  * L'entrada del joc (index.html): tria quina part es carrega, la vall (main.ts) o dins de la presa (presa/main.ts).
  * Cada part és una escena a part i el pas d'una a l'altra recarrega la pàgina; on és el jugador es desa (desa.ts, `zona`).
  *   ?presa, o un ?inici= de la presa (resclosa, bombes, gabia, tunel, comptadors, menjador, oficines, caseta)   dins de la presa
- *   ?cisterna, o un ?inici= de la cisterna (cabina, maquines, manega, nimbus, vestidors, magatzem, comptadors6, hangar, revisio, baixar)   la part 2, la de la Vet (cisterna/main.ts)
- *   ?terminal, o un ?inici= de la terminal (cabal, serveis, escolta, signa, moll3)   la part 4, la de la Vet (terminal/main.ts)
+ *   ?cisterna, o un ?inici= de la cisterna (cabina, maquines, manega, nimbus, vestidors, magatzem, torna2, comptadors6, hangar, revisio, baixar)   la part 2, la de la Vet (cisterna/main.ts)
+ *   ?terminal, o un ?inici= de la terminal (cabal, serveis, escolta, torna4, signa, canal4, moll3)   la part 4, la de la Vet (terminal/main.ts)
  *   ?hangar, o un ?inici= de l'hangar (cambra5, purga5, cursa5, trobada5)   la part 5, totes dues (hangar/main.ts)
- *   ?vestit, o ?vestit=nit        la prova del vol per fora de Nimbus (nimbus/main.ts); no desa res
- *   ?cabalfora, o =vent, o =tempesta   la prova de Cabal per fora, el camp de dipòsits (cabal/main.ts); no desa res
+ *   ?vestit, o ?vestit=nit        Nimbus per fora, el vol amb el vestit (nimbus/main.ts), com a prova: no desa res; amb &part, torna a la cisterna
+ *   ?cabalfora, o =vent, o =tempesta   Cabal per fora, el camp de dipòsits (cabal/main.ts), com a prova: no desa res. Amb &part, en acabar cada
+ *                                 travessa torna a la terminal (?inici=); a la partida, hi entra des de la terminal i es desa
  *   sense ?inici, ?bot ni ?nou       on era la partida desada
  */
 import { zonaDesada } from './desa';
@@ -15,11 +16,11 @@ import { engegaPausa } from './pausa';
 
 const Q = new URLSearchParams(location.search), INICI = Q.get('inici');
 const INICIS_PRESA = ['resclosa', 'bombes', 'gabia', 'tunel', 'comptadors', 'menjador', 'oficines', 'caseta'];
-const INICIS_CISTERNA = ['cabina', 'maquines', 'manega', 'nimbus', 'vestidors', 'magatzem', 'comptadors6', 'hangar', 'revisio', 'baixar'];
-const INICIS_TERMINAL = ['cabal', 'serveis', 'escolta', 'signa', 'moll3'];
+const INICIS_CISTERNA = ['cabina', 'maquines', 'manega', 'nimbus', 'vestidors', 'magatzem', 'torna2', 'comptadors6', 'hangar', 'revisio', 'baixar'];
+const INICIS_TERMINAL = ['cabal', 'serveis', 'escolta', 'torna4', 'signa', 'canal4', 'moll3'];
 const INICIS_HANGAR = ['cambra5', 'purga5', 'cursa5', 'trobada5', 'paper5'];
 const desada = !Q.has('bot') && !Q.has('nou') ? zonaDesada() : 'vall';
-const vestit = Q.has('vestit'), cabalfora = Q.has('cabalfora');
+const vestit = Q.has('vestit') || !INICI && desada === 'nimbus', cabalfora = Q.has('cabalfora') || !INICI && desada === 'cabal';
 const epileg = INICI ? INICI === 'epileg' : desada === 'epileg';
 const hangar = !epileg && (Q.has('hangar') || (INICI ? INICIS_HANGAR.includes(INICI) : desada === 'hangar'));
 const terminal = !epileg && !hangar && (Q.has('terminal') || (INICI ? INICIS_TERMINAL.includes(INICI) : desada === 'terminal'));

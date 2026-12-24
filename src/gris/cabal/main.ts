@@ -1,6 +1,7 @@
 /**
- * La prova de Cabal per fora, el camp de dipòsits (el guió: _esbossos/lluna-grisa/guio-exteriors.md). La carrega joc.ts amb ?cabalfora;
- * ?cabalfora=vent i ?cabalfora=tempesta comencen a la segona i a la tercera travessa; ?gris, sense l'acabat. Encara no és dins de la part 4: no desa res.
+ * Cabal per fora, el camp de dipòsits (el guió: _esbossos/lluna-grisa/guio-exteriors.md): les tres travesses de la part 4. S'hi entra des de la terminal
+ * (terminal/main.ts, surtFora) i cada una hi torna; es desa a part (../desa.ts, PartidaFora). Com a prova solta, amb ?cabalfora, les tres seguides i
+ * sense desar res; =vent i =tempesta comencen a la segona i a la tercera, i amb &part, també tornen a la terminal. ?gris, sense l'acabat.
  * Calma: del taller als serveis. Vent: les sirenes, la canonada i la comporta, i l'Iri que diu què sent. Tempesta: fins al canal cobert, d'oïda.
  */
 import * as THREE from 'three/webgpu';
@@ -9,10 +10,13 @@ import { uniform } from 'three/tsl';
 import { Bruna, type Entrada } from '../../bruna';
 import { creaRenderer } from '../../motor';
 import { VetReal } from '../vet-real';
+import { Ulleres } from '../ulleres';
 import { So } from '../so';
 import { MA, familia } from '../sons-accions';
 import { T, Veus, type Linia, type Tria } from '../veus';
 import { posaControls } from '../pausa';
+import { entraFora, passaA, segueixProva } from '../part';
+import { decideix, desaFora, desaTerminal, llegeixFora, llegeixTerminal, posaZona } from '../desa';
 import { opcions } from '../opcions';
 import { despres, tempsJoc } from '../temps';
 import { escalfa } from '../escalfa';
@@ -28,17 +32,22 @@ const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(62, innerW
 const art = Q.has('gris') ? null : new Acabat(); await art?.carrega();
 const camp = new Camp(scene, art), veus = new Veus(), so = new So(), oida = new Oida(), bruna = new Bruna(mon, 'vet');
 /** On va la mascareta: amunt i endavant de l'os del cap (m). */
-const CARETA = [-0.012, 0.072];
+const CARETA = [-0.034, 0.073];
 const D0 = PORTES.taller.p.clone().add(V(1.4, 0.05, 0)); await bruna.inicia(scene, D0); bruna.rumb = Math.PI / 2;
 const solColor = uniform(new THREE.Color(1, 0.9, 0.75)), vetReal = new VetReal(); vetReal.posaGrisa(true);
 await vetReal.inicia(bruna, { solDir: uniform(V(-60, 90, 50).normalize()), solColor, horitzo: uniform(new THREE.Color('#a9a59a')), zenit: uniform(new THREE.Color('#7d8388')) } as never, renderer); mon.step();
+/** Amb vent, les ulleres als ulls: se les baixa a la primera ràfega, i a la tempesta ja les porta. */
+const ulleres = new Ulleres(); await ulleres.inicia(bruna.grup);
 /** La llanterna de la mascareta. */
 const llum = new THREE.SpotLight(0xffeccb, 0, 26, 0.55, 0.8, 1.2); scene.add(llum, llum.target);
 
 // ---- L'estat ----
 type Fase = 'calma' | 'vent' | 'tempesta' | 'fi';
-const ini = Q.get('cabalfora'), e = { fase: (ini === 'vent' || ini === 'tempesta' ? ini : 'calma') as Fase, masc: !!ini, sir: false, can: false, com: false, t: 0, agafada: 0, llum: true, cosa: 'cf-t-res' as Tria, ocupada: false, negre: false };
-const fet = new Set<string>(), un = (id: string, f: () => void) => { if (!fet.has(id)) { fet.add(id); f(); } }, L = (...i: Linia[]) => void veus.diu(...i), C = (...i: Linia[]) => void veus.comenta(...i);
+/** DESA: és la partida. PART: en acabar la travessa, torna a la terminal. */
+const DESA = !Q.has('cabalfora') && !Q.has('inici'), PART = DESA || Q.has('part'), PARTIDA = DESA ? llegeixFora('cabal') : null;
+const ini = Q.get('cabalfora') ?? (PARTIDA?.e.fase === 'calma' ? null : PARTIDA?.e.fase), e = { fase: (ini === 'vent' || ini === 'tempesta' ? ini : 'calma') as Fase, masc: !!ini, sir: false, can: false, com: false, t: 0, agafada: 0, llum: true, cosa: 'cf-t-res' as Tria, ocupada: false, negre: false };
+if (PARTIDA) Object.assign(e, PARTIDA.e, { ocupada: false, negre: false });
+const fet = new Set<string>(PARTIDA?.fet), un = (id: string, f: () => void) => { if (!fet.has(id)) { fet.add(id); f(); } }, L = (...i: Linia[]) => void veus.diu(...i), C = (...i: Linia[]) => void veus.comenta(...i);
 const tancats: Record<Pont, boolean> = { nord: false, mig: false, sud: false }, posaPont = (p: Pont, t: boolean) => { tancats[p] = t; tanca[p](t); camp.tanques[p].visible = t; };
 /** El vent: 0 res, 1 ràfega. A la segona travessa, va i ve; a la tempesta, sempre. */
 let rafega = 0, rafT = 4, buf = 0;
@@ -56,7 +65,7 @@ a('serveis', 'cfEntra', PORTES.serveisO.p.clone().setY(1), () => e.fase === 'cal
 a('comptadors', 'cfEntra', PORTES.serveisE.p.clone().setY(1), () => e.fase === 'vent' && e.sir && e.can && e.com, () => void passa('tempesta'), 1.9);
 a('sirenes', 'cfSirenes', LLOCS.sirenes, () => e.fase === 'vent', () => { SIRENES.forEach((_, i) => despres(() => sirena(i), i * 900)); void espera(4.9).then(async () => { if (!e.sir) { e.sir = true; await veus.diu('cf-sir1', 'cf-sir2'); } else C('cf-sir1'); }); });
 CANONADES.forEach((c, i) => a('canonada' + i, 'cfCanonada', c.toc, () => e.fase === 'vent', () => { so.cop(620, 0.3, 0.6); so.to(310, 290, 1.4, 0.12); void espera(1.3).then(() => { if (!c.lessa) C('cf-ca-no'); else if (!e.can) { e.can = true; L('cf-ca1', 'cf-ca2', 'cf-ca3', 'cf-ca4'); } else C('cf-ca1'); }); }, 2.2));
-a('comporta', 'cfComporta', LLOCS.comporta, () => e.fase === 'vent', () => { so.to(220, 160, 1.2, 0.1); void espera(1.6).then(() => { e.com = true; C('cf-co1'); }); });
+a('comporta', 'cfComporta', LLOCS.comporta, () => e.fase === 'vent', () => { so.to(220, 160, 1.2, 0.1); void espera(1.6).then(() => { if (e.com) C('cf-co1'); else { e.com = true; L('cf-co1', 'te-a-v'); } }); });
 a('pila', 'cfPila', LLOCS.pilaToc, () => e.fase !== 'calma' && !fet.has('pila'), () => un('pila', () => void (async () => { e.ocupada = true; await veus.diu('cf-pi1'); e.cosa = (await veus.tria('cf-t-cullera', 'cf-t-sabata', 'cf-t-pissarra', 'cf-t-res')) ?? 'cf-t-res'; await veus.diu('cf-pi2', 'cf-pi3'); e.ocupada = false; })()), 3.2);
 a('guix', 'cfGuix', LLOCS.guix, () => e.fase !== 'tempesta', () => C('cf-gx'), 2); a('caseta', 'cfCaseta', LLOCS.galleda, () => true, () => C('cf-cs'), 1.6);
 a('guarda4', 'cfGuarda', LLOCS.guarda4.clone().add(V(0, 1, 3.4)), () => true, () => C('cf-g4r', 'cf-g4'), 2.4);
@@ -71,14 +80,32 @@ DIPOSITS.forEach((d, i) => a('dip' + i, 'cfPica', V(d.x, 1, d.z), () => e.masc, 
 
 /** D'una travessa a l'altra: el que hi ha a dins ja és fet a la part 4. */
 async function passa(f: Fase): Promise<void> {
-  e.ocupada = true; so.cop(200, 0.8, 0.5); e.negre = true; await espera(1.6); e.fase = f; bruna.teletransporta(PORTES.serveisE.p.clone().add(V(1.6, 0.05, 0.4))); bruna.rumb = Math.PI / 2; yaw = -Math.PI / 2; camp.avis = f === 'tempesta' ? 2 : 1; Object.assign(ara, TEMPS[f]); tint.set(ara.tint);
+  if (PART) return torna(f);
+  e.ocupada = true; so.cop(200, 0.8, 0.5); e.negre = true; await espera(1.6); e.fase = f; if (f === 'tempesta') { fet.add('ulleres'); ulleres.posa(true, true); } bruna.teletransporta(PORTES.serveisE.p.clone().add(V(1.6, 0.05, 0.4))); bruna.rumb = Math.PI / 2; yaw = -Math.PI / 2; camp.avis = f === 'tempesta' ? 2 : 1; Object.assign(ara, TEMPS[f]); tint.set(ara.tint);
   if (f === 'tempesta') { posaPont('nord', true); posaPont('mig', true); posaPont('sud', false); } mostraAjuda = 0; await espera(0.6); e.negre = false; e.ocupada = false;
   if (f === 'tempesta') L('cf-k', 'cf-t1', 'cf-t2', 'cf-t3', 'cf-t4', 'cf-t5'); else L('cf-k');
 }
 async function acaba(): Promise<void> {
+  if (PART) return torna('fi');
   e.fase = 'fi'; e.ocupada = true; so.cop(160, 1, 0.6); e.negre = true; await espera(1.4); const m = Math.floor(e.t / 60), s = String(Math.floor(e.t % 60)).padStart(2, '0');
   mostraPista(X.fi.replace('{t}', `${m}:${s}`).replace('{r}', X.cops[Math.min(2, e.agafada)].replace('{n}', String(e.agafada))).replace('{c}', X.coses[e.cosa as keyof typeof X.coses]), 600);
 }
+
+/** A la partida: la porta torna a la terminal, que ja és desada al lloc on s'entra; aquí s'hi apunta el que s'ha sabut i el temps. */
+let fora = false;
+async function torna(f: Fase): Promise<void> {
+  e.ocupada = true; so.cop(200, 0.8, 0.5); e.negre = true; await espera(1.2); while (veus.parlant) await espera(0.1); fora = true;
+  if (!DESA) { passaA('surt', segueixProva(`inici=${f === 'vent' ? 'serveis' : f === 'tempesta' ? 'torna4' : 'canal4'}`)); return; }
+  const p = llegeixTerminal(); if (p) { const trams = p.e.trams as Record<string, number>; trams.fora = (trams.fora ?? 0) + e.t; if (f === 'tempesta') p.e.sirena = p.e.aigua = true; p.e.llum = e.llum; p.e.pila = fet.has('pila'); desaTerminal(p); }
+  if (e.cosa !== 'cf-t-res') for (const c of ['cullera', 'sabata', 'pissarra'] as const) decideix(`cosa-${c}`, e.cosa === `cf-t-${c}`);
+  posaZona('terminal'); passaA('surt', location.pathname);
+}
+let desatT = 0;
+function desaAra(): void {
+  if (!DESA || fora || !engegat || e.ocupada || e.negre || veus.parlant || veus.triant.length) return; const b = bruna.pos;
+  desaFora('cabal', { v: 1, e: JSON.parse(JSON.stringify(e)), fet: [...fet], tancats: { ...tancats }, on: { pos: [b.x, b.y, b.z], rumb: bruna.rumb } });
+}
+addEventListener('pagehide', desaAra); document.addEventListener('visibilitychange', () => { if (document.hidden) desaAra(); });
 
 // ---- Les sirenes, d'oïda ----
 const RF = RAPIER.QueryFilterFlags.EXCLUDE_KINEMATIC; let senti = { a: 0, f: 0, t: -9, tapada: false };
@@ -93,7 +120,7 @@ function sirena(k: number): void {
 }
 /** La mascareta, a la cara: lligada a l'os del cap. */
 let careta: THREE.Object3D | null = null;
-function posaCareta(): void { if (!art) return; let os: THREE.Object3D | null = null; bruna.grup.traverse((o) => { if ((o as THREE.Bone).isBone && /head$/i.test(o.name)) os = o; }); if (os) { const cap = os as THREE.Object3D; scene.updateMatrixWorld(true); const p = cap.getWorldPosition(V()), d = V(Math.sin(bruna.rumb), 0, Math.cos(bruna.rumb)); careta = art.peces.mascareta.clone(); careta.matrixAutoUpdate = false; const q = new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), bruna.rumb), w = new THREE.Matrix4().compose(p.clone().addScaledVector(d, CARETA[1]).add(V(0, CARETA[0], 0)), q, V(0.78, 0.78, 0.78)); careta.matrix.copy(cap.matrixWorld).invert().multiply(w); cap.add(careta); careta.visible = e.masc; } }
+function posaCareta(): void { if (!art) return; let os: THREE.Object3D | null = null; bruna.grup.traverse((o) => { if ((o as THREE.Bone).isBone && /head$/i.test(o.name)) os = o; }); if (os) { const cap = os as THREE.Object3D; scene.updateMatrixWorld(true); const p = cap.getWorldPosition(V()), d = V(Math.sin(bruna.rumb), 0, Math.cos(bruna.rumb)); careta = art.peces.mascareta.clone(); careta.matrixAutoUpdate = false; const q = new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), bruna.rumb), w = new THREE.Matrix4().compose(p.clone().addScaledVector(d, CARETA[1]).add(V(0, CARETA[0], 0)), q, V(0.72, 0.64, 0.74)); careta.matrix.copy(cap.matrixWorld).invert().multiply(w); cap.add(careta); careta.visible = e.masc; } }
 let sirT = 2.5, sirK = 0;
 
 // ---- La ronda: dues ombres amb llanterna ----
@@ -166,10 +193,10 @@ let agafada = false, baranaT = 0, alMig = 0;
 function pas(dt: number): void {
   if (e.fase !== 'fi') e.t += dt; const t = (...c: string[]) => (c.some((x) => tecles.has(x)) ? 1 : 0);
   // el vent
-  rafT -= dt; if (e.fase === 'vent') { if (rafT <= 0) { buf = buf ? 0 : 1; rafT = buf ? 5 + Math.random() * 2 : 9 + Math.random() * 5; if (buf && !fet.has('k2')) un('k2', () => {}); } } else buf = e.fase === 'calma' ? 0 : 0.75; rafega = damp(rafega, buf, 1.3, dt);
+  rafT -= dt; if (e.fase === 'vent') { if (rafT <= 0) { buf = buf ? 0 : 1; rafT = buf ? 5 + Math.random() * 2 : 9 + Math.random() * 5; if (buf && !fet.has('ulleres')) un('ulleres', () => { bruna.allarga(bruna.pos.clone().add(V(Math.sin(bruna.rumb) * 0.4, 1.6, Math.cos(bruna.rumb) * 0.4))); despres(() => ulleres.posa(true), 250); }); } } else buf = e.fase === 'calma' ? 0 : 0.75; rafega = damp(rafega, buf, 1.3, dt);
   const V0 = TEMPS[e.fase], lluny = V0.lluny + (e.fase === 'vent' ? (17 - V0.lluny) * smoothstep(rafega, 0.05, 0.75) : 0); camp.lluny.value = damp(camp.lluny.value as number, lluny, 3, dt); camp.clar.value = damp(camp.clar.value as number, V0.clar * (1 - rafega * (e.fase === 'vent' ? 1 : 0)), 3, dt); (camp.tint.value as THREE.Color).lerp(tint, 1 - Math.exp(-dt * 3));
   camp.sol.intensity = damp(camp.sol.intensity, V0.sol * (1 - 0.6 * rafega), 3, dt); camp.cel.intensity = damp(camp.cel.intensity, V0.cel, 3, dt); solColor.value.copy(solBase).multiplyScalar(V0.sol / 3.4 * (1 - 0.6 * rafega));
-  if ((baranaT -= dt) < 0) { baranaT = 0.15; agafada = barana(bruna.pos) < 1.5; }
+  ulleres.pas(dt); if ((baranaT -= dt) < 0) { baranaT = 0.15; agafada = barana(bruna.pos) < 1.5; }
   // al mig d'un carrer, amb una ràfega forta: se li trenca el llum
   if (e.fase === 'vent' && rafega > 0.8 && !agafada && Math.hypot(bruna.vel.x, bruna.vel.z) > 2) { alMig += dt; if (alMig > 3.5 && e.llum) { e.llum = false; so.cop(3200, 0.12, 0.4); C('cf-llum'); } } else alMig = 0;
   let n: Entrada = { z: t('KeyW', 'ArrowUp') - t('KeyS', 'ArrowDown'), x: t('KeyD', 'ArrowRight') - t('KeyA', 'ArrowLeft'), esprint: false, camina: bloqMaj === !!t('ShiftLeft', 'ShiftRight') }, y = yaw; if (e.ocupada || e.negre) n = { x: 0, z: 0, esprint: false, camina: true };
@@ -189,9 +216,13 @@ function pinta(dt: number): void {
 }
 (window as any).__cabal = { e, bruna, camp, veus, accions, toca, passa, prova, camera, scene, renderer, mon, rondes, tancats, posaPont, escolta, fet, pas, mira: (y: number, p = -0.1) => { yaw = y; pitch = p; }, ocupada: () => e.ocupada, raf: (v: number) => { buf = v; rafT = 9; rafega = v; }, info: () => ({ fase: e.fase, pos: bruna.pos.toArray().map((x) => +x.toFixed(1)), accio: accio?.id, sir: e.sir, can: e.can, com: e.com, agafada: e.agafada, cosa: e.cosa, triant: veus.triant, senti }) };
 
-if (e.fase !== 'calma') { bruna.teletransporta(PORTES.serveisE.p.clone().add(V(1.6, 0.05, 0.4))); tint.set(TEMPS[e.fase].tint); } if (e.fase === 'tempesta') { posaPont('nord', true); posaPont('mig', true); }
+if (e.fase !== 'calma') { bruna.teletransporta(PORTES.serveisE.p.clone().add(V(1.6, 0.05, 0.4))); tint.set(TEMPS[e.fase].tint); } if (e.fase === 'tempesta') { posaPont('nord', true); posaPont('mig', true); fet.add('ulleres'); }
+if (fet.has('ulleres')) ulleres.posa(true, true); for (const k of Object.keys(tancats) as Pont[]) if (PARTIDA?.tancats?.[k]) posaPont(k, true);
+if (PARTIDA?.on) { bruna.teletransporta(V(...PARTIDA.on.pos)); bruna.rumb = PARTIDA.on.rumb; yaw = Math.atan2(-Math.sin(bruna.rumb), -Math.cos(bruna.rumb)); }
 camp.avis = e.fase === 'calma' ? 0 : e.fase === 'vent' ? 1 : 2; if (art && e.masc) art.visites.visible = false; Object.assign(ara, TEMPS[e.fase]); camp.lluny.value = ara.lluny; camp.clar.value = ara.clar; camp.sol.intensity = ara.sol; camp.cel.intensity = ara.cel; (camp.tint.value as THREE.Color).copy(tint); bruna.pas(0.02, { x: 0, z: 0, esprint: false, camina: true }, 0); posaCareta(); mouCamera(1);
 await escalfa(renderer, scene, () => renderer.render(scene, camera));
-el('estat').textContent = X.clica; await new Promise<void>((r) => addEventListener('pointerdown', () => { so.engega(); oida.engega(); void renderer.domElement.requestPointerLock()?.catch?.(() => {}); r(); }, { once: true }));
-el('portada').remove(); el('foscor').style.transition = 'opacity .8s'; engegat = true; if (e.fase === 'tempesta') L('cf-k', 'cf-t1', 'cf-t2', 'cf-t3', 'cf-t4', 'cf-t5'); else if (e.fase === 'vent') L('cf-k');
-await renderer.setAnimationLoop(() => { rellotge.update(); const dt = Math.min(rellotge.getDelta(), 0.05); if (++frame === 120) confia(); pas(dt); pinta(dt); });
+if (DESA || PART && document.documentElement.dataset.part) await entraFora(renderer.domElement, () => { so.engega(); so.repren(); oida.engega(); });
+else { el('estat').textContent = X.clica; await new Promise<void>((r) => addEventListener('pointerdown', () => { so.engega(); oida.engega(); void renderer.domElement.requestPointerLock()?.catch?.(() => {}); r(); }, { once: true })); }
+if (PART && (e.fase !== 'calma' || e.t > 0)) mostraAjuda = 0;
+el('portada').remove(); el('foscor').style.transition = 'opacity .8s'; engegat = true; if (e.t > 0) { /* de tornada a una travessa començada: ja s'ha dit */ } else if (e.fase === 'tempesta') L('cf-k', 'cf-t1', 'cf-t2', 'cf-t3', 'cf-t4', 'cf-t5'); else if (e.fase === 'vent') L('cf-k');
+await renderer.setAnimationLoop(() => { rellotge.update(); const dt = Math.min(rellotge.getDelta(), 0.05); if (++frame === 120) confia(); pas(dt); pinta(dt); if (DESA && e.t - desatT > 2) { desatT = e.t; desaAra(); } });

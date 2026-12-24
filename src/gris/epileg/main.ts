@@ -20,6 +20,7 @@ import { T, Veus } from '../veus';
 import { esperaTitol, partSeguent } from '../part';
 import { acabatPeces, feSales } from '../cisterna/sales';
 import { Banderola } from '../hangar/banderola';
+import { carregaPeces } from '../peces';
 import { decidit, desaTemps, ombraVista } from '../desa';
 import type { Linia } from '../veus';
 import { despres, tempsJoc } from '../temps';
@@ -62,6 +63,17 @@ const lluna = new THREE.SpotLight(0xcfdcff, 0, 9, 0.95, 1, 1.4); lluna.position.
 /** La peça de la bomba que la Vet va treure a la part 2 (desa.ts): el rodet, o el filtre. */
 const PECA = (decidit('bomba-filtre') || Q.getAll('decisio').includes('bomba-filtre')) && !decidit('bomba-rodet') ? 'filtre' : 'rodet';
 s.peces[PECA].visible = false;
+/** El que la Vet es va endur de la pila dels filtres (Cabal per fora, part 4). */
+const COSA = (['cullera', 'sabata', 'pissarra'] as const).find((c) => decidit(`cosa-${c}`) || Q.getAll('decisio').includes(`cosa-${c}`));
+
+const cosa = COSA && !Q.has('gris') ? (await carregaPeces('coses', 'coses', [COSA]))[COSA] : null;
+if (cosa) {
+  cosa.position.set(-39.7, 0.8865, 0.85); cosa.rotation.set(0, 0.35, 0); (cosa.material as THREE.MeshStandardNodeMaterial).color.setScalar(0.6); scene.add(cosa);
+  // l'ombra de contacte: la taula és cuita i no en rep
+  const cv = document.createElement('canvas'); cv.width = cv.height = 64; const g = cv.getContext('2d')!, d = g.createRadialGradient(32, 32, 4, 32, 32, 32); d.addColorStop(0, 'rgba(0,0,0,.85)'); d.addColorStop(0.55, 'rgba(0,0,0,.6)'); d.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = d; g.fillRect(0, 0, 64, 64);
+  const mida = new THREE.Box3().setFromBufferAttribute(cosa.geometry.attributes.position as THREE.BufferAttribute).getSize(V(0, 0, 0)), o = new THREE.Mesh(new THREE.PlaneGeometry(mida.x * 1.1 + 0.09, mida.z * 1.1 + 0.09).rotateX(-Math.PI / 2), new THREE.MeshBasicNodeMaterial({ map: new THREE.CanvasTexture(cv), transparent: true, depthWrite: false }));
+  o.position.set(-39.7, 0.8868, 0.85); o.rotation.y = 0.35; scene.add(o);
+}
 
 // ---- La càmera: un pla quiet que es mou a poc a poc cap a un altre ----
 let pla = { pos: V(44, 1.6, 3), mira: V(62, 0.95, 3) }, negre = true, snap = true; const cap = new THREE.Vector3();
@@ -74,13 +86,15 @@ const caminant = new Map<Bruna, THREE.Vector3>();
 const camina = async (b: Bruna, a: THREE.Vector3) => { caminant.set(b, a); while (caminant.has(b)) await espera(0.1); };
 const gira = (b: Bruna, cap_: THREE.Vector3) => { b.rumb = Math.atan2(cap_.x - b.pos.x, cap_.z - b.pos.z); };
 
-/** Les decisions de tot el joc (desa.ts), per ordre de pes: la Llavor, la llibreta, la llançadora que va baixar, l'ombra dels nivells, Aqua i l'escola. Tres com a molt. */
+/** Les decisions de tot el joc (desa.ts), per ordre de pes: la Llavor, el que va sortir de la pila, la llibreta, la llançadora que va baixar, l'ombra dels nivells, Aqua i l'escola. Tres com a molt. */
 function recull(): Linia[][] {
   const r: Linia[][] = [], d = (x: Parameters<typeof decidit>[0]) => decidit(x) || Q.getAll('decisio').includes(x);
   r.push([d('coixa') ? 'ep-d-coixa' : 'ep-d-bona']);
+  if (COSA) r.push(['ep-d-cosa', 'ep-d-cosa2']);      // (2026-12-24) el que la Vet va agafar de la pila de Cabal
   if (d('llibreta')) r.push(['ep-d-llibreta', 'ep-d-llibreta2']);
   if (d('desvia')) r.push(['ep-d-desvia', 'ep-d-desvia2']);      // (1620) la llançadora que va baixar
   if (ombraVista() || Q.has('ombra')) r.push(['ep-d-ombra']);
+  if (d('pintor-si')) r.push(['ep-d-pintor-si']); else if (d('pintor-no')) r.push(['ep-d-pintor-no']);      // (2026-12-24) el que pinta la closca de Nimbus
   if (d('aqua-aturada')) r.push(['ep-d-aqua']);
   if (d('horts')) r.push(['ep-d-horts']); else if (d('carrer')) r.push(['ep-d-carrer']);
   return r.slice(0, 3);
@@ -106,7 +120,11 @@ async function escena(): Promise<void> {
   // (gir del 2026-12-23) la bomba de la part 2, que la Confraria ha pagat d'una manera o d'una altra
   { const d = (x: Parameters<typeof decidit>[0]) => decidit(x) || Q.getAll('decisio').includes(x); if (d('bomba-filtre')) await veus.diu('ep-d-filtre'); else if (d('bomba-rodet')) await veus.diu('ep-d-rodet'); await espera(0.5); }
   // (gir del 2026-12-23) el que s'ha decidit pel camí: tres coses com a molt, les que pesen més
-  for (const l of recull()) { await veus.diu(...l); await espera(0.5); }
+  for (const l of recull()) {
+    if (cosa && l[0] === 'ep-d-cosa') { posa(V(-39.42, 1.2, 1.42), V(-39.72, 0.92, 0.84)); omple.intensity = 0.7; }      // (de prop: la cosa de la pila, damunt de la taula; el llum que va amb la càmera, tan a prop, la rentava)
+    await veus.diu(...l); await espera(0.5);
+    if (cosa && l[0] === 'ep-d-cosa') { posa(V(-38.6, 2.2, 5.6), V(-40.6, 1.25, 1.2)); omple.intensity = 12; }
+  }
   // 5 · Les dues meitats: l'Iri penja la banderola de punta a punta de la finestra (per la finestra, la Gris i el raig de la Draga)
   mouCamera(V(-37.9, 1.6, 5.0), V(-37.9, 1.85, 0.3));
   void camina(vet, V(-38.0, 0.05, 2.0)); await camina(iri, V(-39.1, 0.05, 0.7)); iri.rumb = Math.PI;

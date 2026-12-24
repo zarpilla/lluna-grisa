@@ -2,6 +2,8 @@
 import RAPIER from '@dimforge/rapier3d-compat';
 import * as THREE from 'three';
 import { LLOCS, cossos, formes } from '../src/gris/nimbus/formes.ts';
+import { RADI, aRoda } from '../src/gris/nimbus/formes.ts';
+import { RUTA, Ruta } from '../src/gris/nimbus/ruta.ts';
 import { Gel, Vestit } from '../src/gris/nimbus/vestit.ts';
 
 await RAPIER.init(); const mon = new RAPIER.World({ x: 0, y: 0, z: 0 }), fs = formes(); cossos(RAPIER, mon, fs); mon.step();
@@ -50,5 +52,13 @@ console.log(`${fs.length} formes`);
   const v = nou(LLOCS.gelera.clone().add(V(4, 14, -14))), g = new Gel(v.pos.clone().add(V(1, 0, 0))), b = LLOCS.boca.p.clone().add(V(0, 2.2, 0)); v.agafaGel(g); let t = 0; const gs = [g];
   while (g.pos.distanceTo(b) > 2.4 && t < 90) { const c = cap(v.pos, v.pos.distanceTo(b) > 14 ? b.clone().add(V(0, 5, 0)) : b); v.pas(DT, { ...RES, endavant: v.pos.distanceTo(b) < 8 ? 0.35 : 1 }, c); v.pasGel(DT, gs, c); t += DT; }
   mira('el gel fins a la boca', t < 60, `${t.toFixed(0)} s, a ${v.vel.length().toFixed(1)} m/s`);
+}
+{ // la ronda: no travessa res, es veu venir, i darrere d'un dipòsit no la troba
+  const mk = () => new Ruta(), P = { p: V(0, 0, 0), n: V(0, 1, 0), d: 0 }, v = nou(V(0, 30, 20)); let r = mk(), min = 1e9, on = ''; r.falta = 0;
+  for (let i = 0; i < RUTA.dura * 60 + 5; i++) { r.pas(DT, V(0, -500, 0), mon); if (r.u >= 0) { v.busca(r.pos, P); if (P.d < min) { min = P.d; on = r.pos.toArray().map((x) => x.toFixed(0)).join(', '); } } }
+  mira('la ronda no travessa res', min > 5, `${min.toFixed(1)} m, a (${on})`); mira("la ronda s'acaba", r.u === -1 && r.falta > 30, r.falta.toFixed(0) + ' s fins a la següent');
+  const troba = (p) => { const q = mk(); q.falta = 0; for (let i = 0; i < RUTA.dura * 60; i++) if (q.pas(DT, p, mon)) return i / 60; return -1; };
+  const fora = [230, 260, 300, 330, 360, 390, 420].map((g) => troba(aRoda(g, RADI + 9, 6))), dins = [230, 260, 300, 330, 360, 390, 420].map((g) => troba(aRoda(g, RADI - 7, -7)));
+  mira('per la banda de fora, la troba sovint', fora.filter((x) => x > 0).length >= 3, fora.map((x) => x.toFixed(0)).join(' ')); mira('per la de dins i a sota, no', dins.filter((x) => x > 0).length <= 1, dins.map((x) => x.toFixed(0)).join(' '));
 }
 console.log(errors ? `${errors} errors` : 'tot bé'); process.exit(errors ? 1 : 0);

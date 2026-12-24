@@ -125,7 +125,7 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
   const passa = ombra(scene, false); passa.position.set(34, 1.0, 0.5); passa.visible = false;
 
   // ================= Comptadors =================
-  sala(40, 60, 3.6); trav(60, 3.6, [3.9, FONS, 2.4]);
+  sala(40, 60, 3.6); trav(60, 3.6, [3.9, FONS, 2.4]); const portaF = solta(59.85, 60.15, 0, 2.4, 4.05, 6.05, FERRO), marcF = new THREE.Group(); portaF.mesh.scale.z = marcF.scale.z = 1.15; marcF.position.set(60, 1.2, 5.05); scene.add(marcF);      // la porta de fora: al canal ja no s'hi passa per dins
   R('EL QUE ESTÀ PRECINTAT,\nHO REVISA MANTENIMENT.', RETOLS.precinte, 2.2, 0.5);
   // els rellotges: Aqua, Ferrum, Terra-2 i Lessa
   const RELLOTGES = ['AQUA', 'FERRUM', 'TERRA-2', 'LESSA'];
@@ -181,7 +181,8 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
   cx(92 - G / 2, 92 + G / 2, 0, 12, 0, 3.9, MUR); cx(92 - G / 2, 92 + G / 2, 0, 12, FONS, HANGAR, MUR); cx(92 - G / 2, 92 + G / 2, 2.8, 12, 3.9, FONS, MUR);
   const porta = solta(91.85, 92.15, 0, 2.8, 3.9, FONS, FERRO); cx(90.8, 91.2, 1.2, 1.55, 3.7, 3.85, '#3a3c3f', false); const LECTOR = V(91, 1.2, 4.6);
   vesteix('canal', [...vestits, { nom: 'portaC', pare: porta.mesh, grisos: [porta.mesh] }, { nom: 'marcC', pare: scene, pos: V(92, 1.4, (3.9 + FONS) / 2), grisos: [] }]);
-  vesteix('porta', [{ nom: 'porta', pare: portaT.mesh, grisos: [portaT.mesh] }, { nom: 'marc', pare: scene, pos: V(24, 1.2, 3.2), grisos: [] }]);
+  vesteix('porta', [{ nom: 'porta', pare: portaT.mesh, grisos: [portaT.mesh] }, { nom: 'marc', pare: scene, pos: V(24, 1.2, 3.2), grisos: [] },
+    { nom: 'porta', pare: portaF.mesh, grisos: [portaF.mesh] }, { nom: 'marc', pare: marcF, grisos: [] }]);
   // els molls: una plataforma i el número a terra; les guardes (models/guarda.glb), dretes, i el 4 buit
   const guardes: (THREE.Object3D | null)[] = MOLLS.map(() => null);
   MOLLS.forEach((x, i) => { cx(x - 4.5, x + 4.5, 0, 0.15, 3, 12.5, '#61666a', false); placa(scene, String(i + 1), V(x, 0.16, 13.2), 1.2, 1.2, { rx: -Math.PI / 2, fons: '#c9a43a', tinta: '#23211e' }); });
