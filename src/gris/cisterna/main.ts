@@ -164,7 +164,7 @@ a('vella', () => 'ciVella', s.vella.position, () => e.valvula === 'no', () => { 
 a('etiqueta4', () => 'ciEtiqueta4', V(120.5, 1, 0.7), () => e.valvula === 'vella' || e.valvula === 'adaptada', () => C('ci-mz-e4'), 1.0);
 a('etiqueta6', () => 'ciEtiqueta6', V(119.6, 1, 0.7), () => true, () => C('ci-mz-e6'), 1.2);
 const nomsCables = ['ciSlotA', 'ciSlotB', 'ciSlotC'] as const;
-s.cables.forEach((m, i) => a('cable' + i, () => nomsCables[i], m.position, () => e.valvula !== 'adaptada' && e.valvula !== 'muntada' && e.cables[i] !== ADAPTADOR[i], () => { e.cables[i] = ADAPTADOR[i]; so.cop(2200, 0.05, 0.12); pintaCables(); }, 0.6));      // (gir del 2026-12-23: cada cable, al seu lloc d'un toc; les etiquetes diuen per què)
+s.cables.forEach((m, i) => a('cable' + i, () => nomsCables[i], m.position, () => e.valvula !== 'adaptada' && e.valvula !== 'muntada' && e.cables[i] !== ADAPTADOR[i], () => { e.cables[i] = ADAPTADOR[i]; so.cop(2200, 0.05, 0.12); pintaCables(); }, 1.15));      // (1608) a 0,6 calia enganxar-se al banc: el que es mira el tria el punt de davant (més avall)      // (gir del 2026-12-23: cada cable, al seu lloc d'un toc; les etiquetes diuen per què)
 a('adaptador', () => 'ciAdaptador', V(121.35, 1, 0.9), () => e.valvula !== 'adaptada' && e.valvula !== 'muntada', () => {
   if (e.valvula === 'no') { C('ci-mz-sense'); return; }
   if (e.cables.every((c, k) => c === ADAPTADOR[k])) { e.valvula = 'adaptada'; so.to(500, 900, 0.4, 0.15); C('ci-mz-fet'); } else { so.cop(140, 0.2, 0.3); C('ci-mz-mal'); }
@@ -180,9 +180,9 @@ a('quadre', () => 'ciQuadre', V(124.5, 1.3, 0.4), () => e.cap && !e.quadre, () =
 }, 1.8);
 let plaquaQuadre = s.quadreTorns;
 function pintaQuadre(): void { const p = plaquaQuadre.position.clone(); scene.remove(plaquaQuadre); plaquaQuadre = placa(scene, 'QUADRE DE TORNS\n1 · RUTA  2 · RUTA\n6 · PROVA DE VOL (17)', p, 2.8, 1.2); }
-a('panell', () => 'ciPanell', V(129, 1.2, 0.4), () => e.cap, () => { if (fet.has('panell')) C('ci-a-panell'); else { fet.add('panell'); C('ci-a1', 'ci-a2', 'ci-a-panell'); } }, 0.75);
-a('vA', () => 'ciVA', s.vA.position, () => e.cap && !e.aiguaFet, () => { e.A = !e.A; so.to(220, 160, 0.6, 0.1); revisaAigua(); }, 0.8);
-a('vB', () => 'ciVB', s.vB.position, () => e.cap && !e.aiguaFet, () => { e.B = !e.B; so.to(220, 160, 0.6, 0.1); revisaAigua(); }, 0.8);
+a('panell', () => 'ciPanell', V(129, 1.2, 0.4), () => e.cap, () => { if (fet.has('panell')) C('ci-a-panell'); else { fet.add('panell'); C('ci-a1', 'ci-a2', 'ci-a-panell'); } }, 1.25);
+a('vA', () => 'ciVA', s.vA.position, () => e.cap && !e.aiguaFet, () => { e.A = !e.A; so.to(220, 160, 0.6, 0.1); revisaAigua(); }, 1.25);
+a('vB', () => 'ciVB', s.vB.position, () => e.cap && !e.aiguaFet, () => { e.B = !e.B; so.to(220, 160, 0.6, 0.1); revisaAigua(); }, 1.25);      // (1608) des d'1,2 m del panell, com una persona s'hi planta
 function revisaAigua(): void { if (e.aigua6 >= 1 && e.A && !e.B && !e.aiguaFet) { e.aiguaFet = true; C('ci-a-fet'); } }
 // l'hangar
 for (const x of [141.5, 148.5]) a('llanc' + x, () => 'ciLlancadora', V(x, 1, 6), () => true, () => C('ci-ll'), 2.2);
