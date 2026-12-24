@@ -10,14 +10,15 @@ export interface Vestit { nom: string; pare: THREE.Object3D; pos?: THREE.Vector3
 
 const bones: THREE.Object3D[] = [], grises = new Map<THREE.Mesh, THREE.Material | THREE.Material[]>();
 const res = new THREE.MeshBasicMaterial(); res.visible = false;
-let bo = !new URLSearchParams(location.search).has('gris');
+const NAVEGADOR = typeof window !== 'undefined';      // (models/caixes-*.mts llegeixen les sales sense navegador)
+let bo = !NAVEGADOR || !new URLSearchParams(location.search).has('gris');
 // (les grises no s'amaguen amb `visible`, que és el que fa servir el joc per treure una porta: se'ls canvia el material)
 const posa = (): void => { for (const o of bones) o.visible = bo; for (const [m, mat] of grises) m.material = bo ? res : mat; };
-if (typeof window !== 'undefined') window.addEventListener('keydown', (v) => { if (v.code === 'KeyG' && !v.repeat) { bo = !bo; posa(); } });
+if (NAVEGADOR) window.addEventListener('keydown', (v) => { if (v.code === 'KeyG' && !v.repeat) { bo = !bo; posa(); } });
 
 /** `atles`, d'una carpeta de public/ (models/portes.py si no es diu). */
 export function vesteix(atles: string, llista: Vestit[], carpeta = 'portes'): void {
-  void carregaPeces(carpeta, atles, [...new Set(llista.map((v) => v.nom))]).then((p) => {
+  if (NAVEGADOR) void carregaPeces(carpeta, atles, [...new Set(llista.map((v) => v.nom))]).then((p) => {
     for (const { nom, pare, pos, grisos } of llista) {
       for (const g of grisos) g.traverse((o) => { if (o instanceof THREE.Mesh) grises.set(o, o.material); });
       const o = p[nom].clone(); if (pos) o.position.copy(pos); pare.add(o); bones.push(o);
