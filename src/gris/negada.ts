@@ -139,25 +139,25 @@ export class Negada {
     const S = this.escena, gris = (c: string, e = 0) => new THREE.MeshStandardNodeMaterial({ color: new THREE.Color(c), roughness: 0.85, emissive: new THREE.Color(c), emissiveIntensity: e });
     // l'acabat, fet aquí mateix (sense coure): colors i rugositats de debò, i formes més que caixes; els cossos i els llocs no canvien
     const mat = (c: string, r = 0.7, m = 0) => new THREE.MeshStandardNodeMaterial({ color: new THREE.Color(c), roughness: r, metalness: m });
-    const FERRO = mat('#4a5056', 0.55, 0.45), ROVELL = mat('#6a4a36', 0.85, 0.2), GROC = mat('#c9a43a', 0.5, 0.2), KESSEL = mat('#c6cacd', 0.45, 0.25), NEGRE = mat('#1d1e1f', 0.6);
+    const FERRO = mat('#4a5056', 0.55, 0.45), ROVELL = mat('#6a4a36', 0.85, 0.2), GROC = mat('#c9a43a', 0.5, 0.2), NEGRE = mat('#1d1e1f', 0.6);
     const peca = (g: THREE.BufferGeometry, m: THREE.Material, p: THREE.Vector3, pare: THREE.Object3D = S, r?: THREE.Euler) => { const o = new THREE.Mesh(g, m); o.position.copy(p); if (r) o.rotation.copy(r); o.castShadow = o.receiveShadow = true; pare.add(o); return o; };
     const roda = (r: number, m: THREE.Material, p: THREE.Vector3, pare: THREE.Object3D, ry = 0) => { const o = peca(new THREE.TorusGeometry(r, r * 0.13, 8, 24), m, p, pare, new THREE.Euler(0, ry, 0)); for (const a of [0, Math.PI / 2]) peca(new THREE.BoxGeometry(r * 2, r * 0.14, r * 0.14), m, V(0, 0, 0), o, new THREE.Euler(0, 0, a)); peca(new THREE.CylinderGeometry(r * 0.22, r * 0.22, r * 0.3, 12), m, V(0, 0, 0), o, new THREE.Euler(Math.PI / 2, 0, 0)); return o; };
     const caixa = (w: number, h: number, d: number, c: string, p: THREE.Vector3, gir = 0, pare: THREE.Object3D = S) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), gris(c)); m.position.copy(p); m.rotation.y = gir; m.castShadow = m.receiveShadow = true; pare.add(m); return m; };
     // la teulada: la xemeneia i el ganxo de la canal; la corda va de la xemeneia a la barca
-    { const x = new THREE.Group(); x.position.copy(XEMENEIA); x.rotation.y = GIR_ESCOLA; S.add(x);
-      peca(new THREE.BoxGeometry(0.7, 1.2, 0.7), mat('#7c5444', 0.92), V(0, 0.6, 0), x); for (let k = 1; k < 7; k++) peca(new THREE.BoxGeometry(0.71, 0.012, 0.71), mat('#9a9184', 0.95), V(0, k * 0.17, 0), x);
-      peca(new THREE.BoxGeometry(0.86, 0.08, 0.86), mat('#8d8a82', 0.9), V(0, 1.24, 0), x); peca(new THREE.CylinderGeometry(0.13, 0.15, 0.3, 12), mat('#8a5a3e', 0.85), V(0.12, 1.43, 0.1), x); }
-    this.g.solid?.(XEMENEIA.clone().setY(XEMENEIA.y + 0.65), [0.35, 0.65, 0.35], GIR_ESCOLA);
+    // (la xemeneia, la claraboia i la porta de la muntanya són de models/teulada.py, 1632)
+    const grup = (p: THREE.Vector3, gir: number) => { const x = new THREE.Group(); x.position.copy(p); x.rotation.y = gir; S.add(x); return x; };
+    const xem = grup(XEMENEIA, GIR_ESCOLA), lluerna = grup(CLARABOIA, GIR_ESCOLA), portal = grup(PORTA_G, GIR_PRESA + 0.4);
+    void carregaPeces('teulada', 'dalt', ['xemeneia', 'lluerna', 'lluernaVidre']).then((p) => {
+      p.lluernaVidre.material = new THREE.MeshStandardNodeMaterial({ color: new THREE.Color('#9fb8b4'), roughness: 0.05, metalness: 0.1, transparent: true, opacity: 0.45 }); p.lluernaVidre.castShadow = false;
+      xem.add(p.xemeneia); lluerna.add(p.lluerna, p.lluernaVidre); });
+    void carregaPeces('teulada', 'portal', ['portal']).then((p) => portal.add(p.portal));
+    this.g.solid?.(XEMENEIA.clone().add(V(0.2, 0.65, 0).applyAxisAngle(V(0, 1, 0), GIR_ESCOLA)), [0.56, 0.65, 0.36], GIR_ESCOLA);
     { const x = new THREE.Group(); x.position.copy(GANXO); x.rotation.y = GIR_ESCOLA; S.add(x);
       peca(new THREE.BoxGeometry(0.16, 0.03, 0.22), ROVELL, V(0, 0.015, 0), x); peca(new THREE.CylinderGeometry(0.02, 0.02, 0.16, 8), ROVELL, V(0, 0.1, 0), x);
       peca(new THREE.TorusGeometry(0.07, 0.018, 8, 16, Math.PI * 1.3), ROVELL, V(0, 0.22, 0.04), x, new THREE.Euler(0, Math.PI / 2, -0.2)); }
     { const mc = mat('#c9ae6e', 0.9); mc.emissive = new THREE.Color('#3a2f18'); this.corda = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 1, 6), mc); this.corda2 = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 1, 6), mc); this.corda.castShadow = this.corda2.castShadow = true; S.add(this.corda, this.corda2); }      // (clara i una mica emissiva: que es vegi fins a la barca, 1502)
     // la claraboia de la teulada, amb el vidre trencat: per on es mira l'aula negada (1505)
-    { const x = new THREE.Group(); x.position.copy(CLARABOIA); x.rotation.y = GIR_ESCOLA; S.add(x); const ciment = mat('#8f8a80', 0.9), vidre = new THREE.MeshStandardNodeMaterial({ color: new THREE.Color('#9fb8b4'), roughness: 0.05, metalness: 0.1, transparent: true, opacity: 0.45, side: THREE.DoubleSide });
-      for (const [w, d, px, pz] of [[1.3, 0.12, 0, -0.49], [1.3, 0.12, 0, 0.49], [0.12, 0.86, -0.59, 0], [0.12, 0.86, 0.59, 0]]) peca(new THREE.BoxGeometry(w, 0.34, d), ciment, V(px, 0.17, pz), x);
-      peca(new THREE.PlaneGeometry(1.06, 0.86).rotateX(-Math.PI / 2), new THREE.MeshStandardNodeMaterial({ color: new THREE.Color('#0d1b1d'), roughness: 0.2, emissive: new THREE.Color('#0f2a2a'), emissiveIntensity: 0.6 }), V(0, 0.06, 0), x);      // el forat: a sota, l'aigua fosca
-      for (const [a, b, c, d] of [[-0.53, -0.43, 0.15, 0.30], [0.53, 0.43, -0.20, -0.25], [-0.53, 0.43, -0.05, 0.12], [0.53, -0.43, 0.32, -0.08]]) { const g = new THREE.BufferGeometry().setFromPoints([V(a, 0.33, b), V(a + c, 0.33, b), V(a, 0.33, b + d)]); g.computeVertexNormals(); peca(g, vidre, V(0, 0, 0), x); }      // els trossos de vidre que queden al marc
-    }
+    peca(new THREE.PlaneGeometry(1.06, 0.86).rotateX(-Math.PI / 2), new THREE.MeshStandardNodeMaterial({ color: new THREE.Color('#0d1b1d'), roughness: 0.2, emissive: new THREE.Color('#0f2a2a'), emissiveIntensity: 0.6 }), V(0, 0.06, 0), lluerna);      // el forat: a sota, l'aigua fosca
     this.g.solid?.(CLARABOIA.clone().setY(CLARABOIA.y + 0.3), [0.65, 0.3, 0.49], GIR_ESCOLA);
     // sota l'aigua (els plans de la culpa): un vel verd al voltant de la càmera, que no deixa veure el reflex de dalt
     { const m = new THREE.MeshBasicNodeMaterial({ color: new THREE.Color('#1c3a36'), transparent: true, opacity: 0.42, side: THREE.BackSide, depthTest: false, depthWrite: false, fog: false }); this.vel = new THREE.Mesh(new THREE.SphereGeometry(0.4, 16, 10), m); this.vel.renderOrder = 999; this.vel.frustumCulled = false; this.vel.visible = false; S.add(this.vel); }
@@ -185,12 +185,6 @@ export class Negada {
     placa(S, 'KESSEL S.A. · RECOLLIDA 3\nNO HI TOQUIN', BOIA.clone().addScaledVector(DOC_DIR, -BOIA_R + 0.3).setY(N + 0.95), 0.9, 0.5, { ry: Math.atan2(DOC_DIR.x, DOC_DIR.z), fons: '#ece6d6', tinta: '#2a2c2e' });     // el rètol
     // la marca de nivell nova, pintada de fresc a la cara de la presa
     caixa(3.2, 0.12, 0.05, '#f2efe4', MARCA, GIR_PRESA); placa(S, '17,9', MARCA.clone().setY(MARCA.y + 0.32), 0.9, 0.42, { ry: GIR_PRESA, fons: '#f2efe4', tinta: '#2a2c2e' });
-    // la porta de la muntanya d'on surt la guarda
-    { const x = new THREE.Group(); x.position.copy(PORTA_G); x.rotation.y = GIR_PRESA + 0.4; S.add(x); const F = mat('#3c4248', 0.6, 0.4);
-      peca(new THREE.BoxGeometry(9, 9, 1.2), mat('#6f6c66', 0.95), V(0, 4.5, -0.2), x);                                                                          // el marc de formigó
-      for (const s of [-1, 1]) { peca(new THREE.BoxGeometry(3.5, 7.4, 0.3), F, V(s * 1.78, 3.7, 0.45), x); for (let k = 0; k < 6; k++) peca(new THREE.BoxGeometry(3.3, 0.14, 0.1), FERRO, V(s * 1.78, 0.7 + k * 1.2, 0.65), x); }
-      for (let k = 0; k < 9; k++) peca(new THREE.BoxGeometry(0.8, 0.5, 0.04), mat(k % 2 ? '#c99c38' : '#1f1e1c', 0.6), V(-3.6 + k * 0.9, 7.75, 0.62), x);      // la franja de perill
-      peca(new THREE.SphereGeometry(0.16, 12, 8), mat('#ff8a3a', 0.3), V(3.9, 7.8, 0.7), x); }
     // la guarda: el model de Vesper (models/guarda.glb), l'escotilla de la cambra de bombes, la mànega i la llanterna
     S.add(this.guarda); this.guarda.visible = false;
     void new GLTFLoader().loadAsync('models/guarda.glb').then((gl) => { this.model = gl.scene; this.motors = new Motors(gl.scene, false); gl.scene.traverse((o) => { if (o instanceof THREE.Mesh) o.castShadow = true; }); this.guarda.add(gl.scene); });
