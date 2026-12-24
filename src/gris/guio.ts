@@ -223,6 +223,8 @@ export class Guio {
     this.pintaSobre();
   }
 
+  /** (1615) Els temps d'ara a la partida desada: en passar a la presa ja no es desa (aDins), i en tornar-ne, la vall continuava amb els d'abans del desguàs. */
+  posaTemps(f: Partida): void { f.trams = { ...this.trams } as Record<string, number>; f.t = this.t; f.tTram = this.tTram; }
   private acabaTram(n: Tram) { if (this.trams[n] === undefined) { this.trams[n] = this.t - this.tTram; this.tTram = this.t; } }
   private veu(id: string, ...l: Linia[]) { const nou = !this.vist.has(id); this.vist.add(id); if (!nou && this.veus.triant.length) return; void this.veus.comenta(...l);      // mentre es tria, el que ja s'ha vist no es torna a dir (1373)
     if (nou && this.fase === 'conversa') this.veus.retira(); }
