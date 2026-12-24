@@ -233,7 +233,7 @@ export class Negada {
       m.position.copy(on); m.visible = !decidit('llibreta'); this.escena.add(m); this.llibreta = m;
       a('n-llibreta', 'nLlibreta', on, () => this.pas === 'rem' && m.visible && lliure(), () => { m.visible = false; this.so.cop(900, 0.1, 0.15); if (!PROVA_BOT) decideix('llibreta'); void this.veus.comenta('n-i-llibreta', 'n-i-llibreta2'); }, 2.4); }
     a('n-retol', 'nRetol', BOIA.clone().addScaledVector(DOC_DIR, -BOIA_R + 0.3).setY(N + 0.95), () => this.pas === 'rem' && !this.barca.muntada, () => void this.veus.comenta('n-retol'), 2.0, [0.45, 0.25, 0.05]);
-    a('n-valvula', 'nValvula', BOIA.clone().addScaledVector(DOC_DIR, BOIA_R - 0.95).setY(N + 0.75), () => this.pas === 'rem' && !this.barca.muntada && lliure(), () => this.giraValvula(), 1.6);
+    a('n-valvula', 'nValvula', BOIA.clone().addScaledVector(DOC_DIR, BOIA_R - 0.95).setY(N + 0.75), () => this.pas === 'rem' && !this.barca.muntada && lliure() && this.purga !== 'oberta', () => this.giraValvula(), 1.6);      // (1605) amb l'escotilla oberta, la E és per entrar
     a('n-entra', 'nEntra', ESCOTILLA.clone(), () => this.pas === 'rem' && this.purga === 'oberta' && !this.barca.muntada && !this.ocupat, () => void this.entra(), 3.4, [0.55, 0.6, 0.1]);
     // a dins de la cambra de bombes: el que hi ha (són les peces de la part 5)
     const s = (x: number, y: number, z: number) => SALA.clone().add(V(x, y, z)), dins = () => this.pas === 'dins' && lliure();
@@ -255,7 +255,10 @@ export class Negada {
         b.tiba.w = Math.min(1, (this.t - t0) * 4, (s - (this.t - t0)) * 4); b.tiba.on.copy(mans(ona)); b.tiba.enrere = 1 - ona; mou(u); await espera(0.02); }
       b.tiba.w = 0;
     };
+    // (1606) d'esquena a la xemeneia, a un metre: estirant, el cos va enrere i abans quedava mig ficada a dins
     this.ocupat = true;
+    { const u = (this.ganxo ? GANXO : this.barca.pos).clone().sub(XEMENEIA).setY(0).normalize(), on = XEMENEIA.clone().addScaledVector(u, 1.0).setY(b.pos.y), de = b.pos.clone();
+      if (Math.hypot(de.x - XEMENEIA.x, de.z - XEMENEIA.z) < 0.98) for (let k = 1; k <= 8; k++) { b.teletransporta(de.clone().lerp(on, k / 8)); b.rumb = Math.atan2(cap.x, cap.z); await espera(0.025); } }
     if (!this.ganxo) { this.so.cop(250, 0.3, 0.3); await tira(1.2, () => {}); this.ocupat = false; void this.veus.comenta(this.vist.has('frega') ? 'n-i-frega2' : 'n-i-frega'); this.vist.add('frega'); return; }
     const de = this.barca.pos.clone(); this.estirades++; const a = BARCA0.clone().lerp(AMARRA, this.estirades / 3);
     const darrere = b.pos.clone().addScaledVector(cap, -3.2).add(aEscola(1.4, 0, 0).sub(aEscola(0, 0, 0))).setY(b.pos.y + 2.6), mira = b.pos.clone().lerp(de, 0.5).setY(N + 0.8);
@@ -475,6 +478,7 @@ export class Negada {
         if (this.barca.muntada) return { text: Math.hypot(b.x - BOIA.x, b.z - BOIA.z) < 8 ? 'n-baixa' : 'n-rema', on: BOIA.clone().setY(N + 1) };
         if (b.distanceTo(BOIA) > 4) return { text: 'n-rema', on: BOIA.clone().setY(N + 1) };
         if (this.purga === 'oberta') return { text: this.llanternaHiMira ? 'n-llanterna' : 'n-entra', on: ESCOTILLA };
+        if (this.valvula === 2) return { text: 'n-tancada', on: BOIA.clone().addScaledVector(DOC_DIR, BOIA_R - 0.95).setY(N + 0.75) };      // (1605) tancada del tot, la guarda no hi beu
         if (this.estat !== 'beu') return { text: 'n-espera-guarda', on: null };
         return { text: 'n-valvula', on: BOIA.clone().addScaledVector(DOC_DIR, BOIA_R - 0.95).setY(N + 0.75) };
       }

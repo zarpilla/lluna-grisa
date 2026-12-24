@@ -20,6 +20,9 @@ import { RIUADA, costatLlac } from './riuada';
 import { CAMINS } from './cami';
 /** On el camí arriba a la presa: per baixar-ne a l'acte 4 (cami.ts, el final de TRONC). */
 const FI_CAMI = new THREE.Vector3(350, 20, -178);
+/** Les accions que surten encara que l'Iri les tingui a l'esquena: l'escotilla de la guarda, que s'obre mentre l'Iri mira la vàlvula (1605), i la corda,
+ *  que en estirar-la l'Iri queda de cara a la barca i d'esquena a la xemeneia (1606). */
+const ESQUENA = new Set(['n-entra', 'n-estira']);
 import { aEscola as aEsc } from './escola';
 import { TOCA, type Antena } from './antena';
 import { fita } from './fites';
@@ -834,7 +837,7 @@ export class Guio {
       const vora = Math.hypot(Math.max(0, Math.abs(lx) - k.m[0]), Math.max(0, Math.abs(lz) - k.m[2]));
       if (Math.min(d, vora + 0.35) > a.abast || dy < (a.id.startsWith('barca') ? -2.4 : -1.2) || dy > 2.6) continue;      // (a la barca s'hi baixa des de la teulada: 1500)
       const cara = d < 0.3 ? 1 : (dx * Math.sin(r) + dz * Math.cos(r)) / d;
-      if (cara < -0.3 && d > 0.6 && !a.id.startsWith('bici')) continue;      // (1390) el que té a l'esquena no: de cara a la bomba sortia «Mirar la cadira»
+      if (cara < -0.3 && d > 0.6 && !a.id.startsWith('bici') && !ESQUENA.has(a.id)) continue;      // (1390) el que té a l'esquena no: de cara a la bomba sortia «Mirar la cadira»
       const nota = d * 0.7 + (1 - cara) * 1.3 + (a.id === 'bici' ? 0.6 : 0) - (a === this.triada ? 0.3 : 0) - (a.id === 'n-entra' ? 1.5 : 0);      // (l'escotilla, oberta 12 s, mana: 1498)      // (on mira compta més, la bici cedeix, i la d'ara aguanta: 1470)
       if (nota < m) { m = nota; millor = a; }
     }
