@@ -37,7 +37,7 @@ import { esperaTitol, partSeguent, passaA } from './part';
 import { So } from './so';
 import { Musica, type Ambient } from './musica';
 import { Bot } from './bot';
-import { CLAU_MUSICA, desa, desaTemps, esborra, esborraPresa, llegeix, llegeixVol, posaZona, zonaDesada } from './desa';
+import { desa, desaTemps, esborra, esborraPresa, llegeix, llegeixVol, posaZona, zonaDesada } from './desa';
 import { Cuina } from './cuina';
 import { Carrer } from './carrer';
 import { Zones, aPresa } from './zones';
@@ -59,6 +59,10 @@ import { INICI_VOLTA, RUTA_VOLTA, Volta } from './volta';
 import { Dibuix, ESTILS, type Estil } from './dibuix';
 import { textures } from './textures';
 import { Recordatori } from './recordatori';
+import { acabaDeReprendre, cancella, despres, tempsJoc } from './temps';
+import { opcions } from './opcions';
+import { escalfa } from './escalfa';
+import { alliberaRatoli, posaControls } from './pausa';
 
 const Q = new URLSearchParams(location.search), DBG = Q.has('dbg');
 /** Ve de la cisterna (cisterna/main.ts): comença la part 3. Si hi ha la partida de la part 1, se'n queda el que cal (la bici); si no, de zero. */
@@ -154,6 +158,7 @@ async function main() {
   { const amagats: THREE.Object3D[] = []; scene.traverse((o) => { if (!o.visible) { amagats.push(o); o.visible = true; } });
     try { await renderer.compileAsync(scene, camera); } finally { for (const o of amagats) o.visible = false; } }
   if (!estil) await dibuix.prepara();
+  const quadre = new Quadre(renderer, scene, camera, Q.get('vores')); if (!estil) await escalfa(renderer, scene, ...(['cuina', 'taller', 'fora'] as const).map((z) => () => { cuina.actualitza(z); carrer.actualitza(cuina.acabat); zones.actualitza(cuina.acabat); quadre.pinta(); }), () => quadre.prepara(), () => quadre.pinta());      // (1635) la roba de l'Iri té un material a cada lloc
 
   const veus = new Veus(), so = new So();
   // ---- Comença amb un clic: cal per al ratolí i per al so ----
@@ -168,11 +173,11 @@ async function main() {
   } else el('estat').textContent = T.ui.clica;
   const deNou = (ev: KeyboardEvent) => { if (ev.code === 'KeyN' && PARTIDA) { esborra(); location.reload(); } }; window.addEventListener('keydown', deNou);
   if (!ambBot && !Q.has('auto') && !sola) await new Promise<void>((r) => window.addEventListener('pointerdown', () => r(), { once: true }));
-  const musica = new Musica(); musica.volum = localStorage.getItem(CLAU_MUSICA) === '0' ? 0 : 1; if (!Q.has('sensemusica')) musica.engega();
+  const musica = new Musica(); if (!Q.has('sensemusica')) musica.engega();
   so.engega(); if (!ambBot && !Q.has('auto') && !sola) void renderer.domElement.requestPointerLock();
   if (sola) for (const n of ['pointerdown', 'keydown'] as const) window.addEventListener(n, () => { so.repren(); musica.repren(); }, { once: true });      // (sense clic, el so arrenca amb la primera tecla)
-  window.removeEventListener('keydown', deNou); el('portada').remove(); requestAnimationFrame(() => el('foscor').classList.add('fora'));
-  const surt = performance.now() + 2400;          // el fos d'entrada (#foscor: 0,4 s + 3 s): sense rètols damunt del negre (1381)
+  window.removeEventListener('keydown', deNou); el('estat').textContent = '';      // (la portada marxa quan tot és a punt, just abans del bucle: 1635)
+  let surt = Infinity;          // el fos d'entrada (#foscor: 0,4 s + 3 s): sense rètols damunt del negre (1381)
   const guio = new Guio(lloc, veus, so, atm, bruna, zones.antena, bici, barca, zones.escola, zones.racons, desguas, buidatge, INICI === 'aula' ? 'goma' : INICI, PARTIDA);
   if (iri) guio.vestit = (casc) => iri.posa(casc);
   guio.escena = scene; guio.mon = fisica; riuadaAra = () => guio.riuada; guio.dinsLlac = (x, z) => ter.esLlac(x, z);
@@ -209,11 +214,11 @@ async function main() {
     if (pista) return tancaPista();
     const p = guio.pista(zonaAra); if (!p || canviant) return; canviant = true; recorda?.activitat();
     const abans = { actiu: dibuix.actiu, estil: dibuix.estil }; await paper(async () => { dibuix.estil = 'gravat'; await dibuix.posa(true); dibuix.pista.value = 1; });
-    pista = { p, fi: performance.now() + PISTA * 1000, abans }; canviant = false;
+    pista = { p, fi: tempsJoc() + PISTA * 1000, abans }; canviant = false;
   };
   /** Cada fotograma: el que es pot tocar ara i on cau l'objectiu a la pantalla (si no s'hi veu, una fletxa a la vora). */
   const pintaPista = () => {
-    if (!pista) return; if (guio.finalT >= 0 || performance.now() > pista.fi) { void tancaPista(); return; }
+    if (!pista) return; if (guio.finalT >= 0 || tempsJoc() > pista.fi) { void tancaPista(); return; }
     pista.p = guio.pista(zonaAra) ?? pista.p; const { text, on, tub } = pista.p;
     dibuix.pistaTub.value = tub ? 1 : 0; dibuix.marca(guio.accions.filter((a) => a.zona === zonaAra && a.si()).map((a) => a.caixa), bruna.pos);
     const t = el('pista'); if (t.dataset.s !== text) { t.dataset.s = text; t.textContent = T.pistes[text]; } t.classList.add('hi');
@@ -238,6 +243,7 @@ async function main() {
     const m = on.distanceTo(bruna.pos); ONS.querySelector('span')!.textContent = tapat ? T.ui.altraBanda : tapaIri ? T.ui.darrere : m > 12 ? `${Math.round(m / 5) * 5} m` : '';
   };
 
+  posaControls(() => vol ? 'vol' : barca.muntada ? 'barca' : bici.muntada ? 'bici' : guio.p3 ? 'negada' : 'vall');
   const tecles = new Set<string>(); let bloqMaj = false;
   for (const n of ['keydown', 'keyup', 'mousemove'] as const) window.addEventListener(n, (e) => { bloqMaj = e.getModifierState('CapsLock'); });
   window.addEventListener('keydown', (e) => {
@@ -249,9 +255,8 @@ async function main() {
     if (e.code === 'KeyQ') { if (volta) volta.demanaPista(); else void demanaPista(); }
     if (e.code === 'KeyL') guio.p3?.tecla();                                     // la part 3: el llum del casc
     if (e.code === 'Escape' && pista) void tancaPista();                          // Esc surt de la pista i torna a l'estil d'abans (el realista)
-    if (e.code === 'KeyM') { musica.posaVolum(musica.volum ? 0 : 1); localStorage.setItem(CLAU_MUSICA, String(musica.volum)); }
     if (e.code === 'KeyG') cuina.acabat = !cuina.acabat;                        // compara l'acabat amb les caixes grises
-    if (e.code === 'KeyV' && !pista && !canviant) void dibuix.seguent(e.shiftKey ? -1 : 1).then((n) => { cartell.textContent = n; cartell.style.opacity = '1'; clearTimeout(cartellFi); cartellFi = window.setTimeout(() => (cartell.style.opacity = '0'), 1800); });      // l'estil següent
+    if (e.code === 'KeyV' && !pista && !canviant) void dibuix.seguent(e.shiftKey ? -1 : 1).then((n) => { cartell.textContent = n; cartell.style.opacity = '1'; cancella(cartellFi); cartellFi = despres(() => (cartell.style.opacity = '0'), 1800); });      // l'estil següent
     if (e.code === 'KeyH' && iri) iri.posa(!iri.casc);                           // l'Iri realista: la caçadora, o el vestit amb casc
     if (e.code === 'KeyT' && !pista && !canviant) void (async () => { if (!dibuix.actiu || dibuix.estil === 'gravat') { dibuix.estil = 'refugi'; await dibuix.posa(true); } const si = !dibuix.cuina.trencada; dibuix.cuina.trenca(si); if (si) so.finestra(); })();      // trenca la finestra de la cuina, o la torna a posar
     if (e.code === 'Enter') veus.avanca();
@@ -262,15 +267,15 @@ async function main() {
   document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement && pista) void tancaPista(); });
   window.addEventListener('blur', () => tecles.clear());
   let ratoliT = 0, yaw = PARTIDA ? PARTIDA.iri.rumb - Math.PI : zonaIni?.[2] ?? 0.15, pitch = -0.14, dist = 5;
-  renderer.domElement.addEventListener('mousedown', () => { if (document.pointerLockElement) veus.avanca(); else if (!guio.acabat) void renderer.domElement.requestPointerLock(); });
+  renderer.domElement.addEventListener('mousedown', () => { if (document.pointerLockElement) veus.avanca(); else if (!guio.acabat) void renderer.domElement.requestPointerLock()?.catch?.(() => {}); });
   window.addEventListener('mousemove', (e) => {
     if (document.pointerLockElement !== renderer.domElement) return;
-    ratoliT = performance.now(); yaw -= e.movementX * 0.0025; pitch = THREE.MathUtils.clamp(pitch - e.movementY * 0.0022, -1.2, 0.9);
+    ratoliT = tempsJoc(); yaw -= e.movementX * 0.0025 * opcions.ratoli; pitch = THREE.MathUtils.clamp(pitch - e.movementY * 0.0022 * opcions.ratoli, -1.2, 0.9);
   });
   window.addEventListener('wheel', (e) => { dist = THREE.MathUtils.clamp(dist + e.deltaY * 0.004, 2.5, 9); });
   window.addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
 
-  const quadre = new Quadre(renderer, scene, camera, Q.get('vores')), resolucio = new Resolucio(renderer, quadre); quadre.prepara(); resolucio.fixa = Q.has('resfixa');
+  const resolucio = new Resolucio(renderer, quadre); resolucio.fixa = Q.has('resfixa');
   const mesures = new Mesures(), rellotge = new THREE.Timer(), mira = bruna.pos.clone().setY(bruna.pos.y + 1.45);
   const tall = { pos: new THREE.Vector3(), mira: new THREE.Vector3() };
   let frame = 0, yawTecles = yaw, yawFix = 0, fi = false, pitchCam = pitch, distCam = dist;
@@ -330,10 +335,14 @@ async function main() {
     return premuda.sentit;
   };
 
+  if (!estil) await escalfa(renderer, scene, () => quadre.pinta());      // (el que s'ha afegit després del clic: la guarda del vol, la barca…)
+  el('portada').remove(); let bons = 0; const obrim = performance.now() + 3000; surt = tempsJoc() + 5400; rellotge.update();
   renderer.setAnimationLoop(() => {
     rellotge.update();
-    const dtReal = rellotge.getDelta(), dt = Math.min(dtReal, 1 / 20);
+    const dtReal = acabaDeReprendre() ? 1 / 60 : rellotge.getDelta(), dt = Math.min(dtReal, 1 / 20);
     mesures.afegeix(dtReal * 1000); if (++frame === 120) confia();
+    // (1635) el negre no s'obre fins que van tres fotogrames seguits de pressa: els primers encara poden compilar alguna cosa (la nit de la vall negada)
+    if (bons < 3 && ((bons = dtReal < 0.06 ? bons + 1 : 0) === 3 || performance.now() > obrim)) { bons = 3; el('foscor').classList.add('fora'); surt = tempsJoc() + 2400; }
     textures.pas(bruna.pos, dtReal);
 
     const z = vol ? 'fora' : zona(bruna.pos, zonaAra);
@@ -358,9 +367,9 @@ async function main() {
       // la guarda: el ratolí diu cap on, i les tecles, endavant, de costat i amunt; l'Iri (invisible) la segueix, perquè el terreny i l'aire es carreguin al seu voltant
       const lent = volta?.lenta ? 0.5 : 1; riuada.visible = guio.riuada;      // (amb la barca penjada, a poc a poc)
       vol.pas(dt, { endavant: (t('KeyW', 'ArrowUp') - t('KeyS', 'ArrowDown')) * lent, costat: t('KeyD', 'ArrowRight') - t('KeyA', 'ArrowLeft'), amunt: t('Space') - t('KeyC'), fons: lent === 1 && !!t('ShiftLeft', 'ShiftRight') }, yaw); volta?.pas(dt);
-      if (vol.guarda.vel.length() > 3 && performance.now() - ratoliT > 1500) yaw += Math.atan2(Math.sin(vol.guarda.rumb + Math.PI - yaw), Math.cos(vol.guarda.rumb + Math.PI - yaw)) * Math.min(1, dt * 0.8);
+      if (vol.guarda.vel.length() > 3 && tempsJoc() - ratoliT > 1500) yaw += Math.atan2(Math.sin(vol.guarda.rumb + Math.PI - yaw), Math.cos(vol.guarda.rumb + Math.PI - yaw)) * Math.min(1, dt * 0.8);
       bruna.teletransporta(vol.guarda.pos); bruna.grup.visible = false;
-      if (volta) { const k = volta.accio, A = el('accio'); A.classList.toggle('hi', !!k && !veus.parlant && performance.now() > surt); if (k && A.dataset.s !== k) { A.dataset.s = k; A.innerHTML = `<kbd>E</kbd> ${T.accions[k]}`; } }
+      if (volta) { const k = volta.accio, A = el('accio'); A.classList.toggle('hi', !!k && !veus.parlant && tempsJoc() > surt); if (k && A.dataset.s !== k) { A.dataset.s = k; A.innerHTML = `<kbd>E</kbd> ${T.accions[k]}`; } }
       so.ambient(dt, { vent: 0.3 + Math.min(1, vol.guarda.vel.length() / 30), dins: false, bomba: 0, radio: 0, aigua: 0, motor: 0.4 + vol.guarda.motor * 1.4, passes: 0 });
     } else {
     const abans = bruna.pos.clone();
@@ -378,11 +387,11 @@ async function main() {
     barca.pas(dt, barca.muntada ? e : null, yawE); if (barca.cop) so.rem(barca.cop);
     if (barca.muntada) {
       // als rems va d'esquena a proa: si no es toca el ratolí, la càmera es posa a popa, de cara a ella
-      if (barca.v > 0.8 && performance.now() - ratoliT > 1500) yaw += Math.atan2(Math.sin(barca.rumb + Math.PI - yaw), Math.cos(barca.rumb + Math.PI - yaw)) * Math.min(1, dt * 0.6);
+      if (barca.v > 0.8 && tempsJoc() - ratoliT > 1500) yaw += Math.atan2(Math.sin(barca.rumb + Math.PI - yaw), Math.cos(barca.rumb + Math.PI - yaw)) * Math.min(1, dt * 0.6);
     } else if (bici.muntada) {
       bici.pas(dt, e, yawE);
       // si no es toca el ratolí, la càmera es va posant al darrere
-      if (bici.v > 1.5 && performance.now() - ratoliT > 1500) yaw += Math.atan2(Math.sin(bici.rumb + Math.PI - yaw), Math.cos(bici.rumb + Math.PI - yaw)) * Math.min(1, dt * 0.9);
+      if (bici.v > 1.5 && tempsJoc() - ratoliT > 1500) yaw += Math.atan2(Math.sin(bici.rumb + Math.PI - yaw), Math.cos(bici.rumb + Math.PI - yaw)) * Math.min(1, dt * 0.9);
     } else if (g !== null) bruna.pasGraons(dt, escalaAra, g, !e.camina, escalaAra === GRAONS && lloc.casa.trapa.mesh.rotation.z === 0 ? 1.2 : Infinity); else bruna.pas(dt, e, yawE);
     // no sap nedar: de l'embassament no en passa de la cintura
     // (1542) es mira la fondària del terreny on va i d'on ve, no l'alçada de l'Iri: si el pas la porta a menys fondo, sempre el pot fer (abans, un mil·límetre
@@ -502,13 +511,13 @@ async function main() {
 
     // ---- El que es llegeix ----
     accio = vol ? null : guio.tria(z);
-    const A = el('accio'); if (!volta) A.classList.toggle('hi', !!accio && !(bici.muntada && bici.v > 2.5) && !pista && (!veus.parlant || veus.comentant_) && !veus.triant.length && performance.now() > surt); /* mentre parlen, la E passa el text (1381) */ if (accio) {      /* amb la pista, el gravat parla sol (1379) */ const s = T.accions[accio.nom]; if (A.dataset.s !== s) { A.dataset.s = s; A.innerHTML = `<kbd>E</kbd> ${s}`; } }
+    const A = el('accio'); if (!volta) A.classList.toggle('hi', !!accio && !(bici.muntada && bici.v > 2.5) && !pista && (!veus.parlant || veus.comentant_) && !veus.triant.length && tempsJoc() > surt); /* mentre parlen, la E passa el text (1381) */ if (accio) {      /* amb la pista, el gravat parla sol (1379) */ const s = T.accions[accio.nom]; if (A.dataset.s !== s) { A.dataset.s = s; A.innerHTML = `<kbd>E</kbd> ${s}`; } }
     { const sp = guio.senyalPlat; senyal.style.opacity = sp === null ? '0' : '1'; if (sp !== null) { const n = Math.round(sp * 8), s = `${T.ui.senyal} ${'▮'.repeat(n)}${'▯'.repeat(8 - n)}`; if (senyal.textContent !== s) senyal.textContent = s; } }
     el('visera').classList.toggle('hi', guio.intro === 'visera'); if (guio.intro === 'visera' && frame % 6 === 0) pintaVisera(el('visera'), ara());
     el('radio').classList.toggle('hi', guio.radio); el('esquitx').style.opacity = String(guio.esquitx * 0.7);
-    if (DESA && performance.now() - desatT > 2000) { desatT = performance.now(); desaAra(); }
+    if (DESA && tempsJoc() - desatT > 2000) { desatT = tempsJoc(); desaAra(); }
     if (guio.aDins && !bot && !fi) { if (DESA) { const f = llegeix(); if (f) { guio.posaTemps(f); desa(f); } } fi = true; esborraPresa(); posaZona('presa'); partSeguent('presa'); try { sessionStorage.setItem('lluna-grisa-de-la-vall', '1'); } catch { /* res */ } const q = new URLSearchParams(location.search); for (const k of ['inici', 'nou', 'bici', 'auto']) q.delete(k); location.assign(location.pathname + (q.size ? '?' + q : '')); }
-    if (guio.acabat && !fi) { fi = true; document.exitPointerLock?.(); mostraFi(guio, mesures, backend, DESA, !!bot); }
+    if (guio.acabat && !fi) { fi = true; alliberaRatoli(); mostraFi(guio, mesures, backend, DESA, !!bot); }
     if (DBG && frame % 10 === 0) { const s = mesures.finestra(); el('mesures').textContent = `${backend} · ${s.fps.toFixed(0)} fps (pitjor ${s.pitjor.toFixed(0)} ms) · ${quadre.vores} ${Math.round(resolucio.grau.mida * 100)}% · ${renderer.info.render.drawCalls} crides · gràfica ${(renderer.info.memory.texturesSize / 1e6).toFixed(0)} MB de textures, ${((renderer.info.memory.attributesSize + renderer.info.memory.indexAttributesSize) / 1e6).toFixed(0)} de malles (${textures.senceres} senceres de prop) · ${bruna.estat} · ${z} · ${guio.onEs}\nx ${bruna.pos.x.toFixed(1)} y ${bruna.pos.y.toFixed(1)} z ${bruna.pos.z.toFixed(1)}${bot ? '\n' + bot.pas + ' ' + bot.avaria : ''}`; }
   });
 }
@@ -552,7 +561,7 @@ function mostraFi(g: Guio, m: Mesures, backend: string, desaT: boolean, ambBot: 
 main().catch((e) => { const s = document.getElementById('estat'); if (s) s.textContent = T.ui.error + (e?.message ?? e); console.error(e); });
 
 /** Els números de la visera: el vestit mesura fora i, a poc a poc, tot es posa verd. */
-const iniciVisera = performance.now() / 1000; const ara = () => performance.now() / 1000 - iniciVisera;
+const iniciVisera = tempsJoc() / 1000; const ara = () => tempsJoc() / 1000 - iniciVisera;
 function pintaVisera(d: HTMLElement, t: number): void {
   const V = T.ui.visera;
   const k = Math.min(1, Math.max(0, (t - 2) / 9)), n = (a: number, b: number, dec = 1) => (a + (b - a) * k + (k < 1 ? (Math.random() - 0.5) * 0.04 * Math.abs(b - a + 1) : 0)).toFixed(dec).replace('.', ',');

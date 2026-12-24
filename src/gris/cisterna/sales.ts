@@ -14,6 +14,7 @@ import { banc, cabinaVet, caixaEines, carroRecanvis, cistell, contenidors, grano
 import { aiguaPurga, armari as feArmari, bocaAcoblament, bomba, cabina6, trapa as feTrapa, valvulaManega } from './peces';
 import { esferaTex } from '../terminal/sales';
 import { ombra, peca, placa } from '../presa/sales';
+import { tempsJoc } from '../temps';
 
 export const FONS = 6.2, HANGAR = 10.5;
 /** La mànega: d'on a on, els trams i les cambres de vàlvula (entre tram i tram). */
@@ -222,9 +223,9 @@ function vistaFinal(scene: THREE.Scene, p: THREE.Vector3) {
     t.needsUpdate = true;
   };
   /** Canvia de pla (comença quiet). */
-  const pinta = (pla: Pla) => { ara = pla; t0 = performance.now(); dibuixa(0); };
+  const pinta = (pla: Pla) => { ara = pla; t0 = tempsJoc(); dibuixa(0); };
   /** Cada fotograma: el pla avança (en 14 s fa tot el recorregut). */
-  const pas = () => dibuixa(Math.min(1, (performance.now() - t0) / 14000));
+  const pas = () => dibuixa(Math.min(1, (tempsJoc() - t0) / 14000));
   pinta('hangar'); return { m, pinta, pas };
 }
 

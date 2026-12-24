@@ -28,10 +28,12 @@ import { FONS, GUARDA_Y, HANGAR, MOLLS, MOLL_IRI, PIS, PORTA_ESC, cosGuarda3, fe
 import { carregaPeces } from '../peces';
 import { Banderola } from './banderola';
 import { desaHangar, desaTemps, desaVol, esborraHangar, llegeixHangar, ombraVista, posaZona } from '../desa';
+import { despres, tempsJoc } from '../temps';
+import { escalfa } from '../escalfa';
 
 const Q = new URLSearchParams(location.search), el = (id: string) => document.getElementById(id)!, V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const { clamp, damp } = THREE.MathUtils;
-const espera = (s: number) => new Promise<void>((r) => setTimeout(r, s * 1000));
+const espera = (s: number) => new Promise<void>((r) => despres(r, s * 1000));
 type Qui = 'iri' | 'vet';
 interface Accio { id: string; qui: Qui; nom: () => keyof typeof T.accions; on: THREE.Vector3; abast: number; si: () => boolean; fes: () => void }
 type Zona = 'taller' | 'lavabo' | 'passadis' | 'comptadors' | 'canal' | 'hangar' | 'cambra';
@@ -136,7 +138,7 @@ const ON_PISTA: Partial<Record<keyof typeof T.pistes, () => THREE.Vector3>> = {
 const recorda = Q.has('bot') ? null : new Recordatori({
   acte: () => (e.fase === 'final' || e.fase === 'surt' ? null : grupDe(pista())), fita: () => `${e.fase}|${e.qui}|${pista()}|${fet.size}`, pos: () => actiu().pos, vet: () => e.qui === 'vet',
   objectiu: () => { const p = pista(); return p ? { text: p, on: ON_PISTA[p]?.() ?? null } : null; },
-  ocupat: () => ocupada || negre || acabat || !!cine || performance.now() < pistaFi || document.body.classList.contains('targeta'),
+  ocupat: () => ocupada || negre || acabat || !!cine || tempsJoc() < pistaFi || document.body.classList.contains('targeta'),
 }, veus, DESA);
 const tecles = new Set<string>(); let bloqMaj = false, accio: Accio | null = null, pistaFi = 0;
 const potTocar = (x: Accio) => x.qui === e.qui && x.si() && !ocupada && !negre && e.fase !== 'final' && e.fase !== 'surt' && Math.hypot(x.on.x - actiu().pos.x, x.on.z - actiu().pos.z) < x.abast && Math.abs(x.on.y - actiu().pos.y - 1) < 1.6;
@@ -151,7 +153,7 @@ window.addEventListener('keydown', (v) => {
   const n = /^(?:Digit|Numpad)([1-9])$/.exec(v.code); if (n) veus.numero(Number(n[1]));
   if (v.code === 'Escape') pistaFi = 0;
   if (v.code === 'KeyG') { art.canvia(); posaCambra(!cambraBona?.sala.visible); }
-  if (v.code === 'KeyQ') { recorda?.activitat(); const p = pista(); if (performance.now() < pistaFi) pistaFi = 0; else if (p) { el('pista').textContent = T.pistes[p]; pistaFi = performance.now() + 7000; } }
+  if (v.code === 'KeyQ') { recorda?.activitat(); const p = pista(); if (tempsJoc() < pistaFi) pistaFi = 0; else if (p) { el('pista').textContent = T.pistes[p]; pistaFi = tempsJoc() + 7000; } }
 });
 window.addEventListener('keyup', (v) => tecles.delete(v.code)); window.addEventListener('blur', () => tecles.clear());
 renderer.domElement.addEventListener('mousedown', () => { engega(); veus.avanca(); });
@@ -279,7 +281,7 @@ async function trobada(): Promise<void> {
   vet.allarga(V(xi + 0.04, 2.9, 10.42)); iri.allarga(V(xi - 0.04, 2.9, 10.42)); await espera(2.0);
   iri.rumb = 1.07; vet.rumb = -1.07;
   // l'Iri es treu el casc (com a l'obertura): ara la Vet li veu la cara
-  iri.casc = 0; { const t0 = performance.now(); while (performance.now() - t0 < 3400) { iri.casc = (performance.now() - t0) / 3400; await espera(0.02); } } iri.casc = 1; so.cop(900, 0.15, 0.2);
+  iri.casc = 0; { const t0 = tempsJoc(); while (tempsJoc() - t0 < 3400) { iri.casc = (tempsJoc() - t0) / 3400; await espera(0.02); } } iri.casc = 1; so.cop(900, 0.15, 0.2);
   banderolaMa.visible = true; await espera(0.8);
   // la banderola, molla i rebregada: la Vet se la mira, i després la mira a ella
   vet.rumb = -1.07 - 0.35; await espera(1.4); vet.rumb = -1.07;
@@ -418,6 +420,7 @@ let ara = 0, frame = 0, snap = true, zonaAra: Zona = zona(actiu().pos), yawFix =
 (window as any).__hangar = { e, vet, iri, veus, toca, prova, camera, scene, s, accions, pista, fi: () => acabat, ocupada: () => ocupada, tecles, llum: () => llumCasc, surt, marc, cine: () => cine, banderolaR, banderolaMaR };
 if (!Q.has('inici')) posaZona('hangar');
 el('ajuda').innerHTML = T.ui.ajudaHangar;
+await escalfa(renderer, scene, () => renderer.render(scene, camera));
 await esperaTitol();      // (1619) la targeta de la part, una estona a la vista, com a les altres
 el('portada').remove(); el('foscor').style.transition = 'opacity .8s'; el('foscor').classList.add('fora');
 // ---- La partida desada: es torna just abans de l'escena on era ----
@@ -505,7 +508,7 @@ await renderer.setAnimationLoop(() => {
   el('foscor').classList.toggle('negre', negre); el('foscor').classList.toggle('fora', !negre);
 
   { const fx = p.x + Math.sin(b.rumb) * 0.55, fz = p.z + Math.cos(b.rumb) * 0.55; accio = accions.filter(potTocar).sort((x, w) => Math.hypot(x.on.x - fx, x.on.z - fz) - Math.hypot(w.on.x - fx, w.on.z - fz))[0] ?? null; }      // (1563) el que té al davant, no el que té més a prop
-  el('accio').classList.toggle('hi', !!accio && !acabat); if (accio) el('accio').innerHTML = `<kbd>E</kbd> ${T.accions[accio.nom()]}`; el('pista').classList.toggle('hi', performance.now() < pistaFi);
+  el('accio').classList.toggle('hi', !!accio && !acabat); if (accio) el('accio').innerHTML = `<kbd>E</kbd> ${T.accions[accio.nom()]}`; el('pista').classList.toggle('hi', tempsJoc() < pistaFi);
   so.ambient(dt, { vent: 0, dins: true, bomba: z === 'cambra' ? 0.3 : 0, radio: 0, aigua: z === 'cambra' ? (raig.visible || e.h > 0.3 ? 0.8 : 0.3) : z === 'canal' ? 0.6 : 0, motor: g2.baixa && !g2.descarrega ? 0.6 : 0, passes: Math.hypot(b.vel.x, b.vel.z) });
   renderer.render(scene, camera);
 });

@@ -1,5 +1,6 @@
 /** El renderer, compartit per les proves (proves.html) i la Lluna Gris (index.html): WebGPU amb la gràfica que presenta i, si falla, WebGL2. */
 import * as THREE from 'three/webgpu';
+import { toca } from './gris/temps';
 
 const Q = new URLSearchParams(location.search);
 
@@ -57,6 +58,8 @@ export function avisGrafica(text: string): void {
 export async function creaRenderer(avisos?: AvisosGrafica): Promise<{ renderer: THREE.WebGPURenderer; backend: string; confia: () => void }> {
   if (avisos) Object.assign(AVISOS, avisos);
   const renderer = new THREE.WebGPURenderer({ antialias: true, forceWebGL: Q.has('webgl'), powerPreference: PREFS[INTENT] });
+  // amb el menú de pausa obert, el bucle de la part no fa cap fotograma (gris/temps.ts)
+  const bucle = renderer.setAnimationLoop.bind(renderer); renderer.setAnimationLoop = (f) => bucle(f && ((...a: Parameters<typeof f>) => { if (toca()) f(...a); }));
   let vigila = true;
   // en sortir de la pàgina (cada canvi de part recarrega), allibera la gràfica: si el navegador la desa sencera per tornar-hi (bfcache),
   // no s'hi queden les textures ni el context; i si s'hi torna, es recarrega (1482)

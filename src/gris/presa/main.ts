@@ -22,6 +22,8 @@ import { esperaTitol, partSeguent } from '../part';
 import { ESCALES, feSales } from './sales';
 import { AcabatSales } from './acabat';
 import { decideix, desa, desaPresa, desaTemps, esborraPresa, llegeix, llegeixPresa, posaZona } from '../desa';
+import { despres, tempsJoc } from '../temps';
+import { escalfa } from '../escalfa';
 
 const Q = new URLSearchParams(location.search), el = (id: string) => document.getElementById(id)!, V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const { clamp, lerp, damp, smoothstep: ss } = THREE.MathUtils;
@@ -79,7 +81,7 @@ const accions: Accio[] = [
   { id: 'cadena', nom: () => 'prCadena', on: V(36.2, 0, 1.2), abast: 1.1, si: () => aGabia() && quieta() && !e.buida && e.ple > 0.95 && e.y > 2.1, fes: () => { e.buida = true; C('pr-cadena'); } },
 
   { id: 'retol', nom: () => 'prRetol', on: V(20.1, 14, 2.3), abast: 1.7, si: () => true, fes: () => C('pr-retol') },
-  ...[0, 1].map((i): Accio => ({ id: 'pou' + i, nom: () => (['prPouA', 'prPouB', 'prPouAe', 'prPouBe'] as const)[i + (e.pou[i] ? 2 : 0)], on: V([24, 26.5][i], 12.75, 0.5), abast: 1.3, si: () => true, fes: () => { e.pou[i] = !e.pou[i]; e.preuObj += e.pou[i] ? 0.37 : -0.06; if (!e.pou[i]) C('pr-pou2'); else if (fet.has('preu')) C('pr-pou'); else un('preu', () => void veus.diu('pr-pou').then(() => new Promise((r) => setTimeout(r, 1400))).then(() => veus.diu('pr-preu', 'pr-preu2'))); } })),      // (1578) el preu puja, i quan torna a rajar, gairebé no baixa
+  ...[0, 1].map((i): Accio => ({ id: 'pou' + i, nom: () => (['prPouA', 'prPouB', 'prPouAe', 'prPouBe'] as const)[i + (e.pou[i] ? 2 : 0)], on: V([24, 26.5][i], 12.75, 0.5), abast: 1.3, si: () => true, fes: () => { e.pou[i] = !e.pou[i]; e.preuObj += e.pou[i] ? 0.37 : -0.06; if (!e.pou[i]) C('pr-pou2'); else if (fet.has('preu')) C('pr-pou'); else un('preu', () => void veus.diu('pr-pou').then(() => new Promise((r) => despres(r, 1400))).then(() => veus.diu('pr-preu', 'pr-preu2'))); } })),      // (1578) el preu puja, i quan torna a rajar, gairebé no baixa
   { id: 'preu', nom: () => 'prPreu', on: V(32.9, 13.8, 1.25), abast: 1.6, si: () => true, fes: () => L('pr-val', 'pr-val2', 'pr-val3', 'pr-val4') },
   { id: 'aqua', nom: () => 'prAqua', on: V(29.6, 12.75, 0.5), abast: 1.3, si: () => e.gent === 'sopen', fes: () => { e.gent = 'avisats'; e.gentT = 0; fet.add('aqua-aturada'); if (DESA) decideix('aqua-aturada'); L('pr-timbre', 'pr-timbre2', 'pr-timbre3'); } },
   { id: 'portaMenjador', nom: () => 'prPorta', on: V(19.9, 13, 4.9), abast: 1.3, si: () => e.porta < 0.5, fes: () => { if (e.gent === 'fora') { e.porta = 1; so.cop(700, 0.2, 0.3); } else C('pr-ara-no'); } },
@@ -91,7 +93,7 @@ const accions: Accio[] = [
     if (fet.has('vidres') && veus.comentant_) veus.avanca();      // (1621) el comentari del primer vidre passa: si no, en córrer el segon semblava que es repetia
     e.vidres[i] = 0; so.cop(2600, 0.12, 0.14); un('vidres', () => C('pr-vidres'));      // (gir del 2026-12-23: cada vidre va al seu lloc d'un toc; el que compta és què s'hi veu)
     if (e.vidres.every((v) => v === 0)) { e.planol = true;      // (només encaixa al mig, damunt la taula: 1480)
-    setTimeout(() => void veus.diu('pr-planol', 'pr-planol-mestra', 'pr-planol2', 'pr-planol3', 'pr-planol4', 'pr-planol5').then(() => { e.y = 2; e.ple = 1; e.desti = 12; return veus.diu('pr-cables', 'pr-cables2'); }), 900); }
+    despres(() => void veus.diu('pr-planol', 'pr-planol-mestra', 'pr-planol2', 'pr-planol3', 'pr-planol4', 'pr-planol5').then(() => { e.y = 2; e.ple = 1; e.desti = 12; return veus.diu('pr-cables', 'pr-cables2'); }), 900); }
   } })),
   { id: 'portaDalt', nom: () => 'prPuja', on: V(-6.2, 17.4, 1.3), abast: 1.3, si: () => e.dalt < 0.5, fes: () => { if (e.planol) { e.dalt = 1; so.cop(700, 0.2, 0.3); } else C('pr-encara'); } },
   { id: 'baldo', nom: () => 'prBaldo', on: V(-20.7, 24.2, 3.2), abast: 1.3, si: () => e.final < 0, fes: () => { e.final = 0; so.cop(1400, 0.1, 0.4); } },
@@ -173,7 +175,7 @@ window.addEventListener('keydown', (v) => {
   if (v.code === 'KeyG') art.canvia();
   if (v.code === 'KeyE' && !(veus.retoca(accio ? accio.id + ':' + accio.nom() : null) && toca()) && !veus.avanca()) toca();      /* (1563) durant un comentari, la E torna a tocar */ if (v.code === 'Enter') veus.avanca();      // (si algú parla, la E passa el text i prou, com a la vall: 1477)
   if (v.code === 'Escape') pistaFi = 0;
-  if (v.code === 'KeyQ') { const p = pista(); if (performance.now() < pistaFi) pistaFi = 0; else if (p) { el('pista').textContent = T.pistes[p]; pistaFi = performance.now() + 7000; } }
+  if (v.code === 'KeyQ') { const p = pista(); if (tempsJoc() < pistaFi) pistaFi = 0; else if (p) { el('pista').textContent = T.pistes[p]; pistaFi = tempsJoc() + 7000; } }
 });
 window.addEventListener('keyup', (v) => tecles.delete(v.code)); window.addEventListener('blur', () => tecles.clear());
 renderer.domElement.addEventListener('mousedown', () => { engega(); veus.avanca(); });
@@ -286,6 +288,7 @@ let deLaVall = Q.has('inici'); try { deLaVall ||= sessionStorage.getItem('lluna-
 if (!deLaVall) { el('estat').textContent = T.ui.clicaPresa; await new Promise<void>((r) => addEventListener('pointerdown', () => { engega(); r(); }, { once: true })); }
 else await esperaTitol();      // (2026-12-24) de la vall, sense clic: la targeta «La presa · l'Iri» es queda una estona a la vista
 el('portada').remove(); if (Q.has('inici')) el('foscor').style.transition = 'opacity .8s'; el('foscor').classList.add('fora');      // (el fos llarg, només quan s'hi arriba des de la vall)
+await escalfa(renderer, scene, () => renderer.render(scene, camera));
 
 await renderer.setAnimationLoop(() => {
   rellotge.update(); const dt = Math.min(rellotge.getDelta(), 0.05); ara += dt; if (!acabat) e.t += dt; if (++frame === 120) confia();
@@ -312,7 +315,7 @@ await renderer.setAnimationLoop(() => {
 
   if (DESA && ara - desatT > 2) { desatT = ara; desaAra(); }
   { const fx = p.x + Math.sin(bruna.rumb) * 0.55, fz = p.z + Math.cos(bruna.rumb) * 0.55; accio = accions.filter(potTocar).sort((a, b) => Math.hypot(a.on.x - fx, a.on.z - fz) - Math.hypot(b.on.x - fx, b.on.z - fz))[0] ?? null; }      // (1563) el que té al davant, no el que té més a prop
-  el('accio').classList.toggle('hi', !!accio); if (accio) el('accio').innerHTML = `<kbd>E</kbd> ${T.accions[accio.nom()]}`; el('pista').classList.toggle('hi', performance.now() < pistaFi);
+  el('accio').classList.toggle('hi', !!accio); if (accio) el('accio').innerHTML = `<kbd>E</kbd> ${T.accions[accio.nom()]}`; el('pista').classList.toggle('hi', tempsJoc() < pistaFi);
   so.ambient(dt, { vent: e.final > 0 ? 0.5 : 0, dins: true, bomba: p.x < 34 && p.y < 10 ? (e.bomba ? 1.4 : 0.25) : 0, radio: 0, aigua: (e.desguas && e.aigua > 0 ? 0.9 : 0) + (e.entrada && e.bomba ? 0.5 : 0) + (e.buida ? 0.8 : 0), motor: quieta() ? 0 : 0.8, passes: Math.hypot(bruna.vel.x, bruna.vel.z) });
   renderer.render(scene, camera);
 });

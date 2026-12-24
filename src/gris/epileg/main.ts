@@ -22,9 +22,11 @@ import { acabatPeces, feSales } from '../cisterna/sales';
 import { Banderola } from '../hangar/banderola';
 import { decidit, desaTemps, ombraVista } from '../desa';
 import type { Linia } from '../veus';
+import { despres, tempsJoc } from '../temps';
+import { escalfa } from '../escalfa';
 
 const Q = new URLSearchParams(location.search), el = (id: string) => document.getElementById(id)!, V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
-const espera = (s: number) => new Promise<void>((r) => setTimeout(r, s * 1000));
+const espera = (s: number) => new Promise<void>((r) => despres(r, s * 1000));
 
 const { renderer, confia } = await creaRenderer(T.ui.grafica);
 await RAPIER.init();
@@ -85,7 +87,7 @@ function recull(): Linia[][] {
 }
 
 async function escena(): Promise<void> {
-  const t0 = performance.now(); await espera(0.8);
+  const t0 = tempsJoc(); await espera(0.8);
   // 1 · La mànega: per entre les dues pells, per on la Vet va marxar, ara n'entren dues
   negre = false; void camina(vet, V(52, 0.05, 2.75)); const vaIri = camina(iri, V(53.4, 0.05, 3.25));
   await espera(2.5); await veus.diu('ep-g1'); await vaIri; await espera(0.8);
@@ -124,7 +126,7 @@ async function escena(): Promise<void> {
   ambientM = 'vall'; temaAra = true; posaMusica(); musica.posaVolum(1.25);
   await espera(8);
   // 8 · A la vall, sense targeta ni clic: el pla de la teulada, i els crèdits per sobre (volta.ts; 1572)
-  negre = true; await espera(1.4); if (!Q.has('inici')) desaTemps('epileg', { epileg: (performance.now() - t0) / 1000 });      // (1621) a la taula del final
+  negre = true; await espera(1.4); if (!Q.has('inici')) desaTemps('epileg', { epileg: (tempsJoc() - t0) / 1000 });      // (1621) a la taula del final
   partSeguent('surt'); location.assign(location.pathname + '?inici=negada-vol&tros=epileg');
 }
 
@@ -161,6 +163,7 @@ function pintaLluna(): THREE.CanvasTexture {
 }
 
 (window as any).__epileg = { vet, iri, veus, camera, scene, s, banderolaR, lluna };
+await escalfa(renderer, scene, () => renderer.render(scene, camera));
 await esperaTitol();      // (2026-12-24) la targeta «La Cantimplora · totes dues», una estona a la vista
 el('portada').remove(); el('foscor').style.transition = 'opacity .8s';
 posaMusica();

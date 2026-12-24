@@ -71,6 +71,19 @@
   #targeta p { margin: 14px 0 0; font-size: 15px; letter-spacing: .34em; text-transform: uppercase; opacity: .8; }
   body.targeta #accio, body.targeta #sobre, body.targeta #ajuda, body.targeta #radio, body.targeta #pista, body.targeta #on { visibility: hidden; }
   #fi button { font: inherit; color: inherit; background: #2b3138; border: 1px solid #59636d; border-radius: 6px; padding: 8px 20px; cursor: pointer; }
+  /* el menú de pausa (pausa.ts) */
+  #pausa { position: fixed; inset: 0; z-index: 10; display: none; overflow: auto; background: rgba(11, 13, 16, .78); } #pausa.hi { display: grid; }
+  #pausa > div { margin: auto; padding: 24px 28px; width: min(900px, 94vw); box-sizing: border-box; }
+  #pausa h2 { margin: 0 0 16px; font: 300 44px/1 "IBM Plex Sans", system-ui, sans-serif; }
+  #pausa button { font: inherit; font-size: 20px; color: #0b0d10; background: #eef0f1; border: 0; border-radius: 6px; padding: 10px 30px; cursor: pointer; } #pausa button:hover { background: #fff; }
+  #pausa .cos { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 24px 48px; margin-top: 26px; align-items: start; }
+  #pausa .opcions { display: grid; gap: 18px; } #pausa label { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; } #pausa [hidden] { display: none; }
+  #pausa input[type=range] { grid-column: 1 / -1; grid-row: 2; width: 100%; margin: 0; accent-color: #7ef0d0; } #pausa output { grid-row: 1; grid-column: 2; font-variant-numeric: tabular-nums; }
+  #pausa .sencera { grid-template-columns: auto 1fr; align-items: center; } #pausa input[type=checkbox] { width: 20px; height: 20px; margin: 0; accent-color: #7ef0d0; }
+  #pausa .opcions p { margin: 0; font-size: 16px; opacity: .75; } #pausa :focus-visible { outline: 2px solid #7ef0d0; outline-offset: 3px; }
+  #pausa table { border-collapse: collapse; } #pausa caption { text-align: left; font-weight: 600; padding-bottom: 8px; } #pausa th { text-align: left; white-space: nowrap; padding: 5px 16px 5px 0; vertical-align: top; } #pausa td { padding: 5px 0; } #pausa th kbd { margin-right: 4px; }
+  @media (max-width: 720px) { #pausa .cos { grid-template-columns: minmax(0, 1fr); } }
+  #clicaRatoli { left: 50%; top: 45%; transform: translateX(-50%); background: rgba(11, 13, 16, .72); padding: 8px 18px; border-radius: 6px; }
   #visera { inset: 0; background: radial-gradient(ellipse 72% 78% at 50% 46%, transparent 62%, rgba(18, 14, 8, .55) 80%, #0b0a08 96%); transition: opacity .6s; }
   #visera::before { content: ""; position: absolute; inset: 0; background: linear-gradient(170deg, rgba(255, 214, 150, .10), transparent 45%, rgba(255, 190, 110, .08)); }
   #visera .dades { position: absolute; left: 13vw; top: 18vh; font: 500 14px/1.6 ui-monospace, monospace; color: #ffb35c; text-shadow: 0 0 6px rgba(255, 150, 60, .6); opacity: .85; }

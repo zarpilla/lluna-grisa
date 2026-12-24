@@ -37,6 +37,7 @@ import { MA, familia } from './sons-accions';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { Negada } from './negada';
 import { targeta } from './targeta';
+import { despres, tempsJoc } from './temps';
 
 export interface Accio { id: string; nom: keyof typeof T.accions; on: THREE.Vector3; abast: number; zona: Zona; si: () => boolean; fes: () => void; caixa: Caixa }
 /** El que s'ha de tornar vermell quan es demana una pista: centre, mitges mides i gir. */
@@ -48,7 +49,7 @@ export type Tram = keyof typeof T.ui.trams;
 export const AIRE = { inici: 0.85, sense: 0.4 };
 /** Quant es veu el raig: sempre en baixa una mica, i quan descarrega, de ple. */
 const RAIG = { sempre: 0.35, ple: 0.95 };
-const espera = (s: number) => new Promise<void>((r) => setTimeout(r, s * 1000));
+const espera = (s: number) => new Promise<void>((r) => despres(r, s * 1000));
 /** El mig de la presa, al món. */
 const PRESA_C = aPresa(0, 0, 0);
 /** Per començar amb el llac a mig baixar (?inici=buida). */
@@ -302,7 +303,7 @@ export class Guio {
     const R = this.rac, e = R.escala, baix = () => (this.atm.aigua.value as number) < 9, dalt = () => R.dalt(this.bruna.pos);
     a('pou', 'pou', R.a('pou', 0, 1, 0), 'fora', () => !this.pedra, () => {
       const b = baix(); this.pedra = true; this.vist.add('pou');       // la pedra triga més com més avall és l'aigua
-      setTimeout(() => { this.so.gota(1); this.so.cop(b ? 420 : 620, 0.5, b ? 0.12 : 0.28); }, b ? 3200 : 1500); setTimeout(() => { this.pedra = false; void this.veus.comenta(b ? 'i-pou-baix' : 'i-pou'); }, b ? 3700 : 2000);
+      despres(() => { this.so.gota(1); this.so.cop(b ? 420 : 620, 0.5, b ? 0.12 : 0.28); }, b ? 3200 : 1500); despres(() => { this.pedra = false; void this.veus.comenta(b ? 'i-pou-baix' : 'i-pou'); }, b ? 3700 : 2000);
     }, 2.3, [0.95, 0.5, 0.95], 0, R.a('pou', 0, 0.5, 0));
     a('campana', 'campana', R.a('barca', 0, 1.6, 1.8), 'fora', () => this.barca.estat === 'cavallets', () => { this.so.to(1180, 1172, 1.8, 0.16); this.so.to(2810, 2795, 0.9, 0.07); this.so.to(590, 588, 2.2, 0.06); this.veu('campana', baix() ? 'i-campana-baix' : 'i-campana'); }, 2, [0.14, 0.2, 0.14], 0, R.a('barca', 0, 1.68, 1.74));
     a('retol', 'retol', R.a('retol', 0, 1.7, -4.2), 'fora', () => true, () => this.veu('retol', baix() ? 'i-retol-baix' : 'i-retol'), 3, [1.4, 0.72, 0.1], 0, R.a('retol', 0, 1.65, -4.55));
@@ -407,7 +408,7 @@ export class Guio {
     const iri = this.bruna.pos.clone();
     // (1586) l'aigua tapa les fulles de la porta (presa.py: del llindar, a 7, fins a 11,1) abans que l'Iri digui que ja no hi és
     this.amagada = true; this.vista = { pos: aPresa(-9, 12.5, 38), a: aPresa(4.5, 9.2, 3), fov: 42 }; this.pressa = 11.6;
-    const t0 = performance.now(); await espera(0.8); while (this.nivell4 < 11.5 && performance.now() - t0 < 8000) await espera(0.1);
+    const t0 = tempsJoc(); await espera(0.8); while (this.nivell4 < 11.5 && tempsJoc() - t0 < 8000) await espera(0.1);
     await this.veus.diu('pr-final', 'pr-final2'); await espera(0.4); await this.veus.diu('pr-final3');
     // (la porta de la caseta és a la cara de ponent, al costat de la finestra: lloc.ts) surt per la porta i s'allunya un parell de passes
     this.bruna.teletransporta(aPresa(-21.15, iri.y, 1.5)); this.bruna.rumb = GIR_PRESA - Math.PI / 2; this.amagada = false; this.passeig = aPresa(-23.6, iri.y, 2.6);
@@ -445,7 +446,7 @@ export class Guio {
   }
   /** Amb la vàlvula del ganxo, la Llavor no engega a la primera: dues vegades tus i s'apaga, mentre l'aigua puja. */
   private tus() {
-    this.tos++; this.so.to(60, 120, 0.7, 0.22); setTimeout(() => this.so.cop(70, 0.6, 0.4), 700);
+    this.tos++; this.so.to(60, 120, 0.7, 0.22); despres(() => this.so.cop(70, 0.6, 0.4), 700);
     void this.veus.comenta(this.tos === 1 ? 'i-a4-tus' : 'i-a4-tus2');
   }
   /** A la nau: un salt fins al llac per omplir-se. La descàrrega cau més que mai, i la Llavor s'enfonsa a la plaça. */
@@ -542,7 +543,7 @@ export class Guio {
     return (8 - A.falten) / 8;
   }
   private giraPlat() {
-    const A = this.ant; A.voltes++; for (let i = 0; i < 6; i++) setTimeout(() => this.so.cop(1800, 0.03, 0.16), i * 110);
+    const A = this.ant; A.voltes++; for (let i = 0; i < 6; i++) despres(() => this.so.cop(1800, 0.03, 0.16), i * 110);
     if (!A.corrent) { void this.veus.comenta('i-maneta-res'); return; }
     if (!A.falten) void this.connecta(); else if (A.falten <= 3) void this.veus.comenta(({ 3: 'v-plat3', 2: 'v-plat2', 1: 'v-plat1' } as const)[A.falten as 1]); else void this.veus.comenta('i-plat-res');
   }
@@ -765,7 +766,7 @@ export class Guio {
     this.fase = 'goma';
   }
   private async tapa() {
-    this.sobre.delete('goma'); this.pintaSobre(); this.fuita = false; this.so.cop(250, 0.5, 0.5); setTimeout(() => this.so.cop(250, 0.4, 0.5), 450);
+    this.sobre.delete('goma'); this.pintaSobre(); this.fuita = false; this.so.cop(250, 0.5, 0.5); despres(() => this.so.cop(250, 0.4, 0.5), 450);
     if (this.vist.has('connectada')) { void this.fiActe2(); return; }
     void this.veus.comenta('i-tapat', 'i-tapat2');
   }

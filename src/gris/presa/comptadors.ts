@@ -5,6 +5,7 @@
  * posa les palanques i els tubs de coure.
  */
 import * as THREE from 'three/webgpu';
+import { tempsJoc } from '../temps';
 
 const mat = (color: string, o: { rug?: number; metall?: number } = {}) => new THREE.MeshStandardNodeMaterial({ color: new THREE.Color(color), roughness: o.rug ?? 0.6, metalness: o.metall ?? 0 });
 const FERRO_FOSC = mat('#2f3337', { rug: 0.55, metall: 0.55 }), BISELL = mat('#8c8a80', { rug: 0.35, metall: 0.75 }), CARGOL = mat('#6e6d66', { rug: 0.4, metall: 0.7 });
@@ -110,9 +111,9 @@ export function marcador(scene: THREE.Object3D, titol: string, p: THREE.Vector3,
     return { fix, tapa, ch: '', t: 1 };
   });
   { const coma = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.06, 0.01), mat('#efe6cf', { rug: 0.5 })); coma.position.set(-0.24, -0.27, 0.1); g.add(coma); }
-  let abans = performance.now();
+  let abans = tempsJoc();
   return (v: number, puja: boolean) => {
-    const ara = performance.now(), dt = Math.min(0.1, (ara - abans) / 1000); abans = ara;
+    const ara = tempsJoc(), dt = Math.min(0.1, (ara - abans) / 1000); abans = ara;
     const txt = Math.min(9.99, Math.max(0, v)).toFixed(2).replace('.', '');
     xifres.forEach((x, i) => {
       const ch = txt[i];

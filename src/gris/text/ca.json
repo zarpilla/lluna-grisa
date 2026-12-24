@@ -106,20 +106,95 @@
     "torns": "TORNS\nMatí · Tarda · Descàrrega", "guardia": "GUÀRDIA\nsense novetat\nsense novetat\nsense novetat"
   },
   "coses": { "vella": "vàlvula cremada", "seca": "vàlvula del ganxo", "bona": "vàlvula de la cuina", "goma": "goma de la porta de l'aula" },
+  "pausa": {
+    "titol": "Pausa",
+    "continua": "Continua",
+    "so": "Volum dels sons",
+    "musica": "Volum de la música",
+    "ratoli": "Sensibilitat del ratolí",
+    "sencera": "Pantalla completa",
+    "desat": "La partida es desa sola.",
+    "clica": "Clica per tornar a mirar amb el ratolí",
+    "titolControls": "Controls",
+    "controls": {
+      "vall": [
+        ["Ratolí", "Mirar (la roda acosta o allunya)"],
+        ["W A S D", "Caminar"],
+        ["Maj", "Córrer (amb Bloq Maj, sempre)"],
+        ["E", "Tocar el que tens al davant i passar el text"],
+        ["1 2 3 4 5", "Triar què dir"],
+        ["Q", "Una pista"],
+        ["V", "Canviar l'estil del dibuix"],
+        ["M", "Treure o posar la música"],
+        ["Esc P", "Pausa"]
+      ],
+      "negada": [
+        ["Ratolí", "Mirar (la roda acosta o allunya)"],
+        ["W A S D", "Caminar"],
+        ["Maj", "Córrer (amb Bloq Maj, sempre)"],
+        ["L", "El llum del casc"],
+        ["E", "Tocar el que tens al davant i passar el text"],
+        ["1 2 3 4 5", "Triar què dir"],
+        ["Q", "Una pista"],
+        ["V", "Canviar l'estil del dibuix"],
+        ["M", "Treure o posar la música"],
+        ["Esc P", "Pausa"]
+      ],
+      "bici": [
+        ["Ratolí", "Mirar (la roda acosta o allunya)"],
+        ["W A S D", "Pedalar i girar"],
+        ["Maj", "Anar de pressa (amb Bloq Maj, sempre)"],
+        ["E", "Baixar de la bicicleta"],
+        ["Espai", "El timbre"],
+        ["Q", "Una pista"],
+        ["M", "Treure o posar la música"],
+        ["Esc P", "Pausa"]
+      ],
+      "barca": [
+        ["Ratolí", "Mirar (la roda acosta o allunya)"],
+        ["W A S D", "Remar i girar"],
+        ["E", "Baixar de la barca, si hi ha on"],
+        ["Q", "Una pista"],
+        ["M", "Treure o posar la música"],
+        ["Esc P", "Pausa"]
+      ],
+      "vol": [
+        ["Ratolí", "Cap on vas"],
+        ["W S", "Endavant i enrere"],
+        ["A D", "De costat"],
+        ["Espai", "Amunt"],
+        ["C", "Avall"],
+        ["Maj", "A fons"],
+        ["E", "Agafar, deixar i passar el text"],
+        ["Q", "Una pista"],
+        ["M", "Treure o posar la música"],
+        ["Esc P", "Pausa"]
+      ],
+      "sales": [
+        ["W A S D", "Caminar"],
+        ["Maj", "Córrer (amb Bloq Maj, sempre)"],
+        ["E", "Tocar el que tens al davant i passar el text"],
+        ["1 2 3 4", "Triar què dir"],
+        ["Q", "Una pista"],
+        ["M", "Treure o posar la música"],
+        ["Esc P", "Pausa"]
+      ]
+    }
+  },
   "ui": {
     "carregant": "Carregant…", "preparant": "Preparant la vall…", "compilant": "Compilant els shaders…", "clica": "Clica per començar", "senyal": "Senyal de la Vet", "altraBanda": "per l'altra banda", "darrere": "al darrere", "continua": "Continua", "nova": "Partida nova", "clicaPresa": "Clica per continuar", "error": "Error: ", "grafica": { "perduda": "La gràfica s'ha quedat sense memòria i el joc s'ha aturat. La partida és desada: torna a carregar la pàgina. Si torna a passar, tanca les altres pestanyes que facin servir la gràfica.", "sense": "El navegador no deixa fer servir la gràfica. Tanca el navegador del tot i torna-hi, o prova amb un altre navegador.", "torna": "Torna a carregar" },
-    "ajuda": "Ratolí: mirar · <b>WASD</b>: moure's · <b>Maj</b>: córrer (<b>BloqMaj</b>: sempre)<br><b>E</b>: tocar i passar el text · <b>1–5</b>: triar què dir · <b>Q</b>: una pista · <b>Espai</b>: el timbre · <b>M</b>: la música",
-    "ajudaPresa": "<b>WASD</b>: moure's · <b>Maj</b>: córrer (<b>BloqMaj</b>: sempre)<br><b>E</b>: tocar i passar el text · <b>Q</b>: una pista · <b>M</b>: la música",
+    "ajuda": "Ratolí: mirar · <b>WASD</b>: moure's · <b>Maj</b>: córrer (<b>BloqMaj</b>: sempre)<br><b>E</b>: tocar i passar el text · <b>1–5</b>: triar què dir · <b>Q</b>: una pista · <b>Espai</b>: el timbre · <b>Esc</b>: pausa i controls",
+    "ajudaPresa": "<b>WASD</b>: moure's · <b>Maj</b>: córrer (<b>BloqMaj</b>: sempre)<br><b>E</b>: tocar i passar el text · <b>Q</b>: una pista · <b>Esc</b>: pausa i controls",
     "visera": { "pressio": "PRESSIÓ EXT.", "o2": "O₂ EXT.", "temp": "TEMP. EXT.", "co2": "CO₂", "respirable": "EXTERIOR RESPIRABLE", "sistemes": "SISTEMES…", "mesurant": "MESURANT L'EXTERIOR…" },
     "mitjana": "fps de mitjana", "estrebades": "estrebades",
     "radio": "ràdio", "soroll": "…", "titol": "Fi de la prova", "torna": "Torna-hi", "total": "Total",
     "trams": { "nau": "A la nau, fins que es talla la ràdio", "cami": "El camí, fins a ser dins la casa", "casa": "La casa, fins a tenir la vàlvula", "tornada": "La tornada", "final": "Muntar-la i el final", "antena": "L'antena", "escola": "L'escola, fins a tenir la goma", "tapar": "Tapar el dipòsit i el final", "desguas": "El desguàs, fins a la porta", "acte4": "Fugir, fins al salt" },
     "clicaCisterna": "Clica per començar",
-    "ajudaCisterna": "<b>WASD</b>: moure's · <b>Maj</b>: córrer (<b>BloqMaj</b>: sempre)<br><b>E</b>: tocar i passar el text · <b>1–4</b>: triar què dir · <b>Q</b>: una pista · <b>M</b>: la música",
+    "ajudaCisterna": "<b>WASD</b>: moure's · <b>Maj</b>: córrer (<b>BloqMaj</b>: sempre)<br><b>E</b>: tocar i passar el text · <b>1–4</b>: triar què dir · <b>Q</b>: una pista · <b>Esc</b>: pausa i controls",
     "tramsCisterna": { "cantimplora": "La Cantimplora, fins a la mànega", "manega": "La mànega", "nimbus": "Nimbus, fins a la revisió", "baixar": "Baixar" },
     "tramsNegada": { "nit": "La nit i l'alba", "barca": "La corda i la barca", "guarda": "A rem, fins a la guarda", "cabal": "Fins a Cabal" },
     "tramsTerminal": { "taller": "El taller", "escolta": "Escoltar", "revisio": "La revisió", "moll": "El moll 3" },
-    "ajudaTerminal": "<b>WASD</b>: moure's · <b>Maj</b>: córrer (<b>BloqMaj</b>: sempre)<br><b>E</b>: tocar i passar el text · <b>1–4</b>: triar què dir · <b>Q</b>: una pista · <b>M</b>: la música",
+    "ajudaTerminal": "<b>WASD</b>: moure's · <b>Maj</b>: córrer (<b>BloqMaj</b>: sempre)<br><b>E</b>: tocar i passar el text · <b>1–4</b>: triar què dir · <b>Q</b>: una pista · <b>Esc</b>: pausa i controls",
     "credits": ["<b>Lluna Grisa</b>", "Un joc de Mala Herba Soft", "Una història del món de Vesper", "",
       "# Personatges", "L'Iri", "La Vet", "La Kessel S.A., que només es veu en ombres", "El Moll 7, a la ràdio", "La Guarda 3", "La Puntual", "",
       "# Música", "Sintetitzada, amb el tema d'Aigua Verne", "Cinc ambients: la vall, el poble, a dins, la presa i la Kessel", "",
@@ -134,7 +209,7 @@
     "temps": { "titol": "El temps de cada tros", "parts": { "vall": "La vall", "cisterna": "La cisterna", "negada": "La vall negada", "terminal": "La terminal", "hangar": "L'hangar", "vol": "El vol", "epileg": "La Cantimplora" }, "presa": "Dins de la presa", "vol": "De Cabal fins al raig", "epileg": "De la mànega a la finestra" },
     "recordaQ": "una pista",
     "tramsHangar": {"buidar": "Buidar", "cursa": "La cursa", "paper": "El paper"},
-    "ajudaHangar": "<b>WASD</b>: moure's · <b>Maj</b>: córrer (<b>BloqMaj</b>: sempre)<br><b>E</b>: tocar i passar el text · <b>1–4</b>: triar què dir · <b>Q</b>: una pista · <b>M</b>: la música<br>El joc canvia sol entre l'Iri i la Vet."
+    "ajudaHangar": "<b>WASD</b>: moure's · <b>Maj</b>: córrer (<b>BloqMaj</b>: sempre)<br><b>E</b>: tocar i passar el text · <b>1–4</b>: triar què dir · <b>Q</b>: una pista · <b>Esc</b>: pausa i controls<br>El joc canvia sol entre l'Iri i la Vet."
   },
   "linies": {
     "vo-g1": ["guarda", "Comandament de revisió connectat. Estabilitzador connectat. No xocarà. Gràcies."],

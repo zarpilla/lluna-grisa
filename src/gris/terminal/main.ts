@@ -22,10 +22,12 @@ import { Recordatori, grupDe } from '../recordatori';
 import { placa } from '../presa/sales';
 import { FONS, GUARDA_Y, HANGAR, MOLLS, MOLL_IRI, TALLER, cosGuarda3, feSales } from './sales';
 import { decidit, desaTemps, desaTerminal, esborraHangar, esborraTerminal, llegeixTerminal, marcaOmbra, posaZona } from '../desa';
+import { despres, tempsJoc } from '../temps';
+import { escalfa } from '../escalfa';
 
 const Q = new URLSearchParams(location.search), el = (id: string) => document.getElementById(id)!, V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const { clamp } = THREE.MathUtils;
-const espera = (s: number) => new Promise<void>((r) => setTimeout(r, s * 1000));
+const espera = (s: number) => new Promise<void>((r) => despres(r, s * 1000));
 interface Accio { id: string; nom: () => keyof typeof T.accions; on: THREE.Vector3; abast: number; si: () => boolean; fes: () => void }
 type Zona = 'taller' | 'lavabo' | 'passadis' | 'comptadors' | 'canal' | 'hangar';
 type Tram = keyof typeof T.ui.tramsTerminal;
@@ -79,7 +81,7 @@ const ON_PISTA: Partial<Record<keyof typeof T.pistes, () => THREE.Vector3>> = {
 const recorda = Q.has('bot') ? null : new Recordatori({
   acte: () => (e.fase === 'final' ? null : grupDe(pista())), fita: () => `${e.fase}|${pista()}|${fet.size}`, pos: () => bruna.pos, vet: () => true,
   objectiu: () => { const p = pista(); return p ? { text: p, on: ON_PISTA[p]?.() ?? null } : null; },
-  ocupat: () => ocupada || negre || acabat || sup.t >= 0 || performance.now() < pistaFi || document.body.classList.contains('targeta'),
+  ocupat: () => ocupada || negre || acabat || sup.t >= 0 || tempsJoc() < pistaFi || document.body.classList.contains('targeta'),
 }, veus, DESA);
 const tecles = new Set<string>(); let bloqMaj = false, accio: Accio | null = null, pistaFi = 0;
 const potTocar = (x: Accio) => x.si() && !ocupada && !negre && e.fase !== 'final' && Math.hypot(x.on.x - bruna.pos.x, x.on.z - bruna.pos.z) < x.abast && Math.abs(x.on.y - bruna.pos.y - 1) < 1.6;
@@ -96,7 +98,7 @@ window.addEventListener('keydown', (v) => {
   const n = /^(?:Digit|Numpad)([1-9])$/.exec(v.code); if (n) veus.numero(Number(n[1]));
   if (v.code === 'Escape') pistaFi = 0;
   if (v.code === 'KeyG') art.canvia();
-  if (v.code === 'KeyQ') { recorda?.activitat(); const p = pista(); if (performance.now() < pistaFi) pistaFi = 0; else if (p) { el('pista').textContent = T.pistes[p]; pistaFi = performance.now() + 7000; } }
+  if (v.code === 'KeyQ') { recorda?.activitat(); const p = pista(); if (tempsJoc() < pistaFi) pistaFi = 0; else if (p) { el('pista').textContent = T.pistes[p]; pistaFi = tempsJoc() + 7000; } }
 });
 window.addEventListener('keyup', (v) => tecles.delete(v.code)); window.addEventListener('blur', () => tecles.clear());
 renderer.domElement.addEventListener('mousedown', () => { engega(); veus.avanca(); });
@@ -175,10 +177,10 @@ async function sirena(k: number): Promise<void> {
     if (!ok) { supervisor(); return; } await veus.diu('te-sir-ok'); e.sirOk = true;
   }
   un('sir-boto', () => C('te-sir-boto'));
-  s.botons[k + 1].position.z = 0.2; setTimeout(() => (s.botons[k + 1].position.z = 0.25), 400);
+  s.botons[k + 1].position.z = 0.2; despres(() => (s.botons[k + 1].position.z = 0.25), 400);
   // tres tocs, i el llum del tauler que parpelleja amb cada toc (sense so també es veu que ha sonat: 1514)
   llumSir.position.copy(s.SIRENES[k + 1]).add(V(0, 0.35, 0.3));
-  for (let i = 0; i < 3; i++) setTimeout(() => { so.to(TONS[k + 1], TONS[k + 1] * 0.8, 0.5, 0.06); llumSir.intensity = 2.5; setTimeout(() => (llumSir.intensity = 0), 380); }, i * 650);
+  for (let i = 0; i < 3; i++) despres(() => { so.to(TONS[k + 1], TONS[k + 1] * 0.8, 0.5, 0.06); llumSir.intensity = 2.5; despres(() => (llumSir.intensity = 0), 380); }, i * 650);
   e.sirenes = [...e.sirenes.filter((x) => x !== k), k];
 }
 // el canal: primer la sortida tancada; si s'obre un moll amb la sortida oberta, el comptador ho nota
@@ -303,6 +305,7 @@ let ara = 0, frame = 0, zonaAra: Zona = zona(bruna.pos), yawFix = 0, yaw = 0, fo
 (window as any).__terminal = { mon, e, bruna, veus, toca, prova, camera, scene, s, accions, sup, zona: () => zonaAra, pista, fi: () => acabat, ocupada: () => ocupada, grua: (v: boolean) => { grua = v; } };
 el('ajuda').innerHTML = T.ui.ajudaTerminal;
 posa6(); if (e.revisio) pintaQuadre(); s.targeta.visible = e.revisio && !e.targeta; if (e.porta) s.porta.posa(false);
+await escalfa(renderer, scene, () => renderer.render(scene, camera));
 await esperaTitol();      // (1619) la targeta de la part, una estona a la vista, com a les altres
 el('portada').remove(); el('foscor').style.transition = 'opacity .8s'; el('foscor').classList.add('fora');
 if (e.fase === 'taller' && !PARTIDA) void (async () => { ocupada = true; await espera(1.2); await veus.diu('te-p1', 'te-p2'); ocupada = false; })();
@@ -336,7 +339,7 @@ await renderer.setAnimationLoop(() => {
   if (tocada && Math.hypot(tocada.on.x - p.x, tocada.on.z - p.z) > 0.35) tocada = null;
   const enrere = (x: Accio) => (x.id === 'radio' ? 1 : 0) + (tocada && x.id === tocada.id && x.id !== 'radio' ? 2 : 0);
   accio = accions.filter(potTocar).sort((x, w) => enrere(x) - enrere(w) || Math.hypot(x.on.x - fx, x.on.z - fz) - Math.hypot(w.on.x - fx, w.on.z - fz))[0] ?? null;      // (1563) el que té al davant, no el que té més a prop
-  el('accio').classList.toggle('hi', !!accio && !acabat); if (accio) el('accio').innerHTML = `<kbd>E</kbd> ${T.accions[accio.nom()]}`; el('pista').classList.toggle('hi', performance.now() < pistaFi);
+  el('accio').classList.toggle('hi', !!accio && !acabat); if (accio) el('accio').innerHTML = `<kbd>E</kbd> ${T.accions[accio.nom()]}`; el('pista').classList.toggle('hi', tempsJoc() < pistaFi);
   so.ambient(dt, { vent: 0, dins: true, bomba: 0, radio: RACONS.includes(z) && e.radio ? 0.25 : 0, aigua: z === 'canal' ? (e.oberta >= 0 ? 0.8 : 0.4) : 0, motor: 0, passes: Math.hypot(bruna.vel.x, bruna.vel.z) });
   renderer.render(scene, camera);
 });

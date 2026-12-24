@@ -3,6 +3,8 @@
  * `fons`, que sona sempre molt fluix, i `tema`, que entra de tant en tant (no sempre: una passada i després un silenci llarg) i
  * se'n torna. En canviar d'ambient es fonen l'un a l'altre. La tria de l'ambient la fa main.ts (on és i què passa).
  */
+import { sortida } from './opcions';
+import { apuntaSo, despres } from './temps';
 export type Ambient = 'vall' | 'poble' | 'dins' | 'presa' | 'kessel';
 
 const FONS = 0.32, TEMA = 0.42, FON = 4;              // volums i segons per fondre
@@ -19,7 +21,7 @@ export class Musica {
   repren(): void { void this.c?.resume(); }
   engega(): void {
     if (this.c) return;
-    this.c = new AudioContext(); this.sortida = this.c.createGain(); this.sortida.gain.value = this.volum; this.sortida.connect(this.c.destination);
+    this.c = new AudioContext(); apuntaSo(this.c); this.sortida = this.c.createGain(); this.sortida.gain.value = this.volum; this.sortida.connect(sortida(this.c, 'musica'));
   }
 
   private carrega(nom: string): Promise<AudioBuffer | null> {
@@ -35,7 +37,7 @@ export class Musica {
   posa(a: Ambient): void {
     if (!this.c || a === this.ara) return;
     const t = this.c.currentTime, vell = this.ara && this.sona.get(this.ara);
-    if (vell) { vell.fons.gain.setTargetAtTime(0, t, FON / 3); vell.tema.gain.setTargetAtTime(0, t, FON / 3); const fonts = vell.fonts; setTimeout(() => fonts.forEach((f) => f.stop()), FON * 2000); this.sona.delete(this.ara!); }
+    if (vell) { vell.fons.gain.setTargetAtTime(0, t, FON / 3); vell.tema.gain.setTargetAtTime(0, t, FON / 3); const fonts = vell.fonts; despres(() => fonts.forEach((f) => f.stop()), FON * 2000); this.sona.delete(this.ara!); }
     this.ara = a; this.proper = t + 25 + Math.random() * 20; this.finsA = 0;
     const c = this.c, fons = c.createGain(), tema = c.createGain(); fons.gain.value = 0; tema.gain.value = 0; fons.connect(this.sortida); tema.connect(this.sortida);
     const s = { fons, tema, fonts: [] as AudioBufferSourceNode[], inici: 0 }; this.sona.set(a, s);

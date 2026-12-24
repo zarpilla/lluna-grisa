@@ -5,6 +5,7 @@
  * parts; els temps es desen (desa.ts, desaTemps) i la taula sencera surt al final del joc (taulaTemps, a volta.ts).
  */
 import { T } from './veus';
+import { alliberaRatoli } from './pausa';
 import { llegeixTemps, type PartTemps } from './desa';
 
 const CLAU = 'lluna-grisa-part';
@@ -29,7 +30,7 @@ export async function esperaTitol(ms = 3200): Promise<void> {
 }
 
 /** El pas a la part següent, sense clic ni cartell: el títol d'aquella part (si en té) surt a la portada de la pàgina nova. */
-export function passaA(p: Part, url: string): void { partSeguent(p); document.exitPointerLock?.(); location.assign(url); }
+export function passaA(p: Part, url: string): void { partSeguent(p); alliberaRatoli(); location.assign(url); }
 
 /** La taula del final: tots els trams de totes les parts que s'han jugat, per parts (la presa, dins de la vall, abans de fugir). */
 export function taulaTemps(): string {

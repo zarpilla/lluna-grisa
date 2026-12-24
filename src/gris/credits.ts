@@ -3,6 +3,7 @@
  * la resta s'esvaeix (1540). Des del 2026-12-23 (1572) passen per sobre del pla final de la vall (volta.ts, &tros=epileg), no a la cabina de l'epíleg.
  */
 import { T } from './veus';
+import { tempsJoc } from './temps';
 
 export class Credits {
   /** Amb E o espai premuts, més de pressa. */
@@ -23,7 +24,7 @@ export class Credits {
   /** Cada fotograma: amb temps de rellotge, no depèn dels fotogrames (uns 55 s a qualsevol mida de pantalla). */
   pas(): void {
     const r = this.el; if (!r || this.acabat) return;
-    const ara = performance.now(), dt = this.t ? Math.min((ara - this.t) / 1000, 0.5) : 0; this.t = ara;
+    const ara = tempsJoc(), dt = this.t ? Math.min((ara - this.t) / 1000, 0.5) : 0; this.t = ara;
     this.y = Math.max(this.fi, this.y - dt * innerHeight * (this.rapid ? 0.3 : 0.045)); r.style.transform = `translateY(${this.y.toFixed(1)}px)`;
     if (this.y > this.fi) return;
     this.acabat = true; const ultima = r.lastElementChild;

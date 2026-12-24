@@ -3,7 +3,8 @@
  * (part.ts) però sense recarregar. Només el títol: el negre el posa el guió (guio.negre), que ja hi és entre un acte i el següent. Espera que no
  * parli ningú, i mentre hi és, la resta de la UI s'amaga (index.html, body.targeta).
  */
-const espera = (s: number) => new Promise<void>((r) => setTimeout(r, s * 1000));
+import { despres } from './temps';
+const espera = (s: number) => new Promise<void>((r) => despres(r, s * 1000));
 
 export async function targeta(titol: string, sub: string, lliure: () => boolean = () => true, segons = 2.6): Promise<void> {
   while (!lliure()) await espera(0.1);

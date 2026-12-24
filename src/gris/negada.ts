@@ -32,9 +32,10 @@ import { decideix, decidit } from './desa';
 import { carregaPeces } from './peces';
 import { llancadora } from './llancadora';
 import { abs, dot, float, normalView, positionView, positionViewDirection, pow, smoothstep, uv } from 'three/tsl';
+import { despres } from './temps';
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
-const espera = (s: number) => new Promise<void>((r) => setTimeout(r, s * 1000));
+const espera = (s: number) => new Promise<void>((r) => despres(r, s * 1000));
 /** L'aigua de tota la part: on la va deixar la descàrrega del final de la part 1. */
 export const NIVELL_P3 = RIUADA.cop;
 /** Si l'ombra de la caseta va veure l'Iri a la part 1 (desa.ts): el focus va més de pressa. */

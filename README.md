@@ -220,6 +220,17 @@ d'humit a sec pel camí. Pantalla de 1600×900, backend WebGL2, en aquest portà
 - **Memòria:** una partida ocupa uns 2,5 GB a la gràfica, gairebé tot textures (les de 4096, 85 MB cada una; les del dibuix, `*_d`, a 2048 com a molt). Amb dues o tres alhora en una targeta de 6 GB s'omple, i alguns
   materials es queden amb la llum encallada (terreny negre o malva). No mesuris res amb més d'una partida oberta.
 
+## El menú de pausa (Esc o P)
+
+`src/gris/pausa.ts`: volum dels sons i de la música, sensibilitat del ratolí, pantalla completa (`opcions.ts`, es recorda) i els controls del lloc on
+ets (`pausa.controls` a `text/ca.json`: a peu, la vall negada, bicicleta, barca, vol i sales). Mentre és obert, el joc s'atura del tot: per això el que
+compta temps d'escena ha de fer servir `tempsJoc`, `despres` i `cancella` (`temps.ts`), no `performance.now` ni `setTimeout`. Amb `?bot` no hi és.
+
+## Abans d'obrir el negre
+
+`src/gris/escalfa.ts` ho pinta tot un cop darrere la portada (també el que és amagat) i espera la gràfica: si no, les textures i els materials es
+carreguen al primer fotograma i el joc s'encalla d'1 a 3 segons (1635). Una part nova l'ha de cridar just abans del títol o del «Clica».
+
 ## Les pistes (tecla Q, a index.html)
 
 Durant nou segons el món es veu en gravat. En vermell només hi ha el que es pot tocar ara (`caixa` de cada acció, a `src/gris/guio.ts`), un
@@ -257,7 +268,7 @@ camí, i un trampolí en una bassa seca. El codi és a `src/gris/racons.ts`, els
 
 Sintetitzada, amb el tema d'Aigua Verne (el mateix món): `python3 eines/musica.py` fa `public/so/musica/*.ogg` (cal numpy i ffmpeg). Cinc ambients
 (vall, poble, dins, presa, kessel), cadascun amb un fons que sona sempre fluix i un tema que entra de tant en tant i se'n va (`src/gris/musica.ts`).
-`main.ts` (`triaMusica`) tria l'ambient per on és l'Iri i per la fase; a la presa, `presa/main.ts`. Tecla M: l'apaga o l'encén (es recorda); `?sensemusica`.
+`main.ts` (`triaMusica`) tria l'ambient per on és l'Iri i per la fase; a la presa, `presa/main.ts`. Tecla M, a totes les parts: l'apaga o l'encén (es recorda; el volum, al menú de pausa); `?sensemusica`.
 
 ## L'obertura
 

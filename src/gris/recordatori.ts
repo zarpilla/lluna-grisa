@@ -12,6 +12,7 @@
 import type * as THREE from 'three/webgpu';
 import { T, type Linia, type Veus } from './veus';
 import { marcaRecordat, recordats } from './desa';
+import { tempsJoc } from './temps';
 
 /** Els grups d'objectius: el text de la pista (guio.pista) que hi va. 'bici' depèn de l'acte. */
 const GRUPS: Record<string, string[]> = {
@@ -70,7 +71,7 @@ export class Recordatori {
 
   pas(dt: number): void {
     const F = this.font, p = F.pos(), cel = `${Math.floor(p.x / CEL)},${Math.floor(p.z / CEL)}`, fita = F.fita();
-    if (this.qFi && performance.now() > this.qFi) { this.qFi = 0; document.getElementById('recordaQ')?.classList.remove('hi'); }
+    if (this.qFi && tempsJoc() > this.qFi) { this.qFi = 0; document.getElementById('recordaQ')?.classList.remove('hi'); }
     if (fita !== this.fitaAra || !this.cels.has(cel)) { this.fitaAra = fita; this.cels.add(cel); this.quiet = 0; return; }
     if (F.ocupat() || this.veus.parlant || this.veus.triant.length) return;
     this.quiet += dt; if (this.quiet < this.espera) return;
@@ -81,7 +82,7 @@ export class Recordatori {
     const id = passos.find((l) => l in T.linies && !this.dits.has(l)); if (!id) return;
     this.quiet = 0; this.dits.add(id); if (this.desa) marcaRecordat(id);
     void this.veus.diu(id as Linia);
-    if (id === passos[2]) { const e = document.getElementById('recordaQ'); if (e) { e.innerHTML = `<kbd>Q</kbd> ${T.ui.recordaQ}`; e.classList.add('hi'); this.qFi = performance.now() + 7000; } }
+    if (id === passos[2]) { const e = document.getElementById('recordaQ'); if (e) { e.innerHTML = `<kbd>Q</kbd> ${T.ui.recordaQ}`; e.classList.add('hi'); this.qFi = tempsJoc() + 7000; } }
   }
 }
 /** Els grups de cada acte, per comptar-ne els recordatoris (tres com a molt per acte). */

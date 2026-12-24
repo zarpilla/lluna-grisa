@@ -1,5 +1,6 @@
 /** El que es diu: línies d'una en una (E o clic, la següent) i tries amb els números. Caminar no s'atura mai. */
 import T from './text/ca.json';
+import { cancella, despres, tempsJoc } from './temps';
 
 export type Linia = keyof typeof T.linies;
 export type Tria = keyof typeof T.tries;
@@ -29,17 +30,17 @@ export class Veus {
   private una(id: Linia): Promise<void> {
     const [qui, text] = T.linies[id] as [keyof typeof T.noms, string];
     this.dites.push(id); this.onLinia(qui);
-    el('peu').innerHTML = `<b class="${qui}">${T.noms[qui]}</b> ${text}`; el('peu').classList.add('hi'); this.desde = performance.now();
+    el('peu').innerHTML = `<b class="${qui}">${T.noms[qui]}</b> ${text}`; el('peu').classList.add('hi'); this.desde = tempsJoc();
     return new Promise((r) => {
-      const fi = () => { clearTimeout(t); this.passa = null; this.ultima = { html: el('peu').innerHTML, t: performance.now() }; el('peu').classList.remove('hi'); setTimeout(r, 160); };
-      const t = setTimeout(fi, 1500 + text.length * 58); this.passa = fi;
+      const fi = () => { cancella(t); this.passa = null; this.ultima = { html: el('peu').innerHTML, t: tempsJoc() }; el('peu').classList.remove('hi'); despres(r, 160); };
+      const t = despres(fi, 1500 + text.length * 58); this.passa = fi;
     });
   }
   /** L'última línia dita: si una tria arriba just després, la pregunta es queda a la vista (1514). */
   private ultima = { html: '', t: -1e9 };
   get parlant(): boolean { return !!this.passa; }
   /** (1545) La E passa la línia, però no la que acaba de sortir: les E de més d'una acció (girar una manovella) no se salten el començament d'una conversa. */
-  avanca(): boolean { if (!this.passa) return false; if (performance.now() - this.desde > 600) this.passa(); return true; }
+  avanca(): boolean { if (!this.passa) return false; if (tempsJoc() - this.desde > 600) this.passa(); return true; }
   private desde = 0;
   /** Si el que es diu ara és un comentari del que s'acaba de tocar (no una conversa): la E torna a tocar en lloc de passar-lo (1563). */
   get comentant_(): boolean { return this.comentant && !!this.passa; }
@@ -52,7 +53,7 @@ export class Veus {
   async tria(...ops: Tria[]): Promise<Tria | null> {
     await this.cua;
     this.opcions = ops;
-    const peu = performance.now() - this.ultima.t < 600 && !this.passa;
+    const peu = tempsJoc() - this.ultima.t < 600 && !this.passa;
     if (peu) { el('peu').innerHTML = this.ultima.html; el('peu').classList.add('hi'); }
     el('tries').innerHTML = ops.map((o, i) => `<li><kbd>${i + 1}</kbd> ${T.tries[o]}</li>`).join(''); el('tries').classList.add('hi');
     return new Promise((r) => { this.respon = (t) => { this.respon = null; this.opcions = []; el('tries').classList.remove('hi'); if (peu && !this.passa) el('peu').classList.remove('hi'); r(t); }; });

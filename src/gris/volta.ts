@@ -21,9 +21,11 @@ import { POBLE } from './mides';
 import { aPresa } from './zones';
 import { desaTemps, desaVol, posaZona } from './desa';
 import { Credits } from './credits';
+import { despres } from './temps';
+import { alliberaRatoli } from './pausa';
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z), Y = V(0, 1, 0);
-const espera = (s: number) => new Promise<void>((r) => setTimeout(r, s * 1000));
+const espera = (s: number) => new Promise<void>((r) => despres(r, s * 1000));
 /** El peu del raig de la Draga (lloc.ts), i on queda la barca a la teulada: al costat de la xemeneia, al llarg del terrat. */
 // (la pose «cavallets» té el buc 0,4 m enlaire, a l'alçada dels cavallets: aquí reposa a la teulada; 1519)
 const RAIG = V(-338, 0, -265), LLIT = aEscola(1.2, 4.2, 0).setY(TEULADA.y - 0.38), GIR_LLIT = GIR_ESCOLA + Math.PI / 2;
@@ -194,7 +196,7 @@ export class Volta {
   /** El final del vol: sense cartell (2026-12-24), es desa el temps i es passa sol a l'epíleg. I després dels crèdits de l'epíleg, «Fi» i la taula de
    *  temps de tot el joc (part.ts, taulaTemps). */
   private mostraFi() {
-    document.exitPointerLock?.(); const e = document.getElementById('fi')!;
+    alliberaRatoli(); const e = document.getElementById('fi')!;
     if (this.epileg) { e.innerHTML = `<h1>${T.vol.fiEpileg}</h1>${taulaTemps()}<button onclick="location.reload()">${T.ui.torna}</button>`; e.classList.add('hi'); return; }
     if (this.desa) { desaTemps('vol', { vol: this.t }); desaVol(''); posaZona('epileg'); passaA('epileg', location.pathname); } else passaA('epileg', location.pathname + '?inici=epileg');
   }
