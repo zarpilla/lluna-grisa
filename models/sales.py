@@ -421,12 +421,28 @@ def palanca(nom, x, y, z, h):
     C.torn(x, y - h / 2, z, [(0, 0), (.035, 0), (.035, .07), (0, .07)], 'negre', 12, None, L)
 
 
+def palanca_banc(i, x, y, z):
+    """(1594) Les palanques del banc dels comptadors (comptadors.ts): la barra i el pom giren des de l'eix, a 7 cm de la base (palanca0…); la base
+    cargolada, les dues galtes que fan de guia i l'eix es queden (palancaBase0…)."""
+    L = peca('palanca' + str(i)); e = y + .07
+    C.torn(x, e, z, [(0, 0), (.018, 0), (.016, .3), (.014, .38), (0, .38)], 'acer', 12, None, L)
+    bm = bmesh.new(); bmesh.ops.create_uvsphere(bm, u_segments=16, v_segments=10, radius=.04); bm.transform(Matrix.Translation(P(x, e + .39, z))); obj('bola', bm, 'vermell', True, L)
+    C.torn(x - .026, e, z, [(0, 0), (.028, 0), (.028, .052), (0, .052)], 'negre', 14, (1, 0, 0), L)
+    B = peca('palancaBase' + str(i))
+    b(x, y, z, .16, .025, .36, 'ferro', bisell=.004, on=B)
+    for sx in (-1, 1): b(x + sx * .032, y + .015, z, .012, .11, .26, 'ferro', bisell=.003, on=B)
+    C.torn(x - .045, e, z, [(0, 0), (.018, 0), (.018, .09), (0, .09)], 'acer', 14, (1, 0, 0), B)
+    for dx in (-.06, .06):
+        for dz in (-.14, .14): C.torn(x + dx, y + .025, z + dz, [(0, 0), (.012, 0), (.012, .008), (0, .008)], 'acer', 8, None, B)
+    for dz, mat in ((-.11, 'groc'), (.11, 'vermell')): b(x, y + .025, z + dz, .05, .003, .03, mat, bisell=0, on=B)
+
+
 def fa_peces():
     porta('portaFora', 2.7, 8.3, 7, 10.7, .02, .16); porta('portaDins', 10.02, 10.16, 7, 9.35, 3.2, 5)
     porta('portaMenjador', 19.75, 19.9, 12, 14.35, 4.05, 5.75, (13.25, 14.05, 4.45, 5.35)); porta('portaDalt', -6.36, -6.24, 16.4, 18.75, .45, 2.15); porta('portaCaseta', -20.86, -20.74, 23.2, 25.55, 2.35, 4.05)
     roda('rodaA', 1.2, 8.1, 2.5, .24, 'x'); roda('rodaE', 19.5, 3.35, 2.3, .24, 'z'); roda('volant', 22.9, 3.6, 3.25, .576, 'z', 'ferro')
     palanca('palancaB', 8.9, 8.2, 5.9, .5); palanca('palancaP', 30.3, 3.4, 2.4, .6); palanca('fre', 37.3, 1.15, 1.7, .55)
-    for i, x in enumerate((24, 26.5, 29.6)): palanca('palanca' + str(i), x, 12.75, .5, .4)
+    for i, x in enumerate((24, 26.5, 29.6)): palanca_banc(i, x, 12.5, .5)
     L = peca('fletxa'); b(26.3, 3.3, 2.25, .55, .1, .03, 'groc', bisell=.01, on=L)
     bm = bmesh.new(); vs = [bm.verts.new(P(*q)) for q in ((26.55, 3.25, 2.24), (26.55, 3.45, 2.24), (26.75, 3.35, 2.24), (26.55, 3.25, 2.27), (26.55, 3.45, 2.27), (26.75, 3.35, 2.27))]
     bm.faces.new(vs[:3]); bm.faces.new(vs[3:][::-1]); [bm.faces.new((vs[a], vs[b_], vs[b_ + 3], vs[a + 3])) for a, b_ in ((0, 1), (1, 2), (2, 0))]; bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:]); obj('cap', bm, 'groc', on=L)

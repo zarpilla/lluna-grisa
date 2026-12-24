@@ -7,6 +7,7 @@ import { float, mix, mx_noise_float, normalize, positionWorld, smoothstep, time,
 import { T } from '../veus';
 import type { Graons } from '../../bruna';
 import { Caixes, type Solta } from '../caixes';
+import { comptador, marcador, palancaBanc } from './comptadors';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 export const FONS = 6.2, PISOS = [2, 7, 12] as const;
@@ -192,23 +193,15 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
   terra(20, 33, 12); sostre(20, 33, 15.4); pX(33, 12, 15.4, 0, FONS, [2.4, 4.4, 2.4]); pX(19.7, 12, 15.4, 0, FONS, [4.1, 5.7, 2.3]); pZ(-G, 12, 15.4, 20, 33); pZ(FONS, 12, 15.4, 20, 33);
   cx(21, 32.4, 12, 12.5, 0, 0.55, FERRO); cx(21, 32.4, 12.5, 15, 0, 0.25, '#55524c');
   const agulles: { m: THREE.Mesh; v: number }[] = [];
-  const rellotge = (x: number, y: number, r: number, nom: string, v: number) => { const c = peca(scene, cil(r, 0.1, 'z'), '#ece6d6', V(x, y, 0.3)); c.castShadow = false; peca(scene, new THREE.TorusGeometry(r, 0.03, 8, 32), '#33363a', V(x, y, 0.34)); const g = new THREE.BoxGeometry(0.03, r * 0.8, 0.02); g.translate(0, r * 0.36, 0); agulles.push({ m: peca(scene, g, '#a8321f', V(x, y, 0.37)), v }); placa(scene, nom, V(x, y - r - 0.13, 0.28), Math.max(0.7, r * 1.8), 0.17, { px: nom.length > 10 ? 52 : 80 }); return agulles.length - 1; };
+  // (1594) comptadors de debò (comptadors.ts), i les agulles més lentes (l'AQUA anava a 4 rad/s)
+  const rellotge = (x: number, y: number, r: number, nom: string, v: number) => { agulles.push({ m: comptador(scene, x, y, r), v: v * 0.28 }); placa(scene, nom, V(x, y - r * 1.13 - 0.12, 0.28), Math.max(0.7, r * 1.8), 0.17, { px: nom.length > 10 ? 52 : 80 }); return agulles.length - 1; };
   const iA = rellotge(24, 13.75, 0.3, T.retols.pouQuimeta, 1), iB = rellotge(26.5, 13.75, 0.3, T.retols.pouCanRos, 0.7), iC = rellotge(29.6, 14.05, 0.62, T.retols.aqua, 4);
   rellotge(22, 14.1, 0.5, T.retols.ferrum, 2.5); rellotge(31.6, 14.1, 0.4, T.retols.terra2, 2); for (let i = 0; i < 5; i++) rellotge([23.1, 25.2, 25.2, 27.8, 27.8][i], [14.6, 14.6, 13.4, 14.6, 13.4][i], 0.2, `${T.retols.pou} ${[11, 12, 14, 15, 16][i]}`, 0.4 + i * 0.2);
-  const palanques = [24, 26.5, 29.6].map((x) => peca(scene, new THREE.BoxGeometry(0.06, 0.4, 0.06), TOCA, V(x, 12.75, 0.5)));
+  // les palanques giren des de l'eix, a la base (abans, pel mig)
+  const bancs = [24, 26.5, 29.6].map((x) => palancaBanc(scene, x, 12.5, 0.5, TOCA)), palanques = bancs.map((p) => p.pal), basesPalanca = bancs.map((p) => p.base);
   placa(scene, T.retols.avis, V(20.03, 14, 2.3), 2.3, 0.75, { ry: Math.PI / 2 });
   // (1578) el preu del litre, a la paret del fons: puja quan s'atura un pou. I a sota, la regla de la casa
-  const preu = (() => {
-    const c = document.createElement('canvas'); c.width = 512; c.height = 256; const g = c.getContext('2d')!, t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 0.75), new THREE.MeshStandardNodeMaterial({ map: t, emissiveMap: t, emissive: 0xffffff, emissiveIntensity: 0.55, roughness: 0.4 }));
-    m.position.set(32.92, 14.35, 1.25); m.rotation.y = -Math.PI / 2; scene.add(m); peca(scene, new THREE.BoxGeometry(0.06, 0.85, 1.6), '#2b2d30', V(32.97, 13.925, 1.25));
-    let ara = '';
-    return (v: number, puja: boolean) => {
-      const txt = v.toFixed(2).replace('.', ',') + (puja ? ' ▲' : ''); if (txt === ara) return; ara = txt;
-      g.fillStyle = '#121414'; g.fillRect(0, 0, 512, 256); g.fillStyle = '#d9c9a0'; g.font = '600 40px system-ui, sans-serif'; g.textAlign = 'center'; g.fillText(T.retols.preu, 256, 62);
-      g.fillStyle = puja ? '#ff6a3a' : '#f2b640'; g.font = "700 104px 'Courier New', monospace"; g.fillText(txt, 256, 190); t.needsUpdate = true;
-    };
-  })();
+  const preu = marcador(scene, T.retols.preu, V(32.97, 14.0, 1.25), -Math.PI / 2);
   placa(scene, T.retols.val, V(32.97, 13.24, 1.25), 1.3, 0.36, { ry: -Math.PI / 2 });
   cx(28, 30.4, 12, 13.8, 4.35, 4.95, '#66707a'); const timbre = peca(scene, new THREE.SphereGeometry(0.13), '#6b2a1e', V(20.1, 14.75, 4.9));
   const portaMenjador = solta(19.75, 19.9, 12, 14.35, 4.05, 5.75, '#a4553f'), ull = vidre(scene, 0.9, 0.8, V(20.02, 13.65, 4.9), Math.PI / 2, 0.95, 0.9), ombraPorta = ombra(scene, false); ombraPorta.position.set(20.04, 13.5, 4.9); ombraPorta.rotation.y = Math.PI / 2; ombraPorta.scale.set(0.5, 0.42, 1);
@@ -271,7 +264,7 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
 
   b.fes();
   for (const m of [invisible, portaFora, portaDins]) m.mesh.receiveShadow = true;
-  return { portaFora, portaDins, aigua1, moll, terraMoll, rodaA, palancaB, volant, tubs, rodaE, palancaP, fletxa, nivell, gabia, fre, cadena, dip, dipAigua, cables, politja, terraGabia, reixes, agulles, iA, iB, iC, palanques, preu, timbre, portaMenjador, ull, ombraPorta, passen, vidres, nanses, llum, escriu, portaDalt, portaCaseta, draga };
+  return { portaFora, portaDins, aigua1, moll, terraMoll, rodaA, palancaB, volant, tubs, rodaE, palancaP, fletxa, nivell, gabia, fre, cadena, dip, dipAigua, cables, politja, terraGabia, reixes, agulles, iA, iB, iC, palanques, basesPalanca, preu, timbre, portaMenjador, ull, ombraPorta, passen, vidres, nanses, llum, escriu, portaDalt, portaCaseta, draga };
 }
 
 /** Un dels tres vidres de la taula de llum: la panxa, la tromba, i les mides. Cada un sol no diu res. */
