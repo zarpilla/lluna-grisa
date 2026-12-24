@@ -127,6 +127,19 @@ export class Guio {
   /** Salta al segon acte: el motor va, el dipòsit perd i la nau és a les fosques. */
   private alActe2() { this.fuita = true; this.agafaBona(true); this.sobre.clear(); this.pintaSobre(); }
   get onEs(): string { return this.fase; }
+  // ---- Per als recordatoris (recordatori.ts) ----
+  /** L'acte d'ara: 'a1'…'a4', o 'p3' a la vall negada (no al vol). */
+  get acte(): string | null {
+    const f = this.fase; if (f === 'negada') return this.p3 && this.p3.pas !== 'vol' ? 'p3' : null;
+    return f === 'acte4' || f === 'salt' ? 'a4' : f === 'acte3' || f === 'porta' ? 'a3' : ['acte2', 'antena', 'connecta', 'goma', 'fiActe2'].includes(f) ? 'a2' : 'a1';
+  }
+  /** Si la Vet la sent (guio.md, «La ràdio de l'Iri»): la de la nau fins al primer tall i quan torna a la nau, i l'antena de la Kessel fins al final de l'acte 4. */
+  get vetSent(): boolean { const f = this.fase; return ['nau', 'conversa', 'treu', 'tornada', 'munta', 'engega', 'final'].includes(f) || this.vist.has('connectada') && f !== 'salt' && f !== 'negada'; }
+  /** Una empremta del que ha fet: si canvia, ha avançat (una cosa nova tocada o vista, un objecte, una roda girada, una fase). */
+  get fita(): string {
+    const E = this.esc, A = this.ant, D = this.des, P = this.p3;
+    return [this.fase, this.sobre.size, this.vist.size, this.pas, this.aixeta, E.roda, E.comporta.carrer, E.comporta.horts, E.oberta, A.entra, A.purga, A.corrent, A.voltes, D.omple, D.obert, this.barca.muntada, P ? `${P.pas}${P.vist.size}${P.estirades}${P.ganxo}` : ''].join('|');
+  }
   get aulaBuida(): boolean { return this.esc.aigua === 0; }
   /** Què toca fer ara (per a la prova automàtica). */
   get pistaId(): string | undefined { return this.pista('fora')?.text; }

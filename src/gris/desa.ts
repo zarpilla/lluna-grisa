@@ -41,6 +41,11 @@ export function desaTemps(p: PartTemps, trams: Record<string, number>): void {
   const t = llegeixTemps(); t[p] = { ...trams }; try { localStorage.setItem(CLAU_TEMPS, JSON.stringify(t)); } catch { /* res */ }
 }
 
+/** Els recordatoris ja dits (recordatori.ts): cada frase, un sol cop per partida. */
+const CLAU_RECORDATS = 'lluna-grisa-recordats';
+export function recordats(): Set<string> { try { return new Set(JSON.parse(localStorage.getItem(CLAU_RECORDATS) ?? '[]')); } catch { return new Set(); } }
+export function marcaRecordat(id: string): void { const s = recordats(); s.add(id); try { localStorage.setItem(CLAU_RECORDATS, JSON.stringify([...s])); } catch { /* res */ } }
+
 /** El joc es deia Tèbia fins al 2026-12-21: les partides desades amb els noms vells passen als nous. */
 try {
   for (const [vella, nova] of [['tebia-gris', CLAU], ['tebia-presa', CLAU_PRESA], ['tebia-zona', CLAU_ZONA], ['tebia-musica', CLAU_MUSICA]]) {
@@ -70,7 +75,7 @@ export function llegeix(): Partida | null {
   try { const p = JSON.parse(localStorage.getItem(CLAU) ?? 'null') as Partida | null; return p && p.v === VERSIO ? p : null; } catch { return null; }
 }
 export function desa(p: Partida): void { try { localStorage.setItem(CLAU, JSON.stringify(p)); } catch { /* sense lloc: es juga igual */ } }
-export function esborra(): void { try { localStorage.removeItem(CLAU); localStorage.removeItem(CLAU_PRESA); localStorage.removeItem(CLAU_CISTERNA); localStorage.removeItem(CLAU_TERMINAL); localStorage.removeItem(CLAU_ZONA); localStorage.removeItem(CLAU_OMBRA); localStorage.removeItem(CLAU_DECISIONS); localStorage.removeItem(CLAU_HANGAR); localStorage.removeItem(CLAU_VOL); localStorage.removeItem(CLAU_TEMPS); } catch { /* res */ } }
+export function esborra(): void { try { localStorage.removeItem(CLAU); localStorage.removeItem(CLAU_PRESA); localStorage.removeItem(CLAU_CISTERNA); localStorage.removeItem(CLAU_TERMINAL); localStorage.removeItem(CLAU_ZONA); localStorage.removeItem(CLAU_OMBRA); localStorage.removeItem(CLAU_DECISIONS); localStorage.removeItem(CLAU_HANGAR); localStorage.removeItem(CLAU_VOL); localStorage.removeItem(CLAU_TEMPS); localStorage.removeItem(CLAU_RECORDATS); } catch { /* res */ } }
 export const VERSIO_PARTIDA = VERSIO;
 
 // ---- La presa ----

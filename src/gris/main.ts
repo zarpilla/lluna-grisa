@@ -15,6 +15,7 @@
  *   ?inici=negada-vol           la part 5, el vol de la Guarda 3 per Lessa amb «La Puntual» (volta.ts); &tros=porta o raig, més endavant
  *   ?qui=vet                    la Vet en lloc de l'Iri, per veure-la caminar pel terreny (el guió no canvia)
  *   ?webgl, ?gpu=, ?herba=      com a proves.html
+ *   ?recorda=10                 els recordatoris (recordatori.ts) al cap de 10 s sense avançar, en lloc de 3,5 minuts
  *   ?nou                        esborra la partida desada i comença de zero (sense ?inici ni ?bot, el joc es desa sol: desa.ts)
  */
 import * as THREE from 'three/webgpu';
@@ -56,6 +57,7 @@ import { ProvaVol, type Balisa } from './vol';
 import { INICI_VOLTA, RUTA_VOLTA, Volta } from './volta';
 import { Dibuix, ESTILS, type Estil } from './dibuix';
 import { textures } from './textures';
+import { Recordatori } from './recordatori';
 
 const Q = new URLSearchParams(location.search), DBG = Q.has('dbg');
 /** Ve de la cisterna (cisterna/main.ts): comença la part 3. Si hi ha la partida de la part 1, se'n queda el que cal (la bici); si no, de zero. */
@@ -183,6 +185,11 @@ async function main() {
   let accio: Accio | null = null, zonaAra: Zona = 'fora';
   const toca = (id?: string): boolean => { if (!accio || (id && accio.id !== id)) { if (!id) return false; const a = guio.accions.find((x) => x.id === id)!; if (a.zona !== zonaAra || !a.si() || Math.hypot(a.on.x - bruna.pos.x, a.on.z - bruna.pos.z) > a.abast) return false; guio.toca(a); return true; } guio.toca(accio); return true; };
   const bot = ambBot ? new Bot(bruna, guio, veus, Q.get('bot') === 'perdut', toca) : null;
+  // (2026-12-24) si fa estona que no avança i és lluny d'on ha d'anar, la Vet (o l'Iri) li recorda el pla (recordatori.ts)
+  const recorda = !vol && !bot ? new Recordatori({
+    acte: () => guio.acte, fita: () => guio.fita, objectiu: () => guio.pista(zonaAra), pos: () => bruna.pos, vet: () => guio.vetSent,
+    ocupat: () => !!(guio.intro || guio.vista || guio.negre || guio.finalT >= 0 || guio.acabat || guio.aDins || pista || canviant || document.body.classList.contains('targeta')),
+  }, veus, DESA) : null;
 
   // ---- Les pistes ----
   const ONS = el('on'), PISTA = 9; let pista: { p: Pista; fi: number; abans: { actiu: boolean; estil: Estil } } | null = null, canviant = false;
@@ -194,7 +201,7 @@ async function main() {
   };
   const demanaPista = async () => {
     if (pista) return tancaPista();
-    const p = guio.pista(zonaAra); if (!p || canviant) return; canviant = true;
+    const p = guio.pista(zonaAra); if (!p || canviant) return; canviant = true; recorda?.activitat();
     const abans = { actiu: dibuix.actiu, estil: dibuix.estil }; await paper(async () => { dibuix.estil = 'gravat'; await dibuix.posa(true); dibuix.pista.value = 1; });
     pista = { p, fi: performance.now() + PISTA * 1000, abans }; canviant = false;
   };
@@ -388,7 +395,7 @@ async function main() {
     if (bici.muntada && bruna.estat === 'terra') { bruna.estat = 'bici'; bici.v = 0; }
     }
     fisica.step();
-    if (!vol || volta) guio.pas_(dt, z); fuita.visible = guio.fuita;
+    if (!vol || volta) guio.pas_(dt, z); fuita.visible = guio.fuita; recorda?.pas(dt);
     if (guio.p3 && !mat3) { mat3 = true; for (const o of [llac, riuada]) (o.material as THREE.MeshStandardNodeMaterial).roughness = 0.32; }      // la vall negada: amb 0,16, el sol a contrallum feia taques blanques cremades a l'aigua (1507)
     el('foscor').classList.toggle('negre', guio.negre);
 

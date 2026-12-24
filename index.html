@@ -30,6 +30,8 @@
   #estat button:hover { background: rgba(238, 240, 241, .14); } #estat button.secundari { font-size: 16px; opacity: .8; }
   .hud { position: fixed; pointer-events: none; opacity: 0; transition: opacity .15s; text-shadow: 0 1px 4px #000; } .hud.hi { opacity: 1; }
   #accio { left: 50%; top: 62%; transform: translateX(-50%); background: rgba(11, 13, 16, .62); padding: 5px 13px; border-radius: 6px; }
+  /* el tercer recordatori (recordatori.ts): la Q dona una pista */
+  #recordaQ { left: 50%; top: 18vh; transform: translateX(-50%); background: rgba(11, 13, 16, .62); padding: 5px 14px; border-radius: 6px; font-size: 17px; transition: opacity .6s; } body.targeta #recordaQ { visibility: hidden; }
   #baix { position: fixed; left: 50%; bottom: 6vh; transform: translateX(-50%); width: min(760px, 88vw); text-align: center; pointer-events: none; }
   #baix .hud { position: static; }
   #peu { font-size: 22px; background: rgba(11, 13, 16, .62); padding: 8px 16px; border-radius: 8px; display: inline-block; }
@@ -81,7 +83,7 @@
 <div id="paper"></div><div id="pista" class="hud"></div>
 <div id="on" class="hud"><svg viewBox="-46 -46 92 92"><path class="cercle" d="M-6 -33 C-27 -33 -38 -14 -34 6 C-30 27 -10 37 10 33 C31 28 38 8 33 -11 C28 -29 8 -38 -13 -31"/><g class="fletxa"><path d="M-30 2 C-12 -3 8 3 28 0"/><path d="M10 -16 C16 -8 22 -3 29 0 C21 4 15 10 11 17"/></g></svg><span></span></div>
 <div id="portada"><div class="titol"><h1>Lluna Grisa</h1><p>Una història de Vesper</p></div><div id="estat">…</div><p id="segell" role="img" aria-label="Mala Herba Soft"><svg viewBox="0 0 12 12" aria-hidden="true" shape-rendering="crispEdges"><path fill="#9cc46a" d="M5 4h2v8H5zM2 2h3v2H2zM3 4h2v1H3zM7 0h3v2H7zM7 2h2v1H7z"/><path fill="#5c5670" d="M0 11h4v1H0zM8 11h4v1H8zM3 10h1v1H3zM8 10h1v1H8z"/></svg><b aria-hidden="true">Mala Herba <span>Soft</span></b></p></div>
-<div id="accio" class="hud"></div>
+<div id="accio" class="hud"></div><div id="recordaQ" class="hud"></div>
 <div id="baix"><div id="peu" class="hud"></div><ul id="tries" class="hud"></ul></div>
 <div id="radio" class="hud">Vet</div>
 <div id="sobre"></div>
