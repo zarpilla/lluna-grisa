@@ -9,6 +9,7 @@ import RAPIER from '@dimforge/rapier3d-compat';
 import { Caixes, type Solta } from '../caixes';
 import { ombra, peca, placa } from '../presa/sales';
 import { llancadora } from '../llancadora';
+import { vesteix, type Vestit } from '../portes';
 
 export const FONS = 6.2, TALLER = 9, HANGAR = 16;
 /** Els cinc molls de l'hangar (x del centre) i les seves comportes al canal. La Iri és al 3 (índex 2). */
@@ -152,18 +153,20 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
   const aigua = new THREE.Mesh(new THREE.BoxGeometry(29.6, 0.05, PASSERA - 0.1), new THREE.MeshStandardNodeMaterial({ color: new THREE.Color(AIGUA), roughness: 0.15, metalness: 0.1 })); aigua.position.set(75, 0.02, (PASSERA - 0.1) / 2); scene.add(aigua);
   cx(60, 90, 0, 1.05, PASSERA - 0.18, PASSERA - 0.12, FERRO);
   R('AQUÍ NO HI HA AIGUA.\nHI HA EXISTÈNCIES.', RETOLS.aigua, 1.9, 0.5); R('EL PERSONAL\nNO CORRE.', RETOLS.corre, 1.4, 0.5);
-  /** Una comporta: la roda a la barana i, a l'aigua, la reixa que puja i baixa; la de la sortida, igual. */
+  /** Una comporta: la roda a la barana i, a l'aigua, la fulla que puja i baixa; la de la sortida, igual. (El model, a portes.ts.) */
+  const vestits: Vestit[] = [];
   const comporta = (x: number, nom: string) => {
     const r = peca(scene, new THREE.TorusGeometry(0.24, 0.03, 8, 28), x === SORTIDA ? GROC : TOCA, V(x, 1.12, PASSERA + 0.12));
     for (const a of [0, Math.PI / 3, -Math.PI / 3]) { const radi = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.03, 0.03), r.material); radi.rotation.z = a; r.add(radi); }
     const boto = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.08, 12), r.material); boto.rotation.x = Math.PI / 2; r.add(boto);
-    peca(scene, new THREE.CylinderGeometry(0.06, 0.08, 1.0, 10), FERRO, V(x, 0.5, PASSERA + 0.05)); peca(scene, new THREE.BoxGeometry(0.2, 0.2, 0.16), FERRO, V(x, 1.05, PASSERA + 0.05));
+    const fixes = [peca(scene, new THREE.CylinderGeometry(0.06, 0.08, 1.0, 10), FERRO, V(x, 0.5, PASSERA + 0.05)), peca(scene, new THREE.BoxGeometry(0.2, 0.2, 0.16), FERRO, V(x, 1.05, PASSERA + 0.05))];
     const p = new THREE.Group(); p.position.set(x, 0.1, (PASSERA - 0.1) / 2); scene.add(p); const fe = new THREE.MeshStandardNodeMaterial({ color: new THREE.Color('#3f4549'), roughness: 0.5, metalness: 0.6 });
     const pp = (w: number, h: number, d: number, y: number, z: number) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), fe); o.position.set(0, y, z); o.castShadow = o.receiveShadow = true; p.add(o); };
     pp(0.16, 0.12, PASSERA - 0.3, 0.55, 0); pp(0.16, 0.12, PASSERA - 0.3, -0.55, 0); pp(0.16, 0.12, PASSERA - 0.3, 0, 0);
     for (let k = 0; k <= 8; k++) pp(0.06, 1.2, 0.05, 0, -(PASSERA - 0.4) / 2 + k * (PASSERA - 0.4) / 8);
     // les guies a banda i banda, fins dalt
-    for (const dx of [-0.14, 0.14]) peca(scene, new THREE.BoxGeometry(0.06, 2.0, 0.1), FERRO, V(x + dx, 0.9, 0.08));
+    for (const dx of [-0.14, 0.14]) fixes.push(peca(scene, new THREE.BoxGeometry(0.06, 2.0, 0.1), FERRO, V(x + dx, 0.9, 0.08)));
+    vestits.push({ nom: x === SORTIDA ? 'rodaS' : 'roda', pare: r, grisos: [r] }, { nom: 'fulla', pare: p, grisos: [...p.children] }, { nom: 'peu', pare: scene, pos: V(x, 0, 0), grisos: fixes });
     placa(scene, nom, V(x, 1.55, PASSERA - 0.12), 0.8, 0.18, { fons: '#e8e4da', tinta: '#2a2c2e' }); return { roda: r, porta: p };
   };
   const comportes = COMPORTES.map((x, i) => comporta(x, 'MOLL ' + (i + 1)));
@@ -175,6 +178,8 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
   cx(90, 92, -G, 0, 3.9, FONS, TERRA); cx(90, 92, 2.8, 3.1, 3.9, FONS, SOSTRE); cx(90, 92, 0, 2.8, 3.6, 3.9, MUR); cx(90, 92, 0, 2.8, FONS, FONS + G, MUR);      // el pas entre el canal i l'hangar
   cx(92 - G / 2, 92 + G / 2, 0, 12, 0, 3.9, MUR); cx(92 - G / 2, 92 + G / 2, 0, 12, FONS, HANGAR, MUR); cx(92 - G / 2, 92 + G / 2, 2.8, 12, 3.9, FONS, MUR);
   const porta = solta(91.85, 92.15, 0, 2.8, 3.9, FONS, FERRO); cx(90.8, 91.2, 1.2, 1.55, 3.7, 3.85, '#3a3c3f', false); const LECTOR = V(91, 1.2, 4.6);
+  vesteix('canal', [...vestits, { nom: 'portaC', pare: porta.mesh, grisos: [porta.mesh] }, { nom: 'marcC', pare: scene, pos: V(92, 1.4, (3.9 + FONS) / 2), grisos: [] }]);
+  vesteix('porta', [{ nom: 'porta', pare: portaT.mesh, grisos: [portaT.mesh] }, { nom: 'marc', pare: scene, pos: V(24, 1.2, 3.2), grisos: [] }]);
   // els molls: una plataforma i el número a terra; les guardes (models/guarda.glb), dretes, i el 4 buit
   const guardes: (THREE.Object3D | null)[] = MOLLS.map(() => null);
   MOLLS.forEach((x, i) => { cx(x - 4.5, x + 4.5, 0, 0.15, 3, 12.5, '#61666a', false); placa(scene, String(i + 1), V(x, 0.16, 13.2), 1.2, 1.2, { rx: -Math.PI / 2, fons: '#c9a43a', tinta: '#23211e' }); });

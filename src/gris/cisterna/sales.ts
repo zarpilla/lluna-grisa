@@ -9,6 +9,7 @@ import * as THREE from 'three/webgpu';
 import { Caixes, type Solta } from '../caixes';
 import type { AcabatSales } from '../presa/acabat';
 import { llancadora } from '../llancadora';
+import { vesteix } from '../portes';
 import { banc, cabinaVet, caixaEines, carroRecanvis, cistell, contenidors, granota, prestatge, rentadora } from './mobles';
 import { aiguaPurga, armari as feArmari, bocaAcoblament, bomba, cabina6, trapa as feTrapa, valvulaManega } from './peces';
 import { esferaTex } from '../terminal/sales';
@@ -158,11 +159,14 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
   ([[139, 3.9, '1'], [146, 3.9, '2'], [152.5, 3.4, '6']] as const).forEach(([x, z, n]) => { const l = llancadora(n); l.position.set(x + 2.5, 0, z); scene.add(l); const c = solta(x - 0.4, x + 5, 0, 3.4, z - 1.7, z + 1.7, '#9c9a92'); c.mesh.visible = false; });
   const carroGris = carroRecanvis(scene, 150.6, 151.5, 5.8, 6.8, 0.9); solta(150.6, 151.5, 0, 0.9, 5.8, 6.8, FERRO).mesh.visible = false;      // (1561) el cub gris era això
   placa(scene, 'FORA DE SERVEI.\nNO HI HA FORA DE SERVEI.', V(155, 1.9, 5.12), 1.9, 0.55, { fons: '#e8c94a' });
-  const diposit6 = peca(scene, new THREE.BoxGeometry(0.12, 1, 0.12), '#3f93aa', V(157.7, 0.5, 5.2)); cx(157.6, 157.8, 0, 2.0, 5.1, 5.14, '#2a2c2e', false);
+  const diposit6 = peca(scene, new THREE.CylinderGeometry(0.052, 0.052, 1, 20), '#3f93aa', V(157.7, 0.5, 5.2)); cx(157.6, 157.8, 0, 2.0, 5.1, 5.14, '#2a2c2e', false);
   const finestraCtl = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 1.1), new THREE.MeshStandardNodeMaterial({ color: 0xdfe6e2, emissive: 0xffe2b0, emissiveIntensity: 0.6, transparent: true, opacity: 0.7, depthWrite: false })); finestraCtl.position.set(156, 3.9, 0.07); finestraCtl.renderOrder = 2; scene.add(finestraCtl);
   const ombraCtl = ombra(scene, true); ombraCtl.position.set(156.4, 3.6, 0.02);
   cx(154, 158, 0, 0.9, 0.02, 0.35, FERRO);
   const portaHangar = solta(159.7, 160, 0.2, 5, 1, 9.5, '#8f9396', false);
+  const vidre6 = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 1.86, 20, 1, true), new THREE.MeshStandardNodeMaterial({ color: '#cfe2e6', transparent: true, opacity: 0.18, roughness: 0.1, depthWrite: false })); vidre6.position.set(157.7, 1.03, 5.2); scene.add(vidre6);
+  vesteix('porta', [{ nom: 'porta', pare: porta1.mesh, grisos: [porta1.mesh] }, { nom: 'marc', pare: scene, pos: V(107, 1.2, 3.2), grisos: [] }]);
+  vesteix('hangar', [{ nom: 'portaH', pare: portaHangar.mesh, pos: V(-0.13, -2.6, 0), grisos: [portaHangar.mesh] }, { nom: 'nivell', pare: scene, pos: V(157.7, 0, 5.2), grisos: [] }]);
   const la6 = { centre: V(155, 0, 3.4), valvula: V(152.5, 1.3, 3.4), diposit: V(157.6, 1.1, 5.3) };
 
   // ---- Els rètols de les parets (el paper de la Kessel s'aprèn llegint-los) ----
