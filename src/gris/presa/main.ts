@@ -135,7 +135,10 @@ const CAMERES: Record<Zona, (p: THREE.Vector3) => { pos: THREE.Vector3; mira: TH
     const s = ss(p.x, 25, 31.5), alt = 2.4 * (1 - ss(p.x, 22.5, 25)) * (1 - ss(p.y, 2.6, 4.2));
     // (1552) al fons, la càmera ja no va a la cantonada del llac (el dipòsit i el tub li tapaven l'Iri): passa a la paret del darrere, per sobre del
     // banc, i mira cap a la palanca de la bomba i el pas de la gàbia; gairebé a plom de l'Iri, perquè el tub vertical (x 31.8, z 2.2) no li quedi al davant
-    return { pos: V(lerp(clamp(p.x + 8, 21.5, 32.5), clamp(p.x - 0.9, 26.5, 31.9), s), p.y + 3.1 + alt + 1.9 * s, lerp(5.75, 5.95, s)), mira: V(p.x + 1.6 * s, p.y + 0.8, lerp(2.6, 2.6, s)), q: lerp(0.75, 0.45, s) };
+    const pos = V(lerp(clamp(p.x + 8, 21.5, 32.5), clamp(p.x - 0.9, 26.5, 31.9), s), p.y + 3.1 + alt + 1.9 * s, lerp(5.75, 5.95, s));
+    // (1621) a baix, a sota i al costat de l'escala, l'escala i el dipòsit la tapaven: la càmera passa a la banda de la sala, a prop i alta
+    pos.lerp(V(clamp(p.x + 2.5, 16, 21), 6.3, 3.75), (1 - ss(p.x, 19.4, 21.2)) * (1 - ss(p.y, 2.6, 3.6)) * (1 - ss(p.z, 4, 4.5)));
+    return { pos, mira: V(p.x + 1.6 * s, p.y + 0.8, lerp(2.6, 2.6, s)), q: lerp(0.75, 0.45, s) };
   },
   // el pas de les bombes (i el dels comptadors) a la gàbia: des de la sala, per sobre de l'Iri i mirant cap a la gàbia, la mateixa banda que la gàbia
   pas: (p) => { const b = p.y > 11 ? 12 : 2; return { pos: V(31.2, b + 2.5, 3.0), mira: V(p.x + 2.5, b + 0.9, 3.4), q: 0.5 }; },
@@ -285,10 +288,10 @@ addEventListener('pagehide', desaAra); document.addEventListener('visibilitychan
 el('ajuda').innerHTML = T.ui.ajudaPresa;
 // si s'hi arriba des de la vall, entra de dret; si s'obre el joc i la partida era aquí, primer la portada (1368)
 let deLaVall = Q.has('inici'); try { deLaVall ||= sessionStorage.getItem('lluna-grisa-de-la-vall') === '1'; sessionStorage.removeItem('lluna-grisa-de-la-vall'); } catch { /* res */ }
+await escalfa(renderer, scene, () => renderer.render(scene, camera));
 if (!deLaVall) { el('estat').textContent = T.ui.clicaPresa; await new Promise<void>((r) => addEventListener('pointerdown', () => { engega(); r(); }, { once: true })); }
 else await esperaTitol();      // (2026-12-24) de la vall, sense clic: la targeta «La presa · l'Iri» es queda una estona a la vista
 el('portada').remove(); if (Q.has('inici')) el('foscor').style.transition = 'opacity .8s'; el('foscor').classList.add('fora');      // (el fos llarg, només quan s'hi arriba des de la vall)
-await escalfa(renderer, scene, () => renderer.render(scene, camera));
 
 await renderer.setAnimationLoop(() => {
   rellotge.update(); const dt = Math.min(rellotge.getDelta(), 0.05); ara += dt; if (!acabat) e.t += dt; if (++frame === 120) confia();

@@ -115,14 +115,14 @@ export class Herba {
     })();
     // la llum: com si el bri mirés amunt (així no es fa fosc de costat)
     m.normalNode = transformNormalToView(vec3(0, 1, 0));
-    const rndF = varying(rnd), secaF = varying(seca), florF = varying(rnd.mul(113.7).fract().greaterThan(0.994).toFloat().mul(baixa(14, 22, dist)));
+    const rndF = varying(rnd), secaF = varying(seca), florF = varying(rnd.mul(113.7).fract().greaterThan(0.994).toFloat().mul(baixa(14, 22, dist)).mul(smoothstep(0.85, 1, cami)));      // (a l'herba curta de la vora del camí, cap: semblaven punxes blanques, 1621)
     m.colorNode = Fn(() => {
       const t = positionGeometry.y, rnd = rndF;
       const sec = mix(cs(0.55, 0.45, 0.24), cs(0.72, 0.62, 0.36), rnd);
       const verd = mix(cs(0.20, 0.27, 0.08), cs(0.42, 0.47, 0.16), rnd);
       const punta = mix(sec, verd, smoothstep(0.1, 0.9, atm.d.add(rnd.mul(0.25).sub(0.1))));
       const tija = mix(punta, sec.mul(1.06), secaF.mul(0.8));
-      const flor = mix(cs(0.90, 0.86, 0.66), cs(0.70, 0.60, 0.80), rnd.mul(37.1).fract().greaterThan(0.55).toFloat()); const florV = mix(sec, flor, viuF);
+      const flor = mix(cs(0.74, 0.66, 0.40), cs(0.58, 0.49, 0.66), rnd.mul(37.1).fract().greaterThan(0.55).toFloat()); const florV = mix(sec, flor, viuF);
       const cap = mix(tija, florV, florF.mul(smoothstep(0.84, 0.9, t)));
       return atm.tenyeix(mix(tija.mul(0.35), cap, min(t.mul(1.4), 1)).mul(sub(1, contacte(atm.peus).mul(0.55))));
     })();

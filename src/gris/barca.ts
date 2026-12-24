@@ -17,6 +17,8 @@ const PUNY = 0.58, PALA = 1.3;
 const ENTRA = 0.72, SURT = -0.42, DINS = Math.asin((ESCALEM.y - CALAT + 0.05) / PALA), FORA = 0.14, REPOS = { a: -0.15, b: 0.06 };
 /** Sense ningú als rems, desats: als escàlems, al llarg de la barca, amb la pala a popa damunt del banc. */
 const DESATS = { a: -1.48, b: 0.1 };
+/** On deixa la mà (costat +x) quan el rem d'aquell costat va plegat: al genoll. */
+const GENOLL = V(0.2, 1.06, -0.02);
 /** Quina part de l'estrebada va amb la pala dins l'aigua. */
 const TIBA = 0.42;
 const VOLTA = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
@@ -172,8 +174,21 @@ export class Barca {
     this.v = Math.max(0, this.v - 6 * dt) * 0.5;                    // encalla o topa: s'atura en sec
   }
 
-  private posaRems(a: number, b: number) {
-    for (const [i, s] of [[0, 1], [1, -1]] as const) { const u = V(s * Math.cos(a) * Math.cos(b), -Math.sin(b), Math.sin(a) * Math.cos(b)); this.rems[i].quaternion.setFromUnitVectors(V(s, 0, 0), u); }
+  /** Quant de plegat va cada rem (1: al llarg de la barca), si al seu costat no hi cap estès: a tocar de l'escala de la porta, travessava la barana (1621). */
+  private plec = [0, 0];
+  private plega(dt: number): void {
+    const n = this.nivell(), M = THREE.MathUtils;
+    for (const [i, s] of [[0, 1], [1, -1]] as const) {
+      const o = this.grup.localToWorld(ESCALEM.clone().setX(s * ESCALEM.x)); let lliure = true;
+      for (const a of [ENTRA, REPOS.a, SURT]) for (const h of [0.3, 0.6]) {
+        const d = V(s * Math.cos(a), 0, Math.sin(a)).applyAxisAngle(Y, this.rumb);
+        if (lliure && this.mon.castRay(new RAPIER.Ray({ x: o.x, y: n + h, z: o.z }, { x: d.x, y: 0, z: d.z }), PALA + 0.45, true, F, undefined, this.xoc)) lliure = false;
+      }
+      this.plec[i] = M.clamp(this.plec[i] + (lliure ? -1.5 : 3) * dt, 0, 1);
+    }
+  }
+  private posaRems(a0: number, b0: number, plec = [0, 0]) {
+    for (const [i, s] of [[0, 1], [1, -1]] as const) { const k = THREE.MathUtils.smoothstep(plec[i], 0, 1), a = a0 + (DESATS.a - a0) * k, b = b0 + (DESATS.b - b0) * k, u = V(s * Math.cos(a) * Math.cos(b), -Math.sin(b), Math.sin(a) * Math.cos(b)); this.rems[i].quaternion.setFromUnitVectors(V(s, 0, 0), u); }
   }
   private pinta(dt: number) {
     const n = this.nivell(), g = this.grup;
@@ -200,11 +215,11 @@ export class Barca {
     // tornant endavant, fora de l'aigua, la pala va plana (talla l'aire i no pica les ones)
     const plana = tiba ? 0 : M.smoothstep(f, TIBA + 0.04, TIBA + 0.16) * (1 - M.smoothstep(f, 0.84, 0.97)) * r;
     for (const g of this.rems) g.children[0].children[0].rotation.x = plana * 1.25;
-    this.posaRems(a, b); this.grup.updateMatrixWorld(true);
+    this.plega(dt); this.posaRems(a, b, this.plec); this.grup.updateMatrixWorld(true);
     const m = this.m; m.w = this.w; m.peu = 0; m.talo = [0, 0]; m.gir.copy(this.grup.quaternion).multiply(new THREE.Quaternion().setFromAxisAngle(Y, Math.PI));
     m.seient.copy(SEIENT).applyMatrix4(this.grup.matrixWorld); m.terra.copy(this.on);
     // (va d'esquena a proa: la seva mà i el seu peu esquerres són al costat -x de la barca, el del segon rem)
-    for (const i of [0, 1] as const) { m.mans[1 - i].set(-PUNY, 0, 0).applyMatrix4(this.rems[i].children[0].matrixWorld); m.pedals[i].copy(PEUS[1 - i]).applyMatrix4(this.grup.matrixWorld); }
+    for (const i of [0, 1] as const) { m.mans[1 - i].set(-PUNY, 0, 0).applyMatrix4(this.rems[i].children[0].matrixWorld).lerp(GENOLL.clone().setX(i ? -GENOLL.x : GENOLL.x).applyMatrix4(this.grup.matrixWorld), M.smoothstep(this.plec[i], 0, 1)); m.pedals[i].copy(PEUS[1 - i]).applyMatrix4(this.grup.matrixWorld); }
     this.bruna.animaBici(dt, m, M.lerp(1.2, M.lerp(2.6, -1.6, k), r));
   }
 }
