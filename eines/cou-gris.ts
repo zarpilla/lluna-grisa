@@ -4,7 +4,7 @@
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { NAU, SOLC, POBLE, EMBASSAMENT as L, MOLL, PRESA } from '../src/gris/mides.ts';
-import { ESLLAVISSADES, alRierol, alcada, dePresa } from '../src/gris/vall.ts';
+import { ESLLAVISSADES, alRierol, alcada, dePresa, tocaCongost } from '../src/gris/vall.ts';
 import { alCami } from '../src/gris/cami.ts';
 import { cou } from './cou-mon.ts';
 
@@ -33,7 +33,9 @@ for (const E of ESLLAVISSADES) for (let k = 0; k < 150; k++) {
 /** El pla final mira la porta de la presa des de la nau amb un objectiu molt llarg: que no hi hagi cap roca al mig. */
 const visual = (x: number, z: number) => { const ux = PRESA.x - NAU.x, uz = PRESA.z - NAU.z, l = Math.hypot(ux, uz), s = ((x - NAU.x) * ux + (z - NAU.z) * uz) / l; return s > 30 && s < l && Math.abs((x - NAU.x) * uz - (z - NAU.z) * ux) / l < 9 + s * 0.07; };
 const a_prop = (x: number, z: number, p: { x: number; z: number }, r: number) => Math.hypot(x - p.x, z - p.z) < r;
-cou({ dir: 'mon-gris', alcada, mida: MIDA, lluny: { mida: 4096, n: 257 }, llac: L, roques: 420, pedres, aigua: { n, mida: MIDA },
+/** El congost, fins a Cabal: els trossos que el voregen, i prou (1637). */
+const mes: [number, number][] = []; for (let j = -10; j < 0; j++) for (let i = 0; i < MIDA / 128; i++) if (tocaCongost(-MIDA / 2 + (i + 0.5) * 128, -MIDA / 2 + (j + 0.5) * 128, 64)) mes.push([i, j]);
+cou({ dir: 'mon-gris', mes, alcada, mida: MIDA, lluny: { mida: 4096, n: 257 }, llac: L, roques: 420, pedres, aigua: { n, mida: MIDA },
   // (a dalt dels penya-segats, no: de lluny el terreny hi perd detall i semblaria que suren)
   evita: (x, z) => a_prop(x, z, POBLE, 85) || a_prop(x, z, NAU, 18) || a_prop(x, z, PRESA, 70) || a_prop(x, z, MOLL, 20) || alRierol(x, z) < 5 || ple[cel(x, z)] > 0 || visual(x, z) || alcada(x, z) > 55 || pendent(x, z) > 0.6 });
 writeFileSync(new URL('../public/mon-gris/aigua.bin', import.meta.url), surt);

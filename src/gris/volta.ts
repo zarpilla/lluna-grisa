@@ -2,7 +2,8 @@
  * La part 5, el vol (guió: _esbossos/lluna-grisa/guio-hangar.md, acte 4), en caixes grises: la prova de vol amb la Guarda 3, de Cabal fins al raig.
  * La Vet pilota (vol.ts) i l'Iri fa anar la mànega (E). Pel congost i per sobre de la presa fins a la boia; beure i agafar «La Puntual»; dur-la
  * penjada fins a la teulada de l'escola sense que el focus la vegi, i amunt, arran del raig.
- *   ?inici=negada-vol          des del congost          &tros=porta | raig          amb la barca ja penjada, o ja deixada
+ *   ?inici=negada-vol          des de Cabal, pel congost sencer (1637)
+ *   &tros=vall                 el congost ja fet, a la sortida          &tros=porta | raig          amb la barca ja penjada, o ja deixada
  *   &tros=epileg               el pla de després dels crèdits (epileg/main.ts): la barca a la teulada, el raig, i «Fi»
  * L'escena (la boia, el focus, la teulada, el llac a dalt) és la de la part 3 (negada.ts, pas 'vol'). main.ts la crea i li passa cada fotograma.
  */
@@ -19,6 +20,7 @@ import { ACOBLA, BARCA_BOIA, BOIA, CON_F, DOC, DOC_DIR, ESCOMBRA, FOCUS, GIR_BAR
 import { ES, GIR_ESCOLA, aEscola } from './escola';
 import { POBLE } from './mides';
 import { aPresa } from './zones';
+import { RUTA_CONGOST } from './congost';
 import { desaTemps, desaVol, posaZona } from './desa';
 import { Credits } from './credits';
 import { despres } from './temps';
@@ -38,12 +40,14 @@ const plana = (p: THREE.Vector3) => ({ x: p.x, z: p.z });
 const VORA_COSTAT = 1, EIX_F = Math.atan2(ES.centre.x - FOCUS.x, ES.centre.z - FOCUS.z), VORA_A = EIX_F + VORA_COSTAT * (ESCOMBRA + CON_F + 0.3);
 export const VORA = V(FOCUS.x + Math.sin(VORA_A) * 225, 0, FOCUS.z + Math.cos(VORA_A) * 225);
 export const INICI_VOLTA: [number, number, number] = [372, -412, 2.59];
+const NC = RUTA_CONGOST.length;
 export const RUTA_VOLTA: Balisa[] = [
+  ...RUTA_CONGOST,
   { x: 318, z: -330, alt: 20 }, { ...plana(aPresa(4, 0, 0)), alt: 38 }, { ...plana(BOIA), alt: 9, atura: true }, { ...plana(VORA), alt: 14 },
   { x: POBLE.x + 14, z: POBLE.z + 2, alt: 16 }, { ...plana(TEULADA), alt: 0, y: TEULADA.y + 11, atura: true },
   { x: RAIG.x + 95, z: RAIG.z + 60, alt: 22 }, { x: RAIG.x + 42, z: RAIG.z + 22, alt: 55 }, { x: RAIG.x + 30, z: RAIG.z - 28, alt: 98 },
 ];
-const B = { boia: 2, vora: 3, placa: 4, escola: 5, raig: 6 };
+const B = { vall: NC, boia: NC + 2, vora: NC + 3, placa: NC + 4, escola: NC + 5, raig: NC + 6 };
 /** Quant la fa tornar enrere el focus, des del segon cop (m). */
 const ENRERE = 40;
 type Fase = 'va' | 'beu' | 'agafa' | 'porta' | 'deixa' | 'raig' | 'fi';
@@ -72,7 +76,8 @@ export class Volta {
     // la Llavor, enfonsada a la plaça, amb la cua amunt
     const nau = l.nau.obj; nau.visible = true; nau.parent!.updateWorldMatrix(true, false); nau.position.copy(nau.parent!.worldToLocal(V(POBLE.x + 14, N - 2.1, POBLE.z + 2))); nau.rotation.x += 0.45;
     const G = vol.guarda;
-    if (tros === 'porta') { vol.salta(B.vora); this.fase = 'porta'; G.sobra = SOBRA; this.lliureT = 6; G.pos.copy(BOIA).setY(N + 14); this.barcaP.copy(G.pos).setY(G.pos.y - PENJA); }
+    if (tros === 'vall') vol.salta(B.vall);
+    else if (tros === 'porta') { vol.salta(B.vora); this.fase = 'porta'; G.sobra = SOBRA; this.lliureT = 6; G.pos.copy(BOIA).setY(N + 14); this.barcaP.copy(G.pos).setY(G.pos.y - PENJA); }
     else if (tros === 'raig') { vol.salta(B.raig); this.fase = 'raig'; G.pos.copy(TEULADA).setY(TEULADA.y + 14); this.barcaP.copy(LLIT); this.barcaR = GIR_LLIT; void this.descarrega(); }
     else if (tros === 'epileg') {
       this.epileg = true; vol.salta(RUTA_VOLTA.length); vol.amagaAjuda(); this.fase = 'fi'; this.fiT = 0; G.pos.copy(TEULADA).setY(TEULADA.y + 60); G.fixa = G.pos.clone(); G.grup.visible = false;
@@ -130,6 +135,7 @@ export class Volta {
   /** Cada fotograma, després de moure la guarda. */
   pas(dt: number): void {
     this.t += dt; const G = this.vol.guarda;
+    if (this.fase === 'va' && this.vol.seguent >= B.vall && !this.vist.has('vall')) { this.vist.add('vall'); if (this.desa) desaVol('vall'); }
     if (this.fase === 'porta' && this.vol.seguent > B.placa && !this.vist.has('placa')) { this.vist.add('placa'); void this.veus.diu('ci-k-nau', 'vo-p1'); }
     // el focus va i ve sobre el mig del llac: per la vora no hi arriba mai, i recte sempre l’enxampa un cop o dos (48 fases calculades); si la troba amb la barca, la guarda s’atura fins que passa.
     // El primer cop, només s'atura (i la Vet avisa); des del segon, la Kessel la fa tornar 40 m enrere, cap a la boia: anar pel mig ja no surt a compte (1524)

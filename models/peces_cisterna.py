@@ -67,7 +67,10 @@ def lletra(t, c, mida, mat, on):
     cu = bpy.data.curves.new('t', 'FONT'); cu.body = t; cu.size = mida; cu.align_x = 'CENTER'; cu.align_y = 'CENTER'; cu.extrude = .0008; cu.resolution_u = 4
     o = bpy.data.objects.new('t', cu); bpy.context.scene.collection.objects.link(o); dg = bpy.context.evaluated_depsgraph_get()
     bm = bmesh.new(); bm.from_mesh(o.evaluated_get(dg).to_mesh()); bpy.data.objects.remove(o)
-    bm.transform(GB @ ESPAI[0] @ Matrix.Translation(V(c))); bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:]); return obj('t', bm, mat, on=on)
+    for f in bm.faces:                                                  # (tan primes, recalc_face_normals no sap quina cara és la de davant: les grosses sortien del revés)
+        f.normal_update()
+        if abs(f.normal.z) > .5 and (f.normal.z > 0) != (f.calc_center_median().z > 0): f.normal_flip()
+    bm.transform(GB @ ESPAI[0] @ Matrix.Translation(V(c))); return obj('t', bm, mat, on=on)
 
 
 # ─── Materials ─────────────────────────────────────────────────────────────────

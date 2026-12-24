@@ -9,7 +9,11 @@ import { rasant } from './cami';
 /** Un punt del riu: x, z, alçada del fons, mitja amplada del fons i amplada dels marges. */
 type P = [x: number, z: number, y: number, w: number, m: number];
 const RIU: P[] = [[-640, -330, 30, 5, 40], [-430, -318, 14, 8, 45], [-290, -290, 7, 34, 55], [-120, -268, 4, 62, 55], [50, -252, 3, 66, 50], [195, -165, 2, 58, 50], [PRESA.x, PRESA.z, 1.5, 44, 34],
-  [306, -303, 0, 14, 40], [345, -372, -3, 9, 45], [420, -430, -6, 8, 50], [455, -540, -10, 8, 55], [560, -650, -15, 8, 60], [600, -800, -20, 8, 60]];
+  [306, -303, 0, 14, 40], [345, -372, -3, 9, 45], [420, -430, -6, 8, 50], [455, -540, -10, 8, 55], [560, -650, -15, 8, 60], [600, -800, -20, 8, 46],
+  // el congost sencer, fins a Cabal (1637): el pas estret, l'arc, la canonada i el pont vell (congost.ts), i l'eixample de la sortida
+  [638, -925, -22, 9, 32], [596, -1055, -25, 8, 25], [502, -1140, -27, 6, 15], [424, -1240, -30, 9, 26], [452, -1385, -33, 12, 32], [574, -1470, -36, 10, 26], [612, -1600, -39, 9, 24], [512, -1705, -42, 12, 28], [404, -1790, -45, 18, 32], [384, -1905, -47, 28, 40], [384, -1990, -48, 30, 40]];
+/** Fins on arribava el riu quan la vall s'acabava aquí: d'aquí en amunt, tot és congost. */
+const VELL = 12;
 const N = 14, TALL = 6 * N, ONA = simplex(47);
 const suau = (r: P[]): P[] => {
   const o: P[] = [], g = (i: number) => r[Math.max(0, Math.min(r.length - 1, i))];
@@ -46,7 +50,7 @@ function alFil(F: Fil[], x: number, z: number) {
 /** Quant hi ha de fil d'aigua a (x, z): metres fins a la vora (negatiu, a dins). */
 export const alRierol = (x: number, z: number) => { const q = alRiu(x, z); if (q.e > 14) return 99; const f = alFil(q.i > TALL ? RIEROL : ENTRADA, x, z); return f.d - f.w; };
 
-const n1 = simplex(41), n2 = simplex(42), n3 = simplex(43), n4 = simplex(44), CAP = Math.atan2(R[R.length - 1][0] - PRESA.x, -(R[R.length - 1][1] - PRESA.z));
+const n1 = simplex(41), n2 = simplex(42), n3 = simplex(43), n4 = simplex(44), CAP = Math.atan2(600 - PRESA.x, -(-800 - PRESA.z));
 type Q = ReturnType<typeof alRiu>;
 function base(x: number, z: number, q: Q): number {
   let h = 17 + fbm(n1, x / 190, z / 190, 4) * 6 + fbm(n2, x / 34, z / 34, 2) * 0.7;
@@ -55,7 +59,7 @@ function base(x: number, z: number, q: Q): number {
   // els penya-segats. Darrere la presa s'obren: turons baixos, i el congost al mig
   let da = Math.abs(Math.atan2(x - PRESA.x, -(z - PRESA.z)) - CAP); da = Math.min(da, 2 * Math.PI - da);
   const obre = (1 - smooth(0.35, 1.25, da)) * smooth(-60, 120, (x - PRESA.x) * Math.sin(CAP) - (z - PRESA.z) * Math.cos(CAP));
-  const avall = smooth(TALL - N, TALL + N, q.i), riba = mix(smooth(25, 120, q.e), smooth(2, 105, q.e), avall);
+  const avall = smooth(TALL - N, TALL + N, q.i), nord = smooth((VELL - 1) * N, (VELL + 1) * N, q.i), riba = mix(mix(smooth(25, 120, q.e), smooth(2, 105, q.e), avall), smooth(4, 60, q.e), nord);      // (al congost, parets més dretes)
   h += smooth(425, 520, d) * (120 + ridged(n4, x / 300, z / 300, 4) * 110) * mix(1, 0.34, obre) * riba;
   const p = dePresa(x, z);                                                          // les dues espatlles on s'aguanta la presa
   return h + smooth(84, 150, Math.abs(p.llarg)) * (1 - smooth(20, 95, Math.abs(p.llac + 12))) * 26;
@@ -79,3 +83,21 @@ let cami: ReturnType<typeof rasant> | null = null;
 export function alcada(x: number, z: number): number {
   const h = natural(x, z), c = (cami ??= rasant(natural))(x, z); return c ? mix(h, Math.max(c.y, 14.9), c.k) : h;
 }
+
+// ---- El congost, per volar-hi (vol.ts, congost.ts) ----
+/** Un punt del fil del congost, comptat en trams del riu (8 és a la sortida de la vall; el darrer, a Cabal). */
+export const alCongost = (i: number) => { const k = Math.max(0, Math.min(R.length - 2, Math.floor(i * N))), t = Math.min(1, i * N - k), a = R[k], b = R[k + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]); return { x: mix(a[0], b[0], t), z: mix(a[1], b[1], t), y: mix(a[2], b[2], t), w: mix(a[3], b[3], t), m: mix(a[4], b[4], t), ux: (b[0] - a[0]) / l, uz: (b[1] - a[1]) / l }; };
+export const CABAL = RIU.length - 1.62;
+/** Quant hi ha fins a la vora del corredor on es pot volar (negatiu, a fora), cap on és enfora, fins a quina alçada, i el tros de paret que hi ha
+ *  entre el punt i el fons pla (`paret`, amb la seva direcció). A la vall, null. */
+export function corredor(x: number, z: number): { d: number; nx: number; nz: number; sostre: number; paret: number; px: number; pz: number } | null {
+  if (z > -372 || x < 250) return null;
+  const q = alRiu(x, z), i = q.i / N; if (i < 8.3 || q.e > 90) return null;
+  const p = alCongost(i), lat = (x - p.x) * -p.uz + (z - p.z) * p.ux, s = Math.sign(lat) || 1, marge = p.m * 0.8 - q.e, final = (CABAL + 0.35 - i) * 110;
+  // (d'una alçada de la vall a la del congost, a poc a poc)
+  const sostre = p.y + mix(110, 52, smooth(9, 11.5, i));
+  const P = { sostre, paret: Math.max(0, q.e), px: -p.uz * s, pz: p.ux * s };
+  return final < marge ? { d: final, nx: p.ux, nz: p.uz, ...P } : { d: marge, nx: P.px, nz: P.pz, ...P };
+}
+/** Si un tros de terreny (el centre i mig costat) toca el congost: els que hi ha al nord de la vall i s'han de coure. */
+export const tocaCongost = (x: number, z: number, r: number): boolean => { const q = alRiu(x, z); return q.i > 10 * N && q.e < r + 150; };

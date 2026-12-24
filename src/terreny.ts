@@ -10,7 +10,7 @@ import type { Atmosfera } from './atmosfera';
 import type { Peticio, Resposta } from './tros-worker';
 import { cs, baixa, prat, contacte } from './tsl';
 
-export interface InfoMon { mida: number; tros: number; n: number; mostres: number; base: number; escala: number; lluny: { mida: number; n: number }; llac: { x: number; z: number; rx: number; rz: number; fons: number }; /** Si n'hi ha, l'aigua surt d'aigua.bin i no d'una el·lipse. */ aigua?: { n: number; mida: number } }
+export interface InfoMon { /** Els trossos de fora del quadrat («i_j», amb j negativa). */ mes?: string[]; mida: number; tros: number; n: number; mostres: number; base: number; escala: number; lluny: { mida: number; n: number }; llac: { x: number; z: number; rx: number; rz: number; fons: number }; /** Si n'hi ha, l'aigua surt d'aigua.bin i no d'una el·lipse. */ aigua?: { n: number; mida: number } }
 
 /** On canvia de LOD (m, des de la càmera fins al tros) i quin pas té cada LOD. */
 const LODS = [1, 2, 4, 8], DIST_LOD = [170, 380, 680];
@@ -24,6 +24,7 @@ export class Terreny {
   private enMarxa = new Set<string>();
   private workers: Worker[] = [];
   private torn = 0;
+  private mes = new Set<string>(); private nord = 0;      // els trossos de més, al nord del quadrat (j negativa), i quantes files fan
   private mascara!: THREE.DataTexture;           // quins trossos són carregats (el relleu de lluny s'hi amaga)
   material!: THREE.MeshStandardNodeMaterial;
   private t0 = new Map<string, number>();
@@ -50,7 +51,8 @@ export class Terreny {
       for (let i = 0; i < k * k; i++) { h[i * 4] = H(c[i * 3] / 1000); h[i * 4 + 1] = H(c[i * 3 + 1] / 1000); h[i * 4 + 2] = H(c[i * 3 + 2] / 1000 - 20); h[i * 4 + 3] = H(1); }
       const t = this.aiguaTex = new THREE.DataTexture(h, k, k, THREE.RGBAFormat, THREE.HalfFloatType); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true;
     }
-    this.mascara = new THREE.DataTexture(new Uint8Array(n * n * 4), n, n, THREE.RGBAFormat);
+    for (const k of this.info.mes ?? []) { this.mes.add(k); this.nord = Math.max(this.nord, -Number(k.split('_')[1])); }
+    this.mascara = new THREE.DataTexture(new Uint8Array(n * (n + this.nord) * 4), n, n + this.nord, THREE.RGBAFormat);
     this.mascara.needsUpdate = true;
     for (let k = 0; k < 2; k++) this.workers.push(new Worker(new URL('./tros-worker.ts', import.meta.url), { type: 'module' }));
     for (const w of this.workers) w.onmessage = (e: MessageEvent<Resposta>) => this.arriba(e.data);
@@ -157,15 +159,15 @@ export class Terreny {
       return mix(mix(float(0.95), mix(float(0.74), float(0.92), sec), fang), float(0.55), b.mul(l));
     })();
     if (lluny) {
-      const { n, tros, mida } = this.info;
+      const { n, tros, mida } = this.info, nord = this.nord;
       const mask = texture(this.mascara);
       // una mica enfonsat: on toca amb un tros carregat, mana el tros
       m.positionNode = positionLocal.sub(vec3(0, 1.2, 0));
       m.colorNode = Fn(() => {
-        const c = floor(positionWorld.xz.add(mida / 2).div(tros));
-        const dins = c.x.greaterThanEqual(0).and(c.y.greaterThanEqual(0)).and(c.x.lessThan(n)).and(c.y.lessThan(n));
+        const c = floor(positionWorld.xz.add(mida / 2).div(tros)).add(vec2(0, nord));
+        const dins = c.x.greaterThanEqual(0).and(c.y.greaterThanEqual(0)).and(c.x.lessThan(n)).and(c.y.lessThan(n + nord));
         If(dins, () => {
-          const v = mask.load(ivec2(clamp(c, 0, n - 1))).r;
+          const v = mask.load(ivec2(clamp(c, vec2(0, 0), vec2(n - 1, n + nord - 1)))).r;
           If(v.greaterThan(0.5), () => { Discard(); });
         });
         return this.material.colorNode!;
@@ -193,8 +195,8 @@ export class Terreny {
     const { n, tros, mida } = this.info, h = mida / 2;
     const ci = Math.floor((cam.x + h) / tros), cj = Math.floor((cam.z + h) / tros), r = Math.ceil(RADI_CARREGA / tros);
     const volguts: [number, number, number][] = [];
-    for (let j = Math.max(0, cj - r); j <= Math.min(n - 1, cj + r); j++) for (let i = Math.max(0, ci - r); i <= Math.min(n - 1, ci + r); i++) {
-      const d = this.distTros(i, j, cam);
+    for (let j = Math.max(-this.nord, cj - r); j <= Math.min(n - 1, cj + r); j++) for (let i = Math.max(0, ci - r); i <= Math.min(n - 1, ci + r); i++) {
+      if (j < 0 && !this.mes.has(`${i}_${j}`)) continue; const d = this.distTros(i, j, cam);
       if (d < RADI_CARREGA) volguts.push([i, j, d]);
     }
     volguts.sort((a, b) => a[2] - b[2]);
@@ -290,7 +292,7 @@ export class Terreny {
   }
 
   private marca(i: number, j: number, v: number): void {
-    const d = this.mascara.image.data as Uint8Array, o = (j * this.info.n + i) * 4;
+    const d = this.mascara.image.data as Uint8Array, o = ((j + this.nord) * this.info.n + i) * 4;
     d[o] = v; this.mascara.needsUpdate = true;
   }
 

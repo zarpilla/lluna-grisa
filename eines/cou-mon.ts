@@ -45,15 +45,18 @@ export interface Recepta {
   llac: { x: number; z: number; rx: number; rz: number; fons: number }; roques: number; evita?: (x: number, z: number) => boolean;
   /** Roques posades a mà, i la mida d'aigua.bin si el món en té (cou-gris.ts): llavors el llac no és una el·lipse. */
   pedres?: number[][]; aigua?: { n: number; mida: number };
+  /** Trossos de més, fora del quadrat, al nord (j negativa): el congost de la Gris (1637). */
+  mes?: [i: number, j: number][];
 }
 
 /** Cou un món (trossos, relleu de lluny i roques) a public/<dir>. El fa servir també eines/cou-gris.ts. */
-export function cou({ dir, alcada, mida: MIDA, lluny: LLUNY, llac: LLAC, roques: MAX, evita, pedres, aigua }: Recepta) {
+export function cou({ dir, alcada, mida: MIDA, lluny: LLUNY, llac: LLAC, roques: MAX, evita, pedres, aigua, mes = [] }: Recepta) {
   const SURT = join(dirname(fileURLToPath(import.meta.url)), '../public', dir), N = MIDA / TROS;
   mkdirSync(join(SURT, 't'), { recursive: true });
   let bytes = 0;
   const nomesRoques = process.argv.includes('roques');      // npm run mon -- roques: només les roques
-  if (!nomesRoques) for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+  const tots: [number, number][] = [...mes]; for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) tots.push([i, j]);
+  if (!nomesRoques) for (const [i, j] of tots) {
     const x0 = -MIDA / 2 + i * TROS, z0 = -MIDA / 2 + j * TROS, a = new Uint16Array(V * V);
     for (let v = 0; v < V; v++) for (let u = 0; u < V; u++) a[v * V + u] = q(alcada(x0 + u - 1, z0 + v - 1));
     writeFileSync(join(SURT, 't', `${i}_${j}.bin`), a); bytes += a.byteLength;
@@ -78,7 +81,7 @@ export function cou({ dir, alcada, mida: MIDA, lluny: LLUNY, llac: LLAC, roques:
     roques.push([+x.toFixed(2), +(baix - mida * 0.15).toFixed(2), +z.toFixed(2), +mida.toFixed(2), +(rnd() * 6.283).toFixed(3), Math.floor(rnd() * 6)]);
   }
   writeFileSync(join(SURT, 'roques.json'), JSON.stringify(roques));
-  writeFileSync(join(SURT, 'mon.json'), JSON.stringify({ mida: MIDA, tros: TROS, n: N, mostres: M, vora: 1, base: BASE, escala: ESCALA, lluny: LLUNY, llac: LLAC, aigua }, null, 1));
-  console.log(`${N * N} trossos (${(bytes / 1e6).toFixed(1)} MB), lluny ${LLUNY.n}², ${roques.length} roques`);
+  writeFileSync(join(SURT, 'mon.json'), JSON.stringify({ mida: MIDA, tros: TROS, n: N, mostres: M, vora: 1, base: BASE, escala: ESCALA, lluny: LLUNY, llac: LLAC, aigua, mes: mes.length ? mes.map((t) => t.join('_')) : undefined }, null, 1));
+  console.log(`${tots.length} trossos (${(bytes / 1e6).toFixed(1)} MB), lluny ${LLUNY.n}², ${roques.length} roques`);
 }
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) cou({ dir: 'mon', alcada, mida: MIDA, lluny: LLUNY, llac: LLAC, roques: 2400 });

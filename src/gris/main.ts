@@ -28,7 +28,7 @@ import { Bruna, type Entrada, type Graons } from '../bruna';
 import { Mesures } from '../mesures';
 import { creaRenderer } from '../motor';
 import { feAigua, feFil } from '../aigua';
-import { ENTRADA, RIEROL } from './vall';
+import { ENTRADA, RIEROL, corredor } from './vall';
 import { CAMERES, GRAONS, feLloc, zona, type Zona } from './lloc';
 import { AIRE, Guio, type Accio, type Pista } from './guio';
 import { CASA, NAU, POBLE, SOLC } from './mides';
@@ -56,6 +56,7 @@ import { IriReal } from './iri-real';
 import { VetReal } from './vet-real';
 import { ProvaVol, type Balisa } from './vol';
 import { INICI_VOLTA, RUTA_VOLTA, Volta } from './volta';
+import { Congost, SURT_CABAL } from './congost';
 import { Dibuix, ESTILS, type Estil } from './dibuix';
 import { textures } from './textures';
 import { Recordatori } from './recordatori';
@@ -152,6 +153,7 @@ async function main() {
   const dibuix = new Dibuix(renderer, scene, camera, fora, atm, ter, carrer, cuina, zones); const estil = Q.get('estil'); if (estil) { if (estil in ESTILS) dibuix.estil = estil as Estil; await dibuix.posa(true); }
   const cartell = document.createElement('div'); cartell.style.cssText = 'position:fixed;top:16px;left:50%;transform:translateX(-50%);padding:6px 16px;background:#1b1a1ecc;color:#fff;font:600 18px system-ui;border-radius:6px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:9'; document.body.append(cartell); let cartellFi = 0;
   const senyal = document.createElement('div'); senyal.style.cssText = 'position:fixed;left:50%;top:69%;transform:translateX(-50%);padding:4px 12px;background:#0b0d10a0;color:#cfe7ff;font:600 16px system-ui;letter-spacing:.08em;border-radius:6px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:9'; document.body.append(senyal);      // la ràdio del plat (1545)
+  if (VOLTA) { const c = new Congost(fora, fisica); await c.carrega(); if (Q.get('congost') !== 'caixes') await c.acaba(ter.material); }      // (abans de compilar, que si no fa una estrebada quan surt cada peça)
   el('estat').textContent = T.ui.compilant;
   await cami.mesura(renderer);
   // també el que ara és amagat (els llums de la nau, la bici muntada, l'escala...): si no, es compila el primer cop que surt i fa una estrebada (1467)
@@ -188,10 +190,17 @@ async function main() {
   // la prova de vol: la guarda surt de davant de la presa, i la ruta passa pel poble, la nau, l'aigua, la presa i el congost (cap a Cabal)
   const superficie = (x: number, z: number) => { const h = ter.alcada(x, z); return ter.esLlac(x, z) || (guio.riuada && costatLlac(x, z)) ? Math.max(h, atm.aigua.value as number) : h; };
   const RUTA: Balisa[] = [[aEscola(0, 0, 0), 16], [new THREE.Vector3(NAU.x, 0, NAU.z), 14], [aPresa(0, 0, 40), 6], [aPresa(0, 0, -30), 10], [new THREE.Vector3(318, 0, -330), 18], [new THREE.Vector3(372, 0, -412), 25]].map(([p, alt]) => ({ x: (p as THREE.Vector3).x, z: (p as THREE.Vector3).z, alt: alt as number }));
-  const vol = VOL ? new ProvaVol(scene, fisica, superficie, (x, z) => (x > 300 && z < -330 ? 640 : 560), VOLTA ? RUTA_VOLTA : RUTA, T.vol, so, !VOLTA) : null;
-  if (vol) { await vol.inicia(on.clone().setY(superficie(on.x, on.z) + 12), Math.PI + (zonaIni?.[2] ?? 0)); bruna.grup.visible = false; el('ajuda').style.display = 'none'; el('sobre').style.display = 'none'; }
+  const vol = VOL ? new ProvaVol(scene, fisica, superficie, (x, z) => (x > 300 && z < -330 ? 640 : 560), VOLTA ? RUTA_VOLTA : RUTA, T.vol, so, !VOLTA, corredor) : null;
+  // (1637) el vol surt de Cabal, a dos quilòmetres: la vall ja és feta; ara, els trossos d'allà
+  const trosVol = Q.get('tros') ?? (VOL_DESAT ? llegeixVol() || null : null);
+  if (VOLTA && !trosVol) {
+    on.set(SURT_CABAL.x, 0, SURT_CABAL.z); camera.position.set(on.x, 80, on.z); textures.posa(on);
+    do { ter.actualitza(camera.position, on); await new Promise((r) => setTimeout(r, 30)); } while (ter.pendents || Number.isNaN(ter.alcada(on.x, on.z)));
+    ter.actualitza(camera.position, on); fisica.step(); textures.pas(on, 1);      // (les textures de la vall, petites ja d'ara, i no al primer segon de vol)
+  }
+  if (vol) { await vol.inicia(on.clone().setY(superficie(on.x, on.z) + 12), Math.PI + (VOLTA && !trosVol ? SURT_CABAL.gir : zonaIni?.[2] ?? 0)); bruna.grup.visible = false; el('ajuda').style.display = 'none'; el('sobre').style.display = 'none'; }
 
-  const volta = vol && VOLTA ? new Volta(scene, guio, vol, barca, lloc, veus, so, Q.get('tros') ?? (VOL_DESAT ? llegeixVol() || null : null), VOL_DESAT) : null;
+  const volta = vol && VOLTA ? new Volta(scene, guio, vol, barca, lloc, veus, so, trosVol, VOL_DESAT) : null;
 
   let accio: Accio | null = null, zonaAra: Zona = 'fora';
   const toca = (id?: string): boolean => { if (!accio || (id && accio.id !== id)) { if (!id) return false; const a = guio.accions.find((x) => x.id === id)!; if (a.zona !== zonaAra || !a.si() || Math.hypot(a.on.x - bruna.pos.x, a.on.z - bruna.pos.z) > a.abast) return false; veus.tocat = a.id + ':' + a.nom; guio.toca(a); return true; } veus.tocat = accio.id + ':' + accio.nom; guio.toca(accio); return true; };
@@ -266,7 +275,7 @@ async function main() {
   // amb el ratolí capturat, l'Esc no arriba com a tecla: només allibera el ratolí, i això també tanca la pista
   document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement && pista) void tancaPista(); });
   window.addEventListener('blur', () => tecles.clear());
-  let ratoliT = 0, yaw = PARTIDA ? PARTIDA.iri.rumb - Math.PI : zonaIni?.[2] ?? 0.15, pitch = -0.14, dist = 5;
+  let ratoliT = 0, yaw = PARTIDA ? PARTIDA.iri.rumb - Math.PI : VOLTA && !trosVol ? SURT_CABAL.gir : zonaIni?.[2] ?? 0.15, pitch = -0.14, dist = 5;
   renderer.domElement.addEventListener('mousedown', () => { if (document.pointerLockElement) veus.avanca(); else if (!guio.acabat) void renderer.domElement.requestPointerLock()?.catch?.(() => {}); });
   window.addEventListener('mousemove', (e) => {
     if (document.pointerLockElement !== renderer.domElement) return;
@@ -335,7 +344,7 @@ async function main() {
     return premuda.sentit;
   };
 
-  if (!estil) await escalfa(renderer, scene, () => quadre.pinta());      // (el que s'ha afegit després del clic: la guarda del vol, la barca…)
+  if (!estil) await escalfa(renderer, scene, () => quadre.prepara(), () => quadre.pinta());      // (el que s'ha afegit després del clic: la guarda del vol, la barca… Per a totes dues vores: si no, estrebada quan la qualitat s'adapta)
   el('portada').remove(); let bons = 0; const obrim = performance.now() + 3000; surt = tempsJoc() + 5400; rellotge.update();
   renderer.setAnimationLoop(() => {
     rellotge.update();
