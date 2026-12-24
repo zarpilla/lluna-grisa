@@ -154,7 +154,7 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
   const capTorn = ombra(scene, true); capTorn.position.set(132.4, 1.1, 0.02);
   const vidreCap = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 1.4), vidreMg.material); vidreCap.position.set(132.4, 1.35, 0.07); vidreCap.renderOrder = 2; scene.add(vidreCap);
   // l'hangar: les dues que volen, la 6 al racó i la cabina de control (una finestra amb llum, amunt, al fons)
-  // les llançadores (models de three, src/gris/llancadora.ts; 1491): aquí només en queda el cos invisible que topa
+  // les llançadores (models/llancadora.py, amb src/gris/llancadora.ts; 1625): aquí només en queda el cos invisible que topa
   ([[139, 3.9, '1'], [146, 3.9, '2'], [152.5, 3.4, '6']] as const).forEach(([x, z, n]) => { const l = llancadora(n); l.position.set(x + 2.5, 0, z); scene.add(l); const c = solta(x - 0.4, x + 5, 0, 3.4, z - 1.7, z + 1.7, '#9c9a92'); c.mesh.visible = false; });
   const carroGris = carroRecanvis(scene, 150.6, 151.5, 5.8, 6.8, 0.9); solta(150.6, 151.5, 0, 0.9, 5.8, 6.8, FERRO).mesh.visible = false;      // (1561) el cub gris era això
   placa(scene, 'FORA DE SERVEI.\nNO HI HA FORA DE SERVEI.', V(155, 1.9, 5.12), 1.9, 0.55, { fons: '#e8c94a' });

@@ -30,6 +30,7 @@ import { dePresa } from './vall';
 import { placa } from './presa/sales';
 import { decideix, decidit } from './desa';
 import { carregaPeces } from './peces';
+import { llancadora } from './llancadora';
 import { abs, dot, float, normalView, positionView, positionViewDirection, pow, smoothstep, uv } from 'three/tsl';
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
@@ -208,11 +209,10 @@ export class Negada {
     // el llum del casc
     this.llumCasc = new THREE.SpotLight(0xfff0dc, 0, 34, 0.45, 0.45, 1.2); S.add(this.llumCasc, this.llumCasc.target);
     // la llançadora de la Vet (el pròleg)
-    { const L = this.llancadora, X = Math.PI / 2;            // el morro mira a +z (lookAt)
-      peca(new THREE.CapsuleGeometry(0.75, 3.4, 6, 16), KESSEL, V(0, 0, 0), L, new THREE.Euler(X, 0, 0)); peca(new THREE.SphereGeometry(0.55, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), mat('#1b2630', 0.1, 0.6), V(0, 0.35, 1.3), L, new THREE.Euler(0.5, 0, 0));
-      for (const s of [-1, 1]) { peca(new THREE.BoxGeometry(3, 0.12, 1.3), KESSEL, V(s * 1.9, -0.15, -0.4), L, new THREE.Euler(0, s * 0.25, s * 0.06)); peca(new THREE.CylinderGeometry(0.32, 0.38, 1.4, 14), FERRO, V(s * 1.1, -0.1, -1.9), L, new THREE.Euler(X, 0, 0));
-        peca(new THREE.CircleGeometry(0.3, 14), new THREE.MeshBasicNodeMaterial({ color: new THREE.Color('#ffd2a0') }), V(s * 1.1, -0.1, -2.61), L, new THREE.Euler(0, Math.PI, 0)); }
-      peca(new THREE.BoxGeometry(0.1, 1.0, 1.1), KESSEL, V(0, 0.75, -1.8), L); this.llancadora.visible = false; S.add(this.llancadora); }
+    // la llançadora de la Vet (la 6, la de sempre), amb els motors encesos; el morro mira a +z (lookAt)
+    { const L = this.llancadora, m = llancadora('6', true); m.position.y = -1.75; m.rotation.y = Math.PI / 2; L.add(m);
+      for (const s of [-1, 1]) peca(new THREE.CircleGeometry(0.34, 20), new THREE.MeshBasicNodeMaterial({ color: new THREE.Color('#ffd2a0') }), V(s * 0.7, -0.15, -2.7), L, new THREE.Euler(0, Math.PI, 0)).castShadow = false;
+      L.visible = false; S.add(L); }
     // la cambra de bombes (acte 4): terra amb la reixa, la bomba, la placa amb el plànol, la vàlvula de purga i l'escotilla
     // (és un model, models/cambra.py; les caixes grises de sota són les que topen, i es veuen amb la G)
     const M = SALA_M, s = new THREE.Group(); this.sala.position.copy(SALA); this.sala.add(s); S.add(this.sala); this.sala.visible = false;

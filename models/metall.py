@@ -74,8 +74,9 @@ def fulla(u, y, w, h, r, z, g, mat, on, bis=.006):
     bm.faces.new(files[-1]); bm.transform(GB @ ESPAI[0] @ T(u, y, z)); return obj('f', bm, mat, on=on)
 
 
-def cou_oclusio(nom, atles):
-    """Com zona.cou, però sense llum cuita: color, normal, rugositat i oclusió (`_o`). atles: {nom: (la malla de Z.ajunta, mida)}. Surt a public/<nom>/."""
+def cou_oclusio(nom, atles, llocs={}):
+    """Com zona.cou, però sense llum cuita: color, normal, rugositat i oclusió (`_o`). atles: {nom: (la malla de Z.ajunta, mida)}. Surt a public/<nom>/.
+    llocs: {peça: (x, y, z)}, on s'ha posat cada peça perquè no es facin ombra entre elles; en exportar, torna a l'origen."""
     import bpy
     C.OUT = os.path.join(C.AQUI, '..', 'public', nom); os.makedirs(C.OUT, exist_ok=True); C.SAGNA = 3
     w = S.world or bpy.data.worlds.new('w'); S.world = w; w.light_settings.distance = .5
@@ -87,7 +88,17 @@ def cou_oclusio(nom, atles):
         C.cycles(64); C.desa(C.cuina_([o], n + '_o', d // 2, 'AO', colorspace='Non-Color'), n + '_o.webp', 90)
     nu = bpy.data.materials.new('nu'); tots = [p for o, _ in atles.values() for p in Z.separa(o)]; bpy.ops.object.select_all(action='DESELECT')
     for o in tots:
+        if o.name in llocs: o.data.transform(GB @ T(*[-c for c in llocs[o.name]]) @ GB.inverted())
         o.hide_render = False; o.data.materials.clear(); o.data.materials.append(nu); o.select_set(True)
         for q in [q for q in o.data.uv_layers if q.name != 'bake']: o.data.uv_layers.remove(q)
     bpy.ops.export_scene.gltf(filepath=os.path.join(C.OUT, nom + '.glb'), export_format='GLB', use_selection=True, export_yup=True, export_materials='EXPORT', export_animations=False)
     print(nom.upper(), 'cares', {o.name: len(o.data.polygons) for o in tots}, flush=True)
+
+
+def aparta(parts, pas=6.):
+    """Separa unes peces fetes a l'origen, una al costat de l'altra al llarg de x. Torna els llocs, per a `cou_oclusio`."""
+    llocs = {}
+    for i, (k, L) in enumerate(parts.items()):
+        llocs[k] = (i * pas, 0, 0); m = GB @ T(*llocs[k]) @ GB.inverted()
+        for o in L: o.data.transform(m); o.data.update()
+    return llocs
