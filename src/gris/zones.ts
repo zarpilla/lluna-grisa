@@ -60,6 +60,11 @@ export class Zones {
       o.geometry.computeBoundingSphere(); o.geometry.computeBoundingBox();
       if (o !== gra) this.mon.createCollider(RAPIER.ColliderDesc.trimesh(new Float32Array(p.array), o === runa ? xocRuna : new Uint32Array(o.geometry.index!.array)).setTranslation(NAU.x, y0, NAU.z).setFriction(0.8));
     }
+    // el vestit que deixa l'Iri al costat, sobre la terra apilada (1628: quedava mig enterrat)
+    { this.nau.updateMatrixWorld(true); const o = this.lloc.nau.vestit, v = o.position, rc = new THREE.Raycaster(), avall = new THREE.Vector3(0, -1, 0);
+      const terra = (dx: number, dz: number) => { rc.set(new THREE.Vector3(v.x + dx, y0 + 20, v.z + dz), avall); return rc.intersectObject(solc, false)[0]?.point ?? new THREE.Vector3(v.x + dx, alcada(v.x + dx, v.z + dz), v.z + dz); };
+      const [a, b, d, e] = [terra(-0.45, 0), terra(0.45, 0), terra(0, -0.4), terra(0, 0.4)], normal = e.sub(d).cross(b.clone().sub(a)).normalize();
+      v.y = Math.max(terra(0, 0).y, (a.y + b.y) / 2) - 0.015; o.quaternion.premultiply(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), normal)); }
     // la vora del solc es fon amb el prat
     const q = positionWorld.xz.sub(vec2(NAU.x, NAU.z)), s = Math.sin(SOLC.gir), c = Math.cos(SOLC.gir), lat = abs(q.x.mul(c).sub(q.y.mul(s))), llarg = q.x.mul(s).add(q.y.mul(c));
     const dins = max(lat.sub(SOLC.ample), abs(llarg.sub((SOLC.a + SOLC.de) / 2)).sub((SOLC.a - SOLC.de) / 2)).negate();

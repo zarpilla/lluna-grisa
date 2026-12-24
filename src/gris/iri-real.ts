@@ -12,6 +12,8 @@ export class IriReal {
   private grups: Record<'j' | 'v', THREE.Object3D[]> = { j: [], v: [] };
   /** Porta el vestit i el casc? */
   casc = false;
+  /** El material de les peces del vestit (el casc, la motxilla, les botes...), per al que en deixa a terra (lloc.ts, 1628). */
+  matVestit: THREE.Material | null = null;
 
   async inicia(bruna: Bruna, atm: Atmosfera, renderer: THREE.WebGPURenderer): Promise<void> {
     const aniso = Math.min(8, renderer.getMaxAnisotropy());
@@ -45,7 +47,7 @@ export class IriReal {
     const mj = roba(jc, jn, jo), jt: any = texture(jc, uv()),      // (1527: sense .rgb, que amb .r, .g i .b fa un «.xyz.x» que trenca el compilador de Chrome 153 amb Intel)
        cuir = smoothstep(0.07, 0.18, jt.r.sub(jt.b)).mul(smoothstep(0.0, 0.05, jt.r.sub(jt.g)));
     mj.colorNode = mix(jt.rgb, jt.rgb.mul(vec3(0.34, 0.26, 0.22)), cuir) as any;      // (més fosc i menys taronja: 1468)
-    const mats: Record<string, THREE.Material> = { j_roba: mj, v_roba: roba(vc, vn, vo), cap: mp, cabell: mc, j_puntes: mc, j_trena: mt, pestanyes: pel, ulls: mu, v_visera: mv };
+    const mats: Record<string, THREE.Material> = { j_roba: mj, v_roba: this.matVestit = roba(vc, vn, vo), cap: mp, cabell: mc, j_puntes: mc, j_trena: mt, pestanyes: pel, ulls: mu, v_visera: mv };
     bruna.grup.traverse((o) => {
       const x = o as THREE.Mesh; if (!x.isMesh) return; const nom = x.name.replace(/\.\d+$/, ''), m = mats[nom]; if (m) x.material = m; else console.warn('Lluna Grisa: iri-real, sense material', nom);
       if (nom === 'v_visera') { x.castShadow = x.receiveShadow = false; x.renderOrder = 3; }

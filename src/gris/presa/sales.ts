@@ -3,6 +3,7 @@
  * l'alçada de la vall i z va del llac (0) al riu (6,2). Aquí hi ha el que no canvia, i les peces que el joc mou.
  */
 import * as THREE from 'three/webgpu';
+import { vesteix } from '../portes';
 import { float, mix, mx_noise_float, normalize, positionWorld, smoothstep, time, transformNormalToView, uniform, vec2, vec3 } from 'three/tsl';
 import { T } from '../veus';
 import type { Graons } from '../../bruna';
@@ -239,11 +240,13 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
   terra(-20.7, -14.9, 23.2); sostre(-20.7, -14.9, 26.2); pX(-14.9, 23.2, 26.2, 0, FONS, [0.5, 2.1, 2.6]); pX(-21, 23.2, 26.2, 0, FONS, [2.4, 4, 2.3]); pZ(-G, 23.2, 26.2, -20.7, -14.9); pZ(FONS, 23.2, 26.2, -20.7, -14.9, [-18.8, -17.4, 99]); cx(-18.8, -17.4, 23.2, 24.2, FONS, FONS + G, MUR); cx(-18.8, -17.4, 25.3, 26.2, FONS, FONS + G, MUR);
   cx(-18.6, -18.1, 23.2, 23.65, 4.6, 5.1, FUSTA); cx(-16.6, -15.8, 23.2, 24.1, 4.9, 5.7, FERRO); const portaCaseta = solta(-20.86, -20.74, 23.2, 25.55, 2.35, 4.05, '#a4553f');
   // la caseta: la taula de la guàrdia amb la ràdio, la cadira i el full de guàrdia (1378)
-  { const t = (w: number, h: number, d: number, c: string, x: number, y: number, z: number) => peca(scene, new THREE.BoxGeometry(w, h, d), c, V(x, y, z));
+  // (el que es veu és un model, models/caseta.py; això, amb la G)
+  { const g = new THREE.Group(); scene.add(g); const t = (w: number, h: number, d: number, c: string, x: number, y: number, z: number) => peca(g, new THREE.BoxGeometry(w, h, d), c, V(x, y, z));
     t(1.5, 0.05, 0.7, FUSTA, -19.8, 23.95, 0.45); for (const [dx, dz] of [[-0.68, -0.28], [0.68, -0.28], [-0.68, 0.28], [0.68, 0.28]]) t(0.05, 0.75, 0.05, FERRO, -19.8 + dx, 23.57, 0.45 + dz);
-    t(0.5, 0.26, 0.3, '#3e4640', -20.15, 24.11, 0.3); t(0.2, 0.12, 0.01, '#d8d0b4', -20.2, 24.13, 0.46); peca(scene, cil(0.025, 0.04, 'z'), TOCA, V(-19.98, 24.1, 0.47)); peca(scene, cil(0.006, 0.6, 'y'), FERRO, V(-19.95, 24.5, 0.2));      // la ràdio
-    peca(scene, new THREE.CylinderGeometry(0.045, 0.04, 0.1, 14), '#e9e4d8', V(-19.4, 24.03, 0.55)); t(0.3, 0.01, 0.22, '#e6dfcd', -19.3, 23.98, 0.35);       // una tassa i un full
+    t(0.5, 0.26, 0.3, '#3e4640', -20.15, 24.11, 0.3); t(0.2, 0.12, 0.01, '#d8d0b4', -20.2, 24.13, 0.46); peca(g, cil(0.025, 0.04, 'z'), TOCA, V(-19.98, 24.1, 0.47)); peca(g, cil(0.006, 0.6, 'y'), FERRO, V(-19.95, 24.5, 0.2));      // la ràdio
+    peca(g, new THREE.CylinderGeometry(0.045, 0.04, 0.1, 14), '#e9e4d8', V(-19.4, 24.03, 0.55)); t(0.3, 0.01, 0.22, '#e6dfcd', -19.3, 23.98, 0.35);       // una tassa i un full
     t(0.45, 0.05, 0.42, FERRO, -19.7, 23.68, 1.2); t(0.45, 0.5, 0.04, FERRO, -19.7, 23.95, 1.42); for (const [dx, dz] of [[-0.2, -0.18], [0.2, -0.18], [-0.2, 0.18], [0.2, 0.18]]) t(0.03, 0.46, 0.03, FERRO, -19.7 + dx, 23.43, 1.2 + dz);
+    vesteix('dins', [{ nom: 'caseta', pare: scene, pos: V(-20, 23.2, 0), grisos: [g] }], 'caseta');
     placa(scene, T.retols.guardia, V(-18.4, 24.9, 0.02), 0.45, 0.55, { fons: '#ece6d6' });
     rotul(scene, T.retols.cota90, V(-20.66, 25.3, 1.3), 0.9, 0.25, Math.PI / 2, '#2f2d29', 0.7); } barana(V(-15, 23.2, 2.3), V(-15.02, 23.2, 2.3));
 

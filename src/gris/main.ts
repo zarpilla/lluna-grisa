@@ -122,6 +122,7 @@ async function main() {
   feEscala(fora);
   const vet = Q.get('qui') === 'vet', real = !Q.has('estil') && Q.get('iri') !== 'vella', bruna = new Bruna(fisica, vet ? 'vet' : real ? 'iri-real' : 'iri'); await bruna.inicia(scene, on); bruna.rumb = PARTIDA ? PARTIDA.iri.rumb : Math.PI + (zonaIni?.[2] ?? 0);
   const iri = real && !vet ? new IriReal() : null; if (iri) { iri.casc = Q.has('casc'); await iri.inicia(bruna, atm, renderer); } else if (vet) await new VetReal().inicia(bruna, atm, renderer);
+  if (iri?.matVestit) void lloc.posaVestit(iri.matVestit);
   roques.actualitza(bruna.pos); fisica.step();
   const cuina = new Cuina(scene, fora, atm, lloc, renderer); await cuina.inicia(bruna);
   const carrer = new Carrer(fora, atm, lloc, renderer); await carrer.inicia();

@@ -1,5 +1,6 @@
 /** La vall feta amb caixes grises: la nau, el poble, la casa de la bomba, la presa i el raig de la Draga. */
 import * as THREE from 'three/webgpu';
+import { carregaPeces } from './peces';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { abs, cameraPosition, dot, mx_noise_float, normalWorld, normalize, positionWorld, sin, smoothstep, time, uniform, vec3 } from 'three/tsl';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -175,7 +176,11 @@ export async function feLloc(scene: THREE.Scene, mon: RAPIER.World, alcada: (x: 
     for (const [w, h, z, y] of [[0.08, 2.2, -0.54, 1.1], [0.08, 2.2, 0.54, 1.1], [1.16, 0.08, 0, 2.14]] as const) { const m = new THREE.Mesh(new THREE.BoxGeometry(0.06, h, w), ferro); m.position.set(-0.03, y, z); g.add(m); }
     const f = new THREE.Group(); f.position.set(-0.04, 0, 0.5); f.rotation.y = 1.75; g.add(f);
     const m = new THREE.Mesh(new THREE.BoxGeometry(0.05, 2.06, 0.98), fulla); m.position.set(0, 1.04, -0.49); m.castShadow = m.receiveShadow = true; f.add(m);
-    const n = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.04, 0.14), ferro); n.position.set(-0.04, 1.0, -0.88); f.add(n); }
+    const n = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.04, 0.14), ferro); n.position.set(-0.04, 1.0, -0.88); f.add(n);
+    void carregaPeces('caseta', 'fora', ['porta', 'portaMarc'], { costat: 1024 }).then(({ porta, portaMarc }) => {      // (models/caseta.py, 1629)
+      for (const o of [...g.children, ...f.children]) if (o !== f && o !== forat) o.visible = false;
+      porta.rotation.y = portaMarc.rotation.y = Math.PI / 2; f.add(porta); portaMarc.position.set(-0.03, 0, 0.48); g.add(portaMarc);
+    }); }
 
   // ---- El raig de la Draga: aboca al mig de l'embassament ----
   const raigDraga = new THREE.Mesh(new THREE.CylinderGeometry(70, 7, 3200, 28, 1, true),
@@ -199,7 +204,7 @@ export async function feLloc(scene: THREE.Scene, mon: RAPIER.World, alcada: (x: 
 
   // ---- El vestit, plegat a terra al costat de la nau, amb el casc a sobre (es veu quan l'Iri se l'ha tret) ----
   const vestit = new THREE.Group(); let casc!: THREE.Group; const vm = (c: string, r = 0.75) => new THREE.MeshStandardNodeMaterial({ color: new THREE.Color(c), roughness: r });
-  { const x = NAU.x + 4.7, z = NAU.z + 7.6, y = alcada(x, z); vestit.position.set(x, y, z); vestit.rotation.y = 0.5;
+  { const x = NAU.x + 3.4, z = NAU.z + 7.6, y = alcada(x, z); vestit.position.set(x, y, z); vestit.rotation.y = 0.5;
     const p = (g: THREE.BufferGeometry, m: THREE.Material, px: number, py: number, pz: number, ry = 0) => { const o = new THREE.Mesh(g, m); o.position.set(px, py, pz); o.rotation.y = ry; o.castShadow = o.receiveShadow = true; vestit.add(o); };
     p(new THREE.BoxGeometry(0.62, 0.13, 0.46), vm('#b8814c'), 0, 0.065, 0); p(new THREE.BoxGeometry(0.55, 0.11, 0.4), vm('#a87545'), 0.02, 0.18, 0.01, 0.12); p(new THREE.BoxGeometry(0.5, 0.05, 0.06), vm('#5b5f63', 0.5), 0, 0.245, -0.12, 0.12);
     // el casc, dret sobre l'anella del coll, amb la visera fumada de cara a la nau i la placa taronja del costat (abans, ajagut, semblava un rotlle de paper, 1372)
@@ -212,8 +217,15 @@ export async function feLloc(scene: THREE.Scene, mon: RAPIER.World, alcada: (x: 
     c(new THREE.SphereGeometry(0.193, 28, 14, -0.95, 1.9, Math.PI * 0.2, Math.PI * 0.36), visera, 0, 0.2, 0);
     c(new THREE.BoxGeometry(0.07, 0.07, 0.05), vm('#d06a2e', 0.55), 0.05, 0.24, 0.178); }
   vestit.visible = false; scene.add(vestit);
+  /** El de debò (models/vestit.py): la roba plegada i les peces que porta l'Iri, amb el mateix material `mat` (iri-real.ts). */
+  const posaVestit = async (mat: THREE.Material): Promise<void> => {
+    const p = await carregaPeces('vestit', 'plegat', ['plegat', 'equip', 'casc', 'visera'], { metall: 0 }); p.equip.material = p.casc.material = mat; p.visera.material = new THREE.MeshStandardNodeMaterial({ color: new THREE.Color('#3b2c18'), roughness: 0.06, metalness: 0.7 });
+    for (const o of vestit.children) if (o !== casc) o.visible = false; for (const o of casc.children) o.visible = false;
+    vestit.add(p.plegat, p.equip); casc.add(p.casc, p.visera); casc.rotation.set(0, 0.6, 0);
+  };
   c.fes();
   return {
+    posaVestit,
     nau: { obj: nau as THREE.Object3D, engega: aNau(-0.75, 0.15, -1.7), motor: aNau(1.35, 0.2, 1.7), agulla: aNau(-0.75, 0.1, -0.35), diposit: aNau(0.3, 0.1, 1.35), centre: V(NAU.x, yNau, NAU.z), llums, velles, vestit, casc },
     poble: { girs: { plats: plats.gir, botiga: botiga.gir, escola: escola.gir }, plats: plats.finestra, botiga: botiga.porta, escola: escola.finestra, tauler: V(P.x - 6, T + 1.4, P.z + 9.1), aixeta: aixetaPlaca, gota, pintada },
     casa: { trapa, portaCasa, aixeta, raig, valvula, agulla, capsa, ganxo, armari, clau, llibreta: V(X - 2.2, H + 0.8, Z + 0.6), rebut: rebut.position, cadira: V(X - 0.9, H + 0.5, Z - 0.5), llums: { cuina: llumCuina, taller: llumTaller } },

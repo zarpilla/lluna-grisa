@@ -59,6 +59,8 @@ const ESCOTILLA = DOC.clone().addScaledVector(DOC_DIR, -2.0).setY(N + 0.95);
 const PORTA_G = aPresa(-118, 21.5, 8), EST = V(470, 95, -470);
 /** El focus de la caseta de dalt de la presa. */
 export const FOCUS = aPresa(-18, 27.6, 1.2);
+/** On és el model i d'on surt la llum: damunt del terrat (1629). El que veu el focus es continua mirant des de FOCUS, que no canviïn els llocs on enxampa. */
+const FOCUS_LLUM = aPresa(-18, 27.75 + 1.05, 1.2);
 /** La força del focus (cd): de dia ha de fer una taca clara. Amb 90.000 cremava la riba i l'aigua, i semblava neu. */
 const FOCUS_CD = 900;
 /** Fins on escombra el focus a banda i banda de l'eix presa–escola (rad), i l'obertura del con: el que en queda fora, no ho veu mai (1568). */
@@ -88,6 +90,7 @@ export class Negada {
   private llumEsc = new THREE.PointLight(0xffa040, 0, 9, 1.4);
   private escotilla!: THREE.Mesh; private manega!: Manega; private llanterna!: THREE.SpotLight; private conLl!: THREE.Mesh; private llAngle = 0;
   private llibreta: THREE.Mesh | null = null;
+  private capFocus = new THREE.Group(); private peuFocus = new THREE.Group(); private vidreFocus!: THREE.Mesh;
   private focus!: THREE.SpotLight; private conF!: THREE.Mesh; private focusAngle = 0; private vista_ = 0; private enxampada = 0;
   private corda!: THREE.Mesh; private corda2!: THREE.Mesh; private llumCasc!: THREE.SpotLight; private casc = false;
   private llancadora = new THREE.Group(); private aigua!: THREE.Mesh; private sala = new THREE.Group();
@@ -199,12 +202,10 @@ export class Negada {
     this.llanterna = new THREE.SpotLight(0xfff1d6, 0, 40, 0.42, 0.5, 1.2); S.add(this.llanterna, this.llanterna.target);
     this.conLl = this.con(0.42, 22, '#fff4dc'); this.conLl.visible = false;
     // el focus de la presa
-    { const x = new THREE.Group(); x.position.copy(FOCUS); x.rotation.y = GIR_PRESA; S.add(x);
-      peca(new THREE.CylinderGeometry(0.12, 0.18, 0.7, 10), FERRO, V(0, -0.65, 0), x); peca(new THREE.BoxGeometry(0.9, 0.08, 0.1), FERRO, V(0, -0.28, 0), x);
-      for (const s of [-1, 1]) peca(new THREE.BoxGeometry(0.06, 0.5, 0.1), FERRO, V(s * 0.45, -0.05, 0), x);
-      peca(new THREE.CylinderGeometry(0.36, 0.3, 0.6, 20), mat('#3c4248', 0.5, 0.5), V(0, 0.05, 0), x, new THREE.Euler(Math.PI / 2, 0, 0));
-      peca(new THREE.CircleGeometry(0.33, 20), new THREE.MeshBasicNodeMaterial({ color: new THREE.Color('#fff3da') }), V(0, 0.05, 0.31), x); }
-    this.focus = new THREE.SpotLight(0xfff4e0, 0, 420, 0.075, 0.35, 0.6); this.focus.position.copy(FOCUS); S.add(this.focus, this.focus.target);
+    { const c = this.capFocus; c.position.copy(FOCUS_LLUM); c.rotation.order = 'YXZ'; c.rotation.y = GIR_PRESA; S.add(c, this.peuFocus); this.peuFocus.position.copy(FOCUS_LLUM); this.peuFocus.rotation.y = GIR_PRESA;
+      this.vidreFocus = peca(new THREE.CircleGeometry(0.385, 32), new THREE.MeshBasicNodeMaterial({ color: new THREE.Color('#fff3da') }), V(0, 0, 0.395), c); this.vidreFocus.castShadow = this.vidreFocus.visible = false;
+      void carregaPeces('caseta', 'fora', ['focus', 'focusPeu'], { costat: 1024 }).then(({ focus, focusPeu }) => { c.add(focus); this.peuFocus.add(focusPeu); }); }      // (models/caseta.py, 1629)
+    this.focus = new THREE.SpotLight(0xfff4e0, 0, 420, 0.075, 0.35, 0.6); this.focus.position.copy(FOCUS_LLUM); S.add(this.focus, this.focus.target);
     this.conF = this.con(0.075, 260, '#fff6e2', 0.035, 3.2); this.conF.visible = false;      // (1507: de dia, amb 0,1, el con de 260 m feia un arc blanc al cel i una franja clara a la riba)
     // el llum del casc
     this.llumCasc = new THREE.SpotLight(0xfff0dc, 0, 34, 0.45, 0.45, 1.2); S.add(this.llumCasc, this.llumCasc.target);
@@ -409,10 +410,10 @@ export class Negada {
 
   // ---- El focus de la presa ----
   private escombra(dt: number) {
-    const on = this.pas === 'rem' && this.vist.has('bondia'); this.focus.intensity = on ? FOCUS_CD : 0; this.conF.visible = on; if (!on) return;
+    const on = this.pas === 'rem' && this.vist.has('bondia'); this.focus.intensity = on ? FOCUS_CD : 0; this.conF.visible = this.vidreFocus.visible = on; if (!on) return;
     // escombra el llac d'un costat a l'altre, cap al poble
     this.focusAngle += dt * (VISTA ? 0.3 : 0.22); const cap = Math.atan2(ES.centre.x - FOCUS.x, ES.centre.z - FOCUS.z), az = cap + Math.sin(this.focusAngle) * 0.62, dist = 120 + Math.sin(this.focusAngle * 0.37) * 90;
-    const t = V(FOCUS.x + Math.sin(az) * dist, N, FOCUS.z + Math.cos(az) * dist); this.focus.target.position.copy(t); this.conF.position.copy(FOCUS); this.conF.lookAt(t);
+    const t = V(FOCUS.x + Math.sin(az) * dist, N, FOCUS.z + Math.cos(az) * dist); this.focus.target.position.copy(t); this.miraFocus(t);
     // l'enxampa si és dins el con i res no la tapa (les teulades fan ombra)
     const p = this.bruna.pos.clone().setY(this.bruna.pos.y + 1), d = p.clone().sub(FOCUS), dir = t.clone().sub(FOCUS).normalize(), l = d.length();
     let dins = d.clone().normalize().dot(dir) > Math.cos(0.075 * 1.15) && costatLlac(p.x, p.z);
@@ -423,12 +424,17 @@ export class Negada {
        this.vist.add('enxampa-' + Math.floor(this.t / 20)); void this.avis('n-k-objecte').then(() => this.veus.comenta('n-i-fusta')); }
     if (this.enxampada > 3) { this.enxampada = 0; if (this.estat === 'fora') { this.esperaFora = this.estatT + 40; void this.avis('n-k-ajornada'); } }
   }
+  /** Encara el feix i el model: la forquilla gira i el cap s'inclina. */
+  private miraFocus(t: THREE.Vector3): void {
+    this.conF.position.copy(FOCUS_LLUM); this.conF.lookAt(t); const d = t.clone().sub(FOCUS_LLUM), y = Math.atan2(d.x, d.z);
+    this.capFocus.rotation.set(Math.atan2(-d.y, Math.hypot(d.x, d.z)), y, 0); this.peuFocus.rotation.y = y;
+  }
   /** El focus a la part 5 (volta.ts): va i ve sobre l'eix de la presa al poble, a l'alçada de la barca penjada (`p`), i diu si l'enxampa. Per la vora no hi arriba. Sense `p`, apagat. */
   escombraVol(dt: number, p: THREE.Vector3 | null): boolean {
     if (this.llibreta) this.llibreta.visible = false;      // (al vol de la part 5, la plaça ja no és cosa seva)
-    this.focus.intensity = p ? FOCUS_CD : 0; this.conF.visible = !!p; if (!p) return false;
+    this.focus.intensity = p ? FOCUS_CD : 0; this.conF.visible = this.vidreFocus.visible = !!p; if (!p) return false;
     this.focusAngle += dt * Math.PI * 2 / 12; const a = Math.atan2(ES.centre.x - FOCUS.x, ES.centre.z - FOCUS.z) + Math.sin(this.focusAngle) * ESCOMBRA, d = Math.max(20, Math.hypot(p.x - FOCUS.x, p.z - FOCUS.z));
-    const t = V(FOCUS.x + Math.sin(a) * d, p.y - 1, FOCUS.z + Math.cos(a) * d); this.focus.target.position.copy(t); this.conF.position.copy(FOCUS); this.conF.lookAt(t);
+    const t = V(FOCUS.x + Math.sin(a) * d, p.y - 1, FOCUS.z + Math.cos(a) * d); this.focus.target.position.copy(t); this.miraFocus(t);
     return p.clone().sub(FOCUS).normalize().dot(t.sub(FOCUS).normalize()) > Math.cos(CON_F);
   }
   /** Si ara el focus la veu (per a la pista). */
