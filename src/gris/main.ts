@@ -186,7 +186,7 @@ async function main() {
   const volta = vol && VOLTA ? new Volta(scene, guio, vol, barca, lloc, veus, so, Q.get('tros') ?? (VOL_DESAT ? llegeixVol() || null : null), VOL_DESAT) : null;
 
   let accio: Accio | null = null, zonaAra: Zona = 'fora';
-  const toca = (id?: string): boolean => { if (!accio || (id && accio.id !== id)) { if (!id) return false; const a = guio.accions.find((x) => x.id === id)!; if (a.zona !== zonaAra || !a.si() || Math.hypot(a.on.x - bruna.pos.x, a.on.z - bruna.pos.z) > a.abast) return false; guio.toca(a); return true; } guio.toca(accio); return true; };
+  const toca = (id?: string): boolean => { if (!accio || (id && accio.id !== id)) { if (!id) return false; const a = guio.accions.find((x) => x.id === id)!; if (a.zona !== zonaAra || !a.si() || Math.hypot(a.on.x - bruna.pos.x, a.on.z - bruna.pos.z) > a.abast) return false; veus.tocat = a.id + ':' + a.nom; guio.toca(a); return true; } veus.tocat = accio.id + ':' + accio.nom; guio.toca(accio); return true; };
   const bot = ambBot ? new Bot(bruna, guio, veus, Q.get('bot') === 'perdut', toca) : null;
   // (2026-12-24) si fa estona que no avança i és lluny d'on ha d'anar, la Vet (o l'Iri) li recorda el pla (recordatori.ts)
   const recorda = !vol && !bot ? new Recordatori({
@@ -241,7 +241,7 @@ async function main() {
     tecles.add(e.code); if (e.repeat) return;
     const n = /^(?:Digit|Numpad)([1-9])$/.exec(e.code); if (n) veus.numero(Number(n[1]));
     // E: si hi ha res a tocar, ho toca; si no, passa la línia
-    if (e.code === 'KeyE' && !(veus.comentant_ && (volta ? volta.toca() : toca())) && !veus.avanca()) { if (volta) volta.toca(); else toca(); }      // (1563) durant un comentari del que s'acaba de tocar, la E torna a tocar (girar la manovella)      // si algú parla, la E passa el text i prou; si no, toca el que hi ha a prop (1373)
+    if (e.code === 'KeyE' && !((volta ? veus.comentant_ : veus.retoca(accio ? accio.id + ':' + accio.nom : null)) && (volta ? volta.toca() : toca())) && !veus.avanca()) { if (volta) volta.toca(); else toca(); }      // (1563) durant un comentari del que s'acaba de tocar, la E torna a tocar (girar la manovella)      // si algú parla, la E passa el text i prou; si no, toca el que hi ha a prop (1373)
     if (e.code === 'Space' && bici.muntada) so.timbre();
     if (e.code === 'KeyQ') { if (volta) volta.demanaPista(); else void demanaPista(); }
     if (e.code === 'KeyL') guio.p3?.tecla();                                     // la part 3: el llum del casc

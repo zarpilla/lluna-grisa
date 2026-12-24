@@ -374,6 +374,7 @@
     "i-pressio": ["iri", "Ah! Pressió. Només faltava això: l'aigua aquí dins empeny."],
     "i-pressio2": ["iri", "L'agulla encara és amunt. Si l'afluixo, em torna a remullar."],
     "i-tanca": ["iri", "Ja no n'entra. La bomba s'acaba el que li queda."],
+    "i-obre-clau": ["iri", "La torno a obrir."],
     "i-tanca-buida": ["iri", "Ara sí: l'agulla baixa."],
     "i-raja": ["iri", "Raja. I en torna a entrar tanta com en surt."],
     "i-buida": ["iri", "Va buidant… Ja està. L'agulla, a zero."],

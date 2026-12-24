@@ -649,7 +649,7 @@ export class Guio {
   // ---- La casa ----
   private giraClau(obre: boolean) {
     this.pas = obre; this.so.cop(700, 0.4, 0.2);
-    if (!obre) void this.veus.comenta(this.aixeta ? 'i-tanca-buida' : 'i-tanca');
+    void this.veus.comenta(obre ? 'i-obre-clau' : this.aixeta ? 'i-tanca-buida' : 'i-tanca');      // (1611) i en obrir-la, també: es nota que s'ha desfet
   }
   private giraAixeta(obre: boolean) {
     this.aixeta = obre; this.l.casa.aixeta.mesh.rotation.y = obre ? 1.4 : 0; this.so.cop(1200, 0.1, 0.2);

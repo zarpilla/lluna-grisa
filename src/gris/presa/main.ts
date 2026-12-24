@@ -160,7 +160,7 @@ const CAMERES: Record<Zona, (p: THREE.Vector3) => { pos: THREE.Vector3; mira: TH
 const tecles = new Set<string>(); let bloqMaj = false, accio: Accio | null = null, pistaFi = 0;
 // (1390) amb la E, l'Iri primer s'acosta a l'element (Bruna.acosta); les proves (amb `id`), de seguida
 const toca = (id?: string): boolean => {
-  const a = id ? accions.find((x) => x.id === id && potTocar(x)) : accio; if (!a) return false; const on = a.on.y ? a.on : V(a.on.x, e.y + 1.2, a.on.z), fes = () => { so.accio(familia(a.nom()), MA); a.fes(); };
+  const a = id ? accions.find((x) => x.id === id && potTocar(x)) : accio; if (!a) return false; const on = a.on.y ? a.on : V(a.on.x, e.y + 1.2, a.on.z), fes = () => { veus.tocat = a.id + ':' + a.nom(); so.accio(familia(a.nom()), MA); a.fes(); };
   if (id) { bruna.allarga(on, familia(a.nom())); fes(); } else bruna.acosta(on, () => { if (potTocar(a)) fes(); }, Math.min(0.7, a.abast * 0.5), familia(a.nom())); return true;
 };
 const potTocar = (a: Accio) => a.si() && e.final < 0 && e.gent !== 'passen' && quieta() && Math.hypot(a.on.x - bruna.pos.x, a.on.z - bruna.pos.z) < a.abast && (!a.on.y || Math.abs(a.on.y - bruna.pos.y - 1) < 1.6);
@@ -168,7 +168,7 @@ for (const n of ['keydown', 'keyup', 'mousemove'] as const) window.addEventListe
 window.addEventListener('keydown', (v) => {
   engega(); tecles.add(v.code); if (v.repeat) return;
   if (v.code === 'KeyG') art.canvia();
-  if (v.code === 'KeyE' && !(veus.comentant_ && toca()) && !veus.avanca()) toca();      /* (1563) durant un comentari, la E torna a tocar */ if (v.code === 'Enter') veus.avanca();      // (si algú parla, la E passa el text i prou, com a la vall: 1477)
+  if (v.code === 'KeyE' && !(veus.retoca(accio ? accio.id + ':' + accio.nom() : null) && toca()) && !veus.avanca()) toca();      /* (1563) durant un comentari, la E torna a tocar */ if (v.code === 'Enter') veus.avanca();      // (si algú parla, la E passa el text i prou, com a la vall: 1477)
   if (v.code === 'Escape') pistaFi = 0;
   if (v.code === 'KeyQ') { const p = pista(); if (performance.now() < pistaFi) pistaFi = 0; else if (p) { el('pista').textContent = T.pistes[p]; pistaFi = performance.now() + 7000; } }
 });

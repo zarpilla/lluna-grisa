@@ -43,6 +43,10 @@ export class Veus {
   private desde = 0;
   /** Si el que es diu ara és un comentari del que s'acaba de tocar (no una conversa): la E torna a tocar en lloc de passar-lo (1563). */
   get comentant_(): boolean { return this.comentant && !!this.passa; }
+  /** (1611) El que s'ha tocat l'últim cop (id i nom de l'acció). Durant el seu comentari, la E només hi torna si és la mateixa acció (la manovella,
+   *  1563), no si ara és la contrària (la clau de pas tancada ara diu «Obrir»): llavors passa el text. */
+  tocat = '';
+  retoca(sig: string | null): boolean { return this.comentant_ && sig === this.tocat; }
 
   /** Espera que es triï una resposta. Torna null si algú la retira (perquè hi ha opcions noves o la conversa s'ha acabat). */
   async tria(...ops: Tria[]): Promise<Tria | null> {
