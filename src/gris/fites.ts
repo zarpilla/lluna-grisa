@@ -1,14 +1,14 @@
 /**
  * Les fites del camí del poble a la presa (1371): coses petites per mirar en els trams llargs, i on l'Iri (o els altaveus de la Kessel) diuen
- * alguna cosa. Un rec sec amb la seva comporta, un molló i una tanca mig caiguda. Fetes aquí, amb geometria senzilla i el mateix soroll de
- * color que les roques, perquè no cal res més: es veuen de passada.
+ * alguna cosa. Un rec sec amb la seva comporta i un molló (models/fites.py, 1633), i una tanca mig caiguda, feta aquí amb geometria senzilla.
  */
 import * as THREE from 'three/webgpu';
 import RAPIER from '@dimforge/rapier3d-compat';
-import { Fn, mix, mx_fractal_noise_float, normalWorld, positionWorld, smoothstep, vec3 } from 'three/tsl';
+import { Fn, mix, mx_fractal_noise_float, positionWorld, vec3 } from 'three/tsl';
 import type { Atmosfera } from '../atmosfera';
 import { cs } from '../tsl';
 import { CAMINS } from './cami';
+import { carregaPeces } from './peces';
 
 type Alcada = (x: number, z: number) => number;
 /** Un punt del camí (índex del tram gran, un punt cada 2,5 m) i a quina banda (m, positiu a la dreta). */
@@ -23,16 +23,8 @@ export function fita(f: Fita): { x: number; z: number; dir: number } {
 
 export function fesFites(alcada: Alcada, mon: RAPIER.World, atm: Atmosfera): THREE.Group {
   const g = new THREE.Group();
-  const pedra = new THREE.MeshStandardNodeMaterial({ roughness: 0.95 });
-  pedra.colorNode = Fn(() => {
-    const p = positionWorld, n = mx_fractal_noise_float(p.mul(1.3), 3).mul(0.5).add(0.5);
-    const c = mix(cs(0.31, 0.29, 0.27), cs(0.55, 0.50, 0.44), n);
-    return atm.tenyeix(mix(c, cs(0.42, 0.37, 0.24), smoothstep(0.8, 0.97, normalWorld.y).mul(smoothstep(0.5, 0.65, mx_fractal_noise_float(p.mul(2.2), 2).mul(0.5).add(0.5)))));
-  })();
   const fusta = new THREE.MeshStandardNodeMaterial({ roughness: 0.9 });
   fusta.colorNode = Fn(() => atm.tenyeix(mix(cs(0.26, 0.22, 0.18), cs(0.46, 0.41, 0.35), mx_fractal_noise_float(positionWorld.mul(vec3(0.3, 1.5, 0.3)), 3).mul(0.5).add(0.5))))();
-  const rovell = new THREE.MeshStandardNodeMaterial({ roughness: 0.8, metalness: 0.3 });
-  rovell.colorNode = Fn(() => atm.tenyeix(mix(cs(0.24, 0.13, 0.08), cs(0.50, 0.30, 0.18), mx_fractal_noise_float(positionWorld.mul(4), 3).mul(0.5).add(0.5))))();
   const filferro = new THREE.MeshStandardNodeMaterial({ color: new THREE.Color(0.18, 0.16, 0.15), roughness: 0.6, metalness: 0.5 });
 
   /** Posa una peça en un grup local (girat cap al camí) i, si cal, un col·lisionador de caixa. */
@@ -46,38 +38,18 @@ export function fesFites(alcada: Alcada, mon: RAPIER.World, atm: Atmosfera): THR
   const lloc = (f: Fita) => { const { x, z, dir } = fita(f), o = new THREE.Group(); o.position.set(x, alcada(x, z), z); o.rotation.y = dir; g.add(o); return o; };
   let llavor = 7; const rnd = () => ((llavor = (llavor * 16807) % 2147483647) / 2147483647);
 
-  // ---- el rec: dues parets baixes de pedra al llarg del camí, el fons esquerdat i una comporta de ferro encallada ----
+  // ---- el rec i el molló, de pedra, i la comporta de ferro encallada: són de models/fites.py (1633); aquí, on es posen i on es topa ----
   {
-    const o = lloc('rec'), L = 16;
-    for (let k = 0; k < L / 0.5; k++) {
-      const z = -L / 2 + k * 0.5 + 0.25;
-      for (const s of [-1, 1]) {
-        const h = 0.3 + rnd() * 0.06 - (k > 20 && k < 24 && s > 0 ? 0.2 : 0);      // un tros de paret caigut
-        const y = alcada(o.position.x + Math.sin(o.rotation.y) * z, o.position.z + Math.cos(o.rotation.y) * z) - o.position.y;
-        peca(o, new THREE.BoxGeometry(0.22, h + 0.4, 0.48 + rnd() * 0.04), pedra, s * 0.42, y + (h + 0.4) / 2 - 0.52, z, 0, (rnd() - 0.5) * 0.05, (rnd() - 0.5) * 0.06);
-      }
-    }
-    peca(o, new THREE.BoxGeometry(0.62, 0.05, L), pedra, 0, -0.2, 0);
-    const zc = L / 2 - 1, c = new THREE.Group(); c.position.set(0, alcada(o.position.x + Math.sin(o.rotation.y) * zc, o.position.z + Math.cos(o.rotation.y) * zc) - o.position.y - 0.2, zc); o.add(c);
-    for (const s of [-1, 1]) peca(c, new THREE.BoxGeometry(0.07, 1.1, 0.07), rovell, s * 0.36, 0.45, 0);
-    peca(c, new THREE.BoxGeometry(0.8, 0.07, 0.07), rovell, 0, 1.0, 0);
-    peca(c, new THREE.BoxGeometry(0.62, 0.42, 0.025), rovell, 0, 0.12, 0);       // la planxa, abaixada: fa anys que no hi passa aigua
-    peca(c, new THREE.CylinderGeometry(0.018, 0.018, 0.75, 8), rovell, 0, 0.7, 0);
-    peca(c, new THREE.TorusGeometry(0.16, 0.018, 6, 20), rovell, 0, 1.14, 0, Math.PI / 2 - 0.25);
-    xoca(c, 0.85, 1.1, 0.12);
-  }
-
-  // ---- el molló: pedres planes apilades, una mica tort ----
-  {
-    const o = lloc('mollo'); let y = -0.05;
-    for (let k = 0; k < 10; k++) {
-      const r = 0.6 - k * 0.045 + rnd() * 0.05, h = 0.15 + rnd() * 0.05;
-      const m = peca(o, new THREE.DodecahedronGeometry(1, 0), pedra, (rnd() - 0.5) * 0.08 + k * 0.012, y + h / 2, (rnd() - 0.5) * 0.08, (rnd() - 0.5) * 0.15, rnd() * 6, (rnd() - 0.5) * 0.15);
-      m.scale.set(r, h * 0.62, r * (0.8 + rnd() * 0.3)); y += h * 0.92;
-    }
-    const c = peca(o, new THREE.DodecahedronGeometry(1, 0), pedra, 0.75, 0.06, 0.3, 0.4, 1, 0.2); c.scale.set(0.2, 0.09, 0.16);     // una que ha caigut
-    o.updateWorldMatrix(true, false); const p = o.getWorldPosition(new THREE.Vector3());
-    mon.createCollider(RAPIER.ColliderDesc.cylinder(y / 2, 0.5).setTranslation(p.x, p.y + y / 2, p.z).setFriction(0.8));
+    const o = lloc('rec'), L = 16, zc = L / 2 - 1, terra = (x: number, z: number) => { const s = Math.sin(o.rotation.y), k = Math.cos(o.rotation.y); return alcada(o.position.x + s * z + k * x, o.position.z + k * z - s * x) - o.position.y; };
+    const c = new THREE.Group(); c.position.set(0, terra(0, zc) - 0.2, zc); o.add(c); const caixa = new THREE.Object3D(); c.add(caixa); xoca(caixa, 0.85, 1.1, 0.12);
+    for (let k = 0; k < 256; k++) rnd();      // (la tanca ha de quedar com era: la sort que gastaven les pedres d'abans)
+    const m = lloc('mollo'); let y = -0.05; for (let k = 0; k < 10; k++) { rnd(); y += (0.15 + rnd() * 0.05) * 0.92; for (let j = 0; j < 6; j++) rnd(); }
+    mon.createCollider(RAPIER.ColliderDesc.cylinder(y / 2, 0.5).setTranslation(m.position.x, m.position.y + y / 2, m.position.z).setFriction(0.8));
+    void carregaPeces('fites', 'pedres', ['mollo', 'comporta']).then((p) => { m.add(p.mollo); c.add(p.comporta); });
+    void carregaPeces('fites', 'rec', ['rec']).then(({ rec }) => {      // plana: cada punt segueix el terreny
+      const p = rec.geometry.attributes.position as THREE.BufferAttribute; for (let i = 0; i < p.count; i++) p.setY(i, p.getY(i) + terra(p.getX(i), p.getZ(i)));
+      rec.geometry.computeBoundingSphere(); rec.geometry.computeBoundingBox(); o.add(rec);
+    });
   }
 
   // ---- la tanca: pals cada 2,4 m, alguns de tort i un a terra, i dos filferros que es trenquen al mig ----
