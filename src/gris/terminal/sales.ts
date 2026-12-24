@@ -26,7 +26,7 @@ export const PORTA_ESC = (x: number) => V(x, 2.74, 9.36);
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 // Cabal és de la Kessel com Nimbus, però més vella i humida: grisos més foscos i una mica verds
-const MUR = '#9a9e9c', TERRA = '#717672', SOSTRE = '#b5b9b7', FERRO = '#5b626a', FUSTA = '#9a8463', TOCA = '#c8452e', GROC = '#d8b13a', AIGUA = '#2e4a45';
+const MUR = '#9a9e9c', TERRA = '#717672', SOSTRE = '#b5b9b7', FERRO = '#5b626a', FUSTA = '#9a8463', TOCA = '#c8452e', GROC = '#d8b13a', AIGUA = '#2e4a45', BANC = '#9a8465';
 
 /** L'esfera d'un comptador: graus de 0 a 100, el nom i «m³ × 1000». */
 export function esferaTex(nom: string): THREE.CanvasTexture {
@@ -66,7 +66,7 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
   cx(1, 23, 5.4, 5.7, 4.6, 5.0, FERRO, false); const carro = peca(scene, new THREE.BoxGeometry(1, 0.5, 1), GROC, V(8, 5.1, 4.8));
   const cables = [-0.6, 1.6].map((dx) => { const c = peca(scene, new THREE.CylinderGeometry(0.025, 0.025, 1, 6), '#2a2b2d', V(8 + dx, 4.4, 4.8)); c.geometry.translate(0, -0.5, 0); c.userData.dx = dx; c.visible = false; return c; });
   // els bancs i el banc de la targeta, la roda groga i el rètol
-  cx(13, 17, 0, 0.9, 0.2, 1.1, FUSTA); cx(13, 17, 0.9, 2.4, 0.02, 0.2, FERRO);
+  cx(13, 17, 0, 0.9, 0.2, 1.1, BANC); cx(13, 17, 0.9, 2.4, 0.02, 0.2, FERRO);      // (1596) el banc, a l'acabat, és de debò (models/terminal.py, banc)
   const targeta = new THREE.Group(); targeta.position.set(49.9, 0.81, 0.75); scene.add(targeta); targeta.visible = false;
   { const c = document.createElement('canvas'); c.width = 256; c.height = 160; const g = c.getContext('2d')!; g.fillStyle = '#d9d2bf'; g.fillRect(0, 0, 256, 160); g.fillStyle = '#5e221b'; g.fillRect(0, 0, 256, 34);
     g.fillStyle = '#efe9da'; g.font = '700 24px system-ui, sans-serif'; g.fillText('KESSEL', 12, 26); g.fillStyle = '#23211e'; g.font = '600 20px system-ui, sans-serif'; g.fillText('MANTENIMENT · CABAL', 12, 70); g.fillText('ACCÉS: HANGAR', 12, 100);
