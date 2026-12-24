@@ -50,7 +50,7 @@ import { Cami } from './cami-joc';
 import { Desguas, ESCALA_PORTA } from './desguas';
 import { Buidatge } from './buidatge';
 import { costatLlac, mascaraRiuada } from './riuada';
-import { GIR_PRESA } from './vall';
+import { GIR_PRESA, dePresa } from './vall';
 import { IriReal } from './iri-real';
 import { VetReal } from './vet-real';
 import { ProvaVol, type Balisa } from './vol';
@@ -403,6 +403,9 @@ async function main() {
         }
       }
     } else encalla.n = 0;
+    // (1612) si tot i així va a parar al fons, entre els contraforts d'aigües avall (un pou sense sortida, 22 m sota la coronació), torna a dalt
+    { const q = dePresa(bruna.pos.x, bruna.pos.z); if (!dins && Math.abs(q.llarg) > 7 && Math.abs(q.llarg) < 48 && q.llac < -5.4 && q.llac > -26 && bruna.pos.y < 18) {
+      if (bici.muntada) bici.v = 0; bruna.teletransporta(aPresa(q.llarg, 23.35, -3.4)); molles.length = 0; } }
     riuada.visible = guio.riuada;
     const tope = bruna.pos.x > 300 && bruna.pos.z < -330 ? 640 : 560;          // (al congost, l'esllavissada és més enllà)
     if (Math.hypot(bruna.pos.x, bruna.pos.z) > tope && Math.hypot(bruna.pos.x, bruna.pos.z) > Math.hypot(abans.x, abans.z)) bruna.teletransporta(abans);   // la vall s'acaba aquí (provisional)

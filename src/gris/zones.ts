@@ -79,14 +79,15 @@ export class Zones {
     // dalt s'hi passeja: la coronació, l'ampit i la barana, la caseta, els cargols de les comportes, els fanals i la grua (mides de presa.py)
     const gir = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), GIR_PRESA), T = 23.2;
     const solid = (x: number, y: number, z: number, w: number, h: number, d: number) => { const p = aPresa(x, y + h / 2, z); this.mon.createCollider(RAPIER.ColliderDesc.cuboid(w / 2, h / 2, d / 2).setTranslation(p.x, p.y, p.z).setRotation(gir).setFriction(0.8)); };
-    solid(0, T - 0.55, 0, 97, 0.55, 10.6); solid(0, T, 4.95, 97, 1.35, 0.35); solid(0, T, -4.9, 97, 1.2, 0.12);
+    solid(0, T - 0.55, 0, 97, 0.55, 10.6); solid(0, T, 4.95, 97, 1.35, 0.35); solid(0, T, -4.95, 97, 1.4, 0.3);      // (1612: la d'avall, més gruixuda i alta, que la bici no la salti)
     solid(-16.5, T, -0.4, 8.5, 4.2, 5.2); solid(-16.5, T + 4.2, -0.4, 9.7, 0.35, 6.6);
     for (const x of [-27.5, -16.5]) solid(x, T, 4.2, 3.9, 1.1, 1.5);
     for (const x of [-44, -33, 0, 22, 33, 44]) solid(x, T, 4.4, 0.16, 4.6, 0.16);
     for (const x of [24.2, 30.8]) { for (const z of [-3.2, 3.2]) solid(x, T, z, 0.3, 5, 0.3); solid(x, T, -2.4, 0.3, 1.9, 1.7); }
     // (1550) on el terraplè s'ajunta amb la presa, aigües avall hi ha un estimball de 15 m fins al peu de la presa: una paret (invisible, a tocar de
     // l'ampit) que no deixa baixar pel talús cap al forat
-    for (const k of [-1, 1]) solid(k * 48.3, 0, -11.6, 0.4, T + 2.2, 12.6);
+    // (1612) i fins a tocar la barana d'aigües avall: entre totes dues quedava un pas de 34 cm per on la bici, de biaix, sortia de la coronació
+    for (const k of [-1, 1]) solid(k * 48.3, 0, -11.35, 0.4, T + 2.2, 13.1);
   }
 
   /** L'entrada del poble i els patis (models/poble.py). `xoc`: les caixes que fan nosa. */
