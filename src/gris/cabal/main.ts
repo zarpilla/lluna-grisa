@@ -98,7 +98,7 @@ async function surt(): Promise<void> {
   mirant = 0; pla.treu(); pujada.sola = true; e.ocupada = false;
 }
 /** El cap de la Vet en una escena: amunt (1) o cap a les mans (−1). I el que hi té. */
-let mirant = 0, mirantK = 0, aLesMans: THREE.Object3D | null = null, mansK = 0;
+let mirant = 0, mirantK = 0, aLesMans: THREE.Object3D | null = null, mansK = 0, agafatT = 0;
 /** La pila: de lluny, les tres coses de prop, i la que tria, a les mans mentre l'Iri li pregunta què ha trobat. */
 async function laPila(): Promise<void> {
   e.ocupada = true; const P = LLOCS.pila, f = V(1, 0, -1).normalize(), c = V(f.z, 0, -f.x), B = P.clone().addScaledVector(f, -7.55).setY(0.05), a_ = (endavant: number, y: number, costat: number) => B.clone().addScaledVector(f, endavant).addScaledVector(c, costat).setY(y);
@@ -106,7 +106,7 @@ async function laPila(): Promise<void> {
   pla.posa([a_(-3.6, 0.7, 1.7), a_(6, 2.5, 0)], [a_(-2.9, 1.1, 1.3), a_(6, 2.2, 0)], 6, 52); await veus.diu('cf-pi1');
   pla.posa([a_(0.05, 1.5, 0.62), a_(1.0, 0.5, 0)], [a_(0.2, 1.36, 0.5), a_(1.02, 0.5, 0)], 7, 46); e.cosa = (await veus.tria('cf-t-cullera', 'cf-t-sabata', 'cf-t-pissarra', 'cf-t-res')) ?? 'cf-t-res';
   const o = coses[e.cosa.slice(5)]; if (o) { pla.posa([a_(0.7, 0.95, 2.1), a_(0.35, 0.75, 0)], null, 1, 44); bruna.allarga(o.position.clone(), familia('cfPila')); await mira(1.0); so.cop(700, 0.06, 0.2); aLesMans = o; await mira(0.9); }
-  mirant = o ? -1 : 0; pla.posa([a_(1.2, 1.5, 0.5), a_(0, 1.42, 0)], [a_(1.05, 1.5, 0.42), a_(0, 1.45, 0)], 7, 36); await mira(o ? 1.4 : 0.3); await veus.diu('cf-pi2'); mirant = 0; await mira(0.7); await veus.diu('cf-pi3');
+  mirant = o ? -1 : 0; pla.posa([a_(1.35, 1.52, 0.5), a_(0.05, 1.27, 0)], [a_(1.2, 1.52, 0.42), a_(0.05, 1.3, 0)], 7, 38); await mira(o ? 1.4 : 0.3); await veus.diu('cf-pi2'); mirant = 0; await mira(0.7); await veus.diu('cf-pi3');
   if (o) { mirant = -1; await mira(0.9); o.visible = false; aLesMans = null; } mirant = 0; pla.treu(); e.ocupada = false;
 }
 // picar un dipòsit: el buit ressona; i a la tempesta, l'Iri diu si s'hi acosta
@@ -249,9 +249,9 @@ function pas(dt: number): void {
 }
 function pinta(dt: number): void {
   // les mans i el cap, a les escenes
-  mansK = damp(mansK, aLesMans ? 1 : 0, 5, dt); mirantK = damp(mirantK, mirant, 4, dt); const fv = V(Math.sin(bruna.rumb), 0, Math.cos(bruna.rumb)); bruna.tiba.w = mansK; bruna.tiba.enrere = 0; bruna.tiba.on.copy(bruna.pos).addScaledVector(fv, 0.3).setY(bruna.pos.y + 1.2);
+  mansK = damp(mansK, aLesMans ? 1 : 0, 5, dt); mirantK = damp(mirantK, mirant, 4, dt); const fv = V(Math.sin(bruna.rumb), 0, Math.cos(bruna.rumb)); bruna.portant.w = mansK; bruna.portant.on.copy(bruna.pos).addScaledVector(fv, 0.31).setY(bruna.pos.y + 1.16);
   if (Math.abs(mirantK) > 0.01) { const esq = V(fv.z, 0, -fv.x); bruna.giraMon('Neck', esq, -0.22 * mirantK); bruna.giraMon('Head', esq, -0.3 * mirantK); }
-  if (aLesMans) { aLesMans.position.lerp(bruna.tiba.on.clone().addScaledVector(fv, 0.05).setY(bruna.tiba.on.y + 0.02), 1 - Math.exp(-dt * 7)); aLesMans.quaternion.slerp(new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), bruna.rumb + Math.PI).multiply(new THREE.Quaternion().setFromAxisAngle(V(1, 0, 0), 0.75)), 1 - Math.exp(-dt * 7)); }
+  if (aLesMans) { const k = 1 - Math.exp(-dt * 7); agafatT += dt; aLesMans.position.lerp(bruna.portant.sot, agafatT > 0.8 ? 1 : k); aLesMans.quaternion.slerp(new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), bruna.rumb + Math.PI).multiply(new THREE.Quaternion().setFromAxisAngle(V(1, 0, 0), 0.32)), k); } else agafatT = 0;
   camp.pas(dt, bruna.pos); mouCamera(dt); pujada?.pas(dt, camera, V(1 + rafega * 9, 0, 0)); const p = bruna.pos, fx = Math.sin(bruna.rumb), fz = Math.cos(bruna.rumb); llum.intensity = damp(llum.intensity, TEMPS[e.fase].llum * (e.llum ? 1 : 0.18), 3, dt); llum.position.set(p.x + fx * 0.25, p.y + 1.62, p.z + fz * 0.25); llum.target.position.set(p.x + fx * 6, p.y + 0.4, p.z + fz * 6);
   accio = accions.filter(potTocar).sort((x, w) => (x.id.startsWith('dip') ? 1 : 0) - (w.id.startsWith('dip') ? 1 : 0) || aPla(x.on, p) - aPla(w.on, p))[0] ?? null; el('accio').classList.toggle('hi', !!accio && !e.negre && !veus.parlant); if (accio) el('accio').innerHTML = `<kbd>E</kbd> ${T.accions[accio.nom]}`;
   const s = e.t - senti.t, o = e.fase === 'tempesta' && s < 0.9 ? Math.sin(Math.min(1, s / 0.9) * Math.PI) * (0.25 + 0.75 * senti.f) : 0; hOida.classList.toggle('hi', o > 0); hOida.style.opacity = String(o); hOida.style.transform = `rotate(${senti.a}rad)`; vel.style.opacity = String(rafega * 0.9);
