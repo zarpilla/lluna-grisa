@@ -10,7 +10,8 @@
  *                                 travessa torna a la terminal (?inici=); a la partida, hi entra des de la terminal i es desa
  *   sense ?inici, ?bot ni ?nou       on era la partida desada
  */
-import { zonaDesada } from './desa';
+import { copia, zonaDesada } from './desa';
+import { engegaEstadistiques } from './estadistiques';
 import { posaTitolPart } from './part';
 import { engegaPausa } from './pausa';
 import { engegaPartides } from './partides';
@@ -27,6 +28,6 @@ const hangar = !epileg && (Q.has('hangar') || (INICI ? INICIS_HANGAR.includes(IN
 const terminal = !epileg && !hangar && (Q.has('terminal') || (INICI ? INICIS_TERMINAL.includes(INICI) : desada === 'terminal'));
 const cisterna = !hangar && !terminal && (Q.has('cisterna') || (INICI ? INICIS_CISTERNA.includes(INICI) : desada === 'cisterna'));
 const presa = !hangar && !cisterna && !terminal && (Q.has('presa') || (INICI ? INICIS_PRESA.includes(INICI) : desada === 'presa'));
-posaTitolPart(); engegaPartides(); engegaPausa();      // (les partides primer: amb la llista oberta, les tecles són seves)
+posaTitolPart(); engegaEstadistiques(!copia(), document.documentElement.dataset.part); engegaPartides(); engegaPausa();      // (les partides primer: amb la llista oberta, les tecles són seves)
 document.documentElement.dataset.zona = vestit ? 'nimbus' : cabalfora ? 'cabal' : epileg ? 'cisterna' : hangar ? 'hangar' : terminal ? 'terminal' : cisterna ? 'cisterna' : presa ? 'presa' : 'vall';
 await (vestit ? import('./nimbus/main') : cabalfora ? import('./cabal/main') : epileg ? import('./epileg/main') : hangar ? import('./hangar/main') : terminal ? import('./terminal/main') : cisterna ? import('./cisterna/main') : presa ? import('./presa/main') : import('./main'));

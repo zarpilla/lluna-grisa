@@ -28,6 +28,7 @@ import { FONS, GUARDA_Y, HANGAR, MOLLS, MOLL_IRI, PIS, PORTA_ESC, cosGuarda3, fe
 import { carregaPeces } from '../peces';
 import { Banderola } from './banderola';
 import { desaHangar, desaTemps, desaVol, esborraHangar, llegeixHangar, ombraVista, posaZona } from '../desa';
+import { statsTram } from '../estadistiques';
 import { despres, tempsJoc } from '../temps';
 import { escalfa } from '../escalfa';
 
@@ -119,7 +120,7 @@ const L = (...ids: Linia[]) => veus.diu(...ids), C = (...ids: Linia[]) => void v
 let ocupada = false, negre = false, acabat = false;
 /** La porta de l'escotilla de la Guarda 3: 0 tancada, 1 oberta (s'aplica cada fotograma: el model arriba tard). */
 let portaEsc = 0;
-const acabaTram = (n: Tram) => { if (e.trams[n] === undefined) { e.trams[n] = e.t - e.tTram; e.tTram = e.t; } };
+const acabaTram = (n: Tram) => { if (e.trams[n] === undefined) { statsTram('hangar', n); e.trams[n] = e.t - e.tTram; e.tTram = e.t; } };
 const actiu = () => (e.qui === 'vet' ? vet : iri);
 pintaQ(e.nivell ? 'NIVELL 40\nPRESSIÓ: SÍ\nNO OBRIR' : 'NIVELL 0\nPRESSIÓ: SÍ\nNO OBRIR');
 

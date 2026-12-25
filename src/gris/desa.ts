@@ -6,6 +6,8 @@
  * Amb ?inici= o ?bot no es llegeix ni es desa (són proves); ?nou l'esborra i comença de zero, i a la pantalla de començar, la tecla N també.
  * Les partides guardades amb nom (partides.ts) són còpies de tot això, i no s'esborren mai soles.
  */
+import { statsFeta } from './estadistiques';
+
 const CLAU = 'lluna-grisa-vall', CLAU_PRESA = 'lluna-grisa-presa', CLAU_CISTERNA = 'lluna-grisa-cisterna', CLAU_TERMINAL = 'lluna-grisa-terminal', CLAU_ZONA = 'lluna-grisa-zona', CLAU_HANGAR = 'lluna-grisa-hangar', CLAU_VOL = 'lluna-grisa-vol', VERSIO = 1;
 const CLAU_FORA = { nimbus: 'lluna-grisa-nimbus', cabal: 'lluna-grisa-cabal' };
 /** En carregar una partida guardada (partides.ts) la pàgina es torna a carregar: fins llavors, ningú no hi escriu a sobre (l'autosave de sortir, per exemple). */
@@ -46,7 +48,7 @@ const CLAU_TEMPS = 'lluna-grisa-temps';
 export type PartTemps = 'vall' | 'presa' | 'cisterna' | 'negada' | 'terminal' | 'hangar' | 'vol' | 'epileg';
 export function llegeixTemps(): Partial<Record<PartTemps, Record<string, number>>> { try { return JSON.parse(localStorage.getItem(CLAU_TEMPS) ?? '{}') ?? {}; } catch { return {}; } }
 export function desaTemps(p: PartTemps, trams: Record<string, number>): void {
-  const t = llegeixTemps(); t[p] = { ...trams }; try { escriu(CLAU_TEMPS, JSON.stringify(t)); } catch { /* res */ }
+  const t = llegeixTemps(); if (!t[p]) statsFeta(p); t[p] = { ...trams }; try { escriu(CLAU_TEMPS, JSON.stringify(t)); } catch { /* res */ }
 }
 
 /** Els recordatoris ja dits (recordatori.ts): cada frase, un sol cop per partida. */

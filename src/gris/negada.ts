@@ -10,6 +10,7 @@
  *   ?inici=negada-dins    a la cambra de bombes (acte 4)
  *   ?inici=negada-vol     la part 5, el vol (volta.ts): només l'escena, amb la barca amarrada a la boia, i el focus (escombraVol)
  */
+import { statsTram } from './estadistiques';
 import * as THREE from 'three/webgpu';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -354,7 +355,7 @@ export class Negada {
   }
 
   async avis(...l: Linia[]) { this.avisos.push(l[0] as string); for (const f of [660, 550, 440]) { this.so.to(f, f, 0.5, 0.2); await espera(0.32); } await espera(0.4); await this.veus.diu(...l); }
-  private acaba(nom: string) { if (this.trams[nom] === undefined) { this.trams[nom] = this.t - this.tram; this.tram = this.t; } }
+  private acaba(nom: string) { if (this.trams[nom] === undefined) { statsTram('negada', nom); this.trams[nom] = this.t - this.tram; this.tram = this.t; } }
   get tramsFets(): Record<string, number> { return this.trams; }
 
   /** La tecla L: el llum del casc. */

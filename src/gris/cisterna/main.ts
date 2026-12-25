@@ -22,6 +22,7 @@ import { Recordatori, grupDe } from '../recordatori';
 import { placa } from '../presa/sales';
 import { ENCALLADES, ENTRADA, FONS, HANGAR, MANEGA, RESCLOSES, TRAMS, acabatPeces, feSales, type Pla } from './sales';
 import { decideix, desaCisterna, desaFora, desaTemps, esborraCisterna, llegeixCisterna, posaZona } from '../desa';
+import { statsTram } from '../estadistiques';
 import { despres, tempsJoc } from '../temps';
 import { escalfa } from '../escalfa';
 
@@ -81,7 +82,7 @@ const sup = { t: -1, zona: '' as Zona | '', calma: 0 };
 // (gir del 2026-12-23) espatllar-la és una decisió: sense el rodet, raig fluix (la Confraria paga hores de mànega); sense el filtre, Nimbus para a netejar (i a la Draga beuen aigua tèrbola)
 const bombaBona = () => e.bomba.acoblament && e.bomba.rodet !== e.bomba.filtre, cabal = () => (!e.bomba.acoblament ? 0 : e.bomba.rodet ? 1 : 0.5);
 const llesta = () => e.valvula === 'muntada' && e.aiguaFet && e.quadre;
-const acabaTram = (n: Tram) => { if (e.trams[n] === undefined) { e.trams[n] = e.t - e.tTram; e.tTram = e.t; } };
+const acabaTram = (n: Tram) => { if (e.trams[n] === undefined) { statsTram('cisterna', n); e.trams[n] = e.t - e.tTram; e.tTram = e.t; } };
 
 // ---- Una pregunta d'interfon: la diu, espera la resposta i torna si era la bona ----
 async function pregunta(linia: Linia, ops: Tria[], bona: Tria): Promise<boolean> {

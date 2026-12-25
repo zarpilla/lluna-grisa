@@ -23,6 +23,7 @@ import { Recordatori, grupDe } from '../recordatori';
 import { placa } from '../presa/sales';
 import { FONS, GUARDA_Y, HANGAR, MOLLS, MOLL_IRI, TALLER, cosGuarda3, feSales } from './sales';
 import { decidit, desaFora, desaTemps, desaTerminal, esborraHangar, esborraTerminal, llegeixTerminal, marcaOmbra, posaZona } from '../desa';
+import { statsTram } from '../estadistiques';
 import { despres, tempsJoc } from '../temps';
 import { escalfa } from '../escalfa';
 
@@ -69,7 +70,7 @@ const fet = new Set<string>(PARTIDA?.fet ?? []), un = (id: string, f: () => void
 const L = (...ids: Linia[]) => void veus.diu(...ids), C = (...ids: Linia[]) => void veus.comenta(...ids);
 let ocupada = false, negre = false, acabat = false;
 const sup = { t: -1, zona: '' as Zona | '', calma: 0 };
-const acabaTram = (n: Tram) => { if (e.trams[n] === undefined) { e.trams[n] = e.t - e.tTram; e.tTram = e.t; } };
+const acabaTram = (n: Tram) => { if (e.trams[n] === undefined) { statsTram('terminal', n); e.trams[n] = e.t - e.tTram; e.tTram = e.t; } };
 const sabTot = () => e.sirena && e.aigua && e.registre;
 
 // ---- Les tecles ----

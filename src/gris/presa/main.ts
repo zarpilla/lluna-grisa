@@ -22,6 +22,7 @@ import { esperaTitol, partSeguent } from '../part';
 import { ESCALES, feSales } from './sales';
 import { AcabatSales } from './acabat';
 import { decideix, desa, desaPresa, desaTemps, esborraPresa, llegeix, llegeixPresa, posaZona } from '../desa';
+import { statsTram } from '../estadistiques';
 import { despres, tempsJoc } from '../temps';
 import { escalfa } from '../escalfa';
 
@@ -310,7 +311,7 @@ await renderer.setAnimationLoop(() => {
 
   const z = zona(bruna.pos), k = CAMERES[z](bruna.pos), mira = V(bruna.pos.x, bruna.pos.y + 1, bruna.pos.z).lerp(k.mira, k.q);
   if (z !== zonaAra || frame < 3) { camera.position.copy(k.pos); cap.copy(mira); } else { camera.position.lerp(k.pos, 1 - Math.exp(-dt * 5)); if (z === 'gabia') camera.position.copy(k.pos); cap.lerp(mira, z === 'gabia' ? 1 : 1 - Math.exp(-dt * 7)); }
-  zonaAra = z; arriba(z); if (frame % 15 === 0) musica.posa(['menjador', 'sopa', 'amagada', 'caseta', 'escala2'].includes(z) ? 'dins' : 'kessel'); musica.actualitza(false); camera.lookAt(cap); const f = k.fov ?? 57; if (f !== fov) { camera.fov = fov = f; camera.updateProjectionMatrix(); }
+  zonaAra = z; arriba(z); if (!fet.has('st-' + z)) { fet.add('st-' + z); statsTram('presa', z); } if (frame % 15 === 0) musica.posa(['menjador', 'sopa', 'amagada', 'caseta', 'escala2'].includes(z) ? 'dins' : 'kessel'); musica.actualitza(false); camera.lookAt(cap); const f = k.fov ?? 57; if (f !== fov) { camera.fov = fov = f; camera.updateProjectionMatrix(); }
   yawFix = Math.atan2(k.pos.x - mira.x, k.pos.z - mira.z);
   // la llum: a prop del sostre de la sala on és
   art.peus.value.copy(bruna.pos); art.segueix(bruna.pos);
