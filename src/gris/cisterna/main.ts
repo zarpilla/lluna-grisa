@@ -350,7 +350,7 @@ function arriba(z: Zona): void {
   if (z === 'comptadors' && !e.cap && !ocupada && sup.t < 0 && ara > sup.calma && bruna.pos.x > 123) {
     void (async () => {
       ocupada = true; const ok = await pregunta('ci-c1', ['ci-t-arreglo', 'ci-t-mirava', 'ci-t-manteniment'], 'ci-t-manteniment') && await pregunta('ci-c2', ['ci-t-saps', 'ci-t-quehiha', 'ci-t-exist'], 'ci-t-exist');
-      ocupada = false; if (ok) { e.cap = true; await veus.diu('ci-c3'); portaCap = ara + 6; } else supervisor();
+      ocupada = false; if (ok) { e.cap = true; portaCap = Infinity; await veus.diu('ci-c3'); portaCap = ara + 6; } else supervisor();
     })();
   }
 }
@@ -359,7 +359,7 @@ let portaCap = 0, resDit = false;
 function capDeTorn(): void {
   if (!e.cap || zonaAra !== 'comptadors' || ocupada || veus.parlant || ara < portaCap) return;
   portaCap = ara + (e.disset ? 60 : 18); void veus.diu('ci-c-porta1', 'ci-c-porta2')      // (un cop après el disset, ja no cal sentir-ho tan sovint: 1487)
-     .then(() => { if (!e.disset) { e.disset = true; C('ci-c-disset'); } });
+     .then(() => { if (!e.disset) { e.disset = true; portaCap = ara + 60; C('ci-c-disset'); } });
 }
 
 // ---- Les tecles ----

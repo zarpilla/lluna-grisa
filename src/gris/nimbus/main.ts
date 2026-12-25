@@ -184,7 +184,7 @@ addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; cam
 // ---- L'HUD del vestit: el punt del mig (on sortirà), l'aigua i la zona ----
 const css = document.createElement('style'); css.textContent = `#vsHud { left: 22px; top: 18px; font: 500 14px/1.6 ui-monospace, monospace; color: #ffb35c; text-shadow: 0 0 6px rgba(255,150,60,.5); } #vsHud .zona { color: #ff7a6b; }
   #vsPunt { left: 50%; top: 50%; width: 8px; height: 8px; margin: -4px; border-radius: 50%; background: #eef0f1; } #vsPunt::after { content: ""; position: absolute; inset: -11px; border-radius: 50%; border: 2px solid #7ef0d0; opacity: var(--f, 0); transform: scale(calc(1.7 - .7 * var(--f, 0))); }
-  #vsAjuda { left: 22px; top: 84px; font: 15px/1.75 system-ui; background: rgba(11,13,16,.62); padding: 10px 16px; border-radius: 8px; white-space: pre-line; } #ajuda { display: none; } html.pla #vsHud, html.pla #vsAjuda, html.pla #vsPunt, html.pla #pista { opacity: 0 !important; }`; document.head.append(css);
+  #vsAjuda { left: 22px; top: 84px; font: 15px/1.75 system-ui; background: rgba(11,13,16,.62); padding: 10px 16px; border-radius: 8px; white-space: pre-line; } #ajuda { display: none; } html.pla #vsHud, html.pla #vsAjuda, html.pla #vsPunt, html.pla #pista, html.pla #clicaRatoli { opacity: 0 !important; }`; document.head.append(css);
 const hud = (id: string) => { const d = document.createElement('div'); d.id = id; d.className = 'hud'; document.body.append(d); return d; }, hVest = hud('vsHud'), hPunt = hud('vsPunt'), hAjuda = hud('vsAjuda'); hAjuda.innerHTML = X.ajuda;
 
 const F = RAPIER.QueryFilterFlags.EXCLUDE_KINEMATIC, pivot = V(), rellotge = new THREE.Timer(); let dist = 4.6, frame = 0, engegat = false, fov = 66, ag = 0;
