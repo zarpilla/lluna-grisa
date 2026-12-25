@@ -74,7 +74,9 @@ export class Bruna {
   quietaFixa = false;
   private gest = { t: 1, on: new THREE.Vector3() };   // allarga el braç cap a un punt (agafar, obrir): t de 0 a 1
   /** (1390) El gest de mocap que fa (GESTOS): on és del clip (`u`, s), la fase (0 hi va, 1 s'hi està, 2 torna o es fon), el pes i si s'ha tallat. */
-  private gesto: { n: string; u: number; fase: 0 | 1 | 2; t: number; w: number; v: number; on: THREE.Vector3; talla: boolean } | null = null;
+  private gesto: { n: string; u: number; fase: 0 | 1 | 2; t: number; w: number; v: number; on: THREE.Vector3; talla: boolean; aguanta?: boolean } | null = null;
+  /** (1674) Ajupida mentre sigui cert (amagar-se): el gest de collir de terra, aturat a baix i sense allargar la mà. */
+  ajupida = false;
   /** Estirar una corda amb les dues mans: `w` el pes (0 res), `on` on són les mans (al món) i `enrere` quant es tira el cos enrere (0–1). */
   readonly tiba = { w: 0, on: new THREE.Vector3(), enrere: 0 };
   /** Una cosa petita al palmell de les dues mans, una al costat de l'altra (`w`, 0–1), a `on`. On ha quedat el sot de les mans, `sot`. */
@@ -226,6 +228,7 @@ export class Bruna {
     const fw = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw)), dr = new THREE.Vector3(-fw.z, 0, fw.x);
     const vol = fw.multiplyScalar(e.z).add(dr.multiplyScalar(e.x));
     if (vol.lengthSq() > 1) vol.normalize();
+    if (this.ajupida) this.anar = null;
     if (this.anar) {                                                  // (1390) cap a l'element d'una acció: camina fins a tocar-lo i la fa
       const a = this.anar; a.t += dt;
       if (vol.lengthSq() > 0.01 || this.estat !== 'terra') this.anar = null;
@@ -475,7 +478,10 @@ export class Bruna {
   }
   /** (1390) El gest de mocap (allarga): avança el clip i el barreja amb la resta (que hi deixa lloc). Si es mou o deixa de ser a terra, es fon. */
   private fesGesto(dt: number, hv: number): void {
+    const baix = this.ajupida && this.estat === 'terra' && this.accions.has('g_ajup') && !!this.info.g_ajup;
+    if (baix && !this.gesto?.aguanta) { if (this.gesto && this.gesto.n !== 'g_ajup') this.accions.get(this.gesto.n)!.setEffectiveWeight(0); this.gest.t = 1; this.gesto = { n: 'g_ajup', u: 0, fase: 0, t: 0, w: 0, v: THREE.MathUtils.clamp(this.info.g_ajup.durada / TOCA, 0.8, 2.4), on: this.pos.clone(), talla: false, aguanta: true }; }
     const g = this.gesto; if (!g) return;
+    if (g.aguanta) { if (baix) { g.talla = false; if (g.fase === 2) g.fase = 0; g.t = 0; hv = 0; } else if (g.fase !== 2) g.fase = 2; }
     const G = GESTOS[g.n], a = this.accions.get(g.n)!, dur = this.info[g.n].durada;
     g.t += dt; if (hv > 0.4 || this.estat !== 'terra') g.talla = true;
     if (g.talla) g.w -= dt / 0.2;
@@ -490,7 +496,7 @@ export class Bruna {
   }
   /** (1390) A sobre del gest, la mà (o les dues) acaba d'anar a l'element: com més a prop del contacte, més. */
   private gestoMans(): void {
-    const g = this.gesto; if (!g || this.estat !== 'terra') return; const G = GESTOS[g.n]; if (!G.mans) return;
+    const g = this.gesto; if (!g || g.aguanta || this.estat !== 'terra') return; const G = GESTOS[g.n]; if (!G.mans) return;
     const k = 0.65 * THREE.MathUtils.smoothstep(g.w, 0, 1) * THREE.MathUtils.smoothstep(g.u / (this.info[g.n].durada * G.toca), 0.4, 1); if (k < 0.01) return;
     const r = this.rumb, esq = new THREE.Vector3(Math.cos(r), 0, -Math.sin(r));
     this.grup.updateMatrixWorld(true);

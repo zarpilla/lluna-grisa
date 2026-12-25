@@ -21,7 +21,7 @@ export function posaControls(f: () => Controls): void { controls = f; }
 /** El joc deixa anar el ratolí perquè s'ha acabat la part: no és cap pausa. */
 export function alliberaRatoli(): void { alliberat = true; document.exitPointerLock?.(); }
 
-const es3D = () => controls() !== 'sales';
+const es3D = () => controls() !== 'sales' && controls() !== 'terminal';
 const potser = () => !enPausa() && !alliberat && !sortint && !id('portada') && !id('avis-grafica') && !id('fi')?.classList.contains('hi');
 const ambPista = () => !!id('pista')?.classList.contains('hi');
 

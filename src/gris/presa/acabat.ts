@@ -27,6 +27,8 @@ export class AcabatSales {
   readonly forca = uniform(1);
   /** (1672) Un factor de llum propi de les sales (per exemple, bassals sota els llums), si n'hi ha. */
   zones?: THREE.Node<"float">;
+  /** El mateix, per als difusors dels llums. */
+  zonesDif?: THREE.Node<"float">;
   private bo = true;
 
   /** `carpeta` i `atles`: els de la presa (models/sales.py) o els de la cisterna (models/cisterna.py, a cisterna/). `tons`: el color de la llum d'un atles, si no és el de LLUM. */
@@ -39,6 +41,8 @@ export class AcabatSales {
   private llums: THREE.PointLight[] = [];
   private fonts: number[][] = [];
   private guany: Record<string, number> = {};
+  /** Les malles i els colors de cada atles, per si s'hi vol sumar una llum de debò (terminal/llanterna.ts). */
+  readonly malles: Record<string, { malla: THREE.Mesh; color: THREE.Texture }> = {};
   private tex?: (n: string, srgb: boolean) => Promise<THREE.Texture>;
   private ombra?: THREE.Node<"float">;
 
@@ -56,10 +60,10 @@ export class AcabatSales {
       const o = nodes.get(n); if (!o) return;
       const l = texture(ts[i * 2 + 1], uv()).r, m = new THREE.MeshBasicNodeMaterial();
       m.colorNode = texture(ts[i * 2], uv()).rgb.mul(l.mul(l).div(info.guany[n] as number)).mul(((c) => vec3(c.r, c.g, c.b))(this.tons[n] ?? LLUM)).mul(this.forca).mul(this.zones ? ombra.mul(this.zones) : ombra);
-      o.material = m; this.grup.add(o);
+      o.material = m; this.grup.add(o); this.malles[n] = { malla: o, color: ts[i * 2] };
     });
     const dif = nodes.get('difusors');
-    if (dif) { const m = new THREE.MeshBasicNodeMaterial(); m.colorNode = vec3(LLUM.r, LLUM.g, LLUM.b).mul(float(5)).mul(this.forca); dif.material = m; this.grup.add(dif); }
+    if (dif) { const m = new THREE.MeshBasicNodeMaterial(); m.colorNode = vec3(LLUM.r, LLUM.g, LLUM.b).mul(float(5)).mul(this.forca).mul(this.zonesDif ?? float(1)); dif.material = m; this.grup.add(dif); }
     this.posa(true);
   }
 
