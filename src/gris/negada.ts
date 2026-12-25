@@ -320,8 +320,10 @@ export class Negada {
     // la guarda: surt de la muntanya, beu i se'n va (sense `ocupat`: la guarda no marxa mentre ho és, i s'esperaven l'una a l'altra, 1497;
     // mentre dura el pla, `g.vista` ja no deixa tocar res)
     this.ocupat = false; await espera(1.5); this.estat = 'surt'; this.estatT = 0; this.avis('n-k-recollida');
-    while ((this.estat as Estat) !== 'fora') { this.g.vista = { pos: ull, a: this.guarda.position.clone(), fov: 14 }; if ((this.estat as Estat) === 'beu' && !this.vist.has('n-veu-beure')) { this.vist.add('n-veu-beure'); void this.veus.diu('n-i-pista', 'n-i-sendu'); } await espera(0.03); }
-    this.g.vista = null; await this.veus.diu('n-i-amb'); this.esperaFora = RECOLLIDA.fora;
+    // (1659: el pla s'acaba quan ha dit el que en pensa, no quan la guarda ha acabat de beure: eren 37 s de mirar-la de lluny. Beu i se'n va mentre ja es juga)
+    let dites = false; const t2 = this.t;
+    while (!dites && this.t - t2 < 40) { this.g.vista = { pos: ull, a: this.guarda.position.clone(), fov: 14 }; if ((this.estat as Estat) === 'beu' && !this.vist.has('n-veu-beure')) { this.vist.add('n-veu-beure'); void this.veus.diu('n-i-pista', 'n-i-sendu').then(() => espera(2)).then(() => { dites = true; }); } await espera(0.03); }
+    this.g.vista = null; await this.veus.diu('n-i-amb');
     this.acaba('nit'); this.pas = 'barca'; this.posaBarca(); this.ocupat = false;
   }
 
@@ -489,7 +491,7 @@ export class Negada {
     if (this.pas === 'barca' && this.barca.muntada) { this.acaba('barca'); this.pas = 'rem'; void this.veus.diu('n-i-bondia').then(() => { this.vist.add('bondia'); if (VISTA) void this.avis('n-k-vista'); }); }      // (si l'ombra de la caseta la va veure a la part 1, la Kessel ho recorda i el focus va més de pressa)
     if (this.pas === 'vol') return; this.recollida(dt); this.escombra(dt); if (this.pas === 'rem' || this.pas === 'barca') this.mira(dt);
     // de la boia estant: si la llanterna la troba mentre l'escotilla és oberta
-    if (this.purga === 'oberta' && this.llanternaHiMira && !this.barca.muntada && this.bruna.pos.distanceTo(BOIA) < 3 && !this.vist.has('ll-' + Math.floor(this.t / 9))) { this.vist.add('ll-' + Math.floor(this.t / 9)); void this.veus.comenta('n-i-llanterna'); }
+    if (this.purga === 'oberta' && !this.ocupat && this.llanternaHiMira && !this.barca.muntada && this.bruna.pos.distanceTo(BOIA) < 3 && !this.vist.has('ll-' + Math.floor(this.t / 9))) { this.vist.add('ll-' + Math.floor(this.t / 9)); void this.veus.comenta('n-i-llanterna'); }
     void this.vista_;
   }
 

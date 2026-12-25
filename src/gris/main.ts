@@ -253,6 +253,7 @@ async function main() {
     const m = on.distanceTo(bruna.pos); ONS.querySelector('span')!.textContent = tapat ? T.ui.altraBanda : tapaIri ? T.ui.darrere : m > 12 ? `${Math.round(m / 5) * 5} m` : '';
   };
 
+  el('ajuda').innerHTML = guio.p3 ? T.ui.ajudaNegada : T.ui.ajuda;                                 // (a la part 3 no hi ha timbre, i cal la L: 1666)
   posaControls(() => vol ? 'vol' : barca.muntada ? 'barca' : bici.muntada ? 'bici' : guio.p3 ? 'negada' : 'vall');
   const tecles = new Set<string>(); let bloqMaj = false;
   for (const n of ['keydown', 'keyup', 'mousemove'] as const) window.addEventListener(n, (e) => { bloqMaj = e.getModifierState('CapsLock'); });
@@ -346,6 +347,7 @@ async function main() {
   };
 
   if (!estil) await escalfa(renderer, scene, () => quadre.prepara(), () => quadre.pinta());      // (el que s'ha afegit després del clic: la guarda del vol, la barca… Per a totes dues vores: si no, estrebada quan la qualitat s'adapta)
+  if (iri) iri.posa(iri.casc);                                                                     // (escalfa torna a deixar-ho tot com era abans; si el guió li ha posat el vestit mentrestant, el desfeia: 1655)
   el('portada').remove(); let bons = 0; const obrim = performance.now() + 3000; surt = tempsJoc() + 5400; rellotge.update();
   renderer.setAnimationLoop(() => {
     rellotge.update();
