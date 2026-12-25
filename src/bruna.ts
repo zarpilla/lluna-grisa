@@ -384,6 +384,8 @@ export class Bruna {
   private surtDelCantell(mou: THREE.Vector3, dt: number): void {
     const alt = (dx: number, dz: number) => { const h = this.mon.castRay(new RAPIER.Ray({ x: this.pos.x + dx, y: this.pos.y + 0.3, z: this.pos.z + dz }, { x: 0, y: -1, z: 0 }), 2, true, RAPIER.QueryFilterFlags.EXCLUDE_SENSORS, undefined, this.col); return h ? this.pos.y + 0.3 - h.timeOfImpact : this.pos.y - 2; };
     const sota = alt(0, 0); if (sota > this.pos.y - 0.06) return;
+    // si camina cap al terra alt, puja un graó: ja hi arribarà. Si se l'empeny (més de pressa del que camina), rellisca de costat i no entra mai (1656)
+    { const l = Math.hypot(mou.x, mou.z); if (l > 0.1 * dt) { const d = alt((mou.x / l) * (RADI + 0.05), (mou.z / l) * (RADI + 0.05)); if (d > sota + 0.02 && d > this.pos.y - 0.12) return; } }
     const r = 0.22, xa = alt(r, 0), xb = alt(-r, 0), za = alt(0, r), zb = alt(0, -r), gx = xa - xb, gz = za - zb, g = Math.hypot(gx, gz);
     // al peu d'una rampa la càpsula ja toca el pendent i s'aixeca uns centímetres: el terra de pujada és més amunt que els peus, no és cap cantell (1508)
     if (Math.max(xa, xb, za, zb) > this.pos.y + 0.03) return;
