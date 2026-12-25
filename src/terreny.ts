@@ -107,7 +107,14 @@ export class Terreny {
         const capa = mix(cs(0.88, 0.87, 0.88), cs(1.08, 1.02, 0.94), estrat);
         const xarag = smoothstep(0.2, 0.7, mx_noise_float(vec3(p.x.mul(0.17), p.y.mul(0.018), p.z.mul(0.17))));
         const gra = mx_noise_float(p.mul(2.2)).mul(0.08).add(0.96);
-        c.assign(mix(base.mul(capa).mul(mix(float(1), float(0.7), xarag)).mul(gra), c, quantPla));
+        const roca = base.mul(capa).mul(mix(float(1), float(0.7), xarag)).mul(gra).toVar();
+        // de prop (el vol pel congost passa a tocar de les parets), blocs i esquerdes: si no, es veia llisa i borrosa (1671)
+        const prop = smoothstep(95, 25, length(p.sub(cameraPosition))).toVar();
+        If(prop.greaterThan(0), () => {
+          const bloc = mx_fractal_noise_float(vec3(p.x.mul(0.8), p.y.mul(1.5), p.z.mul(0.8)), 4), esq = mx_noise_float(vec3(p.x.mul(0.3).add(bloc.mul(0.35)), p.y.mul(0.75), p.z.mul(0.3))).abs();
+          roca.mulAssign(mix(float(1), bloc.mul(0.55).add(1).mul(mix(float(0.76), float(1), smoothstep(0.0, 0.04, esq))), prop));
+        });
+        c.assign(mix(roca, c, quantPla));
       });
       // el camí: terra trepitjada a les roderes i herba curta al mig i als marges
       const cami = this.cami;
@@ -147,6 +154,8 @@ export class Terreny {
         const ona = mx_noise_float(vec3(p.x.mul(0.011), p.y.mul(0.004), p.z.mul(0.011))).mul(7);
         const estrat = p.y.mul(0.3).add(p.x.mul(0.035)).add(ona).sin().mul(0.35);
         h.assign(mx_fractal_noise_float(vec3(p.x.mul(0.16), p.y.mul(0.22), p.z.mul(0.16)), 3).add(estrat).mul(dret));
+        const prop = smoothstep(95, 25, length(p.sub(cameraPosition))).toVar();      // (el mateix detall de prop que el color)
+        If(prop.greaterThan(0), () => { h.addAssign(mx_fractal_noise_float(vec3(p.x.mul(0.8), p.y.mul(1.5), p.z.mul(0.8)), 4).mul(0.22).mul(prop).mul(dret)); });
       });
       const sx = positionView.dFdx().normalize(), sy = positionView.dFdy().normalize(), n = normalView, r1 = sy.cross(n), r2 = n.cross(sx), det = sx.dot(r1).mul(faceDirection);
       const grad = det.sign().mul(h.dFdx().mul(r1).add(h.dFdy().mul(r2))).mul(1.5);
