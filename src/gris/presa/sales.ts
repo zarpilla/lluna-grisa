@@ -57,12 +57,13 @@ export function ombraFinestra(scene: THREE.Object3D): ReturnType<typeof ombra> {
 }
 
 /** L'aigua: tèrbola, verdosa, amb onetes que es mouen (abans, llisa i blava, semblava un terra polit, 1378). */
-function aiguaMat(): THREE.MeshStandardNodeMaterial {
-  const m = new THREE.MeshStandardNodeMaterial({ color: 0x24403c, roughness: 0.16, transparent: true, opacity: 0.8 });
+export function aiguaMat(o: { to?: any; corre?: any; opacitat?: number } = {}): THREE.MeshStandardNodeMaterial {
+  const m = new THREE.MeshStandardNodeMaterial({ color: 0x24403c, roughness: 0.16, transparent: true, opacity: o.opacitat ?? 0.8 });
   const h = (q: any) => mx_noise_float(vec3(q.x.mul(1.7), q.y.mul(1.7), time.mul(0.45))).add(mx_noise_float(vec3(q.x.mul(4.3).add(time.mul(0.3)), q.y.mul(4.3), time.mul(0.8))).mul(0.4));
-  const p = positionWorld.xz, e = 0.04, h0 = h(p), dx = h(p.add(vec2(e, 0))).sub(h0), dz = h(p.add(vec2(0, e))).sub(h0);
+  const w: any = positionWorld, p: any = o.corre ? vec2(w.x.sub(time.mul(o.corre)), w.z) : w.xz, e = 0.04, h0 = h(p), dx = h(p.add(vec2(e, 0))).sub(h0), dz = h(p.add(vec2(0, e))).sub(h0);
   m.normalNode = transformNormalToView(normalize(vec3(dx.mul(-3.2 / e * 0.04), 1, dz.mul(-3.2 / e * 0.04))));
   m.colorNode = mix(vec3(0.075, 0.12, 0.105), vec3(0.16, 0.2, 0.15), h0.mul(0.5).add(0.5));      // més clar on l'onada s'aixeca, com si hi hagués llot a sota
+  if (o.to) m.colorNode = o.to.mul(mix(float(0.7), float(1.25), h0.mul(0.5).add(0.5)));      // (el canal de Cabal: el to canvia quan puja, 1670)
   return m;
 }
 
@@ -116,7 +117,8 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
     terraM.colorNode = mix(mix(vec3(0.075, 0.07, 0.055), vec3(0.12, 0.11, 0.085), mx_noise_float(pw.mul(3.3)).mul(0.5).add(0.5)), vec3(0.03, 0.035, 0.03), bassal);
     terraM.roughnessNode = mix(float(0.85), float(0.08), bassal);
     const caixa = (w: number, h: number, d: number, x: number, y: number, z: number, m: THREE.Material) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); o.receiveShadow = true; g.add(o); return o; };
-    caixa(6.4, 0.2, 14, 5.5, 6.9, -7, terraM); caixa(0.3, 4.4, 14, 2.25, 9.1, -7, mur); caixa(0.3, 4.4, 14, 8.75, 9.1, -7, mur); caixa(6.8, 0.3, 14, 5.5, 11.45, -7, mur);
+    caixa(6.4, 0.2, 14, 5.5, 6.915, -7.02, terraM);      // (1,5 cm per sobre del llindar: a la mateixa alçada, pampalluguejaven, 1669)
+    caixa(0.3, 4.4, 14, 2.25, 9.1, -7, mur); caixa(0.3, 4.4, 14, 8.75, 9.1, -7, mur); caixa(6.8, 0.3, 14, 5.5, 11.45, -7, mur);
     for (let z = -2.5; z > -14; z -= 4) { const l = caixa(0.12, 0.08, 0.5, 2.45, 10.6, z, new THREE.MeshBasicNodeMaterial({ color: 0x6e6a5c })); l.rotation.z = 0.2; }       // els llums de la galeria, apagats
     // (1483) la boca, cap al llac buit: el cel clar, la riba de l'altra banda, el fang del llac i un bri d'aigua que hi queda (abans, un pla gris), i la
     // claror de fora que entra per la galeria
@@ -208,7 +210,7 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
   rellotge(22, 14.1, 0.5, T.retols.ferrum, 2.5); rellotge(31.6, 14.1, 0.4, T.retols.terra2, 2); for (let i = 0; i < 5; i++) rellotge([23.1, 25.2, 25.2, 27.8, 27.8][i], [14.6, 14.6, 13.4, 14.6, 13.4][i], 0.2, `${T.retols.pou} ${[11, 12, 14, 15, 16][i]}`, 0.4 + i * 0.2);
   // les palanques giren des de l'eix, a la base (abans, pel mig)
   const bancs = [24, 26.5, 29.6].map((x) => palancaBanc(scene, x, 12.5, 0.5, TOCA)), palanques = bancs.map((p) => p.pal), basesPalanca = bancs.map((p) => p.base);
-  placa(scene, T.retols.avis, V(20.03, 14, 2.3), 2.3, 0.75, { ry: Math.PI / 2 });
+  placa(scene, T.retols.avis, V(32.97, 14.3, 5.36), 1.5, 0.54, { ry: -Math.PI / 2 });      // (a la paret que mira la càmera; a la del costat quedava de biaix i no es llegia, 1670)
   // (1578) el preu del litre, a la paret del fons: puja quan s'atura un pou. I a sota, la regla de la casa
   const preu = marcador(scene, T.retols.preu, V(32.97, 14.0, 1.25), -Math.PI / 2);
   placa(scene, T.retols.val, V(32.97, 13.24, 1.25), 1.3, 0.36, { ry: -Math.PI / 2 });
@@ -227,7 +229,7 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
   placa(scene, T.retols.torns, V(16.6, 13.7, FONS - 0.03), 0.8, 0.45, { ry: Math.PI });
   cx(1.2, 2.9, 12, 12.9, 0, 0.65, '#d2cdbf');                                                                  // la cuineta del menjador
   cx(4.6, 9.6, 12.7, 12.78, 1, 2.4, FUSTA); cx(4.8, 5, 12, 12.7, 1.2, 2.2, FUSTA); cx(9.2, 9.4, 12, 12.7, 1.2, 2.2, FUSTA);
-  for (const [x, z] of [[7.4, 1.35], [8.5, 2.05]]) { peca(scene, new THREE.CylinderGeometry(0.15, 0.1, 0.07, 20), '#e9e4d8', V(x, 12.82, z)); peca(scene, cil(0.135, 0.01, 'y'), '#c07a35', V(x, 12.853, z)); vesteix('petites', [{ nom: 'coberts', pare: scene, pos: V(x + 0.3, 12.781, z), grisos: [peca(scene, new THREE.BoxGeometry(0.2, 0.01, 0.03), '#cfd3d6', V(x + 0.3, 12.79, z))] }], 'petites'); cx(x - 0.2, x + 0.2, 12, 12.45, z < 1.7 ? 0.35 : 2.6, z < 1.7 ? 0.75 : 3.0, FUSTA); }
+  for (const [x, z] of [[7.4, 1.35], [8.5, 2.05]]) { const plat = [peca(scene, new THREE.CylinderGeometry(0.15, 0.1, 0.07, 20), '#e9e4d8', V(x, 12.82, z)), peca(scene, cil(0.135, 0.01, 'y'), '#c07a35', V(x, 12.853, z))]; vesteix('petites', [{ nom: 'plat', pare: scene, pos: V(x, 12.781, z), grisos: plat }, { nom: 'coberts', pare: scene, pos: V(x + 0.3, 12.781, z), grisos: [peca(scene, new THREE.BoxGeometry(0.2, 0.01, 0.03), '#cfd3d6', V(x + 0.3, 12.79, z))] }], 'petites'); cx(x - 0.2, x + 0.2, 12, 12.45, z < 1.7 ? 0.35 : 2.6, z < 1.7 ? 0.75 : 3.0, FUSTA); }
 
   // ---- L'escala, el replà i 6 · les oficines ----
   graons(ESCALES[1], 4.15, 5.75); pZ(FONS, 12, 20, -6.2, 1); pZ(3.5, 12, 16.4, -6.2, 0.7); barana(V(1, 12.1, 4.12), V(-5, 16.45, 4.12)); barana(V(1, 12.1, 5.8), V(-5, 16.45, 5.8));

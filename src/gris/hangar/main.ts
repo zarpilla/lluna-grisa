@@ -23,7 +23,7 @@ import { Musica } from '../musica';
 import { T, Veus, type Linia } from '../veus';
 import { esperaTitol, passaA } from '../part';
 import { Recordatori, grupDe } from '../recordatori';
-import { ombra, peca, placa } from '../presa/sales';
+import { aiguaMat, ombra, peca, placa } from '../presa/sales';
 import { FONS, GUARDA_Y, HANGAR, MOLLS, MOLL_IRI, PIS, PORTA_ESC, cosGuarda3, feSales } from '../terminal/sales';
 import { carregaPeces } from '../peces';
 import { Banderola } from './banderola';
@@ -78,7 +78,8 @@ placa(scene, 'PURGA', V(C0 + 0.02, 1.62, 2.1), 0.5, 0.14, { ry: Math.PI / 2, fon
 const banderolaR = new Banderola(11, 0.2, 0.3), banderola = banderolaR.mesh; banderolaR.aire.value = 0.15;
 banderolaR.posa([V(C1 - 0.13, 0.68, 1.12), V(C1 - 0.13, 0.68, 2.08), V(C1 - 0.11, 0.4, 2.08), V(C1 - 0.11, 0.4, 1.12)], 0.03); banderola.visible = false; scene.add(banderola);
 const raig = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.12, 0.5), new THREE.MeshBasicNodeMaterial({ color: new THREE.Color('#bcd6dc'), transparent: true, opacity: 0.6 })); raig.position.set(C1 - 0.35, 0.3, 1.6); raig.visible = false; scene.add(raig);
-const aiguaC = new THREE.Mesh(new THREE.PlaneGeometry(C1 - C0, CF), new THREE.MeshStandardNodeMaterial({ color: new THREE.Color('#2e4a45'), roughness: 0.1, metalness: 0.1, transparent: true, opacity: 0.82 }));
+const toC = uniform(new THREE.Color('#2e4a45'));
+const aiguaC = new THREE.Mesh(new THREE.PlaneGeometry(C1 - C0, CF), aiguaMat({ to: toC, corre: 0.35, opacitat: 0.86 }));
 aiguaC.rotation.x = -Math.PI / 2; aiguaC.position.set((C0 + C1) / 2, 0.15, CF / 2); scene.add(aiguaC);
 
 // ---- Al moll 3: el quadre del moll, al pal del peu de l'escala de la passarel·la (es repinta) ----
@@ -403,7 +404,7 @@ function mou(dt: number): void {
   s.porta.mesh.visible = e.porta > 0; s.porta.mesh.position.y = portaY0 + (1 - e.porta) * 2.8; s.porta.solida(e.porta >= 1);
   // la comporta del moll 3 (la reixa de l'aigua)
   const c = s.comportes[MOLL_IRI]; c.porta.position.y = damp(c.porta.position.y, e.oberta && !passat ? 1.3 : 0.1, 3, dt);
-  s.corrent.color.set(pujant ? '#3f6a62' : '#2e4a45');
+  for (const c of [s.corrent.color, toC.value as THREE.Color]) c.set(pujant ? '#3f6a62' : '#2e4a45');
   // l'ombra del canal, quan la Vet hi passa corrent
   ombraCanal.visible = e.fase === 'cursa' || e.fase === 'roda';
   if (e.fase === 'cursa' && e.qui === 'vet' && vet.pos.x < 90 && vet.pos.x > 80) un('ombra', () => C('ha-o1', 'ha-o2', 'ha-o3'));

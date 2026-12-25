@@ -29,7 +29,7 @@ def mats():
         g = G(nom); n = g.soroll(esc, 6); M[nom] = g.fi(g.mes(g.rampa(n, .3, .7), a, b_), rug, g.soroll(esc * 4, 4), .0003, met, pols=.12, brut=brut, gasta=gasta, quantgasta=.8)
     pintat('vermell', '#a83a26', '#c24d34', '#4a2a1c', '#8d8a84'); simple('acer', '#84888b', '#a6a9ab', .32, .35); simple('fosc', '#33373a', '#42474a', .5, .2); simple('goma', '#181818', '#242322', .75)
     simple('llauto', '#8a6a30', '#b08a44', .38, .3, 14, .85, '#d0ad66'); simple('bronze', '#5f4a28', '#7d6236', .5, .25, 14, .8, '#b08a44'); simple('drap', '#b9ad95', '#cfc4ae', .95, esc=40, brut=.3)
-    simple('blanc', '#d8d3c4', '#e6e1d4', .5); simple('baquelita', '#2b1a12', '#3a241a', .3); simple('pa', '#8a5a2e', '#b98246', .85, esc=26)
+    simple('sopa', '#8a4a1c', '#b8692c', .3, esc=34, brut=.3); simple('blanc', '#d8d3c4', '#e6e1d4', .5); simple('baquelita', '#2b1a12', '#3a241a', .3); simple('pa', '#8a5a2e', '#b98246', .85, esc=26)
 
 
 def pinca():
@@ -84,6 +84,16 @@ def coberts():
     rev((.02, 0, .165), [(.03, 0), (.041, .004), (.046, .013), (.0445, .023), (.038, .032), (.028, .039), (.015, .0435), (0, .045)], 'pa', on, 'y', 40)      # un panet
 
 
+def plat():
+    """Un plat fondo de la cantina: l'ala ampla amb el cantell rodó i un filet, el fons amb la sopa a mitges i la marca de fins on arribava. Abans eren dos cilindres (1670)."""
+    on = P['plat'] = []
+    rev((0, 0, 0), [(0, .004), (.058, .004), (.06, 0), (.067, 0), (.07, .005), (.092, .014), (.104, .03), (.112, .036), (.148, .043), (.1515, .0455), (.15, .048), (.146, .0475), (.112, .0405), (.101, .034), (.088, .0185), (.07, .0115), (0, .0105)], 'blanc', on, 'y', 56)
+    anell((0, .0447, 0), .1375, .1405, .0012, 'vermell', on, 'y', 56)                                            # el filet de l'ala
+    rev((0, .0105, 0), [(.0965, .0155), (.094, .0148), (.05, .0144), (0, .0146)], 'sopa', on, 'y', 48)
+    rnd = __import__('random').Random(7)
+    for k in range(9): a, r = k * 2.4, .018 + .062 * rnd.random(); caixa((r * math.cos(a), .0245, r * math.sin(a)), (.011 + .007 * rnd.random(), .006, .01), 'pa' if k % 3 else 'drap', on, R(a * 1.7, 'y'), bis=.002)
+
+
 def vella():
     """Una electrovàlvula antiga: el cos de llautó amb els dos cantons roscats, la bobina amb les tres potes de l'adaptador i la rodeta d'obrir-la a mà."""
     on = P['vella'] = []; g = R(-math.pi / 2, 'z'); y = .058; en(g)      # (es fa dreta, amb el prestatge a y -0,01)
@@ -109,9 +119,9 @@ def vella():
 
 
 def main():
-    mats(); pinca(); tirador(); coberts(); vella(); llocs = aparta(P, 3.)
+    mats(); pinca(); tirador(); coberts(); plat(); vella(); llocs = aparta(P, 3.)
     if '--render' in Z.ARGS:
-        return Z.imatges({'pinca': ((.2, .2, .32), (0, 0, 0), 46), 'tirador': ((3.2, -.25, .55), (3, -.4, 0), 40), 'coberts': ((6.18, .26, .32), (6, 0, .03), 46), 'vella': ((9.45, .2, .45), (9.1, 0, 0), 38)})
+        return Z.imatges({'pinca': ((.2, .2, .32), (0, 0, 0), 46), 'tirador': ((3.2, -.25, .55), (3, -.4, 0), 40), 'coberts': ((6.18, .26, .32), (6, 0, .03), 46), 'plat': ((9.3, .34, .42), (9, 0, 0), 38), 'vella': ((12.45, .2, .45), (12.1, 0, 0), 38)})
     cou_oclusio('petites', {'petites': (Z.ajunta(P), 1024)}, llocs)
 
 

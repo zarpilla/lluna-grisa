@@ -5,9 +5,10 @@
  */
 import * as THREE from 'three/webgpu';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { uniform } from 'three/tsl';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { Caixes, type Solta } from '../caixes';
-import { ombra, ombraFinestra, peca, placa } from '../presa/sales';
+import { aiguaMat, ombra, ombraFinestra, peca, placa } from '../presa/sales';
 import { llancadora } from '../llancadora';
 import { vesteix, type Vestit } from '../portes';
 
@@ -150,7 +151,8 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
   // ================= El canal =================
   sala(60, 90, 2.8); trav(90, 2.8, [3.9, FONS, 2.4]);
   // l'aigua (a sota, de 0 a PASSERA) i la barana de la passera
-  const aigua = new THREE.Mesh(new THREE.BoxGeometry(29.6, 0.05, PASSERA - 0.1), new THREE.MeshStandardNodeMaterial({ color: new THREE.Color(AIGUA), roughness: 0.15, metalness: 0.1 })); aigua.position.set(75, 0.02, (PASSERA - 0.1) / 2); scene.add(aigua);
+  const toAigua = uniform(new THREE.Color(AIGUA));
+  const aigua = new THREE.Mesh(new THREE.PlaneGeometry(29.6, PASSERA - 0.18).rotateX(-Math.PI / 2), aiguaMat({ to: toAigua, corre: 0.35, opacitat: 1 })); aigua.position.set(75, 0.045, (PASSERA - 0.18) / 2); scene.add(aigua);
   cx(60, 90, 0, 1.05, PASSERA - 0.18, PASSERA - 0.12, FERRO);
   R('AQUÍ NO HI HA AIGUA.\nHI HA EXISTÈNCIES.', RETOLS.aigua, 1.9, 0.5); R('EL PERSONAL\nNO CORRE.', RETOLS.corre, 1.4, 0.5);
   /** Una comporta: la roda a la barana i, a l'aigua, la fulla que puja i baixa; la de la sortida, igual. (El model, a portes.ts.) */
@@ -171,7 +173,7 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
   };
   const comportes = COMPORTES.map((x, i) => comporta(x, 'MOLL ' + (i + 1)));
   const sortida = comporta(SORTIDA, 'SORTIDA · COMPTADOR');
-  const corrent = aigua.material as THREE.MeshStandardNodeMaterial;
+  const corrent = { color: toAigua.value as THREE.Color };
 
   // ================= L'hangar de les guardes =================
   sala(92, 152, 12, HANGAR); trav(152, 12, undefined, HANGAR);
