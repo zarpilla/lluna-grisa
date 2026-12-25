@@ -5,7 +5,7 @@
 import * as THREE from 'three/webgpu';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { Discard, Fn, If, cameraPosition, float, mix, normalView, normalWorld, normalize, positionGeometry, positionViewDirection, positionWorld, sin, smoothstep, texture, uniform, uv, vec2, vec3 } from 'three/tsl';
+import { Discard, Fn, If, cameraPosition, float, max, mix, modelWorldMatrixInverse, mx_noise_float, normalLocal, normalView, normalWorld, normalize, output, positionGeometry, positionViewDirection, positionWorld, sin, smoothstep, texture, uniform, uv, vec2, vec3, vec4 } from 'three/tsl';
 import { carregaPeces } from '../peces';
 import { T } from '../veus';
 import { LLOCS, MATES, PAL, RADI, TUB, aRoda, enfora } from './formes';
@@ -23,8 +23,8 @@ const aDalt = (g: number, u: number, w = 0) => { const s = centre(g), t = tang(s
 
 const ATLES: Record<string, string[]> = {
   diposit: ['diposit'], roda: ['unio', 'brac', 'eix', 'pal', 'penell', 'cara', 'cara_b', 'tapa'],
-  fora: ['porta_fora', 'llum_porta', 'finestra', 'vidre', 'boca', 'llum_boca', 'clima', 'antena', 'manega', 'mirador', 'interior4', 'pantalla4', 'porta4', 'valvula4', 'peu_llum', 'llum_vermell', 'cable'],
-  cantimplora: ['cantimplora', 'vidres_cabina'], gel: ['mata0', 'mata1', 'mata2', 'mata3', 'bloc'],
+  fora: ['porta_fora', 'llum_porta', 'finestra', 'vidre', 'clima', 'antena', 'manega', 'mirador', 'interior4', 'pantalla4', 'porta4', 'valvula4', 'peu_llum', 'llum_vermell', 'cable'],
+  cantimplora: ['cantimplora', 'vidres_cabina'], gel: ['mata0', 'mata1', 'mata2', 'mata3'],
   persona: ['motxilla', 'casc', 'visor', 'pit', 'puny', 'guant', 'junta_cos', 'bota', 'canya'], draga: ['draga'],
 };
 
@@ -51,6 +51,8 @@ export class Acabat {
       for (const n of noms) { const p = glb.scene.getObjectByName(n) as THREE.Mesh; p.removeFromParent(); p.material = m; p.castShadow = p.receiveShadow = true; this.peces[n] = p; }
     }
     Object.assign(this.peces, await carregaPeces('pintor', 'pintor', ['pintor', 'pintor_brac', 'guant_e', 'guant_d']));
+    Object.assign(this.peces, await carregaPeces('boca', 'boca', ['boca', 'forat', 'llum_boca']), await carregaPeces('boca', 'bloc', ['bloc'], { metall: 0 }));
+    this.peces.forat.material = new THREE.MeshBasicNodeMaterial({ color: 0x000000, fog: false }); this.peces.forat.castShadow = false; this.vidraBloc();
     const L = this.llums, pg = positionGeometry;
     // els vidres: la llum de dins, amb una persiana mig baixada i més clara a dalt
     L.calida.colorNode = Fn(() => { const p = smoothstep(0.35, 0.65, sin(pg.y.mul(72)).mul(0.5).add(0.5)).mul(smoothstep(0.02, 0.1, pg.y)).mul(0.7), c = mix(vec3(0.55, 0.27, 0.09), vec3(1.15, 0.78, 0.42), smoothstep(-0.55, 0.5, pg.y)); return c.mul(float(1).sub(p)).mul(this.encesa as any); })();
@@ -63,6 +65,14 @@ export class Acabat {
     for (const [n, m] of Object.entries(lluen)) { this.peces[n].material = m; this.peces[n].castShadow = this.peces[n].receiveShadow = false; }
     { // el visor: gairebé no es veu, tret de la vora i d'un reflex del sol
       const m = new THREE.MeshStandardNodeMaterial({ color: 0x9fc0c8, roughness: 0.06, metalness: 0, transparent: true, depthWrite: false }); m.opacityNode = float(1).sub(normalView.dot(positionViewDirection).abs()).pow(1.6).mul(0.55).add(0.10); this.peces.visor.material = m; this.peces.visor.castShadow = false; }
+  }
+
+  /** El bloc de gel (models/boca.py): a sota de la pell hi ha un altre joc d'esquerdes, que es mouen amb la mirada; la vora, més clara; i dins del forat de la 6 es fa fosc. */
+  private vidraBloc(): void {
+    const m = this.peces.bloc.material as THREE.MeshStandardNodeMaterial, c = texture(m.map!, uv()).rgb, r = texture(m.roughnessMap!, uv()).g, clar = smoothstep(0.5, 0.16, r), f = float(1).sub(normalView.dot(positionViewDirection).abs());
+    const ull = modelWorldMatrixInverse.mul(vec4(cameraPosition, 1)).xyz, dins = normalize(positionGeometry.sub(ull)).add(normalLocal.mul(-0.6)).normalize(), vel = (fons: number, e: number) => smoothstep(0.075, 0, mx_noise_float(positionGeometry.add(dins.mul(fons)).mul(e)).abs());
+    const esquerdes = vel(0.12, 2.6).mul(0.55).add(vel(0.3, 1.9).mul(0.35)).mul(clar), b = LLOCS.boca.p, lluny = positionWorld.xz.sub(vec2(b.x, b.z)).length(), fosc = max(smoothstep(0.26, 1.2, positionWorld.y.sub(b.y)), smoothstep(1.3, 1.6, lluny));
+    m.colorNode = mix(c, vec3(0.85, 0.96, 1), esquerdes.mul(0.7)); m.roughnessNode = r; m.emissiveNode = c.mul(vec3(0.08, 0.3, 0.42)).mul(f.pow(2.2).mul(0.7).add(0.1)).add(vec3(0.1, 0.22, 0.27).mul(esquerdes).mul(0.35)); m.outputNode = vec4(output.rgb.mul(fosc), output.a);
   }
 
   private posa(nom: string, ms: THREE.Matrix4[]): THREE.Object3D {
@@ -88,7 +98,7 @@ export class Acabat {
     const portes = [aFora(288, 2.86, -0.2), aFora(312, -2.86, -0.2)]; this.posa('porta_fora', portes); this.posa('llum_porta', portes);
     const alCel = gir('x', -Math.PI / 2), fin = [aFora(285, -8.7, 0.02), aFora(285, 8.7, 0.02), aFora(315, 2.9, 0.02), aFora(315, 8.7, 0.02), aFora(345, -8.7, 0.02), aFora(345, -2.9, 0.02), aFora(345, 2.9, 0.02), X(aDalt(325, 8.7), alCel), X(aDalt(325, 2.9), alCel), X(aDalt(341, -2.9), alCel), X(aDalt(341, -8.7), alCel)];
     this.posa('finestra', fin); this.posa('vidre', fin);
-    this.posa('boca', [aDalt(353, RADI * Math.tan(rad(8)))]); this.posa('llum_boca', [aDalt(353, RADI * Math.tan(rad(8)))]); this.posa('clima', [aDalt(285, -5.5, -1.6), aDalt(315, -5, -1.6)]); this.posa('antena', [aDalt(285, 4.5, -2), X(aDalt(345, -6, -2.8), gir('y', 2))]);
+    this.posa('boca', [aDalt(353, RADI * Math.tan(rad(8)))]); this.posa('forat', [aDalt(353, RADI * Math.tan(rad(8)))]); this.posa('llum_boca', [aDalt(353, RADI * Math.tan(rad(8)))]); this.posa('clima', [aDalt(285, -5.5, -1.6), aDalt(315, -5, -1.6)]); this.posa('antena', [aDalt(285, 4.5, -2), X(aDalt(345, -6, -2.8), gir('y', 2))]);
     // la mànega, la Cantimplora i el mirador
     this.posa('manega', Array.from({ length: 12 }, (_, k) => X(mou(-RADI - TUB - 60 + 5 * k, 0, 0), gir('x', (k % 2) * Math.PI)))); { const c = X(mou(LLOCS.nau.x, LLOCS.nau.y, LLOCS.nau.z), gir('y', Math.PI)); this.posa('cantimplora', [c]); this.posa('vidres_cabina', [c]); }
     const mi = LLOCS.mirador, n = enfora(225), t = tang(225); this.posa('mirador', [base(t.clone().negate(), Y, n, mi)]);

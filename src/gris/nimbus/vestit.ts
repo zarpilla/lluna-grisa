@@ -131,7 +131,7 @@ export class Vestit {
   pasGel(dt: number, gs: Gel[], davant: THREE.Vector3): void {
     const q: Proper = { p: new THREE.Vector3(), n: new THREE.Vector3(), d: 0 };
     for (const g of gs) {
-      if (g === this.gel) { g.vel.copy(this.vel); g.pos.lerp(this.pos.clone().addScaledVector(davant, 1.15), 1 - Math.exp(-dt * 6)).addScaledVector(this.vel, dt * Math.exp(-dt * 6)); continue; }
+      if (g === this.gel) { g.vel.copy(this.vel); g.pos.lerp(this.pos.clone().addScaledVector(davant, 1.02), 1 - Math.exp(-dt * 6)).addScaledVector(this.vel, dt * Math.exp(-dt * 6)); continue; }
       g.vel.multiplyScalar(Math.exp(-dt / 9)); this.busca(g.pos, q); const c = -g.vel.dot(q.n); if (q.d < 1.3 && c > 0) g.vel.addScaledVector(q.n, c * 1.4);
       if (q.d > 34) { const f = g.vel.dot(q.n); if (f > 0) g.vel.addScaledVector(q.n, -f); }      // mai no se'n va
       g.pos.addScaledVector(g.vel, dt);

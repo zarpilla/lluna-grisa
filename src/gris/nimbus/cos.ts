@@ -8,10 +8,14 @@ import type { Vestit } from './vestit';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), Y = V(0, 1, 0), X = V(1, 0, 0), { damp, smoothstep, lerp, clamp } = THREE.MathUtils;
 const kg = (a: number, b: number, l: number, dt: number) => { let d = (b - a) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; return a + d * (1 - Math.exp(-l * dt)); };
 
+/** On posa els palmells contra el gel (des del maluc) i el gruix del guant. */
+const PALMELL = { x: 0.24, y: 0.32, gruix: 0.045 };
+
 export class Cos {
   readonly gir = new THREE.Quaternion(); /** cap on té el cos girat (el gel va al davant) */ readonly davant = V(0, 0, 1); rumb = 0;
   private incl = 0; private alca = 0; private empenta = 0; private agafa = 0; private porta = 0; private t = 0; /** saluda: el braç dret enlaire (0–1) */ saluda = 0; private bras = 0;
   private m: Muntada = { seient: V(), mans: [V(), V()], pedals: [V(), V()], gir: this.gir, w: 1, peu: 0, terra: V(), talo: [0.7, 0.7] };
+  /** El bloc que porta (la malla), perquè les mans hi toquin on és de debò. */ gel: THREE.Object3D | null = null; private raig = new THREE.Raycaster(); private toc = [0.62, 0.62];
   private brolls: THREE.Mesh[] = []; private ossos = new Map<string, THREE.Object3D>(); private vestit = new THREE.Group(); private motxilla = new THREE.Group();
   private p = new Map<string, THREE.Object3D>();
 
@@ -40,6 +44,7 @@ export class Cos {
     for (const c of ['L', 'R']) {
       const colze = this.on(c + 'Forearm'), ma = this.on(c + 'Hand'), dit = this.on(c + 'Finger2'), espatlla = this.on(c + 'UpperArm'), genoll = this.on(c + 'Calf'), cuixa = this.on(c + 'Thigh'), peu = this.on(c + 'Foot'), punta = this.on(c + 'Toe0');
       al(c + 'puny', ma, ma.clone().sub(colze)); { const g = this.p.get(c + 'guant')!, x = dit.clone().sub(ma).normalize(), y = this.on(c + 'Finger1').sub(this.on(c + 'Finger4')).multiplyScalar(c === 'L' ? 1 : -1); if (c === 'R' && this.bras > 0.01) { const X2 = V(Math.sin(this.t * 7) * 0.3, 1, 0.05).applyQuaternion(this.gir); x.lerp(X2, this.bras).normalize(); y.lerp(V().crossVectors(endavant, X2), this.bras); }      // (saludant: la mà oberta, el palmell endavant)
+        if (this.porta > 0.01) { const X2 = V(c === 'L' ? 0.25 : -0.25, 1, 0.12).applyQuaternion(this.gir); x.lerp(X2, this.porta).normalize(); y.lerp(V().crossVectors(this.davant, X2), this.porta); }      // (amb el gel: els palmells plans contra la cara del bloc)
         y.addScaledVector(x, -y.dot(x)).normalize(); g.position.copy(ma); g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, V().crossVectors(x, y))); } al(c + 'colze', colze, ma.clone().sub(colze).normalize().add(colze.clone().sub(espatlla).normalize())); al(c + 'genoll', genoll, peu.clone().sub(genoll).normalize().add(genoll.clone().sub(cuixa).normalize()));
       const d = punta.sub(peu), cama = genoll.clone().sub(peu).normalize(); al(c + 'canya', peu, cama.clone()); dret(c + 'bota', peu, cama.clone().addScaledVector(d.clone().normalize(), -cama.dot(d.clone().normalize())), d);
     }
@@ -61,9 +66,11 @@ export class Cos {
     // la paret: les mans i els peus, allà on la toca
     const n = v.nMa, T = V().crossVectors(Math.abs(n.y) > 0.9 ? V(Math.cos(this.rumb), 0, -Math.sin(this.rumb)) : V(0, 1, 0), n).normalize(), U = V().crossVectors(n, T).normalize(), enfora = smoothstep(cap.dot(n), -0.1, 0.5), plega = v.forca, dreta = smoothstep(n.y, 0.75, 0.95);      // (a sobre d'una cosa plana, dreta: els peus a sota i les mans lliures)
     if (T.dot(V(1, 0, 0).applyQuaternion(this.gir)) < 0) T.negate(); if (U.y < 0) U.negate();
+    // el gel: a quina distància del cos té la cara, davant de cada mà (el bloc és irregular)
+    if (this.gel) [1, -1].forEach((c, i) => { const de = aqui(c * PALMELL.x, PALMELL.y, 0); this.raig.set(de, this.davant); this.raig.far = 1.6; const h = this.raig.intersectObject(this.gel!, false)[0]; this.toc[i] = damp(this.toc[i], h ? h.distance : 0.62, 14, dt); });
     for (const [i, c] of [[0, 1], [1, -1]] as const) {
       const o = Math.sin(t * 1.3 + i * 2.1), lliureMa = aqui(c * (0.42 + 0.03 * o), 0.22 + 0.06 * o, 0.26), lliurePeu = aqui(c * 0.13, -0.72 - 0.03 * o, -0.22 - 0.05 * o - (i ? 0.1 : 0));
-      lliureMa.lerp(aqui(c * 0.2, 1.02, 0.16), this.empenta); lliurePeu.lerp(aqui(c * 0.1, -0.84, -0.06), this.empenta); lliureMa.lerp(aqui(c * 0.34, 0.3, 0.62), this.porta);
+      lliureMa.lerp(aqui(c * 0.2, 1.02, 0.16), this.empenta); lliurePeu.lerp(aqui(c * 0.1, -0.84, -0.06), this.empenta); lliureMa.lerp(aqui(c * PALMELL.x, PALMELL.y, 0).addScaledVector(this.davant, this.toc[i] - PALMELL.gruix).addScaledVector(Y, -0.07), this.porta);
       const maParet = v.ma.clone().addScaledVector(T, c * 0.34).addScaledVector(U, 0.34).addScaledVector(n, 0.03).lerp(aqui(c * 0.3, 0.12, 0.42), enfora).lerp(aqui(c * 0.36, 0.0 + 0.03 * o, 0.3), dreta);
       const peuParet = v.ma.clone().addScaledVector(T, c * 0.16).addScaledVector(U, -0.86 + 0.36 * plega).addScaledVector(n, 0.24 - 0.18 * plega).lerp(v.ma.clone().addScaledVector(T, c * 0.17).addScaledVector(n, 0.03), dreta);
       m.mans[i].copy(lliureMa.lerp(maParet, this.agafa)); if (i) m.mans[i].lerp(aqui(-0.56 + Math.sin(t * 7) * 0.07, 0.9, 0.12), this.bras); m.pedals[i].copy(lliurePeu.lerp(peuParet, this.agafa)); m.talo[i] = lerp(1.0, lerp(0.35, 0.02, dreta), this.agafa);

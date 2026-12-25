@@ -2,7 +2,7 @@
 El que pinta la closca de Nimbus (src/gris/nimbus/): l'única persona de la Kessel que es veu sencera, i de prop, quan la Vet el saluda. Porta el mateix vestit
 que ella, amb les mateixes peces (models/nimbus.py, persona: el casc, el pitral, els punys, les genolleres, les botes i la motxilla), tacat de pintura i amb
 el visor fosc. Peces: 'pintor' (l'origen, al pit), 'pintor_brac', l'esquerre, que és el que saluda (l'origen, a l'espatlla), i 'guant_e' i 'guant_d', els guants
-amb dits, que també porta la Vet (la x, cap a la punta; +z, el palmell). El pintor de nimbus.py ja no es fa servir.
+amb dits, que també porta la Vet (la x, cap a la punta; +z, el palmell).
 
     blender -b -P models/pintor.py -- --render carpeta [--rapid]
     blender -b -P models/pintor.py                                   public/pintor

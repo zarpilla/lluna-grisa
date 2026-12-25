@@ -8,7 +8,7 @@ repeteixen (el joc les posa on toca, src/gris/nimbus/acabat.ts), i cada peça de
 Els tubs van al llarg de +x, i el quart va de +y (a = 0) a +z (a = 90°). Per sobre de la pintura grisa de la Kessel, gastada, hi surt la d'abans, crema i blava:
 la de l'estació meteorològica. La Cantimplora i la Draga són les de Vesper (vesper/models/*.glb), amb els materials i el detall d'aquí.
 Atles: diposit (el dipòsit), roda (la resta de l'estructura), fora (les peces que es toquen o es miren de prop), cantimplora, gel, persona (el vestit
-de la Vet i el que pinta) i draga.
+de la Vet) i draga.
 """
 import math, os, random, sys
 import bpy, bmesh
@@ -282,21 +282,7 @@ def fora():
     # la finestra i el vidre (que fa llum)
     on = peca('fora', 'finestra'); fulla(0, 0, 2.3, 1.6, .38, 0, .13, 'llis', on, .03); contorn(0, 0, 1.86, 1.16, .26, .14, .045, 'goma', on); [hexa((a, b_, .12), .032, .03, 'acer', on) for a, b_ in _rodo(2.12, 1.42, .32, 4)]; caixa((0, .86, .16), (2.1, .06, .34), 'fosc', on, bis=.015)
     on = peca('fora', 'vidre'); fulla(0, 0, 1.84, 1.14, .25, .125, .02, 'blanc', on, .004)
-    # la boca de la 6, al sostre (+y amunt)
-    on = peca('fora', 'boca')
-    for s in (-1, 1): caixa((0, .42, s * 1.95), (4.5, .95, .55), 'llis', on, bis=.05); caixa((s * 1.95, .42, 0), (.55, .95, 3.4), 'llis', on, bis=.05); caixa((0, .905, s * 1.95), (4.3, .03, .4), 'groc', on, bis=.008); caixa((s * 1.95, .905, 0), (.4, .03, 3.5), 'groc', on, bis=.008)
-    for k in range(9):
-        for s in (-1, 1): en(T(-1.95 + k * .49, .924, s * 1.95) @ R(.7, 'y')); caixa((0, 0, 0), (.13, .006, .5), 'negre', on, bis=0); en(T(s * 1.95, .9245, -1.6 + k * .4) @ R(.7, 'y')); caixa((0, 0, 0), (.5, .006, .13), 'negre', on, bis=0); en(None)
-    caixa((0, .02, 0), (3.5, .04, 3.5), 'negre', on, bis=0)
-    for a in range(4):                                                  # l'embut de dins
-        en(R(a * PI / 2, 'y') @ T(0, .4, 1.25) @ R(-.75, 'x')); planxa(-1.65, 1.65, -.5, .55, 'acer', on, 0, .03); en(None)
-    rev((0, .05, 0), [(.95, 0), (.95, .14), (.8, .16), (.8, .02), (0, .02)], 'ferro', on, 'y', 28)
-    for s in (-1, 1):                                                   # les dues fulles, obertes
-        en(T(0, .85, s * 2.25) @ R(s * .5, 'x')); caixa((0, 1.0, 0), (4.0, 2.0, .14), 'blau', on, bis=.03); [caixa((x, 1.0, -s * .1), (.12, 1.8, .1), 'llis', on, bis=.02) for x in (-1.5, 0, 1.5)]; tubx([(-1.9, 0, 0), (1.9, 0, 0)], .09, 'ferro', on, rodo=.001, n=12); caixa((0, 1.8, -s * .16), (.9, .07, .16), 'groc', on, bis=.02); en(None)
-        for x in (-1.7, 1.7): tubx([(x, .8, s * 2.5), (x, 1.5, s * 2.85)], .06, 'acer', on, rodo=.001, n=10); tubx([(x, .5, s * 2.4), (x, 1.05, s * 2.62)], .09, 'ferro', on, rodo=.001, n=10)
-    en(T(0, .5, 2.24)); lletra('LLANÇADORA 6 · CÀRREGA', (0, 0, .012), .2, 'blanc', on); en(None)
-    tubx([(2.75, -.1, 0), (2.75, 2.1, 0)], .07, 'ferro', on, rodo=.001, n=10); rev((2.75, -.05, 0), [(.22, 0), (.22, .05), (.1, .1)], 'ferro', on, 'y', 14); rev((2.75, 2.1, 0), [(.16, 0), (.16, .06)], 'ferro', on, 'y', 16)
-    on = peca('fora', 'llum_boca'); rev((2.75, 2.16, 0), [(.13, 0), (.14, .18), (.1, .26), (0, .29)], 'blanc', on, 'y', 18)
+    # (la boca de la 6 i el bloc de gel que hi va, a models/boca.py)
     # el clima del terrat
     on = peca('fora', 'clima'); caixa((0, .75, 0), (5.2, 1.3, 2.6), 'planxes', on, bis=.08); caixa((0, .08, 0), (5.5, .16, 2.9), 'fosc', on, bis=.03)
     for x in (-1.4, 1.4):
@@ -376,7 +362,7 @@ def full(on, c, dir_, ample, llarg, llavor):
 
 
 def gel():
-    """Quatre mates de gel que creixen cap a +y des de la closca (el joc les gira i les escala), i el bloc."""
+    """Quatre mates de gel que creixen cap a +y des de la closca (el joc les gira i les escala)."""
     rnd = random.Random(41)
     for i in range(4):
         on = peca('gel', f'mata{i}'); L = (12, 9, 14, 7)[i]; w = lambda k: (rnd.random() - .5) * k
@@ -389,11 +375,6 @@ def gel():
         bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=4, radius=1)      # la crosta de sota
         for v in bm.verts: k_ = 1 + .3 * noise.noise(v.co * 2 + V((i * 5, 0, 0))) + .12 * noise.noise(v.co * 6); v.co = V((v.co.x * 2.6 * k_, v.co.y * .55 * k_ - .25, v.co.z * 2.6 * k_))
         bm.transform(GB); obj('cr', bm, 'gel', True, on)
-    on = peca('gel', 'bloc'); bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1)
-    for v in bm.verts: v.co = V((v.co.x * 1.7, v.co.y * .9, v.co.z * .85))
-    bmesh.ops.bevel(bm, geom=bm.edges[:], offset=.12, segments=1, affect='EDGES'); bmesh.ops.subdivide_edges(bm, edges=bm.edges[:], cuts=3, use_grid_fill=True)
-    for v in bm.verts: v.co += v.co.normalized() * (.16 * noise.noise(v.co * 1.9) + .05 * noise.noise(v.co * 6))
-    bm.transform(GB); obj('bl', bm, 'gel', True, on); columna(on, (.6, .2, .1), (1.15, .5, .25), .2, .05, 3, 7, 6); columna(on, (-.5, .3, -.1), (-.8, .75, -.2), .16, .04, 8, 7, 6)
 
 
 # ─── El vestit i el que pinta ────────────────────────────────────────────────
@@ -434,18 +415,6 @@ def persona():
     on = peca('persona', 'junta_cos'); rev((-.07, 0, 0), [(.07, 0), (.084, .02), (.09, .07), (.084, .12), (.07, .14)], 'closca', on, 'x', 22, False, False); [anell((x, 0, 0), .07, .086, .012, 'pany', on, 'x', 22) for x in (-.085, .075)]
     on = peca('persona', 'bota'); loft([(0, .055, -.012), (0, .035, -.01), (0, .0, .0), (0, -.03, .02)], [(.04, .045), (.06, .066), (.064, .08), (.058, .1)], 'closca', on, 18); loft([(0, -.02, -.07), (0, -.015, .02), (0, -.02, .1), (0, -.035, .17)], [(.05, .05), (.062, .06), (.062, .05), (.045, .03)], 'closca', on, 16); caixa((0, -.07, .05), (.13, .035, .29), 'goma', on, bis=.014)
     on = peca('persona', 'canya'); rev((0, 0, 0), [(.058, -.015), (.071, .0), (.073, .05), (.08, .14), (.086, .24), (.084, .262), (.066, .264)], 'closca', on, 'x', 22, False, False); anell((.236, 0, 0), .078, .093, .026, 'taronja', on, 'x', 22); [anell((x, 0, 0), .066, r, .012, 'pany', on, 'x', 22) for x, r in ((.012, .079), (.12, .085))]
-    # el que pinta: un vestit sencer, inflat, amb el visor fosc, penjat d'una corretja; el braç, a part (l'origen, a l'espatlla)
-    on = peca('persona', 'pintor'); motxilla(on); loft([(0, -.42, 0), (0, -.3, .0), (0, -.1, .01), (0, .1, .0), (0, .22, 0)], [(.17, .15), (.2, .165), (.21, .17), (.21, .16), (.12, .11)], 'tela', on, 20)
-    rev((0, .22, 0), [(.15, 0), (.17, .03), (.13, .05)], 'ferro', on, 'y', 24); en(T(0, .42, .01)); bm = bmesh.new(); bmesh.ops.create_uvsphere(bm, u_segments=28, v_segments=18, radius=.2); bm.transform(GB @ ESPAI[0]); obj('cp', bm, 'closca', True, on); bm = bmesh.new(); bmesh.ops.create_uvsphere(bm, u_segments=28, v_segments=18, radius=1)
-    for v in bm.verts: v.co = V((v.co.x * .165, v.co.z * .13 + .0, v.co.y * .17 + .05))
-    bm.transform(GB @ ESPAI[0]); obj('vf', bm, 'vidre', True, on); en(None)
-    for s in (-1, 1): loft([(s * .1, -.38, 0), (s * .13, -.6, .06), (s * .14, -.8, .04), (s * .14, -1.05, -.06), (s * .14, -1.15, -.07)], [(.1, .11), (.1, .105), (.09, .095), (.08, .085), (.07, .08)], 'tela', on, 16); loft([(s * .14, -1.12, -.07), (s * .14, -1.2, -.05), (s * .15, -1.25, .05), (s * .15, -1.26, .12)], [(.075, .085), (.07, .09), (.06, .06), (.04, .03)], 'closca', on, 14)
-    loft([(-.2, .12, 0), (-.34, .0, .06), (-.42, -.1, .16), (-.4, .1, .32), (-.38, .18, .38)], [(.09, .09), (.085, .085), (.075, .08), (.065, .065), (.05, .05)], 'tela', on, 14); loft([(-.38, .17, .37), (-.37, .22, .43), (-.36, .27, .46)], [(.045, .05), (.05, .05), (.03, .03)], 'closca', on, 12)
-    tubx([(-.37, .22, .43), (-.33, .62, .5)], .014, 'fusta', on, rodo=.001, n=8); rev((-.33, .62, .5), [(.05, 0), (.055, .08), (.05, .16)], 'llis', on, (1, .1, .1), 16)      # el corró
-    rev((.34, -.5, .12), [(.1, 0), (.12, .2), (.125, .21), (.11, .2), (.095, .02), (0, .02)], 'ferro', on, 'y', 20, False, False); rev((.34, -.36, .12), [(.108, 0), (0, .002)], 'llis', on, 'y', 20); tubx([(.23, -.3, .12), (.26, -.05, .05), (.34, .0, .1), (.45, -.3, .12)], .006, 'acer', on, rodo=.08, n=6)
-    bola = lambda c, r_, L: rev((c[0], c[1] - r_, c[2]), [(r_ * math.sin(PI * k / 10), r_ - r_ * math.cos(PI * k / 10)) for k in range(11)], 'tela', L, 'y', 18)
-    for c, r_ in (((-.2, .1, 0), .115), ((.2, .1, 0), .1), ((-.42, -.1, .16), .082), ((-.1, -.4, 0), .115), ((.1, -.4, 0), .115)): bola(c, r_, on)
-    on = peca('persona', 'pintor_brac'); bola((0, 0, 0), .112, on); bola((.08, -.3, .03), .082, on); loft([(0, 0, 0), (.06, -.16, .02), (.08, -.3, .03), (.07, -.46, .07), (.07, -.54, .09)], [(.09, .09), (.085, .085), (.075, .08), (.065, .065), (.055, .055)], 'tela', on, 14); loft([(.07, -.52, .09), (.07, -.6, .1), (.07, -.7, .11)], [(.05, .05), (.06, .045), (.03, .025)], 'closca', on, 12)
 
 
 # ─── Les naus de Vesper ──────────────────────────────────────────────────────
@@ -525,11 +494,11 @@ def control():
     def posa(nom, m=Matrix()):
         for o in A.get(nom, []): q = o.copy(); q.hide_render = False; S.collection.objects.link(q); q.matrix_world = GB @ m @ GB.inverted()
     def gira(nom, m=Matrix(), qs=4): [posa(nom, m @ R(k * PI / 2, 'x')) for k in range(qs)]
-    gira('diposit'); gira('unio', T(13.4, 0, 0)); [gira('cara' if k % 2 else 'cara_b', T(18.1 + k * 5.8, 0, 0)) for k in range(4)]; gira('tapa', T(15.2, 0, 0) @ R(PI, 'y')); posa('porta_fora', T(24, 0, 4.7)); posa('llum_porta', T(24, 0, 4.7)); posa('finestra', T(29.7, .1, 4.55)); posa('vidre', T(29.7, .1, 4.55)); posa('boca', T(32, 4.5, 0)); posa('clima', T(22, 4.5, 0)); posa('antena', T(26.5, 4.5, -2)); posa('mirador', T(-4, -11, 3)); [posa('manega', T(-34 + 5 * k, 0, 0)) for k in range(3)]
-    gira('eix', T(0, 60, 0) @ R(PI / 2)); posa('pal', T(0, 67, 0)); posa('penell', T(0, 71.5, 0)); gira('brac', T(9, 60, 0)); [posa(f'mata{i}', T(-60 + i * 11, 0, 0)) for i in range(4)]; posa('bloc', T(-60, 0, 9))
+    gira('diposit'); gira('unio', T(13.4, 0, 0)); [gira('cara' if k % 2 else 'cara_b', T(18.1 + k * 5.8, 0, 0)) for k in range(4)]; gira('tapa', T(15.2, 0, 0) @ R(PI, 'y')); posa('porta_fora', T(24, 0, 4.7)); posa('llum_porta', T(24, 0, 4.7)); posa('finestra', T(29.7, .1, 4.55)); posa('vidre', T(29.7, .1, 4.55)); posa('clima', T(22, 4.5, 0)); posa('antena', T(26.5, 4.5, -2)); posa('mirador', T(-4, -11, 3)); [posa('manega', T(-34 + 5 * k, 0, 0)) for k in range(3)]
+    gira('eix', T(0, 60, 0) @ R(PI / 2)); posa('pal', T(0, 67, 0)); posa('penell', T(0, 71.5, 0)); gira('brac', T(9, 60, 0)); [posa(f'mata{i}', T(-60 + i * 11, 0, 0)) for i in range(4)];
     for i, k in enumerate(('motxilla', 'casc', 'pit', 'puny', 'guant', 'junta_cos', 'bota', 'canya', 'valvula4', 'peu_llum', 'llum_vermell')): posa(k, T(60 + (0 if k in ('casc',) else i * .7), .45 if k == 'casc' else 0, 0))
-    posa('visor', T(60, .45, 0)); posa('pintor', T(68.5, 0, 0)); posa('pintor_brac', T(68.72, .12, 0) @ R(2.4)); posa('interior4', T(75, 0, 0)); posa('porta4', T(74.5, 0, .1) @ R(-2, 'y')); posa('cantimplora', T(120, 0, 0)); posa('vidres_cabina', T(120, 0, 0)); posa('draga', T(200, 0, 0))
-    Z.imatges({'diposit': ((-9, 5, 15), (1, 0, 0), 42), 'sales': ((20, 7, 17), (27, 1.2, 0), 45), 'boca': ((37, 9.5, 7), (31, 5, 0), 45), 'eix': ((9, 72, 17), (1, 61, 0), 45), 'penell': ((2.5, 74, 7), (0, 73, 0), 42), 'mirador': ((-1.5, -9, 8), (-4, -10.6, 3), 42), 'manega': ((-31, 1.5, 7), (-27, 0, 0), 45), 'gel': ((-44, 9, 26), (-44, 5, 0), 45), 'persona': ((61.6, .5, 3.2), (62.4, .1, 0), 42), 'esquena': ((61, .5, -2.6), (60.3, .15, 0), 38), 'pintor': ((69.6, .5, 3), (68.5, -.2, 0), 42), 'interior': ((75.2, .3, 2.6), (75, 0, -1), 45), 'cantimplora': ((98, 8, -30), (119, 0, -3), 38), 'cabina': ((128, 6, -22), (121, 2.6, -13), 42), 'draga': ((160, 25, -60), (200, 0, 0), 42)})
+    posa('visor', T(60, .45, 0)); posa('interior4', T(75, 0, 0)); posa('porta4', T(74.5, 0, .1) @ R(-2, 'y')); posa('cantimplora', T(120, 0, 0)); posa('vidres_cabina', T(120, 0, 0)); posa('draga', T(200, 0, 0))
+    Z.imatges({'diposit': ((-9, 5, 15), (1, 0, 0), 42), 'sales': ((20, 7, 17), (27, 1.2, 0), 45), 'eix': ((9, 72, 17), (1, 61, 0), 45), 'penell': ((2.5, 74, 7), (0, 73, 0), 42), 'mirador': ((-1.5, -9, 8), (-4, -10.6, 3), 42), 'manega': ((-31, 1.5, 7), (-27, 0, 0), 45), 'gel': ((-44, 9, 26), (-44, 5, 0), 45), 'persona': ((61.6, .5, 3.2), (62.4, .1, 0), 42), 'esquena': ((61, .5, -2.6), (60.3, .15, 0), 38), 'interior': ((75.2, .3, 2.6), (75, 0, -1), 45), 'cantimplora': ((98, 8, -30), (119, 0, -3), 38), 'cabina': ((128, 6, -22), (121, 2.6, -13), 42), 'draga': ((160, 25, -60), (200, 0, 0), 42)})
 
 
 if __name__ == '__main__': main()

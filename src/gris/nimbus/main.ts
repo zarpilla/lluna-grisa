@@ -104,11 +104,11 @@ function demanaPista(): void { if (e.fase === 'fi') return; mostraPista(X.pistes
 // ---- Les escenes: la càmera deixa la Vet i mira el que cal ----
 /** Dins de la 4: la pantalla, els seients baixos i la vàlvula, que es queda. */
 async function laQuatre(): Promise<void> {
-  const E = LLOCS.escotilla, a_ = (x: number, y: number, z: number) => V(x, y, z).add(E); e.canvia = true; v.vel.set(0, 0, 0); so.cop(900, 0.1, 0.35);
+  const E = LLOCS.escotilla, a_ = (x: number, y: number, z: number) => V(x, y, z).add(E); e.canvia = true; v.vel.set(0, 0, 0); so.cop(900, 0.1, 0.35); est.solDeProp(E, true);
   pla.posa([a_(0.3, 0.36, 0.35), a_(-0.22, 0.48, 3)], [a_(0.12, 0.44, 1.05), a_(-0.08, 0.53, 3)], 6, 38); await veus.diu('nf-4a', 'nf-4b');
-  pla.posa([a_(0.1, 0.35, 0.5), a_(-0.75, -0.6, 1.7)], [a_(0.25, 0.2, 0.75), a_(-0.8, -0.65, 1.8)], 6, 52); await veus.diu('nf-4c');
+  pla.posa([a_(0.1, 0.35, 0.5), a_(-0.75, -0.6, 1.7)], [a_(0.25, 0.2, 0.75), a_(-0.8, -0.65, 1.8)], 6, 52); await veus.diu('nf-4c'); est.solDeProp(E);
   pla.posa([a_(0.35, 0.25, 1.35), a_(-0.36, -0.42, 0.22)], [a_(0.22, 0.1, 1.1), a_(-0.36, -0.42, 0.22)], 4, 46); await veus.diu('nf-4d'); so.cop(520, 0.15, 0.4); if (art) art.valvula.visible = false; await espera(0.6);
-  pla.treu(); e.fase = 'tornada'; v.agafaPorta(); e.canvia = false; await veus.diu('nf-4e');
+  pla.treu(); est.solDeProp(null); e.fase = 'tornada'; v.agafaPorta(); e.canvia = false; await veus.diu('nf-4e');
 }
 /** El que pinta: ell, de prop, que saluda; i ella, si li torna la salutació. */
 async function elPintor(): Promise<void> {
@@ -217,11 +217,12 @@ function pas(dt: number): void {
   pasRuta(dt); if (arros) v.pas(dt, { endavant: 1, costat: 0, amunt: 0, fons: false, agafa: false }, arros.clone().sub(v.pos).normalize()); else
   v.pas(dt, atura ? { endavant: 0, costat: 0, amunt: 0, fons: false, agafa: v.estat === 'agafada' } : o, cap);
   if (v.estat === 'torna') { const n = v.proper.n.clone().negate(), k = 1 - Math.exp(-dt * 1.6); let d = (Math.atan2(-n.x, -n.z) - yaw) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; if (Math.hypot(n.x, n.z) > 0.2) yaw += d * k; pitch += (Math.asin(clamp(n.y, -1, 1)) - pitch) * k; }
-  cos.pas(dt, v, cap); v.pasGel(dt, gels, cos.davant); if (!atura) llocs();
+  v.pasGel(dt, gels, cos.davant); if (!atura) llocs();
   // la purga: cada dos minuts, de nit
   if (e.nit && e.fase === 'gel') { purgaFins -= dt; if (purgaFins <= 0) { purgaFins = 120; purga(); } } purgaT += dt; raig.visible = purgaT < 4.5;
   if (raig.visible) { for (let i = 0; i < RAIG; i++) { const u = purgaT - (i / RAIG) * 2.2, a = Math.max(0, u) * 9, r = a * 0.12; raig.setMatrixAt(i, M.makeScale(u > 0 && a < 24 ? 1 : 0, u > 0 && a < 24 ? 1 : 0, u > 0 && a < 24 ? 1 : 0).setPosition(surt.x + cap47.x * a + Math.sin(i * 2.4) * r, surt.y + Math.cos(i * 3.7) * r + a * 0.1, surt.z + cap47.z * a + Math.cos(i * 2.4) * r)); } raig.instanceMatrix.needsUpdate = true; }
   gels.forEach((g, i) => { const m = mallesGel[i]; m.visible = true; m.position.copy(g.pos); if (g === v.gel) m.quaternion.slerp(new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), cos.rumb), 1 - Math.exp(-dt * 3)); else m.quaternion.premultiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(g.gir.x * dt, g.gir.y * dt, g.gir.z * dt))); });
+  cos.gel = v.gel ? mallesGel[gels.indexOf(v.gel)] ?? null : null; cos.gel?.updateMatrixWorld(); cos.pas(dt, v, cap);      // (després del gel: les mans el toquen on és ara)
   if (engolit) { const g = engolit, u = (g.t += dt), B = LLOCS.boca.p, k = smoothstep(u, 0, 1.1); g.m.visible = u < 3; g.m.position.lerpVectors(g.de, B.clone().add(V(0, 1.75, 0)), k).y -= 3.4 * smoothstep(u, 1.0, 2.8); g.m.quaternion.copy(g.q).slerp(new THREE.Quaternion().setFromUnitVectors(V(1, 0, 0), V(0, 1, 0)), k); }
   if (e.fase === 'gel' && !e.canvia) { const b = LLOCS.boca.p.clone().add(V(0, 1.4, 0)), i = gels.findIndex((g) => g.pos.distanceTo(b) < 2.7); if (i >= 0) { if (gels[i] === v.gel) v.deixaGel(); gels.splice(i, 1); const m = mallesGel.splice(i, 1)[0]; mallesGel.push(m); for (const x of mallesGel) x.visible = false; void laBoca(m); } }
   for (let i = 0; i < N; i++) { const g = grans[i]; for (const c of ['x', 'y', 'z'] as const) { const d = g[c] - v.pos[c]; if (d > 18) g[c] -= 36; else if (d < -18) g[c] += 36; } pols.setMatrixAt(i, M.makeTranslation(g.x, g.y, g.z)); } pols.instanceMatrix.needsUpdate = true;

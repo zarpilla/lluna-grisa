@@ -33,8 +33,8 @@ export class Estacio {
     }
 
     // ---- La llum ----
-    this.sol.position.set(-90, 70, 95); this.sol.castShadow = true; this.sol.shadow.mapSize.set(2048, 2048); this.sol.shadow.bias = -0.0008; this.sol.shadow.normalBias = 0.12;
-    { const c = this.sol.shadow.camera; c.left = c.bottom = -110; c.right = c.top = 110; c.near = 1; c.far = 330; } scene.add(this.sol, this.sol.target, this.cel);
+    this.sol.castShadow = true; this.sol.shadow.mapSize.set(2048, 2048);
+    this.solDeProp(null); scene.add(this.sol, this.sol.target, this.cel);
 
     // ---- La Gris, a sota, amb el forat als núvols i una cosa que hi brilla; el raig i la Draga ----
     const mg = new THREE.MeshBasicNodeMaterial(); mg.colorNode = Fn(() => {
@@ -91,6 +91,12 @@ export class Estacio {
   ensenya(art: boolean): void { this.gris.visible = !art; if (this.art) this.art.grup.visible = art; }
   private lletres: THREE.Mesh[] = [];
   get pintorPos(): THREE.Vector3 { return this.pintor.position; }
+
+  /** L'ombra del sol, només al voltant d'un punt (`null`: tota l'estació). Amb tota la roda, cada texel fa 11 cm i, a dins de la 4, les parets primes feien ratlles. `apagat`: on no n'hi toca (pel buc s'hi escolava una mica). */
+  solDeProp(p: THREE.Vector3 | null, apagat = false): void {
+    const { sol } = this, s = sol.shadow, c = s.camera, m = p ? 7 : 110; sol.target.position.copy(p ?? V(0, 0, 0)); sol.target.updateMatrixWorld(); sol.position.set(-90, 70, 95).add(sol.target.position);
+    c.left = c.bottom = -m; c.right = c.top = m; c.near = 1; c.far = 330; c.updateProjectionMatrix(); s.bias = p ? -0.0002 : -0.0008; s.normalBias = p ? 0.012 : 0.12; sol.intensity = apagat ? 0 : 4.6 * this.dia.value;
+  }
 
   /** De dia o de nit, de cop (amb la pantalla negra). */
   posaDia(si: boolean): void {
