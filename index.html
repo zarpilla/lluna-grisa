@@ -83,6 +83,19 @@
   #pausa .opcions p { margin: 0; font-size: 16px; opacity: .75; } #pausa :focus-visible { outline: 2px solid #7ef0d0; outline-offset: 3px; }
   #pausa table { border-collapse: collapse; } #pausa caption { text-align: left; font-weight: 600; padding-bottom: 8px; } #pausa th { text-align: left; white-space: nowrap; padding: 5px 16px 5px 0; vertical-align: top; } #pausa td { padding: 5px 0; } #pausa th kbd { margin-right: 4px; }
   @media (max-width: 720px) { #pausa .cos { grid-template-columns: minmax(0, 1fr); } }
+  #pausa .partides { margin-left: 12px; }
+  #pausa button.secundari, #partides button { color: inherit; background: rgba(238, 240, 241, .1); border: 1px solid rgba(238, 240, 241, .45); } #pausa button.secundari:hover, #partides button:hover { background: rgba(238, 240, 241, .2); }
+  /* les partides guardades (partides.ts), des de la pausa i des de la portada */
+  #obrePartides { grid-row: 3; align-self: start; margin-top: 18px; font: inherit; font-size: 16px; color: inherit; background: none; border: 0; padding: 8px 16px; text-decoration: underline; text-underline-offset: 4px; opacity: .85; cursor: pointer; } #obrePartides:hover { opacity: 1; }
+  #partides { position: fixed; inset: 0; z-index: 11; display: none; overflow: auto; background: #0b0d10; } #partides.hi { display: grid; }
+  #partides > div { margin: auto; padding: 24px 28px; width: min(820px, 94vw); box-sizing: border-box; } #partides h2 { margin: 0 0 20px; font: 300 40px/1.1 "IBM Plex Sans", system-ui, sans-serif; }
+  #partides button { font: inherit; font-size: 16px; border-radius: 6px; padding: 7px 14px; cursor: pointer; } #partides button.fort { color: #0b0d10; background: #eef0f1; border-color: #eef0f1; } #partides button.fort:hover { background: #fff; }
+  #partides button.segur { color: #0b0d10; background: #d9a441; border-color: #d9a441; }
+  #partides input { font: inherit; color: inherit; background: rgba(238, 240, 241, .08); border: 1px solid rgba(238, 240, 241, .45); border-radius: 6px; padding: 6px 12px; min-width: 0; flex: 1; }
+  #partides form { display: flex; gap: 8px; } #partides form[hidden] { display: none; } #partides .avis { min-height: 1.45em; margin: 10px 0; color: #d9a441; }
+  #partides ul { list-style: none; margin: 0 0 20px; padding: 0; } #partides li { padding: 12px 0; border-top: 1px solid rgba(238, 240, 241, .2); display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; }
+  #partides li .que { flex: 1 1 240px; min-width: 0; overflow-wrap: anywhere; } #partides li small { display: block; font-size: 15px; opacity: .7; } #partides li .fes { display: flex; flex-wrap: wrap; gap: 6px; } #partides li form { flex: 1 1 100%; }
+  #partides .nota { font-size: 15px; opacity: .7; } #partides .peu { display: flex; justify-content: space-between; gap: 12px; } #partides :focus-visible, #obrePartides:focus-visible { outline: 2px solid #7ef0d0; outline-offset: 3px; }
   #clicaRatoli { left: 50%; top: 45%; transform: translateX(-50%); background: rgba(11, 13, 16, .72); padding: 8px 18px; border-radius: 6px; }
   #visera { inset: 0; background: radial-gradient(ellipse 72% 78% at 50% 46%, transparent 62%, rgba(18, 14, 8, .55) 80%, #0b0a08 96%); transition: opacity .6s; }
   #visera::before { content: ""; position: absolute; inset: 0; background: linear-gradient(170deg, rgba(255, 214, 150, .10), transparent 45%, rgba(255, 190, 110, .08)); }

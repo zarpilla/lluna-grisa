@@ -10,6 +10,7 @@
 import { T } from './veus';
 import { commutaMusica, opcions, posa, segueix } from './opcions';
 import { atura, enPausa, repren } from './temps';
+import { esPotGuardar, obrePartides } from './partides';
 
 type Controls = keyof typeof T.pausa.controls;
 let controls: () => Controls = () => 'sales', alliberat = false, sortint = false, menu: HTMLElement;
@@ -54,11 +55,11 @@ export function engegaPausa(): void {
   if (Q.has('bot') || Q.has('auto')) return;
   const P = T.pausa, tira = (nom: 'so' | 'musica' | 'ratoli', min: number, max: number) => `<label class="${nom}"><span>${P[nom]}</span><input type="range" name="${nom}" min="${min}" max="${max}" step="5"><output></output></label>`;
   menu = document.createElement('div'); menu.id = 'pausa'; menu.setAttribute('role', 'dialog'); menu.setAttribute('aria-modal', 'true'); menu.setAttribute('aria-label', P.titol);
-  menu.innerHTML = `<div><h2>${P.titol}</h2><button type="button">${P.continua}</button><div class="cos"><div class="opcions">${tira('so', 0, 100)}${tira('musica', 0, 100)}${tira('ratoli', 20, 300)}
+  menu.innerHTML = `<div><h2>${P.titol}</h2><button type="button">${P.continua}</button>${esPotGuardar ? `<button type="button" class="secundari partides">${T.partides.guarda} · ${T.partides.carrega}</button>` : ''}<div class="cos"><div class="opcions">${tira('so', 0, 100)}${tira('musica', 0, 100)}${tira('ratoli', 20, 300)}
     <label class="sencera"><input type="checkbox" name="sencera"><span>${P.sencera}</span></label><p>${P.desat}</p></div><table class="controls"></table></div></div>`;
   const clica = document.createElement('div'); clica.id = 'clicaRatoli'; clica.className = 'hud'; clica.textContent = P.clica; document.body.append(menu, clica);
 
-  menu.querySelector('button')!.addEventListener('click', tanca);
+  menu.querySelector('button')!.addEventListener('click', tanca); menu.querySelector('.partides')?.addEventListener('click', () => obrePartides(true));
   for (const i of menu.querySelectorAll<HTMLInputElement>('input[type=range]')) {
     const nom = i.name as 'so' | 'musica' | 'ratoli'; i.addEventListener('input', () => posa({ [nom]: Number(i.value) / 100 }));
     segueix(() => { const v = Math.round(opcions[nom] * 100); if (Number(i.value) !== v) i.value = String(v); (i.nextElementSibling as HTMLOutputElement).value = `${v} %`; });

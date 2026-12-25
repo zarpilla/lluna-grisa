@@ -64,6 +64,7 @@ import { acabaDeReprendre, cancella, despres, tempsJoc } from './temps';
 import { opcions } from './opcions';
 import { escalfa } from './escalfa';
 import { alliberaRatoli, posaControls } from './pausa';
+import { comencaDeNou } from './partides';
 
 const Q = new URLSearchParams(location.search), DBG = Q.has('dbg');
 /** Ve de la cisterna (cisterna/main.ts): comença la part 3. Si hi ha la partida de la part 1, se'n queda el que cal (la bici); si no, de zero. */
@@ -77,7 +78,7 @@ const VOLTA = INICI === 'negada-vol', VOL = INICI === 'vol' || VOLTA;
 const DESA = (!Q.get('inici') || P3) && !Q.has('bot') && !VOL;
 if (Q.has('nou')) esborra();
 const PARTIDA = DESA ? llegeix() : null;
-if (P3 && PARTIDA) { PARTIDA.fase = 'negada-inici'; delete PARTIDA.p3; PARTIDA.iri.pos = [aEscola(-0.5, 4.35, 0.5).x, aEscola(-0.5, 4.35, 0.5).y, aEscola(-0.5, 4.35, 0.5).z]; }
+if (P3 && PARTIDA) { PARTIDA.fase = 'negada-inici'; delete PARTIDA.p3; PARTIDA.iri.pos = [aEscola(-0.5, 4.35, 0.5).x, aEscola(-0.5, 4.35, 0.5).y, aEscola(-0.5, 4.35, 0.5).z]; desa(PARTIDA); }      // (1651) desada ja: el senyal de sessionStorage només val un cop, i un F5 o una partida guardada al pròleg tornarien a la fugida
 const el = (id: string) => document.getElementById(id)!;
 const C = (s: string) => new THREE.Color(s);
 const GRIS: Paleta = {
@@ -171,9 +172,9 @@ async function main() {
   if (PART) { el('estat').textContent = ''; await esperaTitol(); }
   else if (PARTIDA) {
     el('estat').innerHTML = `<button>${T.ui.continua}</button><button class="secundari" id="nova">${T.ui.nova}</button>`;
-    el('nova').addEventListener('pointerdown', (ev) => { ev.stopPropagation(); esborra(); location.reload(); });
+    el('nova').addEventListener('pointerdown', (ev) => { ev.stopPropagation(); comencaDeNou(); });
   } else el('estat').textContent = T.ui.clica;
-  const deNou = (ev: KeyboardEvent) => { if (ev.code === 'KeyN' && PARTIDA) { esborra(); location.reload(); } }; window.addEventListener('keydown', deNou);
+  const deNou = (ev: KeyboardEvent) => { if (ev.code === 'KeyN' && PARTIDA) comencaDeNou(); }; window.addEventListener('keydown', deNou);
   if (!ambBot && !Q.has('auto') && !sola) await new Promise<void>((r) => window.addEventListener('pointerdown', () => r(), { once: true }));
   const musica = new Musica(); if (!Q.has('sensemusica')) musica.engega();
   so.engega(); if (!ambBot && !Q.has('auto') && !sola) void renderer.domElement.requestPointerLock();

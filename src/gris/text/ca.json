@@ -102,6 +102,17 @@
     "torns": "TORNS\nMatí · Tarda · Descàrrega", "guardia": "GUÀRDIA\nsense novetat\nsense novetat\nsense novetat"
   },
   "coses": { "vella": "vàlvula cremada", "seca": "vàlvula del ganxo", "bona": "vàlvula de la cuina", "goma": "goma de la porta de l'aula" },
+  "partides": {
+    "titol": "Partides guardades",
+    "guarda": "Guarda", "carrega": "Carrega", "canvia": "Canvia el nom", "sobreescriu": "Guarda-hi a sobre", "esborra": "Esborra", "segur": "Segur?",
+    "nova": "Comença de nou", "tanca": "Torna", "nom": "Nom de la partida", "desa": "Desa el nom",
+    "buit": "Encara no n'hi ha cap.",
+    "copia": "En carregar una partida o començar de nou, la d'ara es guarda sola.",
+    "abansCarregar": "Abans de carregar", "abansNova": "Abans de començar de nou",
+    "guardada": "Guardada: {nom}", "res": "Encara no hi ha res per guardar. Juga una mica més i torna-ho a provar.",
+    "ple": "Ja n'hi ha {n}, que són totes les que hi caben. Esborra'n una o guarda a sobre d'una altra.",
+    "error": "No s'ha pogut guardar: el navegador no té lloc. Esborra alguna partida i torna-ho a provar."
+  },
   "pausa": {
     "titol": "Pausa",
     "continua": "Continua",

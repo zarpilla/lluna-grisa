@@ -4,13 +4,17 @@
  * La vall i la presa es desen a part: entrar a la presa des de la vall la comença de zero, i acabar-la n'esborra la partida.
  * `zona` diu on és el jugador, per tornar-hi en obrir el joc (joc.ts).
  * Amb ?inici= o ?bot no es llegeix ni es desa (són proves); ?nou l'esborra i comença de zero, i a la pantalla de començar, la tecla N també.
+ * Les partides guardades amb nom (partides.ts) són còpies de tot això, i no s'esborren mai soles.
  */
 const CLAU = 'lluna-grisa-vall', CLAU_PRESA = 'lluna-grisa-presa', CLAU_CISTERNA = 'lluna-grisa-cisterna', CLAU_TERMINAL = 'lluna-grisa-terminal', CLAU_ZONA = 'lluna-grisa-zona', CLAU_HANGAR = 'lluna-grisa-hangar', CLAU_VOL = 'lluna-grisa-vol', VERSIO = 1;
 const CLAU_FORA = { nimbus: 'lluna-grisa-nimbus', cabal: 'lluna-grisa-cabal' };
+/** En carregar una partida guardada (partides.ts) la pàgina es torna a carregar: fins llavors, ningú no hi escriu a sobre (l'autosave de sortir, per exemple). */
+let congelat = false;
+function escriu(k: string, v: string): void { if (!congelat) localStorage.setItem(k, v); }
 export const CLAU_MUSICA = 'lluna-grisa-musica';
 /** Si la Vet va parlar amb l'ombra dels nivells a la part 4: la part 5 ho fa servir al final de l'hangar. Dura fins que es comença de zero. */
 const CLAU_OMBRA = 'lluna-grisa-ombra';
-export function marcaOmbra(): void { try { localStorage.setItem(CLAU_OMBRA, '1'); } catch { /* res */ } }
+export function marcaOmbra(): void { try { escriu(CLAU_OMBRA, '1'); } catch { /* res */ } }
 export function ombraVista(): boolean { try { return localStorage.getItem(CLAU_OMBRA) === '1'; } catch { return false; } }
 
 /**
@@ -30,7 +34,7 @@ export type Decisio = 'coixa' | 'aqua-aturada' | 'horts' | 'carrer' | 'vista' | 
 const decisions = (): Set<Decisio> => { try { return new Set(JSON.parse(localStorage.getItem(CLAU_DECISIONS) ?? '[]')); } catch { return new Set(); } };
 export function decideix(d: Decisio, si = true): void {
   const s = decisions(); if (si) s.add(d); else s.delete(d);
-  try { localStorage.setItem(CLAU_DECISIONS, JSON.stringify([...s])); } catch { /* res */ }
+  try { escriu(CLAU_DECISIONS, JSON.stringify([...s])); } catch { /* res */ }
 }
 export function decidit(d: Decisio): boolean { return decisions().has(d); }
 
@@ -42,13 +46,13 @@ const CLAU_TEMPS = 'lluna-grisa-temps';
 export type PartTemps = 'vall' | 'presa' | 'cisterna' | 'negada' | 'terminal' | 'hangar' | 'vol' | 'epileg';
 export function llegeixTemps(): Partial<Record<PartTemps, Record<string, number>>> { try { return JSON.parse(localStorage.getItem(CLAU_TEMPS) ?? '{}') ?? {}; } catch { return {}; } }
 export function desaTemps(p: PartTemps, trams: Record<string, number>): void {
-  const t = llegeixTemps(); t[p] = { ...trams }; try { localStorage.setItem(CLAU_TEMPS, JSON.stringify(t)); } catch { /* res */ }
+  const t = llegeixTemps(); t[p] = { ...trams }; try { escriu(CLAU_TEMPS, JSON.stringify(t)); } catch { /* res */ }
 }
 
 /** Els recordatoris ja dits (recordatori.ts): cada frase, un sol cop per partida. */
 const CLAU_RECORDATS = 'lluna-grisa-recordats';
 export function recordats(): Set<string> { try { return new Set(JSON.parse(localStorage.getItem(CLAU_RECORDATS) ?? '[]')); } catch { return new Set(); } }
-export function marcaRecordat(id: string): void { const s = recordats(); s.add(id); try { localStorage.setItem(CLAU_RECORDATS, JSON.stringify([...s])); } catch { /* res */ } }
+export function marcaRecordat(id: string): void { const s = recordats(); s.add(id); try { escriu(CLAU_RECORDATS, JSON.stringify([...s])); } catch { /* res */ } }
 
 /** El joc es deia Tèbia fins al 2026-12-21: les partides desades amb els noms vells passen als nous. */
 try {
@@ -78,8 +82,24 @@ export interface Partida {
 export function llegeix(): Partida | null {
   try { const p = JSON.parse(localStorage.getItem(CLAU) ?? 'null') as Partida | null; return p && p.v === VERSIO ? p : null; } catch { return null; }
 }
-export function desa(p: Partida): void { try { localStorage.setItem(CLAU, JSON.stringify(p)); } catch { /* sense lloc: es juga igual */ } }
-export function esborra(): void { try { localStorage.removeItem(CLAU); localStorage.removeItem(CLAU_PRESA); localStorage.removeItem(CLAU_CISTERNA); localStorage.removeItem(CLAU_TERMINAL); localStorage.removeItem(CLAU_ZONA); localStorage.removeItem(CLAU_OMBRA); localStorage.removeItem(CLAU_DECISIONS); localStorage.removeItem(CLAU_HANGAR); localStorage.removeItem(CLAU_VOL); for (const k of Object.values(CLAU_FORA)) localStorage.removeItem(k); localStorage.removeItem(CLAU_TEMPS); localStorage.removeItem(CLAU_RECORDATS); } catch { /* res */ } }
+export function desa(p: Partida): void { try { escriu(CLAU, JSON.stringify(p)); } catch { /* sense lloc: es juga igual */ } }
+/** Totes les claus que són la partida (la música i les opcions, no). Una clau nova de la partida s'ha d'apuntar aquí: si no, no es guarda ni s'esborra. */
+const CLAUS_PARTIDA = [CLAU, CLAU_PRESA, CLAU_CISTERNA, CLAU_TERMINAL, CLAU_ZONA, CLAU_OMBRA, CLAU_DECISIONS, CLAU_HANGAR, CLAU_VOL, ...Object.values(CLAU_FORA), CLAU_TEMPS, CLAU_RECORDATS];
+export function esborra(): void { try { for (const k of CLAUS_PARTIDA) localStorage.removeItem(k); } catch { /* res */ } }
+/** La partida sencera, tal com és ara desada (partides.ts); null si no n'hi ha cap de començada. */
+export type Copia = Record<string, string>;
+export function copia(): Copia | null {
+  try {
+    const c: Copia = {}; for (const k of CLAUS_PARTIDA) { const v = localStorage.getItem(k); if (v !== null) c[k] = v; }
+    return c[CLAU] !== undefined || (c[CLAU_ZONA] ?? 'vall') !== 'vall' ? c : null;
+  } catch { return null; }
+}
+/** Posa una còpia (o res, per començar de zero) en lloc de la partida. Des d'aquí ja no s'hi desa res: cal tornar a carregar la pàgina. */
+export function restaura(c: Copia | null): void {
+  congelat = true; const abans = copia(); esborra(); if (!c) return;
+  try { for (const k of CLAUS_PARTIDA) if (c[k] !== undefined) localStorage.setItem(k, c[k]); }
+  catch (e) { esborra(); for (const [k, v] of Object.entries(abans ?? {})) localStorage.setItem(k, v); congelat = false; throw e; }
+}
 export const VERSIO_PARTIDA = VERSIO;
 
 // ---- La presa ----
@@ -88,21 +108,21 @@ export interface PartidaPresa { v: number; e: Record<string, unknown>; fet: stri
 export function llegeixPresa(): PartidaPresa | null {
   try { const p = JSON.parse(localStorage.getItem(CLAU_PRESA) ?? 'null') as PartidaPresa | null; return p && p.v === VERSIO ? p : null; } catch { return null; }
 }
-export function desaPresa(p: PartidaPresa): void { try { localStorage.setItem(CLAU_PRESA, JSON.stringify(p)); } catch { /* res */ } }
+export function desaPresa(p: PartidaPresa): void { try { escriu(CLAU_PRESA, JSON.stringify(p)); } catch { /* res */ } }
 export function esborraPresa(): void { try { localStorage.removeItem(CLAU_PRESA); } catch { /* res */ } }
 
 // ---- La cisterna (la part 2, la de la Vet): com la presa ----
 export function llegeixCisterna(): PartidaPresa | null {
   try { const p = JSON.parse(localStorage.getItem(CLAU_CISTERNA) ?? 'null') as PartidaPresa | null; return p && p.v === VERSIO ? p : null; } catch { return null; }
 }
-export function desaCisterna(p: PartidaPresa): void { try { localStorage.setItem(CLAU_CISTERNA, JSON.stringify(p)); } catch { /* res */ } }
+export function desaCisterna(p: PartidaPresa): void { try { escriu(CLAU_CISTERNA, JSON.stringify(p)); } catch { /* res */ } }
 export function esborraCisterna(): void { try { localStorage.removeItem(CLAU_CISTERNA); } catch { /* res */ } }
 
 // ---- La terminal (la part 4, la de la Vet): com la cisterna ----
 export function llegeixTerminal(): PartidaPresa | null {
   try { const p = JSON.parse(localStorage.getItem(CLAU_TERMINAL) ?? 'null') as PartidaPresa | null; return p && p.v === VERSIO ? p : null; } catch { return null; }
 }
-export function desaTerminal(p: PartidaPresa): void { try { localStorage.setItem(CLAU_TERMINAL, JSON.stringify(p)); } catch { /* res */ } }
+export function desaTerminal(p: PartidaPresa): void { try { escriu(CLAU_TERMINAL, JSON.stringify(p)); } catch { /* res */ } }
 export function esborraTerminal(): void { try { localStorage.removeItem(CLAU_TERMINAL); } catch { /* res */ } }
 
 // ---- Per fora: Nimbus (la part 2, el vol amb el vestit) i Cabal (la part 4, el camp de dipòsits), entre sala i sala ----
@@ -112,23 +132,23 @@ export interface PartidaFora { v: number; e: Record<string, unknown>; fet: strin
 export function llegeixFora(z: Fora): PartidaFora | null {
   try { const p = JSON.parse(localStorage.getItem(CLAU_FORA[z]) ?? 'null') as PartidaFora | null; return p && p.v === VERSIO ? p : null; } catch { return null; }
 }
-export function desaFora(z: Fora, p: PartidaFora): void { try { localStorage.setItem(CLAU_FORA[z], JSON.stringify(p)); } catch { /* res */ } }
+export function desaFora(z: Fora, p: PartidaFora): void { try { escriu(CLAU_FORA[z], JSON.stringify(p)); } catch { /* res */ } }
 
 // ---- L'hangar (la part 5, actes 1–3 i el paper): com la terminal, però amb les dues ----
 export interface PartidaHangar { v: number; e: Record<string, unknown>; fet: string[]; vet: { pos: V3; rumb: number }; iri: { pos: V3; rumb: number } }
 export function llegeixHangar(): PartidaHangar | null {
   try { const p = JSON.parse(localStorage.getItem(CLAU_HANGAR) ?? 'null') as PartidaHangar | null; return p && p.v === VERSIO ? p : null; } catch { return null; }
 }
-export function desaHangar(p: PartidaHangar): void { try { localStorage.setItem(CLAU_HANGAR, JSON.stringify(p)); } catch { /* res */ } }
+export function desaHangar(p: PartidaHangar): void { try { escriu(CLAU_HANGAR, JSON.stringify(p)); } catch { /* res */ } }
 export function esborraHangar(): void { try { localStorage.removeItem(CLAU_HANGAR); } catch { /* res */ } }
 
 // ---- El vol (volta.ts): només el tros d'on es torna a començar ('' des del congost, 'porta' amb la barca penjada, 'raig' amb la barca deixada) ----
 export function llegeixVol(): string { try { return localStorage.getItem(CLAU_VOL) ?? ''; } catch { return ''; } }
-export function desaVol(tros: string): void { try { localStorage.setItem(CLAU_VOL, tros); } catch { /* res */ } }
+export function desaVol(tros: string): void { try { escriu(CLAU_VOL, tros); } catch { /* res */ } }
 
 // ---- On és ----
 /** 'nimbus' i 'cabal': la cisterna i la terminal, però per fora (nimbus/main.ts, cabal/main.ts). 'vol' i 'epileg': la part 5 després de l'hangar (el vol es juga a la vall, main.ts amb volta.ts; l'epíleg, epileg/main.ts). */
 export type ZonaJoc = 'vall' | 'presa' | 'cisterna' | 'nimbus' | 'terminal' | 'cabal' | 'hangar' | 'vol' | 'epileg';
 const ZONES: ZonaJoc[] = ['presa', 'cisterna', 'nimbus', 'terminal', 'cabal', 'hangar', 'vol', 'epileg'];
 export function zonaDesada(): ZonaJoc { try { const z = localStorage.getItem(CLAU_ZONA) as ZonaJoc; return ZONES.includes(z) ? z : 'vall'; } catch { return 'vall'; } }
-export function posaZona(z: ZonaJoc): void { try { localStorage.setItem(CLAU_ZONA, z); } catch { /* res */ } }
+export function posaZona(z: ZonaJoc): void { try { escriu(CLAU_ZONA, z); } catch { /* res */ } }
