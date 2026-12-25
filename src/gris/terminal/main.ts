@@ -246,7 +246,7 @@ function mou(dt: number): void {
   s.agulles.forEach((g, i) => { g.rotation.z -= dt * (i === 3 ? 0.9 : 0.25); });
   // una ombra que passa pel fons del passadís
   const tp = ara % 24; s.passa.visible = tp < 4 && zonaAra === 'passadis'; s.passa.position.x = 29 + tp * 2.6;
-  s.capTorn.position.y = 1.1 + Math.sin(ara * 0.8) * 0.02;
+  s.capTorn.position.y = 1.35 + Math.sin(ara * 0.8) * 0.02;
   // el supervisor: cal sortir de la sala; si no, la fan tornar al lavabo
   if (sup.t >= 0) {
     sup.t += dt; if (Math.floor(sup.t * 2) !== Math.floor((sup.t - dt) * 2)) so.cop(300, 0.08, clamp(sup.t / 10, 0.05, 0.3));

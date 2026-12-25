@@ -445,7 +445,7 @@ function mou(dt: number): void {
     if (!ocupada && !veus.parlant && !veus.triant.length) { if (e.tNimbus > 120) un('dura', () => L('ci-k-dura', 'ci-k-dura2')); if (e.tNimbus > 240) un('nau', () => L('ci-k-nau', 'ci-k-nau2')); if (e.tNimbus > 420) un('dura2', () => L('ci-k-dura')); }
     // una ombra que passa pel fons del passadís, a contrallum
     const tp = ara % 26; s.passa.visible = tp < 4 && zonaAra === 'passadisN'; s.passa.position.x = 103 + tp * 2.2;
-    s.capTorn.position.y = 1.1 + Math.sin(ara * 0.8) * 0.02; s.ombraCtl.position.x = 156.4 + Math.sin(ara * 0.3) * 0.6;
+    s.capTorn.position.y = 1.35 + Math.sin(ara * 0.8) * 0.02; s.ombraCtl.position.x = 156.4 + Math.sin(ara * 0.3) * 0.6;
     capDeTorn();
   }
   // el supervisor: s'acosta; si encara hi és quan arriba, ho torna a provar més tard des dels vestidors

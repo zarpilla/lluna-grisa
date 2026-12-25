@@ -50,6 +50,12 @@ export function ombra(scene: THREE.Object3D, seu: boolean): THREE.Mesh<THREE.Pla
   const m = new THREE.Mesh(new THREE.PlaneGeometry(1.25, 1.88), new THREE.MeshBasicNodeMaterial({ map: new THREE.CanvasTexture(c), transparent: true, opacity: 0.72, depthWrite: false, side: THREE.DoubleSide })); m.renderOrder = 4; scene.add(m); return m;
 }
 
+/** Algú darrere d'un vidre (el cap de torn): la mateixa ombra, tallada a la vora de baix de la finestra (fa 1,4 m d'alt), que si no li surten les cames per la paret (1662). */
+export function ombraFinestra(scene: THREE.Object3D): ReturnType<typeof ombra> {
+  const m = ombra(scene, true), alt = 1.34, tall = 1 - alt / 1.69; m.geometry.dispose(); m.geometry = new THREE.PlaneGeometry(1.12, alt);
+  const uv = m.geometry.attributes.uv; for (let i = 0; i < uv.count; i++) if (uv.getY(i) === 0) uv.setY(i, tall); return m;
+}
+
 /** L'aigua: tèrbola, verdosa, amb onetes que es mouen (abans, llisa i blava, semblava un terra polit, 1378). */
 function aiguaMat(): THREE.MeshStandardNodeMaterial {
   const m = new THREE.MeshStandardNodeMaterial({ color: 0x24403c, roughness: 0.16, transparent: true, opacity: 0.8 });

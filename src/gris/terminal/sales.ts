@@ -7,7 +7,7 @@ import * as THREE from 'three/webgpu';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { Caixes, type Solta } from '../caixes';
-import { ombra, peca, placa } from '../presa/sales';
+import { ombra, ombraFinestra, peca, placa } from '../presa/sales';
 import { llancadora } from '../llancadora';
 import { vesteix, type Vestit } from '../portes';
 
@@ -117,7 +117,7 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
     const taca = new THREE.Mesh(new THREE.PlaneGeometry(3.14, 0.74), new THREE.MeshBasicNodeMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false })); taca.position.set(26, 1.8, 0.098); scene.add(taca); }
   // el quadre de sirenes: sis botons, el del taller i els dels cinc molls
   cx(32.4, 36.6, 0.9, 2.2, 0.02, 0.18, FERRO, false); R('SIRENES · PROVA', V(34.5, 2.42, 0.03), 1.6, 0.3);
-  const SIRENES = [-1, 0, 1, 2, 3, 4].map((k, i) => V(32.9 + i * 0.75, 1.45, 0.25));
+  const SIRENES = [-1, 0, 1, 2, 3, 4].map((k, i) => V(32.8 + i * 0.68, 1.45, 0.25));
   const botons = SIRENES.map((p, i) => { const m = peca(scene, new THREE.CylinderGeometry(0.09, 0.09, 0.08, 14), i ? TOCA : '#7c8085', p); m.rotation.x = Math.PI / 2; return m; });
   SIRENES.forEach((p, i) => placa(scene, i ? 'MOLL ' + i : 'TALLER', p.clone().add(V(0, -0.24, -0.06)), 0.5, 0.14, { fons: '#e8e4da', tinta: '#2a2c2e' }));
   const RETOLS = { salut: V(12.15, 2.05, 0.03), revisa: V(38, 2.2, 0.03), precinte: V(46, 3.22, 0.03), aigua: V(66, 2.1, 0.03), corre: V(62.6, 2.1, 0.03) };
@@ -140,14 +140,12 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
   const REGISTRE = V(50.8, 1, 1.6);
   // el quadre de torns, i el vidre del cap de torn
   cx(53, 56, 1.0, 2.4, 0.02, 0.12, '#e6dfcd', false); const quadre = placa(scene, 'QUADRE DE TORNS · CABAL\nREVISIONS: —', V(54.5, 1.7, 0.13), 2.8, 1.2);
-  const capTorn = ombra(scene, true); capTorn.position.set(58.2, 1.1, 0.02);
+  const capTorn = ombraFinestra(scene); capTorn.position.set(58.2, 1.35, 0.02);
   const vidreCap = new THREE.Mesh(new THREE.PlaneGeometry(1.8, 1.4), new THREE.MeshStandardNodeMaterial({ color: 0xdfe6e2, emissive: 0xffe2b0, emissiveIntensity: 0.35, transparent: true, opacity: 0.55, roughness: 0.35, depthWrite: false, side: THREE.DoubleSide }));
   vidreCap.position.set(58.2, 1.35, 0.07); vidreCap.renderOrder = 2; scene.add(vidreCap);
   // l'ombra dels nivells: asseguda d'esquena, a la taula del costat de la paret de la càmera
   cx(43, 45.4, 0, 0.8, 4.6, 5.6, FUSTA); const nivells = ombra(scene, true); nivells.position.set(44.2, 0.95, 4.45); nivells.rotation.y = Math.PI;
   const paper = peca(scene, new THREE.BoxGeometry(0.4, 0.02, 0.3), '#e6dfcd', V(44.2, 0.82, 5.0)); const NIVELLS = V(44.2, 1, 4.0);
-  // altres ombres que apunten, al fons (a contrallum)
-  for (const x of [47.5, 56.6]) { const o = ombra(scene, true); o.position.set(x, 1.05, 0.25); }
 
   // ================= El canal =================
   sala(60, 90, 2.8); trav(90, 2.8, [3.9, FONS, 2.4]);

@@ -13,7 +13,7 @@ import { vesteix } from '../portes';
 import { banc, cabinaVet, caixaEines, carroRecanvis, cistell, contenidors, granota, prestatge, rentadora } from './mobles';
 import { aiguaPurga, armari as feArmari, bocaAcoblament, bomba, cabina6, trapa as feTrapa, valvulaManega } from './peces';
 import { esferaTex } from '../terminal/sales';
-import { ombra, peca, placa } from '../presa/sales';
+import { ombra, ombraFinestra, peca, placa } from '../presa/sales';
 import { tempsJoc } from '../temps';
 
 export const FONS = 6.2, HANGAR = 10.5;
@@ -156,8 +156,8 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
   // (2026-12-24) la purga ja no s'hi desvia: perd per fora, i l'aigua de la 6 ve del gel (nimbus/main.ts)
   placa(scene, 'PURGA: PERD PER FORA.\nCOM QUE ÉS A FORA,\nNO ES COMPTA.', V(129, 1.5, 0.32), 1.3, 0.62, { fons: '#e8e4da', tinta: '#2a2c2e' });
   const agullaGran = peca(scene, new THREE.BoxGeometry(0.03, 0.4, 0.01), '#23211e', V(132, 1.6, 0.16)); agullaGran.geometry.translate(0, 0.2, 0); cx(131.4, 132.6, 1.2, 2.2, 0.02, 0.14, '#e6dfcd', false); esfera(132, 1.6, 0.145, 0.48, 'NIMBUS', false);
-  const capTorn = ombra(scene, true); capTorn.position.set(132.4, 1.1, 0.02);
-  const vidreCap = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 1.4), vidreMg.material); vidreCap.position.set(132.4, 1.35, 0.07); vidreCap.renderOrder = 2; scene.add(vidreCap);
+  const capTorn = ombraFinestra(scene); capTorn.position.set(133.25, 1.35, 0.02);
+  const vidreCap = new THREE.Mesh(new THREE.PlaneGeometry(1.05, 1.4), vidreMg.material); vidreCap.position.set(133.25, 1.35, 0.07); vidreCap.renderOrder = 2; scene.add(vidreCap);
   // l'hangar: les dues que volen, la 6 al racó i la cabina de control (una finestra amb llum, amunt, al fons)
   // les llançadores (models/llancadora.py, amb src/gris/llancadora.ts; 1625): aquí només en queda el cos invisible que topa
   ([[139, 3.9, '1'], [146, 3.9, '2'], [152.5, 3.4, '6']] as const).forEach(([x, z, n]) => { const l = llancadora(n); l.position.set(x + 2.5, 0, z); scene.add(l); const c = solta(x - 0.4, x + 5, 0, 3.4, z - 1.7, z + 1.7, '#9c9a92'); c.mesh.visible = false; });
