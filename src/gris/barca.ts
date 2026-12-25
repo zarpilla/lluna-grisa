@@ -32,6 +32,8 @@ export class Barca {
   readonly pos = new THREE.Vector3(); rumb = 0; v = 0;
   /** Per a les accions: el mig de la barca (es mou amb ella). */
   readonly on = new THREE.Vector3();
+  /** Un cop de mà del corrent (la vall negada, a rem: 1657): quant multiplica la velocitat. */
+  corrent = 1;
   muntada = false; private de: THREE.Vector3 | null = null; private deT = 0; private w = 0;
   /** L'estrebada: on és (0–1), si rema, i quant pesa la pose de remar. */
   private fase = 0; private rema = 0; private gir = 0; private t = 0; private balanc = new THREE.Euler();
@@ -110,6 +112,9 @@ export class Barca {
   /** Per tornar-la a posar on era (la partida desada). */
   posa(estat: Estat, p: THREE.Vector3, rumb: number): void { this.surt = null; this.estat = estat; this.pos.copy(p); this.rumb = rumb; this.xoc.setEnabled(estat !== 'cavallets'); this.pinta(0); }
 
+  /** El corrent se l'endú, amb l'Iri a dins, a un altre lloc (quan el focus l'enxampa, 1657). */
+  arrossega(p: THREE.Vector3, rumb: number): void { this.surt = null; this.pos.copy(p); this.rumb = rumb; this.v = this.gir = this.fase = this.quiet = 0; this.quietDe.copy(p); }
+
   /** Cada fotograma: flota, encalla o es queda on és. Si l'Iri hi va, `e` i `yaw` són les tecles i la càmera. */
   pas(dt: number, e: Entrada | null, yaw: number): void {
     this.t += dt; const M = THREE.MathUtils;
@@ -155,7 +160,7 @@ export class Barca {
     const ritme = e.camina ? 0.75 : 1.0, abans = this.fase; this.rema += ((vull ? 1 : 0) - this.rema) * (1 - Math.exp(-dt * 4));
     if (vull || this.fase > 0.02 && this.fase < 0.98) this.fase = (this.fase + dt * ritme * (vull ? 1 : 1.6)) % 1; else this.fase = 0;
     this.cop = abans < 0.02 && this.fase >= 0.02 && vull ? 'entra' : abans < TIBA && this.fase >= TIBA ? 'surt' : null;
-    const tiba = this.fase < TIBA && vull, sostre = (e.camina ? 2.0 : 3.5) * Math.max(0, Math.cos(dif));      // (corrent, una mica més: de l'escola a la boia hi ha 270 m, 1501)
+    const tiba = this.fase < TIBA && vull, sostre = (e.camina ? 2.0 * this.corrent : 3.5 * (0.7 + 0.3 * this.corrent)) * Math.max(0, Math.cos(dif));      // (corrent, una mica més: de l'escola a la boia hi ha 270 m, 1501)
     if (tiba) this.v += (sostre * 1.35 - this.v) * dt * 2.2 * Math.sin(Math.PI * this.fase / TIBA); this.v *= Math.exp(-dt * 0.35);
     // gira: amb un rem que tiba i l'altre que frena, també parada
     const g = vull ? M.clamp(dif * 1.4, -0.75, 0.75) : 0; this.gir += (g - this.gir) * (1 - Math.exp(-dt * 2.5));

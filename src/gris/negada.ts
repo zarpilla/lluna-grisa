@@ -33,7 +33,7 @@ import { decideix, decidit } from './desa';
 import { carregaPeces } from './peces';
 import { placaGuarda } from './planols';
 import { llancadora } from './llancadora';
-import { abs, dot, float, normalView, positionView, positionViewDirection, pow, smoothstep, uv } from 'three/tsl';
+import { abs, atan, cos, dot, float, length, max, mx_noise_float, normalView, positionView, positionViewDirection, positionWorld, pow, sin, smoothstep, time, uniform, uv, vec2, vec3 } from 'three/tsl';
 import { despres } from './temps';
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
@@ -68,6 +68,17 @@ const FOCUS_LLUM = aPresa(-18, 27.75 + 1.05, 1.2);
 const FOCUS_CD = 900;
 /** Fins on escombra el focus a banda i banda de l'eix presa–escola (rad), i l'obertura del con: el que en queda fora, no ho veu mai (1568). */
 export const ESCOMBRA = 0.16, CON_F = 0.075;
+/** El tros a rem, d'ombra en ombra (1650, 1657): fins on va el focus a banda i banda del camí, i de quina a quina distància de la presa hi arriba (m). */
+const ESCOMBRA_REM = 0.62, REM_DE = 44, REM_A = 212;
+/** L'eix de l'escombrada: el punt del camí on és la barca, vist des del focus (a prop de la presa, la boia queda molt de costat). */
+const eixRem = (p: THREE.Vector3) => { const u = BOIA.clone().sub(AMARRA).setY(0), k = THREE.MathUtils.clamp(p.clone().sub(AMARRA).setY(0).dot(u) / u.lengthSq(), 0, 1), q = AMARRA.clone().addScaledVector(u, k); return Math.atan2(q.x - FOCUS.x, q.z - FOCUS.z); };
+/** La runa que sura: a quants metres de l'escola, quant al costat del camí i quina peça. De l'una a l'altra s'hi arriba entre dues passades de llum. */
+export const OMBRES = ([[70, -4, 'teulada'], [98, 8, 'diposit'], [126, -7, 'moll'], [153, 6, 'teulada'], [180, -7, 'diposit'], [208, 5, 'moll'], [236, -4, 'teulada']] as [number, number, string][]).map(([s, c, nom]) => {
+  const u = BOIA.clone().sub(AMARRA).setY(0).normalize(), p = AMARRA.clone().addScaledVector(u, s).addScaledVector(V(-u.z, 0, u.x), c), x = p.x - FOCUS.x, z = p.z - FOCUS.z;
+  const d = Math.hypot(x, z);      // (`fi`: fins on arriba l'ombra; a posta, més curta que la de debò: si no, les ombres es tocaven i es passava sense mirar)
+  return { p, nom, d, fi: Math.max(d * 1.13, d + 14), az: Math.atan2(x, z), w: 4.2 };
+});
+const aOmbra = (o: { d: number; fi: number; az: number; w: number }, l: number, az: number) => l > o.d - 0.5 && l < o.fi && Math.abs(Math.atan2(Math.sin(az - o.az), Math.cos(az - o.az))) < o.w / o.d;
 /** La cambra de bombes, a dins de la guarda: lluny de tot, a dalt del cel (és tancada i no es veu res de fora). */
 const SALA = V(0, 420, 0), SALA_M = { x: 1.6, z: 1.25, h: 2.3 };
 /** La marca de nivell nova, a la cara de la presa del costat del llac. */
@@ -95,6 +106,8 @@ export class Negada {
   private llibreta: THREE.Mesh | null = null;
   private capFocus = new THREE.Group(); private peuFocus = new THREE.Group(); private vidreFocus!: THREE.Mesh;
   private focus!: THREE.SpotLight; private conF!: THREE.Mesh; private focusAngle = 0; private vista_ = 0; private enxampada = 0;
+  /** El tros a rem (1657): cap on mira el focus, a quina ombra és ara i des de quan, l'última on es va aturar, i quantes vegades l'ha vist. */
+  private focusAz = 0; private franjaAz = uniform(0); private franja!: THREE.Mesh; private runa: THREE.Object3D[] = []; private ombraAra = -1; private ombraT = 0; private avisat = false; refugi = -1; vegades = 0;
   private corda!: THREE.Mesh; private corda2!: THREE.Mesh; private llumCasc!: THREE.SpotLight; private casc = false;
   private llancadora = new THREE.Group(); private aigua!: THREE.Mesh; private sala = new THREE.Group();
   private ocupat = false; private vel!: THREE.Mesh;
@@ -119,11 +132,12 @@ export class Negada {
     this.escena = this.g.escena!; this.mon = this.g.mon!;
     this.atm.nivell = N; this.atm.aigua.value = N; this.l.nau.obj.visible = false; this.l.nau.vestit.visible = false; this.l.nau.casc.visible = false;
     this.l.raigForca.value = 0.35;
+    if (inici === 'negada-vol') this.pas = 'vol';
     this.fesEscena(); this.feAccions();
     // (1588) el terrat d'escola.py és a 4,3 (la llosa de xoc de zones.ts): el sòlid hi arriba just, i l'Iri hi va damunt; abans era a 4,18, i l'Iri, que hi
     // apareixia a 4,22, quedava ficada dins la llosa i s'encallava caminant (a 2,3 m de la xemeneia, o de seguida)
     this.g.solid?.(TEULADA.clone().setY(TEULADA.y + 0.12), [6.8, 0.06, 3.8], GIR_ESCOLA);
-    if (inici === 'negada-vol') { this.pas = 'vol'; return; }
+    if (inici === 'negada-vol') return;
     if (foto) { this.ganxo = foto.ganxo; this.estirades = foto.estirades; this.valvula = foto.valvula; for (const v of foto.vist) this.vist.add(v); this.t = foto.t; this.tram = foto.tram; this.trams = { ...foto.trams }; }
     const pas = foto?.pas ?? (inici === 'negada-barca' ? 'barca' : inici === 'negada-rem' || inici === 'negada-boia' ? 'rem' : inici === 'negada-dins' ? 'dins' : 'nit');
     if (pas === 'nit') { void this.nit(); return; }
@@ -204,6 +218,15 @@ export class Negada {
       void carregaPeces('caseta', 'fora', ['focus', 'focusPeu'], { costat: 1024 }).then(({ focus, focusPeu }) => { c.add(focus); this.peuFocus.add(focusPeu); }); }      // (models/caseta.py, 1629)
     this.focus = new THREE.SpotLight(0xfff4e0, 0, 420, 0.075, 0.35, 0.6); this.focus.position.copy(FOCUS_LLUM); S.add(this.focus, this.focus.target);
     this.conF = this.con(0.075, 260, '#fff6e2', 0.035, 3.2); this.conF.visible = false;      // (1507: de dia, amb 0,1, el con de 260 m feia un arc blanc al cel i una franja clara a la riba)
+    // (1657) la franja de llum damunt de l'aigua, tallada per l'ombra de la runa: el que es veu és el que compta
+    { const p: any = positionWorld.xz.sub(vec2(FOCUS.x, FOCUS.z)), l: any = length(p), az: any = atan(p.x, p.y), dif = (a: any): any => { const e: any = az.sub(a); return atan(sin(e), cos(e)); };
+      let f: any = smoothstep(CON_F, CON_F * 0.72, abs(dif(this.franjaAz))).mul(smoothstep(REM_DE - 4, REM_DE + 4, l)).mul(smoothstep(REM_A + 4, REM_A - 14, l));
+      for (const o of OMBRES) f = f.mul(float(1).sub(smoothstep(o.w / o.d + 0.006, o.w / o.d - 0.006, abs(dif(float(o.az)))).mul(smoothstep(o.d - 1, o.d + 0.5, l)).mul(smoothstep(o.fi + 3, o.fi - 1, l))));
+      const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }); m.colorNode = vec3(1, 0.93, 0.76).mul(mx_noise_float(vec3(positionWorld.xz.mul(0.9), time.mul(0.5))).mul(0.25).add(0.8)); m.opacityNode = max(f, 0).mul(0.8);
+      this.franja = new THREE.Mesh(new THREE.RingGeometry(REM_DE - 5, REM_A + 5, 96, 8).rotateX(-Math.PI / 2), m); this.franja.position.set(FOCUS.x, N + 0.12, FOCUS.z); this.franja.castShadow = this.franja.receiveShadow = this.franja.visible = false; S.add(this.franja); }
+    // la runa (models/runa.py): surt amb la resta i sura una mica; el que topa és una caixa quieta
+    if (this.pas !== 'vol') for (const o of OMBRES) this.g.solid?.(o.p.clone().setY(N + 0.9), [o.w, 1.6, 1.25], o.az);
+    if (this.pas !== 'vol') void carregaPeces('runa', 'runa', ['teulada', 'diposit', 'moll']).then((p) => { for (const [k, o] of OMBRES.entries()) { const m = p[o.nom].clone(); m.position.copy(o.p); m.rotation.order = 'YXZ'; m.rotation.y = o.az + (k % 2 ? 0.06 : -0.08); m.castShadow = m.receiveShadow = true; this.runa.push(m); S.add(m); } });
     // el llum del casc
     this.llumCasc = new THREE.SpotLight(0xfff0dc, 0, 34, 0.45, 0.45, 1.2); S.add(this.llumCasc, this.llumCasc.target);
     // la llançadora de la Vet (el pròleg)
@@ -409,19 +432,27 @@ export class Negada {
 
   // ---- El focus de la presa ----
   private escombra(dt: number) {
-    const on = this.pas === 'rem' && this.vist.has('bondia'); this.focus.intensity = on ? FOCUS_CD : 0; this.conF.visible = this.vidreFocus.visible = on; if (!on) return;
-    // escombra el llac d'un costat a l'altre, cap al poble
-    this.focusAngle += dt * (VISTA ? 0.3 : 0.22); const cap = Math.atan2(ES.centre.x - FOCUS.x, ES.centre.z - FOCUS.z), az = cap + Math.sin(this.focusAngle) * 0.62, dist = 120 + Math.sin(this.focusAngle * 0.37) * 90;
-    const t = V(FOCUS.x + Math.sin(az) * dist, N, FOCUS.z + Math.cos(az) * dist); this.focus.target.position.copy(t); this.miraFocus(t);
-    // l'enxampa si és dins el con i res no la tapa (les teulades fan ombra)
-    const p = this.bruna.pos.clone().setY(this.bruna.pos.y + 1), d = p.clone().sub(FOCUS), dir = t.clone().sub(FOCUS).normalize(), l = d.length();
-    let dins = d.clone().normalize().dot(dir) > Math.cos(0.075 * 1.15) && costatLlac(p.x, p.z);
-    if (dins) { const u = d.clone().normalize(), o = FOCUS.clone().addScaledVector(u, 4), hit = this.mon.castRay(new RAPIER.Ray(o, u), l - 5.5, true, RAPIER.QueryFilterFlags.EXCLUDE_SENSORS); if (hit) dins = false; }      // (surt de fora de la caseta)
-    this.raig = { dins, dir: d.clone().normalize().dot(dir) };
-    this.enxampada = dins ? this.enxampada + dt : Math.max(0, this.enxampada - dt * 0.5);
-    if (dins && this.enxampada > 0.6 && this.barca.muntada && !this.vist.has('enxampa-' + Math.floor(this.t / 20))) {      // (a peu, a la teulada, no: «som una fusta» és de la barca, 1505)
-       this.vist.add('enxampa-' + Math.floor(this.t / 20)); void this.avis('n-k-objecte').then(() => this.veus.comenta('n-i-fusta')); }
-    if (this.enxampada > 3) { this.enxampada = 0; if (this.estat === 'fora') { this.esperaFora = this.estatT + 40; void this.avis('n-k-ajornada'); } }
+    this.runa.forEach((m, k) => { m.position.y = N + Math.sin(this.t * 0.7 + k * 1.9) * 0.06; m.rotation.x = Math.sin(this.t * 0.55 + k * 2.3) * 0.018; m.rotation.z = Math.sin(this.t * 0.43 + k) * 0.014; });
+    const on = this.pas === 'rem' && this.vist.has('bondia'); this.focus.intensity = on ? FOCUS_CD : 0; this.conF.visible = this.vidreFocus.visible = this.franja.visible = on; this.barca.corrent = on ? 2.3 : 1; if (!on) return;
+    // (1657) va i ve a banda i banda del camí de l'escola a la boia, sempre al mateix pas: la franja de llum es veu venir, i darrere de la runa no hi arriba
+    const b = this.bruna.pos, l = Math.hypot(b.x - FOCUS.x, b.z - FOCUS.z);
+    this.focusAngle += dt * Math.PI * 2 / (VISTA ? 17 : 20); this.focusAz = eixRem(b) + Math.asin(Math.sin(this.focusAngle) * 0.97) / Math.asin(0.97) * ESCOMBRA_REM;
+    const d = THREE.MathUtils.clamp(l, REM_DE, REM_A), t = V(FOCUS.x + Math.sin(this.focusAz) * d, N, FOCUS.z + Math.cos(this.focusAz) * d); this.focus.target.position.copy(t); this.miraFocus(t); this.franjaAz.value = this.focusAz;
+    const az = Math.atan2(b.x - FOCUS.x, b.z - FOCUS.z), dif = Math.atan2(Math.sin(az - this.focusAz), Math.cos(az - this.focusAz)), ombra = OMBRES.findIndex((o) => aOmbra(o, l, az));
+    const dins = this.barca.muntada && !this.ocupat && ombra < 0 && l > REM_DE && l < REM_A && Math.abs(dif) < CON_F && costatLlac(b.x, b.z);
+    this.raig = { dins, dir: Math.cos(dif) }; this.enxampada = dins ? this.enxampada + dt : Math.max(0, this.enxampada - dt * 0.8);
+    // l'última ombra on s'ha estat una estona: si l'enxampa, hi torna
+    this.ombraT = ombra >= 0 && ombra === this.ombraAra ? this.ombraT + dt : 0; this.ombraAra = ombra; if (this.ombraT > 0.8) this.refugi = ombra;
+    if (dins && this.enxampada > 0.15 && !this.avisat) { this.avisat = true; this.so.to(880, 660, 0.3, 0.2); } if (!dins && this.enxampada <= 0) this.avisat = false;
+    if (this.enxampada > 0.95) void this.tornaOmbra();
+  }
+  /** El focus l'ha vist: l'altaveu, el corrent, i altre cop a l'última ombra (o a l'amarra de l'escola), amb la llum tot just passada. */
+  private async tornaOmbra() {
+    this.ocupat = true; this.enxampada = 0; const k = ++this.vegades; this.so.cop(140, 0.5, 0.6); this.g.negre = true; await espera(0.6);
+    const o = this.refugi >= 0 ? OMBRES[this.refugi] : null, p = o ? o.p.clone().add(V(o.p.x - FOCUS.x, 0, o.p.z - FOCUS.z).setLength(6.5)) : AMARRA.clone();
+    this.barca.arrossega(p, Math.atan2(BOIA.x - p.x, BOIA.z - p.z)); this.focusAngle = 0.22; await espera(0.5); this.g.negre = false; this.ocupat = false;
+    if (k > 4) return; const n = k === 1 ? '' : String(k);      // (les frases, una vegada cadascuna)
+    await this.avis(('n-k-objecte' + n) as Linia); await this.veus.comenta(('n-i-fusta' + n) as Linia);
   }
   /** Encara el feix i el model: la forquilla gira i el cap s'inclina. */
   private miraFocus(t: THREE.Vector3): void {
@@ -489,7 +520,7 @@ export class Negada {
     const c0 = XEMENEIA.clone().setY(XEMENEIA.y + 1.0), c1 = this.barca.on.clone().setY(N + 0.4), mig = this.ganxo ? GANXO.clone().setY(GANXO.y + 0.15) : null;
     const tram = (o: THREE.Mesh, a: THREE.Vector3, z: THREE.Vector3) => { o.position.copy(a).lerp(z, 0.5); o.scale.y = a.distanceTo(z); o.quaternion.setFromUnitVectors(V(0, 1, 0), z.clone().sub(a).normalize()); };
     this.corda.visible = this.pas === 'barca' || this.pas === 'nit'; this.corda2.visible = this.corda.visible && !!mig; tram(this.corda, c0, mig ?? c1); if (mig) tram(this.corda2, mig, c1);      // (i del ganxo a la barca, que abans no es veia)
-    if (this.pas === 'barca' && this.barca.muntada) { this.acaba('barca'); this.pas = 'rem'; void this.veus.diu('n-i-bondia').then(() => { this.vist.add('bondia'); if (VISTA) void this.avis('n-k-vista'); }); }      // (si l'ombra de la caseta la va veure a la part 1, la Kessel ho recorda i el focus va més de pressa)
+    if (this.pas === 'barca' && this.barca.muntada) { this.acaba('barca'); this.pas = 'rem'; void this.veus.diu('n-i-bondia').then(() => { this.vist.add('bondia'); void (VISTA ? this.avis('n-k-vista') : Promise.resolve()).then(() => this.veus.comenta('n-i-focus')); }); }      // (si l'ombra de la caseta la va veure a la part 1, la Kessel ho recorda i el focus va més de pressa)
     if (this.pas === 'vol') return; this.recollida(dt); this.escombra(dt); if (this.pas === 'rem' || this.pas === 'barca') this.mira(dt);
     // de la boia estant: si la llanterna la troba mentre l'escotilla és oberta
     if (this.purga === 'oberta' && !this.ocupat && this.llanternaHiMira && !this.barca.muntada && this.bruna.pos.distanceTo(BOIA) < 3 && !this.vist.has('ll-' + Math.floor(this.t / 9))) { this.vist.add('ll-' + Math.floor(this.t / 9)); void this.veus.comenta('n-i-llanterna'); }
