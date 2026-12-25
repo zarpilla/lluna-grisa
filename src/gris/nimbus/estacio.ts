@@ -16,6 +16,8 @@ export class Estacio {
   /** 1 de dia, 0 de nit. */
   readonly dia = uniform(1);
   private sol = new THREE.DirectionalLight(0xfff1da, 3.4); private cel = new THREE.HemisphereLight(0x8fa0b4, 0x8d8a84, 0.55);
+  /** De nit, la claror de la Gris: sense ombres i fluixa, però de costat, perquè la silueta de l'estació no es perdi en el negre (1668). */
+  private lluna = new THREE.DirectionalLight(0x9db4dc, 0);
   private vermells: THREE.Mesh[] = []; private pintor = new THREE.Group(); private bras = new THREE.Group(); private naus: THREE.Group[] = [];
   /** Les caixes grises (el que es toca de debò) i, a sobre, l'acabat de Blender. */
   readonly gris = new THREE.Group(); art: Acabat | null = null; saluda = 0; private draga!: THREE.Object3D;
@@ -34,7 +36,7 @@ export class Estacio {
 
     // ---- La llum ----
     this.sol.castShadow = true; this.sol.shadow.mapSize.set(2048, 2048);
-    this.solDeProp(null); scene.add(this.sol, this.sol.target, this.cel);
+    this.solDeProp(null); this.lluna.position.set(-60, 70, 45); scene.add(this.sol, this.sol.target, this.cel, this.lluna);
 
     // ---- La Gris, a sota, amb el forat als núvols i una cosa que hi brilla; el raig i la Draga ----
     const mg = new THREE.MeshBasicNodeMaterial(); mg.colorNode = Fn(() => {
@@ -100,8 +102,8 @@ export class Estacio {
 
   /** De dia o de nit, de cop (amb la pantalla negra). */
   posaDia(si: boolean): void {
-    this.dia.value = si ? 1 : 0; this.sol.intensity = si ? 4.6 : 0; this.cel.intensity = si ? 1.7 : 0.13; this.scene.background = new THREE.Color(si ? '#07090d' : '#030407');
-    for (const l of this.lletres) (l.material as THREE.MeshStandardNodeMaterial).emissiveIntensity = si ? 0.16 : 0.012; if (this.art) this.art.encesa.value = si ? 0.75 : 1.25;
+    this.dia.value = si ? 1 : 0; this.sol.intensity = si ? 4.6 : 0; this.cel.intensity = si ? 1.7 : 0.4; this.lluna.intensity = si ? 0 : 0.75; this.scene.background = new THREE.Color(si ? '#07090d' : '#030407');
+    for (const l of this.lletres) (l.material as THREE.MeshStandardNodeMaterial).emissiveIntensity = si ? 0.16 : 0.012; if (this.art) this.art.encesa.value = si ? 0.75 : 1.7;
   }
   pas(t: number, vet: THREE.Vector3): void {
     const encesa = (i: number) => (t * 0.7 + i * 0.13) % 1 < 0.35;

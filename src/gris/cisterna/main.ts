@@ -517,7 +517,8 @@ await renderer.setAnimationLoop(() => {
   // la llum: el focus la segueix; a la mànega, més baix; al pròleg, gairebé res
   const p = bruna.pos, alt = z === 'manega' ? 1.7 : z === 'hangar' ? 4.8 : 2.9, fosc = e.fase === 'proleg';
   focus.position.lerp(V(p.x + 1.1, p.y + alt, clamp(p.z - 0.5, 1, z === 'hangar' ? 8 : 5)), frame < 3 ? 1 : 1 - Math.exp(-dt * 4)); focus.target.position.set(p.x - 0.3, p.y, clamp(p.z - 0.4, 0.8, 5));
-  focus.intensity = fosc ? 4 : alt > 4 ? 130 : z === 'manega' ? 18 : 52; ambient.intensity = fosc ? 0.08 : 0.85; art.forca.value = fosc ? 0.12 : 1; art.peus.value.copy(p); omple.intensity = fosc ? 0 : 14; omple.position.copy(camera.position);
+  focus.intensity = fosc ? 4 : alt > 4 ? 130 : z === 'manega' ? 30 : 52; ambient.intensity = fosc ? 0.08 : 0.85; art.forca.value = fosc ? 0.12 : z === 'manega' ? 1.6 : 1;      // (la mànega quedava massa fosca: 1668)
+  art.peus.value.copy(p); omple.intensity = fosc ? 0 : 14; omple.position.copy(camera.position);
   el('foscor').classList.toggle('negre', negre); el('foscor').classList.toggle('fora', !negre);
 
   if (DESA && ara - desatT > 2) { desatT = ara; desaAra(); }
