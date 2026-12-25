@@ -31,6 +31,7 @@ import { dePresa } from './vall';
 import { placa } from './presa/sales';
 import { decideix, decidit } from './desa';
 import { carregaPeces } from './peces';
+import { placaGuarda } from './planols';
 import { llancadora } from './llancadora';
 import { abs, dot, float, normalView, positionView, positionViewDirection, pow, smoothstep, uv } from 'three/tsl';
 import { despres } from './temps';
@@ -224,7 +225,7 @@ export class Negada {
     this.aigua = caixa(1.15, 0.02, 0.85, '#4a6b80', V(0.4, -0.02, 0.1), 0, this.sala); (this.aigua.material as THREE.MeshStandardNodeMaterial).emissiveIntensity = 0.2;
     const bomba = peca(new THREE.CylinderGeometry(0.45, 0.45, 1.3, 24), mat('#4f6a5a', 0.55, 0.3), V(-1.0, 0.65, -0.6), s);
     for (const y of [-0.6, 0, 0.6]) peca(new THREE.CylinderGeometry(0.5, 0.5, 0.06, 24), FERRO, V(0, y, 0), bomba); peca(new THREE.CylinderGeometry(0.12, 0.12, M.h - 1.3, 12), FERRO, V(0, 0.65 + (M.h - 1.3) / 2, 0), bomba); this.g.solid?.(SALA.clone().add(V(-1.0, 0.65, -0.6)), [0.45, 0.65, 0.45], 0);
-    placa(this.sala, 'GUARDA 3 · PLÀNOL\nDIPÒSIT · BOMBA · CAMBRA\nKESSEL S.A.', V(0.2, 1.5, -M.z + 0.03), 0.9, 0.6, { fons: '#ece6d6', tinta: '#2a2c2e' });     // la placa
+    { const p = placaGuarda(); p.position.set(0.2, 1.5, -M.z + 0.03); this.sala.add(p); }     // la placa, amb el dibuix (1660)
     roda(0.16, GROC, V(M.x - 0.08, 1.2, -0.5), s, Math.PI / 2);                                                                     // la vàlvula de purga
     caixa(0.05, 1.5, 1.0, '#2d3136', V(M.x - 0.03, 0.85, 0.55), 0, s);                                                          // l'escotilla, per dins
     { const ll = new THREE.PointLight(0xff4a2a, 6, 9, 1.2); ll.position.set(-M.x + 0.2, M.h - 0.2, M.z - 0.2); this.sala.add(ll); peca(new THREE.SphereGeometry(0.042, 14, 10), new THREE.MeshBasicNodeMaterial({ color: new THREE.Color('#ff5a38') }), V(-M.x + 0.12, M.h - 0.08, M.z - 0.12), this.sala).castShadow = false; }      // el llum d'emergència      // (més llum vermella: que es vegi la cambra, no només el disc del casc, 1506)
@@ -523,6 +524,8 @@ export class Negada {
     return { pas: this.pas, ganxo: this.ganxo, estirades: this.estirades, valvula: this.valvula, vist: [...this.vist].filter((v) => !v.startsWith('enxampa-') && !v.startsWith('ll-')), t: this.t, tram: this.tram, trams: { ...this.trams } };
   }
   /** Per a la prova automàtica. */
+  /** On és la guarda, si es veu (la càmera s'hi atura: main.ts, 1667). */
+  get guardaOn(): THREE.Vector3 | null { return this.guarda.visible ? this.guarda.position : null; }
   get estatGuarda(): string { return `${this.estat} ${this.purga} ${this.estatT.toFixed(1)}`; }
   get punts() { return { TEULADA, XEMENEIA, GANXO, BARCA0, AMARRA, BOIA, DOC, ESCOTILLA, FOCUS, SALA }; }
 }

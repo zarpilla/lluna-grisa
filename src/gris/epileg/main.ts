@@ -100,6 +100,10 @@ function recull(): Linia[][] {
   return r.slice(0, 3);
 }
 
+/** A la cabina, a la ràdio: el pla general, i la cara d'una, vista des de la taula. */
+const taula = () => { posa(V(-38.6, 2.2, 5.6), V(-40.6, 1.25, 1.2)); fov(55); omple.intensity = 12; s.llumRadio.intensity = 3; };
+const cara = (b: Bruna) => { const x = b === vet ? 0.55 : -0.6; posa(V(b.pos.x + x, 1.56, b.pos.z - 1.2), V(b.pos.x - x * 0.25, 1.45, b.pos.z)); fov(42); omple.intensity = 2.5; s.llumRadio.intensity = 0.5; };      // (la llumeta verda, tan a prop, li tenyia la cara)
+
 async function escena(): Promise<void> {
   const t0 = tempsJoc(); await espera(0.8);
   // 1 · La mànega: per entre les dues pells, per on la Vet va marxar, ara n'entren dues
@@ -116,17 +120,19 @@ async function escena(): Promise<void> {
   negre = true; await espera(0.9);
   vet.teletransporta(V(-41.2, 0.05, 2.15)); vet.rumb = Math.PI; iri.teletransporta(V(-39.2, 0.05, 2.6)); gira(iri, V(-41.2, 1.4, 1.0));
   s.llumRadio.intensity = 3; posa(V(-38.6, 2.2, 5.6), V(-40.6, 1.25, 1.2)); await espera(0.3); negre = false; await espera(0.8);
-  await veus.diu('ep-m1', 'ep-m2', 'ep-m3'); await espera(0.6); await veus.diu('ep-m4'); await espera(1.0);
+  // (1658) amb les cares: el pla general quan parla la ràdio, i des de la taula quan parla una de les dues
+  await veus.diu('ep-m1'); cara(vet); await veus.diu('ep-m2'); cara(iri); await veus.diu('ep-m3'); await espera(0.6); cara(vet); await veus.diu('ep-m4'); await espera(1.4); taula();
   // (gir del 2026-12-23) la bomba de la part 2, que la Confraria ha pagat d'una manera o d'una altra
   { const d = (x: Parameters<typeof decidit>[0]) => decidit(x) || Q.getAll('decisio').includes(x); if (d('bomba-filtre')) await veus.diu('ep-d-filtre'); else if (d('bomba-rodet')) await veus.diu('ep-d-rodet'); await espera(0.5); }
   // (gir del 2026-12-23) el que s'ha decidit pel camí: tres coses com a molt, les que pesen més
   for (const l of recull()) {
     if (cosa && l[0] === 'ep-d-cosa') { posa(V(-39.42, 1.2, 1.42), V(-39.72, 0.92, 0.84)); omple.intensity = 0.7; }      // (de prop: la cosa de la pila, damunt de la taula; el llum que va amb la càmera, tan a prop, la rentava)
-    await veus.diu(...l); await espera(0.5);
-    if (cosa && l[0] === 'ep-d-cosa') { posa(V(-38.6, 2.2, 5.6), V(-40.6, 1.25, 1.2)); omple.intensity = 12; }
+    if (cosa && l[0] === 'ep-d-cosa') await veus.diu(...l);
+    else for (const id of l) { const qui = T.linies[id][0]; if (qui === 'iri') cara(iri); else if (qui === 'vet') cara(vet); else taula(); await veus.diu(id); }
+    await espera(0.5);
   }
   // 5 · Les dues meitats: l'Iri penja la banderola de punta a punta de la finestra (per la finestra, la Gris i el raig de la Draga)
-  mouCamera(V(-37.9, 1.6, 5.0), V(-37.9, 1.85, 0.3));
+  taula(); mouCamera(V(-37.9, 1.6, 5.0), V(-37.9, 1.85, 0.3));
   void camina(vet, V(-38.0, 0.05, 2.0)); await camina(iri, V(-39.1, 0.05, 0.7)); iri.rumb = Math.PI;
   iri.allarga(FIN_E); await espera(0.45); banderolaDe = FIN_E.clone(); so.cop(500, 0.12, 0.15); await espera(0.6);
   gira(vet, V(-37.9, 1.8, 0)); await camina(iri, V(-36.7, 0.05, 0.7)); iri.rumb = Math.PI;

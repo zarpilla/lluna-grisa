@@ -19,6 +19,9 @@ import { MA, familia } from '../sons-accions';
 import { Musica } from '../musica';
 import { T, Veus, type Linia, type Tria } from '../veus';
 import { esperaTitol, passaA, segueixProva } from '../part';
+import { IriReal } from '../iri-real';
+import { carregaPeces } from '../peces';
+import { placaGuarda } from '../planols';
 import { Recordatori, grupDe } from '../recordatori';
 import { placa } from '../presa/sales';
 import { FONS, GUARDA_Y, HANGAR, MOLLS, MOLL_IRI, TALLER, cosGuarda3, feSales } from './sales';
@@ -136,10 +139,32 @@ a('roda', () => 'teRoda', s.RODA, () => true, () => { if (fet.has('roda')) C('te
 a('targeta', () => 'teTargeta', V(49.9, 1, 1.6), () => e.revisio && !e.targeta, () => { e.targeta = true; e.fase = 'moll'; acabaTram('revisio'); s.targeta.visible = false; C('te-targeta'); }, 1.4);
 
 // ================= Acte 1 · La ràdio, i els racons =================
+/** L'Iri, a l'altra punta de la ràdio (1658): la cambra de bombes de la Guarda 3, lluny de tot, i ella a dins. Només si encara s'han de parlar. */
+const CAMBRA = V(-60, 0, 0), llumI = new THREE.SpotLight(0xffe2c0, 0, 9, 0.8, 0.8, 1.4), vermella = new THREE.PointLight(0xff4a2a, 0, 8, 1.2);
+let iri: Bruna | null = null;
+if (!e.radio && !Q.has('gris')) {
+  const { negada: sala3, roda3 } = await carregaPeces('cambra', 'negada', ['negada', 'roda3']); sala3.position.copy(CAMBRA); roda3.position.copy(CAMBRA).add(V(1.5, 1.2, -0.5)); roda3.rotation.y = -Math.PI / 2; const pl = placaGuarda(); pl.position.copy(CAMBRA).add(V(0.2, 1.5, -1.22)); scene.add(sala3, roda3, pl);
+  mon.createCollider(RAPIER.ColliderDesc.cuboid(2, 0.1, 2).setTranslation(CAMBRA.x, -0.1, CAMBRA.z));
+  iri = new Bruna(mon, 'iri-real'); await iri.inicia(scene, CAMBRA.clone().add(V(0.25, 0.05, -0.35))); iri.aDins = true; iri.rumb = 0.5;
+  const r = new IriReal(); r.casc = true; await r.inicia(iri, { solDir: uniform(V(0.2, 0.9, 0.4).normalize()), solColor: uniform(new THREE.Color(1, 0.9, 0.75)), horitzo: uniform(new THREE.Color('#8d98a0')), zenit: uniform(new THREE.Color('#3c4248')) } as never, renderer);
+  llumI.position.copy(CAMBRA).add(V(1.3, 2.1, 1.0)); llumI.target.position.copy(CAMBRA).add(V(0.2, 1.3, -0.4)); vermella.position.copy(CAMBRA).add(V(-1.4, 2.1, 1.05)); scene.add(llumI, llumI.target, vermella);
+}
+/** El pla curt de qui parla, mentre dura la ràdio; null, la càmera de sempre. */
+let cine: { pos: THREE.Vector3; mira: THREE.Vector3; fov: number } | null = null;
+/** Diu les línies d'una en una, amb la cara de qui parla: la Vet al mirall del lavabo, l'Iri a la cambra. */
+async function plans(...ids: Linia[]): Promise<void> {
+  for (const id of ids) {
+    const v = bruna.pos;
+    if (iri) { const i = T.linies[id][0] === 'iri'; llumI.intensity = i ? 6 : 0; vermella.intensity = i ? 9 : 0; ambient.intensity = i ? 0.22 : 0.85;
+      cine = i ? { pos: CAMBRA.clone().add(V(0.95, 1.5, 0.95)), mira: CAMBRA.clone().add(V(0.12, 1.42, -0.4)), fov: 46 } : { pos: V(v.x + 0.45, 1.58, v.z - 1.25), mira: V(v.x - 0.12, 1.44, v.z), fov: 42 }; }
+    await veus.diu(id);
+  }
+}
 async function primeraRadio(): Promise<void> {
-  ocupada = true; await veus.diu('te-lavabo'); await espera(0.6);
-  await veus.diu('te-r1', 'te-r2', 'te-r3', 'te-r4', 'te-r5', 'te-r5b', 'te-r6', 'te-r7', 'te-r8', 'te-r9'); await espera(0.4);
-  await veus.diu('te-r10', 'te-r10b', 'te-r11', 'te-r12', 'te-r13', 'te-r14', 'te-r15'); e.radio = true; e.fase = 'escolta'; ocupada = false;
+  ocupada = true; await veus.diu('te-lavabo'); await espera(0.4);
+  bruna.teletransporta(V(26, 0.05, 1.9)); bruna.rumb = Math.PI;
+  await plans('te-r1', 'te-r2', 'te-r3', 'te-r4', 'te-r5', 'te-r5b', 'te-r6', 'te-r7', 'te-r8', 'te-r9'); await espera(0.4);
+  await plans('te-r10', 'te-r10b', 'te-r11', 'te-r12', 'te-r13', 'te-r14', 'te-r15'); cine = null; saltaCam = true; llumI.intensity = vermella.intensity = 0; ambient.intensity = 0.85; e.radio = true; e.fase = 'escolta'; ocupada = false;
 }
 /** Als racons: la Vet pregunta i l'Iri diu el que ha sentit des de l'última vegada (o el que li passa pel cap). */
 const XERRA: Linia[][] = [['te-i-fred'], ['te-i-gana'], ['te-poble-v', 'te-poble-i', 'te-poble-v2', 'te-poble-i2'], ['te-i-bomba'], ['te-i-puja']];
@@ -292,11 +317,13 @@ await renderer.setAnimationLoop(() => {
   let y = yaw; if (prova.va && !quieta) { const d = prova.va.clone().sub(bruna.pos).setY(0); if (d.length() > 0.12) { y = Math.atan2(-d.x, -d.z); n = { x: 0, z: 1, esprint: false, camina: !prova.corre }; } }
   n.maxim = 2.6;
   bruna.quietaFixa = veus.parlant || veus.triant.length > 0;
-  bruna.pas(dt, n, y); mon.timestep = Math.max(dt, 1e-3); mon.step();
+  bruna.pas(dt, n, y); if (iri && cine) iri.pas(dt, { x: 0, z: 0, esprint: false, camina: true }, 0); mon.timestep = Math.max(dt, 1e-3); mon.step();
 
   const z = zona(bruna.pos), k = grua ? { pos: V(14, 4.2, TALLER - 1.4), mira: V(5, 1.6, 4.2), q: 1, fov: 66 } : CAMERES[z](bruna.pos), mira = V(bruna.pos.x, bruna.pos.y + 1, bruna.pos.z).lerp(k.mira, k.q);
   if (z !== zonaAra || frame < 3 || saltaCam) { camera.position.copy(k.pos); cap.copy(mira); saltaCam = false; } else { camera.position.lerp(k.pos, 1 - Math.exp(-dt * 5)); cap.lerp(mira, 1 - Math.exp(-dt * 7)); }
   zonaAra = z; arriba(z); camera.lookAt(cap); const f = k.fov ?? 62; if (f !== fov) { camera.fov = fov = f; camera.updateProjectionMatrix(); }
+  if (cine) { camera.position.copy(cine.pos); camera.lookAt(cine.mira); if (fov !== cine.fov) { camera.fov = fov = cine.fov; camera.updateProjectionMatrix(); } }
+  omple.intensity = cine ? (vermella.intensity ? 0.7 : 2.5) : 14;
   yawFix = Math.atan2(k.pos.x - mira.x, k.pos.z - mira.z);
   if (frame % 15 === 0) musica.posa('kessel'); musica.actualitza(false);
   const p = bruna.pos, alt = z === 'hangar' ? 7 : z === 'taller' ? 4.5 : 2.9;

@@ -233,8 +233,9 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
   graons(ESCALES[1], 4.15, 5.75); pZ(FONS, 12, 20, -6.2, 1); pZ(3.5, 12, 16.4, -6.2, 0.7); barana(V(1, 12.1, 4.12), V(-5, 16.45, 4.12)); barana(V(1, 12.1, 5.8), V(-5, 16.45, 5.8));
   cx(-6.2, -5, 16.1, 16.4, 3.5, FONS, TERRA); cx(-6.2, 0, 16.1, 16.4, 0, 3.8, TERRA); cx(0, 24, 15.7, 16.4, 0, FONS, TERRA); barana(V(-4.95, 16.4, 3.75), V(-0.05, 16.4, 3.75)); barana(V(0.05, 16.4, 3.75), V(0.05, 16.4, FONS));
   sostre(-6.2, 24, 20); pZ(-G, 16.4, 20, -6.2, 24); pZ(FONS, 16.4, 20, 1, 24); pX(24, 16.4, 20, 0, FONS); cx(-6.5, -6.2, 12, 16.4, 0, FONS, MUR); pX(-6.5, 16.4, 20, 0, FONS, [0.5, 2.1, 2.3]);
-  cx(7.9, 14.1, 16.4, 17.25, 1.9, 4.3, '#4b4f54'); const llum = new THREE.Mesh(new THREE.PlaneGeometry(6, 2.2).rotateX(-Math.PI / 2), new THREE.MeshBasicNodeMaterial({ color: 0xf3ead0 })); llum.position.set(11, 17.26, 3.1); scene.add(llum);
+  cx(7.9, 14.1, 16.4, 17.25, 1.9, 4.3, '#4b4f54'); const llum = new THREE.Mesh(new THREE.PlaneGeometry(6, 2.2).rotateX(-Math.PI / 2), new THREE.MeshBasicNodeMaterial({ color: 0xc9bd98 })); llum.position.set(11, 17.26, 3.1); scene.add(llum);
   const vidres = [0, 1, 2].map((i) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(4, 1.9).rotateX(-Math.PI / 2), new THREE.MeshBasicNodeMaterial({ map: planol(i), transparent: true, depthWrite: false })); m.position.set(11, 17.28 + i * 0.012, 3.1); m.renderOrder = 2 + i; scene.add(m); return m; });
+  const mestra = new THREE.Mesh(new THREE.PlaneGeometry(4, 1.9).rotateX(-Math.PI / 2), new THREE.MeshBasicNodeMaterial({ map: senyalMestra(), transparent: true, opacity: 0, depthWrite: false })); mestra.position.set(11, 17.32, 3.1); mestra.renderOrder = 6; scene.add(mestra);
   const nanses = [9.4, 11, 12.6].map((x) => peca(scene, new THREE.BoxGeometry(0.3, 0.07, 0.07), TOCA, V(x, 17.3, 4.36))); vesteix('petites', nanses.map((n) => ({ nom: 'pinca', pare: n, grisos: [n] })), 'petites');
   cx(7.3, 15.7, 16.4, 17.45, 0, 0.45, '#7a6a52');                                                            // la calaixera de plànols, a tocar de la paret
   for (let i = 0; i < 2; i++) { cx(2.2 + i * 2.6, 4.2 + i * 2.6, 16.4, 17.3, 0.5, 1.7, FUSTA); cx(2.2 + i * 2.6, 4.2 + i * 2.6, 17.3, 17.34, 0.4, 1.8, '#e6dfcd', false); }
@@ -275,16 +276,32 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
 
   b.fes();
   for (const m of [invisible, portaFora, portaDins]) m.mesh.receiveShadow = true;
-  return { portaFora, portaDins, aigua1, moll, terraMoll, rodaA, palancaB, volant, tubs, rodaE, palancaP, fletxa, nivell, gabia, fre, cadena, dip, dipAigua, cables, politja, terraGabia, reixes, agulles, iA, iB, iC, palanques, basesPalanca, preu, timbre, portaMenjador, ull, ombraPorta, passen, vidres, nanses, llum, escriu, portaDalt, portaCaseta, draga };
+  return { portaFora, portaDins, aigua1, moll, terraMoll, rodaA, palancaB, volant, tubs, rodaE, palancaP, fletxa, nivell, gabia, fre, cadena, dip, dipAigua, cables, politja, terraGabia, reixes, agulles, iA, iB, iC, palanques, basesPalanca, preu, timbre, portaMenjador, ull, ombraPorta, passen, vidres, mestra, nanses, llum, escriu, portaDalt, portaCaseta, draga };
 }
 
-/** Un dels tres vidres de la taula de llum: la panxa, la tromba, i les mides. Cada un sol no diu res. */
+/** Un dels tres vidres de la taula de llum: la panxa, la tromba (amb la vàlvula mestra), i les mides. Cada un sol no diu res. */
 function planol(i: number): THREE.CanvasTexture {
-  const c = document.createElement('canvas'); c.width = 2048; c.height = 972; const g = c.getContext('2d')!; g.lineWidth = 6; g.lineCap = 'round'; g.strokeStyle = g.fillStyle = ['#1f3f66', '#8a2f1e', '#23211e'][i]; g.font = '34px ui-monospace, monospace';
+  const c = document.createElement('canvas'); c.width = 2048; c.height = 972; const g = c.getContext('2d')!; g.lineWidth = 11; g.lineCap = g.lineJoin = 'round'; g.strokeStyle = g.fillStyle = ['#123a6b', '#96260f', '#1b1a18'][i]; g.font = '700 44px ui-monospace, monospace';
   const l = (...p: number[]) => { g.beginPath(); g.moveTo(p[0], p[1]); for (let k = 2; k < p.length; k += 2) g.lineTo(p[k], p[k + 1]); g.stroke(); }, e = (x: number, y: number, a: number, b: number, d = 0, f = 7) => { g.beginPath(); g.ellipse(x, y, a, b, 0, d, f); g.stroke(); };
-  g.globalAlpha = 0.35; g.strokeRect(12, 12, 2024, 948); g.globalAlpha = 1;
-  if (i === 0) { e(1180, 430, 620, 210); e(1180, 430, 540, 160, Math.PI, 2 * Math.PI); l(1500, 260, 1620, 120, 1780, 120, 1720, 330); for (const x of [900, 1060, 1220, 1380]) e(x, 440, 52, 52); }
-  if (i === 1) { l(575, 390, 420, 400, 330, 480, 310, 620, 250, 880); l(580, 480, 470, 480, 415, 530, 395, 640, 370, 880); e(310, 885, 110, 28); for (const y of [560, 660, 760]) l(305 - (y - 560) * 0.18, y, 400 - (y - 560) * 0.1, y); l(640, 430, 848, 440); l(1432, 440, 1700, 430); g.beginPath(); g.moveTo(330, 830); g.lineTo(310, 780); g.lineTo(290, 830); g.fill(); }
-  if (i === 2) { g.lineWidth = 3; l(250, 60, 1800, 60); l(250, 40, 250, 80); l(1800, 40, 1800, 80); g.fillText('512 m', 960, 48); l(1900, 220, 1900, 900); g.fillText('A', 892, 560); g.fillText('B', 1052, 560); g.fillText('C', 1212, 560); g.fillText('D', 1372, 560); l(1180, 640, 1180, 760); g.fillText(T.retols.draga, 1120, 810); g.fillText(T.retols.projeccio, 1230, 920); }
+  const taca = (a: number, fes: () => void) => { g.globalAlpha = a; g.beginPath(); fes(); g.fill(); g.globalAlpha = 1; };
+  g.globalAlpha = 0.45; g.strokeRect(12, 12, 2024, 948); g.globalAlpha = 1;
+  if (i === 0) { taca(0.16, () => g.ellipse(1180, 430, 620, 210, 0, 0, 7)); e(1180, 430, 620, 210); g.lineWidth = 6; e(1180, 430, 540, 160, Math.PI, 2 * Math.PI); g.lineWidth = 11; l(1500, 260, 1620, 120, 1780, 120, 1720, 330); for (const x of [900, 1060, 1220, 1380]) { taca(0.22, () => g.arc(x, 440, 58, 0, 7)); e(x, 440, 58, 58); } }
+  if (i === 1) {
+    taca(0.2, () => { g.moveTo(575, 390); for (const [x, y] of [[420, 400], [330, 480], [310, 620], [250, 880], [370, 880], [395, 640], [415, 530], [470, 480], [580, 480]]) g.lineTo(x, y); });
+    l(575, 390, 420, 400, 330, 480, 310, 620, 250, 880); l(580, 480, 470, 480, 415, 530, 395, 640, 370, 880); e(310, 885, 110, 28); for (const y of [660, 760]) l(305 - (y - 560) * 0.18, y, 400 - (y - 560) * 0.1, y); l(720, 435, 838, 440); l(1442, 440, 1700, 430);
+    // la vàlvula mestra: els dos triangles de cara, amb el volant a sobre, on la panxa s'aboca a la tromba
+    const [x, y] = MESTRA; g.lineWidth = 13; for (const s of [-1, 1]) { taca(0.75, () => { g.moveTo(x, y); g.lineTo(x + s * 78, y - 56); g.lineTo(x + s * 78, y + 56); }); g.beginPath(); g.moveTo(x, y); g.lineTo(x + s * 78, y - 56); g.lineTo(x + s * 78, y + 56); g.closePath(); g.stroke(); } l(x, y, x, y - 92); e(x, y - 104, 62, 15);
+  }
+  if (i === 2) { g.lineWidth = 6; l(250, 74, 1800, 74); l(250, 50, 250, 98); l(1800, 50, 1800, 98); g.textAlign = 'center'; g.fillText('512 m', 1020, 50); l(1900, 220, 1900, 900); g.textBaseline = 'middle'; 'ABCD'.split('').forEach((k, n) => g.fillText(k, 900 + n * 160, 442)); g.font = '800 84px ui-monospace, monospace'; g.fillText(T.retols.draga, 1180, 730); g.font = '600 38px ui-monospace, monospace'; g.fillText(T.retols.projeccio, 1400, 910); }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
 }
+/** On és la vàlvula mestra al dibuix (px, de 2048 × 972), i el senyal que s'hi encén quan els tres vidres encaixen: el cercle, la ratlla i el nom (1660). */
+const MESTRA = [642, 435] as const;
+function senyalMestra(): THREE.CanvasTexture {
+  const c = document.createElement('canvas'); c.width = 2048; c.height = 972; const g = c.getContext('2d')!, [x, y] = MESTRA; g.strokeStyle = g.fillStyle = '#d3280a'; g.lineWidth = 16; g.lineCap = 'round';
+  g.beginPath(); g.arc(x, y - 20, 138, 0, 7); g.stroke(); g.beginPath(); g.moveTo(x + 12, y + 120); g.lineTo(x + 30, y + 255); g.stroke();
+  g.font = '800 66px ui-monospace, monospace'; g.textAlign = 'center'; g.fillText(T.retols.mestra, x + 60, y + 330);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
+}
+/** El mateix lloc, al món: damunt de la taula de llum. */
+export const MESTRA_ON = new THREE.Vector3(9 + (MESTRA[0] / 2048) * 4, 17.3, 2.15 + (MESTRA[1] / 972) * 1.9);

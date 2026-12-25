@@ -304,9 +304,12 @@ async function main() {
   // (amb l'objectiu llarg del final no hi ha res a prop: el pla proper s'allunya, i així la presa no parpelleja)
   /** (1544) El raig de la càmera: la física, i a dalt de la presa també les malles de l'antena (el plat, els corns i la torre no tenen cos). */
   const ANTENA = aPresa(40, 24, -3.5), rc = new THREE.Raycaster();
+  const CAM_G = 3.2;
   const rajCam = (o: THREE.Vector3, d: THREE.Vector3, max: number): number | null => {
     const h = fisica.castRay(new RAPIER.Ray(o, d), max, true, RAPIER.QueryFilterFlags.EXCLUDE_KINEMATIC); let t = h ? h.timeOfImpact : null;
     if (zones.antena.grup.visible && o.distanceTo(ANTENA) < 22) { rc.set(o, d); rc.far = max; const m = rc.intersectObject(zones.antena.grup, true)[0]; if (m && (t === null || m.distance < t)) t = m.distance; }
+    // (1667) la guarda que beu a la boia no té cos per topar-hi: si no, es fica entre la càmera i l'Iri
+    const G = guio.p3?.guardaOn; if (G && !vol && o.distanceTo(G) < max + CAM_G) { const v = o.clone().sub(G), b = v.dot(d), q = b * b - v.lengthSq() + CAM_G * CAM_G, k = -b - Math.sqrt(Math.max(0, q)); if (q > 0 && k > 0 && k < max && (t === null || k < t)) t = k; }
     return t;
   };
   const posaFov = (f: number) => { if (Math.abs(camera.fov - f) > 0.01) { camera.fov = f; camera.near = f < 40 ? THREE.MathUtils.mapLinear(f, 40, 5, 0.1, 3) : 0.1; camera.updateProjectionMatrix(); } };

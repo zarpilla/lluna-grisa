@@ -214,7 +214,8 @@ export class ProvaVol {
       const b = this.ruta[i], h = this.superficie(b.x, b.z), min = alca ? this.guarda.minim(b.x, b.z) : NaN;
       if (b.y !== undefined) m.position.y = b.y; else if (b.llarg) { if (!Number.isNaN(h)) m.position.y = h + b.alt; } else if (alca && !Number.isNaN(h)) m.position.y = Math.max(h + b.alt, min + 2);
       const n = this.ruta[i + 1] ?? this.ruta[i - 1]; if (b.atura) m.rotation.set(Math.PI / 2, 0, 0); else if (n) m.lookAt(n.x, m.position.y, n.z);
-      m.visible = i >= this.seguent; (m.material as THREE.MeshBasicNodeMaterial).opacity = i === this.seguent ? 0.85 + Math.sin(this.t * 5) * 0.15 : 0.18;
+      m.visible = i >= this.seguent && !(b.atura && this.guarda.fixa);      // (ja hi és, bevent o deixant la barca: l'anella li quedaria tot al voltant, i la càmera a dins, 1667)
+      (m.material as THREE.MeshBasicNodeMaterial).opacity = i === this.seguent ? 0.85 + Math.sin(this.t * 5) * 0.15 : 0.18;
     });
     const ara = this.anelles[this.seguent];
     // compta si hi passa a través, o per sobre si l'estabilitzador no la deixa baixar tant
@@ -239,7 +240,7 @@ export class ProvaVol {
     const terra = this.superficie(camera.position.x, camera.position.z); if (Number.isFinite(terra)) camera.position.y = Math.max(camera.position.y, terra + 1.5);
     camera.lookAt(this.mira); camera.fov = 62 + THREE.MathUtils.smoothstep(g.vel.length(), 15, 38) * 10; camera.updateProjectionMatrix();
     // la marca de la balisa següent: on cau a la pantalla, o a la vora si no s'hi veu
-    const b = this.anelles[this.seguent]; this.marca.classList.toggle('hi', !!b); if (!b) return;
+    const b = this.anelles[this.seguent]; this.marca.classList.toggle('hi', !!b?.visible); if (!b?.visible) return;
     camera.updateMatrixWorld(); const q = b.position.clone().applyMatrix4(camera.matrixWorldInverse), W = innerWidth, H = innerHeight, darrere = q.z > -0.1;
     const kk = H / 2 / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) / Math.max(0.1, Math.abs(q.z)); let x = q.x * kk, y = -q.y * kk;
     // (1539) si és darrere, a la vora del costat cap on s'ha de girar, amb una fletxa i «enrere»; si és fora de la pantalla, la fletxa hi apunta
