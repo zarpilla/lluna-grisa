@@ -133,7 +133,7 @@ def main():
     if '--nomes' in C.ARGS: Sa.NOMES = C.ARGS[C.ARGS.index('--nomes') + 1].split(',')
     w = S.world or bpy.data.worlds.new('w'); S.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs[1].default_value = 0
     g = MC.cou(Sa.OUT, Sa.desplega, Sa.suau, C.RAPID)
-    Sa.cou()
+    if '--peces' not in C.ARGS: Sa.cou()      # --peces: només l'atles de les peces
     f = os.path.join(Sa.OUT, 'llum.json'); info = json.load(open(f)); info['guany']['peces'] = g; json.dump(info, open(f, 'w'))
 
 
