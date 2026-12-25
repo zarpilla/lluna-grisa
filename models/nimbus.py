@@ -320,15 +320,8 @@ def fora():
     caixa((0, .47, 0), (.46, .035, .45), 'fusta', on, bis=.012); fulla_y = [caixa((0, y, -.265 - (y - .7) * .1), (.38, .075, .022), 'fusta', on, bis=.008) for y in (.68, .82, .95)]
     rev((0, .485, 0), [(.19, 0), (.21, .025), (.17, .055), (0, .05)], 'blau', on, 'y', 20); [tubx([(-.19, y, .19), (.19, y, .19)], .012, 'fusta', on, rodo=.001, n=6) for y in (.16, .28)]; en(None)
     rev((.75, .03, .25), [(.045, 0), (.05, .1), (.046, .1), (.042, .01), (0, .01)], 'blanc', on, 'y', 16); tubx([(.75, .1, .2), (.72, .3, .05), (.45, .5, -.05)], .004, 'crema', on, rodo=.1, n=5)      # una tassa lligada amb un cordill
-    # els seients de la 4, darrere de l'escotilla (el forat és a z = 0, d'1,06 × 1,56), i la porta oberta
-    on = peca('fora', 'interior4'); w, h, d = 2.3, 2.0, 2.6
-    for c, m, mt in (((0, 0, -d), (w, h, .04), 'crema'), ((-w / 2, 0, -d / 2), (.04, h, d), 'crema'), ((w / 2, 0, -d / 2), (.04, h, d), 'crema'), ((0, h / 2, -d / 2), (w, .04, d), 'fosc'), ((0, -h / 2, -d / 2), (w, .04, d), 'ferro')): caixa(c, m, mt, on, bis=0)
-    for s in (-1, 1):
-        for a0, a1, b0, b1 in ((-w / 2, -.53, -h / 2, h / 2), (.53, w / 2, -h / 2, h / 2)) if s < 0 else ((-.53, .53, .78, h / 2), (-.53, .53, -h / 2, -.78)): caixa(((a0 + a1) / 2, (b0 + b1) / 2, -.04), (a1 - a0, b1 - b0, .05), 'fosc', on, bis=0)
-    for i, (z, y) in enumerate(((-.75, .43), (-1.35, .43), (-1.95, .3), (-2.35, .22))):
-        for s in (-1, 1): caixa((s * .72, -1 + y, z), (.74, .035, .3), 'fusta', on, bis=.01); caixa((s * .72, -1 + y + .28, z - .17), (.74, .3, .025), 'fusta', on, bis=.01); [caixa((s * .72 + x, -1 + y / 2, z), (.04, y, .22), 'fusta', on, bis=.006) for x in (-.3, .3)]; planxa(s * .72 - .3, s * .72 + .3, -1 + y + .02, -1 + y + .05, 'pany', on, z + .15, .01, .002)
-    caixa((0, .55, -d + .1), (1.0, .55, .14), 'ferro', on, bis=.02)
-    on = peca('fora', 'pantalla4'); en(T(0, .55, -d + .172)); fulla(0, 0, .86, .42, .04, 0, .006, 'blanc', on, .002); en(None)
+    # l'escotilla de la 4 (el forat és a z = 0, d'1,06 × 1,56), la pantalla del fons i la porta oberta; els seients, a models/la4.py
+    on = peca('fora', 'pantalla4'); en(T(0, .55, -2.6 + .172)); fulla(0, 0, .86, .42, .04, 0, .006, 'blanc', on, .002); en(None)
     on = peca('fora', 'porta4'); fulla(.46, 0, .92, 1.42, .11, 0, .05, 'crema', on, .012); contorn(.46, 0, .84, 1.34, .1, -.005, .014, 'goma', on); anell((.46, .38, .05), .13, .18, .02, 'acer', on, 'z', 28); disc((.46, .38, .045), .135, .01, 'vidre', on, 'z', 28); caixa((.78, 0, .1), (.05, .22, .04), 'taronja', on, bis=.012); [tubx([(0, y - .07, .025), (0, y + .07, .025)], .024, 'ferro', on, rodo=.001, n=12) for y in (-.5, .5)]
     on = peca('fora', 'valvula4')                                       # la que es ve a buscar: taronja
     rev((0, -.16, 0), [(.075, 0), (.075, .03), (.045, .04), (.045, .1), (.07, .12), (.075, .2), (.045, .23), (.045, .29), (.075, .3), (.075, .33), (0, .33)], 'acer', on, 'y', 22); rev((0, .0, .05), [(.035, 0), (.035, .06), (.02, .07), (.02, .12)], 'acer', on, 'z', 14); anell((0, 0, .15), .075, .1, .025, 'taronja', on, 'z', 24); [caixa((0, 0, .162), (.17, .018, .014), 'taronja', on, R(a), bis=.003) for a in (0, PI / 2)]
@@ -497,8 +490,8 @@ def control():
     gira('diposit'); gira('unio', T(13.4, 0, 0)); [gira('cara' if k % 2 else 'cara_b', T(18.1 + k * 5.8, 0, 0)) for k in range(4)]; gira('tapa', T(15.2, 0, 0) @ R(PI, 'y')); posa('porta_fora', T(24, 0, 4.7)); posa('llum_porta', T(24, 0, 4.7)); posa('finestra', T(29.7, .1, 4.55)); posa('vidre', T(29.7, .1, 4.55)); posa('clima', T(22, 4.5, 0)); posa('antena', T(26.5, 4.5, -2)); posa('mirador', T(-4, -11, 3)); [posa('manega', T(-34 + 5 * k, 0, 0)) for k in range(3)]
     gira('eix', T(0, 60, 0) @ R(PI / 2)); posa('pal', T(0, 67, 0)); posa('penell', T(0, 71.5, 0)); gira('brac', T(9, 60, 0)); [posa(f'mata{i}', T(-60 + i * 11, 0, 0)) for i in range(4)];
     for i, k in enumerate(('motxilla', 'casc', 'pit', 'puny', 'guant', 'junta_cos', 'bota', 'canya', 'valvula4', 'peu_llum', 'llum_vermell')): posa(k, T(60 + (0 if k in ('casc',) else i * .7), .45 if k == 'casc' else 0, 0))
-    posa('visor', T(60, .45, 0)); posa('interior4', T(75, 0, 0)); posa('porta4', T(74.5, 0, .1) @ R(-2, 'y')); posa('cantimplora', T(120, 0, 0)); posa('vidres_cabina', T(120, 0, 0)); posa('draga', T(200, 0, 0))
-    Z.imatges({'diposit': ((-9, 5, 15), (1, 0, 0), 42), 'sales': ((20, 7, 17), (27, 1.2, 0), 45), 'eix': ((9, 72, 17), (1, 61, 0), 45), 'penell': ((2.5, 74, 7), (0, 73, 0), 42), 'mirador': ((-1.5, -9, 8), (-4, -10.6, 3), 42), 'manega': ((-31, 1.5, 7), (-27, 0, 0), 45), 'gel': ((-44, 9, 26), (-44, 5, 0), 45), 'persona': ((61.6, .5, 3.2), (62.4, .1, 0), 42), 'esquena': ((61, .5, -2.6), (60.3, .15, 0), 38), 'interior': ((75.2, .3, 2.6), (75, 0, -1), 45), 'cantimplora': ((98, 8, -30), (119, 0, -3), 38), 'cabina': ((128, 6, -22), (121, 2.6, -13), 42), 'draga': ((160, 25, -60), (200, 0, 0), 42)})
+    posa('visor', T(60, .45, 0)); posa('porta4', T(74.5, 0, .1) @ R(-2, 'y')); posa('cantimplora', T(120, 0, 0)); posa('vidres_cabina', T(120, 0, 0)); posa('draga', T(200, 0, 0))
+    Z.imatges({'diposit': ((-9, 5, 15), (1, 0, 0), 42), 'sales': ((20, 7, 17), (27, 1.2, 0), 45), 'eix': ((9, 72, 17), (1, 61, 0), 45), 'penell': ((2.5, 74, 7), (0, 73, 0), 42), 'mirador': ((-1.5, -9, 8), (-4, -10.6, 3), 42), 'manega': ((-31, 1.5, 7), (-27, 0, 0), 45), 'gel': ((-44, 9, 26), (-44, 5, 0), 45), 'persona': ((61.6, .5, 3.2), (62.4, .1, 0), 42), 'esquena': ((61, .5, -2.6), (60.3, .15, 0), 38), 'cantimplora': ((98, 8, -30), (119, 0, -3), 38), 'cabina': ((128, 6, -22), (121, 2.6, -13), 42), 'draga': ((160, 25, -60), (200, 0, 0), 42)})
 
 
 if __name__ == '__main__': main()

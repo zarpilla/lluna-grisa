@@ -23,7 +23,7 @@ const aDalt = (g: number, u: number, w = 0) => { const s = centre(g), t = tang(s
 
 const ATLES: Record<string, string[]> = {
   diposit: ['diposit'], roda: ['unio', 'brac', 'eix', 'pal', 'penell', 'cara', 'cara_b', 'tapa'],
-  fora: ['porta_fora', 'llum_porta', 'finestra', 'vidre', 'clima', 'antena', 'manega', 'mirador', 'interior4', 'pantalla4', 'porta4', 'valvula4', 'peu_llum', 'llum_vermell', 'cable'],
+  fora: ['porta_fora', 'llum_porta', 'finestra', 'vidre', 'clima', 'antena', 'manega', 'mirador', 'pantalla4', 'porta4', 'valvula4', 'peu_llum', 'llum_vermell', 'cable'],
   cantimplora: ['cantimplora', 'vidres_cabina'], gel: ['mata0', 'mata1', 'mata2', 'mata3'],
   persona: ['motxilla', 'casc', 'visor', 'pit', 'puny', 'guant', 'junta_cos', 'bota', 'canya'], draga: ['draga'],
 };
@@ -51,7 +51,7 @@ export class Acabat {
       for (const n of noms) { const p = glb.scene.getObjectByName(n) as THREE.Mesh; p.removeFromParent(); p.material = m; p.castShadow = p.receiveShadow = true; this.peces[n] = p; }
     }
     Object.assign(this.peces, await carregaPeces('pintor', 'pintor', ['pintor', 'pintor_brac', 'guant_e', 'guant_d']));
-    Object.assign(this.peces, await carregaPeces('boca', 'boca', ['boca', 'forat', 'llum_boca']), await carregaPeces('boca', 'bloc', ['bloc'], { metall: 0 }));
+    Object.assign(this.peces, await carregaPeces('boca', 'boca', ['boca', 'forat', 'llum_boca']), await carregaPeces('boca', 'bloc', ['bloc'], { metall: 0 }), await carregaPeces('la4', 'la4', ['interior4']));
     this.peces.forat.material = new THREE.MeshBasicNodeMaterial({ color: 0x000000, fog: false }); this.peces.forat.castShadow = false; this.vidraBloc();
     const L = this.llums, pg = positionGeometry;
     // els vidres: la llum de dins, amb una persiana mig baixada i més clara a dalt
