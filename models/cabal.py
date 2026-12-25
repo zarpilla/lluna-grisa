@@ -211,35 +211,6 @@ def monticle(on, r, h, mat, llavor, n=44, m=16, y0=-.1, forma=1.15):
     return o
 
 
-def pila():
-    """El que els filtres no deixen passar: una capa de cada món i, a sobre, el que ha arribat aquesta setmana."""
-    on = peca('camp', 'pila'); rnd = random.Random(21); H, RP = 5.2, 7.; monticle(on, RP, H, 'munt', 3, 72, 26)
-    def a(y, g_, enf=.0): q = RP * (1 - y / H) ** .756 + enf; return T(math.cos(g_) * q, y, math.sin(g_) * q) @ R(-g_ + PI / 2, 'y') @ R(-.75, 'x')      # sobre el pendent, amb la +z cap enfora
-    for k in range(150):                                                  # Aqua: closques i algues
-        en(a(rnd.uniform(.1, 1.4), rnd.uniform(0, TAU)) @ R(rnd.uniform(0, 6), 'z') @ R(rnd.uniform(-.6, .6), 'x')); r = rnd.uniform(.05, .19)
-        if k % 3: rev((0, 0, 0), [(r, 0), (r * .85, r * .3), (r * .45, r * .55), (0, r * .62)], 'closca_', on, 'z', 14)
-        else: tubx([(0, 0, 0)] + [(rnd.uniform(-.1, .1) * j, .28 * j, rnd.uniform(.0, .1)) for j in range(1, 5)], .03, 'algues', on, rodo=.1, n=6)
-    for k in range(170):                                                  # Ferrum: ferralla
-        en(a(rnd.uniform(1.5, 2.8), rnd.uniform(0, TAU)) @ R(rnd.uniform(0, 6), 'z') @ R(rnd.uniform(-.9, .9), 'x')); t = k % 4; m = rnd.choice(('p_ferro', 'ferro', 'p_ferrum', 'coure'))
-        if t == 0: tubx([(-rnd.uniform(.3, .8), 0, .05), (rnd.uniform(.3, .9), 0, .12)], rnd.uniform(.03, .07), m, on, n=8)
-        elif t == 1: r = rnd.uniform(.14, .28); anell((0, 0, 0), r * .55, r, .07, m, on, 'z', 18); [caixa((math.cos(TAU * j / 10) * r, math.sin(TAU * j / 10) * r, .035), (.07, .05, .06), m, on, R(TAU * j / 10)) for j in range(10)]
-        elif t == 2: caixa((0, 0, .05), (rnd.uniform(.3, .8), rnd.uniform(.2, .5), .03), m, on, bis=.006)
-        else: caixa((0, 0, .08), (rnd.uniform(.5, 1.1), .1, .1), m, on, bis=.01)
-    for k in range(240):                                                 # Terra-2: palla i fusta
-        en(a(rnd.uniform(2.8, 4.1), rnd.uniform(0, TAU)) @ R(rnd.uniform(0, 6), 'z') @ R(rnd.uniform(-.7, .7), 'x')); l = rnd.uniform(.3, .8)
-        if k % 6: [tubx([(-l / 2, j * .04, .02 * j), (0, j * .05, .08), (l / 2, j * .03 + .05, .03)], .01, 'palla', on, n=6) for j in range(3)]
-        else: caixa((0, 0, .06), (l * 1.6, .13, .035), 'fusta_v', on, bis=.006)
-    # Lessa, encara moll: banderoles, un marc, una cadira petita; i, a l'alçada de la mà, les tres coses que es poden agafar
-    for k in range(9):
-        en(a(rnd.uniform(3.9, 4.9), rnd.uniform(0, TAU), .05) @ R(rnd.uniform(0, 6), 'z')); tubx([(-.8, 0, .06), (0, -.1, .1), (.8, 0, .06)], .01, 'cuiro', on, n=6)
-        for j in range(5): x = -.64 + j * .32; bm = bmesh.new(); q = [bm.verts.new(p) for p in ((x - .12, -.03, .1), (x + .12, -.03, .1), (x + .02, -.33, .09 + rnd.uniform(0, .06)))]; bm.faces.new(q[::-1]); bm.faces.new([bm.verts.new(v.co + V((0, 0, -.004))) for v in q]); bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:]); bm.transform(GB @ ESPAI[0]); obj('b', bm, ('drap_v', 'drap_g', 'drap_b')[(j + k) % 3], False, on)
-    for g_ in (1.2, 3.6, 5.2): en(a(4.3, g_) @ R(.5)); [caixa(c, m_, 'fusta_v', on, bis=.006) for c, m_ in (((-.3, 0, .1), (.05, .8, .05)), ((.3, 0, .1), (.05, .8, .05)), ((0, .38, .1), (.65, .05, .05)), ((0, -.38, .1), (.65, .05, .05)), ((0, 0, .1), (.6, .04, .04)))]
-    g0 = 3 * PI / 4                                                      # (pilaToc és cap a (-x, +z))
-    en(a(1.12, g0 - .11, .1) @ R(.5) @ Matrix.Scale(1.35, 4)); rev((-.3, 0, .06), [(.012, 0), (.014, .2), (.011, .36)], 'fusta_v', on, 'x', 10); loft([(.06, 0, .06), (.1, 0, .06), (.15, 0, .055), (.2, 0, .06)], [(.012, .01), (.035, .02), (.04, .022), (.015, .012)], 'fusta_v', on, 14)
-    en(a(1.12, g0, .1) @ Matrix.Scale(1.3, 4)); loft([(0, -.09, .06), (0, -.03, .065), (0, .04, .06), (0, .09, .055)], [(.03, .025), (.04, .04), (.036, .035), (.022, .02)], 'cuiro', on, 16); caixa((0, 0, .03), (.075, .2, .02), 'negre', on, bis=.008); anell((0, -.05, .09), .02, .032, .03, 'cuiro', on, 'z', 14)
-    en(a(1.12, g0 + .11, .1) @ R(-.3) @ Matrix.Scale(1.3, 4)); caixa((0, 0, .06), (.3, .22, .014), 'pissarra', on, bis=.003); caixa((0, .115, .06), (.33, .025, .025), 'fusta_v', on, bis=.004); lletra('a b c', (-.02, .02, .068), .09, 'guix_', on); en(None)
-
-
 def caseta():
     on = peca('camp', 'caseta'); W, D, H = 7., 6.4, 3.; rnd = random.Random(2)
     def llistons(c, w, eix):
@@ -332,7 +303,7 @@ def dunes():
 
 
 def main():
-    mats(); [f() for f in (diposits, diposits_extres, edificis, camp, pila, caseta, ronda, lluny, penya, dunes)]
+    mats(); [f() for f in (diposits, diposits_extres, edificis, camp, caseta, ronda, lluny, penya, dunes)]
     for a in ATLES.values():
         for k, L in a.items(): [Z.recorda(o) for o in L]
     print({a: sum(len(o.data.polygons) for L in d.values() for o in L) for a, d in ATLES.items()}, flush=True)
@@ -348,8 +319,8 @@ def main():
         posa('vidre', T(133.6, 0, 0)); posa('porta', T(130, 0, .1)); posa('llum_porta', T(130, 0, .1)); posa('fris', T(133.6, 4.2, 0)); posa('mur_h', T(143, 0, 0)); posa('moll', T(152.4, 0, 0)); posa('num3', T(152.4, 9.7, .02)); posa('sirena', T(152.4, 11, 0)); posa('canto', T(128, 0, 0)); posa('penjador', T(133.6, 0, .1)); posa('visites', T(134.32, 1.2, .18)); posa('quadre', T(137.2, 0, .1)); posa('comporta', T(139.5, 0, .4)); posa('sostre', T(0, -50, 0))
         for i, k in enumerate(('num1', 'num2', 'num4', 'num5')): posa(k, T(0, -60, 0))
         x = 180; [posa(k, T(x + q * 4, 0, 0), True) for k, q in (('mur_canal', 0), ('mur_canal', 1))]; posa('mur_canal', T(x - 4, 0, 0)); posa('pont', T(x, 0, -3) @ R(PI / 2, 'y')); posa('tanca_pont', T(x + 5, 0, 3)); posa('barana', T(x - 5, 0, 4)); posa('cano', T(x - 6, 0, 1.6)); posa('colze', T(x - 8, 0, 1.6)); posa('toc', T(x - 6, 0, 1.6)); posa('bidons', T(x + 8, 0, 2)); posa('caixes', T(x + 11, 0, 2)); posa('tanca', T(x + 12, 0, 5)); posa('reixa', T(x + 14, 0, 0)); posa('pal', T(x + 2.5, 0, 4)); [posa('bombeta', T(x + 2.5, h, 4.22), True) for h in (3.35, 3.7, 4.05)]; posa('bombeta', T(0, -60, 0))
-        posa('pila', T(215, 0, 0)); posa('caseta', T(235, 0, 0) @ R(PI, 'y')); posa('ombra', T(250, 0, 0)); posa('bota', T(250.1, 0, .1)); posa('mascareta', T(251, 1.5, 0)); posa('r_fora', T(252.5, 0, 0)); posa('r_pols', T(254.3, 0, 0)); posa('r_guarda', T(256, 0, 0)); posa('duna_gran', T(262, 0, -5)); posa('torre', T(300, 0, 0)); posa('sostre_dip', T(330, -8, 0)); posa('portal', T(0, -200, -10)); posa('penya', T(0, -200, 0))
-        Z.imatges({'dips1': ((20, 3, 34), (16, 4.4, 8), 55), 'dips2': ((80, 3, 34), (76, 4.4, 8), 55), 'guix': ((93.6, 1.5, 13.6), (92, 1.1, 10.8), 45), 'edif': ((138, 3, 15), (141, 5, 0), 62), 'paret': ((135.4, 1.7, 4.6), (135.2, 1.6, 0), 60), 'camp': ((182, 3.6, 14), (182.5, 1.2, 0), 62), 'pila': ((206, 2.2, 9.5), (214, 2.2, 0), 55), 'agafar': ((208.2, 1.75, 6.8), (210.7, 1.1, 4.3), 45), 'caseta': ((235.6, 1.8, 7.5), (234.6, 1.3, -.5), 55), 'ronda': ((251.6, 1.7, 4.4), (252.4, 1.2, 0), 55), 'torre': ((318, 5, 34), (305, 15, 0), 55), 'penya': ((60, -192, 330), (0, -160, 0), 60)}); return
+        posa('caseta', T(235, 0, 0) @ R(PI, 'y')); posa('ombra', T(250, 0, 0)); posa('bota', T(250.1, 0, .1)); posa('mascareta', T(251, 1.5, 0)); posa('r_fora', T(252.5, 0, 0)); posa('r_pols', T(254.3, 0, 0)); posa('r_guarda', T(256, 0, 0)); posa('duna_gran', T(262, 0, -5)); posa('torre', T(300, 0, 0)); posa('sostre_dip', T(330, -8, 0)); posa('portal', T(0, -200, -10)); posa('penya', T(0, -200, 0))
+        Z.imatges({'dips1': ((20, 3, 34), (16, 4.4, 8), 55), 'dips2': ((80, 3, 34), (76, 4.4, 8), 55), 'guix': ((93.6, 1.5, 13.6), (92, 1.1, 10.8), 45), 'edif': ((138, 3, 15), (141, 5, 0), 62), 'paret': ((135.4, 1.7, 4.6), (135.2, 1.6, 0), 60), 'camp': ((182, 3.6, 14), (182.5, 1.2, 0), 62), 'caseta': ((235.6, 1.8, 7.5), (234.6, 1.3, -.5), 55), 'ronda': ((251.6, 1.7, 4.4), (252.4, 1.2, 0), 55), 'torre': ((318, 5, 34), (305, 15, 0), 55), 'penya': ((60, -192, 330), (0, -160, 0), 60)}); return
     llocs = {}
     for a, d in ATLES.items():
         x = 0.

@@ -5,10 +5,11 @@ El que es mira de prop al camp de Cabal i que a models/cabal.py era massa senzil
     blender -b -P models/torre.py -- --render carpeta [--rapid] [--nomes vista]
     blender -b -P models/torre.py                                    public/torre
     python3 models/repara_uv.py torre pila                           (després de coure: les pedretes, que no quedin negres)
+    node eines/comprimeix.mjs torre                                  (al final: el .glb, de 14,7 MB a 4,6)
 
 L'andana i la mànega tenen l'origen al peu de la torre (la de cabal.py, amb el braç cap a +x); la mànega penja del broc i es plega amb l'escala y. La pila,
 al mig i a terra; el rastre de Lessa baixa cap a (-x, +z), i a baix hi ha tres llocs buits, on el joc posa la cullera, la sabata i la pissarra
-(models/coses.py). La pila de cabal.py ja no es fa servir.
+(models/coses.py).
 """
 import math, os, random, sys
 import bpy, bmesh

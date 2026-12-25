@@ -13,7 +13,7 @@ const aDip = (d: { x: number; z: number }, cap: number, y = 0, enf = 0) => a(d.x
 const ATLES: Record<string, string[]> = {
   vells: ['aqua', 'ferrum'], nous: ['terra2', 'lessa'],
   edificis: ['mur', 'mur_finestra', 'vidre', 'mur_clima', 'fris', 'canto', 'porta', 'llum_porta', 'mur_h', 'moll', 'num1', 'num2', 'num3', 'num4', 'num5', 'sostre', 'sirena'],
-  camp: ['mur_canal', 'pont', 'tanca_pont', 'barana', 'cano', 'colze', 'toc', 'tanca', 'reixa', 'bidons', 'caixes', 'pila', 'caseta'],
+  camp: ['mur_canal', 'pont', 'tanca_pont', 'barana', 'cano', 'colze', 'toc', 'tanca', 'reixa', 'bidons', 'caixes', 'caseta'],
   petit: ['escala', 'nivell', 'sortida', 'n_aqua', 'n_ferrum', 'n_terra2', 'n_lessa', 'guix', 'pal', 'bombeta', 'mascareta', 'penjador', 'visites', 'quadre', 'comporta', 'r_fora', 'r_pols', 'r_guarda', 'ombra', 'bota'],
   lluny: ['sostre_dip', 'torre', 'portal'], penya: ['penya', 'duna', 'duna_gran'],
 };
