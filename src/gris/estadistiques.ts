@@ -26,7 +26,7 @@ const TRAMS: Partial<Record<PartTemps, string[]>> = {
   hangar: ['buidar', 'cursa'],
 };
 const PARTS: string[] = ['vall', 'presa', 'cisterna', 'negada', 'terminal', 'hangar', 'vol', 'epileg'];
-const PROVES = ['inici', 'bot', 'auto', 'nou', 'vestit', 'cabalfora', 'vol', 'presa', 'cisterna', 'terminal', 'hangar', 'tros', 'dbg'];
+const PROVES = ['inici', 'bot', 'auto', 'nou', 'vestit', 'cabalfora', 'vol', 'presa', 'cisterna', 'terminal', 'hangar', 'tros', 'dbg', 'proleg'];
 
 // (els tests dels textos i les eines carreguen parts del joc amb node: sense navegador, res)
 const navegador = (typeof navigator === 'undefined' ? {} : navigator) as Navigator & { globalPrivacyControl?: boolean };

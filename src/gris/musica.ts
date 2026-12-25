@@ -49,6 +49,9 @@ export class Musica {
     });
   }
 
+  /** (1644) Que el tema de l'ambient d'ara entri d'aquí a `s` segons, sense esperar l'estona de sempre: el pròleg. */
+  aviat(s: number): void { if (this.c) this.proper = this.c.currentTime + s; }
+
   /** Cada fotograma. `quiet`: si ara no és bon moment per al tema (una conversa, una escena). */
   actualitza(quiet: boolean): void {
     if (!this.c || !this.ara) return;

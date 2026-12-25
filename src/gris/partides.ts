@@ -41,7 +41,7 @@ function guardaSola(motiu: string): boolean {
 /** Canvia la partida per una altra (o per cap) i torna a carregar el joc. */
 function vesA(c: Copia | null, motiu: string): void {
   try { if (!guardaSola(motiu)) throw new Error(); restaura(c); } catch { obrePartides(false); avisa(T.partides.error); return; }
-  try { for (const k of ['lluna-grisa-part', 'lluna-grisa-negada', 'lluna-grisa-de-la-vall']) sessionStorage.removeItem(k); } catch { /* res */ }
+  try { for (const k of ['lluna-grisa-part', 'lluna-grisa-negada', 'lluna-grisa-de-la-vall', 'lluna-grisa-proleg']) sessionStorage.removeItem(k); } catch { /* res */ }
   const q = new URLSearchParams(); for (const k of ['gris', 'sensemusica']) if (Q.has(k)) q.set(k, Q.get(k)!);
   location.assign(location.pathname + (q.size ? `?${q}` : ''));
 }

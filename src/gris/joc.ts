@@ -8,6 +8,7 @@
  *   ?vestit, o ?vestit=nit        Nimbus per fora, el vol amb el vestit (nimbus/main.ts), com a prova: no desa res; amb &part, torna a la cisterna
  *   ?cabalfora, o =vent, o =tempesta   Cabal per fora, el camp de dipòsits (cabal/main.ts), com a prova: no desa res. Amb &part, en acabar cada
  *                                 travessa torna a la terminal (?inici=); a la partida, hi entra des de la terminal i es desa
+ *   ?proleg, o =fora, =carlinga, =prop, =cau, =para, =boira   el pròleg (proleg/main.ts). Surt sol en començar una partida; ?senseproleg, directe a la vall
  *   sense ?inici, ?bot ni ?nou       on era la partida desada
  */
 import { copia, zonaDesada } from './desa';
@@ -29,5 +30,9 @@ const terminal = !epileg && !hangar && (Q.has('terminal') || (INICI ? INICIS_TER
 const cisterna = !hangar && !terminal && (Q.has('cisterna') || (INICI ? INICIS_CISTERNA.includes(INICI) : desada === 'cisterna'));
 const presa = !hangar && !cisterna && !terminal && (Q.has('presa') || (INICI ? INICIS_PRESA.includes(INICI) : desada === 'presa'));
 posaTitolPart(); engegaEstadistiques(!copia(), document.documentElement.dataset.part); engegaPartides(); engegaPausa();      // (les partides primer: amb la llista oberta, les tecles són seves)
-document.documentElement.dataset.zona = vestit ? 'nimbus' : cabalfora ? 'cabal' : epileg ? 'cisterna' : hangar ? 'hangar' : terminal ? 'terminal' : cisterna ? 'cisterna' : presa ? 'presa' : 'vall';
-await (vestit ? import('./nimbus/main') : cabalfora ? import('./cabal/main') : epileg ? import('./epileg/main') : hangar ? import('./hangar/main') : terminal ? import('./terminal/main') : cisterna ? import('./cisterna/main') : presa ? import('./presa/main') : import('./main'));
+/** (1644) Una partida nova comença pel pròleg. No surt amb cap paràmetre de prova, si es ve d'una altra part ni si en aquesta pestanya ja s'ha vist (i encara no s'ha desat res). */
+const proleg = Q.has('proleg') || !INICI && !document.documentElement.dataset.part && !vestit && !cabalfora && !epileg && !hangar && !terminal && !cisterna && !presa && desada === 'vall' && (Q.has('nou') || !copia() && !vist())
+  && !['bot', 'auto', 'vol', 'bici', 'casc', 'qui', 'estil', 'dbg', 'gris', 'tros', 'senseproleg'].some((k) => Q.has(k));
+function vist(): boolean { try { return sessionStorage.getItem('lluna-grisa-proleg') === 'fet'; } catch { return false; } }
+document.documentElement.dataset.zona = proleg ? 'proleg' : vestit ? 'nimbus' : cabalfora ? 'cabal' : epileg ? 'cisterna' : hangar ? 'hangar' : terminal ? 'terminal' : cisterna ? 'cisterna' : presa ? 'presa' : 'vall';
+await (proleg ? import('./proleg/main') : vestit ? import('./nimbus/main') : cabalfora ? import('./cabal/main') : epileg ? import('./epileg/main') : hangar ? import('./hangar/main') : terminal ? import('./terminal/main') : cisterna ? import('./cisterna/main') : presa ? import('./presa/main') : import('./main'));
