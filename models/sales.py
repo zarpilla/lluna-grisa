@@ -3,7 +3,7 @@ Les sales de dins de la presa (presa.html), amb l'acabat definitiu: les mateixes
 amb materials de debò, els llums de cada sala i la llum d'aquests llums cuita.
 
     blender -b -P models/sales.py -- --render carpeta [--rapid] [--nomes vista]   imatges de control amb Cycles (vistes: les càmeres del joc)
-    blender -b -P models/sales.py [-- --rapid]                                     public/sales: sales.glb, les textures i llum.json
+    blender -b -P models/sales.py [-- --rapid] [-- --atles dalt]                    public/sales: sales.glb, les textures i llum.json (`--atles`: només es couen aquests)
 
 Coordenades: les de sales.ts (x al llarg de la presa, y amunt, z del llac al riu); a Blender, (x, -z, y), com a cuina.py.
 
@@ -13,7 +13,7 @@ s'ha de recoure. Les cares que no es poden veure (les de fora dels murs i les ta
 
 Per refer sales.json (si canvien les caixes de sales.ts): obre presa.html i desa `JSON.stringify(__presa.caixes.llista)`.
 """
-import math, os, sys, json, random
+import math, os, sys, json, random, struct
 import bpy, bmesh
 import numpy as np
 from mathutils import Vector, Matrix
@@ -99,6 +99,7 @@ def mats():
     pintat('portaf', '#5a2c22', '#6e3a2c', '#2e1f18', q=.45, rug=.55)
     pintat('abric', '#2d3a4f', '#3a4a63', '#1d2430', gasta=None, q=.2, rug=.45); pintat('abric2', '#8a6a2c', '#a5823a', '#4a3a20', gasta=None, q=.2, rug=.45)
     g = G('goma'); n = g.soroll(8, 6); M['goma'] = g.fi(g.mes(n, '#191918', '#262523'), .55, n, .001, pols=.6)
+    g = G('corda'); n = g.soroll(40, 4); M['corda'] = g.fi(g.mes(n, '#7d6c50', '#a08d6c'), .9, n, .002, brut=.8, pols=.3)
     pintat('draga', '#56606a', '#6a747e', '#3b2a22', q=.35, rug=.5); pintat('draga2', '#3e454d', '#4c545c', '#3b2a22', q=.3, rug=.5)
     g = G('pintura'); n = g.soroll(3, 6); M['pintura'] = g.fi(g.mes(g.rampa(n, .3, .7), '#2f3431', '#3e4440'), .7, n, .0004, brut=.3, pols=.3)
     g = G('franja'); x, y, z = g.xyz(); f = g.rampa(g.op('SINE', g.op('MULTIPLY', g.op('ADD', x, y), 22.)), -.05, .05); n = g.soroll(5, 8, .7)
@@ -142,6 +143,7 @@ def caixes():
     for x, y, z, w, h, d, col, solida, gir, grup in CAIXES:
         if graó(x, y, z, d, col, solida): continue
         if col in MODEL or (col == '#5b626a' and abs(x + 16.2) < .05 and abs(z - 5.3) < .05): continue
+        if col == '#a08a68' and abs(x + 18.35) < .05 and abs(z - 4.85) < .05: continue                    # la caixa de la caseta: caixa_fusta()
         mat = TONS.get(col, 'mur'); at = atles_de(x, y + h / 2, z, grup)
         o = b(x, y, z, w, h, d, mat, bisell=.01 if mat in ('mur', 'terra', 'sostre') else .006, gir=gir, on=ATLES[at])
         sol_ = y if mat == 'mur' and h > 1.5 else y - 1
@@ -255,6 +257,26 @@ def anell(x, y, z, r, eix, mat, at, gruix=.03, ample=.04):
     e = {'x': (1, 0, 0), 'y': (0, 1, 0), 'z': (0, 0, 1)}[eix]; return C.torn(x, y, z, [(r - .01, 0), (r + gruix, 0), (r + gruix, ample), (r - .01, ample)], mat, 32, e, ATLES[at])
 
 
+def caixa_fusta(x, y, z, on, w=.5, h=.45):
+    """(1673) Una caixa d'embalar: tres taulons per cara amb escletxes, muntants als cantons, la tapa de quatre posts amb dos travessers (una de soltada) i dues
+    nanses de corda. Fa el mateix que la caixa del joc, que és on es topa."""
+    m = w / 2; b(x, y + .03, z, w - .07, h - .07, w - .07, 'negre', on=on)                                      # el fons fosc que es veu per les escletxes
+    for k in range(3):
+        yy = y + .025 + k * .134
+        for s in (-1, 1):
+            b(x, yy, z + s * (m - .022), w - .05, .122, .018, 'fusta_u', bisell=.004, gir=(k - 1) * s * .006, on=on)
+            b(x + s * (m - .022), yy, z, .018, .122, w - .05, 'fusta_v', bisell=.004, gir=(1 - k) * s * .006, on=on)
+    for sx in (-1, 1):
+        for sz in (-1, 1):                                                                                      # els muntants, per fora, i els claus
+            b(x + sx * (m - .035), y, z + sz * (m - .006), .07, h - .025, .012, 'fusta_y', bisell=.003, on=on); b(x + sx * (m - .006), y, z + sz * (m - .035), .012, h - .025, .07, 'fusta_y', bisell=.003, on=on)
+            for k in range(3):
+                for d in (-.016, .016): b(x + sx * (m - .035) + d, y + .08 + k * .134, z + sz * (m + .001), .007, .007, .003, 'ferro', bisell=0, on=on)
+    for k in range(4):                                                                                          # la tapa: la tercera post s'ha desclavat d'un cap
+        b(x, y + h - .025 + (.004 if k == 2 else 0), z - m + .066 + k * .123, w + .01, .018, .115, 'fusta_u', bisell=.004, gir=.05 if k == 2 else (k % 2) * .008, on=on)
+    for s in (-1, 1): b(x + s * .15, y + h - .008, z, .055, .014, w - .02, 'fusta_v', bisell=.003, on=on)
+    for s in (-1, 1): tub([(x + s * (m + .002), y + .3, z - .08), (x + s * (m + .02), y + .26, z - .06), (x + s * (m + .024), y + .235, z), (x + s * (m + .02), y + .26, z + .06), (x + s * (m + .002), y + .3, z + .08)], .009, 'corda', on=on, rodo=.02)
+
+
 def objectes():
     A = 'baix'
     # ---- la bomba gran: la voluta (de cara, eix z), les brides amb cargols, els peus i les boques ----
@@ -322,6 +344,7 @@ def objectes():
     # ---- la caseta: la consola, inclinada, amb botons i dos rellotges ----
     b(-16.2, 23.2, 5.3, .8, .8, .8, 'armari', on=ATLES[D]); b(-16.2, 23.98, 5.25, .8, .06, .9, 'tauler', tomba=-.35, on=ATLES[D])
     for k in range(6): C.torn(-16.45 + (k % 3) * .25, 24.05, 4.95 + (k // 3) * .25, [(0, 0), (.03, 0), (.03, .03), (0, .03)], 'vermell' if k == 1 else 'esmalt', 10, None, ATLES[D])
+    caixa_fusta(-18.35, 23.2, 4.85, ATLES[D])
     # ---- 1378: cada sala amb la seva feina ----
     # les bombes: el banc de treball amb el cargol de banc i la caixa d'eines, el tauler d'eines a la paret, tres bidons i la taca d'oli de la bomba
     b(29.3, 2.85, 5.75, 2.0, .06, .7, 'fusta', on=ATLES[A])
@@ -553,6 +576,27 @@ def suau(a, r=2):
     return np.where(m > 0, sa / np.maximum(sm, 1e-6), 0)
 
 
+def llegeix_glb(cami):
+    with open(cami, 'rb') as f: d = f.read()
+    n = struct.unpack('<I', d[12:16])[0]; return json.loads(d[20:20 + n]), d[28 + n:]
+
+
+def empelta(vell, nou, cami, noms):
+    """Escriu a `cami` el glb `nou` amb les malles `noms` de `vell`: els atles que no es recouen han de conservar els UV amb què es van coure, i el desplegat
+    de Blender no surt sempre igual."""
+    out, bin_ = {'asset': nou[0]['asset'], 'scene': 0, 'nodes': [], 'meshes': [], 'accessors': [], 'bufferViews': [], 'materials': nou[0].get('materials', [])}, bytearray()
+    for o in nou[0]['nodes']:
+        j, d = vell if o['name'] in noms else nou; o = dict(next(q for q in j['nodes'] if q['name'] == o['name'])); m = json.loads(json.dumps(j['meshes'][o['mesh']]))
+        def copia(i):
+            a = dict(j['accessors'][i]); v = dict(j['bufferViews'][a['bufferView']]); k = v.get('byteOffset', 0); bin_.extend(b'\0' * (-len(bin_) % 4)); v['byteOffset'], v['buffer'] = len(bin_), 0
+            bin_.extend(d[k:k + v['byteLength']]); out['bufferViews'].append(v); a['bufferView'] = len(out['bufferViews']) - 1; out['accessors'].append(a); return len(out['accessors']) - 1
+        for p_ in m['primitives']: p_['attributes'] = {k: copia(i) for k, i in p_['attributes'].items()}; p_['indices'] = copia(p_['indices'])
+        out['meshes'].append(m); o['mesh'] = len(out['meshes']) - 1; out['nodes'].append(o)
+    bin_.extend(b'\0' * (-len(bin_) % 4)); out['scenes'] = [{'nodes': list(range(len(out['nodes'])))}]; out['buffers'] = [{'byteLength': len(bin_)}]
+    t = json.dumps(out, separators=(',', ':')).encode(); t += b' ' * (-len(t) % 4)
+    with open(cami, 'wb') as f: f.write(struct.pack('<4sII', b'glTF', 2, 28 + len(t) + len(bin_)) + struct.pack('<I4s', len(t), b'JSON') + t + struct.pack('<I4s', len(bin_), b'BIN\0') + bytes(bin_))
+
+
 def cou():
     """Els atles: color i llum (`_l`); i sales.glb amb una malla per atles i els difusors."""
     os.makedirs(OUT, exist_ok=True); C.OUT = OUT
@@ -578,7 +622,9 @@ def cou():
         o.data.materials.clear(); o.data.materials.append(nu); o.select_set(True)
         for q in [q for q in o.data.uv_layers if q.name != 'bake']: o.data.uv_layers.remove(q)
         for at in [at.name for at in o.data.attributes if at.name in ('sol', 'loc')]: o.data.attributes.remove(o.data.attributes[at])
+    glb = os.path.join(OUT, 'sales.glb'); vell = llegeix_glb(glb) if NOMES else None
     bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, 'sales.glb'), export_format='GLB', use_selection=True, export_yup=True, export_materials='EXPORT', export_animations=False)
+    if NOMES: empelta(vell, llegeix_glb(glb), glb, [n for n in units if n not in NOMES])
     print('SALES', {o.name: len(o.data.polygons) for o in tots}, flush=True)
 
 
@@ -589,7 +635,8 @@ def imatges():
     VISTES = {'resclosa': ((1.45, 10.4, 5.75), (6.6, 8, 2.2), 64), 'bombes': ((30, 5.1, 5.75), (22, 2.8, 2.6), 57), 'bombes2': ((23.5, 10.1, 5.75), (15.5, 7.8, 2.6), 57),
               'gabia': ((35.35, 9.45, 5.0), (37.4, 7.9, 1.6), 70), 'tunel': ((75, 9.2, 4.9), (70.5, 8, 4.35), 57), 'comptadors': ((27.3, 14.85, 5.8), (23, 13.1, 1.6), 57),
               'menjador': ((5, 14.8, 5.8), (11.5, 13.1, 3), 57), 'oficines': ((4, 19.1, 5.7), (10.5, 17.3, 2.6), 57), 'replà': ((1.6, 19.3, 5.7), (-5.5, 17.2, 1.8), 62),
-              'caseta': ((-15.15, 25.8, 5.8), (-19.4, 24.1, 2.4), 64), 'vidre': ((100.3, 9.4, 7.7), (122, 8.4, 3), 58)}
+              'caseta': ((-15.15, 25.8, 5.8), (-19.4, 24.1, 2.4), 64), 'vidre': ((100.3, 9.4, 7.7), (122, 8.4, 3), 58),
+              'caixa': ((-17.3, 24.3, 3.7), (-18.35, 23.4, 4.85), 40)}
     for nom, (a, q, f) in VISTES.items():
         if '--nomes' in ARGS and nom not in ARGS[ARGS.index('--nomes') + 1].split(','): continue
         c.angle = math.radians(f); o.location = P(*a); o.rotation_euler = (P(*q) - P(*a)).to_track_quat('-Z', 'Y').to_euler()
@@ -597,6 +644,8 @@ def imatges():
 
 
 def main():
+    global NOMES
+    if '--atles' in ARGS: NOMES = ARGS[ARGS.index('--atles') + 1].split(',')
     if '--peces' in ARGS: mats(); fa_peces(); return cou_peces()
     mats(); caixes(); llums(); vesteix(); neteja()
     print('peces', {k: len(v) for k, v in ATLES.items()}, flush=True)
