@@ -12,6 +12,7 @@ import { uniform } from 'three/tsl';
 import { Bruna, type Entrada } from '../../bruna';
 import { creaRenderer } from '../../motor';
 import { Caixes } from '../caixes';
+import { bassals, fondaria, fora, llumProper } from './fondaria';
 import { AcabatSales } from '../presa/acabat';
 import { VetReal } from '../vet-real';
 import { So } from '../so';
@@ -50,14 +51,16 @@ const engega = () => { so.engega(); if (!Q.has('sensemusica')) musica.engega(); 
 const ambient = new THREE.HemisphereLight(0xdfe4ea, 0x5a5148, 0.85), focus = new THREE.SpotLight(0xffe6c4, 60, 22, 1.05, 0.85, 1.6), omple = new THREE.PointLight(0xc9dcf0, 14, 18, 1.5);
 focus.castShadow = true; focus.shadow.mapSize.set(1024, 1024); focus.shadow.bias = -0.0006; focus.shadow.normalBias = 0.02; focus.shadow.camera.near = 0.3; scene.add(ambient, focus, focus.target, omple);
 // ---- L'acabat definitiu (models/terminal.py): llum freda de la Kessel; ?gris, les caixes; la tecla G canvia ----
-const art = new AcabatSales(scene, caixes, 'terminal', ['taller', 'serveis', 'canal', 'hangar'], { taller: new THREE.Color(0.95, 0.96, 1), serveis: new THREE.Color(0.92, 0.95, 1), canal: new THREE.Color(0.85, 0.95, 0.95), hangar: new THREE.Color(0.92, 0.95, 1) }); if (!Q.has('gris')) { await art.inicia(renderer); art.nomesGris(s.roda, s.piques); }      // (1596) la roda groga és a l'acabat
+const art = new AcabatSales(scene, caixes, 'terminal', ['taller', 'serveis', 'canal', 'hangar'], { taller: new THREE.Color(0.95, 0.96, 1), serveis: new THREE.Color(0.92, 0.95, 1), canal: new THREE.Color(0.85, 0.95, 0.95), hangar: new THREE.Color(0.92, 0.95, 1) }); const FONDARIA = !Q.has('gris'); if (FONDARIA) { art.zones = bassals(); await art.inicia(renderer); art.nomesGris(s.roda, s.piques); }      // (1596) la roda groga és a l'acabat
+
+if (FONDARIA) await fondaria(art.grup, mon);      // (1672) les coses del mig dels comptadors
 
 const bruna = new Bruna(mon, 'vet');
 const INICIS: Record<string, [number, number, number]> = { cabal: [14, 0.05, 2.2], serveis: [30, 0.05, 4.6], escolta: [26, 0.05, 1.6], torna4: [57.8, 0.05, 4.6], signa: [54.5, 0.05, 2.6], canal4: [62, 0.05, 5], moll3: [95, 0.05, 5] };
 const ORDRE = Object.keys(INICIS);
 const DESA = !Q.has('inici'); if (Q.has('nou')) esborraTerminal(); if (DESA) posaZona('terminal'); const PARTIDA = DESA ? llegeixTerminal() : null;
 const INICI = Q.get('inici') && INICIS[Q.get('inici')!] ? Q.get('inici')! : 'cabal', ja = (n: string) => ORDRE.indexOf(INICI) >= ORDRE.indexOf(n);
-await bruna.inicia(scene, PARTIDA ? V(...PARTIDA.iri.pos).add(V(0, 0.05, 0)) : V(...INICIS[INICI])); bruna.aDins = true; if (PARTIDA) bruna.rumb = PARTIDA.iri.rumb;
+await bruna.inicia(scene, PARTIDA ? fora(V(...PARTIDA.iri.pos)).add(V(0, 0.05, 0)) : V(...INICIS[INICI])); bruna.aDins = true; if (PARTIDA) bruna.rumb = PARTIDA.iri.rumb;
 const vetReal = new VetReal(); vetReal.posaGrisa(true); await vetReal.inicia(bruna, { solDir: uniform(V(0.2, 0.9, 0.4).normalize()), solColor: uniform(new THREE.Color(1, 0.9, 0.75)), horitzo: uniform(new THREE.Color('#8d98a0')), zenit: uniform(new THREE.Color('#3c4248')) } as never, renderer);
 
 // ---- L'estat ----
@@ -328,7 +331,10 @@ await renderer.setAnimationLoop(() => {
   if (frame % 15 === 0) musica.posa('kessel'); musica.actualitza(false);
   const p = bruna.pos, alt = z === 'hangar' ? 7 : z === 'taller' ? 4.5 : 2.9;
   focus.position.lerp(V(p.x + 1.1, p.y + alt, clamp(p.z - 0.5, 1, z === 'hangar' ? 14 : z === 'taller' ? 8 : 5)), frame < 3 ? 1 : 1 - Math.exp(-dt * 4)); focus.target.position.set(p.x - 0.3, p.y, clamp(p.z - 0.4, 0.8, z === 'hangar' ? 14 : 5));
-  focus.intensity = alt > 4 ? 160 : z === 'canal' ? 30 : 52; omple.position.copy(camera.position); art.peus.value.copy(p);
+  focus.intensity = alt > 4 ? 160 : z === 'canal' ? 30 : 52; omple.position.copy(camera.position); omple.intensity = 14; ambient.intensity = 0.85;
+  // (1672) als comptadors, la llum ve del llum de sostre més pròxim, i entremig hi ha penombra
+  if (FONDARIA && z === 'comptadors') { const l = llumProper(p); focus.position.lerp(V(l.x, 3.45, 3.1), frame < 3 ? 1 : 1 - Math.exp(-dt * 6)); focus.intensity = 85 * l.k; omple.intensity = 5; ambient.intensity = 0.5; }
+  art.peus.value.copy(p);
   el('foscor').classList.toggle('negre', negre); el('foscor').classList.toggle('fora', !negre);
 
   if (DESA && ara - desatT > 2) { desatT = ara; desaAra(); }

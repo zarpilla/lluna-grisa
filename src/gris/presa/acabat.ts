@@ -25,6 +25,8 @@ export class AcabatSales {
   readonly peus = uniform(new THREE.Vector3(0, -99, 0));
   /** Quanta llum fan els llums (0 apagats, 1 encesos). */
   readonly forca = uniform(1);
+  /** (1672) Un factor de llum propi de les sales (per exemple, bassals sota els llums), si n'hi ha. */
+  zones?: THREE.Node<"float">;
   private bo = true;
 
   /** `carpeta` i `atles`: els de la presa (models/sales.py) o els de la cisterna (models/cisterna.py, a cisterna/). `tons`: el color de la llum d'un atles, si no és el de LLUM. */
@@ -53,7 +55,7 @@ export class AcabatSales {
     this.atles.forEach((n, i) => {
       const o = nodes.get(n); if (!o) return;
       const l = texture(ts[i * 2 + 1], uv()).r, m = new THREE.MeshBasicNodeMaterial();
-      m.colorNode = texture(ts[i * 2], uv()).rgb.mul(l.mul(l).div(info.guany[n] as number)).mul(((c) => vec3(c.r, c.g, c.b))(this.tons[n] ?? LLUM)).mul(this.forca).mul(ombra);
+      m.colorNode = texture(ts[i * 2], uv()).rgb.mul(l.mul(l).div(info.guany[n] as number)).mul(((c) => vec3(c.r, c.g, c.b))(this.tons[n] ?? LLUM)).mul(this.forca).mul(this.zones ? ombra.mul(this.zones) : ombra);
       o.material = m; this.grup.add(o);
     });
     const dif = nodes.get('difusors');
