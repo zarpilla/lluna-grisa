@@ -154,7 +154,7 @@ async function main() {
   const dibuix = new Dibuix(renderer, scene, camera, fora, atm, ter, carrer, cuina, zones); const estil = Q.get('estil'); if (estil) { if (estil in ESTILS) dibuix.estil = estil as Estil; await dibuix.posa(true); }
   const cartell = document.createElement('div'); cartell.style.cssText = 'position:fixed;top:16px;left:50%;transform:translateX(-50%);padding:6px 16px;background:#1b1a1ecc;color:#fff;font:600 18px system-ui;border-radius:6px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:9'; document.body.append(cartell); let cartellFi = 0;
   const senyal = document.createElement('div'); senyal.style.cssText = 'position:fixed;left:50%;top:69%;transform:translateX(-50%);padding:4px 12px;background:#0b0d10a0;color:#cfe7ff;font:600 16px system-ui;letter-spacing:.08em;border-radius:6px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:9'; document.body.append(senyal);      // la ràdio del plat (1545)
-  if (VOLTA) { const c = new Congost(fora, fisica); await c.carrega(); if (Q.get('congost') !== 'caixes') await c.acaba(ter.material); }      // (abans de compilar, que si no fa una estrebada quan surt cada peça)
+  let congost: Congost | null = null; if (VOLTA) { const c = congost = new Congost(fora, fisica); await c.carrega(); if (Q.get('congost') !== 'caixes') await c.acaba(ter.material); }      // (abans de compilar, que si no fa una estrebada quan surt cada peça)
   el('estat').textContent = T.ui.compilant;
   await cami.mesura(renderer);
   // també el que ara és amagat (els llums de la nau, la bici muntada, l'escala...): si no, es compila el primer cop que surt i fa una estrebada (1467)
@@ -201,7 +201,7 @@ async function main() {
   }
   if (vol) { await vol.inicia(on.clone().setY(superficie(on.x, on.z) + 12), Math.PI + (VOLTA && !trosVol ? SURT_CABAL.gir : zonaIni?.[2] ?? 0)); bruna.grup.visible = false; el('ajuda').style.display = 'none'; el('sobre').style.display = 'none'; }
 
-  const volta = vol && VOLTA ? new Volta(scene, guio, vol, barca, lloc, veus, so, trosVol, VOL_DESAT) : null;
+  const volta = vol && VOLTA ? new Volta(scene, guio, vol, barca, lloc, veus, so, trosVol, VOL_DESAT, congost) : null;
 
   let accio: Accio | null = null, zonaAra: Zona = 'fora';
   const toca = (id?: string): boolean => { if (!accio || (id && accio.id !== id)) { if (!id) return false; const a = guio.accions.find((x) => x.id === id)!; if (a.zona !== zonaAra || !a.si() || Math.hypot(a.on.x - bruna.pos.x, a.on.z - bruna.pos.z) > a.abast) return false; veus.tocat = a.id + ':' + a.nom; guio.toca(a); return true; } veus.tocat = accio.id + ':' + accio.nom; guio.toca(accio); return true; };

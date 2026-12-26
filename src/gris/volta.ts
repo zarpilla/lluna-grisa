@@ -2,6 +2,7 @@
  * La part 5, el vol (guió: _esbossos/lluna-grisa/guio-hangar.md, acte 4), en caixes grises: la prova de vol amb la Guarda 3, de Cabal fins al raig.
  * La Vet pilota (vol.ts) i l'Iri fa anar la mànega (E). Pel congost i per sobre de la presa fins a la boia; beure i agafar «La Puntual»; dur-la
  * penjada fins a la teulada de l'escola sense que el focus la vegi; amagar-se de la Guarda 2, que surt a buscar la 3 (1688), i amunt, arran del raig.
+ * Al congost hi ha dos camins (1688): la ruta revisada, amb semàfors, o l'esquerda, on s'ha de treure l'estabilitzador i passar a mà.
  *   ?inici=negada-vol          des de Cabal, pel congost sencer (1637)
  *   &tros=vall                 el congost ja fet, a la sortida          &tros=porta | amaga | raig  amb la barca ja penjada; ja deixada, i la Guarda 2 que surt; al raig
  *   &tros=epileg               el pla de després dels crèdits (epileg/main.ts): la barca a la teulada, el raig, i «Fi»
@@ -20,8 +21,9 @@ import { ACOBLA, BARCA_BOIA, BOIA, CON_F, DOC, DOC_DIR, ESCOMBRA, FOCUS, GIR_BAR
 import { ES, GIR_ESCOLA, aEscola } from './escola';
 import { POBLE } from './mides';
 import { aPresa } from './zones';
-import { RUTA_CONGOST } from './congost';
-import { desaTemps, desaVol, posaZona } from './desa';
+import { RUTA_CONGOST, type Congost } from './congost';
+import { GOLA, alEsquerda, trams } from './vall';
+import { decideix, decidit, desaTemps, desaVol, posaZona } from './desa';
 import { Credits } from './credits';
 import { despres } from './temps';
 import { carregaPeces } from './peces';
@@ -61,6 +63,8 @@ export const RUTA_VOLTA: Balisa[] = [
 const B = { vall: NC, boia: NC + 2, vora: NC + 3, placa: NC + 4, escola: NC + 5, amaga: NC + 6, raig: NC + 6 + AMAGATALLS.length };
 /** Quant la fa tornar enrere el focus, des del segon cop (m). */
 const ENRERE = 40;
+/** (1688) La bifurcació del congost: les balises amb dos camins (RUTA_CONGOST), i quant dura el vermell de cada semàfor un cop s'hi espera (s). */
+const FORCA = RUTA_VOLTA.findIndex((b) => b.altra), VERMELL = [9, 24];
 type Fase = 'va' | 'beu' | 'agafa' | 'porta' | 'deixa' | 'amaga' | 'raig' | 'fi';
 
 export class Volta {
@@ -81,7 +85,8 @@ export class Volta {
   /** De l'acoblament de la mànega a la borda: quatre cordes, que la mànega sola no aguantaria la barca pel mig. On es lliguen, al model de la barca. */
   private cordes: THREE.Mesh[] = []; private static readonly NUSOS = [V(0.68, 1.09, 1.15), V(-0.68, 1.09, 1.15), V(0.68, 1.09, -1.15), V(-0.68, 1.09, -1.15)]; private static readonly GANXO = V(0, 2.9, 0);
 
-  constructor(escena: THREE.Object3D, private g: Guio, private vol: ProvaVol, private barca: Barca, private l: Lloc, private veus: Veus, private so: So, tros: string | null, private desa = false) {
+  constructor(escena: THREE.Object3D, private g: Guio, private vol: ProvaVol, private barca: Barca, private l: Lloc, private veus: Veus, private so: So, tros: string | null, private desa = false, private congost: Congost | null = null) {
+    vol.noms = [T.vol.revisada, T.vol.esquerda]; vol.guarda.onCop = () => this.cop();
     escena.add(this.manega.grup); this.faAmaga(escena);
     { const m = new THREE.MeshStandardNodeMaterial({ color: '#a08a5c', roughness: 0.95 }); for (let i = 0; i < 4; i++) { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 1, 7), m); c.castShadow = true; c.visible = false; escena.add(c); this.cordes.push(c); } } barca.posa('aigua', BARCA_BOIA.clone(), GIR_BARCA_BOIA);
     // la Llavor, enfonsada a la plaça, amb la cua amunt
@@ -103,6 +108,7 @@ export class Volta {
   /** L'acció d'ara (el text de l'acció), o null. */
   get accio(): keyof typeof T.accions | null {
     if (this.fase === 'va' && this.vol.seguent === B.boia && this.aprop(BOIA, 12)) return 'voManega';
+    if (this.gola === 'espera') return 'voTreu';
     if (this.fase === 'agafa') return 'voBarca';
     if (this.fase === 'porta' && this.vol.seguent === B.escola && this.aprop(TEULADA, 9)) return 'voDeixa';
     if (this.fase === 'amaga' && !this.lligades && !this.xerren) { if (this.vol.guarda.apagada) return 'voEngega'; const p = AMAGATALLS[this.vol.seguent - B.amaga]; if (p && !this.vol.guarda.fixa && this.aprop(p, 12)) return 'voApaga'; }
@@ -110,9 +116,55 @@ export class Volta {
   }
   toca(): boolean {
     const a = this.accio; if (!a) return false;
-    if (a === 'voManega') void this.beu(); else if (a === 'voBarca') this.agafa(); else if (a === 'voDeixa') void this.deixa(); else if (a === 'voApaga') void this.apaga(this.vol.seguent - B.amaga); else void this.engega();
+    if (a === 'voTreu') void this.treu(); else if (a === 'voManega') void this.beu(); else if (a === 'voBarca') this.agafa(); else if (a === 'voDeixa') void this.deixa(); else if (a === 'voApaga') void this.apaga(this.vol.seguent - B.amaga); else void this.engega();
     return true;
   }
+  // ---- El congost, amb dos camins (1688) ----
+  /** La gola de l'esquerda: la guarda s'hi atura sola; se li treu l'estabilitzador (E) i es passa a mà. */
+  private gola: 'no' | 'para' | 'espera' | 'treu' | 'ma' | 'feta' = 'no';
+  /** El camí que van triar, i els semàfors passats en vermell. */
+  private perEsquerda = decidit('esquerda'); private infraccions = decidit('semafor') ? 1 : 0; private sem = [{ t: 0, fet: false }, { t: 0, fet: false }];
+  private pasCongost(dt: number) {
+    const v = this.vol, G = v.guarda, s = v.seguent; if (this.fase !== 'va' || s >= B.vall) return;
+    if (s >= FORCA - 2 && !this.vist.has('forca')) { this.vist.add('forca'); void this.veus.diu('vo-c1', 'vo-c2', 'vo-c3', 'vo-c4'); }
+    if (s >= FORCA && s < FORCA + 3) {
+      const t = trams(G.pos.x, G.pos.z); if (t.eE < t.eC && t.esquerda < 7.4) v.branca = 2; else if (t.eC < t.eE && t.congost < 17.75) v.branca = 1; else if (s === FORCA && t.congost > 17.75) v.branca = 0;
+      if (v.branca === 2) this.pasGola(t.esquerda);
+    }
+    if (v.branca === 1 || s >= FORCA) this.pasSemafors(dt);
+    if (s === FORCA + 3 && !this.vist.has('triat')) { this.vist.add('triat'); this.perEsquerda = v.branca === 2; if (this.perEsquerda) this.infraccions = 0; if (this.desa) { decideix('esquerda', this.perEsquerda); decideix('semafor', this.infraccions > 0); } }
+  }
+  private pasGola(i: number) {
+    const G = this.vol.guarda, cap = (k: number) => { const p = alEsquerda(k); return V(p.x, p.y + 12, p.z); };
+    if (this.gola === 'no' && i < GOLA.de + 0.35 && i > GOLA.a) {
+      this.gola = 'para'; G.fixa = cap(GOLA.de + 0.1); G.lenta = 1.1; this.so.to(880, 660, 0.3, 0.2);
+      void this.veus.diu('vo-e1', 'vo-e2', 'vo-e3').then(() => { this.gola = 'espera'; });
+    }
+    if (this.gola !== 'ma') return;
+    if (i > GOLA.de + 0.25) { const e = cap(GOLA.de - 0.3).sub(G.pos).setY(0).normalize(); if (G.vel.dot(e) < 0) G.vel.addScaledVector(e, -G.vel.dot(e) + 1.5); }      // (enrere no: ja no hi ha estabilitzador)
+    if (i < GOLA.a) { this.gola = 'feta'; G.ma = false; this.so.to(130, 260, 0.6, 0.2); void this.veus.diu('vo-e5', ...(G.cops ? ['vo-e6', 'vo-e7'] as const : ['vo-e8', 'vo-e9'] as const)); }
+  }
+  private async treu() {
+    const G = this.vol.guarda; this.gola = 'treu'; this.so.cop(300, 0.2, 0.5); this.so.to(260, 90, 0.7, 0.2); await espera(0.7);
+    G.fixa = null; G.lenta = 1.6; G.vel.set(0, 0, 0); G.ma = true; G.cops = 0; this.gola = 'ma'; this.pistaFi = this.t + 7; await this.veus.comenta('vo-e4');
+  }
+  private cop() { this.so.cop(140, 0.35, 0.8); this.so.cop(2400, 0.3, 0.25); if (this.vol.guarda.cops === 1) void this.veus.comenta('vo-x1', 'vo-x2'); }
+  private pasSemafors(dt: number) {
+    this.congost?.semafors.forEach((x, k) => {
+      const q = this.sem[k], f = x.falta(this.vol.guarda.pos); if (q.fet || f === null || this.vol.branca === 2) return;
+      if (f > 0 && f < 75) {
+        // s'hi espera: el vermell compta només quan la guarda és a prop i gairebé quieta
+        if (!this.vist.has('sem' + k)) { this.vist.add('sem' + k); void (k ? this.veus.diu('vo-s4', 'vo-s5') : this.veus.diu('vo-s1', 'vo-s2', 'vo-s3')); }
+        if (!x.verd && this.vol.guarda.vel.length() < 9) q.t += dt;
+        if (k && q.t > 13 && !this.vist.has('sem-avaria')) { this.vist.add('sem-avaria'); void this.veus.diu('vo-s6', 'vo-s7', 'vo-s8'); }
+        if (!x.verd && q.t > VERMELL[k]) { x.posa(true); this.so.to(660, 990, 0.35, 0.2); if (k) void this.veus.comenta('vo-s9'); }
+      } else if (f <= 0) {
+        q.fet = true; if (x.verd) return;
+        this.infraccions++; if (this.desa) decideix('semafor'); this.so.to(880, 440, 0.5, 0.25); void this.veus.comenta(...(this.infraccions === 1 ? ['vo-si1', 'vo-si2'] as const : ['vo-si3'] as const));
+      }
+    });
+  }
+
   private async beu() {
     this.fase = 'beu'; this.vol.guarda.fixa = DOC.clone(); this.so.cop(300, 0.3, 0.4); await this.g.p3!.avis('n-k-recollida'); this.so.to(60, 75, 4, 0.2);
     await this.veus.diu('vo-b1', 'vo-b2', 'vo-b3', 'vo-b4'); this.fase = 'agafa';
@@ -131,7 +183,7 @@ export class Volta {
    *  volant, si l'enxampa, les fa tornar a l'últim amagatall. */
   private comencaAmaga() {
     const G = this.vol.guarda; G.fixa = G.pos.clone(); G.sobra = 0; this.fase = 'amaga'; this.vol.salta(B.amaga); if (this.desa) desaVol('amaga');
-    this.so.to(520, 390, 0.5, 0.2); void this.g.p3!.avis('vo-h1').then(() => this.veus.diu('vo-h2', 'vo-h3', 'vo-h4')).then(() => { G.fixa = null; });
+    this.so.to(520, 390, 0.5, 0.2); void this.g.p3!.avis(this.perEsquerda ? 'vo-h1e' : this.infraccions ? 'vo-h1s' : 'vo-h1').then(() => this.veus.diu('vo-h2', 'vo-h3', 'vo-h4')).then(() => { G.fixa = null; });
   }
   /** Una conversa sencera: fins que no s'acaba, la E només passa el text (si no, entre línia i línia engegava els motors). */
   private async parlen(...ids: Linia[]) { this.xerren++; await this.veus.diu(...ids); this.xerren--; }
@@ -170,7 +222,8 @@ export class Volta {
     const c = this.cerca; if (c.mode === 'marxa') return PORTA_G.clone().setY(PORTA_G.y + 5);
     if (c.mode === 'sobre') return AMAGATALLS[this.on].clone().addScaledVector(c.dir, 15).setY(N + 15);
     // va i ve sobre el tros que ara han de fer; després de tres ensopegades, més a poc a poc i més lluny
-    const k = this.enxampades2 >= 3 ? 1.3 : 1; return c.mig.clone().addScaledVector(c.dir, -Math.cos(Math.max(0, c.t) / (RONDA.volta * k) * Math.PI * 2) * RONDA.llarg * k).setY(N + RONDA.alt);
+    // (i a qui ha passat pel congost com mana la Kessel, el busca amb menys pressa, 1688)
+    const k = this.enxampades2 >= 3 ? 1.3 : this.perEsquerda || this.infraccions ? 1 : 1.12; return c.mig.clone().addScaledVector(c.dir, -Math.cos(Math.max(0, c.t) / (RONDA.volta * k) * Math.PI * 2) * RONDA.llarg * k).setY(N + RONDA.alt);
   }
   private pasCerca(dt: number) {
     const c = this.cerca, P3 = this.g.p3!, G = this.vol.guarda; if (c.mode === 'no') { P3.ronda(dt, null); this.taca.visible = false; return; }
@@ -200,6 +253,8 @@ export class Volta {
   // ---- Les pistes (Q): el text i prou, sense el gravat ----
   demanaPista(): void { this.pistaFi = this.t < this.pistaFi ? 0 : this.t + 7; }
   private get pista(): keyof typeof T.pistes {
+    if (this.gola === 'espera' || this.gola === 'para') return 'vo-gola'; if (this.gola === 'ma') return 'vo-gola2';
+    if (this.fase === 'va' && this.vol.branca !== 2 && this.vol.seguent >= FORCA - 1 && this.vol.seguent < FORCA + 3) return this.vol.branca ? 'vo-semafor' : 'vo-forca';
     if (this.fase === 'va') return this.vol.seguent < B.boia ? 'vo-congost' : 'vo-boia';
     if (this.fase === 'beu' || this.fase === 'agafa') return 'vo-barca';
     if (this.fase === 'amaga') return this.on === AMAGATALLS.length - 1 ? 'vo-amaga3' : this.vol.guarda.apagada ? 'vo-amaga2' : 'vo-amaga';
@@ -218,7 +273,7 @@ export class Volta {
 
   /** Cada fotograma, després de moure la guarda. */
   pas(dt: number): void {
-    this.t += dt; const G = this.vol.guarda;
+    this.t += dt; const G = this.vol.guarda; this.pasCongost(dt);
     if (this.fase === 'va' && this.vol.seguent >= B.vall && !this.vist.has('vall')) { this.vist.add('vall'); if (this.desa) desaVol('vall'); }
     if (this.fase === 'porta' && this.vol.seguent > B.placa && !this.vist.has('placa')) { this.vist.add('placa'); void this.veus.diu('ci-k-nau', 'vo-p1'); }
     // el focus va i ve sobre el mig del llac: per la vora no hi arriba mai, i recte sempre l’enxampa un cop o dos (48 fases calculades); si la troba amb la barca, la guarda s’atura fins que passa.

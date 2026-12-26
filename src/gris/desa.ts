@@ -30,9 +30,10 @@ export function ombraVista(): boolean { try { return localStorage.getItem(CLAU_O
  *   pintor-si / pintor-no   si la Vet va tornar la salutació al que pinta la closca de Nimbus (part 2, per fora): ell respon per ella, i l'epíleg ho recorda
  *   cosa-cullera / cosa-sabata / cosa-pissarra   què s'emporta la Vet de la pila dels filtres (part 4, Cabal per fora): a l'epíleg, l'Iri el veu
  *   desvia         la Vet va voler baixar a buscar l'Iri des de la llançadora (final de la part 2): a la part 3 l'Iri la veu baixar, i l'epíleg ho recorda
+ *   esquerda / semafor   al congost (part 5), si van passar per l'esquerda, o per la ruta revisada i en vermell: la Guarda 2 en parla, i a qui s'ha esperat el busca més a poc a poc
  */
 const CLAU_DECISIONS = 'lluna-grisa-decisions';
-export type Decisio = 'coixa' | 'aqua-aturada' | 'horts' | 'carrer' | 'vista' | 'llibreta' | 'bomba-rodet' | 'bomba-filtre' | 'motiu-arreglo' | 'motiu-cap' | 'desvia' | 'pintor-si' | 'pintor-no' | 'cosa-cullera' | 'cosa-sabata' | 'cosa-pissarra';
+export type Decisio = 'coixa' | 'aqua-aturada' | 'horts' | 'carrer' | 'vista' | 'llibreta' | 'bomba-rodet' | 'bomba-filtre' | 'motiu-arreglo' | 'motiu-cap' | 'desvia' | 'pintor-si' | 'pintor-no' | 'cosa-cullera' | 'cosa-sabata' | 'cosa-pissarra' | 'esquerda' | 'semafor';
 const decisions = (): Set<Decisio> => { try { return new Set(JSON.parse(localStorage.getItem(CLAU_DECISIONS) ?? '[]')); } catch { return new Set(); } };
 export function decideix(d: Decisio, si = true): void {
   const s = decisions(); if (si) s.add(d); else s.delete(d);

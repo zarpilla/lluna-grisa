@@ -31,7 +31,7 @@ export interface Comandament { endavant: number; costat: number; amunt: number; 
 /** Per on es pot volar en un lloc estret (vall.ts, corredor): quant falta fins a la vora, cap on és enfora i el sostre. On no n'hi ha, null. */
 export type Corredor = (x: number, z: number) => { d: number; nx: number; nz: number; sostre: number; paret: number; px: number; pz: number } | null;
 export type Avis = 'terra' | 'sostre' | 'paret' | 'limit';
-export interface TextosVol { ajuda: string; avisos: Record<Avis, string>; estabilitzador: string; balisa: string; enrere: string; fi: string; salts: string[]; velocitat: string; alcada: string; torna: string }
+export interface TextosVol { ajuda: string; avisos: Record<Avis, string>; estabilitzador: string; senseEst: string; balisa: string; enrere: string; fi: string; salts: string[]; velocitat: string; alcada: string; torna: string }
 
 export class GuardaVol {
   readonly grup = new THREE.Group();
@@ -44,6 +44,8 @@ export class GuardaVol {
   iman: THREE.Vector3 | null = null;
   /** (1688) A l'aigua i amb els motors apagats: s'hi gronxa, com qualsevol cosa que sura. */
   apagada = false;
+  /** (1688) Sense l'estabilitzador, a la gola del congost: es pilota a mà, a poc a poc, el vent l'empeny i topa amb les parets (`cops`). */
+  ma = false; cops = 0; onCop: (() => void) | null = null; private copT = 0;
   private model = new THREE.Group(); private motors: Motors | null = null;
   private gir = 0; private cap = 0; private balanc = 0; private empenta = 0; private t = 0; private abans: Avis | null = null; private terraAbans = 0; private estret = false; private sura = 0;
 
@@ -74,6 +76,7 @@ export class GuardaVol {
       const abans = this.pos.clone(); this.pos.lerp(this.fixa, 1 - Math.exp(-dt * this.lenta)); v.copy(this.pos).sub(abans).divideScalar(Math.max(dt, 1e-3)).clampLength(0, VEL.fons);
       this.gir *= Math.exp(-dt * 4); this.empenta += ((this.apagada ? 0 : 0.35) - this.empenta) * (1 - Math.exp(-dt * 3)); this.avis = this.abans = null; this.pinta(dt); return;
     }
+    if (this.ma) { this.pasMa(dt, c, yaw); return; }
     // el rumb: cap on mira la càmera, però només quan es mou o se li demana (aturada, la càmera pot voltar-la)
     const mou = c.endavant !== 0 || c.costat !== 0 || Math.hypot(v.x, v.z) > 4;
     const dif = VOLTA(yaw + Math.PI - this.rumb), volGir = mou ? M.clamp(dif * 3, -VEL.gir, VEL.gir) : 0;
@@ -149,6 +152,23 @@ export class GuardaVol {
     this.pinta(dt);
   }
 
+  /** A mà: res no frena ni aparta la guarda de les parets, i el vent se l'emporta de costat. Si topa, rebota una mica i continua. */
+  private pasMa(dt: number, c: Comandament, yaw: number): void {
+    const M = THREE.MathUtils, v = this.vel, t = this.t, dif = VOLTA(yaw + Math.PI - this.rumb), mou = c.endavant !== 0 || c.costat !== 0;
+    this.gir += ((mou ? M.clamp(dif * 2.5, -0.9, 0.9) : 0) - this.gir) * (1 - Math.exp(-dt * 4)); this.rumb = VOLTA(this.rumb + this.gir * dt);
+    const f = V(Math.sin(this.rumb), 0, Math.cos(this.rumb)), d = V(-f.z, 0, f.x), vent = Math.sin(t * 0.8) * 1.5 + Math.sin(t * 2.1 + 1) * 0.8;
+    const vol = f.clone().multiplyScalar(c.endavant > 0 ? 6.5 : c.endavant * 4).addScaledVector(d, c.costat * 4.2 + vent); vol.y = c.amunt * 3.5;
+    v.lerp(vol, 1 - Math.exp(-dt * 1.7)); this.empenta += (0.45 + (mou ? 0.25 : 0) - this.empenta) * (1 - Math.exp(-dt * 3)); this.copT -= dt; this.avis = this.abans = null;
+    this.pos.addScaledVector(v, dt);
+    for (const [ff, dd] of [[0, 3], [0, -3], [2, 2.6], [2, -2.6], [-2, 2.6], [-2, -2.6], [3.4, 0], [-3.4, 0]]) {
+      const o = f.clone().multiplyScalar(ff).addScaledVector(d, dd), h = this.superficie(this.pos.x + o.x, this.pos.z + o.z); if (Number.isNaN(h) || h < this.pos.y - 1.2) continue;
+      const n = o.normalize(), cap = v.dot(n); this.pos.addScaledVector(n, -0.12); if (cap > -0.8) v.addScaledVector(n, -0.8 - cap - Math.max(0, cap) * 0.5);
+      if (this.copT <= 0) { this.cops++; this.balanc += Math.sign(dd || 1) * 0.12; this.onCop?.(); } this.copT = Math.max(this.copT, 0.9);
+    }
+    const h = this.superficie(this.pos.x, this.pos.z); if (!Number.isNaN(h)) { const y = M.clamp(this.pos.y, h + SOTA + 3, Math.max(h + SOTA + 3, h + 20)); if (y !== this.pos.y) { this.pos.y += (y - this.pos.y) * (1 - Math.exp(-dt * 5)); v.y = 0; } }
+    this.pinta(dt);
+  }
+
   /** La inclinació: es tomba en els girs i de costat, i abaixa el morro quan accelera. */
   private pinta(dt: number) {
     this.motors?.pas(dt, this.empenta);
@@ -166,7 +186,7 @@ export class GuardaVol {
 }
 
 /** Una balisa de la ruta: on és (x, z) i a quina alçada per sobre del terra (o `y`, l'alçada del món). `atura`: no passa sola, cal fer-hi una cosa (volta.ts). */
-export interface Balisa { x: number; z: number; alt: number; y?: number; atura?: boolean; /** Al congost: s'hi passa de llarg, a fons, sense que la guarda freni per encarar-s'hi. */ llarg?: boolean }
+export interface Balisa { x: number; z: number; alt: number; y?: number; atura?: boolean; /** Al congost: s'hi passa de llarg, a fons, sense que la guarda freni per encarar-s'hi. */ llarg?: boolean; /** (1688) La mateixa balisa, per l'altre camí (ProvaVol.branca). */ altra?: { x: number; z: number; alt: number } }
 
 /**
  * La prova de vol: la guarda, la ruta de balises, l'HUD (velocitat, alçada, l'estabilitzador) i la càmera de darrere.
@@ -177,6 +197,8 @@ export class ProvaVol {
   private anelles: THREE.Mesh[] = []; seguent = 0; private t = 0; private fet = -1; private avisT = 0; private avisAra: Avis | null = null; private ajudaFins = 25;
   private hud = document.createElement('div'); private marca = document.createElement('div'); private avisEl = document.createElement('div'); private ajudaEl = document.createElement('div');
   private mira = new THREE.Vector3(); private dist = 16;
+  /** (1688) Quan la ruta té dos camins: 0, encara s'ha de triar (es veuen totes dues balises); 1, el de sempre; 2, l'altre. `noms`: els rètols de l'un i de l'altre. */
+  branca: 0 | 1 | 2 = 0; noms: [string, string] = ['', '']; private altra: THREE.Mesh | null = null; private marca2 = document.createElement('div');
 
   constructor(private escena: THREE.Object3D, private mon: RAPIER.World, private superficie: (x: number, z: number) => number, limit: (x: number, z: number) => number,
     private ruta: Balisa[], private T: TextosVol, private so: { to(f0: number, f1: number, durada: number, vol: number): void }, private cronometre = true, corredor?: Corredor) {
@@ -187,18 +209,19 @@ export class ProvaVol {
     await this.guarda.carrega(this.escena); this.guarda.posa(inici, rumb); this.mira.copy(inici);
     const mat = (o: number) => new THREE.MeshBasicNodeMaterial({ color: new THREE.Color('#ffb347'), transparent: true, opacity: o, depthWrite: false, blending: THREE.AdditiveBlending });
     for (const b of this.ruta) { const m = new THREE.Mesh(new THREE.TorusGeometry(9, 0.35, 8, 48), mat(0.25)); m.position.set(b.x, inici.y, b.z); this.escena.add(m); this.anelles.push(m); }
+    if (this.ruta.some((b) => b.altra)) { this.altra = new THREE.Mesh(new THREE.TorusGeometry(9, 0.35, 8, 48), mat(0.85)); (this.altra.material as THREE.MeshBasicNodeMaterial).color.set('#7fd0e8'); this.altra.visible = false; this.escena.add(this.altra); }
     // l'HUD
     const css = document.createElement('style');
     css.textContent = `#vol { left: 22px; top: 18px; font: 600 15px/1.5 system-ui; color: #eef0f1; background: rgba(11,13,16,.55); padding: 8px 14px; border-radius: 8px; }
       #vol .est { color: #8fd18a; } #vol .est.actiu { color: #ffb347; }
       #volAvis { left: 50%; top: 22vh; transform: translateX(-50%); font: 700 20px system-ui; letter-spacing: .06em; color: #1c1a21; background: #ffb347; padding: 8px 20px; border-radius: 6px; }
-      #volMarca { left: 0; top: 0; color: #ffb347; font: 700 14px system-ui; } #volMarca i { position: absolute; left: -14px; top: -14px; width: 24px; height: 24px; border: 3px solid currentColor; border-radius: 50%; }
-      #volMarca span { position: absolute; left: -70px; top: 18px; width: 140px; text-align: center; }
-      #volMarca b { position: absolute; left: -9px; top: -12px; font-size: 18px; display: none; transform-origin: 9px 12px; } #volMarca.fora b { display: block; }
+      .volMarca { left: 0; top: 0; color: #ffb347; font: 700 14px system-ui; } #volMarca2 { color: #7fd0e8; } .volMarca i { position: absolute; left: -14px; top: -14px; width: 24px; height: 24px; border: 3px solid currentColor; border-radius: 50%; }
+      .volMarca span { position: absolute; left: -70px; top: 18px; width: 140px; text-align: center; }
+      .volMarca b { position: absolute; left: -9px; top: -12px; font-size: 18px; display: none; transform-origin: 9px 12px; } .volMarca.fora b { display: block; }
       #volAjuda { left: 22px; top: 122px; font: 15px/1.6 system-ui; color: #eef0f1; background: rgba(11,13,16,.62); padding: 10px 16px; border-radius: 8px; white-space: pre-line; } #volAjuda kbd { font: 600 13px system-ui; border: 1px solid #eef0f1aa; border-radius: 4px; padding: 0 5px; }`;
     document.head.append(css);
-    for (const [e, id] of [[this.hud, 'vol'], [this.marca, 'volMarca'], [this.avisEl, 'volAvis'], [this.ajudaEl, 'volAjuda']] as const) { e.id = id; e.className = 'hud'; document.body.append(e); }
-    this.hud.classList.add('hi'); this.ajudaEl.innerHTML = this.T.ajuda; this.ajudaEl.classList.add('hi'); this.marca.innerHTML = '<i></i><b>➤</b><span></span>';
+    for (const [e, id] of [[this.hud, 'vol'], [this.marca, 'volMarca'], [this.marca2, 'volMarca2'], [this.avisEl, 'volAvis'], [this.ajudaEl, 'volAjuda']] as const) { e.id = id; e.className = 'hud' + (id.startsWith('volMarca') ? ' volMarca' : ''); document.body.append(e); }
+    this.hud.classList.add('hi'); this.ajudaEl.innerHTML = this.T.ajuda; this.ajudaEl.classList.add('hi'); this.marca.innerHTML = this.marca2.innerHTML = '<i></i><b>➤</b><span></span>';
   }
 
   /** La balisa següent, o la que es digui. */
@@ -214,12 +237,13 @@ export class ProvaVol {
     // (l'alçada, cada mig segon: una balisa sempre és on la guarda hi pot arribar, per sobre del que deixa l'estabilitzador)
     const alca = Math.floor(this.t * 2) !== Math.floor((this.t - dt) * 2);
     this.anelles.forEach((m, i) => {
-      const b = this.ruta[i], h = this.superficie(b.x, b.z), min = alca ? this.guarda.minim(b.x, b.z) : NaN;
+      const r = this.ruta[i], b: Balisa = r.altra && this.branca === 2 ? { ...r, ...r.altra } : r; m.position.x = b.x; m.position.z = b.z; const h = this.superficie(b.x, b.z), min = alca ? this.guarda.minim(b.x, b.z) : NaN;
       if (b.y !== undefined) m.position.y = b.y; else if (b.llarg) { if (!Number.isNaN(h)) m.position.y = h + b.alt; } else if (alca && !Number.isNaN(h)) m.position.y = Math.max(h + b.alt, min + 2);
       const n = this.ruta[i + 1] ?? this.ruta[i - 1]; if (b.atura) m.rotation.set(Math.PI / 2, 0, 0); else if (n) m.lookAt(n.x, m.position.y, n.z);
       m.visible = i >= this.seguent && !(b.atura && this.guarda.fixa);      // (ja hi és, bevent o deixant la barca: l'anella li quedaria tot al voltant, i la càmera a dins, 1667)
       (m.material as THREE.MeshBasicNodeMaterial).opacity = i === this.seguent ? 0.85 + Math.sin(this.t * 5) * 0.15 : 0.18;
     });
+    const A = this.altra, a2 = this.triant ? this.ruta[this.seguent].altra! : null; if (A) { A.visible = !!a2; if (a2) { const h = this.superficie(a2.x, a2.z); if (!Number.isNaN(h)) A.position.set(a2.x, h + a2.alt, a2.z); A.lookAt(g.pos.x, A.position.y, g.pos.z); } }
     const ara = this.anelles[this.seguent];
     // compta si hi passa a través, o per sobre si l'estabilitzador no la deixa baixar tant
     if (ara && !this.ruta[this.seguent].atura && Math.hypot(ara.position.x - g.pos.x, ara.position.z - g.pos.z) < (this.ruta[this.seguent].llarg ? 30 : 14) && g.pos.y - ara.position.y > -14 && g.pos.y - ara.position.y < 24) { this.seguent++; this.so.to(660, 990, 0.3, 0.16); if (this.seguent === this.anelles.length) { this.fet = this.t; this.so.to(520, 1320, 0.9, 0.18); } }
@@ -229,7 +253,7 @@ export class ProvaVol {
     if (c.endavant || c.costat || c.amunt) this.ajudaFins = Math.min(this.ajudaFins, this.t + 12); this.ajudaEl.classList.toggle('hi', this.t < this.ajudaFins);
     const alt = g.pos.y - SOTA - this.superficie(g.pos.x, g.pos.z);
     this.hud.innerHTML = `${this.T.velocitat} ${Math.round(g.vel.length() * 3.6)} km/h<br>${this.T.alcada} ${Number.isFinite(alt) ? Math.max(0, Math.round(alt)) : '–'} m<br>`
-      + `<span class="est ${this.avisT > 0 ? 'actiu' : ''}">● ${this.T.estabilitzador}</span> · ${Math.min(this.seguent, this.anelles.length)}/${this.anelles.length}`
+      + `<span class="est ${this.avisT > 0 || g.ma ? 'actiu' : ''}">${g.ma ? '○ ' + this.T.senseEst : '● ' + this.T.estabilitzador}</span> · ${Math.min(this.seguent, this.anelles.length)}/${this.anelles.length}`
       + (this.fet >= 0 && this.cronometre ? `<br>${this.T.fi.replace('{t}', `${Math.floor(this.fet / 60)}:${String(Math.floor(this.fet % 60)).padStart(2, '0')}`).replace('{n}', cops(this.T.salts, g.activacions))}<br>${this.T.torna}` : '');
   }
 
@@ -243,16 +267,21 @@ export class ProvaVol {
     const terra = this.superficie(camera.position.x, camera.position.z); if (Number.isFinite(terra)) camera.position.y = Math.max(camera.position.y, terra + 1.5);
     camera.lookAt(this.mira); camera.fov = 62 + THREE.MathUtils.smoothstep(g.vel.length(), 15, 38) * 10; camera.updateProjectionMatrix();
     // la marca de la balisa següent: on cau a la pantalla, o a la vora si no s'hi veu
-    const b = this.anelles[this.seguent]; this.marca.classList.toggle('hi', !!b?.visible); if (!b?.visible) return;
-    camera.updateMatrixWorld(); const q = b.position.clone().applyMatrix4(camera.matrixWorldInverse), W = innerWidth, H = innerHeight, darrere = q.z > -0.1;
+    camera.updateMatrixWorld(); const tria = this.triant; this.pintaMarca(this.marca, this.anelles[this.seguent], tria ? this.noms[0] : this.T.balisa, camera); this.pintaMarca(this.marca2, tria ? this.altra : null, this.noms[1], camera);
+  }
+  /** Si ara s'ha de triar camí. */
+  private get triant(): boolean { return !this.branca && !!this.ruta[this.seguent]?.altra; }
+  private pintaMarca(marca: HTMLElement, b: THREE.Mesh | null | undefined, nom: string, camera: THREE.PerspectiveCamera): void {
+    const g = this.guarda; marca.classList.toggle('hi', !!b?.visible); if (!b?.visible) return;
+    const q = b.position.clone().applyMatrix4(camera.matrixWorldInverse), W = innerWidth, H = innerHeight, darrere = q.z > -0.1;
     const kk = H / 2 / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) / Math.max(0.1, Math.abs(q.z)); let x = q.x * kk, y = -q.y * kk;
     // (1539) si és darrere, a la vora del costat cap on s'ha de girar, amb una fletxa i «enrere»; si és fora de la pantalla, la fletxa hi apunta
     const fora = darrere || Math.abs(x) > W / 2 - 50 || Math.abs(y) > H / 2 - 50;
     if (darrere) { x = (q.x >= 0 ? 1 : -1) * (W / 2 - 90); y = THREE.MathUtils.clamp(-q.y / Math.max(1, Math.hypot(q.x, q.z)) * H / 2, -H / 4, H / 4); }
     else if (fora) { const s = Math.min((W / 2 - 90) / Math.max(1, Math.abs(x)), (H / 2 - 60) / Math.max(1, Math.abs(y))); x *= s; y *= s; }
-    this.marca.style.transform = `translate(${W / 2 + x}px, ${H / 2 + y}px)`; this.marca.classList.toggle('fora', fora);
-    const fl = this.marca.querySelector('b') as HTMLElement; fl.style.transform = `rotate(${Math.atan2(y, x)}rad) translateX(26px)`;
-    this.marca.querySelector('span')!.textContent = `${this.T.balisa}${darrere ? ' · ' + this.T.enrere : ''} · ${Math.round(b.position.distanceTo(g.pos))} m`;
+    marca.style.transform = `translate(${W / 2 + x}px, ${H / 2 + y}px)`; marca.classList.toggle('fora', fora);
+    const fl = marca.querySelector('b') as HTMLElement; fl.style.transform = `rotate(${Math.atan2(y, x)}rad) translateX(26px)`;
+    marca.querySelector('span')!.textContent = `${nom}${darrere ? ' · ' + this.T.enrere : ''} · ${Math.round(b.position.distanceTo(g.pos))} m`;
   }
 
   get acabada(): boolean { return this.fet >= 0; }
