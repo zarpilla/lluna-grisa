@@ -13,7 +13,7 @@ const CLAU = 'lluna-grisa-partides', MAXIM = 20, COPIES = 3, LLARG = 60;
 interface Guardada { id: string; nom: string; lloc: string; quan: number; sola?: boolean; dades: Copia }
 
 const Q = new URLSearchParams(location.search);
-export const esPotGuardar = !['inici', 'bot', 'auto', 'vestit', 'cabalfora', 'vol'].some((k) => Q.has(k));
+export const esPotGuardar = !['inici', 'bot', 'auto', 'vestit', 'cabalfora', 'barri', 'vol'].some((k) => Q.has(k));
 
 function llista(): Guardada[] { try { const l = JSON.parse(localStorage.getItem(CLAU) ?? '[]'); return Array.isArray(l) ? l : []; } catch { return []; } }
 /** Cert si hi ha cabut. */
