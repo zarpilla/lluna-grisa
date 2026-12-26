@@ -132,7 +132,7 @@ async function main() {
   roques.actualitza(bruna.pos); fisica.step();
   const cuina = new Cuina(scene, fora, atm, lloc, renderer); await cuina.inicia(bruna);
   const carrer = new Carrer(fora, atm, lloc, renderer); await carrer.inicia();
-  const zones = new Zones(fora, carrer.acabat, lloc, fisica, renderer, atm); await zones.inicia((x, z) => ter.alcada(x, z)); lloc.nau.obj = zones.llavor;      // (la que s'enlaira a l'acte 4)
+  const zones = new Zones(fora, carrer.acabat, lloc, fisica, renderer, atm); await zones.inicia((x, z) => ter.alcada(x, z), ter.material.colorNode); lloc.nau.obj = zones.llavor;      // (la que s'enlaira a l'acte 4)
   const bici = new Bici(fisica, bruna); await zones.feBici(bici); fisica.step();
   if (PARTIDA) bici.aparca(new THREE.Vector3(...PARTIDA.bici.pos), PARTIDA.bici.rumb); else if (Q.has('bici')) bici.aparca(on.clone().add(new THREE.Vector3(1.1, 0, -0.6)), bruna.rumb); else bici.aparca(new THREE.Vector3(CASA.x + 2.75, CASA.y, CASA.z + 4.02), Math.PI / 2);
   // l'aigua que surt: per la purga de l'antena, darrere la presa, i pel dipòsit de la nau, falda avall

@@ -22,6 +22,10 @@ export class Acabat {
     return vec4(v.mul(f), s.z.mul(f));
   }) as any;
 
+  private bases = new WeakMap<THREE.Material, { base: any; lum: any }>();
+  /** Canvia el color d'un material ja fet amb material() sense perdre'n la llum cuita (el talús de la presa, que es fon amb el terreny; 1708). */
+  retinta(m: THREE.MeshStandardNodeMaterial, com: (base: any) => any): void { const { base, lum } = this.bases.get(m)!, c = com(base); m.colorNode = c; m.emissiveNode = c.mul(lum); }
+
   /** `k`: quant de gra. */
   material = (color: THREE.Texture, llum: THREE.Texture, normal: THREE.Texture | null, rug: any, k: number): THREE.MeshStandardNodeMaterial => {
     const { atm } = this, m = new THREE.MeshStandardNodeMaterial({ metalness: 0 }); m.lightsNode = this.solNomes; m.shadowSide = THREE.DoubleSide;
@@ -30,7 +34,8 @@ export class Acabat {
     const n: any = normal ? normalMap(texture(normal, uv())) : cameraViewMatrix.transformDirection(normalWorld);
     m.normalNode = normalize(n.sub(cameraViewMatrix.mul(vec4(g.xyz.mul(0.26 * k), 0)).xyz));
     const l = texture(llum, uv());
-    m.emissiveNode = base.mul(l.r.mul(l.r).mul(this.cel).add(l.g.mul(l.g).mul(this.sol).mul(vec3(1, 0.95, 0.87))));
+    const lum: any = l.r.mul(l.r).mul(this.cel).add(l.g.mul(l.g).mul(this.sol).mul(vec3(1, 0.95, 0.87)));
+    m.emissiveNode = base.mul(lum); this.bases.set(m, { base, lum });
     return m;
   };
 

@@ -97,7 +97,16 @@ export class Terreny {
       const herba = mix(sec, verd, smoothstep(0.15, 0.85, atm.d)).toVar();
       const terra = mix(cs(0.33, 0.25, 0.18), cs(0.42, 0.33, 0.24), fi).toVar();
       const c = vec3(0).toVar(), quantPla = smoothstep(0.72, 0.84, pla).mul(this.info.aigua ? baixa(95, 130, p.y) : float(1)).toVar();      // (a la Gris, dalt de les parets tot és roca: els replans de les crestes feien punts clars d'herba; 1529)
-      If(quantPla.greaterThan(0), () => { c.assign(mix(terra, herba, prat(xz).mul(0.85).add(fi.mul(0.15)))); });
+      If(quantPla.greaterThan(0), () => {
+        c.assign(mix(terra, herba, prat(xz).mul(0.85).add(fi.mul(0.15))));
+        // de prop, terrossos, brossa seca i pedretes: on no hi ha herba, quedava d'un sol color (1708)
+        const prop = smoothstep(38, 10, length(p.sub(cameraPosition))).toVar();
+        If(prop.greaterThan(0), () => {
+          const t1 = mx_noise_float(xz.mul(3.1)), t2 = mx_noise_float(xz.mul(11)), brossa = smoothstep(0.32, 0.5, mx_noise_float(vec2(xz.x.mul(26), xz.y.mul(9))).abs());
+          const pedra = smoothstep(0.50, 0.58, mx_noise_float(xz.mul(6.3).add(41))).mul(smoothstep(-0.1, 0.35, mx_noise_float(xz.mul(0.5).add(9))));
+          c.mulAssign(mix(float(1), t1.mul(0.3).add(t2.mul(0.28)).add(1), prop)); c.assign(mix(c, sec.mul(1.12), brossa.mul(0.45).mul(prop))); c.assign(mix(c, cs(0.52, 0.49, 0.44), pedra.mul(0.75).mul(prop)));
+        });
+      });
       // la roca de les parets (1370): estrats que fan ones, xaragalls que baixen i gra; més clara que abans, perquè a l'ombra no quedi negra
       If(quantPla.lessThan(1), () => {
         const base = mix(cs(0.36, 0.33, 0.31), cs(0.52, 0.47, 0.42), mx_fractal_noise_float(vec3(p.x.mul(0.15), p.y.mul(0.6), p.z.mul(0.15)), 3).mul(0.5).add(0.5));
