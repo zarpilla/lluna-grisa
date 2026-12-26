@@ -8,7 +8,7 @@ export interface Munta { munta(c: Carrers): void }
 export class Carrers {
   readonly tint = uniform(new THREE.Color('#5d564a')).setGroup(renderGroup); readonly sol = new THREE.DirectionalLight(0xffb27a, 1.5); readonly cel = new THREE.HemisphereLight(0x8d97a4, 0x4a4238, 1.15); readonly gris = new THREE.Group();
   /** Pocs llums de debò: es posen als fanals més propers de qui mira. */
-  private llums = Array.from({ length: 4 }, () => new THREE.PointLight(0xffc37a, 0, 11, 1.6)); private quin = [-1, -1, -1, -1]; private bombetes: THREE.Mesh[] = [];
+  private llums = Array.from({ length: 4 }, () => new THREE.PointLight(0xffc37a, 0, 11, 1.6)); private quin = [-1, -1, -1, -1]; readonly bombetes: THREE.Mesh[] = [];
   constructor(readonly scene: THREE.Scene, art: Munta | null) {
     scene.fogNode = fog(this.tint as any, smoothstep(8, 62, positionView.length()).pow(0.9)); const cel = this.cel0 = new THREE.Mesh(new THREE.SphereGeometry(400, 32, 18), new THREE.MeshBasicNodeMaterial({ side: THREE.BackSide, fog: false, depthWrite: false })); cel.frustumCulled = false; cel.renderOrder = -10;
     (cel.material as THREE.MeshBasicNodeMaterial).colorNode = Fn(() => { const d = normalize(positionWorld.sub(cameraPosition)), n = mx_fractal_noise_float(vec3(d.x.mul(2.4), d.y.mul(8), d.z.mul(2.4)), 4).mul(0.5).add(0.5), dalt = mix(vec3(0.13, 0.15, 0.19), vec3(0.3, 0.27, 0.25), n.mul(0.8)); return mix(this.tint as any, dalt, smoothstep(0.0, 0.5, d.y)); })(); scene.add(cel);

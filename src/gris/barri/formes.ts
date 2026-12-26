@@ -36,7 +36,7 @@ export const CASES: Casa[] = (() => {
     const maxW = 2 + (n * 7) % 3, maxH = 1 + (n * 5) % 3; let c1 = c, f1 = f; while (c1 - c + 1 < maxW && lliure(c1 + 1, f)) c1++;
     baix: while (f1 - f + 1 < maxH) { for (let x = c; x <= c1; x++) if (!lliure(x, f1 + 1)) break baix; f1++; }
     for (let x = c; x <= c1; x++) for (let y = f; y <= f1; y++) fet.add(`${x},${y}`);
-    r.push({ c0: c, f0: f, c1, f1, h: [3.6, 5.4, 4.2, 6.6, 3.6, 4.8][n % 6], tipus: n % 3 }); n++;
+    r.push({ c0: c, f0: f, c1, f1, h: [3.4, 5.8, 4.6, 5.8, 3.4, 4.6][n % 6], tipus: n % 3 }); n++;
   }
   return r;
 })();
@@ -50,12 +50,12 @@ export interface Punt { p: THREE.Vector3; fet?: Fet }
 const q = (c: number, f: number, fet?: Fet): Punt => ({ p: cel(c, f), fet });
 export const CAMI: Punt[] = [
   q(4, 1), q(7, 1), q(7, 4), q(5, 4, 'mira'), q(3, 4), q(3, 6, 'mira'), q(3, 8), q(7, 8, 'mira'), q(9, 8), q(9, 10, 'mira'), q(9, 12), q(14, 12),
-  q(14, 9.5, 'got'), q(14, 8, 'mira'), q(14, 7), q(16, 7, 'ronda'), q(18, 7), q(18, 4, 'doble'), q(18, 2), q(21, 2, 'mira'), q(23, 2), q(23, 10, 'mira'), q(23, 12), q(20, 12, 'fi'),
+  q(14, 9, 'got'), q(14, 8, 'mira'), q(14, 7), q(16, 7, 'ronda'), q(18, 7), q(18, 4, 'doble'), q(18, 2), q(21, 2, 'mira'), q(23, 2), q(23, 10, 'mira'), q(23, 12), q(20, 12, 'fi'),
 ];
 /** Si la veu, tira per aquí en lloc de pel camí de sempre, si encara no hi ha arribat: de quin punt a quin (els seus índexs a CAMI). */
 export const VOLTES: { de: number; a: number; per: Punt[] }[] = [
   { de: 2, a: 8, per: [q(11, 4), q(11, 6, 'mira'), q(11, 8)] }, { de: 6, a: 10, per: [q(1, 8), q(1, 10, 'mira'), q(1, 12), q(5, 12, 'mira')] }];
-export const SURT = cel(1, 1), NINXOL = cel(16, 6.1), FINESTRA = cel(13.5, 9.5, 1.25), PORTA = cel(18, 14.45), DARRERE = cel(19.1, 12), CENTRE = cel(18, 12);
+export const SURT = cel(1, 1), NINXOL = cel(16, 6.1), FINESTRA = cel(13.5, 9, 1.21).add(new THREE.Vector3(0.15, 0, 0)), PORTA = cel(18, 14.45), DARRERE = cel(19.1, 12), CENTRE = cel(18, 12);
 /** La ronda: baixa del nord, mira cap a ponent i se'n va per llevant. I l'altra ombra, que es creua amb ella. */
 export const RONDA: THREE.Vector3[] = [cel(18, 2), cel(18, 7), cel(20, 7), cel(20, 10), cel(23, 10), cel(23, 5)], RONDA_MIRA = 1;
 export const DOBLE: THREE.Vector3[] = [cel(22.4, 2), cel(14, 2), cel(14, 5)];
@@ -64,6 +64,19 @@ export const TRASTOS: { x: number; z: number; gir: number; caixes?: boolean }[] 
 export const ALT_TRASTO = 1.25;
 /** Els fanals de paret: pocs i lluny l'un de l'altre. */
 export const FANALS: THREE.Vector3[] = ([[1.4, 0.55], [7.45, 1.2], [3.6, 3.55], [2.55, 7], [8.6, 7.55], [9.45, 11.2], [13.2, 11.55], [14.45, 7.8], [17.4, 6.55], [18.45, 2.7], [22.4, 1.55], [23.45, 11.3], [11.45, 7], [1.4, 11.55], [18.6, 10.55]] as P2[]).map(([c, f]) => cel(c, f, 2.7));
+
+/** On queda la mà de guix d'una cantonada: a la paret del carrer per on tira, un pèl abans del mig de la cel·la. `n`, cap on mira la paret. */
+export function marca(on: THREE.Vector3, dir: THREE.Vector3): { p: THREE.Vector3; n: THREE.Vector3; c: number; f: number } | null {
+  for (const lluny of [1, 2]) for (const s of [1, -1]) {
+    const lat = new THREE.Vector3(-dir.z * s, 0, dir.x * s).round(), c = Math.round(on.x / C + dir.x * lluny), f = Math.round(on.z / C + dir.z * lluny); if (!buit(c, f) || buit(c + lat.x, f + lat.z)) continue;
+    if (lluny === 1 && TRASTOS.some((t) => Math.hypot(t.x - (c * C + lat.x), t.z - (f * C + lat.z)) < 1.6)) continue;
+    return { p: new THREE.Vector3(c * C + lat.x * 1.485 - dir.x * 0.7, 1.42, f * C + lat.z * 1.485 - dir.z * 0.7), n: lat.clone().negate(), c: c + lat.x, f: f + lat.z };
+  }
+  return null;
+}
+/** Totes les que hi pot haver, amb el camí de sempre i amb les voltes: allà la paret és llisa (acabat.ts). */
+export const MARQUES = [CAMI, ...VOLTES.map((v) => [CAMI[v.de - 1], CAMI[v.de], ...v.per, CAMI[v.a], CAMI[v.a + 1]])].flatMap((l) => l.slice(1, -1).flatMap((k, i) => {
+  const a = k.p.clone().sub(l[i].p).normalize(), b = l[i + 2].p.clone().sub(k.p).normalize(); const m = Math.abs(a.dot(b)) < 0.9 ? marca(k.p, b) : null; return m ? [m] : []; }));
 
 /** Tot el que topa. */
 export function cossos(mon: RAPIER.World): void {

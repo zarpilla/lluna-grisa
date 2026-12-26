@@ -11,5 +11,8 @@ baixa() { [ -s "$2" ] && return; echo "baixa $2"; curl -sfL -o "$2" "$1" || { ec
 baixa "$R/Avatars/Adults/Female_Adult_04/Export/Female_Adult_04.fbx" cache/esquelet.fbx
 for n in f_idle_neutral_01 f_crouch_in f_work_mid f_work_table f_documents_take f_try_door_outwards f_try_door_inwards f_knock_door; do baixa "$R/Animations/all_animations_max_motextr_static/$n.max.fbx" cache/anim/$n.fbx; done
 for n in f_walk_neutral_01 f_walk_neutral f_walk_fast_01 f_walk_self-assured f_run_neutral f_run_fast_01; do baixa "$R/Animations/all_animations_max_motextr_xy/$n.max.fbx" cache/anim/$n.fbx; done
+# la dona dels nivells (models/dona.py): el cos d'una i el cap de l'altra
+mkdir -p cache/dona; for a in Professions/Medical_Female_02:f153:body Adults/Female_Adult_09:f009:head Adults/Female_Adult_09:f009:opacity; do IFS=: read -r on c t <<< "$a"; n=${on#*/}
+  baixa "$R/Avatars/$on/Export/$n.fbx" "cache/dona/$n.fbx"; baixa "$R/Avatars/$on/Textures/${c}_${t}_color.tga" "cache/dona/${t}.tga"; [ $t = opacity ] || baixa "$R/Avatars/$on/Textures/${c}_${t}_normal.tga" "cache/dona/${t}_n.tga"; done
 baixa https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/0943055db6ec570bcef9f2c8b41c9e5467c808f9/LICENSE.md cache/LLICENCIA-rocketbox.md
 echo fet

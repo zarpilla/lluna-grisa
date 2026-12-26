@@ -1,0 +1,22 @@
+{
+ "dreta": {
+  "velocitat": 0.0,
+  "durada": 11.233
+ },
+ "mira": {
+  "velocitat": 0.0,
+  "durada": 3.667
+ },
+ "camina": {
+  "velocitat": 1.295,
+  "durada": 1.233
+ },
+ "corre": {
+  "velocitat": 3.157,
+  "durada": 0.833
+ },
+ "ofereix": {
+  "velocitat": 0.0,
+  "durada": 1.5
+ }
+}

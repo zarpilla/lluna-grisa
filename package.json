@@ -28,7 +28,9 @@
     "antena": "${BLENDER:-$HOME/.local/opt/blender-5.2.5-linux-x64/blender} -b -P models/antena.py",
     "bici": "${BLENDER:-$HOME/.local/opt/blender-5.2.5-linux-x64/blender} -b -P models/bici.py",
     "escola": "${BLENDER:-$HOME/.local/opt/blender-5.2.5-linux-x64/blender} -b -P models/escola.py",
-    "guarda": "${BLENDER:-$HOME/.local/opt/blender-5.2.5-linux-x64/blender} -b -P models/guarda.py"
+    "guarda": "${BLENDER:-$HOME/.local/opt/blender-5.2.5-linux-x64/blender} -b -P models/guarda.py",
+    "barri": "${BLENDER:-$HOME/.local/opt/blender-5.2.5-linux-x64/blender} -b -P models/barri.py",
+    "dona": "bash models/rocketbox.sh && ${BLENDER:-$HOME/.local/opt/blender-5.2.5-linux-x64/blender} -b -P models/dona.py"
   },
   "dependencies": {
     "@dimforge/rapier3d-compat": "0.21.0",
