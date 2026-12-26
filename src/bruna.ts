@@ -73,6 +73,8 @@ export class Bruna {
   /** Sense variants de quieta (durant les converses: res que distregui). */
   quietaFixa = false;
   private gest = { t: 1, on: new THREE.Vector3() };   // allarga el braç cap a un punt (agafar, obrir): t de 0 a 1
+  /** (1688) Un mànec agafat amb les dues mans mentre no sigui null (la palanca de la bomba): el punt es mou i les mans el segueixen. */
+  agafat: THREE.Vector3 | null = null; private agafa = { w: 0, on: new THREE.Vector3() };
   /** (1390) El gest de mocap que fa (GESTOS): on és del clip (`u`, s), la fase (0 hi va, 1 s'hi està, 2 torna o es fon), el pes i si s'ha tallat. */
   private gesto: { n: string; u: number; fase: 0 | 1 | 2; t: number; w: number; v: number; on: THREE.Vector3; talla: boolean; aguanta?: boolean } | null = null;
   /** (1674) Ajupida mentre sigui cert (amagar-se): el gest de collir de terra, aturat a baix i sense allargar la mà. */
@@ -144,6 +146,7 @@ export class Bruna {
    *  (1390); sense (les escenes), el braç amb IK. */
   allarga(p: THREE.Vector3, fam?: string): void {
     if (this.estat === 'terra') this.rumb = Math.atan2(p.x - this.pos.x, p.z - this.pos.z);
+    if (this.agafat) return;
     const n = fam ? this.triaGesto(p, fam) : null;
     if (!n) { this.gest.t = 0; this.gest.on.copy(p); return; }
     if (this.gesto && this.gesto.n !== n) this.accions.get(this.gesto.n)!.setEffectiveWeight(0);
@@ -474,7 +477,21 @@ export class Bruna {
       const d = this.gest.on.clone().sub(this.pos).setY(this.gest.on.y - this.pos.y - 1.3).applyQuaternion(this.grup.quaternion.clone().invert()).normalize();
       this.apunta('R UpperArm', 'R Forearm', d.x - 0.15, d.y - 0.25, d.z, w); this.apunta('R Forearm', 'R Hand', d.x, d.y + 0.1, d.z, w);
     }
+    this.alManec(dt);
     this.acaba(dt, v);
+  }
+  /** (1688) Fa lliscar el cos cap a `p` (posar-se bé davant d'una màquina), a poc a poc. */
+  arrossega(p: THREE.Vector3, dt: number): void {
+    const t = this.body.translation(), dx = p.x - t.x, dz = p.z - t.z, d = Math.hypot(dx, dz); if (d < 0.01) return;
+    const k = Math.min(1, (dt * 0.7) / d); this.body.setTranslation({ x: t.x + dx * k, y: t.y, z: t.z + dz * k }, true);
+  }
+  private alManec(dt: number): void {
+    const A = this.agafa; if (this.agafat) A.on.copy(this.agafat); A.w = THREE.MathUtils.clamp(A.w + (this.agafat ? dt : -dt) * 4, 0, 1); if (A.w < 0.01) return;
+    const r = this.rumb, f = new THREE.Vector3(Math.sin(r), 0, Math.cos(r)), esq = new THREE.Vector3(f.z, 0, -f.x), w = A.w * A.w * (3 - 2 * A.w); this.grup.updateMatrixWorld(true);
+    for (const [c, s] of [['L', 1], ['R', -1]] as const) {
+      this.doblega(`${c} UpperArm`, `${c} Forearm`, `${c} Hand`, A.on.clone().addScaledVector(esq, s * 0.075).addScaledVector(f, -0.075).setY(A.on.y + 0.045), esq.clone().multiplyScalar(s * 0.7).setY(-1), w);
+      this.apuntaMon(`${c} Hand`, `${c} Finger2`, f.clone().setY(-0.35), w);
+    }
   }
   /** (1390) El gest de mocap (allarga): avança el clip i el barreja amb la resta (que hi deixa lloc). Si es mou o deixa de ser a terra, es fon. */
   private fesGesto(dt: number, hv: number): void {

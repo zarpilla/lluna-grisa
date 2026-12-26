@@ -35,8 +35,8 @@ const GRUPS: Record<string, string[]> = {
   tserveis: ['te-interfon', 'te-surt', 'te-lavabo'],
   tescolta: ['te-sirena', 'te-registre', 'te-quadre'],
   tmoll: ['te-targeta', 'te-canal', 'te-moll3'],
-  hpurga: ['ha-quadre', 'ha-comporta', 'ha-tornaq', 'ha-buida', 'ha-purga'],
-  hcursa: ['ha-precinte', 'ha-reixa', 'ha-cursa', 'ha-volta', 'ha-roda'],
+  hpurga: ['ha-quadre', 'ha-comporta', 'ha-tornaq', 'ha-buida', 'ha-embus', 'ha-purga'],
+  hcursa: ['ha-precinte', 'ha-reixa', 'ha-cursa', 'ha-volta', 'ha-roda', 'ha-bomba'],
   hfinal: ['ha-final', 'ha-paper'],
 };
 /** (1622) A la cisterna, la terminal i l'hangar, l'«acte» és el grup de la pista d'ara: el nom que han de donar com a `acte()`. */

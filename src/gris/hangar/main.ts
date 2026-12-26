@@ -2,10 +2,10 @@
  * La part 5, l'hangar (_esbossos/lluna-grisa/guio-hangar.md): els actes 1 i 2, en caixes grises. Totes dues: la Vet a fora, a la terminal Cabal
  * (les mateixes sales de la part 4, terminal/sales.ts), i l'Iri a dins de la cambra de bombes de la Guarda 3 (una sala a part, lluny, a x = 200).
  * El joc canvia sol de l'una a l'altra quan una diu «ara tu». Mai no hi ha dues escenes per vigilar alhora.
- *   pròleg (l'Iri, a les fosques) · acte 1, buidar: el quadre, la comporta i el comptador (Vet), la purga (Iri)
- *   acte 2, no espera mai: la Guarda 2 descarrega, l'Iri tapa la reixa amb la banderola i la Vet corre a tancar la comporta; el nivell que diem
+ *   pròleg (l'Iri, a les fosques) · acte 1, buidar: el quadre, la comporta i el comptador (Vet), la reixa embussada i la purga (Iri)
+ *   acte 2, no espera mai: la Guarda 2 descarrega, l'Iri tapa la reixa amb la banderola i la Vet corre a tancar la comporta; l'Iri bomba a mà; el nivell que diem
  *   acte 3, la trobada: una escena, sense res a fer · acte 4.1, el paper: el motiu de la sortida, al quadre; la guarda s'enlaira (i l'ombra dels nivells mira amunt)
- * La carrega joc.ts amb ?hangar, amb el botó del final de la part 4 o amb un ?inici: cambra5 · purga5 · cursa5 · trobada5 · paper5 (&ombra: com si la Vet hi hagués parlat).
+ * La carrega joc.ts amb ?hangar, amb el botó del final de la part 4 o amb un ?inici: cambra5 · embus5 · purga5 · cursa5 · bomba5 · trobada5 · paper5 (&ombra: com si la Vet hi hagués parlat).
  * Sense ?inici es desa sola (../desa.ts), com la terminal: si es recarrega a mitges d'una escena, es torna just abans. ?nou comença de zero.
  */
 import * as THREE from 'three/webgpu';
@@ -39,7 +39,7 @@ type Qui = 'iri' | 'vet';
 interface Accio { id: string; qui: Qui; nom: () => keyof typeof T.accions; on: THREE.Vector3; abast: number; si: () => boolean; fes: () => void }
 type Zona = 'taller' | 'lavabo' | 'passadis' | 'comptadors' | 'canal' | 'hangar' | 'cambra';
 type Tram = keyof typeof T.ui.tramsHangar;
-type Fase = 'proleg' | 'quadre' | 'comporta' | 'buida' | 'purgaV' | 'purga' | 'precinte' | 'tapa' | 'cursa' | 'roda' | 'nivell' | 'final' | 'paper' | 'surt';
+type Fase = 'proleg' | 'quadre' | 'comporta' | 'buida' | 'embus' | 'purgaV' | 'purga' | 'precinte' | 'tapa' | 'cursa' | 'roda' | 'bomba' | 'nivell' | 'final' | 'paper' | 'surt';
 
 const { renderer, confia } = await creaRenderer(T.ui.grafica);
 await RAPIER.init();
@@ -77,6 +77,19 @@ placa(scene, 'PURGA', V(C0 + 0.02, 1.62, 2.1), 0.5, 0.14, { ry: Math.PI / 2, fon
 // la banderola de la plaça (banderola.ts): tapa la reixa en dues files, de punta a punta
 const banderolaR = new Banderola(11, 0.2, 0.3), banderola = banderolaR.mesh; banderolaR.aire.value = 0.15;
 banderolaR.posa([V(C1 - 0.13, 0.68, 1.12), V(C1 - 0.13, 0.68, 2.08), V(C1 - 0.11, 0.4, 2.08), V(C1 - 0.11, 0.4, 1.12)], 0.03); banderola.visible = false; scene.add(banderola);
+// (1688) la corda de banderoles que embussava la reixa: un manyoc a la reixa, i, a mesura que l'Iri l'estira, penjada de la bomba
+const manyocR = new Banderola(9, 0.17, 0.16), manyoc = manyocR.mesh; manyocR.aire.value = 0.5; scene.add(manyoc);
+manyocR.posa([V(C1 - 0.1, 0.5, 1.2), V(C1 - 0.16, 0.34, 1.62), V(C1 - 0.09, 0.56, 1.95), V(C1 - 0.2, 0.22, 1.75), V(C1 - 0.1, 0.42, 1.4), V(C1 - 0.24, 0.12, 1.3)], 0.12);
+const ESTESA = [[V(C1 - 0.2, 0.2, 1.5), V(203.1, 0.05, 1.45), V(202.72, 0.95, 0.94)], [V(202.72, 0.95, 0.94), V(202.3, 1.0, 0.95)], [V(202.3, 1.0, 0.95), V(201.32, 1.02, 0.92)]];
+const estesa = ESTESA.map((l) => { const b = new Banderola(7, 0.17, 0.17); b.aire.value = 0.1; b.posa(l, 0.16); b.mesh.visible = false; scene.add(b.mesh); return b.mesh; });
+// (1688) la palanca de la bomba, per fer-la anar a mà: el suport, la barra i el mànec de fusta
+const PAL = V(201.78, 0.78, 0.74), palanca = new THREE.Group(); palanca.position.copy(PAL); palanca.rotation.x = -0.45; scene.add(palanca);
+{ const M = (color: string, roughness: number, metalness: number) => new THREE.MeshStandardNodeMaterial({ color: new THREE.Color(color), roughness, metalness }), ferro = M('#5d6469', 0.45, 0.7), vermell = M('#8f3325', 0.6, 0.2), fusta = M('#7a5532', 0.7, 0);
+  const p = (g: THREE.BufferGeometry, m: THREE.Material, on: THREE.Vector3, a: THREE.Object3D, rx = 0, rz = 0) => { const x = new THREE.Mesh(g, m); x.position.copy(on); x.rotation.set(rx, 0, rz); x.castShadow = x.receiveShadow = true; a.add(x); };
+  for (const s of [-1, 1]) p(new THREE.BoxGeometry(0.012, 0.13, 0.2), ferro, PAL.clone().add(V(s * 0.032, 0, -0.06)), scene);
+  p(new THREE.CylinderGeometry(0.014, 0.014, 0.095, 12), ferro, V(0, 0, 0), palanca, 0, Math.PI / 2); for (const s of [-1, 1]) p(new THREE.CylinderGeometry(0.024, 0.024, 0.014, 6), ferro, V(s * 0.047, 0, 0), palanca, 0, Math.PI / 2);
+  p(new THREE.CylinderGeometry(0.013, 0.017, 0.5, 14), vermell, V(0, 0, 0.24), palanca, Math.PI / 2); p(new THREE.SphereGeometry(0.03, 14, 10), vermell, V(0, 0, 0), palanca);
+  p(new THREE.CapsuleGeometry(0.019, 0.24, 4, 12), fusta, V(0, 0, 0.49), palanca, 0, Math.PI / 2); }
 const raig = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.12, 0.5), new THREE.MeshBasicNodeMaterial({ color: new THREE.Color('#bcd6dc'), transparent: true, opacity: 0.6 })); raig.position.set(C1 - 0.35, 0.3, 1.6); raig.visible = false; scene.add(raig);
 const toC = uniform(new THREE.Color('#2e4a45'));
 const aiguaC = new THREE.Mesh(new THREE.PlaneGeometry(C1 - C0, CF), aiguaMat({ to: toC, corre: 0.35, opacitat: 0.86 }));
@@ -97,7 +110,7 @@ const REIXES = [V(114, 0, 13.8), V(105.5, 0, 12.6), V(98, 0, 9.0)].map((p, i) =>
 const ombraCanal = (() => { const m = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 1.8), new THREE.MeshBasicNodeMaterial({ color: new THREE.Color('#000'), transparent: true, opacity: 0.75 })); m.position.set(86.4, 0.95, 0.06); m.visible = false; scene.add(m); return m; })();
 
 // ---- Les dues ----
-const NOMES = (Q.get('inici') ?? '') as 'cambra5' | 'purga5' | 'cursa5' | 'trobada5' | 'paper5' | '';
+const NOMES = (Q.get('inici') ?? '') as 'cambra5' | 'embus5' | 'purga5' | 'cursa5' | 'bomba5' | 'trobada5' | 'paper5' | '';
 const DESA = !Q.has('inici'); if (Q.has('nou')) esborraHangar(); const PARTIDA = DESA ? llegeixHangar() : null;
 const vet = new Bruna(mon, 'vet'), iri = new Bruna(mon, 'iri-real');
 const fakeAtm = { solDir: uniform(V(0.2, 0.9, 0.4).normalize()), solColor: uniform(new THREE.Color(1, 0.9, 0.75)), horitzo: uniform(new THREE.Color('#8d98a0')), zenit: uniform(new THREE.Color('#3c4248')) } as never;
@@ -109,11 +122,13 @@ await iri.inicia(scene, PARTIDA ? V(...PARTIDA.iri.pos).add(V(0, 0.05, 0)) : V(2
 
 // ---- L'estat ----
 const e = {
-  fase: (NOMES === 'paper5' ? 'paper' : NOMES === 'trobada5' ? 'nivell' : NOMES === 'cursa5' ? 'precinte' : NOMES === 'purga5' ? 'purgaV' : 'proleg') as Fase,
-  qui: (NOMES === 'trobada5' || NOMES === 'paper5' || NOMES === 'cursa5' ? 'vet' : NOMES === 'purga5' ? 'vet' : 'iri') as Qui,
+  fase: (NOMES === 'paper5' ? 'paper' : NOMES === 'trobada5' ? 'nivell' : NOMES === 'bomba5' ? 'roda' : NOMES === 'embus5' ? 'buida' : NOMES === 'cursa5' ? 'precinte' : NOMES === 'purga5' ? 'purgaV' : 'proleg') as Fase,
+  qui: (NOMES === 'bomba5' || NOMES === 'embus5' || NOMES === 'trobada5' || NOMES === 'paper5' || NOMES === 'cursa5' ? 'vet' : NOMES === 'purga5' ? 'vet' : 'iri') as Qui,
   /** L'aigua a la cambra (m) i el que en diu el quadre. */
-  h: NOMES ? 0 : 0.15, nivell: NOMES ? 0 : 40, oberta: NOMES !== '',
-  tapada: false, tapaT: 0, porta: 0 as number, portaT: -1, voltes: 0, voltes0: 0, roda: 0, compta: 0,
+  h: NOMES === 'bomba5' ? 0.8 : NOMES === 'embus5' ? 0.15 : NOMES ? 0 : 0.15, nivell: NOMES && NOMES !== 'embus5' ? 0 : 40, oberta: NOMES !== '',
+  /** Les estirades a la corda de la reixa (3) i els cops de la bomba (42). */
+  estirades: NOMES && NOMES !== 'embus5' && NOMES !== 'cambra5' ? 3 : 0, cops: 0, h0: 0,
+  tapada: NOMES === 'bomba5', tapaT: 0, porta: 0 as number, portaT: -1, voltes: 0, voltes0: 0, roda: 0, compta: 0,
   trams: {} as Partial<Record<Tram, number>>, t: 0, tTram: 0,
 };
 const fet = new Set<string>(), un = (id: string, f: () => void) => { if (!fet.has(id)) { fet.add(id); f(); } };
@@ -133,7 +148,7 @@ async function canvi(q: Qui): Promise<void> {
 // ---- Les tecles ----
 // (1622) els recordatoris (recordatori.ts): si fa estona que no avança i és lluny del que diu la Q, qui es controla es recorda el pla
 const ON_PISTA: Partial<Record<keyof typeof T.pistes, () => THREE.Vector3>> = {
-  'ha-quadre': () => QUADRE, 'ha-buida': () => QUADRE, 'ha-tornaq': () => QUADRE, 'ha-comporta': () => s.comportes[MOLL_IRI].roda.position, 'ha-purga': () => PURGA,
+  'ha-quadre': () => QUADRE, 'ha-buida': () => QUADRE, 'ha-tornaq': () => QUADRE, 'ha-embus': () => REIXA, 'ha-bomba': () => BOMBA, 'ha-comporta': () => s.comportes[MOLL_IRI].roda.position, 'ha-purga': () => PURGA,
   'ha-precinte': () => s.ESCOTILLA, 'ha-reixa': () => REIXA, 'ha-cursa': () => s.comportes[MOLL_IRI].roda.position, 'ha-volta': () => s.LECTOR.clone().setX(92.6),
   'ha-roda': () => s.comportes[MOLL_IRI].roda.position, 'ha-final': () => s.ESCOTILLA, 'ha-paper': () => RETOL,
 };
@@ -199,13 +214,45 @@ async function comptador(): Promise<void> {
 // la purga: el quadre ho diu, i l'Iri ho fa
 /** (1573) Quan la cambra s'ha buidat, l'Iri llegeix el quadre de dins per la ràdio: la Vet no ha de tornar del canal al quadre del moll 3 per saber-ho. */
 async function purgaDins(): Promise<void> { while (ocupada || veus.parlant) await espera(0.2); if (e.fase !== 'purgaV') return; ocupada = true; await L('ha-baixa', 'ha-pg0', 'ha-pg1', 'ha-pg2', 'ha-pg3'); ocupada = false; e.fase = 'purga'; await canvi('iri'); }
+/** (1688) A mitges, l'aigua s'atura: la reixa és embussada per una corda de banderoles de la plaça. L'Iri l'estira (mantenir E, tres cops) i es buida del tot. */
+async function embus(): Promise<void> {
+  while (ocupada || veus.parlant) await espera(0.2); if (e.qui === 'iri') return; ocupada = true; await L('ha-e1'); await canvi('iri'); ocupada = false; await L('ha-e2');
+}
+let estT = 0;
+async function estirada(): Promise<void> {
+  const n = ++e.estirades; estT = 0; so.cop(320, 0.25, 0.3); so.to(240, 420, 0.5, 0.08); so.gota(1); iri.allarga(REIXA);
+  if (n === 1) C('ha-e3'); else if (n === 2) C('ha-e4', 'ha-e5'); if (n < 3) return;
+  ocupada = true; so.to(300, 90, 1.6, 0.16); await L('ha-e6', 'ha-e7'); while (e.h > 0) await espera(0.1); pintaQ('NIVELL 0\nPRESSIÓ: SÍ\nNO OBRIR');
+  await L('ha-baixa', 'ha-pg0', 'ha-pg1', 'ha-pg2', 'ha-pg3'); ocupada = false; e.fase = 'purga';
+}
 async function purgaV(): Promise<void> { ocupada = true; await L('ha-quadre0', 'ha-pg1', 'ha-pg2', 'ha-pg3'); ocupada = false; e.fase = 'purga'; await canvi('iri'); }
 a('purga', 'iri', () => 'haPurga', PURGA, () => e.fase === 'purga', () => void (async () => {
   ocupada = true; for (let i = 0; i < 12; i++) { purga.rotation.x += 0.25; await espera(0.05); } so.to(2400, 1800, 2.2, 0.08); await espera(1.2);
   await L('ha-pg4'); pintaQ('NIVELL 0\nPRESSIÓ: NO\nNO OBRIR'); acabaTram('buidar'); ocupada = false; e.fase = 'precinte'; await canvi('vet'); C('ha-pg5');
 })(), 1.3);
-a('reixa', 'iri', () => (e.fase === 'tapa' && !e.tapada ? 'haTapa' : 'haReixa'), REIXA, () => !e.tapada, () => { if (e.fase !== 'tapa') C('ha-i-reixa'); else un('butxaca', () => C('ha-i-butxaca')); }, 1.4);
-a('bomba', 'iri', () => 'haBomba', BOMBA, () => true, () => C('ha-i-bomba'), 1.4);
+a('reixa', 'iri', () => (e.fase === 'embus' ? 'haEstira' : e.fase === 'tapa' && !e.tapada ? 'haTapa' : 'haReixa'), REIXA, () => !e.tapada && !(e.fase === 'embus' && e.estirades >= 3), () => { if (e.fase === 'embus') return; if (e.fase !== 'tapa') C('ha-i-reixa'); else un('butxaca', () => C('ha-i-banderoles')); }, 1.4);
+a('bomba', 'iri', () => (e.fase === 'bomba' ? 'haBombar' : 'haBomba'), BOMBA, () => true, () => { if (e.fase === 'bomba') bombeja = true; else C('ha-i-bomba'); }, 1.4);
+// (1688) la bomba a mà: cada E és un cop avall i un amunt, i mantenint-la va sola, més a poc a poc. Quaranta-dos cops, i para.
+const BOMBANT = V(PAL.x, 0, 1.68), COPS = 42; let bombeja = false, copT = -1, copD = 0.8;
+const DIUEN: Record<number, Linia[]> = { 2: ['ha-b5', 'ha-b6'], 14: ['ha-b7', 'ha-b8'], 32: ['ha-b9'], 40: ['ha-b10'] };
+function bomba(dt: number): void {
+  if (e.fase !== 'bomba' || e.qui !== 'iri' || ocupada || negre) { bombeja = false; iri.agafat = null; return; }
+  const hiEs = Math.hypot(BOMBA.x - iri.pos.x, BOMBA.z - iri.pos.z) < 1.5;
+  const camina = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].some((k) => tecles.has(k));
+  if (copT >= 0 && hiEs) { iri.arrossega(BOMBANT, dt); iri.rumb = Math.PI; }
+  iri.agafat = !camina && Math.hypot(BOMBANT.x - iri.pos.x, BOMBANT.z - iri.pos.z) < 0.2 ? palanca.localToWorld(V(0, 0, 0.49)) : null;
+  if (copT < 0) {
+    if (!hiEs || e.cops >= COPS || !(bombeja || tecles.has('KeyE') && accio?.id === 'bomba')) return;
+    copD = bombeja ? 1.15 : 1.4; bombeja = false; copT = 0; if (!e.cops) e.h0 = e.h; so.cop(120, 0.22, 0.3); so.to(140, 70, 0.35, 0.12);
+  }
+  const abans = copT; copT += dt / copD; if (abans < 0.5 && copT >= 0.5) { so.cop(180, 0.12, 0.2); so.gota(0.7); }
+  palanca.rotation.x = -0.45 + Math.sin(Math.min(1, copT) * Math.PI) * 0.75; e.h = e.h0 + (0.05 - e.h0) * Math.min(1, (e.cops + 2 * Math.min(1, copT)) / COPS);
+  if (copT < 1) return; copT = -1; e.cops += 2; const d = DIUEN[e.cops]; if (d) C(...d); if (e.cops >= COPS) void bombada();
+}
+async function aBombar(): Promise<void> { ocupada = true; e.fase = 'bomba'; await canvi('iri'); await L('ha-b1', 'ha-b2', 'ha-b3', 'ha-b4'); ocupada = false; }
+async function bombada(): Promise<void> {
+  ocupada = true; while (veus.parlant) await espera(0.1); so.cop(90, 0.6, 0.4); await L('ha-b11', 'ha-b12'); e.fase = 'nivell'; acabaTram('cursa'); pintaQ('NIVELL 3\nNIVELL QUE DIEM: 0\nOBRIR'); await canvi('vet'); ocupada = false;
+}
 
 // ================= Acte 2 · No espera mai =================
 const g2 = { y: GUARDA_Y + 14, baixa: false, descarrega: false };
@@ -225,8 +272,7 @@ a('volta', 'vet', () => 'haVolta', s.LECTOR.clone().setX(92.6), () => e.fase ===
   ocupada = true; await L('ha-porta-t'); negre = true; await espera(1.2); e.voltes++; vet.teletransporta(V(89.2, 0.05, 5)); vet.rumb = Math.PI / 2; snap = true; await espera(0.4); negre = false; ocupada = false;
 })(), 1.6);
 async function tancada(): Promise<void> {
-  ocupada = true; e.fase = 'nivell'; so.cop(180, 0.3, 0.4); await espera(0.8); await L('ha-r1', 'ha-r2'); ocupada = false;
-  acabaTram('cursa'); pintaQ('NIVELL 3\nNIVELL QUE DIEM: 0\nOBRIR'); e.portaT = -1; e.porta = 0;
+  ocupada = true; e.fase = 'bomba'; so.cop(180, 0.3, 0.4); await espera(0.8); await L('ha-r1', 'ha-r2'); e.portaT = -1; e.porta = 0; await aBombar();
 }
 async function final(): Promise<void> {
   ocupada = true; e.fase = 'final'; await L('ha-fi1', 'ha-fi2'); so.cop(700, 0.25, 0.4); s.precinte.visible = false; s.retolPrecinte.visible = false; await espera(0.8);
@@ -348,6 +394,8 @@ function pista(): keyof typeof T.pistes | null {
   switch (e.fase) {
     case 'quadre': return 'ha-quadre';
     case 'comporta': return 'ha-comporta';
+    case 'embus': return 'ha-embus';
+    case 'bomba': return 'ha-bomba';
     case 'buida': case 'purgaV': return NOMES === 'purga5' ? 'ha-tornaq' : 'ha-buida';
     case 'purga': return 'ha-purga';
     case 'precinte': return 'ha-precinte';
@@ -373,26 +421,30 @@ const CAMERES: Record<Zona, (p: THREE.Vector3) => { pos: THREE.Vector3; mira: TH
   canal: (p) => ({ pos: V(clamp(p.x + 3, 63, 89), 2.7, FONS - 0.3), mira: V(p.x, 0.4, 2.2), q: 0.35, fov: 66 }),      // (de biaix: just a sobre es veia el monyo i mig cos tallat; 1515)
   // (la Vet es veu sencera de 12 m cap al fons: 1515) (1587) pel davant de les guardes, la càmera va a la paret del canal: des del fons, la guarda i la passarel·la la tapaven
   hangar: (p) => { const d = p.z < 6.5 ? true : p.z > 8.5 ? false : davantH; if (d !== davantH) { davantH = d; snap = true; } return d ? { pos: V(clamp(p.x, 95, 148), 4.6, 0.6), mira: V(p.x, 0.9, 8.5), q: 0.45, fov: 68 } : { pos: V(clamp(p.x, 98, 146), 3.6, HANGAR - 0.4), mira: V(p.x, 2.4, 7), q: 0.55, fov: 68 }; },
-  cambra: () => ({ pos: V(203.75, 2.15, 0.2), mira: V(201.3, 0.6, 2.0), q: 0.25, fov: 74 }),      // (a la cantonada de la purga, la purga no sortia: 1522; a 203,2 la bomba li quedava a tocar, una falca blanca: 1621)
+  // (1688) de prop: la reixa i la corda que en surt; i la palanca de la bomba
+  cambra: () => e.fase === 'embus' ? { pos: V(202.7, 1.5, 3.05), mira: V(203.7, 0.3, 1.35), q: 0.75, fov: 62 } : e.fase === 'bomba' ? { pos: V(200.55, 1.65, 2.55), mira: V(201.95, 0.85, 1.05), q: 0.65, fov: 62 } : ({ pos: V(203.75, 2.15, 0.2), mira: V(201.3, 0.6, 2.0), q: 0.25, fov: 74 }),      // (a la cantonada de la purga, la purga no sortia: 1522; a 203,2 la bomba li quedava a tocar, una falca blanca: 1621)
 };
 
+const MIG = 0.075;      // on s'atura l'aigua mentre la reixa és embussada (m)
 function mou(dt: number): void {
   e.t += dt;
   // l'aigua de la cambra: en baixa quan la comporta és oberta i el canal va buit; en puja quan la Guarda 2 descarrega
   const pujant = g2.descarrega && (e.fase === 'tapa' || e.fase === 'cursa' || e.fase === 'roda'), entra = pujant && !ocupada && !negre;      // mentre parlen, no (no es perd per llegir)
-  if (e.fase === 'buida' || (e.oberta && e.fase === 'comporta')) { e.h = Math.max(0, e.h - dt * 0.03); e.nivell = Math.round(e.h / 0.15 * 40); if (e.h <= 0 && e.fase === 'buida') { pintaQ('NIVELL 0\nPRESSIÓ: SÍ\nNO OBRIR'); e.fase = 'purgaV'; void purgaDins(); } }
+  if (e.fase === 'buida' || (e.oberta && e.fase === 'comporta')) { e.h = Math.max(MIG, e.h - dt * 0.03); e.nivell = Math.round(e.h / 0.15 * 40); if (e.h <= MIG && e.fase === 'buida') { pintaQ('NIVELL 20\nPRESSIÓ: SÍ\nNO OBRIR'); e.fase = 'embus'; void embus(); } }
+  if (e.fase === 'embus') { e.h = Math.max(e.estirades >= 3 ? 0 : MIG - e.estirades * 0.02, e.h - dt * 0.02); e.nivell = Math.round(e.h / 0.15 * 40); }
+  manyoc.visible = e.estirades < 3; manyoc.position.x = -(e.estirades * 0.05 + Math.min(1, estT / 1.4) * 0.1); estesa.forEach((m, i) => { m.visible = e.estirades > i && !e.tapada && !(e.tapaT > 0); }); bomba(dt);
   if (entra) {
     const cop = 0.5 + 0.5 * Math.sin(e.t * 4);                                                                // entra a cops
     e.h = Math.min(1.25, e.h + dt * (e.tapada ? 0.025 : 0.1 * cop));
     if (e.fase === 'cursa' || e.fase === 'roda') { const n = e.h > 1.1 ? 4 : e.h > 0.75 ? 3 : e.h > 0.42 ? 2 : 1; if (n > e.compta && !veus.parlant) { e.compta = n; C(('ha-n' + n) as Linia); } }
   }
-  const passat = e.fase === 'nivell' || e.fase === 'final' || e.fase === 'paper' || e.fase === 'surt';
+  const passat = e.fase === 'nivell' || e.fase === 'final' || e.fase === 'paper' || e.fase === 'surt', tancat = passat || e.fase === 'bomba';
   if (passat) e.h = Math.max(0.03, e.h - dt * 0.05);
   if (e.voltes > e.voltes0) { e.voltes0 = e.voltes; e.h = Math.min(1.25, e.h + 8 * 0.025); }
   aiguaC.position.y = 0.02 + e.h; raig.visible = pujant && !e.tapada && Math.sin(e.t * 4) > 0; raig.scale.x = 1 + Math.sin(e.t * 4);
   // la Guarda 2 baixa del sostre al moll 2 i descarrega; les reixes del terra treuen aigua
   const g = s.guardes[1]; if (g) { g.visible = g2.baixa; g2.y = g2.baixa ? damp(g2.y, GUARDA_Y, 1.2, dt) : g2.y; g.position.y = g2.y; }
-  for (const r of REIXES) { const on = g2.descarrega && !passat && ((e.t + r.fase) % 3.2) < 1.5; r.j.visible = on; r.j.scale.y = on ? 0.6 + Math.sin(e.t * 9 + r.fase) * 0.15 : 1; r.j.position.y = r.j.scale.y / 2; }
+  for (const r of REIXES) { const on = g2.descarrega && !tancat && ((e.t + r.fase) % 3.2) < 1.5; r.j.visible = on; r.j.scale.y = on ? 0.6 + Math.sin(e.t * 9 + r.fase) * 0.15 : 1; r.j.position.y = r.j.scale.y / 2; }
   // la porta del pas del canal: es tanca a poc a poc (18 s) des que la Vet arrenca
   if (e.portaT < 0 && e.fase === 'cursa' && Math.hypot(vet.vel.x, vet.vel.z) > 0.5) e.portaT = 0;
   if (e.portaT >= 0 && e.fase === 'cursa') {
@@ -403,7 +455,7 @@ function mou(dt: number): void {
   if (portaY0 === null) portaY0 = s.porta.mesh.position.y;
   s.porta.mesh.visible = e.porta > 0; s.porta.mesh.position.y = portaY0 + (1 - e.porta) * 2.8; s.porta.solida(e.porta >= 1);
   // la comporta del moll 3 (la reixa de l'aigua)
-  const c = s.comportes[MOLL_IRI]; c.porta.position.y = damp(c.porta.position.y, e.oberta && !passat ? 1.3 : 0.1, 3, dt);
+  const c = s.comportes[MOLL_IRI]; c.porta.position.y = damp(c.porta.position.y, e.oberta && !tancat ? 1.3 : 0.1, 3, dt);
   for (const c of [s.corrent.color, toC.value as THREE.Color]) c.set(pujant ? '#3f6a62' : '#2e4a45');
   // l'ombra del canal, quan la Vet hi passa corrent
   ombraCanal.visible = e.fase === 'cursa' || e.fase === 'roda';
@@ -430,10 +482,13 @@ if (PARTIDA) {
   Object.assign(e, PARTIDA.e); for (const f of PARTIDA.fet) fet.add(f); vet.rumb = PARTIDA.vet.rumb; iri.rumb = PARTIDA.iri.rumb;
   if (e.fase === 'final') e.fase = 'nivell'; if (e.fase === 'surt') e.fase = 'paper';
   if (e.fase === 'comporta' && e.oberta && e.nivell >= 40) e.oberta = false;                           // (si es va tallar abans del comptador)
-  if (['tapa', 'cursa', 'roda', 'nivell', 'paper'].includes(e.fase)) { g2.baixa = g2.descarrega = true; g2.y = GUARDA_Y; }
+  if (['tapa', 'cursa', 'roda', 'bomba', 'nivell', 'paper'].includes(e.fase)) { g2.baixa = g2.descarrega = true; g2.y = GUARDA_Y; }
+  if (!['proleg', 'quadre', 'comporta', 'buida', 'embus'].includes(e.fase)) e.estirades = 3;      // (partides d'abans de la 1688)
+  if (e.fase === 'embus' && e.qui === 'vet') e.fase = 'buida'; if (e.fase === 'embus' && e.estirades >= 3) e.estirades = 2;      // (tallat just abans del canvi, o mentre es buidava)
+  if (e.fase === 'bomba') { if (e.cops >= COPS) e.cops = COPS - 2; banderola.visible = true; if (e.qui === 'vet') void aBombar(); }
   if (e.fase === 'cursa') { e.portaT = -1; e.porta = 0; e.tapaT = 0; e.voltes0 = e.voltes; banderola.visible = e.tapada; }   // (la porta torna a comptar quan la Vet arrenca)
   if (e.fase === 'paper') { s.precinte.visible = false; s.retolPrecinte.visible = false; portaEsc = 1; iri.casc = 1; }
-  pintaQ(['proleg', 'quadre', 'comporta', 'buida'].includes(e.fase) ? `NIVELL ${e.nivell}\nPRESSIÓ: SÍ\nNO OBRIR` : e.fase === 'purgaV' || e.fase === 'purga' ? 'NIVELL 0\nPRESSIÓ: SÍ\nNO OBRIR'
+  pintaQ(['proleg', 'quadre', 'comporta', 'buida', 'embus'].includes(e.fase) ? `NIVELL ${e.nivell}\nPRESSIÓ: SÍ\nNO OBRIR` : e.fase === 'purgaV' || e.fase === 'purga' ? 'NIVELL 0\nPRESSIÓ: SÍ\nNO OBRIR'
     : e.fase === 'nivell' ? 'NIVELL 3\nNIVELL QUE DIEM: 0\nOBRIR' : e.fase === 'paper' ? 'GUARDA 3\nREVISADA\nSORTIDA: MOTIU?' : 'NIVELL 0\nPRESSIÓ: NO\nNO OBRIR');
   if (e.fase === 'paper') void paper(); else if (e.fase === 'proleg') void proleg();
 }
@@ -449,6 +504,7 @@ else if (e.fase === 'proleg') void proleg();
 else if (NOMES === 'paper5') { e.h = 0.03; s.precinte.visible = false; s.retolPrecinte.visible = false; portaEsc = 1; void paper(); }
 else if (NOMES === 'trobada5') { e.h = 0.03; pintaQ('NIVELL 3\nNIVELL QUE DIEM: 0\nOBRIR'); void (async () => { await espera(1.5); await final(); })(); }
 else if (e.fase === 'purgaV') { pintaQ('NIVELL 0\nPRESSIÓ: SÍ\nNO OBRIR'); if (NOMES !== 'purga5') void purgaDins(); }
+else if (NOMES === 'bomba5') { g2.baixa = g2.descarrega = true; banderola.visible = true; pintaQ('NIVELL 0\nPRESSIÓ: NO\nNO OBRIR'); void aBombar(); }
 else if (e.fase === 'precinte') pintaQ('NIVELL 0\nPRESSIÓ: NO\nNO OBRIR');
 const QUIETA: Entrada = { x: 0, z: 0, esprint: false, camina: true };
 
@@ -470,6 +526,9 @@ await renderer.setAnimationLoop(() => {
   b.pas(dt, n, y); altra.pas(dt, QUIETA, altra.rumb); mon.timestep = Math.max(dt, 1e-3); mon.step();
   // tapar la reixa: mantenir E, de cara a la reixa
   if (e.qui === 'iri' && e.fase === 'tapa' && !e.tapada && !ocupada && !negre && tecles.has('KeyE') && Math.hypot(REIXA.x - p.x, REIXA.z - p.z) < 1.4) { e.tapaT += dt; banderola.visible = Math.floor(e.tapaT * 6) % 2 === 0; if (e.tapaT > 1.6) void tapada(); }
+
+  // treure el que embussa la reixa: també mantenint E
+  if (e.qui === 'iri' && e.fase === 'embus' && e.estirades < 3 && !ocupada && !negre && !veus.parlant && tecles.has('KeyE') && Math.hypot(REIXA.x - p.x, REIXA.z - p.z) < 1.4) { estT += dt; if (estT > 1.4) { tecles.delete('KeyE'); void estirada(); } } else if (e.fase === 'embus') estT = Math.max(0, estT - dt * 2);
 
   const z = zona(p), k = CAMERES[z](p), mira = V(p.x, p.y + 1, p.z).lerp(k.mira, k.q);
   if (cine) { if (snap) { camera.position.copy(cine.pos); cap.copy(cine.mira); snap = false; } camera.position.lerp(cine.pos, 1 - Math.exp(-dt * 3)); cap.lerp(cine.mira, 1 - Math.exp(-dt * 3)); if (camera.fov !== cine.fov) { camera.fov = fov = cine.fov; camera.updateProjectionMatrix(); } }
@@ -498,7 +557,7 @@ await renderer.setAnimationLoop(() => {
     ambient.intensity = 0.85; omple.intensity = 14; focus.angle = 1.05; focus.distance = 30; focus.intensity = 160;
     focus.position.set(xi + 2, 9, 13); focus.target.position.set(xi, 3, 8);
   } else if (z === 'cambra') {
-    ambient.intensity = 0.12; omple.intensity = 1.2; const dv = V(Math.sin(b.rumb), 0, Math.cos(b.rumb));
+    ambient.intensity = 0.12; omple.intensity = e.fase === 'embus' || e.fase === 'bomba' ? 2.6 : 1.2; const dv = V(Math.sin(b.rumb), 0, Math.cos(b.rumb));
     focus.position.set(p.x, p.y + 1.62, p.z).addScaledVector(dv, 0.15); focus.target.position.set(p.x, p.y + 0.7, p.z).addScaledVector(dv, 2.5); focus.intensity = 22; focus.angle = 0.6; focus.distance = 9;
   } else {
     ambient.intensity = 0.85; omple.intensity = 14; focus.angle = 1.05; focus.distance = 22;
