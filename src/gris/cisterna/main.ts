@@ -21,6 +21,7 @@ import { esperaTitol, passaA, segueixProva } from '../part';
 import { Recordatori, grupDe } from '../recordatori';
 import { placa } from '../presa/sales';
 import { ENCALLADES, ENTRADA, FONS, HANGAR, HANGAR_X, MANEGA, NAUS, RESCLOSES, TRAMS, acabatPeces, feSales, type Pla } from './sales';
+import { bassals, fondaria, fora, llumProper } from './fondaria';
 import { decideix, desaCisterna, desaFora, desaTemps, esborraCisterna, llegeixCisterna, posaZona } from '../desa';
 import { statsTram } from '../estadistiques';
 import { despres, tempsJoc } from '../temps';
@@ -46,16 +47,17 @@ focus.castShadow = true; focus.shadow.mapSize.set(1024, 1024); focus.shadow.bias
 // (2026-12-26) un focus a sobre de cada nau de l'hangar, com els cuits (models/cisterna.py): sense ombra, que la del terra ja és cuita
 const focusNaus = NAUS.map(([x, z]) => { const l = new THREE.SpotLight(0xf0f2ea, 170, 14, 0.62, 0.7, 1.6); l.position.set(x, 8.3, z); l.target.position.set(x, 0, z); scene.add(l, l.target); return l; });
 // ---- L'acabat definitiu (models/cisterna.py): la Cantimplora i la mànega amb llum càlida, Nimbus amb la freda de la Kessel; ?gris, les caixes; la tecla G canvia ----
-const art = new AcabatSales(scene, caixes, 'cisterna', ['cantimplora', 'manega', 'nimbus', 'hangar'], { nimbus: new THREE.Color(0.92, 0.95, 1), hangar: new THREE.Color(0.95, 0.95, 0.93) }); if (!Q.has('gris')) { await art.inicia(renderer); await acabatPeces(art, s); }
+const art = new AcabatSales(scene, caixes, 'cisterna', ['cantimplora', 'manega', 'nimbus', 'hangar'], { nimbus: new THREE.Color(0.92, 0.95, 1), hangar: new THREE.Color(0.95, 0.95, 0.93) }); const FONDARIA = !Q.has('gris'); if (FONDARIA) { art.zones = bassals(); await art.inicia(renderer); await acabatPeces(art, s); fondaria(art.grup, mon); }      // (1672) les coses del mig de l'acoblament i els vestidors
 
 const bruna = new Bruna(mon, 'vet');
-const INICIS: Record<string, [number, number, number]> = { cabina: [-38, 0.05, 3.6], maquines: [-6, 0.05, 4.2], manega: [ENTRADA, 0.05, 3], nimbus: [82.6, 0.05, 3.4], vestidors: [96, 0.05, 3.6], magatzem: [117, 0.05, 3.6], torna2: [RESCLOSES.magatzem, 0.05, 1.7], comptadors6: [125.5, 0.05, 3.6], hangar: [160, 0.05, 9], revisio: [166.5, 0.05, 1.8], baixar: [166.5, 0.05, 1.8] };
+const INICIS: Record<string, [number, number, number]> = { cabina: [-38, 0.05, 3.6], maquines: [-6, 0.05, 4.2], manega: [ENTRADA, 0.05, 3], nimbus: [82.6, 0.05, 3.4], vestidors: [96, 0.05, 1.6], magatzem: [117, 0.05, 3.6], torna2: [RESCLOSES.magatzem, 0.05, 1.7], comptadors6: [125.5, 0.05, 3.6], hangar: [160, 0.05, 9], revisio: [166.5, 0.05, 1.8], baixar: [166.5, 0.05, 1.8] };
 const ORDRE = Object.keys(INICIS);
 /** L'autosave: només sense ?inici (les proves no el toquen). */
 const DESA = !Q.has('inici'); if (Q.has('nou')) esborraCisterna(); if (DESA) posaZona('cisterna'); const PARTIDA = DESA ? llegeixCisterna() : null;
 { const pp = PARTIDA?.iri.pos; if (pp && pp[0] > MANEGA.x0 - 1 && pp[0] < ENTRADA) pp[0] = ENTRADA; }      // (les partides d'abans: la primera cambra ara comença més endins, 1484)
 // (les partides d'abans del 2026-12-26: l'hangar era més petit, i on era ara hi pot haver una nau)
 if (PARTIDA && PARTIDA.iri.pos[0] > 134.5 && !PARTIDA.fet.includes('hangar37')) PARTIDA.iri.pos = [...INICIS.hangar];
+if (PARTIDA) { const [x, , z] = PARTIDA.iri.pos, q = { x, z }; if (fora(q)) PARTIDA.iri.pos[2] = q.z; }
 const INICI = Q.get('inici') && INICIS[Q.get('inici')!] ? Q.get('inici')! : 'cabina', ja = (n: string) => ORDRE.indexOf(INICI) >= ORDRE.indexOf(n);
 await bruna.inicia(scene, PARTIDA ? V(...PARTIDA.iri.pos).add(V(0, 0.05, 0)) : V(...INICIS[INICI])); bruna.aDins = true; if (PARTIDA) bruna.rumb = PARTIDA.iri.rumb;
 const vetReal = new VetReal(); await vetReal.inicia(bruna, { solDir: uniform(V(0.2, 0.9, 0.4).normalize()), solColor: uniform(new THREE.Color(1, 0.9, 0.75)), horitzo: uniform(new THREE.Color('#8d98a0')), zenit: uniform(new THREE.Color('#3c4248')) } as never, renderer);
@@ -458,7 +460,7 @@ function mou(dt: number): void {
     sup.t += dt; if (Math.floor(sup.t * 2) !== Math.floor((sup.t - dt) * 2)) so.cop(300, 0.08, clamp(sup.t / 10, 0.05, 0.3));
     if (amagada && sup.t > 6) { sup.t = -1; sup.calma = ara + 15; L('ci-sup-passa'); }
     else if (!amagada && zonaAra !== sup.zona && sup.t > 1.5) { sup.t = -1; sup.calma = ara + 20; C('ci-sup-lluny'); }
-    else if (sup.t > 11) { sup.t = -1; sup.calma = ara + 20; void (async () => { ocupada = true; negre = true; await espera(1); bruna.teletransporta(V(96, 0.05, 3.6)); await espera(0.5); negre = false; ocupada = false; C('ci-sup-agafa0', 'ci-sup-agafa'); })(); }      // (que quedi clar que l'ha enxampat: 1486)
+    else if (sup.t > 11) { sup.t = -1; sup.calma = ara + 20; void (async () => { ocupada = true; negre = true; await espera(1); bruna.teletransporta(V(96, 0.05, 1.6)); await espera(0.5); negre = false; ocupada = false; C('ci-sup-agafa0', 'ci-sup-agafa'); })(); }      // (que quedi clar que l'ha enxampat: 1486)
   }
 }
 /** L'ha agafada la purga: l'aigua l'empeny enrere fins a l'última cambra de vàlvula. No s'hi pot ofegar. */
@@ -524,6 +526,8 @@ await renderer.setAnimationLoop(() => {
   focus.position.lerp(V(p.x + 1.1, p.y + alt, clamp(p.z - 0.5, 1, z === 'hangar' ? HANGAR - 1 : 5)), frame < 3 ? 1 : 1 - Math.exp(-dt * 4)); focus.target.position.set(p.x - 0.3, p.y, clamp(p.z - 0.4, 0.8, z === 'hangar' ? HANGAR : 5));
   focus.intensity = fosc ? 4 : alt > 4 ? 130 : z === 'manega' ? 30 : 52; ambient.intensity = fosc ? 0.08 : z === 'hangar' ? 0.6 : 0.85; for (const l of focusNaus) l.intensity = z === 'hangar' ? 170 : 0; art.forca.value = fosc ? 0.12 : z === 'manega' ? 1.6 : 1;      // (la mànega quedava massa fosca: 1668)
   art.peus.value.copy(p); omple.intensity = fosc ? 0 : 14; omple.position.copy(camera.position);
+  // (1672) a l'acoblament i els vestidors, la llum ve del llum de sostre més pròxim, i entremig n'hi ha menys
+  if (FONDARIA && !fosc && (z === 'acoblament' || z === 'vestidors')) { const l = llumProper(p); focus.position.lerp(V(l.x, 3.4, 3.1), 1 - Math.exp(-dt * 6)); focus.intensity = 62 * l.k; omple.intensity = 7; ambient.intensity = 0.6; }
   el('foscor').classList.toggle('negre', negre); el('foscor').classList.toggle('fora', !negre);
 
   if (DESA && ara - desatT > 2) { desatT = ara; desaAra(); }
