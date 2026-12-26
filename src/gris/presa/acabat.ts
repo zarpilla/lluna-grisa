@@ -10,12 +10,18 @@
  */
 import * as THREE from 'three/webgpu';
 import { carregaGlb } from '../glb';
-import { float, length, positionWorld, smoothstep, sub, texture, uniform, uv, vec3 } from 'three/tsl';
+import { cameraPosition, float, length, mx_noise_float, positionWorld, smoothstep, sub, texture, uniform, uv, vec3 } from 'three/tsl';
 import type { Caixes } from '../caixes';
 import type { Sales } from './sales';
 import { textures } from '../textures';
 
 const ATLES = ['baix', 'mig', 'dalt', 'pista'];
+/** (1698, 1707) De prop, els atles no tenen prou píxels: els materials es desfan en taques. El gra hi torna el detall que falta (porus, esquitxos i ratllades
+ *  de la paret, el terra i la pintura) des de prop, calculat al punt del món, i es fon amb la distància. */
+const gra = (): any => {
+  const p: any = positionWorld, a: any = mx_noise_float(p.mul(38)), b: any = mx_noise_float(p.mul(115)), porus: any = smoothstep(0.42, 0.62, mx_noise_float(p.mul(71))), k: any = smoothstep(9, 2.5, length(positionWorld.sub(cameraPosition)));
+  return float(1).add(a.mul(0.075).add(b.mul(0.06)).sub(porus.mul(0.13)).mul(k));
+};
 /** El color dels llums (el mateix que a sales.py) i quanta llum fan: 1 = com a Blender. */
 const LLUM = new THREE.Color(1, 0.84, 0.64);
 
@@ -59,7 +65,7 @@ export class AcabatSales {
     this.atles.forEach((n, i) => {
       const o = nodes.get(n); if (!o) return;
       const l = texture(ts[i * 2 + 1], uv()).r, m = new THREE.MeshBasicNodeMaterial();
-      m.colorNode = texture(ts[i * 2], uv()).rgb.mul(l.mul(l).div(info.guany[n] as number)).mul(((c) => vec3(c.r, c.g, c.b))(this.tons[n] ?? LLUM)).mul(this.forca).mul(this.zones ? ombra.mul(this.zones) : ombra);
+      m.colorNode = texture(ts[i * 2], uv()).rgb.mul(gra()).mul(l.mul(l).div(info.guany[n] as number)).mul(((c) => vec3(c.r, c.g, c.b))(this.tons[n] ?? LLUM)).mul(this.forca).mul(this.zones ? ombra.mul(this.zones) : ombra);
       o.material = m; this.grup.add(o); this.malles[n] = { malla: o, color: ts[i * 2] };
     });
     const dif = nodes.get('difusors');

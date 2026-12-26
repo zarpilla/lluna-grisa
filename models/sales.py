@@ -12,7 +12,7 @@ La llum: aquí dins no hi ha cel ni sol, només els llums. `_l` desa en el canal
 rebots), en arrel quadrada i multiplicada per `guany` (llum.json), i el joc ho desfà. No depèn de la càmera: si es mou un llum o una paret,
 s'ha de recoure. Les cares que no es poden veure (les de fora dels murs i les tapades per una altra caixa) no s'exporten.
 
-Per refer sales.json (si canvien les caixes de sales.ts): obre presa.html i desa `JSON.stringify(__presa.caixes.llista)`.
+Per refer sales.json (si canvien les caixes de sales.ts): `npx tsx models/caixes-presa.mts`.
 """
 import math, os, sys, json, random, struct
 import bpy, bmesh
@@ -66,24 +66,24 @@ def mats():
     g = G('mur'); x, y, z = g.xyz(); h = sol(g); n1, n2, n3 = g.soroll(.7, 6), g.soroll(3.2, 8, .7), g.soroll(14, 4)
     fo = g.mes(g.rampa(n1, .3, .7), '#7b776f', '#99948a'); fo = g.mes(g.rampa(n2, .5, .75, 0, .45), fo, '#5f5b54')
     t, j = encofrat(g, x, z, n2); fo = g.mes(g.op('MULTIPLY', t, .12), fo, '#4f4b45'); fo = g.mes(g.op('MULTIPLY', j, .3), fo, '#45423d')
-    calc = g.mes(n1, '#c9c4b6', '#dcd7ca'); pela = g.rampa(g.op('ADD', g.soroll(2.4, 8, .7), g.op('MULTIPLY', g.rampa(h, 1.4, 3.6), -.18)), .60, .63)
+    calc = g.mes(n1, '#c9c4b6', '#dcd7ca'); pela = g.rampa(g.op('ADD', g.soroll(4.5, 9, .72), g.op('MULTIPLY', g.rampa(h, 1.4, 3.6), -.18)), .64, .66)
     dalt = g.mes(pela, calc, fo)
     socol = g.mes(n1, '#46594f', '#56695d'); socol = g.mes(g.rampa(g.soroll(4, 8, .7), .62, .66), socol, fo)
     vora = g.op('ADD', h, g.op('MULTIPLY', g.op('SUBTRACT', n3, .5), .006))
     col = g.mes(g.rampa(vora, 1.20, 1.205), socol, dalt); col = g.mes(g.op('MULTIPLY', g.rampa(vora, 1.20, 1.205), g.rampa(vora, 1.235, 1.23)), col, '#a79a63')
-    hum = g.op('MULTIPLY', g.rampa(g.op('ADD', h, g.op('MULTIPLY', g.soroll(1.1, 6), .9)), 1.6, .3), .65); col = g.mes(hum, col, '#3d3a33', 'MULTIPLY')
-    re = g.op('MULTIPLY', g.rampa(g.soroll(1., 5, .6, estira=(6, 6, .3)), .55, .72), .5); col = g.mes(re, col, '#5c5446')
+    hum = g.op('MULTIPLY', g.rampa(g.op('ADD', h, g.op('MULTIPLY', g.soroll(2.6, 8, .65), .8)), 1.25, .2), .45); col = g.mes(hum, col, '#3d3a33', 'MULTIPLY')
+    re = g.op('MULTIPLY', g.rampa(g.soroll(1., 5, .6, estira=(9, 9, .35)), .58, .74), .38); col = g.mes(re, col, '#5c5446')
     M['mur'] = g.fi(col, .9, g.op('SUBTRACT', g.op('MULTIPLY', n2, .6), g.op('ADD', g.op('MULTIPLY', t, .4), g.op('MULTIPLY', pela, .3))), .004, brut=.8, pols=.35)
     # el terra: formigó pintat d'un gris verdós, gastat pel pas, amb taques d'oli i juntes cada 3 m
     g = G('terra'); x, y, z = g.xyz(); n1, n2 = g.soroll(.9, 6), g.soroll(5, 8, .7)
     pint = g.mes(n1, '#5d635c', '#6c7369'); cru = g.mes(n2, '#7d7870', '#8f8a80')
-    gast = g.rampa(g.op('ADD', g.soroll(1.6, 7, .65), g.op('MULTIPLY', n2, .25)), .52, .62); col = g.mes(gast, pint, cru)
-    oli = g.op('MULTIPLY', g.rampa(g.soroll(.6, 4), .66, .72), .7); col = g.mes(oli, col, '#2b2924')
+    gast = g.rampa(g.op('ADD', g.soroll(3.6, 9, .72), g.op('MULTIPLY', n2, .25)), .56, .68); col = g.mes(g.op('MULTIPLY', gast, .3), pint, cru)
+    oli = g.op('MULTIPLY', g.rampa(g.soroll(1.9, 8, .6), .68, .74), .4); col = g.mes(oli, col, '#2b2924')
     jx = g.rampa(g.op('ABSOLUTE', g.op('SUBTRACT', g.op('FRACT', g.op('DIVIDE', x, 3.)), .5)), .497, .4995); jy = g.rampa(g.op('ABSOLUTE', g.op('SUBTRACT', g.op('FRACT', g.op('DIVIDE', y, 3.1)), .5)), .497, .4995)
     col = g.mes(g.op('MAXIMUM', jx, jy), col, '#2f2d29')
-    M['terra'] = g.fi(col, g.rampa(gast, 0, 1, .55, .85), g.op('SUBTRACT', g.op('MULTIPLY', n2, .3), g.op('MAXIMUM', jx, jy)), .002, brut=.95, pols=.7)
+    M['terra'] = g.fi(col, g.rampa(gast, 0, 1, .55, .85), g.op('SUBTRACT', g.op('MULTIPLY', n2, .3), g.op('MAXIMUM', jx, jy)), .002, brut=.95, pols=.25)
     # el sostre: formigó emblanquinat, amb regalims de quan plou a dalt
-    g = G('sostre'); n1 = g.soroll(.8, 6); col = g.mes(n1, '#b5b0a3', '#cbc6b9'); col = g.mes(g.op('MULTIPLY', g.rampa(g.soroll(.5, 5), .6, .7), .6), col, '#8a7d62')
+    g = G('sostre'); n1 = g.soroll(.8, 6); col = g.mes(n1, '#b5b0a3', '#cbc6b9'); col = g.mes(g.op('MULTIPLY', g.rampa(g.soroll(1.4, 8, .65), .6, .72), .32), col, '#8a7d62')
     M['sostre'] = g.fi(col, .93, g.soroll(9, 6), .002, brut=.6, pols=0)
     def pintat(nom, a, b_, rov, gasta='#6f4a32', q=.6, rug=.55, met=0.):
         g = G(nom); n1, n2 = g.soroll(1.2, 6), g.soroll(6, 8, .7); col = g.mes(g.rampa(n1, .3, .7), a, b_)
@@ -112,7 +112,7 @@ ESCALES = [((21.6, 2, 4.9), 27, 5 / 27, 6.1 / 27, 4.2, 5.6), ((1, 12, 4.95), 24,
 
 
 def graó(x, y, z, d, col, solida):
-    if solida or col != '#5b626a': return False
+    if col != '#5b626a': return False          # (l'últim graó topa, 1695)
     for (px, py, pz), n, alt, fons, z0, z1 in ESCALES:
         if abs(d - (z1 - z0)) < .01 and abs(z - (z0 + z1) / 2) < .01 and px - n * fons - .01 < x < px + .01: return True
     return False
@@ -139,12 +139,16 @@ def escala(peu, n, alt, fons, z0, z1, at):
         caixa([pts[0], pts[1], pts[2], pts[3], pts[4], pts[5], pts[6], pts[7]], 'ferro', at)
 
 
+FETA = lambda x, y: (11.9 < y < 12.8 and 1 < x < 9.7) or (16.3 < y < 17.4 and 2 < x < 7)
+
+
 def caixes():
     """Les caixes de sales.json, cadascuna amb el seu material i al seu atles."""
     for x, y, z, w, h, d, col, solida, gir, grup in CAIXES:
         if graó(x, y, z, d, col, solida): continue
         if col in MODEL or (col == '#5b626a' and abs(x + 16.2) < .05 and abs(z - 5.3) < .05): continue
         if col == '#a08a68' and abs(x + 18.35) < .05 and abs(z - 4.85) < .05: continue                    # la caixa de la caseta: caixa_fusta()
+        if col in ('#a08a68', '#d2cdbf', '#e6dfcd') and FETA(x, y): continue                              # la taula, els bancs, la cuineta i els escriptoris: mobles()
         mat = TONS.get(col, 'mur'); at = atles_de(x, y + h / 2, z, grup)
         o = b(x, y, z, w, h, d, mat, bisell=.01 if mat in ('mur', 'terra', 'sostre') else .006, gir=gir, on=ATLES[at])
         sol_ = y if mat == 'mur' and h > 1.5 else y - 1
@@ -278,6 +282,50 @@ def caixa_fusta(x, y, z, on, w=.5, h=.45):
     for s in (-1, 1): tub([(x + s * (m + .002), y + .3, z - .08), (x + s * (m + .02), y + .26, z - .06), (x + s * (m + .024), y + .235, z), (x + s * (m + .02), y + .26, z + .06), (x + s * (m + .002), y + .3, z + .08)], .009, 'corda', on=on, rodo=.02)
 
 
+def cadira(x, y, z, gir, at):
+    """Una cadira de tub i fusta corbada: el seient, el respatller i quatre potes obertes. Mira cap a -z si `gir` és 0."""
+    c, s_ = math.cos(gir), math.sin(gir); q = lambda u, v, w: (x + u * c + w * s_, y + v, z - u * s_ + w * c); L = ATLES[at]
+    b(x, y + .45, z, .4, .02, .39, 'fusta', bisell=.008, gir=gir, on=L); p = q(0, .72, .2); b(p[0], p[1], p[2], .38, .15, .016, 'fusta', bisell=.006, gir=gir, tomba=0, on=L)
+    for u in (-.175, .175):
+        tub([q(u, 0, .22), q(u, .44, .17), q(u, .88, .225)], .011, 'ferro', on=L, rodo=.1); tub([q(u, 0, -.2), q(u, .435, -.16), q(u, .435, .17)], .011, 'ferro', on=L, rodo=.04)
+        for w in (.22, -.2): p = q(u, 0, w); C.torn(p[0], p[1], p[2], [(0, 0), (.015, 0), (.015, .025), (0, .025)], 'goma', 10, None, L)
+    tub([q(-.175, .2, -.18), q(.175, .2, -.18)], .008, 'ferro', on=L)
+
+
+def mobles():
+    """(1698) El menjador i els escriptoris. Fan el mateix que les caixes del joc."""
+    L = ATLES['mig']
+    # la taula de la cantina: el sobre de cinc posts, cantell de llautó i tres cavallets de ferro
+    for k in range(5): b(7.1, 12.745, 1.14 + k * .28, 5.0, .035, .274, 'fusta_u', bisell=.005, on=L)
+    for zz in (.995, 2.405): b(7.1, 12.735, zz, 5.0, .048, .012, 'llauto', bisell=.002, on=L)
+    for x in (5.0, 7.1, 9.2):
+        for s_ in (-1, 1): tub([(x, 12, 1.7 + s_ * .55), (x, 12.7, 1.7 + s_ * .34)], .022, 'ferro', on=L); b(x, 12, 1.7 + s_ * .55, .08, .012, .08, 'ferro', bisell=.003, on=L)
+        b(x, 12.695, 1.7, .05, .04, 1.2, 'ferro', bisell=.004, on=L); tub([(x, 12.22, 1.7 - .48), (x, 12.22, 1.7 + .48)], .016, 'ferro', on=L)
+    tub([(5, 12.22, 1.7), (9.2, 12.22, 1.7)], .016, 'ferro', on=L)
+    for z0 in (.42, 2.62):                                                             # els dos bancs
+        for k in range(2): b(7.05, 12.415, z0 + .078 + k * .164, 4.5, .034, .156, 'fusta_u', bisell=.007, on=L)
+        for x in (5.15, 7.05, 8.95):
+            for s_ in (-1, 1): tub([(x, 12, z0 + .16 + s_ * .17), (x, 12.4, z0 + .16 + s_ * .1)], .015, 'ferro', on=L)
+            b(x, 12.395, z0 + .16, .045, .02, .28, 'ferro', bisell=.003, on=L); tub([(x, 12.16, z0 + .02), (x, 12.16, z0 + .3)], .011, 'ferro', on=L)
+    # la cuineta: el sòcol, tres portes i un calaix, el taulell d'acer amb la pica i els fogons, i les rajoles de darrere
+    b(2.05, 12, .3, 1.64, .1, .54, 'negre', on=L); b(2.05, 12.1, .31, 1.7, .76, .6, 'esmalt', bisell=.006, on=L); b(2.05, 12.86, .325, 1.74, .035, .65, 'acer', bisell=.006, on=L)
+    for k, x in enumerate((1.49, 2.05, 2.61)):
+        b(x, 12.13, .618, .54, .5 if k == 1 else .7, .02, 'esmalt', bisell=.006, on=L); b(x + (.0 if k == 1 else .19 * (1 - k)), 12.5 if k == 1 else 12.6, .64, .16 if k == 1 else .02, .02 if k == 1 else .14, .02, 'acer', bisell=.006, on=L)
+    b(2.05, 12.66, .618, .54, .17, .02, 'esmalt', bisell=.006, on=L)
+    b(2.45, 12.893, .33, .44, .006, .4, 'negre', bisell=.002, on=L); anell_q = [(2.23, .13), (2.67, .13), (2.67, .53), (2.23, .53), (2.23, .13)]; tub([(x, 12.9, z) for x, z in anell_q], .009, 'acer', on=L, rodo=.03)
+    tub([(2.45, 12.89, .09), (2.45, 13.12, .09), (2.45, 13.16, .2), (2.45, 13.1, .27)], .012, 'acer', on=L, rodo=.05)
+    for x in range(8):
+        for y in range(3): b(1.31 + x * .212, 12.9 + y * .152, .008, .208, .148, .012, 'esmalt', bisell=.003, on=L)
+    # els dos escriptoris: el sobre, un bloc de calaixos a la dreta, les potes a l'esquerra, el travesser de darrere i la cadira
+    L = ATLES['dalt']
+    for i in range(2):
+        x = 3.2 + i * 2.6; b(x, 17.255, 1.1, 2.0, .045, 1.2, 'fusta_u', bisell=.008, on=L); b(x, 17.3, 1.1, 1.5, .006, .8, 'tauler', bisell=.002, on=L); b(x, 16.75, .6, 1.8, .5, .02, 'fusta_u', bisell=.004, on=L)
+        b(x + .7, 16.5, 1.08, .46, .75, 1.0, 'armari', bisell=.006, on=L); b(x + .7, 16.4, 1.08, .4, .1, .9, 'negre', on=L)
+        for k, (y, h) in enumerate(((16.52, .32), (16.86, .17), (17.05, .17))): b(x + .7, y, 1.59, .43, h - .015, .02, 'armari', bisell=.005, on=L); b(x + .7, y + h * .55, 1.612, .13, .018, .022, 'acer', bisell=.005, on=L)
+        for zz in (.6, 1.6): b(x - .92, 16.4, zz, .05, .86, .05, 'ferro', bisell=.005, on=L)
+        b(x - .92, 16.55, 1.1, .03, .03, .96, 'ferro', bisell=.004, on=L); cadira(x, 16.4, 2.0, .25 - i * .6, 'dalt')
+
+
 def objectes():
     A = 'baix'
     # ---- la bomba gran: la voluta (de cara, eix z), les brides amb cargols, els peus i les boques ----
@@ -322,13 +370,16 @@ def objectes():
     for xx in (28.62, 29.78):
         b(xx, 12.15, 4.34, 1.12, 1.55, .025, 'armari', bisell=.008, on=ATLES[M_])
         for y in np.arange(13.25, 13.6, .06): b(xx, y, 4.325, .6, .018, .012, 'negre', bisell=.002, on=ATLES[M_])
+    for xx in (28.62, 29.78):                                         # el darrere, que és el que es veu quan s'hi amaga: els plafons, els reforços i els reblons
+        b(xx, 12.12, 4.952, 1.06, 1.56, .012, 'armari', bisell=.005, on=ATLES[M_]); b(xx, 12.24, 4.962, .86, 1.32, .01, 'armari', bisell=.004, on=ATLES[M_])
+        for y in (12.18, 12.88, 13.58): b(xx, y, 4.966, 1.0, .05, .022, 'ferro', bisell=.005, on=ATLES[M_]); [cil(xx + k * .24, y + .025, 4.976, .011, .006, 'z', 'acer', M_, 8) for k in (-2, -1, 0, 1, 2)]
+    b(29.2, 12.06, 4.965, .06, 1.68, .03, 'ferro', bisell=.005, on=ATLES[M_]); b(29.72, 13.0, 4.975, .3, .2, .006, 'esmalt', bisell=.002, on=ATLES[M_])
     for xx in (29.12, 29.28): b(xx, 12.75, 4.31, .03, .22, .03, 'acer', bisell=.006, on=ATLES[M_])
     # ---- el menjador: la cuineta, l'olla, el pa, les cadires amb respatller i un prestatge ----
-    for xx in (1.65, 2.45): C.torn(xx, 12.65, .4, [(0, 0), (.16, 0), (.16, .015), (.1, .02), (0, .02)], 'negre', 20, None, ATLES[M_])
-    b(2.05, 12.66, .69, 1.7, .06, .03, 'acer', bisell=.004, on=ATLES[M_])
+    for xx in (1.42, 1.84): C.torn(xx, 12.895, .33, [(0, 0), (.16, 0), (.16, .015), (.1, .02), (0, .02)], 'negre', 20, None, ATLES[M_])
     C.torn(6.3, 12.78, 1.7, [(0, 0), (.17, 0), (.18, .02), (.18, .2), (.19, .21), (0, .21)], 'acer', 28, None, ATLES[M_]); cil(6.3, 12.99, 1.7, .025, .04, 'y', 'negre', M_, 10)
     b(5.5, 12.78, 1.45, .32, .1, .16, 'palla', bisell=.04, sacs=.006, on=ATLES[M_]); C.torn(9.1, 12.78, 1.6, [(0, 0), (.07, 0), (.075, .18), (.05, .22), (0, .22)], 'esmalt', 16, None, ATLES[M_])
-    for x, zz in ((7.4, .37), (8.5, 2.98)): b(x, 12.45, zz, .4, .55, .04, 'fusta', on=ATLES[M_])
+    mobles()
     b(4.5, 13.7, .16, 3.0, .04, .3, 'fusta', on=ATLES[M_])
     for k in range(7): C.torn(3.2 + k * .42, 13.74, .15, [(0, 0), (.06, 0), (.065, .14), (.04, .17), (0, .17)], 'esmalt' if k % 2 else 'vidre', 14, None, ATLES[M_])
     # ---- les oficines: la calaixera de plànols, la taula de llum, flexos als escriptoris ----
@@ -384,8 +435,10 @@ def objectes():
     for k in range(7): a = k * math.tau / 7; cil(6.4 + math.cos(a) * .12, 16.45, 5.6 + math.sin(a) * .12, .035, .85 + rnd.random() * .3, 'y', 'paper', D, 10)
     for x in (3.4, 6.0):
         for k in range(3): b(x + k * .04, 17.34 + k * .02, 1.35, .3, .02, .22, 'paper', gir=k * .2, on=ATLES[D])
-    cil(4, 18.4, .02, .24, .04, 'z', 'esmalt', D, 32); anell(4, 18.4, .02, .24, 'z', 'negre', D, .03, .06)
-    b(4, 18.4, .07, .02, .16, .01, 'negre', on=ATLES[D]); b(4.05, 18.4, .07, .12, .02, .01, 'negre', on=ATLES[D])
+    # el rellotge: la caixa, l'esfera amb les dotze marques i les agulles (les deu i deu)
+    C.torn(4.6, 18.75, .0, [(0, 0), (.2, 0), (.2, .05), (.185, .062), (.172, .05), (.172, .035), (0, .035)], 'negre', 40, (0, 0, 1), ATLES[D]); cil(4.6, 18.75, .03, .17, .008, 'z', 'esmalt', D, 40)
+    for k in range(12): a = k * math.tau / 12; tub([(4.6 + math.sin(a) * r_, 18.75 + math.cos(a) * r_, .039) for r_ in ((.128 if k % 3 == 0 else .142), .158)], .004 if k % 3 else .006, 'negre', on=ATLES[D])
+    for a, r_, g_ in ((-.95, .085, .006), (1.05, .13, .0045)): tub([(4.6 - math.sin(a) * .02, 18.75 - math.cos(a) * .02, .044), (4.6 + math.sin(a) * r_, 18.75 + math.cos(a) * r_, .044)], g_, 'negre', on=ATLES[D])
     # ---- la pista: la plataforma i la mànega de la guarda (la guarda és la de Vesper, models/guarda.glb, i el joc la posa a sobre) ----
     P_ = 'pista'; dr = []
     for zz in (-.8, .8): dr.append(C.b(0, -2.8, zz, 2.4, 1.05, .4, 'draga2', bisell=.05, on=ATLES[P_]))
@@ -637,6 +690,7 @@ def imatges():
               'gabia': ((35.35, 9.45, 5.0), (37.4, 7.9, 1.6), 70), 'tunel': ((75, 9.2, 4.9), (70.5, 8, 4.35), 57), 'comptadors': ((27.3, 14.85, 5.8), (23, 13.1, 1.6), 57),
               'menjador': ((5, 14.8, 5.8), (11.5, 13.1, 3), 57), 'oficines': ((4, 19.1, 5.7), (10.5, 17.3, 2.6), 57), 'replà': ((1.6, 19.3, 5.7), (-5.5, 17.2, 1.8), 62),
               'caseta': ((-15.15, 25.8, 5.8), (-19.4, 24.1, 2.4), 64), 'vidre': ((100.3, 9.4, 7.7), (122, 8.4, 3), 58),
+              'cantina': ((12.6, 14.5, 2.9), (7.6, 12.9, 1.6), 50), 'cuineta': ((4.2, 13.9, 2.6), (2, 12.7, .4), 45), 'escriptoris': ((6.6, 18.3, 4.2), (4.4, 17, .9), 55), 'armari': ((28.2, 13.6, 6.), (29.4, 12.9, 4.9), 60),
               'caixa': ((-17.3, 24.3, 3.7), (-18.35, 23.4, 4.85), 40)}
     for nom, (a, q, f) in VISTES.items():
         if '--nomes' in ARGS and nom not in ARGS[ARGS.index('--nomes') + 1].split(','): continue
