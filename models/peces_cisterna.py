@@ -519,7 +519,7 @@ def granotes():
 def vestidors():
     """La rentadora (cara de davant, z 1,3), el cistell de les brutes, el banc de llistons i la caixa d'eines (una peça)."""
     on = FIXES['vestidors']
-    cx, z = 97.1, 1.3
+    cx, z = 97.1, 1.3; en(Matrix.Translation(V((cx, 0, z))) @ Matrix.Diagonal((.8, .8, 1, 1)) @ Matrix.Translation(V((-cx, 0, -z))))      # (1703) feia 1,6 m d'alt: més que la Vet
     caixa((cx, .8, z + .005), (1.72, 1.52, .01), 'nimbus_s', on, bis=.004)
     rev((cx, .6, z), [(.25, 0), (.33, 0), (.33, .03), (.3, .06), (.25, .045), (.25, 0)], 'cromat', on, 'z', 48, False, False)
     disc((cx, .6, z), .255, .02, 'vidre', on, n=48)
@@ -529,6 +529,7 @@ def vestidors():
     for k in range(3): rev((cx - .65 + k * .1, 1.12, z + .02), [(0, 0), (.025, 0), (.025, .02), (.02, .03), (0, .03)], 'negre', on, 'z', 18)
     caixa((cx + .55, 1.12, z + .015), (.3, .1, .03), 'nimbus_t', on, bis=.008); caixa((cx + .55, 1.12, z + .033), (.08, .02, .01), 'negre', on, bis=.003)
     for x in (cx - .8, cx + .8): rev((x, 0, z - .05), [(0, 0), (.035, 0), (.03, .03), (0, .03)], 'negre', on, 'y', 12)
+    en(None)
     # el cistell: reixa (anells i barres) i la roba
     c = V((98.95, 0, .7))
     for y in (.02, .35, .68): anell((c.x, c.y + y - .008, c.z), .372, .388, .016, 'acer', on, 'y', 48)
@@ -542,12 +543,13 @@ def vestidors():
             v.co = V((d.x * sx * n_, d.y * sy * n_, d.z * sz * n_))
         bm.transform(GB @ Matrix.Translation(c + V((dx, .55 + k * .035, dz))) @ R(k * 1.3, 'y')); obj('roba', bm, m, True, on)
     loft([(c.x + .38, .66, c.z + .05), (c.x + .41, .55, c.z + .07), (c.x + .42, .42, c.z + .06)], [(.04, .03), (.042, .028), (.038, .026)], 'tela2', on)
-    # el banc: tres llistons, els peus de tub i el travesser
-    x0, x1, z0, z1, alt = 92, 95, 4.6, 5.3, .45; d = z1 - z0
-    for k in range(3): caixa(((x0 + x1) / 2, alt - .02, z0 + (k + .5) * d / 3), (x1 - x0, .04, d / 3 - .03), 'fusta_u', on, bis=.008)
-    for x in (x0 + .2, x1 - .2):
-        for zz in (z0 + .06, z1 - .06): caixa((x, (alt - .04) / 2, zz), (.04, alt - .04, .04), 'ferro', on, bis=.006); caixa((x, .006, zz), (.07, .012, .07), 'ferro', on, bis=.003)
-        caixa((x, .12, (z0 + z1) / 2), (.04, .04, d - .1), 'ferro', on, bis=.006); caixa((x, alt - .055, (z0 + z1) / 2), (.05, .03, d - .04), 'ferro', on, bis=.006)
+    # el banc: com l'altre dels vestidors (trastos.py, seient; 1703), de la mateixa mida
+    c = V((93.45, 0, 4.95))
+    for k in range(4): caixa(c + V((0, .432, -.2 + k * .133)), (1.9, .034, .112), 'fusta_u', on, bis=.007)
+    for x in (-.74, .74):
+        tubx([tuple(c + V(q)) for q in ((x, .0, -.24), (x, .4, -.2), (x, .4, .2), (x, .0, .24))], .017, 'ferro', on, rodo=.05, n=12); tubx([tuple(c + V(q)) for q in ((x, .13, -.227), (x, .13, .227))], .012, 'ferro', on, rodo=.001, n=10); caixa(c + V((x, .411, 0)), (.05, .008, .46), 'ferro', on, bis=.002)
+        for z_ in (-.24, .24): rev(tuple(c + V((x, 0, z_))), [(.026, 0), (.026, .02), (.02, .03), (.0175, .03)], 'goma', on, 'y', 16)
+    tubx([tuple(c + V((-.74, .13, 0))), tuple(c + V((.74, .13, 0)))], .012, 'ferro', on, rodo=.001, n=10)
     # la caixa d'eines (es pot endur): taronja, la tapa, la nansa, els tancaments i un tornavís
     L = PECES['caixaEines']; p = V((93.4, .6, 4.95))
     caixa(p + V((0, -.04, 0)), (.55, .22, .26), 'taronja', L, bis=.018); caixa(p + V((0, .1, 0)), (.57, .07, .28), 'taronja', L, bis=.018)

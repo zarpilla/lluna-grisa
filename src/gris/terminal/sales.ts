@@ -8,9 +8,11 @@ import { carregaGlb } from '../glb';
 import { uniform } from 'three/tsl';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { Caixes, type Solta } from '../caixes';
-import { aiguaMat, ombra, ombraFinestra, peca, placa } from '../presa/sales';
+import { aiguaDins } from '../aigua-dins';
+import { ombra, peca, placa } from '../presa/sales';
 import { PLANTA, llancadora } from '../llancadora';
 import { vesteix, type Vestit } from '../portes';
+import { finestraGent } from '../finestra';
 
 export const FONS = 6.2, TALLER = 9, HANGAR = 16;
 /** Els cinc molls de l'hangar (x del centre) i les seves comportes al canal. La Iri és al 3 (índex 2). */
@@ -150,9 +152,7 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
   const REGISTRE = V(50.8, 1, 1.6);
   // el quadre de torns, i el vidre del cap de torn
   cx(53, 56, 1.0, 2.4, 0.02, 0.12, '#e6dfcd', false); const quadre = placa(scene, 'QUADRE DE TORNS · CABAL\nREVISIONS: —', V(54.5, 1.7, 0.13), 2.8, 1.2);
-  const capTorn = ombraFinestra(scene); capTorn.position.set(58.2, 1.35, 0.02);
-  const vidreCap = new THREE.Mesh(new THREE.PlaneGeometry(1.8, 1.4), new THREE.MeshStandardNodeMaterial({ color: 0xdfe6e2, emissive: 0xffe2b0, emissiveIntensity: 0.35, transparent: true, opacity: 0.55, roughness: 0.35, depthWrite: false, side: THREE.DoubleSide }));
-  vidreCap.position.set(58.2, 1.35, 0.07); vidreCap.renderOrder = 2; scene.add(vidreCap);
+  finestraGent(scene, V(58.2, 1.35, 0.02), 1.8, 1.4, { peus: -1.35, marc: 'marcTorn', terra: 0, recorregut: 0.4 });
   // l'ombra dels nivells: asseguda d'esquena, a la taula del costat de la paret de la càmera
   cx(43, 45.4, 0, 0.8, 4.6, 5.6, FUSTA); const nivells = ombra(scene, true); nivells.position.set(44.2, 0.95, 4.45); nivells.rotation.y = Math.PI;
   const paper = peca(scene, new THREE.BoxGeometry(0.4, 0.02, 0.3), '#e6dfcd', V(44.2, 0.82, 5.0)); const NIVELLS = V(44.2, 1, 4.0);
@@ -161,7 +161,7 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
   sala(60, 90, 2.8); trav(90, 2.8, [3.9, FONS, 2.4]);
   // l'aigua (a sota, de 0 a PASSERA) i la barana de la passera
   const toAigua = uniform(new THREE.Color(AIGUA));
-  const aigua = new THREE.Mesh(new THREE.PlaneGeometry(29.6, PASSERA - 0.18).rotateX(-Math.PI / 2), aiguaMat({ to: toAigua, corre: 0.35, opacitat: 1 })); aigua.position.set(75, 0.045, (PASSERA - 0.18) / 2); scene.add(aigua);
+  const aigua = new THREE.Mesh(new THREE.PlaneGeometry(29.6, PASSERA - 0.18).rotateX(-Math.PI / 2), aiguaDins({ x0: 60.15, x1: 89.85, z0: 0, z1: PASSERA - 0.18, fons: -0.75, sostre: 2.8, llums: [64, 70, 76, 82, 88].map((x) => [x, 5, 0.7, 0.16]), claror: 0.62, corre: 0.35, to: toAigua.mul(0.75) as any })); aigua.position.set(75, 0.045, (PASSERA - 0.18) / 2); scene.add(aigua);
   cx(60, 90, 0, 1.05, PASSERA - 0.18, PASSERA - 0.12, FERRO);
   R('AQUÍ NO HI HA AIGUA.\nHI HA EXISTÈNCIES.', RETOLS.aigua, 1.9, 0.5); R('EL PERSONAL\nNO CORRE.', RETOLS.corre, 1.4, 0.5);
   /** Una comporta: la roda a la barana i, a l'aigua, la fulla que puja i baixa; la de la sortida, igual. (El model, a portes.ts.) */
@@ -178,7 +178,7 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
     // les guies a banda i banda, fins dalt
     for (const dx of [-0.14, 0.14]) fixes.push(peca(scene, new THREE.BoxGeometry(0.06, 2.0, 0.1), FERRO, V(x + dx, 0.9, 0.08)));
     vestits.push({ nom: x === SORTIDA ? 'rodaS' : 'roda', pare: r, grisos: [r] }, { nom: 'fulla', pare: p, grisos: [...p.children] }, { nom: 'peu', pare: scene, pos: V(x, 0, 0), grisos: fixes });
-    placa(scene, nom, V(x, 1.55, PASSERA - 0.12), 0.8, 0.18, { fons: '#e8e4da', tinta: '#2a2c2e' }); return { roda: r, porta: p };
+    placa(scene, nom, V(x, 1.55, PASSERA - 0.122), 0.8, 0.2, { fons: '#e8e4da', tinta: '#2a2c2e' }); return { roda: r, porta: p };
   };
   const comportes = COMPORTES.map((x, i) => comporta(x, 'MOLL ' + (i + 1)));
   const sortida = comporta(SORTIDA, 'SORTIDA · COMPTADOR');
@@ -200,8 +200,9 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
   const guardes: (THREE.Object3D | null)[] = MOLLS.map(() => null);
   MOLLS.forEach((x, i) => { cx(x - 4.5, x + 4.5, 0, 0.15, 3, 12.5, '#61666a', false); placa(scene, String(i + 1), V(x, 0.012, 13.5), 1.2, 1.2, { rx: -Math.PI / 2, fons: '#c9a43a', tinta: '#23211e' }); });
   // (1692) la vora de les plataformes: a l'acabat és negra (la càmera d'abans no la veia)
-  { const m = new THREE.MeshStandardNodeMaterial({ color: '#6b7073', roughness: 0.9 }), vora = (w: number, d: number, x: number, z: number) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, 0.146, d), m); o.position.set(x, 0.073, z); o.receiveShadow = true; scene.add(o); };
-    for (const x of MOLLS) { vora(9.02, 0.02, x, 3); vora(9.02, 0.3, x, 12.65);      /* (amb la franja de perill, que surt 0,3 enfora) */ for (const s of [-4.5, 4.5]) vora(0.02, 9.5, x + s, 7.75); } }
+  { const v: { nom: string; pare: THREE.Object3D; grisos: [] }[] = [], vora = (nom: string, x: number, z: number, gir: number) => { const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = gir; scene.add(g); v.push({ nom, pare: g, grisos: [] }); };
+    for (const x of MOLLS) { vora('voraF', x, 3, Math.PI); vora('voraF', x, 12.8, 0);      /* (amb la franja de perill, que surt 0,3 enfora) */ for (const s of [-1, 1]) vora('voraL', x + s * 4.5, 7.75, s * Math.PI / 2); }
+    vesteix('metall', v, 'trastos'); }
   void carregaGlb.loadAsync('models/guarda.glb').then((gl) => {
     MOLLS.forEach((x, i) => {
       if (i === 3) return; const g = gl.scene.clone(); g.position.set(x, GUARDA_Y, 7.5); g.rotation.y = -Math.PI / 2;        // l'escotilla, cap al moll
@@ -220,11 +221,11 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
     for (let k = 0; k < GRAONS; k++) cx(x1 + k * PETJA, x1 + (k + 1) * PETJA, 0.15, PIS - (k + 1) * (PIS - 0.15) / (GRAONS + 1), ESC0, PAS1, P);   // els graons, de dalt a baix
     { const llarg = (GRAONS + 1) * PETJA * PIS / (PIS - 0.15); b.rampa(V(x1, PIS, (ESC0 + PAS1) / 2), V(x1 + llarg, 0, (ESC0 + PAS1) / 2), PAS1 - ESC0 - 0.1); }      // (els graons, massa drets per al controlador: 1508)
     cx(x1, x1 + GRAONS * PETJA, PIS, PIS + 0.04, PAS1 - 0.04, PAS1, P, false);                                                            // (el passamà, de cara)
-    cx(x + 4.35, x + 4.5, 0.15, 1.95, 11.35, 11.5, FERRO);                                                                               // el pal del quadre
+    cx(x + 4.4, x + 4.45, 0.15, 1.9, 11.42, 11.47, FERRO);                                                                               // el pal del quadre
   });
   // la Guarda 3: el precinte vermell, a la porta de l'escotilla; el rètol, a la barana. La porta (el node «escotilla» del model) s'obre amb obreEscotilla.
   const xi = MOLLS[MOLL_IRI], PE = PORTA_ESC(xi);
-  cx(xi + 5.5, xi + 5.62, 0.15, 1.95, 11.35, 11.47, FERRO); placa(scene, 'GUARDA REVISADA,\nGUARDA PROVADA.', V(xi + 5.56, 1.55, 11.5), 1.1, 0.46, { fons: '#e8e4da', tinta: '#2a2c2e' });     // el rètol del moll 3 (la part 5 en treu la resposta)
+  cx(xi + 5.53, xi + 5.58, 0.15, 1.9, 11.42, 11.47, FERRO); placa(scene, 'GUARDA REVISADA,\nGUARDA PROVADA.', V(xi + 5.56, 1.55, 11.5), 1.1, 0.46, { fons: '#e8e4da', tinta: '#2a2c2e' });     // el rètol del moll 3 (la part 5 en treu la resposta)
   solta(xi + 3.8, xi + 6.2, 0, 1.9, 11.32, 11.55, FERRO).mesh.visible = false;      // (1696) el quadre i el rètol, amb els seus pals
   const precinte = peca(scene, new THREE.BoxGeometry(0.62, 0.16, 0.05), TOCA, PE.clone().add(V(0, -0.12, 0.09))); precinte.rotation.x = -0.16;
   const retolPrecinte = placa(scene, 'PRECINTAT FINS A REVISIÓ', V(xi, PIS + 0.78, PAS1 + 0.03), 1.6, 0.26, { fons: TOCA, tinta: '#f2efe4' }); const ESCOTILLA = V(xi, 2.85, 10.0);
@@ -234,6 +235,6 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
   R('GUARDES · RECOLLIDA', V(122, 4.9, 0.08), 3, 0.6);
 
   b.fes();
-  return { retolPrecinte, portaT, la6, cos6, cos6b, carro, cables, piques, targeta, roda, RODA, INTERFON_T, raig, SIRENES, botons, RETOLS, passa, agulles, registre, REGISTRE, quadre, capTorn, nivells, paper, NIVELLS,
+  return { retolPrecinte, portaT, la6, cos6, cos6b, carro, cables, piques, targeta, roda, RODA, INTERFON_T, raig, SIRENES, botons, RETOLS, passa, agulles, registre, REGISTRE, quadre, nivells, paper, NIVELLS,
     comportes, sortida, corrent, porta, LECTOR, guardes, obreEscotilla, precinte, ESCOTILLA };
 }

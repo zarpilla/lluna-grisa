@@ -49,7 +49,7 @@ NAUS = [(144.5, 5.5, math.pi - .7), (155, 5.5, math.pi - .7), (165.5, 3.4, 0)]
 def mats():
     Sa.mats()
     def pintat(nom, a, b_, rov, gasta='#6f4a32', q=.6, rug=.55, met=0., pols=.6, brut=.55, panells=None):
-        """Xapa pintada; amb `panells` (ample, alt), les juntes dels panells i una filera de reblons a cada junta."""
+        """Xapa pintada; amb `panells` (ample, alt), les juntes dels panells (sense reblons: pintats, de prop sortien borrosos, 1703)."""
         g = G(nom); x, y, z = g.xyz(); n1, n2 = g.soroll(1.2, 6), g.soroll(6, 8, .7); col = g.mes(g.rampa(n1, .3, .7), a, b_)
         alt = g.op('MULTIPLY', n2, .3)
         if panells:
@@ -57,9 +57,7 @@ def mats():
             jx = g.rampa(g.op('ABSOLUTE', g.op('SUBTRACT', g.op('FRACT', g.op('DIVIDE', g.op('ADD', x, y), pw)), .5)), .494, .499)
             jz = g.rampa(g.op('ABSOLUTE', g.op('SUBTRACT', g.op('FRACT', g.op('DIVIDE', z, ph)), .5)), .49, .497)
             j = g.op('MAXIMUM', jx, jz); col = g.mes(g.op('MULTIPLY', j, .55), col, '#2c2f2c')
-            rb = g.op('MULTIPLY', g.rampa(g.op('ABSOLUTE', g.op('SUBTRACT', g.op('FRACT', g.op('DIVIDE', g.op('ADD', x, y), .15)), .5)), .32, .22),
-                      g.rampa(g.op('ABSOLUTE', g.op('SUBTRACT', g.op('FRACT', g.op('DIVIDE', z, ph)), .5)), .47, .485))
-            col = g.mes(g.op('MULTIPLY', rb, .35), col, '#d8d6cc'); alt = g.op('ADD', g.op('SUBTRACT', alt, j), g.op('MULTIPLY', rb, .6))
+            alt = g.op('SUBTRACT', alt, j)
         ro = g.rampa(g.op('ADD', n2, g.op('MULTIPLY', g.vora(.03), .35)), .7, .78); col = g.mes(g.op('MULTIPLY', ro, q), col, rov)
         M[nom] = g.fi(col, rug, g.op('ADD', alt, g.op('MULTIPLY', ro, n2)), .004, met, gasta=gasta, quantgasta=.7, pols=pols, brut=brut)
     # la Cantimplora: un vaixell vell de la Confraria, verd de vaixell, pelat i repintat
@@ -68,9 +66,9 @@ def mats():
     pintat('contenidor', '#5b6a78', '#68788a', '#6a4128', q=.55, panells=(.3, 9.)); pintat('contenidor2', '#6e7f8c', '#7d8e9a', '#6a4128', q=.55, panells=(.3, 9.))
     # el terra de la Cantimplora: xapa estriada pintada de verd fosc, gastada al pas (sense les taques grosses de la xapa de la presa)
     g = G('xapa_v'); x, y, z = g.xyz(); r1 = g.op('SINE', g.op('MULTIPLY', g.op('ADD', x, y), 95.)); r2 = g.op('SINE', g.op('MULTIPLY', g.op('SUBTRACT', x, y), 95.))
-    bump = g.op('MULTIPLY', g.rampa(r1, .55, .9), g.rampa(r2, .55, .9)); n = g.soroll(6, 8, .7); col = g.mes(g.rampa(n, .3, .7), '#46504a', '#4f5a52')
-    gast = g.rampa(g.op('ADD', g.soroll(2.5, 6, .6), g.op('MULTIPLY', n, .2)), .58, .7); col = g.mes(g.op('MULTIPLY', gast, .7), col, '#6d6e66')
-    col = g.mes(g.op('MULTIPLY', bump, .3), col, '#7d8079'); M['xapa_v'] = g.fi(col, .55, bump, .0015, .3, pols=.25, brut=.5)
+    bump = g.op('MULTIPLY', g.rampa(r1, .55, .9), g.rampa(r2, .55, .9)); n = g.soroll(6, 8, .7); col = g.mes(g.rampa(n, .3, .7), '#48514b', '#4d5750')
+    gast = g.rampa(g.op('ADD', g.op('MULTIPLY', bump, .35), g.soroll(9, 9, .75)), .62, .8); col = g.mes(g.op('MULTIPLY', gast, .4), col, '#74766e')      # (1707) gastat a les puntes de l'estriat, i no a taques: semblava roba de camuflatge
+    col = g.mes(g.op('MULTIPLY', bump, .3), col, '#7d8079'); M['xapa_v'] = g.fi(col, .55, bump, .0015, .3, pols=.05, brut=.15)
     # la mànega: lona encerada sobre costelles, molla a baix
     g = G('lona'); x, y, z = g.xyz(); n1, n2 = g.soroll(.8, 6), g.soroll(9, 6, .7)
     tr = g.op('MULTIPLY', g.op('SINE', g.op('MULTIPLY', g.op('ADD', x, y), 260.)), g.op('SINE', g.op('MULTIPLY', z, 260.)))

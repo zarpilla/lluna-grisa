@@ -47,7 +47,7 @@ focus.castShadow = true; focus.shadow.mapSize.set(1024, 1024); focus.shadow.bias
 // (2026-12-26) un focus a sobre de cada nau de l'hangar, com els cuits (models/cisterna.py): sense ombra, que la del terra ja és cuita
 const focusNaus = NAUS.map(([x, z]) => { const l = new THREE.SpotLight(0xf0f2ea, 170, 14, 0.62, 0.7, 1.6); l.position.set(x, 8.3, z); l.target.position.set(x, 0, z); scene.add(l, l.target); return l; });
 // ---- L'acabat definitiu (models/cisterna.py): la Cantimplora i la mànega amb llum càlida, Nimbus amb la freda de la Kessel; ?gris, les caixes; la tecla G canvia ----
-const art = new AcabatSales(scene, caixes, 'cisterna', ['cantimplora', 'manega', 'nimbus', 'hangar'], { nimbus: new THREE.Color(0.92, 0.95, 1), hangar: new THREE.Color(0.95, 0.95, 0.93) }); const FONDARIA = !Q.has('gris'); if (FONDARIA) { art.zones = bassals(); await art.inicia(renderer); await acabatPeces(art, s); fondaria(art.grup, mon); }      // (1672) les coses del mig de l'acoblament i els vestidors
+const art = new AcabatSales(scene, caixes, 'cisterna', ['cantimplora', 'manega', 'nimbus', 'hangar'], { nimbus: new THREE.Color(0.92, 0.95, 1), hangar: new THREE.Color(0.95, 0.95, 0.93) }); const FONDARIA = !Q.has('gris'); if (FONDARIA) { art.zones = bassals(); await art.inicia(renderer); await acabatPeces(art, s); await fondaria(art.grup, mon); }      // (1672) les coses del mig de l'acoblament i els vestidors
 
 const bruna = new Bruna(mon, 'vet');
 const INICIS: Record<string, [number, number, number]> = { cabina: [-38, 0.05, 3.6], maquines: [-6, 0.05, 4.2], manega: [ENTRADA, 0.05, 3], nimbus: [82.6, 0.05, 3.4], vestidors: [96, 0.05, 1.6], magatzem: [117, 0.05, 3.6], torna2: [RESCLOSES.magatzem, 0.05, 1.7], comptadors6: [125.5, 0.05, 3.6], hangar: [160, 0.05, 9], revisio: [166.5, 0.05, 1.8], baixar: [166.5, 0.05, 1.8] };
@@ -320,7 +320,7 @@ const CAMERES: Record<Zona, (p: THREE.Vector3) => Cam> = {
     if (porta) return passadis(p);
     const cz = FONS - 0.65;
     // a la franja de les quadernes (més enllà de la càmera), una mica més amunt i cap endins, mirant al llarg de la franja
-    if (p.z > 4.8) return { pos: V(clamp(p.x - 4.2, -25.6, -10.4), 3.4, 4.5), mira: V(p.x + 0.6, 0.9, p.z), q: 0.6, fov: 64, tall: 'bodegaS' };
+    if (p.z > 4.8) return { pos: V(clamp(p.x - 4.2, -25.6, -10.4), 2.85, 4.5), mira: V(p.x + 0.6, 0.9, p.z), q: 0.6, fov: 64, tall: 'bodegaS' };
     return { pos: V(deCostat(p, clamp(p.x - 4, -25.6, -10.4), cz, 2.0, -25.6, -10.4), 2.8, cz), mira: V(p.x + 1.2, 0.8, Math.min(p.z, 3.6)), q: 0.3, fov: 66, tall: 'bodega' };
   },
   // les màquines: en entrar per la porta, encara darrere seu (des de la bodega); a dins, arran de la paret de davant i una mica enrere
@@ -435,7 +435,7 @@ function mou(dt: number): void {
     const p = purga(i); if (p > 0 && p < 1) un('purga', () => L('ci-pg1', 'ci-pg2'));
     if (p >= 1.2 && !aResguard(x) && !ocupada) void agafa(i);
     // girada, l'ombra s'aprima i s'esvaeix (s'allunya del vidre), i se senten les passes que se'n van o que tornen
-    const gir = ombraGirada(); s.ombraVidre.material.opacity = gir ? 0.3 : 0.78; s.ombraVidre.scale.x = gir ? 0.4 : 1;
+    const gir = ombraGirada(); const F = s.finestraMg; F.viva = false; F.figura.gir += ((gir ? 1 : 0) - F.figura.gir) * 0.08; F.figura.x += ((gir ? 0.45 : 0) - F.figura.x) * 0.03;
     if (gir !== ombraEra && x > MANEGA.x1 - 6) so.cop(gir ? 140 : 180, 0.12, 0.25); ombraEra = gir;
     if (x > MANEGA.x1 - 4) un('ombra', () => C('ci-mg-ombra'));
   }
@@ -452,7 +452,7 @@ function mou(dt: number): void {
     if (!ocupada && !veus.parlant && !veus.triant.length) { if (e.tNimbus > 120) un('dura', () => L('ci-k-dura', 'ci-k-dura2')); if (e.tNimbus > 240) un('nau', () => L('ci-k-nau', 'ci-k-nau2')); if (e.tNimbus > 420) un('dura2', () => L('ci-k-dura')); }
     // una ombra que passa pel fons del passadís, a contrallum
     const tp = ara % 26; s.passa.visible = tp < 4 && zonaAra === 'passadisN'; s.passa.position.x = 103 + tp * 2.2;
-    s.capTorn.position.y = 1.35 + Math.sin(ara * 0.8) * 0.02; s.ombraCtl.position.x = 166.9 + Math.sin(ara * 0.3) * 0.6;
+   
     capDeTorn();
   }
   // el supervisor: s'acosta; si encara hi és quan arriba, ho torna a provar més tard des dels vestidors
