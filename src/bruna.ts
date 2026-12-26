@@ -38,6 +38,7 @@ export interface Graons { peu: THREE.Vector3; dir: THREE.Vector3; n: number; alt
 export interface Muntada { seient: THREE.Vector3; mans: [THREE.Vector3, THREE.Vector3]; pedals: [THREE.Vector3, THREE.Vector3]; gir: THREE.Quaternion; w: number; peu: number; terra: THREE.Vector3; talo: [number, number] }
 const RECOLZA = 0.58;                                                // quina part de la passa té el peu al graó
 const GRAO = 0.36, PUJA = 0.85;                                      // dels graons a l'eix del cos; m/s a l'escala
+const ESGLAO = 0.25;                                                   // el que puja caminant: un graó. Una cadira o un banc, no (1695)
 const VORA = 0.55, MARGE = 0.2, VOLER = 0.9;                         // desnivell que l'atura; on té la punta dels peus; segons empenyent fins que s'hi deixa anar
 
 const Y = new THREE.Vector3(0, 1, 0);
@@ -126,7 +127,7 @@ export class Bruna {
     k.setUp({ x: 0, y: 1, z: 0 });
     k.setMaxSlopeClimbAngle((52 * Math.PI) / 180);
     k.setMinSlopeSlideAngle((58 * Math.PI) / 180);
-    k.enableAutostep(0.5, 0.25, false);
+    k.enableAutostep(this.lliure ? 0.5 : ESGLAO, 0.25, false);
     k.enableSnapToGround(0.5);
     k.setSlideEnabled(true);
     this.pos.copy(on);
@@ -238,7 +239,7 @@ export class Bruna {
       else {
         const dx = a.on.x - this.pos.x, dz = a.on.z - this.pos.z, h = Math.hypot(dx, dz);
         a.quiet = a.t > 0.3 && Math.hypot(this.pos.x - a.de.x, this.pos.z - a.de.z) < 0.004 ? a.quiet + dt : 0; a.de.copy(this.pos);
-        if (h <= a.d || a.t > 2.5 || a.quiet > 0.2) { this.anar = null; this.vel.x = this.vel.z = 0; this.allarga(a.on, a.fam); a.fes(); }
+        if (h <= a.d || a.t > 2.5 || a.quiet > 0.2) { this.anar = null; this.vel.x = this.vel.z = 0; this.allarga(a.on, a.fam); a.fes(); if ((this.estat as Estat) !== 'terra') { this.anima(dt); return; } }      // (1704) pujar una escala de mà ja és un altre estat: si continués caminant, tornaria a «terra»
         else { vol.set(dx / h, 0, dz / h); e = { ...e, camina: true, esprint: false }; }
       }
     }
