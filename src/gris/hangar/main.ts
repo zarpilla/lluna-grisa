@@ -305,10 +305,15 @@ const marc = (() => {
 /** Les cares: un pla de dues (de cara al moll), o per sobre de l'espatlla de l'una cap a l'altra. */
 const IRI_T = V(xi - 0.45, PIS + 0.05, 10.45), VET_T = V(xi + 0.5, PIS + 0.05, 10.72), CARA = 1.57;      // (la Vet, un pas cap al moll: la porta oberta arriba fins a z 10.38 i li sortia de l'esquena, 1571)
 const dues = (): typeof cine => ({ pos: V(xi + 0.1, 3.4, 12.7), mira: V(xi, 3.22, 10.3), fov: 38 });
+const caraDe = (b: Bruna) => b.pos.clone().setY(b.pos.y + CARA);
+/** (1705) Es miren: el cap i els ulls de l'una, a la cara de l'altra (o res). */
+const esMiren = (si: boolean): void => { iri.atenta = si ? caraDe(vet) : null; vet.atenta = si ? caraDe(iri) : null; };
 const sobre = (de: Bruna, a: Bruna): typeof cine => {
+  // (1705) la Vet, de cara i des de més enrere: des de l'altra banda, mitja cara de l'Iri i el casc tapaven el quadre
+  if (a === vet) return { pos: V(a.pos.x - 1.38, a.pos.y + 1.56, a.pos.z + 0.95), mira: V(a.pos.x + 0.03, a.pos.y + CARA - 0.07, a.pos.z + 0.02), fov: 30 };
   // un primer pla de tres quarts de qui escolta (a), des del costat del moll (+z), una mica cap a qui parla: allà no hi ha res al mig
   const cap = de.pos.x > a.pos.x ? 1 : -1;
-  return { pos: V(a.pos.x + cap * 0.55, a.pos.y + 1.6, a.pos.z + 1.45), mira: V(a.pos.x + cap * 0.05, a.pos.y + CARA - 0.05, a.pos.z), fov: 34 };
+  return { pos: V(a.pos.x + cap * 0.4, a.pos.y + 1.58, a.pos.z + 1.5), mira: V(a.pos.x + cap * 0.02, a.pos.y + CARA - 0.05, a.pos.z), fov: 30 };
 };
 async function trobada(): Promise<void> {
   const Y = PIS + 0.05;
@@ -327,7 +332,7 @@ async function trobada(): Promise<void> {
   // 2 · A fora: les mans, el casc, i les cares
   negre = true; await espera(0.9);
   marc.visible = false; llumCasc = 'cares'; iri.grup.visible = true; if (g3) g3.visible = true;
-  iri.teletransporta(IRI_T); vet.teletransporta(VET_T); iri.rumb = 1.07; vet.rumb = -1.07;
+  iri.teletransporta(IRI_T); vet.teletransporta(VET_T); iri.rumb = 1.07; vet.rumb = -1.07; esMiren(true);
   cine = dues(); snap = true;
   await espera(0.3); negre = false; musica.posaVolum(1);
   vet.allarga(V(xi + 0.04, 2.9, 10.42)); iri.allarga(V(xi - 0.04, 2.9, 10.42)); await espera(2.0);
@@ -336,7 +341,7 @@ async function trobada(): Promise<void> {
   iri.casc = 0; { const t0 = tempsJoc(); while (tempsJoc() - t0 < 3400) { iri.casc = (tempsJoc() - t0) / 3400; await espera(0.02); } } iri.casc = 1; so.cop(900, 0.15, 0.2);
   banderolaMa.visible = true; await espera(0.8);
   // la banderola, molla i rebregada: la Vet se la mira, i després la mira a ella
-  vet.rumb = -1.07 - 0.35; await espera(1.4); vet.rumb = -1.07;
+  vet.atenta = V(xi - 0.05, 2.75, 10.6); await espera(1.4); esMiren(true);
   cine = sobre(vet, iri); snap = true; await espera(0.4); await L('ha-tr1');
   cine = sobre(iri, vet); snap = true; await espera(0.4); await L('ha-tr2');
   // la Vet li posa la mà a l'espatlla
@@ -351,11 +356,11 @@ async function paper(): Promise<void> {
   const seguit = cine !== null; if (!seguit) { negre = true; await espera(0.9); }
   llumCasc = 'cares'; e.fase = 'paper'; e.tTram = e.t; iri.casc = 1; banderolaMa.visible = true; portaEsc = 1;
   if (!seguit) { iri.teletransporta(IRI_T); vet.teletransporta(VET_T); snap = true; }
-  iri.rumb = 1.07; vet.rumb = -1.07; cine = dues();
+  iri.rumb = 1.07; vet.rumb = -1.07; esMiren(true); cine = dues();
   pintaQ('GUARDA 3\nREVISADA\nSORTIDA: MOTIU?');
   await espera(seguit ? 0.6 : 0.3); negre = false; ocupada = true; await L('ha-pa1', 'ha-pa2'); iri.rumb = 1.07 + 0.25; await L('ha-pa3'); await espera(0.6);
   negre = true; await espera(0.7);
-  cine = null; llumCasc = null; snap = true;
+  esMiren(false); cine = null; llumCasc = null; snap = true;
   iri.teletransporta(V(xi - 0.7, PIS + 0.05, 10.2)); iri.rumb = Math.PI * 0.85; vet.teletransporta(V(xi + 0.9, PIS + 0.05, 10.5)); vet.rumb = Math.PI * 0.75;
   await espera(0.3); negre = false; ocupada = false; C('ha-pa-q');
 }
@@ -530,7 +535,7 @@ await renderer.setAnimationLoop(() => {
   // a la cursa es pot córrer de debò; dins de l'aigua de les reixes, no. A la cambra, l'aigua alta també frena.
   const mullada = REIXES.some((r) => r.j.visible && Math.hypot(r.p.x - p.x, r.p.z - p.z) < 0.9);
   n.maxim = e.qui === 'iri' ? (e.h > 0.6 ? 1.2 : 2.2) : mullada ? 1.1 : e.fase === 'cursa' || e.fase === 'roda' ? 4.6 : 2.6;
-  b.quietaFixa = veus.parlant || veus.triant.length > 0; altra.quietaFixa = true;
+  b.quietaFixa = veus.parlant || veus.triant.length > 0; altra.quietaFixa = b.quietaFixa;
   b.pas(dt, n, y); altra.pas(dt, QUIETA, altra.rumb); vet.grup.position.y += alcaMoll(vet.pos); mon.timestep = Math.max(dt, 1e-3); mon.step();
   // tapar la reixa: mantenir E, de cara a la reixa
   if (e.qui === 'iri' && e.fase === 'tapa' && !e.tapada && !ocupada && !negre && tecles.has('KeyE') && Math.hypot(REIXA.x - p.x, REIXA.z - p.z) < 1.4) { e.tapaT += dt; banderola.visible = Math.floor(e.tapaT * 6) % 2 === 0; if (e.tapaT > 1.6) void tapada(); }
@@ -568,7 +573,7 @@ await renderer.setAnimationLoop(() => {
   } else if (llumCasc === 'cares') {
     // la conversa: la llum del moll, alta i de cara, a totes dues (el casc de l'Iri ja no fa llum de cara)
     ambient.intensity = 0.45; omple.intensity = 6; focus.angle = 0.55; focus.distance = 16; focus.intensity = 150;
-    focus.position.set(xi + 0.6, 6.6, 13.6); focus.target.position.set(xi, PIS + 1.4, 10.3);
+    const deVet = cine !== null && cine.pos.x < vet.pos.x - 1; focus.position.set(xi + (deVet ? -1.6 : 0.6), deVet ? 5 : 6.6, 13.6); focus.target.position.set(xi, PIS + 1.4, 10.3);
   } else if (e.fase === 'surt') {
     // la guarda s'enlaira: la llum de l'hangar, al moll 3 (la Vet ja és a dins)
     ambient.intensity = 0.85; omple.intensity = 14; focus.angle = 1.05; focus.distance = 30; focus.intensity = 160;

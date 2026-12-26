@@ -70,7 +70,11 @@ export class Bruna {
   /** Als interiors ni s'enfila ni salta. */
   aDins = false;
   /** Quieta una estona, de tant en tant fa una altra manera d'estar dreta (dreta2…: canvia el pes, mira al voltant, respira) i torna a la de sempre. */
-  private quieta = { t: 0, proper: 9, n: '', u: 0, w: 0, fins: 0 };
+  /** (1705) Amb qui parla o què mira: el cap s'hi gira (fins on pot) i els ulls s'hi claven. Null: el que li ve de gust. */
+  atenta: THREE.Vector3 | null = null;
+  /** (1701) El cap: cap on el té girat, amb quina velocitat, cap on el vol i quant s'hi està. */
+  private gira = { x: 0, y: 0, vx: 0, vy: 0, tx: 0, ty: 0, espera: 1.5 };
+  private quieta = { t: 0, proper: 3, n: '', u: 0, w: 0, fins: 0 };
   /** Sense variants de quieta (durant les converses: res que distregui). */
   quietaFixa = false;
   private gest = { t: 1, on: new THREE.Vector3() };   // allarga el braç cap a un punt (agafar, obrir): t de 0 a 1
@@ -585,7 +589,7 @@ export class Bruna {
   }
   /** El que va després de la pose: els ulls i la trena. */
   private acaba(dt: number, v: number): void {
-    if (this.ulls) { this.grup.updateMatrixWorld(true); this.ulls.pas(dt, 1 - Math.min(1, v / 2)); }
+    if (this.ulls) { this.grup.updateMatrixWorld(true); this.ulls.pas(dt, 1 - Math.min(1, v / 2), this.atenta); }
     if (this.trena) {
       const { p } = this.trena; this.grup.updateMatrixWorld(true); this.trena.pas(dt);
       for (let i = 0; i < p.length - 1; i++) this.apuntaMon(`Trena${i + 1}`, `Trena${i + 2}`, DIR.subVectors(p[i + 1], p[i]), 1);
@@ -615,17 +619,18 @@ export class Bruna {
   private variaQuieta(dt: number, pd: number): void {
     const q = this.quieta, I = this.info as Record<string, { durada: number }>, totes = ['dreta2', 'dreta3', 'dreta4', 'dreta5'].filter((n) => this.accions.has(n));
     if (!totes.length) return;
-    const quieta = pd > 0.9 && this.estat === 'terra' && this.casc === null && !this.quietaFixa;
-    q.t = quieta ? q.t + dt : 0;
+    const quieta = pd > 0.9 && this.estat === 'terra' && (this.casc === null || this.casc >= 1) && !this.quietaFixa;
+    // (1701) cada cop que s'atura torna a comptar: abans l'espera era la del compte vell, i després d'una estona caminant podia passar un minut sencer sense moure's
+    if (!quieta) { q.t = 0; q.proper = 2.5 + Math.random() * 4; } else q.t += dt;
     if (!q.n && quieta && q.t > q.proper) {
       const n = totes.filter((x) => x !== q.n)[Math.floor(Math.random() * totes.length)] ?? totes[0];
-      q.n = n; q.u = 0; q.fins = Math.min(I[n].durada * (I[n].durada < 5 ? 2 : 1), 10); this.accions.get(n)!.time = 0;
+      q.n = n; q.u = 0; q.fins = Math.min(I[n].durada * (I[n].durada < 5 ? 2 : 1), 14); this.accions.get(n)!.time = 0;
     }
     if (!q.n) return;
     q.u += dt; const a = this.accions.get(q.n)!; a.time = (a.time + dt) % I[q.n].durada;
     const vol = quieta && q.u < q.fins - 1.4 ? 1 : 0; q.w += (vol - q.w) * Math.min(1, dt * (quieta ? 1.6 : 6));
     a.setEffectiveWeight(pd * q.w); const d = this.accions.get('dreta')!; d.setEffectiveWeight(d.getEffectiveWeight() * (1 - q.w));
-    if (q.w < 0.01 && (q.u > q.fins || !quieta)) { a.setEffectiveWeight(0); q.n = ''; q.proper = q.t + 7 + Math.random() * 10; }
+    if (q.w < 0.01 && (q.u > q.fins || !quieta)) { a.setEffectiveWeight(0); q.n = ''; q.proper = q.t + 2.5 + Math.random() * 5; }
   }
   /** Asseguda: el cos parteix de la pose dreta, es doblega endavant (`inclina` vegades el de la bici; negatiu, enrere: als rems), i les mans i els peus van on toca. */
   animaBici(dt: number, m: Muntada, inclina = 1): void {
@@ -686,7 +691,17 @@ export class Bruna {
   }
 
   /** Mentre camina, el cap no va clavat: mira una mica cap aquí i cap allà. */
-  private mira(_dt: number, v: number): void {
+  private mira(dt: number, v: number): void {
+    // (1701, 1705) parada, mira al voltant: s'hi gira, s'hi està una estona i torna; si parla amb algú, el mira. Una molla sense rebot, que no hi hagi cops
+    const c = this.gira, a = this.atenta, lliure = this.estat === 'terra' && this.pesParet < 0.01; c.espera -= dt;
+    if (a && lliure) { const dx = a.x - this.pos.x, dz = a.z - this.pos.z, y = Math.atan2(dx, dz) - this.rumb; c.tx = THREE.MathUtils.clamp(Math.atan2(Math.sin(y), Math.cos(y)), -0.95, 0.95); c.ty = THREE.MathUtils.clamp(-Math.atan2(a.y - this.pos.y - 1.55, Math.hypot(dx, dz)), -0.35, 0.35); c.espera = 0.8; }
+    else if (!lliure || v > 0.3 || this.ajupida || this.agafat || this.gesto) { c.tx = c.ty = 0; c.espera = Math.max(c.espera, 1.2); }
+    else if (c.espera < 0) { const torna = Math.abs(c.tx) > 0.2 && Math.random() < 0.55; c.tx = torna ? (Math.random() - 0.5) * 0.2 : (Math.random() < 0.5 ? -1 : 1) * (0.28 + Math.random() * 0.5); c.ty = torna ? 0 : -0.12 + Math.random() * 0.26; if (this.quietaFixa) { c.tx *= 0.3; c.ty *= 0.4; } c.espera = torna ? 2 + Math.random() * 3.5 : 1.2 + Math.random() * 2.6; }
+    const W = a ? 5 : 3.6, h = Math.min(dt, 0.05); c.vx += (W * W * (c.tx - c.x) - 2 * W * c.vx) * h; c.vy += (W * W * (c.ty - c.y) - 2 * W * c.vy) * h; c.x += c.vx * h; c.y += c.vy * h;
+    if (Math.abs(c.x) + Math.abs(c.y) > 0.004) {
+      this.grup.updateMatrixWorld(true); this.giraMon('Spine1', Y, c.x * 0.12); this.giraMon('Neck', Y, c.x * 0.36); this.giraMon('Head', Y, c.x * 0.52);
+      this.giraMon('Head', DIR2.set(Math.cos(this.rumb + c.x), 0, -Math.sin(this.rumb + c.x)), c.y);
+    }
     const x = this.rellotge, w = Math.min(1, v) * (1 - THREE.MathUtils.smoothstep(v, 2, 3.5)) * (1 - this.pesParet), g = (Math.sin(x * 0.41) * Math.sin(x * 0.17 + 1) * 0.30 + Math.sin(x * 0.93 + 2) * 0.04) * w; if (w < 0.01) return;
     this.grup.updateMatrixWorld(true); this.giraMon('Neck', Y, g * 0.45); this.giraMon('Head', Y, g * 0.55);
     this.giraMon('Head', DIR2.set(Math.cos(this.rumb), 0, -Math.sin(this.rumb)), (0.03 + Math.sin(x * 0.29 + 5) * 0.05) * w);
