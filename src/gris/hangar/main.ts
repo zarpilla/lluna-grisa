@@ -419,11 +419,18 @@ function zona(p: THREE.Vector3): Zona {
   return 'hangar';
 }
 const sala = (x0: number, x1: number, alt = 2.75) => (p: THREE.Vector3) => ({ pos: V(clamp(p.x + 0.5, x0 + 3.2, x1 - 3.2), alt, FONS - 0.35), mira: V(p.x, 1.0, 1.9), q: 0.35, fov: 64 });
+let aReixa = false;
 const CAMERES: Record<Exclude<Zona, 'hangar'>, (p: THREE.Vector3) => { pos: THREE.Vector3; mira: THREE.Vector3; q: number; fov?: number }> = {
   taller: sala(0, 24, 4.6), lavabo: () => ({ pos: V(27.4, 2.8, 5.6), mira: V(25.6, 0.9, 1.4), q: 0.4, fov: 66 }), passadis: sala(28, 40), comptadors: sala(40, 60, 3.1),
   canal: (p) => ({ pos: V(clamp(p.x + 3, 63, 89), 2.7, FONS - 0.3), mira: V(p.x, 0.4, 2.2), q: 0.35, fov: 66 }),      // (de biaix: just a sobre es veia el monyo i mig cos tallat; 1515)
   // (1688) de prop: la reixa i la corda que en surt; i la palanca de la bomba
-  cambra: () => e.fase === 'embus' ? { pos: V(202.7, 1.5, 3.05), mira: V(203.7, 0.3, 1.35), q: 0.75, fov: 62 } : e.fase === 'bomba' ? { pos: V(200.55, 1.65, 2.55), mira: V(201.95, 0.85, 1.05), q: 0.65, fov: 62 } : ({ pos: V(203.75, 2.15, 0.2), mira: V(201.3, 0.6, 2.0), q: 0.25, fov: 74 }),      // (a la cantonada de la purga, la purga no sortia: 1522; a 203,2 la bomba li quedava a tocar, una falca blanca: 1621)
+  cambra: (p) => {
+    if (e.fase === 'bomba') return { pos: V(200.55, 1.65, 2.55), mira: V(201.95, 0.85, 1.05), q: 0.65, fov: 62 };      // (1688) la palanca, de prop
+    // (1700) a la reixa, des de la cantonada de davant: l'Iri sencera, la reixa i la bomba (abans la càmera li quedava a la motxilla); per a la purga, des de
+    // l'altra banda (a la cantonada de la purga, la purga no sortia: 1522; a 203,2 la bomba li quedava a tocar, una falca blanca: 1621)
+    aReixa = e.fase === 'embus' || (e.fase !== 'purga' && p.x > (aReixa ? 202.1 : 202.6));
+    return aReixa ? { pos: V(200.95, 2.0, 2.96), mira: V(203.15, 0.72, 1.45), q: 0.85, fov: 60 } : { pos: V(203.75, 2.15, 0.2), mira: V(201.3, 0.6, 2.0), q: 0.25, fov: 74 };
+  },
 };
 
 const MIG = 0.075;      // on s'atura l'aigua mentre la reixa és embussada (m)
