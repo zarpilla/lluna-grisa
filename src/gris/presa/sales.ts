@@ -104,6 +104,7 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
 
   // ---- 1 · La resclosa: la porta de fora (cap al llac) és a la paret del fons ----
   terra(0.5, 10, 7); cx(2.8, 8.2, 6.7, 7, -6, 0, '#5c5546'); sostre(1, 10, 11.1); pX(0.7, 7, 11.1, 0, FONS); pX(10, 7, 11.1, 0, FONS, [3.3, 4.9, 2.3]); pZ(-G, 7, 11.1, 1, 10, [2.8, 8.2, 3.6]); pZ(FONS, 7, 11.1, 1, 10);
+  for (const [x0, x1] of [[2.3, 2.8], [8.2, 8.7]]) solta(x0, x1, 6.6, 11, -1.4, 0, MUR).mesh.visible = false;      // (1696) ni als costats de la porta, on es queia al buit
   const invisible = solta(2.8, 8.2, 7, 11, -1.4, -1.2, MUR); invisible.mesh.visible = false;                     // enfora no s'hi torna
   // per la porta de fora, la galeria que hi havia sota l'aigua: mullada, amb la marca de l'aigua i els llims a sota, i el llac buit al fons (1378)
   { const g = new THREE.Group(); scene.add(g);
@@ -142,6 +143,7 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
   const terraMoll = new THREE.Mesh(new THREE.PlaneGeometry(9, FONS).rotateX(-Math.PI / 2), mollM); terraMoll.position.set(5.5, 7.03, FONS / 2); terraMoll.renderOrder = 1; scene.add(terraMoll);
   // la roda del desguàs: un cos que no deixa que l'Iri s'hi fiqui a dins quan la fa girar
   b.solta(1.25, 7, 2.5, 0.5, 1.4, 0.7, FERRO).mesh.visible = false;
+  solta(9.72, 10, 7, 8.7, 0.4, 2.9, FUSTA).mesh.visible = false;      // (1696) els abrics del penjador
   cx(9.86, 9.98, 8.75, 8.85, 0.4, 2.9, FUSTA, false);
   for (let i = 0; i < 5; i++) { const z = 0.65 + i * 0.5; placa(scene, String(i + 1), V(9.84, 8.95, z), 0.16, 0.16, { ry: -Math.PI / 2, px: 380 }); peca(scene, cil(0.015, 0.12, 'x'), '#3c4248', V(9.82, 8.72, z)); if (i !== 1 && i !== 4) peca(scene, new THREE.BoxGeometry(0.16, 1.05, 0.4), '#3a4a63', V(9.82, 8.15, z)); }
   const rodaA = roda(scene, V(1.2, 8.1, 2.5), Math.PI / 2); cx(1, 1.12, 7, 8.1, 2.4, 2.6, FERRO, false);
@@ -161,6 +163,8 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
   const tub = (x0: number, x1: number) => peca(scene, cil(0.2, x1 - x0, 'x'), FERRO, V((x0 + x1) / 2, 3, 2));
   const tubs = { entra: tub(17.5, 19.5), bomba: tub(19.5, 21.7), surt: tub(24.1, 26.3), pes: tub(26.3, 31.9), puja: peca(scene, cil(0.2, 7.6, 'y'), FERRO, V(31.9, 6.8, 2)), fora: peca(scene, cil(0.2, 2, 'z'), FERRO, V(26.3, 3, 1)) };
   cx(17.5, 19.6, 2, 3.2, 1.8, 2.2, MUR); cx(24.4, 31.9, 2, 2.8, 1.85, 2.15, MUR);
+  // (1696) les brides i les canonades que es travessaven, el volant i l'indicador del dipòsit
+  for (const [x0, x1, h, z0, z1] of [[19.6, 21.25, 1.2, 1.7, 2.3], [26, 26.6, 1.3, 0, 1.85], [20.15, 20.65, 1.6, 0, 0.5], [22.2, 23.6, 2.4, 3, 3.3], [32.15, 32.55, 2.2, 0.2, 0.7]]) solta(x0, x1, 2, 2 + h, z0, z1, FERRO).mesh.visible = false;
   const rodaE = roda(scene, V(19.5, 3.35, 2.3)), palancaP = peca(scene, new THREE.BoxGeometry(0.07, 0.6, 0.07), TOCA, V(30.3, 3.4, 2.4));
   cx(30.1, 30.5, 2, 3.2, 2.2, 2.45, FERRO);
   const fletxa = new THREE.Group(); fletxa.position.set(26.3, 3.35, 2.25); scene.add(fletxa); { const m = new THREE.MeshStandardNodeMaterial({ color: new THREE.Color(TOCA) }), a = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.1, 0.06), m), p = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.26, 4).rotateZ(-Math.PI / 2), m); p.position.x = 0.4; fletxa.add(a, p); }
@@ -195,7 +199,7 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
   const dipAigua = peca(dip, new THREE.BoxGeometry(1.1, 1, 1.8), '#3d8ba0', V(38.3, 0, 2.1));
   const cables = [peca(scene, cil(0.025, 1, 'y'), '#2a2d30', V(36.35, 0, 2.1)), peca(scene, cil(0.025, 1, 'y'), '#2a2d30', V(38.3, 0, 2.1))], politja = peca(scene, new THREE.TorusGeometry(0.95, 0.07, 8, 40), FERRO, V(37.32, 17.2, 2.1));
   const terraGabia = b.solta(36.35, 0, 3.1, 2.6, 0.2, 4.5, FERRO); terraGabia.mesh.visible = false;
-  const limits = [solta(35.1, 35.2, 1, 19, 0.6, 2.4, MUR), solta(35.1, 35.2, 1, 19, 4.4, 5.4, MUR), solta(37.5, 37.6, 1, 19, 0.6, 3.5, MUR)]; for (const l of limits) l.mesh.visible = false;
+  const limits = [solta(35.1, 35.2, 1, 19, 0.6, 2.4, MUR), solta(35.1, 35.2, 1, 19, 4.4, 5.4, MUR), solta(37.5, 37.6, 1, 19, 0.6, 3.5, MUR), solta(35.1, 37.6, 1, 19, 0.85, 1.06, MUR)]; for (const l of limits) l.mesh.visible = false;
   const reixa = (x: number, y: number, z0: number, z1: number) => { const s = solta(x, x + 0.06, y, y + 2.4, z0, z1, FERRO); s.mesh.visible = false; const g = new THREE.Group(); for (let z = z0; z <= z1 + 0.01; z += 0.2) peca(g, cil(0.016, 2.3, 'y'), '#3c4248', V(x, y + 1.15, z)); scene.add(g); return { posa: (si: boolean) => { s.solida(si); g.visible = si; } }; };
   const reixes = [reixa(34.85, 2, 2.4, 4.4), reixa(37.62, 7, 3.5, 5.2), reixa(34.85, 12, 2.4, 4.4)];
   pas(33.3, 35, 12, 2.4, 4.4);
@@ -203,6 +207,7 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
   // ---- 3 · Els comptadors, i l'armari per amagar-s'hi ----
   terra(20, 33, 12); sostre(20, 33, 15.4); pX(33, 12, 15.4, 0, FONS, [2.4, 4.4, 2.4]); pX(19.7, 12, 15.4, 0, FONS, [4.1, 5.7, 2.3]); pZ(-G, 12, 15.4, 20, 33); pZ(FONS, 12, 15.4, 20, 33);
   cx(21, 32.4, 12, 12.5, 0, 0.55, FERRO); cx(21, 32.4, 12.5, 15, 0, 0.25, '#55524c');
+  for (const [x0, x1, h, z0, z1] of [[22, 23, 1.2, 2.2, 3.02], [22.3, 22.7, 0.5, 3.2, 3.6], [31.95, 32.5, 0.5, 5.25, 5.9]]) solta(x0, x1, 12, 12 + h, z0, z1, FUSTA).mesh.visible = false;      // (1696) l'escriptori, el tamboret i la paperera (models/sales.py)
   const agulles: { m: THREE.Mesh; v: number }[] = [];
   // (1594) comptadors de debò (comptadors.ts), i les agulles més lentes (l'AQUA anava a 4 rad/s)
   const rellotge = (x: number, y: number, r: number, nom: string, v: number) => { agulles.push({ m: comptador(scene, x, y, r), v: v * 0.28 }); placa(scene, nom, V(x, y - r * 1.13 - 0.12, 0.28), Math.max(0.7, r * 1.8), 0.17, { px: nom.length > 10 ? 52 : 80 }); return agulles.length - 1; };
@@ -244,6 +249,7 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
   // al fons hi treballa algú, darrere d'una mampara glaçada
   vidre(scene, FONS, 2.6, V(16, 17.75, FONS / 2), Math.PI / 2, 0.86, 0.3); { const s = solta(15.9, 16.1, 16.4, 20, 0, FONS, FERRO); s.mesh.visible = false; } cx(15.95, 16.05, 16.4, 16.5, 0, FONS, FERRO, false); cx(15.95, 16.05, 19, 19.08, 0, FONS, FERRO, false);
   const escriu = ombra(scene, true); escriu.position.set(15.94, 17.35, 2.6); escriu.rotation.y = -Math.PI / 2;
+  for (const [x0, x1, h, z0, z1] of [[1.2, 5.2, 2.2, 5.7, 6.2], [6.1, 6.6, 0.95, 5.3, 5.85]]) solta(x0, x1, 16.4, 16.4 + h, z0, z1, FERRO).mesh.visible = false;      // (1696) els arxivadors i la cadira
   const portaDalt = solta(-6.36, -6.24, 16.4, 18.75, 0.45, 2.15, '#a4553f');
 
   // ---- L'escala de dalt i 7 · la caseta ----
@@ -257,6 +263,7 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
     t(0.5, 0.26, 0.3, '#3e4640', -20.15, 24.11, 0.3); t(0.2, 0.12, 0.01, '#d8d0b4', -20.2, 24.13, 0.46); peca(g, cil(0.025, 0.04, 'z'), TOCA, V(-19.98, 24.1, 0.47)); peca(g, cil(0.006, 0.6, 'y'), FERRO, V(-19.95, 24.5, 0.2));      // la ràdio
     peca(g, new THREE.CylinderGeometry(0.045, 0.04, 0.1, 14), '#e9e4d8', V(-19.4, 24.03, 0.55)); t(0.3, 0.01, 0.22, '#e6dfcd', -19.3, 23.98, 0.35);       // una tassa i un full
     t(0.45, 0.05, 0.42, FERRO, -19.7, 23.68, 1.2); t(0.45, 0.5, 0.04, FERRO, -19.7, 23.95, 1.42); for (const [dx, dz] of [[-0.2, -0.18], [0.2, -0.18], [-0.2, 0.18], [0.2, 0.18]]) t(0.03, 0.46, 0.03, FERRO, -19.7 + dx, 23.43, 1.2 + dz);
+    solta(-20.65, -19, 23.2, 24, 0, 0.8, FUSTA).mesh.visible = false; solta(-20.05, -19.35, 23.2, 24, 0.9, 1.5, FERRO).mesh.visible = false;      // (1696)
     vesteix('dins', [{ nom: 'caseta', pare: scene, pos: V(-20, 23.2, 0), grisos: [g] }], 'caseta');
     placa(scene, T.retols.guardia, V(-18.4, 24.9, 0.02), 0.45, 0.55, { fons: '#ece6d6' });
     rotul(scene, T.retols.cota90, V(-20.66, 25.3, 1.3), 0.9, 0.25, Math.PI / 2, '#2f2d29', 0.7); } barana(V(-15, 23.2, 2.3), V(-15.02, 23.2, 2.3));

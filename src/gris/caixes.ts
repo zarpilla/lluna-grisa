@@ -70,6 +70,12 @@ export class Caixes {
     this.mon.createCollider(RAPIER.ColliderDesc.cuboid(l / 2, 0.05, ample / 2).setTranslation(c.x, c.y, c.z).setRotation(q).setFriction(0.8));
   }
 
+  /** Un cos invisible amb la planta que calgui (punts x, z, al voltant de l'origen; en surt l'envolupant convexa), per a models que no són una caixa (1696). */
+  prisma(planta: [number, number][], x: number, y: number, z: number, h: number, gir = 0): Solta {
+    const c = RAPIER.ColliderDesc.convexHull(new Float32Array(planta.flatMap(([a, b]) => [a, 0, b, a, h, b])))!;
+    const m = new THREE.Mesh(); m.visible = false; return new Solta(m, this.mon.createCollider(c.setTranslation(x, y, z).setRotation(new THREE.Quaternion().setFromAxisAngle(Y, gir)).setFriction(0.8)));
+  }
+
   private cos(x: number, y: number, z: number, w: number, h: number, d: number, gir: number): RAPIER.Collider {
     const q = new THREE.Quaternion().setFromAxisAngle(Y, gir);
     return this.mon.createCollider(RAPIER.ColliderDesc.cuboid(w / 2, h / 2, d / 2).setTranslation(x, y + h / 2, z).setRotation(q).setFriction(0.8));

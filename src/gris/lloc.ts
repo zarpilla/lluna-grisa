@@ -6,6 +6,7 @@ import { abs, cameraPosition, dot, mx_noise_float, normalWorld, normalize, posit
 import { carregaGlb } from './glb';
 import type { Graons } from '../bruna';
 import { Caixes } from './caixes';
+import { GIR_ESCOLA, aEscola } from './escola';
 import { Pintada, paper } from './pintada';
 import { T as T_ } from './veus';
 import { CASA, NAU, POBLE, PRESA, TERRA_POBLE } from './mides';
@@ -88,7 +89,17 @@ export async function feLloc(scene: THREE.Scene, mon: RAPIER.World, alcada: (x: 
     solid(3.5, T, 4.2, 0.45, 1.1, 1.95);                                                                    // el banc del punt de recollida
     const test = (x: number, z: number, r: number) => mon.createCollider(RAPIER.ColliderDesc.cylinder(0.35, r + 0.04).setTranslation(x, T + 0.35, z).setFriction(0.8));
     for (const [u, v, r] of [[-2.13, 4.35, 0.19], [-3.98, 4.3, 0.15]]) { const p = aE(u, v); test(p.x, p.z, r); }    // els de la porta de l'escola
-    for (const [u, v, r] of [[0.98, 3.85, 0.19], [1.35, 3.75, 0.15], [-1.38, 3.78, 0.17], [-5.35, 3.2, 0.22]]) test(CASA.x + u, CASA.z + v, r); }   // els del carrer
+    for (const [u, v, r] of [[0.98, 3.85, 0.19], [1.35, 3.75, 0.15], [-1.38, 3.78, 0.17], [-5.35, 3.2, 0.22]]) test(CASA.x + u, CASA.z + v, r); test(3.85, 2.75, 0.22); }   // els del carrer
+  // (1696) el que surt dels models i no tenia cos: la xarxa de la porteria, els seients dels gronxadors, les canyes dels dos horts, el tronc de la plaça, la roba
+  // del costat de la casa i els testos de les altres portes
+  { const h = T - 0.1; solid(33.57, h, -52.17, 3.1, 1.7, 0.75, -0.674); solid(-14.85, h, -33.5, 4.9, 1.7, 0.75, -1.382); solid(24.9, h, -46.85, 0.6, 3, 0.55); solid(12.1, h, -60.2, 2.6, 1.6, 0.35);
+    const gE = Math.atan2(P.x - 47, P.z + 52), s = V(3.6, 0, 10).applyAxisAngle(V(0, 1, 0), gE).add(V(47, 0, -52)); solid(s.x, h, s.z, 2.3, 1.3, 0.6, gE);
+    for (const [x, b] of [[14.4, 1], [17.4, -1]]) { const q = aEscola(x, 0, 1.4 + b * 1.85); solid(q.x, h, q.z, 1.4, 1.7, 2.6, GIR_ESCOLA); }
+    for (const [z, w, d] of [[4.1, 0.75, 1.9], [5.6, 0.85, 1.2], [6.8, 0.9, 1.4]]) solid(4.4, T, z, w, 0.45, d);                                       // les maletes del punt de recollida
+    for (const x of [11.4, 14.4, 17.4]) for (const b of [1, -1]) { const q = aEscola(x + 1.42, 0, 1.4 + b * 0.64); solid(q.x, h, q.z, 0.46, 0.8, 0.08, GIR_ESCOLA); }      // els cartells amb el nom
+    { const q = aEscola(17.45, 0, 3.84); mon.createCollider(RAPIER.ColliderDesc.cylinder(0.6, 0.12).setTranslation(q.x, T + 0.6, q.z)); }                // la tomaquera
+    for (const [a, z, w, d] of [[1, -26, 9, 7], [42, -26, 8, 7], [24, -8, 9, 7], [-22, -32, 9, 7]]) { const g = Math.atan2(P.x - a, P.z - z);
+      for (const [u, v, r] of [[-w * 0.22 + 0.95, d / 2 + 0.35, 0.19], [-w * 0.22 - 0.9, d / 2 + 0.3, 0.15]]) { const p = V(u, 0, v).applyAxisAngle(V(0, 1, 0), g); mon.createCollider(RAPIER.ColliderDesc.cylinder(0.35, r + 0.04).setTranslation(a + p.x, T + 0.35, z + p.z).setFriction(0.8)); } } }
   c.grup = 'tot';
 
   // ---- La casa de la bomba ----

@@ -58,8 +58,11 @@ const ronda = { on: false, i: 1, t: 0, vista: 0, calma: 0 }, creua = { on: false
 /** Fa caminar una ombra per una llista de punts. Cert quan arriba al punt `i`. */
 function camina(o: Ombra | Persona, on: THREE.Vector3, vel: number, dt: number): boolean { const v = on.clone().sub(o.g.position).setY(0), l = v.length(); if (l < vel * dt) { o.g.position.copy(on); return true; } o.mou(dt, vel, Math.atan2(v.x, v.z)); o.g.position.addScaledVector(v.divideScalar(l), vel * dt); return false; }
 const capVet = () => { const o = bruna.os('Head'); return o ? o.getWorldPosition(V()) : bruna.pos.clone().setY(1.55); };
+/** (1696) La gent també topa. Cinemàtics: la vista (veuCap) i la càmera no els compten. Mentre la Vet hi és a tocar no s'encenen, que no hi quedi a dins. */
+const cossosGent = [figura, guarda, doble].map((o) => { const cos = mon.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased()); return { o, cos, c: mon.createCollider(RAPIER.ColliderDesc.capsule(0.55, 0.26).setFriction(0), cos) }; });
+function topaGent(): void { for (const { o, cos, c } of cossosGent) { const p = o.g.position, d = aPla(p, bruna.pos); cos.setTranslation({ x: p.x, y: p.y + 0.85, z: p.z }, false); c.setEnabled(o.g.visible && d < 6 && (c.isEnabled() || d > 0.62)); } }
 function pasGent(dt: number): void {
-  const cap = capVet(), vel = Math.hypot(bruna.vel.x, bruna.vel.z), quiet = e.ocupada || e.negre;
+  topaGent(); const cap = capVet(), vel = Math.hypot(bruna.vel.x, bruna.vel.z), quiet = e.ocupada || e.negre;
   if (e.fase === 'segueix' && !quiet) {
     dona.pas(dt, { pos: bruna.pos, cap, vel }); const mou = ['camina', 'afany'].includes(dona.estat); figura.g.position.copy(dona.pos); figura.mou(dt, mou ? (dona.estat === 'afany' ? 3.6 : 1.4) : 0, dona.rumb, 30); figura.fes(dona.estat === 'mira' ? 'mira' : 'dreta'); figura.fanal = cobert(Math.round(dona.pos.x / CEL), Math.round(dona.pos.z / CEL)) ? 0.06 : dona.fanalet;
     if (dona.estat === 'avisa' && dona.t < dt * 1.5) { so.to(210, 170, 0.35, 0.05); un('gira', () => C('ba-gira')); }

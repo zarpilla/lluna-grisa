@@ -8,7 +8,7 @@
 import * as THREE from 'three/webgpu';
 import { Caixes, type Solta } from '../caixes';
 import type { AcabatSales } from '../presa/acabat';
-import { llancadora } from '../llancadora';
+import { PLANTA, llancadora } from '../llancadora';
 import { vesteix } from '../portes';
 import { banc, cabinaVet, caixaEines, carroRecanvis, cistell, contenidors, granota, prestatge, rentadora } from './mobles';
 import { aiguaPurga, armari as feArmari, bocaAcoblament, bomba, cabina6, trapa as feTrapa, valvulaManega } from './peces';
@@ -164,8 +164,9 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
   const vidreCap = new THREE.Mesh(new THREE.PlaneGeometry(1.05, 1.4), vidreMg.material); vidreCap.position.set(133.25, 1.35, 0.07); vidreCap.renderOrder = 2; scene.add(vidreCap);
   // l'hangar: les dues que volen, la 6 al racó i la cabina de control (una finestra amb llum, amunt, al fons)
   // les llançadores (models/llancadora.py, amb src/gris/llancadora.ts; 1625): aquí només en queda el cos invisible que topa
-  NAUS.forEach(([x, z, n, gir]) => { const l = llancadora(n); l.position.set(x, 0, z); l.rotation.y = gir; scene.add(l); b.solta(x, 0, z, 5.4, 3.4, 3.4, '#9c9a92', { gir }).mesh.visible = false; });
-  const carroGris = carroRecanvis(scene, 161.1, 162, 5.8, 6.8, 0.9); solta(161.1, 162, 0, 0.9, 5.8, 6.8, FERRO).mesh.visible = false;      // (1561) el cub gris era això
+  NAUS.forEach(([x, z, n, gir]) => { const l = llancadora(n); l.position.set(x, 0, z); l.rotation.y = gir; scene.add(l); b.prisma(PLANTA, x, 0, z, 3.4, gir); });
+  cossosNimbus(solta, b);
+  const carroGris = carroRecanvis(scene, 161.1, 162, 5.8, 6.8, 0.9); solta(160.8, 162.1, 0, 0.95, 5.8, 6.9, FERRO).mesh.visible = false;      // (1561) el cub gris era això
   placa(scene, 'FORA DE SERVEI.\nNO HI HA FORA DE SERVEI.', V(165.5, 1.9, 5.12), 1.9, 0.55, { fons: '#e8c94a' });
   const diposit6 = peca(scene, new THREE.CylinderGeometry(0.052, 0.052, 1, 20), '#3f93aa', V(168.2, 0.5, 5.2)); cx(168.1, 168.3, 0, 2.0, 5.1, 5.14, '#2a2c2e', false);
   const finestraCtl = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 1.1), new THREE.MeshStandardNodeMaterial({ color: 0xdfe6e2, emissive: 0xffe2b0, emissiveIntensity: 0.6, transparent: true, opacity: 0.7, depthWrite: false })); finestraCtl.position.set(166.5, 4.6, 0.07); finestraCtl.renderOrder = 2; scene.add(finestraCtl);
@@ -206,6 +207,14 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
     /** (1595) el que l'acabat de Blender substitueix: només amb les caixes grises */
     grisos: [bombaGris, ...cabina.gris, rodet2, taulaRadio, llitera, trapa, contenidorsGris, ...trams.map((t) => t.valvula.userData.cos as THREE.Object3D), bocaGris, ...granotes, rentadoraGris, cistellGris, bancGris,
       ...armari.grup.children.filter((o) => o !== armari.porta), ...prestatges, carroGris] };
+}
+
+/** (1696) El que es veu i no tenia cos: la boca d'acoblament i la seva comporta oberta, les granotes, la rentadora, l'armari, la purga, els muntants de
+ *  l'hangar i les puntes de la bomba. */
+function cossosNimbus(solta: (x0: number, x1: number, y0: number, y1: number, z0: number, z1: number, c: string) => Solta, b: Caixes): void {
+  for (const [x0, x1, h, z0, z1] of [[80, 81.05, 1.4, 2.35, 3.85], [90.4, 95.7, 1.9, 0, 0.6], [96.1, 98.1, 1.6, 0, 1.4], [100, 101.95, 2.3, 0, 1.2], [127.2, 130.8, 2.2, 0, 0.6], [-3.2, -0.1, 1.2, 0.1, 1.02], [-3.7, -3, 0.6, 0.3, 1.5],
+    [139.35, 139.9, 3, 0, 0.5], [144.45, 145.05, 3, 0, 0.5], [149.65, 150.15, 3, 0, 0.5], [155, 155.5, 3, 0, 0.5], [160, 160.55, 3, 0, 0.5]]) solta(x0, x1, 0, h, z0, z1, FERRO).mesh.visible = false;
+  b.solta(81.75, 0, 2.02, 1.7, 1.5, 0.35, FERRO, { gir: 0.38 }).mesh.visible = false;
 }
 
 /** La Gris per la finestra de la cabina: una lluna grisa i el raig de la Draga, que hi baixa. */

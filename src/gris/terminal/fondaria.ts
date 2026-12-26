@@ -37,7 +37,7 @@ export async function fondaria(scene: THREE.Object3D, mon: RAPIER.World): Promis
   const carro = new THREE.Group(); carroRecanvis(carro as unknown as THREE.Scene, -0.6, 0.6, -0.45, 0.45, 0.85);
   { const f = new THREE.Mesh(new THREE.BoxGeometry(1.12, 0.03, 0.82), new THREE.MeshStandardNodeMaterial({ color: '#8a6e4c', roughness: 0.85 })); f.position.y = 0.3; f.receiveShadow = true; carro.add(f); }      // el fons
   apaga(carro, 0.5); posa(carro, 53.2, 3.7, -0.6, 1.2, 0.85, 0.9);
-  const eines = new THREE.Group(); caixaEines(eines as unknown as THREE.Scene, V(0, 0.15, 0), '#b8452f'); posa(eines, 52.2, 4.35, 0.9, 0.5, 0.3, 0.3, false);
+  const eines = new THREE.Group(); caixaEines(eines as unknown as THREE.Scene, V(0, 0.15, 0), '#b8452f'); posa(eines, 52.2, 4.35, 0.9, 0.5, 0.3, 0.3);
 
   // els cables per terra: dels rellotges als bidons i del quadre al carro
   const goma = new THREE.MeshStandardNodeMaterial({ color: '#17191a', roughness: 0.75 });

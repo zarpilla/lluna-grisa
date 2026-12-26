@@ -13,6 +13,9 @@ function numero(n: string): THREE.MeshStandardNodeMaterial {
   return new THREE.MeshStandardNodeMaterial({ map: t, transparent: true, roughness: 0.7, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
 }
 
+/** La planta del cos (caixes.ts, prisma): el morro, cap a −x, i la cua sobresurten del dipòsit (1696). */
+export const PLANTA: [number, number][] = [[-3.35, -0.85], [-3.35, 0.85], [-2.75, 1.4], [-2.0, 1.72], [2.2, 1.72], [3.3, 1.5], [3.3, -1.5], [2.2, -1.72], [-2.0, -1.72], [-2.75, -1.4]];
+
 let model: Promise<THREE.Mesh> | null = null;
 
 /** `lluny`: només es veu de lluny, amb les textures petites (la vall ja en té moltes). El model hi arriba quan s'ha baixat. */
