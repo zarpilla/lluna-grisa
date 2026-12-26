@@ -616,8 +616,8 @@ def magatzem():
 
 
 def carro():
-    """El carro de recanvis de l'hangar (x 150,6..151,5, z 5,8..6,8): el bastidor de ferro amb rodes, la caixa de llistons i el que hi ha a dins."""
-    on = FIXES['carro']; x0, x1, z0, z1, alt = 150.6, 151.5, 5.8, 6.8, .9; w, d, cx, cz = x1 - x0, z1 - z0, (x0 + x1) / 2, (z0 + z1) / 2
+    """El carro de recanvis de l'hangar (x 161,1..162, z 5,8..6,8): el bastidor de ferro amb rodes, la caixa de llistons i el que hi ha a dins."""
+    on = FIXES['carro']; x0, x1, z0, z1, alt = 161.1, 162., 5.8, 6.8, .9; w, d, cx, cz = x1 - x0, z1 - z0, (x0 + x1) / 2, (z0 + z1) / 2
     caixa((cx, .17, cz), (w, .05, d), 'ferro', on, bis=.008)
     for x in (x0 + .1, x1 - .1):
         for z in (z0 + .1, z1 - .1):

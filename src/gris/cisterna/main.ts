@@ -20,7 +20,7 @@ import { T, Veus, type Linia, type Tria } from '../veus';
 import { esperaTitol, passaA, segueixProva } from '../part';
 import { Recordatori, grupDe } from '../recordatori';
 import { placa } from '../presa/sales';
-import { ENCALLADES, ENTRADA, FONS, HANGAR, MANEGA, RESCLOSES, TRAMS, acabatPeces, feSales, type Pla } from './sales';
+import { ENCALLADES, ENTRADA, FONS, HANGAR, HANGAR_X, MANEGA, NAUS, RESCLOSES, TRAMS, acabatPeces, feSales, type Pla } from './sales';
 import { decideix, desaCisterna, desaFora, desaTemps, esborraCisterna, llegeixCisterna, posaZona } from '../desa';
 import { statsTram } from '../estadistiques';
 import { despres, tempsJoc } from '../temps';
@@ -43,15 +43,19 @@ const engega = () => { so.engega(); if (!Q.has('sensemusica')) musica.engega(); 
 // ---- La llum: un focus al sostre que la segueix, i una mica d'ambient (al pròleg, només la ràdio) ----
 const ambient = new THREE.HemisphereLight(0xdfe4ea, 0x5a5148, 0.85), focus = new THREE.SpotLight(0xffe6c4, 60, 16, 1.05, 0.85, 1.6), omple = new THREE.PointLight(0xc9dcf0, 14, 18, 1.5);
 focus.castShadow = true; focus.shadow.mapSize.set(1024, 1024); focus.shadow.bias = -0.0006; focus.shadow.normalBias = 0.02; focus.shadow.camera.near = 0.3; scene.add(ambient, focus, focus.target, omple, llumAvis);
+// (2026-12-26) un focus a sobre de cada nau de l'hangar, com els cuits (models/cisterna.py): sense ombra, que la del terra ja és cuita
+const focusNaus = NAUS.map(([x, z]) => { const l = new THREE.SpotLight(0xf0f2ea, 170, 14, 0.62, 0.7, 1.6); l.position.set(x, 8.3, z); l.target.position.set(x, 0, z); scene.add(l, l.target); return l; });
 // ---- L'acabat definitiu (models/cisterna.py): la Cantimplora i la mànega amb llum càlida, Nimbus amb la freda de la Kessel; ?gris, les caixes; la tecla G canvia ----
-const art = new AcabatSales(scene, caixes, 'cisterna', ['cantimplora', 'manega', 'nimbus'], { nimbus: new THREE.Color(0.92, 0.95, 1) }); if (!Q.has('gris')) { await art.inicia(renderer); await acabatPeces(art, s); }
+const art = new AcabatSales(scene, caixes, 'cisterna', ['cantimplora', 'manega', 'nimbus', 'hangar'], { nimbus: new THREE.Color(0.92, 0.95, 1), hangar: new THREE.Color(0.95, 0.95, 0.93) }); if (!Q.has('gris')) { await art.inicia(renderer); await acabatPeces(art, s); }
 
 const bruna = new Bruna(mon, 'vet');
-const INICIS: Record<string, [number, number, number]> = { cabina: [-38, 0.05, 3.6], maquines: [-6, 0.05, 4.2], manega: [ENTRADA, 0.05, 3], nimbus: [82.6, 0.05, 3.4], vestidors: [96, 0.05, 3.6], magatzem: [117, 0.05, 3.6], torna2: [RESCLOSES.magatzem, 0.05, 1.7], comptadors6: [125.5, 0.05, 3.6], hangar: [150, 0.05, 7.5], revisio: [156, 0.05, 1.8], baixar: [156, 0.05, 1.8] };
+const INICIS: Record<string, [number, number, number]> = { cabina: [-38, 0.05, 3.6], maquines: [-6, 0.05, 4.2], manega: [ENTRADA, 0.05, 3], nimbus: [82.6, 0.05, 3.4], vestidors: [96, 0.05, 3.6], magatzem: [117, 0.05, 3.6], torna2: [RESCLOSES.magatzem, 0.05, 1.7], comptadors6: [125.5, 0.05, 3.6], hangar: [160, 0.05, 9], revisio: [166.5, 0.05, 1.8], baixar: [166.5, 0.05, 1.8] };
 const ORDRE = Object.keys(INICIS);
 /** L'autosave: només sense ?inici (les proves no el toquen). */
 const DESA = !Q.has('inici'); if (Q.has('nou')) esborraCisterna(); if (DESA) posaZona('cisterna'); const PARTIDA = DESA ? llegeixCisterna() : null;
 { const pp = PARTIDA?.iri.pos; if (pp && pp[0] > MANEGA.x0 - 1 && pp[0] < ENTRADA) pp[0] = ENTRADA; }      // (les partides d'abans: la primera cambra ara comença més endins, 1484)
+// (les partides d'abans del 2026-12-26: l'hangar era més petit, i on era ara hi pot haver una nau)
+if (PARTIDA && PARTIDA.iri.pos[0] > 134.5 && !PARTIDA.fet.includes('hangar37')) PARTIDA.iri.pos = [...INICIS.hangar];
 const INICI = Q.get('inici') && INICIS[Q.get('inici')!] ? Q.get('inici')! : 'cabina', ja = (n: string) => ORDRE.indexOf(INICI) >= ORDRE.indexOf(n);
 await bruna.inicia(scene, PARTIDA ? V(...PARTIDA.iri.pos).add(V(0, 0.05, 0)) : V(...INICIS[INICI])); bruna.aDins = true; if (PARTIDA) bruna.rumb = PARTIDA.iri.rumb;
 const vetReal = new VetReal(); await vetReal.inicia(bruna, { solDir: uniform(V(0.2, 0.9, 0.4).normalize()), solColor: uniform(new THREE.Color(1, 0.9, 0.75)), horitzo: uniform(new THREE.Color('#8d98a0')), zenit: uniform(new THREE.Color('#3c4248')) } as never, renderer);
@@ -74,6 +78,7 @@ const e = {
 };
 if (PARTIDA) { Object.assign(e, PARTIDA.e); if (e.fase === 'final') e.fase = 'nimbus'; e.resguard = Math.max(e.resguard, ENTRADA); }
 const fet = new Set<string>(PARTIDA?.fet ?? []), un = (id: string, f: () => void) => { if (!fet.has(id)) { fet.add(id); f(); } };
+fet.add('hangar37');
 const L = (...ids: Linia[]) => void veus.diu(...ids), C = (...ids: Linia[]) => void veus.comenta(...ids);
 /** Mentre passa una cosa que no es pot interrompre (una conversa d'interfon, una escena): ni es toca res ni es desa. */
 let armariObert = -1, ocupada = false, girant = 0, amagada = false, negre = false, acabat = false;
@@ -173,7 +178,7 @@ a('vella', () => 'ciPrestatge', V(114.2, 1.36, 0.45), () => e.valvula === 'no', 
 async function surtFora(f: 'anada' | 'gel'): Promise<void> {
   ocupada = true; if (!fet.has('vestit')) { fet.add('vestit'); await veus.diu('ci-rs-vestit'); } so.cop(200, 0.8, 0.5); negre = true; await espera(1); while (veus.parlant) await espera(0.1); acabat = true;
   if (!DESA) { passaA(f === 'anada' ? 'nimbusFora' : 'surt', segueixProva(`vestit=${f === 'gel' ? 'nit' : ''}&part`)); return; }
-  desaCisterna({ v: 1, e: JSON.parse(JSON.stringify(e)), fet: [...fet], iri: f === 'anada' ? { pos: INICIS.torna2, rumb: 0 } : { pos: [155.5, 0.05, 7], rumb: Math.PI } });
+  desaCisterna({ v: 1, e: JSON.parse(JSON.stringify(e)), fet: [...fet], iri: f === 'anada' ? { pos: INICIS.torna2, rumb: 0 } : { pos: [165.5, 0.05, 7], rumb: Math.PI } });
   desaFora('nimbus', { v: 1, e: { fase: f }, fet: f === 'gel' ? e.fora : [] }); posaZona('nimbus'); passaA(f === 'anada' ? 'nimbusFora' : 'surt', location.pathname);
 }
 const calVestidors = () => e.valvula === 'no' && fet.has('vella'), calGel = () => e.valvula !== 'no' && !e.aiguaFet && fet.has('panell');
@@ -200,11 +205,11 @@ let plaquaQuadre = s.quadreTorns;
 function pintaQuadre(): void { const p = plaquaQuadre.position.clone(); scene.remove(plaquaQuadre); plaquaQuadre = placa(scene, 'QUADRE DE TORNS\n1 · RUTA  2 · RUTA\n6 · PROVA DE VOL (17)', p, 2.8, 1.2); }
 a('panell', () => 'ciPanell', V(129, 1.2, 0.4), () => e.cap, () => { if (fet.has('panell')) C('ci-a1'); else { fet.add('panell'); C('ci-a1', 'ci-a2'); } }, 1.6);
 // l'hangar
-for (const x of [141.5, 148.5]) a('llanc' + x, () => 'ciLlancadora', V(x, 1, 6), () => true, () => C('ci-ll'), 2.2);
-a('la6', () => 'ciLa6', V(155, 1, 5.7), () => true, () => { if (llesta()) C('ci-6-llesta'); else if (!fet.has('la6')) { fet.add('la6'); C('ci-h-r'); C('ci-6-falta'); }
+for (const [x, z, n] of NAUS.slice(0, 2)) a('llanc' + n, () => 'ciLlancadora', V(x - 1.2, 1, z + 1.5), () => true, () => C('ci-ll'), 2.2);
+a('la6', () => 'ciLa6', V(165.5, 1, 5.7), () => true, () => { if (llesta()) C('ci-6-llesta'); else if (!fet.has('la6')) { fet.add('la6'); C('ci-h-r'); C('ci-6-falta'); }
   else C(...([e.valvula !== 'muntada' && 'ci-6-f-valvula', !e.aiguaFet && 'ci-6-f-aigua', !e.quadre && 'ci-6-f-quadre'].filter(Boolean) as Linia[])); }, 1.8);      // (només el que falta: 1489)
-a('posaValvula', () => 'ciPosaValvula', V(152.2, 1, 3.4), () => e.valvula === 'adaptada', () => { e.valvula = 'muntada'; so.cop(900, 0.1, 0.3); C(llesta() ? 'ci-6-llesta' : 'ci-6-v'); }, 1.4);
-a('control', () => 'ciControl', V(156, 1.2, 0.8), () => e.fase === 'nimbus' && ara > sup.calma, () => {
+a('posaValvula', () => 'ciPosaValvula', V(162.7, 1, 3.4), () => e.valvula === 'adaptada', () => { e.valvula = 'muntada'; so.cop(900, 0.1, 0.3); C(llesta() ? 'ci-6-llesta' : 'ci-6-v'); }, 1.4);
+a('control', () => 'ciControl', V(166.5, 1.2, 0.8), () => e.fase === 'nimbus' && ara > sup.calma, () => {
   if (!llesta()) { C('ci-ctl-no'); return; }
   void revisio();
 }, 1.6);
@@ -336,8 +341,8 @@ const CAMERES: Record<Zona, (p: THREE.Vector3) => Cam> = {
   hangar: (p) => {
     const fons = tall === 'hangar-fons' ? p.z < 2.6 && p.x > 137.8 : p.z < 2.25 && p.x > 138.2;
     if (fons) return { pos: V(Math.max(p.x - 2.6, 134.8), 4.2, 1.1), mira: V(p.x + 1.2, 1.0, 0.9), q: 0.25, fov: 70, tall: 'hangar-fons' };
-    const cz = HANGAR - 0.4;
-    return { pos: V(deCostat(p, clamp(p.x, 139, 155), cz, 3.6, 134.8, 159.2), 4.4, cz), mira: V(p.x, 1.0, p.z - 2.5), q: 0.4, fov: 66, tall: 'hangar' };
+    const cz = clamp(p.z + 8, 13, HANGAR - 0.5);      // (la segueix de lluny: que es vegi que és gran, i que ella hi sigui petita)
+    return { pos: V(deCostat(p, clamp(p.x - 1.5, 139, HANGAR_X - 6), cz, 4.5, 134.9, HANGAR_X - 0.9), 4.7, cz), mira: V(p.x + 0.8, 2.4, p.z - 3), q: 0.45, fov: 66, tall: 'hangar' };
   },
   cabina6: () => ({ pos: V(202, 1.35, 2.6), mira: V(202, 1.35, 0), q: 1, fov: 55 }),
 };
@@ -370,8 +375,8 @@ const ON_PISTA: Partial<Record<keyof typeof T.pistes, () => THREE.Vector3>> = {
   'ci-filtre': () => s.PECES_BOMBA.filtre, 'ci-filtre2': () => s.PECES_BOMBA.filtre, 'ci-bomba': () => s.PECES_BOMBA.rodet, 'ci-moll': () => V(-41.2, 1.2, 0.8), 'ci-ruta': () => V(-35.5, 1.2, 0.8), 'ci-tornada': () => V(-35.5, 1.2, 0.8),
   'ci-trapa': () => V(-0.6, 1, 3.2), 'ci-manega': () => V(MANEGA.x1 - 0.8, 1, 3), 'ci-ombra': () => V(MANEGA.x1 - 0.8, 1, 3), 'ci-uniforme': () => V(92.8, 1.1, 0.6), 'ci-caixa': () => s.caixa.position,
   'ci-porta': () => V(106.6, 1.3, 4.6), 'ci-tres': () => s.vella.position, 'ci-falta-va': () => s.vella.position, 'ci-falta-vp': () => s.vella.position, 'ci-falta-v': () => s.vella.position,
-  'ci-falta-ap': () => PANELL, 'ci-falta-a': () => PANELL, 'ci-falta-p': () => V(124.5, 1.3, 0.4), 'ci-adaptador': () => V(121.35, 1, 0.9), 'ci-posa': () => V(152.2, 1, 3.4), 'ci-aigua': () => PANELL, 'ci-resclosa': () => V(RESCLOSES.vestidors, 1, 0.5), 'ci-gel': () => V(RESCLOSES.magatzem, 1, 0.5),
-  'ci-escolta': () => V(124.5, 1.3, 0.4), 'ci-quadre': () => V(124.5, 1.3, 0.4), 'ci-control': () => V(156, 1.2, 0.8),
+  'ci-falta-ap': () => PANELL, 'ci-falta-a': () => PANELL, 'ci-falta-p': () => V(124.5, 1.3, 0.4), 'ci-adaptador': () => V(121.35, 1, 0.9), 'ci-posa': () => V(162.7, 1, 3.4), 'ci-aigua': () => PANELL, 'ci-resclosa': () => V(RESCLOSES.vestidors, 1, 0.5), 'ci-gel': () => V(RESCLOSES.magatzem, 1, 0.5),
+  'ci-escolta': () => V(124.5, 1.3, 0.4), 'ci-quadre': () => V(124.5, 1.3, 0.4), 'ci-control': () => V(166.5, 1.2, 0.8),
 };
 const recorda = Q.has('bot') ? null : new Recordatori({
   acte: () => (e.fase === 'proleg' || e.fase === 'final' ? null : grupDe(pista())), fita: () => `${e.fase}|${pista()}|${fet.size}|${e.valvula}`, pos: () => bruna.pos, vet: () => true,
@@ -445,7 +450,7 @@ function mou(dt: number): void {
     if (!ocupada && !veus.parlant && !veus.triant.length) { if (e.tNimbus > 120) un('dura', () => L('ci-k-dura', 'ci-k-dura2')); if (e.tNimbus > 240) un('nau', () => L('ci-k-nau', 'ci-k-nau2')); if (e.tNimbus > 420) un('dura2', () => L('ci-k-dura')); }
     // una ombra que passa pel fons del passadís, a contrallum
     const tp = ara % 26; s.passa.visible = tp < 4 && zonaAra === 'passadisN'; s.passa.position.x = 103 + tp * 2.2;
-    s.capTorn.position.y = 1.35 + Math.sin(ara * 0.8) * 0.02; s.ombraCtl.position.x = 156.4 + Math.sin(ara * 0.3) * 0.6;
+    s.capTorn.position.y = 1.35 + Math.sin(ara * 0.8) * 0.02; s.ombraCtl.position.x = 166.9 + Math.sin(ara * 0.3) * 0.6;
     capDeTorn();
   }
   // el supervisor: s'acosta; si encara hi és quan arriba, ho torna a provar més tard des dels vestidors
@@ -516,8 +521,8 @@ await renderer.setAnimationLoop(() => {
   if (frame % 15 === 0) musica.posa(z === 'cabina' || z === 'passadis' || z === 'bodega' || z === 'maquines' ? 'dins' : 'kessel'); musica.actualitza(false);
   // la llum: el focus la segueix; a la mànega, més baix; al pròleg, gairebé res
   const p = bruna.pos, alt = z === 'manega' ? 1.7 : z === 'hangar' ? 4.8 : 2.9, fosc = e.fase === 'proleg';
-  focus.position.lerp(V(p.x + 1.1, p.y + alt, clamp(p.z - 0.5, 1, z === 'hangar' ? 8 : 5)), frame < 3 ? 1 : 1 - Math.exp(-dt * 4)); focus.target.position.set(p.x - 0.3, p.y, clamp(p.z - 0.4, 0.8, 5));
-  focus.intensity = fosc ? 4 : alt > 4 ? 130 : z === 'manega' ? 30 : 52; ambient.intensity = fosc ? 0.08 : 0.85; art.forca.value = fosc ? 0.12 : z === 'manega' ? 1.6 : 1;      // (la mànega quedava massa fosca: 1668)
+  focus.position.lerp(V(p.x + 1.1, p.y + alt, clamp(p.z - 0.5, 1, z === 'hangar' ? HANGAR - 1 : 5)), frame < 3 ? 1 : 1 - Math.exp(-dt * 4)); focus.target.position.set(p.x - 0.3, p.y, clamp(p.z - 0.4, 0.8, z === 'hangar' ? HANGAR : 5));
+  focus.intensity = fosc ? 4 : alt > 4 ? 130 : z === 'manega' ? 30 : 52; ambient.intensity = fosc ? 0.08 : z === 'hangar' ? 0.6 : 0.85; for (const l of focusNaus) l.intensity = z === 'hangar' ? 170 : 0; art.forca.value = fosc ? 0.12 : z === 'manega' ? 1.6 : 1;      // (la mànega quedava massa fosca: 1668)
   art.peus.value.copy(p); omple.intensity = fosc ? 0 : 14; omple.position.copy(camera.position);
   el('foscor').classList.toggle('negre', negre); el('foscor').classList.toggle('fora', !negre);
 

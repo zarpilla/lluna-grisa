@@ -3,6 +3,7 @@ export {};
 process.on('unhandledRejection', () => {});      // les llançadores (peces.ts) no es carreguen aquí: no són caixes
 const ctx = new Proxy({}, { get: (_t, k) => k === 'measureText' ? () => ({ width: 10 }) : k === 'createRadialGradient' || k === 'createLinearGradient' ? () => ({ addColorStop() {} }) : () => {}, set: () => true });
 (globalThis as any).Image = class { src = ''; };      // (la vista final de la cabina de la 6 en fa servir)
+(globalThis as any).addEventListener = () => {};      // (temps.ts)
 (globalThis as any).document = { createElement: () => ({ getContext: () => ctx, width: 0, height: 0 }) };
 const arrel = new URL('..', import.meta.url).pathname;
 const THREE = await import(arrel + 'node_modules/three/build/three.webgpu.js');

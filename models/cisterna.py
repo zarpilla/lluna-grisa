@@ -7,7 +7,7 @@ llums i el que vesteix les sales de la cisterna.
     blender -b -P models/cisterna.py -- --render carpeta [--rapid]     imatges de control amb Cycles
 
 Per refer cisterna.json (si canvien les caixes de cisterna/sales.ts): `npx tsx models/caixes-cisterna.mts`, sense navegador.
-Tres atles: la Cantimplora (verds i fusta, de la Confraria), la mànega (lona i costelles) i Nimbus (grisos nets i blanc, de la Kessel).
+Quatre atles: la Cantimplora (verds i fusta, de la Confraria), la mànega (lona i costelles), Nimbus (grisos nets i blanc, de la Kessel) i el seu hangar.
 """
 import math, os, sys, json
 import bpy
@@ -22,13 +22,13 @@ Sa.OUT = os.path.join(AQUI, '..', 'public', 'cisterna')
 Sa.CAIXES = json.load(open(os.path.join(AQUI, 'cisterna.json')))
 # (1595) la taula i l'aparell de la ràdio, el rellotge del soroll, la caixa i la consola de la cabina, el manòmetre de les màquines i el banc de
 # l'adaptador: ara són models (peces_cisterna.py), no caixes
-FETES = [(-41.2, 0, .625), (-41.2, .85, .2), (-41.3, 0, 1.8), (-39.9, 1.08, .345), (-35.5, 0, .6), (-2, 1.4, .06), (120.5, 0, .7)]
+FETES = [(-41.2, 0, .625), (-41.2, .85, .2), (-43.55, 0, 1.8), (-39.9, 1.08, .345), (-35.5, 0, .6), (-2, 1.4, .06), (120.5, 0, .7)]
 Sa.CAIXES = [c for c in Sa.CAIXES if not any(abs(c[0] - x) < .01 and abs(c[1] - y) < .01 and abs(c[2] - z) < .01 for x, y, z in FETES)]
-Sa.ATLES = ATLES = {'cantimplora': [], 'manega': [], 'nimbus': []}
-Sa.MIDES = {'cantimplora': 4096, 'manega': 2048, 'nimbus': 4096}
+Sa.ATLES = ATLES = {'cantimplora': [], 'manega': [], 'nimbus': [], 'hangar': []}
+Sa.MIDES = {'cantimplora': 4096, 'manega': 2048, 'nimbus': 4096, 'hangar': 4096}
 Sa.MODEL = set()
 Sa.graó = lambda *a: False
-Sa.atles_de = lambda x, y, z, grup: 'cantimplora' if x < 5 else 'manega' if x < 76 else 'nimbus'
+Sa.atles_de = lambda x, y, z, grup: 'cantimplora' if x < 5 else 'manega' if x < 76 else 'hangar' if 133.9 < x < 172 else 'nimbus'
 Sa.TONS = {
     # la Cantimplora
     '#7d8a78': 'nau', '#5f6a5c': 'xapa_v', '#8f9a88': 'nau_s', '#9a8463': 'fusta', '#5b626a': 'ferro', '#7a8590': 'contenidor', '#86929c': 'contenidor2',
@@ -40,6 +40,10 @@ Sa.TONS = {
     '#5e6368': 'armari', '#3a3c3f': 'negre', '#2a2c2e': 'negre', '#b9bdc0': 'casc', '#a9adb0': 'casc', '#8f9396': 'casc2', '#9c9a92': 'casc3', '#8e8c85': 'casc3',
     '#55585b': 'ferro', '#3e4042': 'xapa',
 }
+
+# l'hangar (src/gris/cisterna/sales.ts: HANGAR_X, HANGAR_ALT, HANGAR i NAUS): on acaba, el sostre, el fons i les tres naus (x, z, gir)
+HX, HA, HZ = 171, 9, 18
+NAUS = [(144.5, 5.5, math.pi - .7), (155, 5.5, math.pi - .7), (165.5, 3.4, 0)]
 
 
 def mats():
@@ -84,6 +88,7 @@ def mats():
     pintat('casc', '#b2b6b9', '#c2c6c8', '#6a5a4a', gasta='#8a9096', q=.25, rug=.45, met=.1, pols=.1, panells=(1.4, .9))
     pintat('casc2', '#868a8e', '#94989c', '#6a5a4a', q=.25, rug=.45, met=.1, pols=.1)
     pintat('casc3', '#94928a', '#a29f96', '#6a4128', q=.6, rug=.55, met=.1, pols=.3, panells=(1.4, .9))      # la 6: vella
+    pintat('grua', '#b07f22', '#c69234', '#5a3a22', q=.5, rug=.5, met=.1, pols=.3); pintat('biga_h', '#5a6066', '#666c72', '#4a3a2e', gasta=None, q=.2, rug=.55, pols=.2)
 
 
 L = Sa.llum
@@ -99,11 +104,71 @@ def llums():
     for i in range(10): L(10 + 3 + i * 6, 2.05, 3.5, .5, .14, 34, 'manega')
     # Nimbus: molta llum i igual a tot arreu, la de la Kessel
     for x in (83, 87.5, 93, 96.5, 100, 105, 109.5, 115, 119.5, 125, 129, 132.5): L(x, 3.2, 3.1, 1.4, .25, 75, 'nimbus')
-    for x in (138, 143.5, 149, 154.5): L(x, 5.2, 3.2, 2.2, .3, 160, 'nimbus'); L(x, 5.2, 7.6, 2.2, .3, 160, 'nimbus')
+    # l'hangar, al contrari: quatre llums al fons de tot, que no arriben, i un focus a sobre de cada cosa que importa
+    for x in (140, 149.5, 159, 168.5): L(x, HA - .45, 13.5, 2.2, .3, 230, 'hangar')
+    for x, z, _ in NAUS: focus(x, z, 4600)
+    focus(137, 3.4, 1700); focus(166.5, 1.2, 1100); focus(167.5, 11.5, 3400)
     L(202, 2.4, 1.5, .8, .2, 22, 'nimbus')
     # la cabina de la 6: la claror de la finestra (a fora, el dia gris), que el joc fa amb un llum de three (cisterna/peces.ts, `fora`)
     l = bpy.data.lights.new('fin6', 'AREA'); l.shape = 'RECTANGLE'; l.size, l.size_y = 3.3, 1.6; l.energy = 70; l.color = (.85, .9, .96)
     o = bpy.data.objects.new('fin6', l); S.collection.objects.link(o); o.location = P(202, 1.4, .02); o.rotation_euler = (-math.pi / 2, 0, 0)
+
+
+def focus(x, z, pot, y=8.1):
+    """Un focus de campana penjat del sostre de l'hangar, amb el feix cap avall."""
+    on = ATLES['hangar']; tub([(x, y + .3, z), (x, HA, z)], .025, 'ferro', on=on); b(x, y + .1, z, .34, .26, .34, 'biga_h', bisell=.03, on=on); b(x, y, z, .62, .12, .62, 'biga_h', bisell=.04, on=on)
+    b(x, y - .02, z, .5, .03, .5, 'llum', bisell=.004, on=Sa.DIFUSORS)
+    l = bpy.data.lights.new('focus', 'SPOT'); l.energy = pot; l.color = (1, .84, .64); l.spot_size = math.radians(74); l.spot_blend = .7; l.shadow_soft_size = .3
+    o = bpy.data.objects.new('focus', l); S.collection.objects.link(o); o.location = P(x, y - .06, z)
+
+
+def hangar():
+    """El que omple l'hangar: l'estructura, la grua de pont amb el ganxo, la passarel·la de la paret de l'entrada, els números i les ratlles del terra."""
+    on = ATLES['hangar']; X0 = 134.15; bg = lambda *a, m='biga_h', bis=.012, **k: b(*a, m, bisell=bis, on=on, **k)
+    # les encavallades del sostre: dues ales i l'ànima, i les columnes de la paret del fons
+    xs = [X0 + .25 + k * (HX - .4 - X0 - .25) / 7 for k in range(8)]
+    for x in xs:
+        bg(x, HA - .62, HZ / 2, .3, .07, HZ - .1); bg(x, HA - .1, HZ / 2, .3, .07, HZ - .1); bg(x, HA - .56, HZ / 2, .07, .47, HZ - .1, bis=.004)
+        for k in range(12): bg(x, HA - .56, 1. + k * 1.45, .26, .46, .03, bis=.003)
+    for x in xs[1:-2]:                                                                          # (l'última, no: taparia la finestra del control)
+        bg(x, 0, .13, .34, HA - .6, .05); bg(x, 0, .28, .07, HA - .6, .26, bis=.004); bg(x, 0, .42, .34, HA - .6, .05); bg(x, 0, .3, .6, .05, .6)
+        bg(x, 7.0, .62, .26, .2, .7)                                                            # la mènsula del carril de la grua
+    # la grua de pont: els dos carrils, el pont, el carretó i el ganxo
+    for z in (.8, HZ - .5): bg((X0 + HX) / 2, 7.2, z, HX - X0 - .1, .26, .16, m='ferro'); bg((X0 + HX) / 2, 7.46, z, HX - X0 - .1, .06, .07, m='ferro', bis=.004)
+    gx, gz = 149.9, 10.2
+    for s in (-.55, .55): bg(gx + s, 7.52, HZ / 2 + .15, .22, .55, HZ - 1.1, m='grua', bis=.02)
+    for z in (.85, HZ - .55): bg(gx, 7.5, z, 2.1, .34, .34, m='grua', bis=.03); [tub([(gx + s, 7.56, z - .06), (gx + s, 7.56, z + .06)], .13, 'ferro', on=on) for s in (-.8, .8)]
+    for z in (3, 7, 12.5, 16): bg(gx, 7.7, z, .9, .12, .16, m='grua')
+    bg(gx, 8.07, gz, 1.5, .16, 1.0, m='ferro', bis=.02); bg(gx - .25, 8.2, gz, .55, .26, .8, bis=.03); tub([(gx + .3, 8.32, gz - .4), (gx + .3, 8.32, gz + .4)], .15, 'biga_h', on=on)
+    for s in (-.09, .09): tub([(gx + s, 8.1, gz), (gx + s, 5.0, gz)], .014, 'ferro', on=on)
+    bg(gx, 4.66, gz, .34, .4, .2, m='grua', bis=.04); tub([(gx, 4.7, gz), (gx, 4.5, gz)], .035, 'ferro', on=on)
+    tub([(gx, 4.52, gz), (gx + .01, 4.42, gz), (gx + .15, 4.34, gz), (gx + .17, 4.18, gz), (gx, 4.08, gz), (gx - .17, 4.18, gz), (gx - .17, 4.3, gz)], .036, 'ferro', on=on, rodo=.08)
+    tub([(gx + .55, 7.55, gz + 1.2), (gx + .55, 1.35, gz + 1.2)], .012, 'goma', on=on); bg(gx + .55, 1.0, gz + 1.2, .1, .36, .08, m='grua', bis=.02)      # el comandament, penjat del cable
+    # la passarel·la de la paret de l'entrada, amb la barana i l'escala de gat
+    z0, z1, y = 5.4, HZ - .1, 4.1; bg(X0 + .6, y, (z0 + z1) / 2, 1.2, .08, z1 - z0, m='ferro'); bg(X0 + 1.2, y - .06, (z0 + z1) / 2, .07, .2, z1 - z0, m='grua', bis=.006)
+    for h in (.55, 1.05): tub([(X0 + 1.18, y + h, z0 + .02), (X0 + 1.18, y + h, z1)], .022, 'grua', on=on)
+    for h in (.55, 1.05): tub([(X0 + .7, y + h, z0 + .02), (X0 + 1.18, y + h, z0 + .02)], .022, 'grua', on=on)
+    n = 9
+    for k in range(n + 1):
+        z = z0 + .02 + k * (z1 - z0 - .08) / n; tub([(X0 + 1.18, y + .05, z), (X0 + 1.18, y + 1.05, z)], .022, 'grua', on=on)
+        bg(X0 + .55, y - .14, z, 1.1, .12, .08); tub([(X0 + .03, y - 1.0, z), (X0 + 1.05, y - .1, z)], .03, 'biga_h', on=on)
+    for s in (-.2, .2): tub([(X0 + .35 + s, 0, z0 - .12), (X0 + .35 + s, y + 1.05, z0 - .12)], .02, 'grua', on=on)
+    for k in range(13): tub([(X0 + .15, .3 + k * .31, z0 - .12), (X0 + .55, .3 + k * .31, z0 - .12)], .013, 'ferro', on=on)
+    # la paret del fons: el sòcol fosc, dos conductes grossos i els números, d'una alçada que es veu de tot arreu
+    bg((X0 + HX) / 2, 0, .02, HX - X0 - .4, 1.15, .04, m='nimbus_t', bis=.004)
+    for yy, r in ((6.55, .2), (6.05, .11)): tub([(X0, yy, .7), (HX - .2, yy, .7)], r, 'nimbus_s' if r > .15 else 'ferro', on=on, n=18)
+    for x, t in ((142.2, '1'), (152.5, '2')): Sa.retol(t, x, 3.6, .03, 2.4, 'z', 'hangar')
+    # el terra: el carril cap a la porta i el lloc de cada nau
+    for z in (9.2, 16.6): bg(152.5, .001, z, 35, .004, .12, m='grua', bis=0)
+    for x in range(138, 168, 4): bg(x, .001, 12.9, 1.8, .004, .12, m='grua', bis=0)
+    for x, z, g in NAUS:
+        for s in (-1, 1):
+            for w, d, u, v in ((6.6, .1, 0, s * 2.2), (.1, 4.4, s * 3.3, 0)): bg(x + u * math.cos(g) + v * math.sin(g), .002, z - u * math.sin(g) + v * math.cos(g), w, .004, d, m='grua', bis=0, gir=g)
+
+
+def naus():
+    """Les naus són del joc, no cuites: aquí només fan ombra a terra."""
+    for x, z, g in NAUS: b(x, .55, z, 5.2, 2.7, 3.1, 'nimbus', bisell=.1, gir=g, on=[])
 
 
 def vesteix():
@@ -119,14 +184,14 @@ def vesteix():
     for k, dz in enumerate((0, .05)): tub([(10.2, 1.95, 2.3 + dz), (69.8, 1.95, 2.3 + dz)], .014, 'negre', on=ATLES[at])
     # Nimbus: el sòcol, un tub blanc al sostre i el canal de l'aigua, arran de terra
     at = 'nimbus'
-    for x0, x1, alt in ((80, 134, 3.2), (134, 160, 5.2)):
+    for x0, x1, alt in ((80, 134, 3.2),):
         b((x0 + x1) / 2, 0, .03, x1 - x0, .1, .03, 'ferro', bisell=.003, on=ATLES[at])
         Sa.tubs(x0, x1, alt, .3, at)
-    Sa.franja(158.9, 159.6, .002, 1, 9.5, at)                                                            # davant de la porta de l'hangar
+    hangar(); Sa.franja(HX - 1.4, HX - .5, .002, 5.6, 17.4, 'hangar')                                                            # davant de la porta de l'hangar
 
 
 def main():
-    mats(); Sa.caixes(); llums(); vesteix(); Sa.neteja(); MC.fes()
+    mats(); Sa.caixes(); llums(); vesteix(); Sa.neteja(); naus(); MC.fes()
     print('peces', {k: len(v) for k, v in ATLES.items()}, flush=True)
     if '--render' in C.ARGS: return imatges()
     # --nomes cantimplora,…: només aquests atles es tornen a coure (els altres no canvien: mateixa geometria, mateixos UV); les peces, sempre
@@ -145,7 +210,7 @@ def imatges():
               'trapa': ((-2.6, 1.5, 4.6), (-.2, 1., 3.2), 55), 'valvula': ((35.1, 1.3, 3.6), (35.1, 1.0, 2.2), 55), 'boca': ((83.2, 1.6, 5.6), (80.6, .8, 3.1), 55),
               'vestidors': ((95.5, 1.7, 5.4), (95.5, 1.0, .6), 60), 'magatzem': ((117, 1.6, 4.2), (117, 1.2, 0), 60), 'purga': ((129, 1.6, 3.2), (129, 1.3, 0), 55),
               'carro': ((151.5, 1.5, 9.5), (151, .5, 6.3), 50), 'llitera': ((-41.3, 1.7, 5.6), (-43.4, .5, 3.4), 55), 'manometre': ((-2.6, 1.6, 2.6), (-2, 1.3, 0), 50), 'banc': ((120.5, 1.7, 3.6), (120.5, .7, .7), 55), 'cabina': ((-38, 1.8, 5.8), (-38, 1.3, 0), 60), 'bodega': ((-18, 1.8, 5.8), (-18, 1.3, 0), 60), 'manega': ((40, 1.2, 3.6), (30, 1, 3), 60),
-              'nimbus': ((96, 1.8, 5.8), (96, 1.3, 0), 60), 'hangar': ((147, 2.6, 10), (147, 1.8, 0), 60),
+              'nimbus': ((96, 1.8, 5.8), (96, 1.3, 0), 60), 'hangar': ((150, 4.7, 17), (152, 2.6, 5), 66), 'hangar2': ((136.5, 1.8, 15.5), (160, 3, 6), 66), 'hangar3': ((160, 4.7, 17), (163, 2.4, 6), 66),
               'cabina6': ((200.42, 1.68, 2.8), (202.3, 1.15, .2), 55), 'cabina6b': ((202, 1.35, 2.6), (202, 1.0, 0), 55)}
     nomes = C.ARGS[C.ARGS.index('--vistes') + 1].split(',') if '--vistes' in C.ARGS else list(VISTES)
     for nom, (a, q, f) in VISTES.items():

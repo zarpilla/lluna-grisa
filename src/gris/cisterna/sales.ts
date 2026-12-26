@@ -3,7 +3,7 @@
  * Tot és a terra (y = 0) i en fila al llarg de x; z va de la paret del fons (0) a la de la càmera (FONS). Aquí hi ha el que no canvia, i les peces que el joc mou.
  *   Cantimplora: cabina (-44..-32), passadís (-32..-26), bodega (-26..-10), màquines (-10..0)
  *   La mànega: 10..70, baixa i estreta, en cinc trams de 12 m
- *   Nimbus: acoblament (80..90), vestidors (90..102), passadís (102..112), magatzem (112..122), comptadors (122..134), hangar (134..160, més fondo)
+ *   Nimbus: acoblament (80..90), vestidors (90..102), passadís (102..112), magatzem (112..122), comptadors (122..134), hangar (134..171, més fondo i més alt)
  */
 import * as THREE from 'three/webgpu';
 import { Caixes, type Solta } from '../caixes';
@@ -16,7 +16,11 @@ import { esferaTex } from '../terminal/sales';
 import { ombra, ombraFinestra, peca, placa } from '../presa/sales';
 import { tempsJoc } from '../temps';
 
-export const FONS = 6.2, HANGAR = 10.5;
+export const FONS = 6.2, HANGAR = 18;
+/** (2026-12-26) L'hangar de Nimbus: 37 × 18 m i 9 d'alt. La 1 i la 2, de biaix i encarades a la porta (a l'est, amb el carril lliure al davant); la 6, arraconada
+ *  al fons. El centre, el número i el gir. models/cisterna.py té les mateixes mides. */
+export const HANGAR_X = 171, HANGAR_ALT = 9;
+export const NAUS: [number, number, string, number][] = [[144.5, 5.5, '1', Math.PI - 0.7], [155, 5.5, '2', Math.PI - 0.7], [165.5, 3.4, '6', 0]];
 /** La mànega: d'on a on, els trams i les cambres de vàlvula (entre tram i tram). */
 export const MANEGA = { x0: 10, x1: 70, tram: 12, z0: 2.2, z1: 3.8, alt: 2.05 } as const;
 export const TRAMS = 5;
@@ -110,10 +114,10 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
   cx(M.x1 - 2.6, M.x1 - 0.2, -G, 0, M.z1 + 0.3, M.z1 + 1.4, BLANC); cx(M.x1 - 2.6, M.x1 - 0.2, 0, M.alt, M.z1 + 1.4, M.z1 + 1.7, BLANC);
 
   // ================= Nimbus =================
-  sala(80, 134, ALT, GRIS, GRIS_T, BLANC); sala(134, 160, 5.2, GRIS, GRIS_T, BLANC, HANGAR);
-  trav(80, ALT, GRIS); trav(160, 5.2, GRIS, undefined, HANGAR);
+  sala(80, 134, ALT, GRIS, GRIS_T, BLANC); sala(134, HANGAR_X, HANGAR_ALT, GRIS, GRIS_T, BLANC, HANGAR);
+  trav(80, ALT, GRIS); trav(HANGAR_X, HANGAR_ALT, GRIS, undefined, HANGAR);
   trav(90, ALT, GRIS, [2.2, 4.2, 2.4]); trav(102, ALT, GRIS, [2.2, 4.2, 2.4]); trav(112, ALT, GRIS, [2.2, 4.2, 2.4]); trav(122, ALT, GRIS, [2.2, 4.2, 2.4]);
-  trav(134, 5.2, GRIS, [2.2, 4.2, 2.4]); cx(134 - G / 2, 134 + G / 2, 0, 5.2, FONS, HANGAR, GRIS); cx(134 - G / 2, 134 + G / 2, ALT + G, 5.2, 0, FONS, GRIS);
+  trav(134, ALT, GRIS, [2.2, 4.2, 2.4]); cx(134 - G / 2, 134 + G / 2, 0, HANGAR_ALT, FONS, HANGAR, GRIS); cx(134 - G / 2, 134 + G / 2, ALT, HANGAR_ALT, 0, FONS, GRIS);
   // la porta del passadís, amb l'interfon
   const porta1 = solta(106.85, 107.15, 0, 2.4, 2.2, 4.2, FERRO); cx(106.85, 107.15, 0, ALT, 0, 2.2, GRIS); cx(106.85, 107.15, 0, ALT, 4.2, FONS, GRIS); cx(106.85, 107.15, 2.4, ALT, 2.2, 4.2, GRIS);
   cx(106.4, 106.8, 1.2, 1.5, 4.25, 4.35, '#3a3c3f', false);
@@ -160,18 +164,18 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
   const vidreCap = new THREE.Mesh(new THREE.PlaneGeometry(1.05, 1.4), vidreMg.material); vidreCap.position.set(133.25, 1.35, 0.07); vidreCap.renderOrder = 2; scene.add(vidreCap);
   // l'hangar: les dues que volen, la 6 al racó i la cabina de control (una finestra amb llum, amunt, al fons)
   // les llançadores (models/llancadora.py, amb src/gris/llancadora.ts; 1625): aquí només en queda el cos invisible que topa
-  ([[139, 3.9, '1'], [146, 3.9, '2'], [152.5, 3.4, '6']] as const).forEach(([x, z, n]) => { const l = llancadora(n); l.position.set(x + 2.5, 0, z); scene.add(l); const c = solta(x - 0.4, x + 5, 0, 3.4, z - 1.7, z + 1.7, '#9c9a92'); c.mesh.visible = false; });
-  const carroGris = carroRecanvis(scene, 150.6, 151.5, 5.8, 6.8, 0.9); solta(150.6, 151.5, 0, 0.9, 5.8, 6.8, FERRO).mesh.visible = false;      // (1561) el cub gris era això
-  placa(scene, 'FORA DE SERVEI.\nNO HI HA FORA DE SERVEI.', V(155, 1.9, 5.12), 1.9, 0.55, { fons: '#e8c94a' });
-  const diposit6 = peca(scene, new THREE.CylinderGeometry(0.052, 0.052, 1, 20), '#3f93aa', V(157.7, 0.5, 5.2)); cx(157.6, 157.8, 0, 2.0, 5.1, 5.14, '#2a2c2e', false);
-  const finestraCtl = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 1.1), new THREE.MeshStandardNodeMaterial({ color: 0xdfe6e2, emissive: 0xffe2b0, emissiveIntensity: 0.6, transparent: true, opacity: 0.7, depthWrite: false })); finestraCtl.position.set(156, 3.9, 0.07); finestraCtl.renderOrder = 2; scene.add(finestraCtl);
-  const ombraCtl = ombra(scene, true); ombraCtl.position.set(156.4, 3.6, 0.02);
-  cx(154, 158, 0, 0.9, 0.02, 0.35, FERRO);
-  const portaHangar = solta(159.7, 160, 0.2, 5, 1, 9.5, '#8f9396', false);
-  const vidre6 = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 1.86, 20, 1, true), new THREE.MeshStandardNodeMaterial({ color: '#cfe2e6', transparent: true, opacity: 0.18, roughness: 0.1, depthWrite: false })); vidre6.position.set(157.7, 1.03, 5.2); scene.add(vidre6);
+  NAUS.forEach(([x, z, n, gir]) => { const l = llancadora(n); l.position.set(x, 0, z); l.rotation.y = gir; scene.add(l); b.solta(x, 0, z, 5.4, 3.4, 3.4, '#9c9a92', { gir }).mesh.visible = false; });
+  const carroGris = carroRecanvis(scene, 161.1, 162, 5.8, 6.8, 0.9); solta(161.1, 162, 0, 0.9, 5.8, 6.8, FERRO).mesh.visible = false;      // (1561) el cub gris era això
+  placa(scene, 'FORA DE SERVEI.\nNO HI HA FORA DE SERVEI.', V(165.5, 1.9, 5.12), 1.9, 0.55, { fons: '#e8c94a' });
+  const diposit6 = peca(scene, new THREE.CylinderGeometry(0.052, 0.052, 1, 20), '#3f93aa', V(168.2, 0.5, 5.2)); cx(168.1, 168.3, 0, 2.0, 5.1, 5.14, '#2a2c2e', false);
+  const finestraCtl = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 1.1), new THREE.MeshStandardNodeMaterial({ color: 0xdfe6e2, emissive: 0xffe2b0, emissiveIntensity: 0.6, transparent: true, opacity: 0.7, depthWrite: false })); finestraCtl.position.set(166.5, 4.6, 0.07); finestraCtl.renderOrder = 2; scene.add(finestraCtl);
+  const ombraCtl = ombra(scene, true); ombraCtl.position.set(166.9, 4.3, 0.02);
+  cx(164.5, 168.5, 0, 0.9, 0.02, 0.35, FERRO);
+  const portaHangar = solta(HANGAR_X - 0.3, HANGAR_X, 0.2, 7, 5.55, 17.45, '#8f9396', false);
+  const vidre6 = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 1.86, 20, 1, true), new THREE.MeshStandardNodeMaterial({ color: '#cfe2e6', transparent: true, opacity: 0.18, roughness: 0.1, depthWrite: false })); vidre6.position.set(168.2, 1.03, 5.2); scene.add(vidre6);
   vesteix('porta', [{ nom: 'porta', pare: porta1.mesh, grisos: [porta1.mesh] }, { nom: 'marc', pare: scene, pos: V(107, 1.2, 3.2), grisos: [] }]);
-  vesteix('hangar', [{ nom: 'portaH', pare: portaHangar.mesh, pos: V(-0.13, -2.6, 0), grisos: [portaHangar.mesh] }, { nom: 'nivell', pare: scene, pos: V(157.7, 0, 5.2), grisos: [] }]);
-  const la6 = { centre: V(155, 0, 3.4), valvula: V(152.5, 1.3, 3.4), diposit: V(157.6, 1.1, 5.3) };
+  vesteix('hangar', [{ nom: 'portaH', pare: portaHangar.mesh, pos: V(-0.13, -3.6, 0), escala: 1.4, grisos: [portaHangar.mesh] }, { nom: 'nivell', pare: scene, pos: V(168.2, 0, 5.2), grisos: [] }]);
+  const la6 = { centre: V(165.5, 0, 3.4), valvula: V(163, 1.3, 3.4), diposit: V(168.1, 1.1, 5.3) };
 
   // les dues rescloses, a la paret del fons del passadís (2026-12-24): la dels vestidors, abans de l'interfon, i la del magatzem. Només el model: la paret ja topa
   for (const [x, t] of [[RESCLOSES.vestidors, 'RESCLOSA · VESTIDORS'], [RESCLOSES.magatzem, 'RESCLOSA · MAGATZEM']] as const) {

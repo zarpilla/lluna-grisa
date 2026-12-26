@@ -8,7 +8,7 @@ import { carregaGlb } from '../glb';
 import { Discard, Fn, If, cameraPosition, float, max, mix, modelWorldMatrixInverse, mx_noise_float, normalLocal, normalView, normalWorld, normalize, output, positionGeometry, positionViewDirection, positionWorld, sin, smoothstep, texture, uniform, uv, vec2, vec3, vec4 } from 'three/tsl';
 import { carregaPeces } from '../peces';
 import { T } from '../veus';
-import { LLOCS, MATES, PAL, RADI, TUB, aRoda, enfora } from './formes';
+import { LLOCS, MATES, PAL, RADI, TUB, aRoda, enfora, HANGAR_G } from './formes';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), Y = V(0, 1, 0), rad = THREE.MathUtils.degToRad;
 const M4 = (p: THREE.Vector3, q = new THREE.Quaternion(), s = 1) => new THREE.Matrix4().compose(p, q, V(s, s, s)), base = (x: THREE.Vector3, y: THREE.Vector3, z: THREE.Vector3, p: THREE.Vector3) => new THREE.Matrix4().makeBasis(x, y, z).setPosition(p);
@@ -51,7 +51,7 @@ export class Acabat {
       for (const n of noms) { const p = glb.scene.getObjectByName(n) as THREE.Mesh; p.removeFromParent(); p.material = m; p.castShadow = p.receiveShadow = true; this.peces[n] = p; }
     }
     Object.assign(this.peces, await carregaPeces('pintor', 'pintor', ['pintor', 'pintor_brac', 'guant_e', 'guant_d']));
-    Object.assign(this.peces, await carregaPeces('boca', 'boca', ['boca', 'forat', 'llum_boca']), await carregaPeces('boca', 'bloc', ['bloc'], { metall: 0 }), await carregaPeces('la4', 'la4', ['interior4']));
+    Object.assign(this.peces, await carregaPeces('boca', 'boca', ['boca', 'forat', 'llum_boca']), await carregaPeces('boca', 'bloc', ['bloc'], { metall: 0 }), await carregaPeces('la4', 'la4', ['interior4']), await carregaPeces('portes', 'hangar', ['portaH']));
     this.peces.forat.material = new THREE.MeshBasicNodeMaterial({ color: 0x000000, fog: false }); this.peces.forat.castShadow = false; this.vidraBloc();
     const L = this.llums, pg = positionGeometry;
     // els vidres: la llum de dins, amb una persiana mig baixada i més clara a dalt
@@ -91,6 +91,10 @@ export class Acabat {
       [-8.7, -2.9, 2.9, 8.7].forEach((u, k) => [0, 1, 2, 3].forEach((c) => ((k + c + i) % 3 === 1 ? B : C).push(X(m, mou(u, 0, 0), gir('x', c * Math.PI / 2)))));
       TP.push(...quarts(X(m, mou(11.6, 0, 0))), ...quarts(X(m, mou(-11.6, 0, 0), gir('y', Math.PI))));
     }
+    { const n = enfora(HANGAR_G), t = tang(HANGAR_G), dins = X(mou(n.x * -TUB * 2, 0, n.z * -TUB * 2), tros(HANGAR_G)), c = n.clone().multiplyScalar(RADI - TUB * 2);      // l'hangar (formes.ts)
+      [-8.7, -2.9, 2.9, 8.7].forEach((u, k) => [0, 1, 2, 3].forEach((q) => ((k + q) % 3 === 1 ? B : C).push(X(dins, mou(u, 0, 0), gir('x', q * Math.PI / 2)))));
+      TP.push(...quarts(X(dins, mou(11.6, 0, 0))), ...quarts(X(dins, mou(-11.6, 0, 0), gir('y', Math.PI))));
+      this.posa('portaH', [1, -1].map((s) => { const x = t.clone().multiplyScalar(-s); return X(base(x, Y, V().crossVectors(x, Y), c.clone().addScaledVector(t, s * 11.95).setY(-3.62)), new THREE.Matrix4().makeScale(1, 1.45, 0.93)); })); }
     this.posa('diposit', D); this.posa('unio', U); this.posa('cara', C); this.posa('cara_b', B); this.posa('tapa', TP);
     this.posa('brac', [60, 150, 240].flatMap((g) => Array.from({ length: 6 }, (_, k) => { const n = enfora(g); return quarts(base(n, Y, V().crossVectors(n, Y), n.clone().multiplyScalar(7.2 + k * 6.5))); }).flat()));
     this.posa('eix', quarts(X(gir('y', rad(-15)), gir('z', Math.PI / 2)))); this.posa('pal', Array.from({ length: 10 }, (_, k) => mou(0, 7.1 + k * 4.5, 0))); this.posa('penell', [X(mou(0, 7 + PAL, 0), gir('y', 0.6))]);

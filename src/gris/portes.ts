@@ -6,7 +6,7 @@ import * as THREE from 'three/webgpu';
 import { carregaPeces } from './peces';
 
 /** Quina peça, de quin objecte penja (i on), i les formes grises que substitueix (elles i tot el que en penja). */
-export interface Vestit { nom: string; pare: THREE.Object3D; pos?: THREE.Vector3; grisos: THREE.Object3D[] }
+export interface Vestit { nom: string; pare: THREE.Object3D; pos?: THREE.Vector3; escala?: number; grisos: THREE.Object3D[] }
 
 const bones: THREE.Object3D[] = [], grises = new Map<THREE.Mesh, THREE.Material | THREE.Material[]>();
 const res = new THREE.MeshBasicMaterial(); res.visible = false;
@@ -19,9 +19,9 @@ if (NAVEGADOR) window.addEventListener('keydown', (v) => { if (v.code === 'KeyG'
 /** `atles`, d'una carpeta de public/ (models/portes.py si no es diu). */
 export function vesteix(atles: string, llista: Vestit[], carpeta = 'portes'): void {
   if (NAVEGADOR) void carregaPeces(carpeta, atles, [...new Set(llista.map((v) => v.nom))]).then((p) => {
-    for (const { nom, pare, pos, grisos } of llista) {
+    for (const { nom, pare, pos, escala, grisos } of llista) {
       for (const g of grisos) g.traverse((o) => { if (o instanceof THREE.Mesh) grises.set(o, o.material); });
-      const o = p[nom].clone(); if (pos) o.position.copy(pos); pare.add(o); bones.push(o);
+      const o = p[nom].clone(); if (pos) o.position.copy(pos); if (escala) o.scale.setScalar(escala); pare.add(o); bones.push(o);
     }
     posa();
   });

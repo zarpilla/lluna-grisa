@@ -9,7 +9,7 @@ import type RAPIER from '@dimforge/rapier3d-compat';
 export interface Forma { tipus: 'caixa' | 'cilindre'; p: THREE.Vector3; q: THREE.Quaternion; m: [number, number, number]; color: string; solid: boolean; grup: Grup }
 export type Grup = 'roda' | 'mirador' | 'mànega' | 'cantimplora' | 'gel' | 'llum' | 'finestra' | 'groc' | 'verd';
 
-export const RADI = 50, TUB = 4.5, PAL = 45;
+export const RADI = 50, TUB = 4.5, PAL = 45, HANGAR_G = 345;
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z), Y = V(0, 1, 0), rad = THREE.MathUtils.degToRad;
 /** Un punt de la roda: l'angle, a quina distància de l'eix i a quina alçada. */
 export const aRoda = (graus: number, r = RADI, y = 0) => V(Math.sin(rad(graus)) * r, y, -Math.cos(rad(graus)) * r);
@@ -66,6 +66,8 @@ export function formes(): Forma[] {
     }
     const j = aRoda(g + 15); cilindre('roda', j.clone().addScaledVector(V(Math.cos(rad(g + 15)), 0, Math.sin(rad(g + 15))), -2.6), j.clone().addScaledVector(V(Math.cos(rad(g + 15)), 0, Math.sin(rad(g + 15))), 2.6), 3.1, '#5c6168');
   }
+  // (2026-12-26) l'hangar, que per dins fa 18 m de fons: un cos més, enganxat a l'últim tros per la banda de l'eix, amb les portes grans als caps
+  caixa('roda', aRoda(HANGAR_G, RADI - TUB * 2), girVora(HANGAR_G), 23.2, TUB * 2, TUB * 2, '#8b9198');
   for (const g of [60, 150, 240]) cilindre('roda', aRoda(g, 7), aRoda(g, RADI - TUB + 0.6), 2.4, '#767c83');
   cilindre('roda', V(0, -8, 0), V(0, 7, 0), 8, '#7b8188'); cilindre('roda', V(0, -10, 0), V(0, -8, 0), 5, '#666c73');
   // el pal i el penell (soldats: no giren)
