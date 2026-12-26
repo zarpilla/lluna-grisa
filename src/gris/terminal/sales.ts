@@ -26,11 +26,19 @@ export const GUARDA_Y = 0.15 + 2.88;
 export const PIS = 1.8, PAS0 = 9.6, PAS1 = 11.0, ESC0 = 9.95, GRAONS = 7, PETJA = 0.32, PASSARELLA = '#5c6167';
 /** (1607, 1618) Sota la Guarda 3 no s'hi pot ficar (la Vet hi quedava tapada), però sense parets a l'aire: el que topa segueix el que es veu de
  *  la guarda fins a 1,6 m (guarda.glb, girada al moll): els dos motors de baix, el dipòsit del mig i la panxa, que passa per sobre del cap. */
-export function cosGuarda3(mon: RAPIER.World): void {
-  const x = MOLLS[MOLL_IRI];
-  for (const [x0, x1, z0, z1] of [[-1.35, 0.15, 4.0, 5.1], [-1.35, 0.15, 9.9, 11.0], [-1.7, 1.75, 6.4, 8.6], [-1.0, 1.5, 4.0, 11.0]])
-    mon.createCollider(RAPIER.ColliderDesc.cuboid((x1 - x0) / 2, 0.8, (z1 - z0) / 2).setTranslation(x + (x0 + x1) / 2, 0.8, (z0 + z1) / 2).setFriction(0));
+export function cosGuarda3(mon: RAPIER.World): void { cosGuarda(mon, MOLL_IRI); }
+/** (1692) El mateix cos, per a la guarda de qualsevol moll: amb la càmera lliure es veia que les altres es podien travessar. */
+export function cosGuarda(mon: RAPIER.World, i: number): RAPIER.Collider[] {
+  const x = MOLLS[i];
+  return [[-1.35, 0.15, 4.0, 5.1], [-1.35, 0.15, 9.9, 11.0], [-1.7, 1.75, 6.4, 8.6], [-1.0, 1.5, 4.0, 11.0]].map(([x0, x1, z0, z1]) =>
+    mon.createCollider(RAPIER.ColliderDesc.cuboid((x1 - x0) / 2, 0.8, (z1 - z0) / 2).setTranslation(x + (x0 + x1) / 2, 0.8, (z0 + z1) / 2).setFriction(0)));
 }
+/** (1692) La plataforma dels molls (0,15 m) no té cos: quant s'ha d'alçar el model de qui hi camina perquè les botes no s'hi enfonsin. */
+export function alcaMoll(p: THREE.Vector3): number {
+  const x = Math.min(...MOLLS.map((m) => Math.abs(p.x - m))), d = Math.min(4.5 - x, p.z - 3, 12.8 - p.z); return Math.max(0, 0.15 - Math.max(0, p.y)) * THREE.MathUtils.smoothstep(d, -0.12, 0.12);
+}
+/** Si una partida desada d'abans la deixa dins del cos d'una guarda, surt al davant. */
+export const foraGuarda = (p: THREE.Vector3): THREE.Vector3 => { if (p.y < 1.5 && p.z > 3.6 && p.z < 11.4 && MOLLS.some((x, i) => i !== 3 && Math.abs(p.x - x) < 2.1)) p.z = 12.2; return p; };
 /** L'escotilla (models/guarda.py), amb la guarda girada cap al moll: el centre de la porta, i on s'hi toca des de la passarel·la. */
 export const PORTA_ESC = (x: number) => V(x, 2.74, 9.36);
 
@@ -185,7 +193,10 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
     { nom: 'porta', pare: portaF.mesh, grisos: [portaF.mesh] }, { nom: 'marc', pare: marcF, grisos: [] }]);
   // els molls: una plataforma i el número a terra; les guardes (models/guarda.glb), dretes, i el 4 buit
   const guardes: (THREE.Object3D | null)[] = MOLLS.map(() => null);
-  MOLLS.forEach((x, i) => { cx(x - 4.5, x + 4.5, 0, 0.15, 3, 12.5, '#61666a', false); placa(scene, String(i + 1), V(x, 0.16, 13.2), 1.2, 1.2, { rx: -Math.PI / 2, fons: '#c9a43a', tinta: '#23211e' }); });
+  MOLLS.forEach((x, i) => { cx(x - 4.5, x + 4.5, 0, 0.15, 3, 12.5, '#61666a', false); placa(scene, String(i + 1), V(x, 0.012, 13.5), 1.2, 1.2, { rx: -Math.PI / 2, fons: '#c9a43a', tinta: '#23211e' }); });
+  // (1692) la vora de les plataformes: a l'acabat és negra (la càmera d'abans no la veia)
+  { const m = new THREE.MeshStandardNodeMaterial({ color: '#6b7073', roughness: 0.9 }), vora = (w: number, d: number, x: number, z: number) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, 0.146, d), m); o.position.set(x, 0.073, z); o.receiveShadow = true; scene.add(o); };
+    for (const x of MOLLS) { vora(9.02, 0.02, x, 3); vora(9.02, 0.3, x, 12.65);      /* (amb la franja de perill, que surt 0,3 enfora) */ for (const s of [-4.5, 4.5]) vora(0.02, 9.5, x + s, 7.75); } }
   void carregaGlb.loadAsync('models/guarda.glb').then((gl) => {
     MOLLS.forEach((x, i) => {
       if (i === 3) return; const g = gl.scene.clone(); g.position.set(x, GUARDA_Y, 7.5); g.rotation.y = -Math.PI / 2;        // l'escotilla, cap al moll

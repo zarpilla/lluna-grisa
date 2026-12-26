@@ -211,6 +211,16 @@
         ["M", "Treure o posar la música"],
         ["Esc P", "Pausa"]
       ],
+      "hangar": [
+        ["Ratolí", "Mirar"],
+        ["W A S D", "Caminar"],
+        ["Maj", "Córrer (amb Bloq Maj, sempre)"],
+        ["E", "Tocar el que tens al davant i passar el text"],
+        ["1 2 3 4", "Triar què dir"],
+        ["Q", "Una pista"],
+        ["M", "Treure o posar la música"],
+        ["Esc P", "Pausa"]
+      ],
       "terminal": [
         ["W A S D", "Caminar"],
         ["Maj", "Córrer (amb Bloq Maj, sempre)"],
@@ -246,6 +256,7 @@
     "tramsCisterna": { "cantimplora": "La Cantimplora, fins a la mànega", "manega": "La mànega", "nimbus": "Nimbus, fins a la revisió", "baixar": "Baixar" },
     "tramsNegada": { "nit": "La nit i l'alba", "barca": "La corda i la barca", "guarda": "A rem, fins a la guarda", "cabal": "Fins a Cabal" },
     "tramsTerminal": { "taller": "El taller", "fora": "Per fora", "escolta": "Escoltar", "revisio": "La revisió", "moll": "El moll 3" },
+    "ajudaRatoli": "Ratolí: mirar · ",
     "ajudaTerminal": "<b>WASD</b>: moure's · <b>Maj</b>: córrer (<b>BloqMaj</b>: sempre) · <b>C</b>: ajupir-se<br><b>E</b>: tocar i passar el text · <b>1–4</b>: triar què dir · <b>Q</b>: una pista · <b>Esc</b>: pausa i controls",
     "credits": ["<b>Lluna Grisa</b>", "Un joc de Mala Herba Soft", "Una història del món de Vesper", "",
       "# Personatges", "L'Iri", "La Vet", "La Kessel S.A., que només es veu en ombres", "El Moll 7, a la ràdio", "La Guarda 3", "La Puntual", "",

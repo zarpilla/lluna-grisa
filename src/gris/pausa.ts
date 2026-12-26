@@ -21,6 +21,10 @@ export function posaControls(f: () => Controls): void { controls = f; }
 /** El joc deixa anar el ratolí perquè s'ha acabat la part: no és cap pausa. */
 export function alliberaRatoli(): void { alliberat = true; document.exitPointerLock?.(); }
 
+/** (1692) Una sala de càmera lliure vol el ratolí: si el navegador encara no el dona (cal un gest), el rètol demana un clic. */
+export function demanaRatoli(): void { if (id('clicaRatoli')) void capturaRatoli(); }
+export function deixaRatoli(): void { id('clicaRatoli')?.classList.remove('hi'); }
+
 const es3D = () => controls() !== 'sales' && controls() !== 'terminal';
 const potser = () => !enPausa() && !alliberat && !sortint && !id('portada') && !id('avis-grafica') && !id('fi')?.classList.contains('hi');
 const ambPista = () => !!id('pista')?.classList.contains('hi');

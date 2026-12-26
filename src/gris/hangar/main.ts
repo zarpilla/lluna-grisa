@@ -24,12 +24,14 @@ import { T, Veus, type Linia } from '../veus';
 import { esperaTitol, passaA } from '../part';
 import { Recordatori, grupDe } from '../recordatori';
 import { aiguaMat, ombra, peca, placa } from '../presa/sales';
-import { FONS, GUARDA_Y, HANGAR, MOLLS, MOLL_IRI, PIS, PORTA_ESC, cosGuarda3, feSales } from '../terminal/sales';
+import { FONS, GUARDA_Y, HANGAR, MOLLS, MOLL_IRI, PIS, PORTA_ESC, cosGuarda, alcaMoll, cosGuarda3, foraGuarda, feSales } from '../terminal/sales';
 import { carregaPeces } from '../peces';
 import { Banderola } from './banderola';
 import { desaHangar, desaTemps, desaVol, esborraHangar, llegeixHangar, ombraVista, posaZona } from '../desa';
 import { statsTram } from '../estadistiques';
 import { despres, tempsJoc } from '../temps';
+import { CameraLliure } from '../camera-lliure';
+import { posaControls } from '../pausa';
 import { escalfa } from '../escalfa';
 
 const Q = new URLSearchParams(location.search), el = (id: string) => document.getElementById(id)!, V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
@@ -46,6 +48,8 @@ await RAPIER.init();
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.1, 400); scene.background = new THREE.Color('#0b0d10');
 const mon = new RAPIER.World({ x: 0, y: -9.81, z: 0 }), caixes = new Caixes(scene, mon), s = feSales(scene, caixes), veus = new Veus(), so = new So(), musica = new Musica();
 cosGuarda3(mon);      // (1607, 1618) sota la Guarda 3 no s'hi pot ficar, i el que topa és el que es veu
+for (const i of [0, 4]) cosGuarda(mon, i); const cos2 = cosGuarda(mon, 1); for (const c of cos2) c.setEnabled(false);      // (la 2, quan ha baixat)
+const lliure = new CameraLliure(renderer.domElement, mon);      // (1692) la Vet, a l'hangar
 const engega = () => { so.engega(); if (!Q.has('sensemusica')) musica.engega(); };
 
 // ---- La llum: com a la terminal; a la cambra, només el llum del casc ----
@@ -114,7 +118,7 @@ const NOMES = (Q.get('inici') ?? '') as 'cambra5' | 'embus5' | 'purga5' | 'cursa
 const DESA = !Q.has('inici'); if (Q.has('nou')) esborraHangar(); const PARTIDA = DESA ? llegeixHangar() : null;
 const vet = new Bruna(mon, 'vet'), iri = new Bruna(mon, 'iri-real');
 const fakeAtm = { solDir: uniform(V(0.2, 0.9, 0.4).normalize()), solColor: uniform(new THREE.Color(1, 0.9, 0.75)), horitzo: uniform(new THREE.Color('#8d98a0')), zenit: uniform(new THREE.Color('#3c4248')) } as never;
-await vet.inicia(scene, PARTIDA ? V(...PARTIDA.vet.pos).add(V(0, 0.05, 0)) : NOMES === 'trobada5' || NOMES === 'paper5' ? V(xi, 0.05, 13.7) : NOMES === 'cursa5' ? V(xi + 0.5, 0.05, 13.6) : V(xi + 1.6, 0.05, 12.4)); vet.aDins = true; vet.rumb = Math.PI;
+await vet.inicia(scene, PARTIDA ? foraGuarda(V(...PARTIDA.vet.pos)).add(V(0, 0.05, 0)) : NOMES === 'trobada5' || NOMES === 'paper5' ? V(xi, 0.05, 13.7) : NOMES === 'cursa5' ? V(xi + 0.5, 0.05, 13.6) : V(xi + 1.6, 0.05, 12.4)); vet.aDins = true; vet.rumb = Math.PI;
 await iri.inicia(scene, PARTIDA ? V(...PARTIDA.iri.pos).add(V(0, 0.05, 0)) : V(202.6, 0.05, 2.2)); iri.aDins = true; iri.rumb = Math.PI;
 { const v = new VetReal(); v.posaGrisa(true); await v.inicia(vet, fakeAtm, renderer); }      // (amb la granota grisa del 41: 1485)
 { const m = new IriReal(); m.casc = true; await m.inicia(iri, fakeAtm, renderer); }      // (havia quedat dins del comentari de dalt: l'Iri sortia sense materials; 1516)
@@ -415,12 +419,9 @@ function zona(p: THREE.Vector3): Zona {
   return 'hangar';
 }
 const sala = (x0: number, x1: number, alt = 2.75) => (p: THREE.Vector3) => ({ pos: V(clamp(p.x + 0.5, x0 + 3.2, x1 - 3.2), alt, FONS - 0.35), mira: V(p.x, 1.0, 1.9), q: 0.35, fov: 64 });
-let davantH = true;
-const CAMERES: Record<Zona, (p: THREE.Vector3) => { pos: THREE.Vector3; mira: THREE.Vector3; q: number; fov?: number }> = {
+const CAMERES: Record<Exclude<Zona, 'hangar'>, (p: THREE.Vector3) => { pos: THREE.Vector3; mira: THREE.Vector3; q: number; fov?: number }> = {
   taller: sala(0, 24, 4.6), lavabo: () => ({ pos: V(27.4, 2.8, 5.6), mira: V(25.6, 0.9, 1.4), q: 0.4, fov: 66 }), passadis: sala(28, 40), comptadors: sala(40, 60, 3.1),
   canal: (p) => ({ pos: V(clamp(p.x + 3, 63, 89), 2.7, FONS - 0.3), mira: V(p.x, 0.4, 2.2), q: 0.35, fov: 66 }),      // (de biaix: just a sobre es veia el monyo i mig cos tallat; 1515)
-  // (la Vet es veu sencera de 12 m cap al fons: 1515) (1587) pel davant de les guardes, la càmera va a la paret del canal: des del fons, la guarda i la passarel·la la tapaven
-  hangar: (p) => { const d = p.z < 6.5 ? true : p.z > 8.5 ? false : davantH; if (d !== davantH) { davantH = d; snap = true; } return d ? { pos: V(clamp(p.x, 95, 148), 4.6, 0.6), mira: V(p.x, 0.9, 8.5), q: 0.45, fov: 68 } : { pos: V(clamp(p.x, 98, 146), 3.6, HANGAR - 0.4), mira: V(p.x, 2.4, 7), q: 0.55, fov: 68 }; },
   // (1688) de prop: la reixa i la corda que en surt; i la palanca de la bomba
   cambra: () => e.fase === 'embus' ? { pos: V(202.7, 1.5, 3.05), mira: V(203.7, 0.3, 1.35), q: 0.75, fov: 62 } : e.fase === 'bomba' ? { pos: V(200.55, 1.65, 2.55), mira: V(201.95, 0.85, 1.05), q: 0.65, fov: 62 } : ({ pos: V(203.75, 2.15, 0.2), mira: V(201.3, 0.6, 2.0), q: 0.25, fov: 74 }),      // (a la cantonada de la purga, la purga no sortia: 1522; a 203,2 la bomba li quedava a tocar, una falca blanca: 1621)
 };
@@ -443,7 +444,7 @@ function mou(dt: number): void {
   if (e.voltes > e.voltes0) { e.voltes0 = e.voltes; e.h = Math.min(1.25, e.h + 8 * 0.025); }
   aiguaC.position.y = 0.02 + e.h; raig.visible = pujant && !e.tapada && Math.sin(e.t * 4) > 0; raig.scale.x = 1 + Math.sin(e.t * 4);
   // la Guarda 2 baixa del sostre al moll 2 i descarrega; les reixes del terra treuen aigua
-  const g = s.guardes[1]; if (g) { g.visible = g2.baixa; g2.y = g2.baixa ? damp(g2.y, GUARDA_Y, 1.2, dt) : g2.y; g.position.y = g2.y; }
+  const g = s.guardes[1]; if (g) { g.visible = g2.baixa; g2.y = g2.baixa ? damp(g2.y, GUARDA_Y, 1.2, dt) : g2.y; g.position.y = g2.y; if (g2.descarrega && !cos2[0].isEnabled() && !(Math.abs(vet.pos.x - MOLLS[1]) < 2.2 && vet.pos.z > 3.5 && vet.pos.z < 11.5)) for (const c of cos2) c.setEnabled(true); }
   for (const r of REIXES) { const on = g2.descarrega && !tancat && ((e.t + r.fase) % 3.2) < 1.5; r.j.visible = on; r.j.scale.y = on ? 0.6 + Math.sin(e.t * 9 + r.fase) * 0.15 : 1; r.j.position.y = r.j.scale.y / 2; }
   // la porta del pas del canal: es tanca a poc a poc (18 s) des que la Vet arrenca
   if (e.portaT < 0 && e.fase === 'cursa' && Math.hypot(vet.vel.x, vet.vel.z) > 0.5) e.portaT = 0;
@@ -471,9 +472,9 @@ function mostraFi(): void {
 
 const cap = new THREE.Vector3();
 let ara = 0, frame = 0, snap = true, zonaAra: Zona = zona(actiu().pos), yawFix = 0, yaw = 0, fov = 0; const rellotge = new THREE.Timer(), prova = { va: null as THREE.Vector3 | null, corre: true };
-(window as any).__hangar = { e, vet, iri, veus, toca, prova, camera, scene, s, accions, pista, fi: () => acabat, ocupada: () => ocupada, tecles, llum: () => llumCasc, surt, marc, cine: () => cine, banderolaR, banderolaMaR };
+(window as any).__hangar = { lliure, mon, e, vet, iri, veus, toca, prova, camera, scene, s, accions, pista, fi: () => acabat, ocupada: () => ocupada, tecles, llum: () => llumCasc, surt, marc, cine: () => cine, banderolaR, banderolaMaR };
 if (!Q.has('inici')) posaZona('hangar');
-el('ajuda').innerHTML = T.ui.ajudaHangar;
+el('ajuda').innerHTML = T.ui.ajudaHangar; posaControls(() => (lliure.activa ? 'hangar' : 'sales'));
 await escalfa(renderer, scene, () => renderer.render(scene, camera));
 await esperaTitol();      // (1619) la targeta de la part, una estona a la vista, com a les altres
 el('portada').remove(); el('foscor').style.transition = 'opacity .8s'; el('foscor').classList.add('fora');
@@ -517,24 +518,33 @@ await renderer.setAnimationLoop(() => {
   let n: Entrada = { z: t('KeyW', 'ArrowUp') - t('KeyS', 'ArrowDown'), x: t('KeyD', 'ArrowRight') - t('KeyA', 'ArrowLeft'), esprint: false, camina: bloqMaj === !!t('ShiftLeft', 'ShiftRight') };
   const quieta = negre || !!cine || e.fase === 'final' || e.fase === 'surt';
   if (quieta) n = { ...QUIETA };
-  if (!n.x && !n.z) yaw = yawFix;
+  if (lliure.activa) yaw = lliure.rumb(n); else if (!n.x && !n.z) yaw = yawFix;
   let y = yaw; if (prova.va && !quieta) { const d = prova.va.clone().sub(p).setY(0); if (d.length() > 0.12) { y = Math.atan2(-d.x, -d.z); n = { x: 0, z: 1, esprint: false, camina: !prova.corre }; } }
   // a la cursa es pot córrer de debò; dins de l'aigua de les reixes, no. A la cambra, l'aigua alta també frena.
   const mullada = REIXES.some((r) => r.j.visible && Math.hypot(r.p.x - p.x, r.p.z - p.z) < 0.9);
   n.maxim = e.qui === 'iri' ? (e.h > 0.6 ? 1.2 : 2.2) : mullada ? 1.1 : e.fase === 'cursa' || e.fase === 'roda' ? 4.6 : 2.6;
   b.quietaFixa = veus.parlant || veus.triant.length > 0; altra.quietaFixa = true;
-  b.pas(dt, n, y); altra.pas(dt, QUIETA, altra.rumb); mon.timestep = Math.max(dt, 1e-3); mon.step();
+  b.pas(dt, n, y); altra.pas(dt, QUIETA, altra.rumb); vet.grup.position.y += alcaMoll(vet.pos); mon.timestep = Math.max(dt, 1e-3); mon.step();
   // tapar la reixa: mantenir E, de cara a la reixa
   if (e.qui === 'iri' && e.fase === 'tapa' && !e.tapada && !ocupada && !negre && tecles.has('KeyE') && Math.hypot(REIXA.x - p.x, REIXA.z - p.z) < 1.4) { e.tapaT += dt; banderola.visible = Math.floor(e.tapaT * 6) % 2 === 0; if (e.tapaT > 1.6) void tapada(); }
 
   // treure el que embussa la reixa: també mantenint E
   if (e.qui === 'iri' && e.fase === 'embus' && e.estirades < 3 && !ocupada && !negre && !veus.parlant && tecles.has('KeyE') && Math.hypot(REIXA.x - p.x, REIXA.z - p.z) < 1.4) { estT += dt; if (estT > 1.4) { tecles.delete('KeyE'); void estirada(); } } else if (e.fase === 'embus') estT = Math.max(0, estT - dt * 2);
 
-  const z = zona(p), k = CAMERES[z](p), mira = V(p.x, p.y + 1, p.z).lerp(k.mira, k.q);
+  // (1692) a l'hangar, la càmera lliure; amb un pla propi (`cine`) no, i en acabar-lo, o en canviar de l'una a l'altra, es torna a posar darrere seu
+  const z = zona(p), ambLliure = z === 'hangar' && !cine, eraLliure = lliure.activa;
+  if (!ambLliure && eraLliure) { lliure.surt(); vet.grup.visible = iri.grup.visible = true; }
+  if (ambLliure !== eraLliure) el('ajuda').innerHTML = (ambLliure ? T.ui.ajudaRatoli : '') + T.ui.ajudaHangar;
+  if (ambLliure) {
+    if (!eraLliure || snap) lliure.entra(b.rumb, !snap && (n.x || n.z) ? yaw : undefined);
+    snap = false; zonaAra = z; b.grup.visible = lliure.pas(dt, camera, p, s.guardes); fov = camera.fov;
+  } else {
+  const k = z === 'hangar' ? null : CAMERES[z](p), mira = k ? V(p.x, p.y + 1, p.z).lerp(k.mira, k.q) : p;
   if (cine) { if (snap) { camera.position.copy(cine.pos); cap.copy(cine.mira); snap = false; } camera.position.lerp(cine.pos, 1 - Math.exp(-dt * 3)); cap.lerp(cine.mira, 1 - Math.exp(-dt * 3)); if (camera.fov !== cine.fov) { camera.fov = fov = cine.fov; camera.updateProjectionMatrix(); } }
-  else if (z !== zonaAra || snap) { camera.position.copy(k.pos); cap.copy(mira); snap = false; } else { camera.position.lerp(k.pos, 1 - Math.exp(-dt * 5)); cap.lerp(mira, 1 - Math.exp(-dt * 7)); }
-  zonaAra = z; camera.lookAt(cap); const f = cine ? cine.fov : k.fov ?? 62; if (f !== fov) { camera.fov = fov = f; camera.updateProjectionMatrix(); }
-  yawFix = Math.atan2(k.pos.x - mira.x, k.pos.z - mira.z);
+  else if (k && (z !== zonaAra || snap || eraLliure)) { camera.position.copy(k.pos); cap.copy(mira); snap = false; } else if (k) { camera.position.lerp(k.pos, 1 - Math.exp(-dt * 5)); cap.lerp(mira, 1 - Math.exp(-dt * 7)); }
+  zonaAra = z; camera.lookAt(cap); const f = cine ? cine.fov : k?.fov ?? 62; if (f !== fov) { camera.fov = fov = f; camera.updateProjectionMatrix(); }
+  if (k) yawFix = Math.atan2(k.pos.x - mira.x, k.pos.z - mira.z);
+  }
   if (frame % 15 === 0) musica.posa(z === 'cambra' ? 'dins' : 'kessel'); musica.actualitza(false);
   // la llum: a la cambra, fosc i el llum del casc; a fora, com a la terminal
   // la banderola, a la mà de l'Iri
@@ -565,7 +575,7 @@ await renderer.setAnimationLoop(() => {
     focus.position.lerp(V(p.x + 1.1, p.y + alt, clamp(p.z - 0.5, 1, z === 'hangar' ? 14 : 5)), 1 - Math.exp(-dt * 4)); focus.target.position.set(p.x - 0.3, p.y, clamp(p.z - 0.4, 0.8, z === 'hangar' ? 14 : 5));
     focus.intensity = alt > 4 ? 160 : z === 'canal' ? 30 : 52;
   }
-  omple.position.copy(camera.position); art.peus.value.copy(p); s.obreEscotilla(portaEsc);
+  omple.position.copy(camera.position); art.peus.value.copy(p).y += alcaMoll(p); s.obreEscotilla(portaEsc);
   el('foscor').classList.toggle('negre', negre); el('foscor').classList.toggle('fora', !negre);
 
   { const fx = p.x + Math.sin(b.rumb) * 0.55, fz = p.z + Math.cos(b.rumb) * 0.55; accio = accions.filter(potTocar).sort((x, w) => Math.hypot(x.on.x - fx, x.on.z - fz) - Math.hypot(w.on.x - fx, w.on.z - fz))[0] ?? null; }      // (1563) el que té al davant, no el que té més a prop

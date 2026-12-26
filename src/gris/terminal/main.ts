@@ -27,7 +27,8 @@ import { carregaPeces } from '../peces';
 import { placaGuarda } from '../planols';
 import { Recordatori, grupDe } from '../recordatori';
 import { placa } from '../presa/sales';
-import { FONS, GUARDA_Y, HANGAR, MOLLS, MOLL_IRI, TALLER, cosGuarda3, feSales } from './sales';
+import { CameraLliure } from '../camera-lliure';
+import { FONS, GUARDA_Y, HANGAR, MOLLS, MOLL_IRI, TALLER, cosGuarda, alcaMoll, cosGuarda3, feSales, foraGuarda } from './sales';
 import { decidit, desaFora, desaTemps, desaTerminal, esborraHangar, esborraTerminal, llegeixTerminal, marcaOmbra, posaZona } from '../desa';
 import { statsTram } from '../estadistiques';
 import { despres, tempsJoc } from '../temps';
@@ -47,6 +48,8 @@ await RAPIER.init();
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.1, 400); scene.background = new THREE.Color('#0b0d10');
 const mon = new RAPIER.World({ x: 0, y: -9.81, z: 0 }), caixes = new Caixes(scene, mon), s = feSales(scene, caixes), veus = new Veus(), so = new So(), musica = new Musica();
 cosGuarda3(mon);      // (1607, 1618) sota la Guarda 3 no s'hi pot ficar, i el que topa és el que es veu
+for (const i of [0, 1, 4]) cosGuarda(mon, i);
+const lliure = new CameraLliure(renderer.domElement, mon);      // (1692) a l'hangar
 const engega = () => { so.engega(); if (!Q.has('sensemusica')) musica.engega(); };
 
 // ---- La llum: com a la cisterna, un focus que la segueix i ambient ----
@@ -63,7 +66,7 @@ const INICIS: Record<string, [number, number, number]> = { cabal: [14, 0.05, 2.2
 const ORDRE = Object.keys(INICIS);
 const DESA = !Q.has('inici'); if (Q.has('nou')) esborraTerminal(); if (DESA) posaZona('terminal'); const PARTIDA = DESA ? llegeixTerminal() : null;
 const INICI = Q.get('inici') && INICIS[Q.get('inici')!] ? Q.get('inici')! : 'cabal', ja = (n: string) => ORDRE.indexOf(INICI) >= ORDRE.indexOf(n);
-await bruna.inicia(scene, PARTIDA ? fora(V(...PARTIDA.iri.pos)).add(V(0, 0.05, 0)) : V(...INICIS[INICI])); bruna.aDins = true; if (PARTIDA) bruna.rumb = PARTIDA.iri.rumb;
+await bruna.inicia(scene, PARTIDA ? foraGuarda(fora(V(...PARTIDA.iri.pos))).add(V(0, 0.05, 0)) : V(...INICIS[INICI])); bruna.aDins = true; if (PARTIDA) bruna.rumb = PARTIDA.iri.rumb;
 const vetReal = new VetReal(); vetReal.posaGrisa(true); await vetReal.inicia(bruna, { solDir: uniform(V(0.2, 0.9, 0.4).normalize()), solColor: uniform(new THREE.Color(1, 0.9, 0.75)), horitzo: uniform(new THREE.Color('#8d98a0')), zenit: uniform(new THREE.Color('#3c4248')) } as never, renderer);
 
 // ---- L'estat ----
@@ -260,14 +263,11 @@ function zona(p: THREE.Vector3): Zona {
   return 'hangar';
 }
 const sala = (x0: number, x1: number, alt = 2.75, fons = FONS) => (p: THREE.Vector3) => ({ pos: V(clamp(p.x + 0.5, x0 + 3.2, x1 - 3.2), alt, fons - 0.35), mira: V(p.x, 1.0, 1.9), q: 0.35, fov: 64 });
-const CAMERES: Record<Zona, (p: THREE.Vector3) => { pos: THREE.Vector3; mira: THREE.Vector3; q: number; fov?: number }> = {
+const CAMERES: Record<Exclude<Zona, 'hangar'>, (p: THREE.Vector3) => { pos: THREE.Vector3; mira: THREE.Vector3; q: number; fov?: number }> = {
   taller: sala(0, 24, 4.6, TALLER), lavabo: () => ({ pos: V(27.4, 2.8, 5.6), mira: V(25.6, 0.9, 1.4), q: 0.4, fov: 66 }), passadis: sala(28, 40), comptadors: sala(40, 60, 3.1),
   canal: (p) => ({ pos: V(clamp(p.x + 0.5, 63, 87), 2.5, FONS - 0.3), mira: V(p.x, 0.4, 2.2), q: 0.35, fov: 66 }),
-  // (1587) pel davant de les guardes (z petita: l'entrada, el passadís del canal) la càmera va a la paret del canal: des del fons, la guarda i la passarel·la
-  // tapaven la Vet. A partir de mitja guarda, la del fons, que veu la passarel·la i l'escala
-  hangar: (p) => { const d = p.z < 6.5 ? true : p.z > 8.5 ? false : davantH; if (d !== davantH) { davantH = d; saltaCam = true; } return d ? { pos: V(clamp(p.x, 95, 148), 4.6, 0.6), mira: V(p.x, 0.9, 8.5), q: 0.45, fov: 68 } : { pos: V(clamp(p.x, 98, 146), 3.4, HANGAR - 0.4), mira: V(p.x, 3.2, 7), q: 0.55, fov: 68 }; },
 };
-let davantH = true, saltaCam = false;
+let saltaCam = false;
 /** Els comentaris en arribar a cada lloc, i la primera ràdio (al passadís, el soroll; al lavabo, la conversa). */
 function arriba(z: Zona): void {
   if (e.fase === 'serveis' && z === 'passadis') un('soroll', () => C('te-soroll'));
@@ -312,8 +312,8 @@ addEventListener('pagehide', desaAra); document.addEventListener('visibilitychan
 
 const cap = new THREE.Vector3();
 let ara = 0, frame = 0, zonaAra: Zona = zona(bruna.pos), yawFix = 0, yaw = 0, fov = 0; const rellotge = new THREE.Timer(), prova = { va: null as THREE.Vector3 | null, corre: true };
-(window as any).__terminal = { mon, e, bruna, veus, toca, prova, camera, scene, s, accions, sup, zona: () => zonaAra, llanterna, pista, fi: () => acabat, ocupada: () => ocupada, grua: (v: boolean) => { grua = v; } };
-el('ajuda').innerHTML = T.ui.ajudaTerminal; posaControls(() => 'terminal');
+(window as any).__terminal = { lliure, mon, e, bruna, veus, toca, prova, camera, scene, s, accions, sup, zona: () => zonaAra, llanterna, pista, fi: () => acabat, ocupada: () => ocupada, grua: (v: boolean) => { grua = v; } };
+el('ajuda').innerHTML = T.ui.ajudaTerminal; posaControls(() => (lliure.activa ? 'hangar' : 'terminal'));
 // la comporta del moll 3 és oberta: l'ha oberta ella, des de fora
 s.comportes[MOLL_IRI].porta.position.y = 1.3; s.sortida.porta.position.y = 1.3; s.corrent.color.set('#3a5f58');
 posa6(); if (e.revisio) pintaQuadre(); s.targeta.visible = e.revisio && !e.targeta; if (e.porta) s.porta.posa(false);
@@ -329,7 +329,7 @@ await renderer.setAnimationLoop(() => {
   let n: Entrada = { z: t('KeyW', 'ArrowUp') - t('KeyS', 'ArrowDown'), x: t('KeyD', 'ArrowRight') - t('KeyA', 'ArrowLeft'), esprint: false, camina: bloqMaj === !!t('ShiftLeft', 'ShiftRight') };
   const quieta = negre || e.fase === 'final';
   if (quieta) n = { x: 0, z: 0, esprint: false, camina: true };
-  if (!n.x && !n.z) yaw = yawFix;
+  if (lliure.activa) yaw = lliure.rumb(n); else if (!n.x && !n.z) yaw = yawFix;
   let y = yaw; if (prova.va && !quieta) { const d = prova.va.clone().sub(bruna.pos).setY(0); if (d.length() > 0.12) { y = Math.atan2(-d.x, -d.z); n = { x: 0, z: 1, esprint: false, camina: !prova.corre }; } }
   n.maxim = 2.6;
   // (1674) la C, mantinguda: ajupida i quieta
@@ -337,14 +337,21 @@ await renderer.setAnimationLoop(() => {
     // s'hi gira de cara: el gest s'inclina endavant i, de costat, el cap li sortia de darrere de l'objecte
     const o = aProp(bruna.pos); if (o) { const d = Math.atan2(o.x - bruna.pos.x, o.z - bruna.pos.z) - bruna.rumb; bruna.rumb += Math.atan2(Math.sin(d), Math.cos(d)) * (1 - Math.exp(-dt * 9)); } } else ajupT = 0;
   bruna.quietaFixa = veus.parlant || veus.triant.length > 0;
-  bruna.pas(dt, n, y); if (iri && cine) iri.pas(dt, { x: 0, z: 0, esprint: false, camina: true }, 0); mon.timestep = Math.max(dt, 1e-3); mon.step();
+  bruna.pas(dt, n, y); bruna.grup.position.y += alcaMoll(bruna.pos); if (iri && cine) iri.pas(dt, { x: 0, z: 0, esprint: false, camina: true }, 0); mon.timestep = Math.max(dt, 1e-3); mon.step();
 
-  const z = zona(bruna.pos), k = grua ? { pos: V(14, 4.2, TALLER - 1.4), mira: V(5, 1.6, 4.2), q: 1, fov: 66 } : CAMERES[z](bruna.pos), mira = V(bruna.pos.x, bruna.pos.y + 1, bruna.pos.z).lerp(k.mira, k.q);
+  const z = zona(bruna.pos), eraLliure = lliure.activa;
+  if (z === 'hangar') {      // (1692) la càmera lliure
+    if (!eraLliure) { lliure.entra(bruna.rumb, n.x || n.z ? yaw : undefined); el('ajuda').innerHTML = T.ui.ajudaRatoli + T.ui.ajudaTerminal; }
+    zonaAra = z; arriba(z); bruna.grup.visible = lliure.pas(dt, camera, bruna.pos, s.guardes); fov = camera.fov; saltaCam = true;
+  } else {
+  if (eraLliure) { lliure.surt(); bruna.grup.visible = true; el('ajuda').innerHTML = T.ui.ajudaTerminal; }
+  const k = grua ? { pos: V(14, 4.2, TALLER - 1.4), mira: V(5, 1.6, 4.2), q: 1, fov: 66 } : CAMERES[z](bruna.pos), mira = V(bruna.pos.x, bruna.pos.y + 1, bruna.pos.z).lerp(k.mira, k.q);
   if (z !== zonaAra || frame < 3 || saltaCam) { camera.position.copy(k.pos); cap.copy(mira); saltaCam = false; } else { camera.position.lerp(k.pos, 1 - Math.exp(-dt * 5)); cap.lerp(mira, 1 - Math.exp(-dt * 7)); }
   zonaAra = z; arriba(z); camera.lookAt(cap); const f = k.fov ?? 62; if (f !== fov) { camera.fov = fov = f; camera.updateProjectionMatrix(); }
   if (cine) { camera.position.copy(cine.pos); camera.lookAt(cine.mira); if (fov !== cine.fov) { camera.fov = fov = cine.fov; camera.updateProjectionMatrix(); } }
   omple.intensity = cine ? (vermella.intensity ? 0.7 : 2.5) : 14;
   yawFix = Math.atan2(k.pos.x - mira.x, k.pos.z - mira.z);
+  }
   if (frame % 15 === 0) musica.posa('kessel'); musica.actualitza(false);
   const p = bruna.pos, alt = z === 'hangar' ? 7 : z === 'taller' ? 4.5 : 2.9;
   focus.position.lerp(V(p.x + 1.1, p.y + alt, clamp(p.z - 0.5, 1, z === 'hangar' ? 14 : z === 'taller' ? 8 : 5)), frame < 3 ? 1 : 1 - Math.exp(-dt * 4)); focus.target.position.set(p.x - 0.3, p.y, clamp(p.z - 0.4, 0.8, z === 'hangar' ? 14 : 5));
@@ -352,7 +359,7 @@ await renderer.setAnimationLoop(() => {
   // (1672) als comptadors, la llum ve del llum de sostre més pròxim, i entremig hi ha penombra
   if (FONDARIA && z === 'comptadors') { const l = llumProper(p); focus.position.lerp(V(l.x, 3.45, 3.1), frame < 3 ? 1 : 1 - Math.exp(-dt * 6)); const q = llanterna ? Llanterna.claror(p.x) : 1; focus.intensity = 85 * l.k * q; omple.intensity = 1.6 + 3.4 * q; ambient.intensity = 0.2 + 0.3 * q; }
   llanterna?.pas(dt);
-  art.peus.value.copy(p);
+  art.peus.value.copy(p).y += alcaMoll(p);
   el('foscor').classList.toggle('negre', negre); el('foscor').classList.toggle('fora', !negre);
 
   if (DESA && ara - desatT > 2) { desatT = ara; desaAra(); }
