@@ -1,6 +1,6 @@
 /** L'acabat de Cabal per fora: les peces de Blender (models/cabal.py → public/cabal), posades on toca. Els cossos són els de formes.ts; ?gris ensenya les caixes. */
 import * as THREE from 'three/webgpu';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { carregaGlb } from '../glb';
 import { texture, uv } from 'three/tsl';
 import type { Camp } from './camp';
 import { CANAL, CANONADES, DIPOSITS, EDIFICIS, LIMIT, LLOCS, PALS, PONTS, PORTES, REIXA, R_DIP, SIRENES, TRASTOS, mursBarana, trams, type Barri, type Pont } from './formes';
@@ -27,7 +27,7 @@ export class Acabat {
       const b = await fetch(`cabal/${n}.webp`).then((r) => { if (!r.ok) throw new Error(`cabal/${n}: ${r.status}`); return r.blob(); }), t = new THREE.Texture(await createImageBitmap(b, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }));
       t.flipY = false; t.anisotropy = 8; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.needsUpdate = true; return t;
     };
-    const gl = new GLTFLoader(), glb = await gl.loadAsync('cabal/cabal.glb'); this.guarda = (await gl.loadAsync('models/guarda.glb')).scene;
+    const gl = carregaGlb, glb = await gl.loadAsync('cabal/cabal.glb'); this.guarda = (await gl.loadAsync('models/guarda.glb')).scene;
     for (const [n, noms] of Object.entries(ATLES)) {
       const [map, normalMap, roughnessMap, aoMap] = await Promise.all([tex(n, true), tex(n + '_n'), tex(n + '_r'), tex(n + '_o')]), m = new THREE.MeshStandardNodeMaterial({ map, normalMap, roughnessMap, aoMap, metalness: n === 'penya' ? 0 : 0.1 });
       m.roughnessNode = texture(roughnessMap, uv()).g;      // (amb un node propi, three el refresca cada fotograma: si no, la boira i el sol hi queden parats)

@@ -9,7 +9,7 @@
  * La tecla G ho compara amb les caixes grises.
  */
 import * as THREE from 'three/webgpu';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { carregaGlb } from '../glb';
 import { float, length, positionWorld, smoothstep, sub, texture, uniform, uv, vec3 } from 'three/tsl';
 import type { Caixes } from '../caixes';
 import type { Sales } from './sales';
@@ -50,7 +50,7 @@ export class AcabatSales {
     const aniso = Math.min(8, renderer.getMaxAnisotropy());
     const tex = async (n: string, srgb: boolean) => { const t = await textures.carrega(`${this.carpeta}/${n}.webp`, srgb); t.anisotropy = aniso; return t; };
     this.tex = tex;
-    const [glb, info, ...ts] = await Promise.all([new GLTFLoader().loadAsync(`${this.carpeta}/sales.glb`), fetch(`${this.carpeta}/llum.json`).then((r) => r.json()), ...this.atles.flatMap((n) => [tex(n, true), tex(n + '_l', false)])]);
+    const [glb, info, ...ts] = await Promise.all([carregaGlb.loadAsync(`${this.carpeta}/sales.glb`), fetch(`${this.carpeta}/llum.json`).then((r) => r.json()), ...this.atles.flatMap((n) => [tex(n, true), tex(n + '_l', false)])]);
     const nodes = new Map(glb.scene.children.map((o) => [o.name, o as THREE.Mesh]));
     if (s) await this.peces(s, tex);
     this.fonts = info.llums ?? []; this.guany = info.guany;
@@ -69,7 +69,7 @@ export class AcabatSales {
 
   /** Penja cada peça de l'acabat de la seva peça grisa (en repòs: la matriu d'ara és la de feSales). */
   private async peces(s: Sales, tex: (n: string, srgb: boolean) => Promise<THREE.Texture>): Promise<void> {
-    const [glb, col, rug] = await Promise.all([new GLTFLoader().loadAsync('sales/peces.glb'), tex('peces', true), tex('peces_r', false)]);
+    const [glb, col, rug] = await Promise.all([carregaGlb.loadAsync('sales/peces.glb'), tex('peces', true), tex('peces_r', false)]);
     const m = new THREE.MeshStandardNodeMaterial(); m.colorNode = texture(col, uv()).rgb; m.roughnessNode = texture(rug, uv()).r; m.metalness = 0.15;
     const art = new Map(glb.scene.children.map((o) => [o.name, o as THREE.Mesh]));
     const grisa = (o: THREE.Object3D) => { const mt = (o as THREE.Mesh).material as THREE.Material | undefined; if (mt && !this.grises.includes(mt)) this.grises.push(mt); };
@@ -103,7 +103,7 @@ export class AcabatSales {
    *  les altres són fixes i van amb la resta de l'acabat. Cal haver fet `inicia`. */
   async pecesCuites(nom: string, penja: Record<string, THREE.Object3D>): Promise<void> {
     if (!this.tex || !this.ombra) return;
-    const [glb, col, llum] = await Promise.all([new GLTFLoader().loadAsync(`${this.carpeta}/${nom}.glb`), this.tex(nom, true), this.tex(nom + '_l', false)]);
+    const [glb, col, llum] = await Promise.all([carregaGlb.loadAsync(`${this.carpeta}/${nom}.glb`), this.tex(nom, true), this.tex(nom + '_l', false)]);
     const l = texture(llum, uv()).r, m = new THREE.MeshBasicNodeMaterial();
     m.colorNode = texture(col, uv()).rgb.mul(l.mul(l).div(this.guany[nom] ?? 1)).mul(vec3(LLUM.r, LLUM.g, LLUM.b)).mul(this.forca).mul(this.ombra);
     for (const o of [...glb.scene.children] as THREE.Mesh[]) {

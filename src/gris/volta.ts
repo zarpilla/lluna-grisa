@@ -1,9 +1,9 @@
 /**
  * La part 5, el vol (guió: _esbossos/lluna-grisa/guio-hangar.md, acte 4), en caixes grises: la prova de vol amb la Guarda 3, de Cabal fins al raig.
  * La Vet pilota (vol.ts) i l'Iri fa anar la mànega (E). Pel congost i per sobre de la presa fins a la boia; beure i agafar «La Puntual»; dur-la
- * penjada fins a la teulada de l'escola sense que el focus la vegi, i amunt, arran del raig.
+ * penjada fins a la teulada de l'escola sense que el focus la vegi; amagar-se de la Guarda 2, que surt a buscar la 3 (1688), i amunt, arran del raig.
  *   ?inici=negada-vol          des de Cabal, pel congost sencer (1637)
- *   &tros=vall                 el congost ja fet, a la sortida          &tros=porta | raig          amb la barca ja penjada, o ja deixada
+ *   &tros=vall                 el congost ja fet, a la sortida          &tros=porta | amaga | raig  amb la barca ja penjada; ja deixada, i la Guarda 2 que surt; al raig
  *   &tros=epileg               el pla de després dels crèdits (epileg/main.ts): la barca a la teulada, el raig, i «Fi»
  * L'escena (la boia, el focus, la teulada, el llac a dalt) és la de la part 3 (negada.ts, pas 'vol'). main.ts la crea i li passa cada fotograma.
  */
@@ -12,11 +12,11 @@ import type { Barca } from './barca';
 import type { Guio } from './guio';
 import type { Lloc } from './lloc';
 import type { So } from './so';
-import { T, type Veus, type Linia } from './veus';
+import { T, type Veus, type Linia, type Tria } from './veus';
 import { passaA, taulaTemps } from './part';
 import { type Balisa, type ProvaVol } from './vol';
 import { Manega } from './manega';
-import { ACOBLA, BARCA_BOIA, BOIA, CON_F, DOC, DOC_DIR, ESCOMBRA, FOCUS, GIR_BARCA_BOIA, NIVELL_P3 as N, TEULADA, surtManega } from './negada';
+import { ACOBLA, BARCA_BOIA, BOIA, CON_F, DOC, DOC_DIR, ESCOMBRA, FOCUS, GIR_BARCA_BOIA, NIVELL_P3 as N, PORTA_G, TEULADA, surtManega } from './negada';
 import { ES, GIR_ESCOLA, aEscola } from './escola';
 import { POBLE } from './mides';
 import { aPresa } from './zones';
@@ -24,6 +24,8 @@ import { RUTA_CONGOST } from './congost';
 import { desaTemps, desaVol, posaZona } from './desa';
 import { Credits } from './credits';
 import { despres } from './temps';
+import { carregaPeces } from './peces';
+import { length, mx_noise_float, positionLocal, positionWorld, smoothstep, time, vec3 } from 'three/tsl';
 import { alliberaRatoli } from './pausa';
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z), Y = V(0, 1, 0);
@@ -40,17 +42,26 @@ const plana = (p: THREE.Vector3) => ({ x: p.x, z: p.z });
 const VORA_COSTAT = 1, EIX_F = Math.atan2(ES.centre.x - FOCUS.x, ES.centre.z - FOCUS.z), VORA_A = EIX_F + VORA_COSTAT * (ESCOMBRA + CON_F + 0.3);
 export const VORA = V(FOCUS.x + Math.sin(VORA_A) * 225, 0, FOCUS.z + Math.cos(VORA_A) * 225);
 export const INICI_VOLTA: [number, number, number] = [372, -412, 2.59];
+/** (1688) On s'amaguen de la Guarda 2, a l'aigua i amb els motors apagats: entre les teulades del poble i, al llac, al costat de la runa que sura. */
+const AMAGATALLS = [V(-10, N, -70), V(8, N, -178), V(-85, N, -225), V(-175, N, -262)];
+/** La runa de cada amagatall del llac: quant al costat i quant endavant del camí (m), quina peça i com va girada. */
+const RUNA: [number, number, string, number][][] = [[], [[9, -1, 'diposit', 0.4], [-8, 5, 'teulada', 1.9]], [[-9, 0, 'teulada', 0.9], [8, -6, 'moll', 2.4]], [[8.5, 2, 'teulada', 2.2], [-9, -3, 'diposit', 1.2], [-3, 12, 'moll', 0.3]]];
+/** La ronda de la Guarda 2: va i ve damunt del tros que han de fer. L'alçada, fins on arriba a banda i banda del mig (m), quant triga (s) i el radi del llum a l'aigua. */
+const RONDA = { alt: 24, llarg: 140, volta: 40, llum: 17 };
+/** Com sura: el centre de la guarda, per sobre de l'aigua. */
+const SURA = 1.7;
 const NC = RUTA_CONGOST.length;
 export const RUTA_VOLTA: Balisa[] = [
   ...RUTA_CONGOST,
   { x: 318, z: -330, alt: 20 }, { ...plana(aPresa(4, 0, 0)), alt: 38 }, { ...plana(BOIA), alt: 9, atura: true }, { ...plana(VORA), alt: 14 },
   { x: POBLE.x + 14, z: POBLE.z + 2, alt: 16 }, { ...plana(TEULADA), alt: 0, y: TEULADA.y + 11, atura: true },
+  ...AMAGATALLS.map((p) => ({ ...plana(p), alt: 0, y: N + 8, atura: true })),
   { x: RAIG.x + 95, z: RAIG.z + 60, alt: 22 }, { x: RAIG.x + 42, z: RAIG.z + 22, alt: 55 }, { x: RAIG.x + 30, z: RAIG.z - 28, alt: 98 },
 ];
-const B = { vall: NC, boia: NC + 2, vora: NC + 3, placa: NC + 4, escola: NC + 5, raig: NC + 6 };
+const B = { vall: NC, boia: NC + 2, vora: NC + 3, placa: NC + 4, escola: NC + 5, amaga: NC + 6, raig: NC + 6 + AMAGATALLS.length };
 /** Quant la fa tornar enrere el focus, des del segon cop (m). */
 const ENRERE = 40;
-type Fase = 'va' | 'beu' | 'agafa' | 'porta' | 'deixa' | 'raig' | 'fi';
+type Fase = 'va' | 'beu' | 'agafa' | 'porta' | 'deixa' | 'amaga' | 'raig' | 'fi';
 
 export class Volta {
   fase: Fase = 'va';
@@ -71,13 +82,14 @@ export class Volta {
   private cordes: THREE.Mesh[] = []; private static readonly NUSOS = [V(0.68, 1.09, 1.15), V(-0.68, 1.09, 1.15), V(0.68, 1.09, -1.15), V(-0.68, 1.09, -1.15)]; private static readonly GANXO = V(0, 2.9, 0);
 
   constructor(escena: THREE.Object3D, private g: Guio, private vol: ProvaVol, private barca: Barca, private l: Lloc, private veus: Veus, private so: So, tros: string | null, private desa = false) {
-    escena.add(this.manega.grup);
+    escena.add(this.manega.grup); this.faAmaga(escena);
     { const m = new THREE.MeshStandardNodeMaterial({ color: '#a08a5c', roughness: 0.95 }); for (let i = 0; i < 4; i++) { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 1, 7), m); c.castShadow = true; c.visible = false; escena.add(c); this.cordes.push(c); } } barca.posa('aigua', BARCA_BOIA.clone(), GIR_BARCA_BOIA);
     // la Llavor, enfonsada a la plaça, amb la cua amunt
     const nau = l.nau.obj; nau.visible = true; nau.parent!.updateWorldMatrix(true, false); nau.position.copy(nau.parent!.worldToLocal(V(POBLE.x + 14, N - 2.1, POBLE.z + 2))); nau.rotation.x += 0.45;
     const G = vol.guarda;
     if (tros === 'vall') vol.salta(B.vall);
     else if (tros === 'porta') { vol.salta(B.vora); this.fase = 'porta'; G.sobra = SOBRA; this.lliureT = 6; G.pos.copy(BOIA).setY(N + 14); this.barcaP.copy(G.pos).setY(G.pos.y - PENJA); }
+    else if (tros === 'amaga') { G.pos.copy(TEULADA).setY(TEULADA.y + 14); this.barcaP.copy(LLIT); this.barcaR = GIR_LLIT; this.comencaAmaga(); }
     else if (tros === 'raig') { vol.salta(B.raig); this.fase = 'raig'; G.pos.copy(TEULADA).setY(TEULADA.y + 14); this.barcaP.copy(LLIT); this.barcaR = GIR_LLIT; void this.descarrega(); }
     else if (tros === 'epileg') {
       this.epileg = true; vol.salta(RUTA_VOLTA.length); vol.amagaAjuda(); this.fase = 'fi'; this.fiT = 0; G.pos.copy(TEULADA).setY(TEULADA.y + 60); G.fixa = G.pos.clone(); G.grup.visible = false;
@@ -93,11 +105,12 @@ export class Volta {
     if (this.fase === 'va' && this.vol.seguent === B.boia && this.aprop(BOIA, 12)) return 'voManega';
     if (this.fase === 'agafa') return 'voBarca';
     if (this.fase === 'porta' && this.vol.seguent === B.escola && this.aprop(TEULADA, 9)) return 'voDeixa';
+    if (this.fase === 'amaga' && !this.lligades && !this.xerren) { if (this.vol.guarda.apagada) return 'voEngega'; const p = AMAGATALLS[this.vol.seguent - B.amaga]; if (p && !this.vol.guarda.fixa && this.aprop(p, 12)) return 'voApaga'; }
     return null;
   }
   toca(): boolean {
     const a = this.accio; if (!a) return false;
-    if (a === 'voManega') void this.beu(); else if (a === 'voBarca') this.agafa(); else void this.deixa();
+    if (a === 'voManega') void this.beu(); else if (a === 'voBarca') this.agafa(); else if (a === 'voDeixa') void this.deixa(); else if (a === 'voApaga') void this.apaga(this.vol.seguent - B.amaga); else void this.engega();
     return true;
   }
   private async beu() {
@@ -110,7 +123,77 @@ export class Volta {
   }
   private async deixa() {
     this.fase = 'deixa'; const G = this.vol.guarda; G.fixa = LLIT.clone().setY(G.pos.y); this.mou = { de: this.barcaP.clone(), r0: this.barcaR, t: 0 };
-    while (this.mou) await espera(0.05); this.so.cop(180, 0.4, 0.5); this.vol.salta(B.raig); await this.veus.diu('vo-t1', 'vo-t2', 'vo-t3'); G.fixa = null; G.sobra = 0; this.fase = 'raig'; void this.descarrega(); if (this.desa) desaVol('raig');
+    while (this.mou) await espera(0.05); this.so.cop(180, 0.4, 0.5); this.vol.salta(B.amaga); await this.veus.diu('vo-t1', 'vo-t2', 'vo-t3'); this.comencaAmaga();
+  }
+
+  // ---- La Guarda 2 (1688) ----
+  /** Surt una altra guarda a buscar la 3. Es passa d'amagatall en amagatall: a l'aigua i amb els motors apagats, el seu llum no hi veu res més que un objecte que sura;
+   *  volant, si l'enxampa, les fa tornar a l'últim amagatall. */
+  private comencaAmaga() {
+    const G = this.vol.guarda; G.fixa = G.pos.clone(); G.sobra = 0; this.fase = 'amaga'; this.vol.salta(B.amaga); if (this.desa) desaVol('amaga');
+    this.so.to(520, 390, 0.5, 0.2); void this.g.p3!.avis('vo-h1').then(() => this.veus.diu('vo-h2', 'vo-h3', 'vo-h4')).then(() => { G.fixa = null; });
+  }
+  /** Una conversa sencera: fins que no s'acaba, la E només passa el text (si no, entre línia i línia engegava els motors). */
+  private async parlen(...ids: Linia[]) { this.xerren++; await this.veus.diu(...ids); this.xerren--; }
+  private async apaga(i: number) {
+    const G = this.vol.guarda, p = AMAGATALLS[i], nou = i > this.on; this.on = i; G.fixa = p.clone().setY(N + SURA); G.lenta = 1.9; G.apagada = true; this.so.to(150, 45, 1.6, 0.2); void espera(1.1).then(() => this.so.gota(1));
+    if (!nou) return;
+    if (i === 0) { this.cerca.mode = 'ronda'; this.cerca.t = -5; this.xerren++; await this.parlen('vo-ha1', 'vo-ha2'); }
+    else if (i === 1) await this.parlen('vo-hb1', 'vo-hb2', 'vo-hb3', 'vo-hb4', 'vo-hb5', 'vo-hb6');
+    else if (i === 2) await this.parlen('vo-hc1', 'vo-hc2', 'vo-hc3', 'vo-hc4');
+    else await this.identifica();
+  }
+  private async engega() {
+    const G = this.vol.guarda; this.lligades = true; G.apagada = false; this.so.to(50, 130, 1.0, 0.2); G.fixa = AMAGATALLS[this.on].clone().setY(N + 8); if (this.vol.seguent === B.amaga + this.on) this.vol.avanca();
+    await espera(1.1); this.lligades = false; if (this.fase === 'amaga' && !G.apagada) { G.fixa = null; G.lenta = 1.6; }
+  }
+  /** L'ha vista volant: a l'últim amagatall, i a esperar que se'n torni a anar. */
+  private async enxampa() {
+    const G = this.vol.guarda, n = ++this.enxampades2; this.lligades = true; this.so.to(880, 660, 0.3, 0.2); G.fixa = G.pos.clone(); await this.veus.diu(n === 1 ? 'vo-hx1' : 'vo-hx3');
+    G.fixa = AMAGATALLS[this.on].clone().setY(N + 9); G.lenta = 0.9; for (let t = 0; t < 8 && Math.hypot(G.pos.x - G.fixa.x, G.pos.z - G.fixa.z) > 3; t += 0.1) await espera(0.1);
+    await this.apaga(this.on); this.lligades = false; if (n === 1) void this.parlen('vo-hx2'); else this.pistaFi = this.t + 9;
+  }
+  /** L'últim amagatall: la Guarda 2 s'hi atura a sobre i pregunta. Una guarda sempre dona les gràcies: les altres respostes no van enlloc, però tampoc no fan perdre res. */
+  private async identifica() {
+    this.lligades = true; this.cerca.mode = 'sobre'; for (let t = 0; t < 14 && this.cerca.p.distanceTo(this.cercaVol()) > 5; t += 0.1) await espera(0.1);
+    this.so.to(520, 390, 0.5, 0.2); await this.veus.diu('vo-hd1', 'vo-hd2'); let ops: Tria[] = ['vo-t-ningu', 'vo-t-g3', 'vo-t-objecte'];
+    for (;;) { const r = await this.veus.tria(...ops); if (!r || r === 'vo-t-objecte') break; ops = ops.filter((o) => o !== r); await this.veus.diu(r === 'vo-t-ningu' ? 'vo-hd-ningu' : 'vo-hd-g3'); }
+    await this.veus.diu('vo-hd3', 'vo-hd4'); this.cerca.mode = 'marxa'; await this.veus.diu('vo-hd5', 'vo-hd6');
+    const G = this.vol.guarda; G.apagada = false; this.so.to(50, 130, 1.0, 0.2); G.fixa = AMAGATALLS[this.on].clone().setY(N + 9); void this.descarrega(); await espera(1.2); G.fixa = null; G.lenta = 1.6; this.lligades = false; this.vol.salta(B.raig); this.fase = 'raig'; if (this.desa) desaVol('raig');
+  }
+  /** L'amagatall on són (-1, encara cap); si ara no poden fer res; i quantes vegades les ha vistes la Guarda 2. */
+  private on = -1; private lligades = false; private xerren = 0; enxampades2 = 0; private alLlum = 0;
+  private cerca = { mode: 'no' as 'no' | 'ronda' | 'sobre' | 'marxa', t: 0, p: PORTA_G.clone().setY(PORTA_G.y + 5), v: V(0, 0, 0), rumb: 0, llum: V(0, N, 0), mig: V(0, 0, 0), dir: V(1, 0, 0) };
+  private taca!: THREE.Mesh;
+  /** On vol ser ara la Guarda 2. */
+  private cercaVol(): THREE.Vector3 {
+    const c = this.cerca; if (c.mode === 'marxa') return PORTA_G.clone().setY(PORTA_G.y + 5);
+    if (c.mode === 'sobre') return AMAGATALLS[this.on].clone().addScaledVector(c.dir, 15).setY(N + 15);
+    // va i ve sobre el tros que ara han de fer; després de tres ensopegades, més a poc a poc i més lluny
+    const k = this.enxampades2 >= 3 ? 1.3 : 1; return c.mig.clone().addScaledVector(c.dir, -Math.cos(Math.max(0, c.t) / (RONDA.volta * k) * Math.PI * 2) * RONDA.llarg * k).setY(N + RONDA.alt);
+  }
+  private pasCerca(dt: number) {
+    const c = this.cerca, P3 = this.g.p3!, G = this.vol.guarda; if (c.mode === 'no') { P3.ronda(dt, null); this.taca.visible = false; return; }
+    const i = Math.min(Math.max(0, this.on), AMAGATALLS.length - 2), a = AMAGATALLS[i], b = AMAGATALLS[i + 1], d = b.clone().sub(a).setY(0).normalize(), m = a.clone().lerp(b, 0.5), q = c.mig.lengthSq() ? 1 - Math.exp(-dt * 0.5) : 1;
+    c.mig.lerp(m, q); c.dir.lerp(d, q).normalize(); c.t += dt;
+    const v = this.cercaVol().sub(c.p).multiplyScalar(1.4).clampLength(0, 32); c.v.lerp(v, 1 - Math.exp(-dt * 2.2)); c.p.addScaledVector(c.v, dt);
+    const h = Math.hypot(c.v.x, c.v.z), r = c.mode === 'sobre' ? Math.atan2(G.pos.x - c.p.x, G.pos.z - c.p.z) : h > 2 ? Math.atan2(c.v.x, c.v.z) : c.rumb; c.rumb += Math.atan2(Math.sin(r - c.rumb), Math.cos(r - c.rumb)) * (1 - Math.exp(-dt * 2));
+    const on = c.mode === 'sobre' ? G.pos.clone().setY(N) : c.p.clone().add(V(Math.sin(c.rumb), 0, Math.cos(c.rumb)).multiplyScalar(9)).setY(N); c.llum.lerp(on, 1 - Math.exp(-dt * 4)); if (c.llum.distanceTo(on) > 60) c.llum.copy(on);
+    const encesa = c.mode !== 'marxa', radi = c.mode === 'sobre' ? 9 : RONDA.llum; P3.ronda(dt, c.mode === 'marxa' && c.p.distanceTo(PORTA_G) < 9 ? null : c.p, c.rumb, encesa ? c.llum : null, radi); if (c.mode === 'marxa' && c.p.distanceTo(PORTA_G) < 9) c.mode = 'no';
+    this.taca.visible = encesa; this.taca.position.copy(c.llum).setY(N + 0.14); this.taca.scale.setScalar(radi);
+    const l = Math.hypot(G.pos.x - c.llum.x, G.pos.z - c.llum.z);
+    if (c.mode !== 'ronda' || this.fase !== 'amaga') return;
+    // el primer cop s'esperen que els passi per sobre, i quan ja s'allunya la Vet diu què s'ha de fer (fins llavors, no es poden engegar els motors)
+    if (this.on === 0 && G.apagada && l < 24 && !this.vist.has('ha-llum')) { this.vist.add('ha-llum'); void this.parlen('vo-ha3', 'vo-ha4').then(async () => { while (Math.hypot(G.pos.x - c.llum.x, G.pos.z - c.llum.z) < 32) await espera(0.1); this.xerren--; void this.parlen('vo-ha5'); }); }
+    const veu = l < RONDA.llum && !G.apagada && !this.lligades; this.alLlum = veu ? this.alLlum + dt : 0; if (this.alLlum > 0.7) { this.alLlum = 0; void this.enxampa(); }
+  }
+  /** La taca de llum a l'aigua, i la runa dels amagatalls. */
+  private faAmaga(escena: THREE.Object3D) {
+    const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }), r: any = length(positionLocal.xz);
+    m.colorNode = vec3(1, 0.93, 0.76).mul(mx_noise_float(vec3(positionWorld.xz.mul(0.9), time.mul(0.5))).mul(0.25).add(0.8)) as any; m.opacityNode = smoothstep(1, 0.86, r).mul(0.5) as any;
+    this.taca = new THREE.Mesh(new THREE.CircleGeometry(1, 48).rotateX(-Math.PI / 2), m); this.taca.visible = false; escena.add(this.taca);
+    void carregaPeces('runa', 'runa', ['teulada', 'diposit', 'moll']).then((p) => RUNA.forEach((l, i) => { if (!i) return; const o = AMAGATALLS[i], d = o.clone().sub(AMAGATALLS[i - 1]).normalize();
+      for (const [costat, davant, nom, gir] of l) { const x = p[nom].clone(); x.position.copy(o).addScaledVector(d, davant).addScaledVector(V(-d.z, 0, d.x), costat); x.rotation.y = gir; escena.add(x); } }));
   }
   private async descarrega() { this.l.raigForca.value = 1.25; await this.g.p3!.avis('vo-r1'); }
 
@@ -119,11 +202,12 @@ export class Volta {
   private get pista(): keyof typeof T.pistes {
     if (this.fase === 'va') return this.vol.seguent < B.boia ? 'vo-congost' : 'vo-boia';
     if (this.fase === 'beu' || this.fase === 'agafa') return 'vo-barca';
+    if (this.fase === 'amaga') return this.on === AMAGATALLS.length - 1 ? 'vo-amaga3' : this.vol.guarda.apagada ? 'vo-amaga2' : 'vo-amaga';
     return this.fase === 'porta' || this.fase === 'deixa' ? (this.vol.seguent === B.vora ? 'vo-vora' : this.vol.seguent === B.placa ? (this.enxampades >= 2 ? 'vo-focus2' : 'vo-focus') : 'vo-teulada') : 'vo-raig';
   }
 
-  /** Quant pot córrer: amb la barca penjada, a poc a poc. */
-  get lenta(): boolean { return this.fase === 'porta'; }
+  /** Quant pot córrer: amb la barca penjada, a poc a poc; amagant-se, sense fer gaire soroll. */
+  get lenta(): number { return this.fase === 'porta' ? 0.5 : this.fase === 'amaga' ? 0.75 : 1; }
   /** La càmera del final (s'atura i mira com se'n va), o null. */
   camera(c: THREE.PerspectiveCamera): void {
     if (this.epileg) { const d = LLIT.clone().sub(RAIG).setY(0).normalize(); c.position.copy(LLIT).addScaledVector(d, 9).add(V(0, 3.2, 0)); c.lookAt(LLIT.clone().add(V(0, 1.6, 0))); return; }
@@ -155,7 +239,7 @@ export class Volta {
         if (this.fase === 'porta' && G.fixa === cap) { G.fixa = null; void this.veus.comenta('vo-f5'); }
       });
     }
-    this.pintaBarca(dt);
+    this.pasCerca(dt); this.pintaBarca(dt);
     // el final: amunt, i la càmera es queda a baix
     if (this.vol.acabada && this.fase === 'raig') { this.fase = 'fi'; this.fiT = 0; for (const id of ['vol', 'volMarca', 'volAvis', 'accio']) document.getElementById(id)?.classList.remove('hi'); G.fixa = G.pos.clone().setY(G.pos.y + 420); G.lenta = 0.35; void this.veus.diu('vo-r2'); }
     if (this.fiT >= 0 && this.epileg) {

@@ -4,6 +4,7 @@ Les ulleres de la Vet, baixades: on va cada vèrtex de la tira, les copes i els 
     python3 models/vet/ulleres.py            public/models/vet.glb → public/vet/ulleres.json
 
 Es torna a passar si es refà vet.glb. El joc (src/gris/ulleres.ts) mou els vèrtexs d'un lloc a l'altre; el model no canvia.
+Si vet.glb ja està comprimit, primer: node eines/comprimeix.mjs --desfes models/vet
 """
 import json, math, os, struct
 import numpy as np

@@ -4,7 +4,7 @@
  *   el taller (0..24, alt i fondo) · el passadís de serveis (24..40; el lavabo, 24..28) · comptadors (40..60) · el canal (60..90) · l'hangar de les guardes (92..152)
  */
 import * as THREE from 'three/webgpu';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { carregaGlb } from '../glb';
 import { uniform } from 'three/tsl';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { Caixes, type Solta } from '../caixes';
@@ -186,7 +186,7 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
   // els molls: una plataforma i el número a terra; les guardes (models/guarda.glb), dretes, i el 4 buit
   const guardes: (THREE.Object3D | null)[] = MOLLS.map(() => null);
   MOLLS.forEach((x, i) => { cx(x - 4.5, x + 4.5, 0, 0.15, 3, 12.5, '#61666a', false); placa(scene, String(i + 1), V(x, 0.16, 13.2), 1.2, 1.2, { rx: -Math.PI / 2, fons: '#c9a43a', tinta: '#23211e' }); });
-  void new GLTFLoader().loadAsync('models/guarda.glb').then((gl) => {
+  void carregaGlb.loadAsync('models/guarda.glb').then((gl) => {
     MOLLS.forEach((x, i) => {
       if (i === 3) return; const g = gl.scene.clone(); g.position.set(x, GUARDA_Y, 7.5); g.rotation.y = -Math.PI / 2;        // l'escotilla, cap al moll
       g.traverse((o) => { if (o.name.includes('flama') || (i !== MOLL_IRI && o.name === 'numero')) o.visible = false; if (o instanceof THREE.Mesh) o.castShadow = true; }); scene.add(g); guardes[i] = g;

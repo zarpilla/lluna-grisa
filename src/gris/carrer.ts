@@ -6,7 +6,7 @@
  * posa el color i la força de l'aire d'ara. El sol directe és el de sempre, amb les ombres en cascada.
  */
 import * as THREE from 'three/webgpu';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { carregaGlb } from './glb';
 import { Fn, abs, attribute, cameraPosition, cameraViewMatrix, float, max, mix, mx_noise_float, normalWorld, normalize, positionLocal, positionWorld, sin, smoothstep, texture, time, uv, vec2, vec3, vec4 } from 'three/tsl';
 import type { Atmosfera } from '../atmosfera';
 import { Acabat } from './acabat';
@@ -30,7 +30,7 @@ export class Carrer {
   async inicia(): Promise<void> {
     const aniso = Math.min(8, this.renderer.getMaxAnisotropy()), { atm } = this;
     const tex = async (n: string, srgb = false) => { const t = await textures.carrega(`carrer/${n}.webp`, srgb); t.anisotropy = aniso; return t; };
-    const [glb, prop, propN, propR, propL, terra, terraN, terraL, fons, fonsL, detall] = await Promise.all([new GLTFLoader().loadAsync('carrer/carrer.glb'),
+    const [glb, prop, propN, propR, propL, terra, terraN, terraL, fons, fonsL, detall] = await Promise.all([carregaGlb.loadAsync('carrer/carrer.glb'),
       tex('prop', true), tex('prop_n'), tex('prop_r'), tex('prop_l'), tex('terra', true), tex('terra_n'), tex('terra_l'), tex('fons', true), tex('fons_l'), tex('detall')]);
     detall.wrapS = detall.wrapT = THREE.RepeatWrapping;
     const nodes = new Map(glb.scene.children.map((o) => [o.name, o as THREE.Mesh]));

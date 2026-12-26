@@ -1,6 +1,7 @@
 """
 El vestit de l'Iri, deixat a terra al costat de la Llavor quan se'l treu (src/gris/lloc.ts, 1628): la roba plegada, i les peces rígides tal com les porta posades:
 es treuen de public/models/iri-real.glb, amb les seves textures (public/iri/v_*.webp).
+Si iri-real.glb ja està comprimit, primer: node eines/comprimeix.mjs --desfes models/iri-real
 
     blender -b -P models/vestit.py -- --render carpeta [--rapid]
     blender -b -P models/vestit.py                                      public/vestit: plegat (la roba, amb textures pròpies), equip, casc i visera

@@ -324,7 +324,7 @@ await renderer.setAnimationLoop(() => {
 
   if (DESA && ara - desatT > 2) { desatT = ara; desaAra(); }
   { const fx = p.x + Math.sin(bruna.rumb) * 0.55, fz = p.z + Math.cos(bruna.rumb) * 0.55; accio = accions.filter(potTocar).sort((a, b) => Math.hypot(a.on.x - fx, a.on.z - fz) - Math.hypot(b.on.x - fx, b.on.z - fz))[0] ?? null; }      // (1563) el que té al davant, no el que té més a prop
-  el('accio').classList.toggle('hi', !!accio); if (accio) el('accio').innerHTML = `<kbd>E</kbd> ${T.accions[accio.nom()]}`; el('pista').classList.toggle('hi', tempsJoc() < pistaFi);
+  el('accio').classList.toggle('hi', !!accio); if (accio) el('accio').innerHTML = `<kbd>E</kbd> ${T.accions[accio.nom()]}`; if (e.final > 0.6) pistaFi = 0; el('pista').classList.toggle('hi', tempsJoc() < pistaFi);
   so.ambient(dt, { vent: e.final > 0 ? 0.5 : 0, dins: true, bomba: p.x < 34 && p.y < 10 ? (e.bomba ? 1.4 : 0.25) : 0, radio: 0, aigua: (e.desguas && e.aigua > 0 ? 0.9 : 0) + (e.entrada && e.bomba ? 0.5 : 0) + (e.buida ? 0.8 : 0), motor: quieta() ? 0 : 0.8, passes: Math.hypot(bruna.vel.x, bruna.vel.z) });
   renderer.render(scene, camera);
 });

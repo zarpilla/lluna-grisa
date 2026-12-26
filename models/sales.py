@@ -3,7 +3,8 @@ Les sales de dins de la presa (presa.html), amb l'acabat definitiu: les mateixes
 amb materials de debò, els llums de cada sala i la llum d'aquests llums cuita.
 
     blender -b -P models/sales.py -- --render carpeta [--rapid] [--nomes vista]   imatges de control amb Cycles (vistes: les càmeres del joc)
-    blender -b -P models/sales.py [-- --rapid] [-- --atles dalt]                    public/sales: sales.glb, les textures i llum.json (`--atles`: només es couen aquests)
+    blender -b -P models/sales.py [-- --rapid] [-- --atles dalt]                    public/sales: sales.glb, les textures i llum.json (`--atles`: només es couen aquests;
+                                                                                    abans: node eines/comprimeix.mjs --desfes sales/sales)
 
 Coordenades: les de sales.ts (x al llarg de la presa, y amunt, z del llac al riu); a Blender, (x, -z, y), com a cuina.py.
 

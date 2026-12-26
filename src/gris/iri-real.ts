@@ -22,7 +22,7 @@ export class IriReal {
     // un entorn senzill (cel a dalt, pols a baix): sense això, el metall i la visera no tenen res per reflectir
     const es = new THREE.Scene(), mb = new THREE.MeshBasicNodeMaterial({ side: THREE.BackSide }); mb.colorNode = mix(vec3(0.16, 0.145, 0.125), mix(vec3(0.62, 0.66, 0.70), vec3(0.20, 0.26, 0.36), smoothstep(0, 0.8, normalize(positionWorld).y)), smoothstep(-0.06, 0.10, normalize(positionWorld).y)); es.add(new THREE.Mesh(new THREE.SphereGeometry(10, 32, 24), mb));
     const entorn = new THREE.PMREMGenerator(renderer).fromScene(es, 0, 0.1, 30).texture;
-    const roba = (c: THREE.Texture, n: THREE.Texture, o: THREE.Texture) => { const m = new THREE.MeshStandardNodeMaterial({ map: c, normalMap: n, roughnessMap: o, metalnessMap: o, roughness: 1, metalness: 1, side: THREE.DoubleSide }); m.envMap = entorn; m.envMapIntensity = 0.35; return m; };
+    const roba = (c: THREE.Texture, n: THREE.Texture, o: THREE.Texture, reflex = 1) => { const m = new THREE.MeshPhysicalNodeMaterial({ specularIntensity: reflex, map: c, normalMap: n, roughnessMap: o, metalnessMap: o, roughness: 1, metalness: 1, side: THREE.DoubleSide }); m.envMap = entorn; m.envMapIntensity = 0.35; return m; };
     const sol = atm.solDir as any, solC = atm.solColor as any;
 
     // la pell: la llum hi entra una mica, i la vora de l'ombra es torna vermellosa
@@ -31,9 +31,10 @@ export class IriReal {
     mp.colorNode = base; mp.roughnessNode = mix(float(0.40), float(0.58), smoothstep(0.1, 0.5, gris)).add(smoothstep(0.08, 0.03, gris).mul(0.22)).add(mx_noise_float(uv().mul(900)).mul(0.08));
     mp.emissiveNode = Fn(() => { const l = dot(normalWorld, sol); return base.mul(vec3(0.55, 0.12, 0.05)).mul(smoothstep(-0.35, 0.02, l).mul(smoothstep(0.30, 0.02, l))).mul(solC).mul(0.22); })();
 
-    const mc = new THREE.MeshStandardNodeMaterial({ map: cabell, alphaTest: 0.42, side: THREE.DoubleSide, roughness: 0.48 }); mc.envMap = entorn; mc.envMapIntensity = 0.2; mc.alphaToCoverage = true;
+    // el cabell: poca brillantor, com el de la Vet (sota els llums de la presa es tornava de color de pell, i semblava calba: 1684)
+    const mc = new THREE.MeshPhysicalNodeMaterial({ map: cabell, alphaTest: 0.42, side: THREE.DoubleSide, roughness: 0.6, specularIntensity: 0.25 }); mc.envMap = entorn; mc.envMapIntensity = 0.12; mc.alphaToCoverage = true;
     mc.normalNode = normalize(normalViewGeometry) as any; // els blens fan un volum: el dors no s'ha de girar (es veuria negre)
-    const mt = new THREE.MeshStandardNodeMaterial({ map: trena, roughness: 0.5 }); mt.envMap = entorn; mt.envMapIntensity = 0.2;
+    const mt = new THREE.MeshPhysicalNodeMaterial({ map: trena, roughness: 0.6, specularIntensity: 0.25 }); mt.envMap = entorn; mt.envMapIntensity = 0.12;
     const pel = new THREE.MeshStandardNodeMaterial({ color: new THREE.Color(0.018, 0.011, 0.008), roughness: 0.8, side: THREE.DoubleSide });
     const mu = new THREE.MeshStandardNodeMaterial({ map: ull, roughness: 0.06, side: THREE.DoubleSide }); mu.envMap = entorn; mu.envMapIntensity = 0.7; mu.alphaTest = 0.3;
 
@@ -44,9 +45,9 @@ export class IriReal {
 
     // la caçadora: el cuir de la textura, color mel, de lluny i a contrallum es llegia com pell nua; el fosquim i el tirem cap a
     // marró de sella, perquè el coll de llana i els pantalons verds hi facin contrast (1374)
-    const mj = roba(jc, jn, jo), jt: any = texture(jc, uv()),      // (1527: sense .rgb, que amb .r, .g i .b fa un «.xyz.x» que trenca el compilador de Chrome 153 amb Intel)
+    const mj = roba(jc, jn, jo, 0.3), jt: any = texture(jc, uv()),      // (1527: sense .rgb, que amb .r, .g i .b fa un «.xyz.x» que trenca el compilador de Chrome 153 amb Intel)
        cuir = smoothstep(0.07, 0.18, jt.r.sub(jt.b)).mul(smoothstep(0.0, 0.05, jt.r.sub(jt.g)));
-    mj.colorNode = mix(jt.rgb, jt.rgb.mul(vec3(0.34, 0.26, 0.22)), cuir) as any;      // (més fosc i menys taronja: 1468)
+    mj.colorNode = mix(jt.rgb, jt.rgb.mul(vec3(0.34, 0.26, 0.22)), cuir) as any;      // (el reflex, poc: sota els llums de la presa la caçadora es tornava rosa, 1684) (més fosc i menys taronja: 1468)
     const mats: Record<string, THREE.Material> = { j_roba: mj, v_roba: this.matVestit = roba(vc, vn, vo), cap: mp, cabell: mc, j_puntes: mc, j_trena: mt, pestanyes: pel, ulls: mu, v_visera: mv };
     bruna.grup.traverse((o) => {
       const x = o as THREE.Mesh; if (!x.isMesh) return; const nom = x.name.replace(/\.\d+$/, ''), m = mats[nom]; if (m) x.material = m; else console.warn('Lluna Grisa: iri-real, sense material', nom);

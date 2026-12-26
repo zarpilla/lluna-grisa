@@ -9,7 +9,7 @@ import { T } from '../veus';
 import type { Graons } from '../../bruna';
 import { Caixes, type Solta } from '../caixes';
 import { comptador, marcador, palancaBanc } from './comptadors';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { carregaGlb } from '../glb';
 
 export const FONS = 6.2, PISOS = [2, 7, 12] as const;
 const MUR = '#8d8a82', TERRA = '#6f6c66', SOSTRE = '#9a978f', FERRO = '#5b626a', FUSTA = '#a08a68', TOCA = '#c8452e';
@@ -268,7 +268,7 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
   cx(108.3, 160, 1.7, 2, -20, 28, TERRA, false); cx(108.3, 160, 22, 22.3, -20, 28, SOSTRE, false); cx(160, 160.3, 2, 22, -20, 28, MUR, false); cx(108.3, 160, 2, 22, -20.3, -20, MUR, false); cx(108.3, 160, 2, 22, 28, 28.3, MUR, false);
   // la guarda de la Kessel (la de Vesper, models/guarda.glb), aparcada a dalt d'una plataforma, i la mànega plegada al costat: la de la part 3, que beu
   const draga = new THREE.Group(); draga.position.set(117, 8.6, 4); draga.rotation.y = Math.PI / 2 + 0.5; scene.add(draga); { const l = new THREE.PointLight(0xffe2b8, 900, 70, 1.6); l.position.set(124, 20, 10); scene.add(l); }
-  new GLTFLoader().loadAsync('models/guarda.glb').then((g) => { g.scene.traverse((o) => { if (o.name.includes('flama')) o.visible = false; if (o instanceof THREE.Mesh) o.castShadow = o.receiveShadow = true; }); draga.add(g.scene); });
+  carregaGlb.loadAsync('models/guarda.glb').then((g) => { g.scene.traverse((o) => { if (o.name.includes('flama')) o.visible = false; if (o instanceof THREE.Mesh) o.castShadow = o.receiveShadow = true; }); draga.add(g.scene); });
   for (const z of [-0.8, 0.8]) peca(draga, new THREE.BoxGeometry(2.4, 1.05, 0.4), '#434b54', V(0, -2.275, z));
   peca(draga, new THREE.BoxGeometry(6.4, 0.3, 9), '#434b54', V(0, -2.95, 0.9));
   for (const x of [-2.6, 2.6]) for (const z of [-3, 4.8]) peca(draga, new THREE.BoxGeometry(0.4, 3.5, 0.4), '#434b54', V(x, -4.85, z));

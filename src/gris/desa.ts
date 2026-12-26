@@ -144,7 +144,7 @@ export function llegeixHangar(): PartidaHangar | null {
 export function desaHangar(p: PartidaHangar): void { try { escriu(CLAU_HANGAR, JSON.stringify(p)); } catch { /* res */ } }
 export function esborraHangar(): void { try { localStorage.removeItem(CLAU_HANGAR); } catch { /* res */ } }
 
-// ---- El vol (volta.ts): només el tros d'on es torna a començar ('' des del congost, 'porta' amb la barca penjada, 'raig' amb la barca deixada) ----
+// ---- El vol (volta.ts): només el tros d'on es torna a començar ('' des del congost, 'porta' amb la barca penjada, 'amaga' amb la Guarda 2 que les busca, 'raig' amb la barca deixada) ----
 export function llegeixVol(): string { try { return localStorage.getItem(CLAU_VOL) ?? ''; } catch { return ''; } }
 export function desaVol(tros: string): void { try { escriu(CLAU_VOL, tros); } catch { /* res */ } }
 

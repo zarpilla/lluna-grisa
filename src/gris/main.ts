@@ -380,12 +380,12 @@ async function main() {
     e.terra = dins ? 1 : cami.terra(bruna.pos.x, bruna.pos.z, bici.muntada, dt);
     if (vol) {
       // la guarda: el ratolí diu cap on, i les tecles, endavant, de costat i amunt; l'Iri (invisible) la segueix, perquè el terreny i l'aire es carreguin al seu voltant
-      const lent = volta?.lenta ? 0.5 : 1; riuada.visible = guio.riuada;      // (amb la barca penjada, a poc a poc)
+      const lent = volta?.lenta ?? 1; riuada.visible = guio.riuada;      // (amb la barca penjada, a poc a poc)
       vol.pas(dt, { endavant: (t('KeyW', 'ArrowUp') - t('KeyS', 'ArrowDown')) * lent, costat: t('KeyD', 'ArrowRight') - t('KeyA', 'ArrowLeft'), amunt: t('Space') - t('KeyC'), fons: lent === 1 && !!t('ShiftLeft', 'ShiftRight') }, yaw); volta?.pas(dt);
       if (vol.guarda.vel.length() > 3 && tempsJoc() - ratoliT > 1500) yaw += Math.atan2(Math.sin(vol.guarda.rumb + Math.PI - yaw), Math.cos(vol.guarda.rumb + Math.PI - yaw)) * Math.min(1, dt * 0.8);
       bruna.teletransporta(vol.guarda.pos); bruna.grup.visible = false;
-      if (volta) { const k = volta.accio, A = el('accio'); A.classList.toggle('hi', !!k && !veus.parlant && tempsJoc() > surt); if (k && A.dataset.s !== k) { A.dataset.s = k; A.innerHTML = `<kbd>E</kbd> ${T.accions[k]}`; } }
-      so.ambient(dt, { vent: 0.3 + Math.min(1, vol.guarda.vel.length() / 30), dins: false, bomba: 0, radio: 0, aigua: 0, motor: 0.4 + vol.guarda.motor * 1.4, passes: 0 });
+      if (volta) { const k = volta.accio, A = el('accio'); A.classList.toggle('hi', !!k && (!veus.parlant || veus.comentant_) && !veus.triant.length && tempsJoc() > surt); if (k && A.dataset.s !== k) { A.dataset.s = k; A.innerHTML = `<kbd>E</kbd> ${T.accions[k]}`; } }
+      so.ambient(dt, { vent: 0.3 + Math.min(1, vol.guarda.vel.length() / 30), dins: false, bomba: 0, radio: 0, aigua: 0, motor: vol.guarda.apagada ? vol.guarda.motor : 0.4 + vol.guarda.motor * 1.4, passes: 0 });
     } else {
     const abans = bruna.pos.clone();
     bruna.quietaFixa = veus.parlant || veus.triant.length > 0;   // durant les converses, sense variants de quieta
@@ -451,7 +451,7 @@ async function main() {
     fisica.step();
     if (!vol || volta) guio.pas_(dt, z); fuita.visible = guio.fuita; estela.riuada.value = guio.riuada ? 1 : 0;
     // l'aire de la guarda a l'aigua: com més baix vola i més empeny, més (a sobre de terra, gens)
-    { const G = vol?.guarda, n = atm.aigua.value as number, E = estela.guarda; E.s = 0; if (G && G.grup.visible) { const s = superficie(G.pos.x, G.pos.z); E.p.copy(G.pos); E.v.copy(G.vel); if (s <= n + 0.01) E.s = (1 - THREE.MathUtils.smoothstep(G.pos.y - 2.8 - n, 3, 26)) * (0.55 + 0.45 * G.motor); } }
+    { const G = vol?.guarda, n = atm.aigua.value as number, E = estela.guarda; E.s = 0; if (G && G.grup.visible) { const s = superficie(G.pos.x, G.pos.z); E.p.copy(G.pos); E.v.copy(G.vel); if (s <= n + 0.01) E.s = G.apagada ? 0 : (1 - THREE.MathUtils.smoothstep(G.pos.y - 2.8 - n, 3, 26)) * (0.55 + 0.45 * G.motor); } }
     estela.pas(dt, camera.position); recorda?.pas(dt);
     if (guio.p3 && !mat3) { mat3 = true; for (const o of [llac, riuada, estela.malla!]) (o.material as THREE.MeshStandardNodeMaterial).roughness = 0.32; }      // la vall negada: amb 0,16, el sol a contrallum feia taques blanques cremades a l'aigua (1507)
     el('foscor').classList.toggle('negre', guio.negre);
@@ -531,7 +531,8 @@ async function main() {
 
     // ---- El que es llegeix ----
     accio = vol ? null : guio.tria(z);
-    const A = el('accio'); if (!volta) A.classList.toggle('hi', !!accio && !(bici.muntada && bici.v > 2.5) && !pista && (!veus.parlant || veus.comentant_) && !veus.triant.length && tempsJoc() > surt); /* mentre parlen, la E passa el text (1381) */ if (accio) {      /* amb la pista, el gravat parla sol (1379) */ const s = T.accions[accio.nom]; if (A.dataset.s !== s) { A.dataset.s = s; A.innerHTML = `<kbd>E</kbd> ${s}`; } }
+    const A = el('accio'), diuL = !volta && !!guio.p3?.demanaLlum; if (diuL) { accio = null; if (A.dataset.s !== 'L') { A.dataset.s = 'L'; A.innerHTML = `<kbd>L</kbd> ${T.accions.nLlum}`; } }
+    if (!volta) A.classList.toggle('hi', (diuL || !!accio) && !(bici.muntada && bici.v > 2.5) && !pista && (!veus.parlant || veus.comentant_) && !veus.triant.length && tempsJoc() > surt); /* mentre parlen, la E passa el text (1381) */ if (accio) {      /* amb la pista, el gravat parla sol (1379) */ const s = T.accions[accio.nom]; if (A.dataset.s !== s) { A.dataset.s = s; A.innerHTML = `<kbd>E</kbd> ${s}`; } }
     { const sp = guio.senyalPlat; senyal.style.opacity = sp === null ? '0' : '1'; if (sp !== null) { const n = Math.round(sp * 8), s = `${T.ui.senyal} ${'▮'.repeat(n)}${'▯'.repeat(8 - n)}`; if (senyal.textContent !== s) senyal.textContent = s; } }
     el('visera').classList.toggle('hi', guio.intro === 'visera'); if (guio.intro === 'visera' && frame % 6 === 0) pintaVisera(el('visera'), ara());
     el('radio').classList.toggle('hi', guio.radio); el('esquitx').style.opacity = String(guio.esquitx * 0.7);

@@ -13,7 +13,7 @@
 import { statsTram } from './estadistiques';
 import * as THREE from 'three/webgpu';
 import RAPIER from '@dimforge/rapier3d-compat';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { carregaGlb } from './glb';
 import type { Atmosfera } from '../atmosfera';
 import type { Bruna } from '../bruna';
 import type { Barca } from './barca';
@@ -59,7 +59,7 @@ export const surtManega = (p: THREE.Vector3) => p.clone().addScaledVector(DOC_DI
 /** L'escotilla de la cambra de bombes, al costat de la guarda que mira la boia. */
 const ESCOTILLA = DOC.clone().addScaledVector(DOC_DIR, -2.0).setY(N + 0.95);
 /** La porta de la muntanya d'on surt la guarda, i cap on se'n va (a l'est, per sobre del congost). */
-const PORTA_G = aPresa(-118, 21.5, 8), EST = V(470, 95, -470);
+export const PORTA_G = aPresa(-118, 21.5, 8), EST = V(470, 95, -470);
 /** El focus de la caseta de dalt de la presa. */
 export const FOCUS = aPresa(-18, 27.6, 1.2);
 /** On és el model i d'on surt la llum: damunt del terrat (1629). El que veu el focus es continua mirant des de FOCUS, que no canviïn els llocs on enxampa. */
@@ -204,7 +204,7 @@ export class Negada {
     caixa(3.2, 0.12, 0.05, '#f2efe4', MARCA, GIR_PRESA); placa(S, '17,9', MARCA.clone().setY(MARCA.y + 0.32), 0.9, 0.42, { ry: GIR_PRESA, fons: '#f2efe4', tinta: '#2a2c2e' });
     // la guarda: el model de Vesper (models/guarda.glb), l'escotilla de la cambra de bombes, la mànega i la llanterna
     S.add(this.guarda); this.guarda.visible = false;
-    void new GLTFLoader().loadAsync('models/guarda.glb').then((gl) => { this.model = gl.scene; this.motors = new Motors(gl.scene, false); gl.scene.traverse((o) => { if (o instanceof THREE.Mesh) o.castShadow = true; }); this.guarda.add(gl.scene); });
+    void carregaGlb.loadAsync('models/guarda.glb').then((gl) => { this.model = gl.scene; this.motors = new Motors(gl.scene, false); gl.scene.traverse((o) => { if (o instanceof THREE.Mesh) o.castShadow = true; }); this.guarda.add(gl.scene); });
     this.escotilla = caixa(1.1, 1.2, 0.12, '#2d3136', ESCOTILLA, Math.atan2(DOC_DIR.x, DOC_DIR.z)); this.escotilla.visible = false; this.escotilla.material = mat('#2d3136', 0.55, 0.45);
     // (1565) quan s'obre, un llum taronja que fa pampallugues a la boca de l'escotilla: es veu des de la boia i des de l'aigua
     this.llumEsc.position.copy(ESCOTILLA).addScaledVector(DOC_DIR, -0.6).setY(ESCOTILLA.y + 0.2); S.add(this.llumEsc);
@@ -384,6 +384,8 @@ export class Negada {
   private acaba(nom: string) { if (this.trams[nom] === undefined) { statsTram('negada', nom); this.trams[nom] = this.t - this.tram; this.tram = this.t; } }
   get tramsFets(): Record<string, number> { return this.trams; }
 
+  /** (1685) De nit no hi ha res més a fer que encendre el llum: es diu amb un rètol, com la E, fins que és encès. */
+  get demanaLlum(): boolean { return this.pas === 'nit' && !this.ocupat && !this.casc; }
   /** La tecla L: el llum del casc. */
   tecla(): void { this.casc = !this.casc; this.so.cop(1400, 0.04, 0.15); }
 
@@ -466,6 +468,13 @@ export class Negada {
     this.focusAngle += dt * Math.PI * 2 / 12; const a = Math.atan2(ES.centre.x - FOCUS.x, ES.centre.z - FOCUS.z) + Math.sin(this.focusAngle) * ESCOMBRA, d = Math.max(20, Math.hypot(p.x - FOCUS.x, p.z - FOCUS.z));
     const t = V(FOCUS.x + Math.sin(a) * d, p.y - 1, FOCUS.z + Math.cos(a) * d); this.focus.target.position.copy(t); this.miraFocus(t);
     return p.clone().sub(FOCUS).normalize().dot(t.sub(FOCUS).normalize()) > Math.cos(CON_F);
+  }
+  /** (1688) La Guarda 2, que a la part 5 surt a buscar la 3 (volta.ts): on és, cap on va i on mira el llum (un cercle de `r` metres a l'aigua). Sense `p`, no hi és. */
+  ronda(dt: number, p: THREE.Vector3 | null, rumb = 0, llum: THREE.Vector3 | null = null, r = 1): void {
+    const G = this.guarda, L = this.llanterna, C = this.conLl; G.visible = !!p; C.visible = !!p && !!llum; L.intensity = p && llum ? 2600 : 0; if (!p) return;
+    G.position.copy(p).setY(p.y + Math.sin(this.t * 1.3) * 0.15); G.rotation.set(0.08, rumb + Math.PI, 0, 'YXZ'); this.motors?.pas(dt, 0.6); if (!llum) return;
+    const ull = p.clone().setY(p.y - 1.6), l = ull.distanceTo(llum); L.angle = Math.atan(r / l); L.distance = 90; L.position.copy(ull); L.target.position.copy(llum);
+    C.position.copy(ull); C.lookAt(llum); const k = r / l / Math.tan(0.42), z = l / 22; C.scale.set(k * z, k * z, z);
   }
   /** Si ara el focus la veu (per a la pista). */
   get alFocus(): boolean { return this.enxampada > 0.3; }

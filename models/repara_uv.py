@@ -3,6 +3,8 @@ Després de coure una peça amb milers de cares petites: les que han quedat amb 
 color de la cara veïna més gran que sí que té textura (les UV dels seus vèrtexs passen al mig d'aquella). No toca les imatges, només el .glb.
 
     python3 models/repara_uv.py torre pila      (public/torre/torre.glb, la malla que comença per «pila», amb pila.webp)
+
+Si el model ja està comprimit, primer: node eines/comprimeix.mjs --desfes torre
 """
 import json, os, struct, sys
 import numpy as np

@@ -6,7 +6,7 @@
  * sol directe és el de sempre, amb ombres. L'Iri i el que es mou reben la indirecta d'un mapa d'entorn fet de la mateixa cuina.
  */
 import * as THREE from 'three/webgpu';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { carregaGlb } from './glb';
 import { Fn, abs, cameraPosition, exp, float, hash, instanceIndex, length, lights, max, min, mix, mx_noise_float, normalMap, normalize, positionGeometry, positionLocal, positionWorld, pow, sin, smoothstep, sub, texture, time, uniform, uv, vec3, vec4 } from 'three/tsl';
 import type { Atmosfera } from '../atmosfera';
 import type { Bruna } from '../bruna';
@@ -46,7 +46,7 @@ export class Cuina {
   async carrega(nom: string): Promise<Cuinat> {
     const aniso = Math.min(8, this.renderer.getMaxAnisotropy());
     const tex = async (n: string, srgb: boolean) => { const t = await textures.carrega(`${nom}/${n}.webp`, srgb); t.anisotropy = aniso; return t; };
-    const [glb, color, normal, rug, llum1, llum2, mobils] = await Promise.all([new GLTFLoader().loadAsync(`${nom}/${nom}.glb`), tex('color', true), tex('normal', false), tex('rugositat', false), tex('llum1', false), tex('llum2', false), tex('mobils', true)]);
+    const [glb, color, normal, rug, llum1, llum2, mobils] = await Promise.all([carregaGlb.loadAsync(`${nom}/${nom}.glb`), tex('color', true), tex('normal', false), tex('rugositat', false), tex('llum1', false), tex('llum2', false), tex('mobils', true)]);
     return { nodes: new Map(glb.scene.children.map((o) => [o.name, o as THREE.Mesh])), color, normal, rug, llum1, llum2, mobils };
   }
 

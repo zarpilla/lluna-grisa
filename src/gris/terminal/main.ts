@@ -362,7 +362,7 @@ await renderer.setAnimationLoop(() => {
   accio = accions.filter(potTocar).sort((x, w) => enrere(x) - enrere(w) || Math.hypot(x.on.x - fx, x.on.z - fz) - Math.hypot(w.on.x - fx, w.on.z - fz))[0] ?? null;      // (1563) el que té al davant, no el que té més a prop
   // (1674) la C es diu a tocar dels bidons o del carro fins que l'ha provada, i sempre que ve el supervisor
   const diuC = !!llanterna && z === 'comptadors' && !bruna.ajupida && !ocupada && (sup.t >= 0 || !accio && fet.has('amaga') && !fet.has('ajup') && !e.revisio && !!aProp(p));
-  el('accio').classList.toggle('hi', (!!accio || diuC) && !acabat); if (diuC) el('accio').innerHTML = `<kbd>C</kbd> ${T.accions.teAjup}`; else if (accio) el('accio').innerHTML = `<kbd>E</kbd> ${T.accions[accio.nom()]}`; el('pista').classList.toggle('hi', tempsJoc() < pistaFi);
+  el('accio').classList.toggle('hi', (!!accio || diuC) && !acabat); if (diuC) el('accio').innerHTML = `<kbd>C</kbd> ${T.accions.teAjup}`; else if (accio) el('accio').innerHTML = `<kbd>E</kbd> ${T.accions[accio.nom()]}`; if (negre) pistaFi = 0; el('pista').classList.toggle('hi', tempsJoc() < pistaFi);
   so.ambient(dt, { vent: 0, dins: true, bomba: 0, radio: RACONS.includes(z) && e.radio ? 0.25 : 0, aigua: z === 'canal' ? 0.8 : 0, motor: 0, passes: Math.hypot(bruna.vel.x, bruna.vel.z) });
   renderer.render(scene, camera);
 });

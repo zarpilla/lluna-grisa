@@ -13,7 +13,7 @@
 import * as THREE from 'three/webgpu';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { Motors } from './motors';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { carregaGlb } from './glb';
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 /** «cap cop», «un cop» o «{n} cops»: les tres formes, en aquest ordre, al JSON. */
@@ -42,15 +42,17 @@ export class GuardaVol {
   sobra = 0; fixa: THREE.Vector3 | null = null; lenta = 1.6;
   /** (1569) La balisa següent: a prop, si s'hi va, la guarda frena i s'hi encara sola (no hi dona voltes). */
   iman: THREE.Vector3 | null = null;
+  /** (1688) A l'aigua i amb els motors apagats: s'hi gronxa, com qualsevol cosa que sura. */
+  apagada = false;
   private model = new THREE.Group(); private motors: Motors | null = null;
-  private gir = 0; private cap = 0; private balanc = 0; private empenta = 0; private t = 0; private abans: Avis | null = null; private terraAbans = 0; private estret = false;
+  private gir = 0; private cap = 0; private balanc = 0; private empenta = 0; private t = 0; private abans: Avis | null = null; private terraAbans = 0; private estret = false; private sura = 0;
 
   constructor(private mon: RAPIER.World, private superficie: (x: number, z: number) => number, private limit: (x: number, z: number) => number, private corredor: Corredor = () => null) {
     this.model.rotation.y = Math.PI; this.grup.add(this.model);
   }
 
   async carrega(escena: THREE.Object3D): Promise<void> {
-    const gl = await new GLTFLoader().loadAsync('models/guarda.glb');
+    const gl = await carregaGlb.loadAsync('models/guarda.glb');
     gl.scene.traverse((o) => { if (o instanceof THREE.Mesh) o.castShadow = true; });
     this.motors = new Motors(gl.scene, true); this.model.add(gl.scene); escena.add(this.grup);
   }
@@ -70,7 +72,7 @@ export class GuardaVol {
     this.t += dt; const M = THREE.MathUtils, v = this.vel, avisos = new Set<Avis>();
     if (this.fixa) {
       const abans = this.pos.clone(); this.pos.lerp(this.fixa, 1 - Math.exp(-dt * this.lenta)); v.copy(this.pos).sub(abans).divideScalar(Math.max(dt, 1e-3)).clampLength(0, VEL.fons);
-      this.gir *= Math.exp(-dt * 4); this.empenta += (0.35 - this.empenta) * (1 - Math.exp(-dt * 3)); this.avis = this.abans = null; this.pinta(dt); return;
+      this.gir *= Math.exp(-dt * 4); this.empenta += ((this.apagada ? 0 : 0.35) - this.empenta) * (1 - Math.exp(-dt * 3)); this.avis = this.abans = null; this.pinta(dt); return;
     }
     // el rumb: cap on mira la càmera, però només quan es mou o se li demana (aturada, la càmera pot voltar-la)
     const mou = c.endavant !== 0 || c.costat !== 0 || Math.hypot(v.x, v.z) > 4;
@@ -153,8 +155,9 @@ export class GuardaVol {
     const M = THREE.MathUtils, f = V(Math.sin(this.rumb), 0, Math.cos(this.rumb)), d = V(-f.z, 0, f.x), k = 1 - Math.exp(-dt * 3);
     this.balanc += (M.clamp(this.gir * 0.18 + this.vel.dot(d) * 0.015, -0.28, 0.28) - this.balanc) * k;
     this.cap += (M.clamp(this.vel.dot(f) * 0.0035, -0.06, 0.14) - this.cap) * k;
+    this.sura += ((this.apagada ? 1 : 0) - this.sura) * k; const s = this.sura;
     this.grup.position.copy(this.pos).setY(this.pos.y + Math.sin(this.t * 1.4) * 0.12);
-    this.grup.rotation.set(this.cap, this.rumb, this.balanc, 'YXZ');
+    this.grup.rotation.set(this.cap + Math.sin(this.t * 0.9) * 0.025 * s, this.rumb, this.balanc + Math.sin(this.t * 0.7 + 1) * 0.045 * s, 'YXZ');
   }
   /** El més avall on pot anar en un punt (el centre): el que deixa l'estabilitzador. */
   minim(x: number, z: number): number { return this.terra(x, z, 370) + SOTA + TERRA; }
@@ -225,7 +228,7 @@ export class ProvaVol {
     this.avisT -= dt; if (this.avisT <= 0) this.avisAra = null; this.avisEl.classList.toggle('hi', this.avisT > 0);
     if (c.endavant || c.costat || c.amunt) this.ajudaFins = Math.min(this.ajudaFins, this.t + 12); this.ajudaEl.classList.toggle('hi', this.t < this.ajudaFins);
     const alt = g.pos.y - SOTA - this.superficie(g.pos.x, g.pos.z);
-    this.hud.innerHTML = `${this.T.velocitat} ${Math.round(g.vel.length() * 3.6)} km/h<br>${this.T.alcada} ${Number.isFinite(alt) ? Math.round(alt) : '–'} m<br>`
+    this.hud.innerHTML = `${this.T.velocitat} ${Math.round(g.vel.length() * 3.6)} km/h<br>${this.T.alcada} ${Number.isFinite(alt) ? Math.max(0, Math.round(alt)) : '–'} m<br>`
       + `<span class="est ${this.avisT > 0 ? 'actiu' : ''}">● ${this.T.estabilitzador}</span> · ${Math.min(this.seguent, this.anelles.length)}/${this.anelles.length}`
       + (this.fet >= 0 && this.cronometre ? `<br>${this.T.fi.replace('{t}', `${Math.floor(this.fet / 60)}:${String(Math.floor(this.fet % 60)).padStart(2, '0')}`).replace('{n}', cops(this.T.salts, g.activacions))}<br>${this.T.torna}` : '');
   }

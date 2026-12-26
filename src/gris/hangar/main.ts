@@ -510,7 +510,7 @@ await renderer.setAnimationLoop(() => {
   el('foscor').classList.toggle('negre', negre); el('foscor').classList.toggle('fora', !negre);
 
   { const fx = p.x + Math.sin(b.rumb) * 0.55, fz = p.z + Math.cos(b.rumb) * 0.55; accio = accions.filter(potTocar).sort((x, w) => Math.hypot(x.on.x - fx, x.on.z - fz) - Math.hypot(w.on.x - fx, w.on.z - fz))[0] ?? null; }      // (1563) el que té al davant, no el que té més a prop
-  el('accio').classList.toggle('hi', !!accio && !acabat); if (accio) el('accio').innerHTML = `<kbd>E</kbd> ${T.accions[accio.nom()]}`; el('pista').classList.toggle('hi', tempsJoc() < pistaFi);
+  el('accio').classList.toggle('hi', !!accio && !acabat); if (accio) el('accio').innerHTML = `<kbd>E</kbd> ${T.accions[accio.nom()]}`; if (negre) pistaFi = 0; el('pista').classList.toggle('hi', tempsJoc() < pistaFi);
   so.ambient(dt, { vent: 0, dins: true, bomba: z === 'cambra' ? 0.3 : 0, radio: 0, aigua: z === 'cambra' ? (raig.visible || e.h > 0.3 ? 0.8 : 0.3) : z === 'canal' ? 0.6 : 0, motor: g2.baixa && !g2.descarrega ? 0.6 : 0, passes: Math.hypot(b.vel.x, b.vel.z) });
   renderer.render(scene, camera);
 });

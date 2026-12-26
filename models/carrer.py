@@ -211,7 +211,7 @@ def cornisa(f, w, d, y, mat='pedra'):
 def casa(u, v, gir, w, h, d, mat, porta, fin='porticons', simple_=True, on=None, sostre=True):
     """Una casa tancada de les de lloc.ts: porta a un costat, finestra a l'altre. `h` des del terra."""
     f = F(u, v, gir, on); t = h + Y0; o = d / 2 + .012; pm, fm = -w * .22, w * .22; prof = 1.5 if fin == 'plats' else .14
-    mur(f, w, o, t, [(pm, 1.1, Y0, 2.1 + Y0), (fm, 1.4, 1 + Y0, 2 + Y0)], mat)
+    mur(f, w + .024, o, t, [(pm, 1.1, Y0, 2.1 + Y0), (fm, 1.4, 1 + Y0, 2 + Y0)], mat)      # (les parets són 1,2 cm enfora: si no s'allarguen, a la cantonada queda una escletxa, 1687)
     f.b(pm, Y0, o - .16, 1.1, 2.1, .02, 'interior', 0); portafusta(f, pm, 1.1, 2.1 + Y0, o - .10, porta); f.b(pm, Y0 - .02, o + .14, 1.4, .08, .36, 'pedra', .015)
     f.b(fm, 1 + Y0 - .07, o + .03, 1.62, .07, .24, 'pedra', .012); y0, y1 = 1 + Y0, 2 + Y0
     if fin == 'plats':                                            # la taula parada, darrere el vidre
@@ -226,7 +226,7 @@ def casa(u, v, gir, w, h, d, mat, porta, fin='porticons', simple_=True, on=None,
         if fin != 'vidre': porticons(f, fm, 1.4, y0, y1, o, porta, fin == 'obert', fin == 'caigut')
     if fin == 'plats': porticons(f, fm, 1.4, y0, y1, o, porta, True, True)
     for k, (a, q) in enumerate(((d, w / 2), (w, d / 2), (d, w / 2)), 1):
-        g = f.costat(k); fo = [(a * .2, .9, 1.2, 2.)] if a > 6 and h < 5 else []; mur(g, a, q + .012, t, fo, mat)
+        g = f.costat(k); fo = [(a * .2, .9, 1.2, 2.)] if a > 6 and h < 5 else []; mur(g, a + .024, q + .012, t, fo, mat)
         for m, a2, p, r in fo: g.b(m, p, q - .1, a2, r - p, .01, 'vidrebrut', 0); porticons(g, m, a2, p, r, q + .012, porta, False); g.b(m, p - .07, q + .04, a2 + .2, .07, .2, 'pedra', .012)
     if h > 5:                                                       # un pis: balcó i dues finestres
         for x in (-w * .22, w * .22): porticons(f, x, 1.1, 3.4, 5., o + .03, porta, False); f.b(x, 3.28, o + .25, 1.5, .09, .6, 'pedra', .012); [tub([f.p(x - .7 + i * .2, 3.37, o + .52), f.p(x - .7 + i * .2, 4.2, o + .52)], .009, 'ferro', f.on, n=6) for i in range(8)]; tub([f.p(x - .72, 4.2, o), f.p(x - .72, 4.2, o + .52), f.p(x + .72, 4.2, o + .52), f.p(x + .72, 4.2, o)], .014, 'ferro', f.on)

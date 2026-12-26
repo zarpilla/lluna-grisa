@@ -3,7 +3,7 @@ import * as THREE from 'three/webgpu';
 import { carregaPeces } from './peces';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { abs, cameraPosition, dot, mx_noise_float, normalWorld, normalize, positionWorld, sin, smoothstep, time, uniform, vec3 } from 'three/tsl';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { carregaGlb } from './glb';
 import type { Graons } from '../bruna';
 import { Caixes } from './caixes';
 import { Pintada, paper } from './pintada';
@@ -33,7 +33,7 @@ export async function feLloc(scene: THREE.Scene, mon: RAPIER.World, alcada: (x: 
   const c = new Caixes(scene, mon);
 
   // ---- La Llavor, clavada de morro (el model de Vesper; més gran que al cànon perquè l'Iri hi càpiga: vegeu el README) ----
-  const yNau = alcada(NAU.x, NAU.z), nau = (await new GLTFLoader().loadAsync('models/llavor.glb')).scene;
+  const yNau = alcada(NAU.x, NAU.z), nau = (await carregaGlb.loadAsync('models/llavor.glb')).scene;
   nau.scale.setScalar(1.6); nau.position.set(NAU.x, yNau + 0.75, NAU.z); nau.rotation.set(-0.16, 0.35, 0.12, 'YXZ');
   const llums: THREE.Mesh[] = [], velles: THREE.Mesh[] = [];
   nau.traverse((o) => {

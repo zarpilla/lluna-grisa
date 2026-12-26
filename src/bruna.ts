@@ -16,7 +16,7 @@ import * as THREE from 'three/webgpu';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { Trena } from './trena';
 import { Mirada } from './mirada';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { carregaGlb } from './gris/glb';
 
 export const GRAVETAT = Number(new URLSearchParams(location.search).get('g') ?? 3.4);
 const ALCADA = 1.62, RADI = 0.3, MIG = ALCADA / 2 - RADI;          // càpsula: 1,62 m
@@ -103,7 +103,7 @@ export class Bruna {
   constructor(private mon: RAPIER.World, private qui: 'iri' | 'iri-real' | 'vet' = 'iri', private lliure = false) {}
 
   async inicia(scene: THREE.Scene, on: THREE.Vector3): Promise<void> {
-    const [gltf, info] = await Promise.all([new GLTFLoader().loadAsync(`models/${this.qui}.glb`), fetch(`models/${this.qui}.json`).then((r) => r.json())]);
+    const [gltf, info] = await Promise.all([carregaGlb.loadAsync(`models/${this.qui}.glb`), fetch(`models/${this.qui}.json`).then((r) => r.json())]);
     const g = gltf.scene; this.info = info;
     this.cos.add(g); this.grup.add(this.cos); scene.add(this.grup);
     g.traverse((o) => {

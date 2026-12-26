@@ -3,12 +3,11 @@
  * a la cisterna, a la terminal i a l'hangar. Cada carpeta de public/ té un <carpeta>.glb i un joc de textures per atles.
  */
 import * as THREE from 'three/webgpu';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { carregaGlb } from './glb';
 
-/** Els models, un sol cop cadascun (n'hi ha amb més d'un atles). Alguns van comprimits: eines/comprimeix.mjs. */
-const carregador = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), models = new Map<string, Promise<THREE.Group>>();
-const model = (carpeta: string) => { let m = models.get(carpeta); if (!m) models.set(carpeta, m = carregador.loadAsync(`${carpeta}/${carpeta}.glb`).then((g) => g.scene)); return m; };
+/** Els models, un sol cop cadascun (n'hi ha amb més d'un atles). Van comprimits: eines/comprimeix.mjs. */
+const models = new Map<string, Promise<THREE.Group>>();
+const model = (carpeta: string) => { let m = models.get(carpeta); if (!m) models.set(carpeta, m = carregaGlb.loadAsync(`${carpeta}/${carpeta}.glb`).then((g) => g.scene)); return m; };
 
 /** Les peces d'un atles, per nom. `costat`: les textures, reduïdes a aquesta mida (si només es veu de lluny). */
 export async function carregaPeces(carpeta: string, atles: string, noms: string[], o: { costat?: number; metall?: number } = {}): Promise<Record<string, THREE.Mesh>> {

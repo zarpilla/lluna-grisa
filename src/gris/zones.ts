@@ -4,7 +4,7 @@
  */
 import * as THREE from 'three/webgpu';
 import RAPIER from '@dimforge/rapier3d-compat';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { carregaGlb } from './glb';
 import { abs, attribute, cos, max, mx_noise_float, positionWorld, sin, smoothstep, sub, texture, uv, vec2 } from 'three/tsl';
 import type { Acabat } from './acabat';
 import type { Lloc } from './lloc';
@@ -38,7 +38,7 @@ export class Zones {
   private async carrega(zona: string, atles: string[]) {
     const aniso = Math.min(8, this.renderer.getMaxAnisotropy());
     const tex = async (n: string, srgb = false) => { const t = await textures.carrega(`${zona}/${n}.webp`, srgb); t.anisotropy = aniso; return t; };
-    const [glb, ...mats] = await Promise.all([new GLTFLoader().loadAsync(`${zona}/${zona}.glb`), ...atles.map(async (n) => {
+    const [glb, ...mats] = await Promise.all([carregaGlb.loadAsync(`${zona}/${zona}.glb`), ...atles.map(async (n) => {
       const [c, no, r, l] = await Promise.all([tex(n, true), tex(n + '_n'), tex(n + '_r'), tex(n + '_l')]), mat = this.ac.material(c, l, no, texture(r, uv()).r, 1);
       this.peces.push({ mat, dibuix: `${zona}/${n}_d`, llum: l }); return mat;
     })]);

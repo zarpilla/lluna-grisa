@@ -4,7 +4,7 @@
  */
 import * as THREE from 'three/webgpu';
 import RAPIER from '@dimforge/rapier3d-compat';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { carregaGlb } from '../glb';
 import { Discard, Fn, If, cameraPosition, float, max, mix, modelWorldMatrixInverse, mx_noise_float, normalLocal, normalView, normalWorld, normalize, output, positionGeometry, positionViewDirection, positionWorld, sin, smoothstep, texture, uniform, uv, vec2, vec3, vec4 } from 'three/tsl';
 import { carregaPeces } from '../peces';
 import { T } from '../veus';
@@ -40,7 +40,7 @@ export class Acabat {
       const b = await fetch(`nimbus/${n}.webp`).then((r) => { if (!r.ok) throw new Error(`nimbus/${n}: ${r.status}`); return r.blob(); }), t = new THREE.Texture(await createImageBitmap(b, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }));
       t.flipY = false; t.anisotropy = 8; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.needsUpdate = true; return t;
     };
-    const glb = await new GLTFLoader().loadAsync('nimbus/nimbus.glb');
+    const glb = await carregaGlb.loadAsync('nimbus/nimbus.glb');
     for (const [a, noms] of Object.entries(ATLES)) {      // (d'un en un: descodificats tots alhora, passen el sostre de memòria)
       const [map, normalMap, roughnessMap, aoMap] = await Promise.all([tex(a, true), tex(a + '_n'), tex(a + '_r'), tex(a + '_o')]);
       const m = new THREE.MeshStandardNodeMaterial({ map, normalMap, roughnessMap, aoMap, metalness: a === 'gel' ? 0 : 0.15 });

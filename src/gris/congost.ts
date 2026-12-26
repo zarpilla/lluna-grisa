@@ -3,7 +3,7 @@
  *  guarda (vol.ts) els veu i els esquiva. ?congost=caixes: es veuen els cossos en lloc dels models. */
 import * as THREE from 'three/webgpu';
 import RAPIER from '@dimforge/rapier3d-compat';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { carregaGlb } from './glb';
 import { textures } from './textures';
 import { alCongost, CABAL } from './vall';
 import type { Balisa } from './vol';
@@ -23,7 +23,7 @@ export class Congost {
   constructor(fora: THREE.Object3D, private mon: RAPIER.World) { fora.add(this.grup); }
   /** Els models, cadascun al seu lloc. `roca`: el material del terreny, per a l'arc i la roca encallada. */
   async acaba(roca: THREE.Material): Promise<void> {
-    this.grup.clear(); const L = LLOCS_CONGOST, glb = await new GLTFLoader().loadAsync('congost/congost.glb');
+    this.grup.clear(); const L = LLOCS_CONGOST, glb = await carregaGlb.loadAsync('congost/congost.glb');
     const mat = async (a: string) => { const [map, normalMap, roughnessMap, aoMap] = await Promise.all([textures.carrega(`congost/${a}.webp`, true), ...['n', 'r', 'o'].map((k) => textures.carrega(`congost/${a}_${k}.webp`, false))]); for (const t of [map, normalMap]) t.anisotropy = 8; return new THREE.MeshStandardNodeMaterial({ map, normalMap, roughnessMap, aoMap, metalness: 0.05 }); };
     const llum = new THREE.MeshBasicNodeMaterial({ color: new THREE.Color(1.5, 1.35, 1.05) }), boca = await mat('boca');
     for (const [n, i, m] of [['pont', L.pont, await mat('pont')], ['canonada', L.canonada, await mat('canonada')], ['boca', L.boca, boca], ['llums_boca', L.boca, llum], ['arc', L.arc, roca], ['falca', L.estret, roca]] as const) {

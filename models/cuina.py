@@ -4,6 +4,7 @@ La cuina de la bomba: la primera habitació amb l'acabat definitiu. Formes simpl
     blender -b -P models/cuina.py -- --render carpeta     una imatge de control des de la càmera del joc (Cycles)
     blender -b -P models/cuina.py                         cuina.glb i les textures (uns minuts de GPU)
     blender -b -P models/cuina.py -- --dibuix             color_d i mobils_d: els colors de la versió dibuixada, sobre el cuina.glb que hi ha
+                                                          (abans: node eines/comprimeix.mjs --desfes cuina)
 
 Coordenades: les de lloc.ts, relatives al centre de la casa: u a l'est, y amunt, v al sud (a Blender, x = u, y = -v, z = y).
 
