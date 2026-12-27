@@ -23,7 +23,11 @@ import { Musica } from '../musica';
 import { T, Veus, type Linia } from '../veus';
 import { esperaTitol, passaA } from '../part';
 import { Recordatori, grupDe } from '../recordatori';
-import { aiguaMat, ombra, peca, placa } from '../presa/sales';
+import { ombra, peca, placa } from '../presa/sales';
+import { aiguaDins, dollMat } from '../aigua-dins';
+import { vesteix } from '../portes';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { Persona, carregaDona, type Model } from '../barri/persona';
 import { FONS, GUARDA_Y, HANGAR, MOLLS, MOLL_IRI, PIS, PORTA_ESC, cosGuarda, alcaMoll, cosGuarda3, foraGuarda, feSales } from '../terminal/sales';
 import { carregaPeces } from '../peces';
 import { Banderola } from './banderola';
@@ -88,15 +92,10 @@ const ESTESA = [[V(C1 - 0.2, 0.2, 1.5), V(203.1, 0.05, 1.45), V(202.72, 0.95, 0.
 const estesa = ESTESA.map((l) => { const b = new Banderola(7, 0.17, 0.17); b.aire.value = 0.1; b.posa(l, 0.16); b.mesh.visible = false; scene.add(b.mesh); return b.mesh; });
 // (1688) la palanca de la bomba, per fer-la anar a mà: el suport, la barra i el mànec de fusta
 const PAL = V(201.78, 0.78, 0.74), palanca = new THREE.Group(); palanca.position.copy(PAL); palanca.rotation.x = -0.45; scene.add(palanca);
-{ const M = (color: string, roughness: number, metalness: number) => new THREE.MeshStandardNodeMaterial({ color: new THREE.Color(color), roughness, metalness }), ferro = M('#5d6469', 0.45, 0.7), vermell = M('#8f3325', 0.6, 0.2), fusta = M('#7a5532', 0.7, 0);
-  const p = (g: THREE.BufferGeometry, m: THREE.Material, on: THREE.Vector3, a: THREE.Object3D, rx = 0, rz = 0) => { const x = new THREE.Mesh(g, m); x.position.copy(on); x.rotation.set(rx, 0, rz); x.castShadow = x.receiveShadow = true; a.add(x); };
-  for (const s of [-1, 1]) p(new THREE.BoxGeometry(0.012, 0.13, 0.2), ferro, PAL.clone().add(V(s * 0.032, 0, -0.06)), scene);
-  p(new THREE.CylinderGeometry(0.014, 0.014, 0.095, 12), ferro, V(0, 0, 0), palanca, 0, Math.PI / 2); for (const s of [-1, 1]) p(new THREE.CylinderGeometry(0.024, 0.024, 0.014, 6), ferro, V(s * 0.047, 0, 0), palanca, 0, Math.PI / 2);
-  p(new THREE.CylinderGeometry(0.013, 0.017, 0.5, 14), vermell, V(0, 0, 0.24), palanca, Math.PI / 2); p(new THREE.SphereGeometry(0.03, 14, 10), vermell, V(0, 0, 0), palanca);
-  p(new THREE.CapsuleGeometry(0.019, 0.24, 4, 12), fusta, V(0, 0, 0.49), palanca, 0, Math.PI / 2); }
-const raig = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.12, 0.5), new THREE.MeshBasicNodeMaterial({ color: new THREE.Color('#bcd6dc'), transparent: true, opacity: 0.6 })); raig.position.set(C1 - 0.35, 0.3, 1.6); raig.visible = false; scene.add(raig);
+{ const base = new THREE.Group(); base.position.copy(PAL); scene.add(base); vesteix('metall', [{ nom: 'palancaBase', pare: base, grisos: [] }, { nom: 'palanca', pare: palanca, grisos: [] }], 'trastos'); }
+const raig = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.16, 0.7, 20, 8, true).rotateZ(-Math.PI / 2), dollMat('x', -3, 0.7)); raig.position.set(C1 - 0.35, 0.3, 1.6); raig.visible = false; scene.add(raig);
 const toC = uniform(new THREE.Color('#2e4a45'));
-const aiguaC = new THREE.Mesh(new THREE.PlaneGeometry(C1 - C0, CF), aiguaMat({ to: toC, corre: 0.35, opacitat: 0.86 }));
+const aiguaC = new THREE.Mesh(new THREE.PlaneGeometry(C1 - C0, CF), aiguaDins({ x0: C0, x1: C1, z0: 0, z1: CF, fons: 0, sostre: 2.6, llums: [[(C0 + C1) / 2, 1.5, 0.6, 0.14]], corre: 0.2, to: toC.mul(0.6) as any, claror: 0.4 }));
 aiguaC.rotation.x = -Math.PI / 2; aiguaC.position.set((C0 + C1) / 2, 0.15, CF / 2); scene.add(aiguaC);
 
 // ---- Al moll 3: el quadre del moll, al pal del peu de l'escala de la passarel·la (es repinta) ----
@@ -107,8 +106,8 @@ const QUADRE = V(xi + 4.42, 1.1, 12.2);
 const RETOL = V(xi + 5.55, 1.1, 12.2);                                                                  // (el rètol és a sales.ts)
 // les reixes del terra de l'hangar: quan la Guarda 2 descarrega, n'hi surt aigua, a estones; a dins, la Vet no pot córrer
 const REIXES = [V(114, 0, 13.8), V(105.5, 0, 12.6), V(98, 0, 9.0)].map((p, i) => {
-  peca(scene, new THREE.BoxGeometry(1.4, 0.03, 1.4), '#2a2d30', p.clone().setY(0.015));
-  const j = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.7, 1, 12), new THREE.MeshBasicNodeMaterial({ color: new THREE.Color('#bcd6dc'), transparent: true, opacity: 0.55 })); j.position.copy(p); j.visible = false; scene.add(j);
+  vesteix('nimbus', [{ nom: 'reixaTerra', pare: scene, pos: p, grisos: [] }], 'trastos');
+  const j = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.42, 1, 28, 10, true), dollMat('y', 2.2)); j.position.copy(p); j.visible = false; scene.add(j);
   return { p, j, fase: i * 1.1 };
 });
 const ombraCanal = (() => { const m = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 1.8), new THREE.MeshBasicNodeMaterial({ color: new THREE.Color('#000'), transparent: true, opacity: 0.75 })); m.position.set(86.4, 0.95, 0.06); m.visible = false; scene.add(m); return m; })();
@@ -211,9 +210,9 @@ s.comportes.forEach((c, i) => a('comporta' + i, 'vet', () => (i === MOLL_IRI && 
 }, 1.3));      // (amb 0,9, en plena cursa, costava trobar el punt: 1518)
 async function comptador(): Promise<void> {
   ocupada = true; await espera(0.8); so.to(880, 700, 0.4, 0.12); await espera(0.5);
-  await L('ha-c-k'); const r = await veus.tria('ha-t-com', 'ha-t-moment', 'ha-t-rev');
-  if (r !== 'ha-t-rev') { await L('ha-c-mal'); e.oberta = false; ocupada = false; return; }
-  await L('ha-c-ok'); ocupada = false; C('ha-c-v'); e.fase = 'buida';
+  await L('ha-c-k'); const r = await veus.tria('ha-t-moment', 'ha-t-torna', 'ha-t-rev');      // (1710) ara la revisora és ella: la fórmula de sempre va bé, i la frase d'ells, també
+  if (r !== 'ha-t-rev' && r !== 'ha-t-torna') { await L('ha-c-mal'); e.oberta = false; ocupada = false; return; }
+  await L(r === 'ha-t-torna' ? 'ha-c-ok2' : 'ha-c-ok'); ocupada = false; C('ha-c-v'); e.fase = 'buida';
 }
 // la purga: el quadre ho diu, i l'Iri ho fa
 /** (1573) Quan la cambra s'ha buidat, l'Iri llegeix el quadre de dins per la ràdio: la Vet no ha de tornar del canal al quadre del moll 3 per saber-ho. */
@@ -373,29 +372,32 @@ async function motiu(): Promise<void> {
   await L('ha-m1', 'ha-m2', 'ha-m3', 'ha-m4', 'ha-m5'); acabaTram('paper'); pintaQ('GUARDA 3\nPROVA DE VOL\nSORTIDA: SÍ');
   await L('ha-m-i'); await surt();
 }
-a('retol', 'vet', () => 'haRetol', RETOL, () => e.fase === 'paper', () => C('ha-retol'), 1.4);
+a('retol', 'vet', () => 'haRetol', RETOL, () => e.fase === 'paper', () => { void dona(); return C('ha-retol'); }, 1.4);
 /** Totes dues a dins; la guarda s'enlaira. Si la Vet va parlar amb l'ombra dels nivells (part 4), és a baix, amb el paper, i és l'única que mira amunt. */
 async function surt(): Promise<void> {
   e.fase = 'surt'; negre = true; await espera(1.0);
   portaEsc = 0; vet.teletransporta(V(202.2, 0.05, 1.6)); iri.teletransporta(V(201.6, 0.05, 2.2)); banderolaMa.visible = false; iri.casc = null;
-  const g = s.guardes[MOLL_IRI], altres = [V(xi + 2.4, 0.94, 14.4), V(xi + 8.2, 0.94, 12.6)].map((p) => { const o = ombra(scene, false); o.position.copy(p); o.rotation.y = Math.PI; o.material.opacity = 0.95; return o; }); void altres;                         // les altres ombres no miren amunt
-  let mira: THREE.Mesh | null = null;
-  if (OMBRA) {
-    const o = ombra(scene, false); o.material.opacity = 1; mira = o; o.position.set(xi + 4.6, 0.94, 13.4); o.rotation.y = Math.PI;
-    const full = peca(scene, new THREE.BoxGeometry(0.26, 0.2, 0.01), '#cfc8b6', V(0, 0, 0)); mira.add(full); full.position.set(-0.36, -0.12, -0.05); full.rotation.z = 0.25;      // el paper, a la mà
-  }
+  const g = s.guardes[MOLL_IRI];
+  // (1706) la gent de la Kessel, de debò, amb el full de la feina a la mà: una que llegeix, una que se'n va i, si la Vet hi va parlar, la dels nivells, que mira amunt
+  const model = await dona(), full = () => { const f = new THREE.Group(), p = new THREE.Mesh(new RoundedBoxGeometry(0.21, 0.29, 0.006, 1, 0.003), new THREE.MeshStandardNodeMaterial({ color: '#6d5a41', roughness: 0.8 })), q = new THREE.Mesh(new THREE.PlaneGeometry(0.19, 0.26), new THREE.MeshStandardNodeMaterial({ color: '#d8d2c2', roughness: 0.9 })); q.position.set(0, -0.005, 0.0035); f.add(p, q); p.position.y = q.position.y = -0.1; const e = new THREE.Group(); e.add(f); f.rotation.set(-1.15, 0, 0); return e; };
+  const posaA = (x: number, z: number, rumb: number, o: { alt: number; to: string; guix?: boolean }) => { const p = new Persona(model, { ...o, ma: full() }); p.g.position.set(x, 0, z); p.g.rotation.y = rumb; scene.add(p.g); return p; };
+  const llegeix = posaA(xi + 1.7, 14.5, Math.PI * 0.8, { alt: 0.99, to: '#9aa3a8' }), marxa = posaA(xi - 0.6, 13.6, -Math.PI / 2, { alt: 1.02, to: '#7d8890' }), nivells = OMBRA ? posaA(xi + 3.7, 13.7, Math.PI * 1.12, { alt: 0.95, to: '#ffffff', guix: true }) : null;
+  gent.push({ p: llegeix, vel: 0 }, { p: marxa, vel: 1.05 }); if (nivells) gent.push({ p: nivells, vel: 0 });
   cine = { pos: V(xi + 6.6, 1.5, 15.6), mira: V(xi + 0.5, 2.2, 8.5), fov: 62 }; snap = true;
   await espera(0.3); negre = false; so.to(60, 140, 6, 0.22); await espera(1.2);
   const y0 = g?.position.y ?? GUARDA_Y;
   for (let k = 0; k <= 1; k += 0.008) {
     const c = k * k * (3 - 2 * k); if (g) g.position.y = y0 + c * 5.5;      // (el sostre és a 12 m: abans de tocar-lo, el fos; 1517)
     cine.mira.y = 2.2 + c * 2.4; if (k > 0.72) negre = true;
-    if (mira) mira.rotation.x = -Math.min(1, k * 2.5) * 0.35;                                                     // aixeca el cap
+    if (nivells) nivells.amunt = THREE.MathUtils.smoothstep(k, 0.05, 0.5) * 0.75;                                                     // aixeca el cap
     await espera(0.035);
   }
   await espera(1.2); acabat = true; mostraFi();
 }
 const OMBRA = Q.has('ombra') || ombraVista();
+let donaP: Promise<Model> | null = null; const dona = () => (donaP ??= carregaDona());
+const gent: { p: Persona; vel: number }[] = [];
+const pintaGent = (dt: number): void => { for (const { p, vel } of gent) { p.mou(dt, vel, p.rumb); p.g.position.x += Math.sin(p.rumb) * vel * dt; p.g.position.z += Math.cos(p.rumb) * vel * dt; p.pinta(dt); } };
 let tic = 0;
 
 // ---- Les pistes (Q) ----
@@ -524,7 +526,7 @@ const QUIETA: Entrada = { x: 0, z: 0, esprint: false, camina: true };
 await renderer.setAnimationLoop(() => {
   rellotge.update(); const dt = Math.min(rellotge.getDelta(), 0.05); ara += dt; if (++frame === 120) confia();
   if (DESA && ara - desatT > 2) { desatT = ara; desaAra(); }
-  mou(dt); recorda?.pas(dt);
+  mou(dt); recorda?.pas(dt); pintaGent(dt);
   const b = actiu(), altra = e.qui === 'vet' ? iri : vet, p = b.pos;
   const t = (...c: string[]) => (c.some((x) => tecles.has(x)) ? 1 : 0);
   let n: Entrada = { z: t('KeyW', 'ArrowUp') - t('KeyS', 'ArrowDown'), x: t('KeyD', 'ArrowRight') - t('KeyA', 'ArrowLeft'), esprint: false, camina: bloqMaj === !!t('ShiftLeft', 'ShiftRight') };

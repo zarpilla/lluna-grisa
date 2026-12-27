@@ -137,7 +137,7 @@ async function revisio6(): Promise<void> {
   // (gir del 2026-12-23) el motiu bo és el que va dir a Nimbus (part 2): si en diu un altre, Nimbus ja ho té apuntat
   const dit = decidit('motiu-arreglo') ? 'te-t-arreglo' : decidit('motiu-cap') ? 'te-t-cap' : 'te-t-prova';
   let altre = false;
-  const ok = await pregunta('te-t1', ['te-t-bon', 'te-t-41', 'te-t-jo'], 'te-t-41') && (await pregunta('te-t2', ['te-t-prova', 'te-t-arreglo', 'te-t-cap'], dit) || (altre = true, false)) && await pregunta('te-t3', ['te-t-adaptat', 'te-t-perdo', 'te-t-nohi'], 'te-t-nohi');
+  const ok = (await pregunta('te-t1', ['te-t-prova', 'te-t-arreglo', 'te-t-cap'], dit) || (altre = true, false)) && await pregunta('te-t3', ['te-t-adaptat', 'te-t-perdo', 'te-t-nohi'], 'te-t-nohi');
   if (!ok) { await veus.diu(altre ? 'te-t-altre' : 'te-t-mal'); sup.calma = ara + 10; ocupada = false; return; }
   await veus.diu('te-t-ok'); e.taller = true; e.fase = 'serveis'; acabaTram('taller');
   // la grua s'endú la 6 al fons del taller
@@ -213,15 +213,16 @@ a('sortida', () => 'teComporta', s.sortida.roda.position, () => true, () => C('t
 a('registre', () => 'teRegistre', s.REGISTRE, () => e.radio, () => {
   if (e.regOk) { C('te-reg'); return; }
   if (sup.t >= 0 || ara < sup.calma) return;
-  void (async () => { ocupada = true; const ok = await pregunta('te-reg-q', ['te-t-seure', 'te-t-registre', 'te-t-busco'], 'te-t-registre'); ocupada = false;
-    if (!ok) { supervisor(); return; } e.regOk = true; e.registre = true; await veus.diu('te-reg', 'te-reg-v'); })();
+  void (async () => { ocupada = true; // (1710) amb la fórmula de sempre va bé; si calla, contesta per ella l'ombra que apunta els nivells
+    await veus.diu('te-reg-q'); const r = await veus.tria('te-t-callar', 'te-t-registre', 'te-t-busco'); if (r === 'te-t-callar') { await espera(1.6); await veus.diu('te-reg-n', 'te-reg-n2'); } ocupada = false;
+    if (r === 'te-t-busco' || !r) { supervisor(); return; } e.regOk = true; e.registre = true; await veus.diu('te-reg', 'te-reg-v'); })();
 }, 1.3);
 a('nivells', () => 'teOmbra', s.NIVELLS, () => e.radio && !e.nivells, () => { e.nivells = true; if (DESA) marcaOmbra(); void (async () => { ocupada = true; await veus.diu('te-o-paper'); await espera(0.5); await veus.diu('te-o1', 'te-o2', 'te-o3', 'te-o4', 'te-o5', 'te-o6'); ocupada = false; })(); }, 1.4);
 a('quadre', () => 'teQuadre', V(54.5, 1.3, 0.5), () => e.radio && !e.revisio, () => {
   if (!sabTot()) { C('te-q-no'); return; }
   if (sup.t >= 0 || ara < sup.calma) return;
   void (async () => { ocupada = true;
-    const ok = await pregunta('te-q1', ['te-t-g3', 'te-t-algu', 'te-t-arribar'], 'te-t-g3') && await pregunta('te-q2', ['te-t-toca', 'te-t-perdo2', 'te-t-precinte'], 'te-t-precinte');
+    const ok = await pregunta('te-q2', ['te-t-toca', 'te-t-perdo2', 'te-t-precinte'], 'te-t-precinte');
     ocupada = false; if (!ok) { supervisor(); return; }
     await veus.diu('te-q-ok'); e.revisio = true; e.fase = 'revisio'; acabaTram('escolta'); pintaQuadre(); s.targeta.visible = true; })();
 }, 1.8);
@@ -285,7 +286,6 @@ function mou(dt: number): void {
   s.agulles.forEach((g, i) => { g.rotation.z -= dt * (i === 3 ? 0.9 : 0.25); });
   // una ombra que passa pel fons del passadís
   const tp = ara % 24; s.passa.visible = tp < 4 && zonaAra === 'passadis'; s.passa.position.x = 29 + tp * 2.6;
-  s.capTorn.position.y = 1.35 + Math.sin(ara * 0.8) * 0.02;
   // el supervisor: cal sortir de la sala o que la llanterna no la trobi; si no, la fan tornar al lavabo
   if (sup.t >= 0) {
     sup.t += dt; if (Math.floor(sup.t * 2) !== Math.floor((sup.t - dt) * 2)) so.cop(300, 0.08, clamp(sup.t / 10, 0.05, 0.3));
