@@ -88,6 +88,8 @@ export class Guio {
   private fase: 'nau' | 'conversa' | 'treu' | 'poble' | 'tornada' | 'munta' | 'engega' | 'final' | 'acte2' | 'antena' | 'connecta' | 'goma' | 'fiActe2' | 'acte3' | 'porta' | 'acte4' | 'salt' | 'negada' = 'nau';
   private t = 0; private tTram = 0; private gotaT = 0; private gotaY = 0; private xop = 0; private reobre = 0; private provaSegona = false;
   private caixaBici!: Caixa;
+  /** La de «La Puntual»: gira amb ella i comença per sobre de l'aigua, que si no el vermell també la pintava (1712). */
+  private caixaBarca: Caixa = { c: new THREE.Vector3(), m: [0.8, 0.36, 2.15], gir: 0 };
   private converses = 0;
   /** La part 3 (negada.ts), si és la que es juga. */
   p3: Negada | null = null;
@@ -263,10 +265,10 @@ export class Guio {
     const bi = this.bici; a('bici', 'bici', bi.on, 'fora', () => !bi.muntada && this.bruna.estat === 'terra', () => { bi.puja(); if (!this.vist.has('bici')) { this.vist.add('bici'); if (!this.veus.parlant) void this.veus.comenta('i-bici'); } }, 2.0, [0.3, 0.55, 0.95], 0, bi.centre); this.caixaBici = this.accions.at(-1)!.caixa;      // (abast 2: aparcada en un pendent, l'Iri, més avall, en queda més lluny; 1584)
     a('biciBaixa', 'biciBaixa', bi.on, 'fora', () => bi.muntada, () => bi.baixa(), 3);
     // «La Puntual» (barca.ts, 1395): s'avara (dels cavallets, o si l'aigua l'ha deixada en sec), s'hi puja i se'n baixa on hi ha terra a tocar
-    const ba = this.barca, CB: Caixa['m'] = [1.0, 0.45, 1.0];
-    a('barcaAvara', 'barcaAvara', ba.on, 'fora', () => !ba.muntada && ba.estat !== 'aigua' && this.bruna.estat === 'terra' && !this.negre, () => void this.avara(), 2.8, CB);
-    a('barcaPuja', 'barcaPuja', ba.on, 'fora', () => ba.esPotPujar && this.bruna.estat === 'terra', () => ba.puja(), 2.6, CB);
-    a('barcaBaixa', 'barcaBaixa', ba.on, 'fora', () => !!(this.baixada = ba.baixada()), () => { if (this.baixada) ba.baixa(this.baixada); }, 3, CB);
+    const ba = this.barca, marcaBarca = () => { this.accions.at(-1)!.caixa = this.caixaBarca; };
+    a('barcaAvara', 'barcaAvara', ba.on, 'fora', () => !ba.muntada && ba.estat !== 'aigua' && this.bruna.estat === 'terra' && !this.negre, () => void this.avara(), 2.8); marcaBarca();
+    a('barcaPuja', 'barcaPuja', ba.on, 'fora', () => ba.esPotPujar && this.bruna.estat === 'terra', () => ba.puja(), 2.6); marcaBarca();
+    a('barcaBaixa', 'barcaBaixa', ba.on, 'fora', () => !!(this.baixada = ba.baixada()), () => { if (this.baixada) ba.baixa(this.baixada); }, 3); marcaBarca();
 
     const p = casa.portaCasa.mesh.position.clone().add(new THREE.Vector3(0.55, 0, 0));
     a('portaFora', 'portaFora', p.clone().add(new THREE.Vector3(0, 0, 0.9)), 'fora', () => !this.vist.has('portaOberta'), () => { this.so.cop(200, 0.15, 0.4); this.veu('porta', 'i-porta', 'i-porta2'); }, 2.6, [0.6, 1.1, 0.2], 0, p.clone().setY(CASA.y + 1.05));
@@ -784,10 +786,11 @@ export class Guio {
   }
 
   // ---- Cada fotograma ----
+  private giraCaixes(): void { this.caixaBici.gir = this.bici.rumb; this.caixaBarca.gir = this.barca.rumb; this.caixaBarca.c.copy(this.barca.pos).y += 1.06; }
   pas_(dt: number, zona: Zona): void {
     this.t += dt; const b = this.bruna.pos, { casa, poble } = this.l;
     if (this.p3) {
-      this.p3.pas_(dt); this.caixaBici.gir = this.bici.rumb; this.l.poble.gota.visible = false; if (this.p3.pas === 'vol') return;      // (volant, el so el fa main.ts)
+      this.p3.pas_(dt); this.giraCaixes(); this.l.poble.gota.visible = false; if (this.p3.pas === 'vol') return;      // (volant, el so el fa main.ts)
       this.so.ambient(dt, { vent: this.atm.vent.value as number, dins: false, bomba: 0, radio: this.radio ? 1 : 0, aigua: Math.max(0, ((this.l.raigForca.value as number) - RAIG.sempre) * 0.8), motor: 0, passes: this.bruna.estat === 'terra' ? Math.hypot(this.bruna.vel.x, this.bruna.vel.z) : 0 });
       return;
     }
@@ -836,7 +839,7 @@ export class Guio {
     // l'antena
     const A = this.ant, dA = aPresa(39, 24, -3.7).distanceTo(b), prop = zona === 'fora' ? Math.max(0, 1 - dA / 18) : 0, plat = A.corrent && this.fase === 'antena' ? prop * (1 - A.falten * 0.1) : 0;
     A.actualitza(dt); const D = this.des; D.actualitza(dt, A.corrent); this.bt.actualitza(dt); if (this.fase === 'porta') this.mentreBaixa(zona); this.sotaPorta(); this.pelCami(b, zona); if (this.fase === 'acte4' || this.fase === 'salt') this.puja(dt, zona); const propD = zona !== 'fora' ? 0 : this.vista ? 1 : Math.max(D.omple && !D.equilibrat ? Math.max(0, 0.6 - TOCA_DESGUAS.roda.distanceTo(b) / 20) : 0, D.obert ? Math.max(0, 1 - aPresa(0, 4, -10).distanceTo(b) / 60) : 0);
-    this.caixaBici.gir = this.bici.rumb; this.so.bici(dt, this.bici.muntada ? this.bici.v : 0, this.bici.pedala);
+    this.giraCaixes(); this.so.bici(dt, this.bici.muntada ? this.bici.v : 0, this.bici.pedala);
     this.so.ambient(dt, { vent: this.atm.vent.value as number, dins: zona !== 'fora', bomba: zona !== 'fora' && this.pas ? 1 : 0, radio: Math.max(this.radio ? 1 : 0, plat * 1.6), aigua: (this.aixeta && this.pressio > 0 && zona !== 'fora') || this.xop > 0 ? 1 : Math.max(A.raja ? prop : 0, propE, propD, zona === 'fora' ? ((this.l.raigForca.value as number) - RAIG.sempre) * 0.8 : 0), motor: Math.max(this.motor * (this.fase === 'final' || aLaNau ? 1 : 0), A.corrent ? prop * 0.7 : 0),
       passes: this.bruna.estat === 'graons' ? Math.abs(this.bruna.vel.y) * 2.4 : this.bruna.estat === 'terra' ? Math.hypot(this.bruna.vel.x, this.bruna.vel.z) : 0 });
   }
