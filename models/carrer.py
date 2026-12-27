@@ -18,6 +18,7 @@ import numpy as np
 from mathutils import Vector, Matrix, noise
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import cuina as C
+import textos
 from textos import text
 from cuina import G, M, P, S, b, torn, tub, tela, pla, obj, lin, hx
 
@@ -138,8 +139,8 @@ class F:
         if o.data.polygons[0].normal.dot(n) < 0: o.data.flip_normals()
     def text(s, t, dx, y, dz, mida, mat):
         cu = bpy.data.curves.new('text', 'FONT'); cu.body = t; cu.size = mida; cu.align_x = 'CENTER'; cu.align_y = 'CENTER'; cu.extrude = .002; cu.resolution_u = 3; cu.space_character = 1.08
-        o = bpy.data.objects.new('text', cu); S.collection.objects.link(o); dg = bpy.context.evaluated_depsgraph_get(); bm = bmesh.new(); bm.from_mesh(o.evaluated_get(dg).to_mesh()); bpy.data.objects.remove(o)
-        bm.transform(Matrix.Translation(P(*s.p(dx, y, dz))) @ Matrix.Rotation(s.g, 4, 'Z') @ Matrix.Rotation(math.pi / 2, 4, 'X')); return obj('text', bm, mat, on=s.on)
+        o = bpy.data.objects.new('text', cu); S.collection.objects.link(o); dg = bpy.context.evaluated_depsgraph_get(); bm = bmesh.new(); bm.from_mesh(o.evaluated_get(dg).to_mesh()); bpy.data.objects.remove(o); loc = textos.punts(bm)
+        bm.transform(Matrix.Translation(P(*s.p(dx, y, dz))) @ Matrix.Rotation(s.g, 4, 'Z') @ Matrix.Rotation(math.pi / 2, 4, 'X')); return textos.marca(obj('text', bm, mat, on=s.on), t, mida, 1.08, loc)
 
 
 def mur(f, w, on, h, forats, mat, fons=.14):

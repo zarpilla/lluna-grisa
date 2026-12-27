@@ -7,6 +7,7 @@ import bmesh
 from mathutils import Matrix
 import zona as Z
 import cuina as C
+import textos
 from peces_cisterna import caixa, rev, hexa, tubx, V, GB, ESPAI
 from cuina import S, obj
 
@@ -81,6 +82,7 @@ def cou_oclusio(nom, atles, llocs={}, sense=()):
     import bpy
     C.OUT = os.path.join(C.AQUI, '..', 'public', nom); os.makedirs(C.OUT, exist_ok=True); C.SAGNA = 3
     w = S.world or bpy.data.worlds.new('w'); S.world = w; w.light_settings.distance = .5
+    textos.desfes(llocs); textos.a_atles({n: [o] for n, (o, _) in atles.items()})
     for n, (o, d) in atles.items(): C.desplega([o], .0011)
     for n, (o, d) in atles.items():
         for q, _ in atles.values(): q.hide_render = q is not o            # l'altra sala és al mateix lloc

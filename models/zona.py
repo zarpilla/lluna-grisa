@@ -9,6 +9,7 @@ from mathutils import Vector, Matrix, noise
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import cuina as C
 import carrer as K
+import textos
 from cuina import G, M, P, S
 
 ARGS, RAPID = C.ARGS, C.RAPID
@@ -78,6 +79,7 @@ def cou(nom, atles, mats, sense=(), marge=.0009, llums={}, sagna=None):
     sagna: píxels que cada objecte vessa fora dels seus trossos (si en són més que el marge entre trossos, tenyeix els altres objectes de l'atles)."""
     if sagna: C.SAGNA = sagna
     C.OUT = K.OUT = os.path.join(C.AQUI, '..', 'public', nom); os.makedirs(C.OUT, exist_ok=True)
+    textos.a_atles({n: objs for n, (objs, _, _) in atles.items()}); textos.nomes()
     for n, (objs, _, uv) in atles.items():
         if uv is None: C.desplega(objs, marge); continue
         for o in objs:

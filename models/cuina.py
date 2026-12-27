@@ -18,6 +18,8 @@ import math, os, sys, random
 import bpy, bmesh
 import numpy as np
 from mathutils import Vector, Matrix, noise
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import textos
 
 AQUI = os.path.dirname(os.path.abspath(__file__)); OUT = os.path.join(AQUI, '..', 'public', 'cuina')
 ARGS = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
@@ -504,6 +506,7 @@ def aplica(o):
 
 
 def uneix(objs, nom):
+    textos.recull(nom, objs)
     for o in objs: aplica(o)
     bpy.ops.object.select_all(action='DESELECT')
     for o in objs: o.select_set(True)
@@ -513,6 +516,7 @@ def uneix(objs, nom):
 
 
 def desplega(objs, marge):
+    textos.nomes()
     bpy.ops.object.select_all(action='DESELECT')
     for o in objs:
         o.select_set(True); uv = o.data.uv_layers.new(name='bake'); o.data.uv_layers.active = uv; uv.active_render = True
@@ -529,7 +533,7 @@ def desplega(objs, marge):
 
 SAGNA = None                                                       # (zona.py, cou)
 def cuina_(objs, nom, mida, tipus, mode='surt', colorspace='sRGB', flotant=False, marge=None, **k):
-    im = bpy.data.images.new(nom, mida, mida, float_buffer=flotant); im.colorspace_settings.name = 'Linear Rec.709' if flotant else colorspace
+    textos.nomes(); textos.desa(textos.NOMS); im = bpy.data.images.new(nom, mida, mida, float_buffer=flotant); im.colorspace_settings.name = 'Linear Rec.709' if flotant else colorspace
     for m in {s.material for o in objs for s in o.material_slots}:
         t = m.node_tree; n = t.nodes.get('_bake') or t.nodes.new('ShaderNodeTexImage'); n.name = '_bake'; n.image = im; t.nodes.active = n
         uv = t.nodes.get('_uv') or t.nodes.new('ShaderNodeUVMap'); uv.name = '_uv'; uv.uv_map = 'bake'; t.links.new(uv.outputs[0], n.inputs[0])
@@ -541,6 +545,7 @@ def cuina_(objs, nom, mida, tipus, mode='surt', colorspace='sRGB', flotant=False
 
 
 def desa(im, nom, q=90):
+    if '--retols' in ARGS: return
     s = S.render.image_settings; im.filepath_raw = os.path.join(OUT, nom); im.file_format = 'WEBP'; im.save(filepath=os.path.join(OUT, nom), quality=q)
 
 

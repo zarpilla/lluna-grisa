@@ -15,6 +15,7 @@ from mathutils import Vector, Matrix, Euler, noise
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import zona as Z
 import cuina as C
+import textos
 import carrer as K
 from cuina import G, M, P, S, b, torn, tub, tela, obj
 from carrer import F
@@ -230,7 +231,10 @@ def nau():
         g = F(0, -2.03, s * math.pi / 2, NAU)
         for t, y, m in ((text('llavor'), .30, .21), (text('cantimplora'), .145, .062)):
             o = F(0, -2.03, s * math.pi / 2, NAU).text(t, 0, y, 0, m, 'lletrafosca')
+            surt = lambda v, y_: (lambda a, c, cy, n: a * max(0, 1 - min(1, abs(y_ - cy) / c) ** n) ** (1 / n) + .004)(*sec(v))
             for q in o.data.vertices: a, c, cy, n = sec(-q.co.y); q.co.x = s * (a * max(0, 1 - min(1, abs(q.co.z - cy) / c) ** n) ** (1 / n) + .004 + abs(q.co.x) * .5)
+            r = textos.RETOLS[o['retol']]; [setattr(e, 'vector', (e.vector[0], e.vector[1], s * q.co.x)) for e, q in zip(o.data.attributes['retol'].data, o.data.vertices)]      # (enganxat al casc: quant surt a cada lloc, per a la llengua que sigui)
+            NX, NY, X1, Y1 = 41, 11, 5.5 * m, m * .5; r['relleu'] = dict(x=[-X1, X1], y=[-Y1, Y1], n=[NX, NY], h=[round(surt(-2.03 - s * (-X1 + 2 * X1 * i / (NX - 1)), y - Y1 + 2 * Y1 * k / (NY - 1)) + .001, 5) for k in range(NY) for i in range(NX)])
     # les potes de sota: una de doblegada, que surt per l'esquerra
     tub([(-.80, -.62, .95), (-1.15, -.72, 1.10), (-1.62, -.62, 1.36)], .045, 'acer', NAU, .08); tub([(-.78, -.55, 1.25), (-1.15, -.72, 1.12)], .025, 'coure', NAU); b(-1.70, -.72, 1.42, .34, .05, .22, 'fosc', .015, gir=.4, on=NAU, tomba=.35)
 

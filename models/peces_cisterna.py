@@ -18,6 +18,7 @@ import numpy as np
 from mathutils import Vector, Matrix
 import cuina as C
 from cuina import G, M, obj, tub
+import textos
 from textos import text as txt
 
 GB = Matrix(((1, 0, 0, 0), (0, 0, -1, 0), (0, 1, 0, 0), (0, 0, 0, 1)))      # del joc (x, y amunt, z cap a la càmera) a Blender
@@ -71,7 +72,7 @@ def lletra(t, c, mida, mat, on):
     for f in bm.faces:                                                  # (tan primes, recalc_face_normals no sap quina cara és la de davant: les grosses sortien del revés)
         f.normal_update()
         if abs(f.normal.z) > .5 and (f.normal.z > 0) != (f.calc_center_median().z > 0): f.normal_flip()
-    bm.transform(GB @ ESPAI[0] @ Matrix.Translation(V(c))); return obj('t', bm, mat, on=on)
+    loc = textos.punts(bm); bm.transform(GB @ ESPAI[0] @ Matrix.Translation(V(c))); return textos.marca(obj('t', bm, mat, on=on), t, mida, 1, loc)
 
 
 # ─── Materials ─────────────────────────────────────────────────────────────────
@@ -890,7 +891,7 @@ def cou(OUT, desplega, suau, rapid):
     for i, nom in enumerate(noms):
         o = C.uneix(grups[nom], nom); at = o.data.attributes.new('peca', 'INT', 'FACE'); at.data.foreach_set('value', [i] * len(o.data.polygons)); objs[nom] = o
     tot = C.uneix([objs[n] for n in noms], 'peces')
-    desplega(tot, .002); d = 1024 if rapid else 4096
+    textos.a_atles({'peces': noms}); desplega(tot, .002); d = 1024 if rapid else 4096
     C.cycles(16); C.desa(C.cuina_([tot], 'peces', d, 'EMIT', 'color'), 'peces.webp', 90)
     # (1663) la caixa d'eines s'agafa: mentre es cou la llum, 1,2 m més amunt; si no, al banc hi quedava un rectangle negre
     def alca(d):

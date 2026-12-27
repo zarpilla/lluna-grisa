@@ -19,6 +19,7 @@ from mathutils import Vector, Matrix
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import zona as Z
 import cuina as C
+import textos
 from cuina import G, M, P, S, torn, tub, b
 from textos import text as txt
 
@@ -67,7 +68,7 @@ def text(t, mida, c, normal, mat, on=None, gruix=.006):
     cu = bpy.data.curves.new('t', 'FONT'); cu.body = t; cu.size = mida; cu.extrude = gruix; cu.align_x = 'CENTER'; cu.align_y = 'CENTER'
     o = bpy.data.objects.new('t', cu); S.collection.objects.link(o); dg = bpy.context.evaluated_depsgraph_get(); bm = bmesh.new(); bm.from_mesh(o.evaluated_get(dg).to_mesh()); bpy.data.objects.remove(o)
     s = 1 if normal > 0 else -1; R = Matrix(((0, 0, s), (s, 0, 0), (0, 1, 0))).to_4x4()      # (lletra x → al llarg, lletra y → amunt, lletra z → enfora)
-    assert R.determinant() > 0; bm.transform(Matrix.Translation(P(*c)) @ R); bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:]); return C.obj('text', bm, mat, on=COS if on is None else on)
+    assert R.determinant() > 0; loc = textos.punts(bm); bm.transform(Matrix.Translation(P(*c)) @ R); bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:]); return textos.marca(C.obj('text', bm, mat, on=COS if on is None else on), t, mida, 1, loc)
 
 
 # ─── La guarda ─────────────────────────────────────────────────────────────────
@@ -169,6 +170,9 @@ def main():
         Z.imatges({'tres-quarts': ((5.8, 2.4, -6.4), (0, -.3, 0), 40), 'darrere': ((-4.2, 3.0, 9.5), (0, 0, 0), 40), 'costat': ((9.0, -.6, .2), (0, -.4, .2), 36), 'ull': ((1.4, .6, -5.4), (0, 0, -1.6), 30), 'placa': ((2.6, -2.5, -1.2), (.5, -2.22, .2), 30)}, sol=3.6)
         return
     cou()
+
+
+textos.NOMS['cos'] = 'guarda'      # (com s'exporta)
 
 
 def cou():

@@ -400,6 +400,18 @@ les preguntes d'interfon). S'hi arriba amb el botó «Continua amb la Vet» del 
   sense navegador: s'ha de refer si canvien les caixes fixes de `cisterna/sales.ts`. Al joc el posa `AcabatSales` (`presa/acabat.ts`, amb la
   carpeta `cisterna`). La tecla **G** el compara amb les caixes grises, `?gris` les deixa grises, i al pròleg la llum cuita baixa.
 
+## Els rètols dels models
+
+Les lletres dels cartells i les parets no són als models: el joc les escriu en carregar-los (`src/gris/retols.ts`), amb els textos de `models` a
+`text/ca.json`. **Canviar o traduir un rètol és només canviar el JSON**, sense Blender. Un text més llarg que el català s'encongeix per no sortir del cartell.
+
+- Els scripts de Blender fan les lletres catalanes i les couen, per tenir-ne el color i la llum, i apunten on van (`models/retols/<script>.json`,
+  `models/textos.py`). `npm run build` les treu del `.glb` (`npm run retols`) i ho deixa tot a `src/gris/retols/llocs.json`.
+- Rètol nou o mogut: cal tornar a coure el model, com sempre. `blender -b -P models/<script>.py -- --retols` només torna a apuntar on van, sense coure.
+- El que no surt de `text()` (números, matrícules) es queda al model. «KESSEL» a la paret de la presa està pintat a la textura.
+- Si falta un caràcter: `CARACTERS` a `models/lletra.py` i `npm run lletra`.
+- Al voltant de les lletres, la paret té cuita una ombra fluixa del text català. Amb un text diferent s'hi pot endevinar (es nota sobre fusta).
+
 ## Dins de la presa (`?presa`)
 
 Les set sales de dins de la presa, a la mateixa pàgina que la vall però en una escena a part (`src/gris/joc.ts` tria quina es carrega; el pas d'una

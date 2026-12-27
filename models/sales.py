@@ -24,6 +24,7 @@ from textos import text
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import zona as Z
 import cuina as C
+import textos
 import carrer as K
 from cuina import G, M, P, S, b, obj, tub
 
@@ -217,8 +218,8 @@ def tubs(x0, x1, sost, z, at):
 def retol(text, x, y, z, mida, cap, at):
     cu = bpy.data.curves.new('t', 'FONT'); cu.body = text; cu.size = mida; cu.align_x = 'CENTER'; cu.align_y = 'CENTER'; cu.extrude = .0015; cu.resolution_u = 3
     o = bpy.data.objects.new('t', cu); S.collection.objects.link(o); dg = bpy.context.evaluated_depsgraph_get(); bm = bmesh.new(); bm.from_mesh(o.evaluated_get(dg).to_mesh()); bpy.data.objects.remove(o)
-    rot = Matrix.Rotation(math.pi / 2, 4, 'X'); bm.transform(Matrix.Translation(P(x, y, z + .006)) @ rot); bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
-    ATLES[at].append(obj('t', bm, 'pintura'))
+    loc = textos.punts(bm); rot = Matrix.Rotation(math.pi / 2, 4, 'X'); bm.transform(Matrix.Translation(P(x, y, z + .006)) @ rot); bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    ATLES[at].append(textos.marca(obj('t', bm, 'pintura'), text, mida, 1, loc))
 
 
 def franja(x0, x1, y, z0, z1, at):
