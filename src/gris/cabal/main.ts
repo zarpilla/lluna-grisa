@@ -49,6 +49,7 @@ const COSES_PILA: [string, [number, number, number], [number, number, number], n
 const pujada = art ? new Enlairament(scene, so) : null, pla = new Pla(), coses: Record<string, THREE.Object3D> = {};
 if (art) {
   const [pila, cs] = await Promise.all([pujada!.carrega(), carregaPeces('coses', 'coses', ['cullera', 'sabata', 'pissarra'])]); pila.position.copy(LLOCS.pila); scene.add(pila);
+  { const { r_silenci: r } = await carregaPeces('barri', 'coses', ['r_silenci'], { costat: 1024 }); r.position.copy(LLOCS.retolBarri).setY(0.12); r.position.z = PORTES.barriN.p.z - 0.14; r.rotation.y = Math.PI; scene.add(r); }      // (1691) el rètol del barri
   for (const [k, p, n, gir] of COSES_PILA) { const o = cs[k]; o.position.copy(LLOCS.pila).add(V(...p)); o.quaternion.setFromUnitVectors(V(0, 1, 0), V(...n).normalize()).multiply(new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), gir)); scene.add(o); coses[k] = o; }
 }
 /** La llanterna de la mascareta. */
@@ -74,7 +75,7 @@ let sonant = false;
 interface Accio { id: string; nom: keyof typeof T.accions; on: THREE.Vector3; abast: number; si: () => boolean; fes: () => void }
 const accions: Accio[] = [], a = (id: string, nom: Accio['nom'], on: THREE.Vector3, si: () => boolean, fes: () => void, abast = 1.7) => accions.push({ id, nom, on, si, fes, abast });
 a('mascareta', 'cfMascareta', LLOCS.mascareta, () => !e.masc, () => { e.masc = true; despres(() => { if (careta) careta.visible = true; if (art) art.visites.visible = false; }, 650); void surt(); });
-a('retolFora', 'cfRetol', LLOCS.retolFora, () => true, () => C('cf-r-fora')); a('retolPols', 'cfRetol', LLOCS.retolPols, () => true, () => C('cf-r-pols'));
+a('retolFora', 'cfRetol', LLOCS.retolFora, () => true, () => C('cf-r-fora')); a('retolPols', 'cfRetol', LLOCS.retolPols, () => true, () => C('cf-r-pols')); a('retolBarri', 'cfRetol', LLOCS.retolBarri, () => true, () => C('cf-r-barri'), 2.4);
 a('serveis', 'cfEntra', PORTES.serveisO.p.clone().setY(1), () => e.fase === 'calma' && e.masc, () => void passa('vent'), 2);
 a('comptadors', 'cfEntra', PORTES.serveisE.p.clone().setY(1), () => e.fase === 'vent' && e.sir && e.can && e.com, () => void passa('tempesta'), 1.9);
 a('sirenes', 'cfSirenes', LLOCS.sirenes, () => e.fase === 'vent', () => { if (sonant) return; sonant = true; SIRENES.forEach((_, i) => despres(() => sirena(i), i * 900)); void espera(4.9).then(async () => { sonant = false; if (!e.sir) { e.sir = true; await veus.diu('cf-sir1', 'cf-sir2'); } else C('cf-sir1'); }); });
@@ -118,10 +119,12 @@ DIPOSITS.forEach((d, i) => a('dip' + i, 'cfPica', V(d.x, 1, d.z), () => e.masc, 
   void espera(1.2).then(() => { if (!p) L('cf-p1'); else if (l < p - 4) { if (fet.has('prop')) C('cf-p2'); else { fet.add('prop'); L('cf-p2', 'cf-p3'); } } else if (l > p + 4) C('cf-p4'); else C('cf-p1'); });
 }, R_DIP + 1.5));
 
+/** D'on surt a cada travessa: amb vent, dels serveis; a la tempesta, de la porta de llevant del barri (1691), davant del pont del sud. */
+function entrada(f: Fase): THREE.Vector3 { return f === 'tempesta' ? PORTES.barriE.p.clone().add(V(1.6, 0.05, 0)) : PORTES.serveisE.p.clone().add(V(1.6, 0.05, 0.4)); }
 /** D'una travessa a l'altra: el que hi ha a dins ja és fet a la part 4. */
 async function passa(f: Fase): Promise<void> {
   if (PART) return torna(f);
-  e.ocupada = true; so.cop(200, 0.8, 0.5); e.negre = true; await espera(1.6); e.fase = f; pujada?.amaga(); if (f === 'tempesta') { fet.add('ulleres'); ulleres.posa(true, true); } bruna.teletransporta(PORTES.serveisE.p.clone().add(V(1.6, 0.05, 0.4))); bruna.rumb = Math.PI / 2; yaw = -Math.PI / 2; camp.avis = f === 'tempesta' ? 2 : 1; Object.assign(ara, TEMPS[f]); tint.set(ara.tint);
+  e.ocupada = true; so.cop(200, 0.8, 0.5); e.negre = true; await espera(1.6); e.fase = f; pujada?.amaga(); if (f === 'tempesta') { fet.add('ulleres'); ulleres.posa(true, true); } bruna.teletransporta(entrada(f)); bruna.rumb = Math.PI / 2; yaw = -Math.PI / 2; camp.avis = f === 'tempesta' ? 2 : 1; Object.assign(ara, TEMPS[f]); tint.set(ara.tint);
   if (f === 'tempesta') { posaPont('nord', true); posaPont('mig', true); posaPont('sud', false); } mostraAjuda = 0; await espera(0.6); e.negre = false; e.ocupada = false;
   if (f === 'tempesta') L('cf-k', 'cf-t1', 'cf-t2', 'cf-t3', 'cf-t4', 'cf-t5'); else L('cf-k');
 }
@@ -263,7 +266,7 @@ function pinta(dt: number): void {
 }
 (window as any).__cabal = { pujada, pla, coses, surt, laPila, atura, e, bruna, camp, veus, accions, toca, passa, prova, camera, scene, renderer, mon, rondes, tancats, posaPont, escolta, fet, pas, mira: (y: number, p = -0.1) => { yaw = y; pitch = p; }, ocupada: () => e.ocupada, raf: (v: number) => { buf = v; rafT = 9; rafega = v; }, info: () => ({ fase: e.fase, pos: bruna.pos.toArray().map((x) => +x.toFixed(1)), accio: accio?.id, sir: e.sir, can: e.can, com: e.com, agafada: e.agafada, cosa: e.cosa, triant: veus.triant, senti }) };
 
-if (e.fase !== 'calma') { bruna.teletransporta(PORTES.serveisE.p.clone().add(V(1.6, 0.05, 0.4))); tint.set(TEMPS[e.fase].tint); } if (e.fase === 'tempesta') { posaPont('nord', true); posaPont('mig', true); fet.add('ulleres'); }
+if (e.fase !== 'calma') { bruna.teletransporta(entrada(e.fase)); tint.set(TEMPS[e.fase].tint); } if (e.fase === 'tempesta') { posaPont('nord', true); posaPont('mig', true); fet.add('ulleres'); }
 if (fet.has('ulleres')) ulleres.posa(true, true); for (const k of Object.keys(tancats) as Pont[]) if (PARTIDA?.tancats?.[k]) posaPont(k, true);
 if (PARTIDA?.on) { bruna.teletransporta(V(...PARTIDA.on.pos)); bruna.rumb = PARTIDA.on.rumb; yaw = Math.atan2(-Math.sin(bruna.rumb), -Math.cos(bruna.rumb)); }
 if (e.fase !== 'calma') pujada?.amaga(); else if (e.masc) pujada?.ja(); for (const c of ['cullera', 'sabata', 'pissarra'] as const) if (coses[c] && fet.has('pila') && (e.cosa === `cf-t-${c}` || DESA && decidit(`cosa-${c}`))) coses[c].visible = false;

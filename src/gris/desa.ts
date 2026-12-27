@@ -9,12 +9,12 @@
 import { statsFeta } from './estadistiques';
 
 const CLAU = 'lluna-grisa-vall', CLAU_PRESA = 'lluna-grisa-presa', CLAU_CISTERNA = 'lluna-grisa-cisterna', CLAU_TERMINAL = 'lluna-grisa-terminal', CLAU_ZONA = 'lluna-grisa-zona', CLAU_HANGAR = 'lluna-grisa-hangar', CLAU_VOL = 'lluna-grisa-vol', VERSIO = 1;
-const CLAU_FORA = { nimbus: 'lluna-grisa-nimbus', cabal: 'lluna-grisa-cabal' };
+const CLAU_FORA = { nimbus: 'lluna-grisa-nimbus', cabal: 'lluna-grisa-cabal', barri: 'lluna-grisa-barri' };
 /** En carregar una partida guardada (partides.ts) la pàgina es torna a carregar: fins llavors, ningú no hi escriu a sobre (l'autosave de sortir, per exemple). */
 let congelat = false;
 function escriu(k: string, v: string): void { if (!congelat) localStorage.setItem(k, v); }
 export const CLAU_MUSICA = 'lluna-grisa-musica';
-/** Si la Vet va parlar amb l'ombra dels nivells a la part 4: la part 5 ho fa servir al final de l'hangar. Dura fins que es comença de zero. */
+/** Si la dona dels nivells li va donar la targeta (part 4, el barri): la part 5 ho fa servir al final de l'hangar, i l'epíleg. Dura fins que es comença de zero. */
 const CLAU_OMBRA = 'lluna-grisa-ombra';
 export function marcaOmbra(): void { try { escriu(CLAU_OMBRA, '1'); } catch { /* res */ } }
 export function ombraVista(): boolean { try { return localStorage.getItem(CLAU_OMBRA) === '1'; } catch { return false; } }
@@ -130,7 +130,7 @@ export function esborraTerminal(): void { try { localStorage.removeItem(CLAU_TER
 
 // ---- Per fora: Nimbus (la part 2, el vol amb el vestit) i Cabal (la part 4, el camp de dipòsits), entre sala i sala ----
 /** Una sortida, fins que se'n torna. La cisterna o la terminal, abans d'obrir la porta, hi deixen la fase i es desen elles mateixes ja al lloc on tornaran a entrar. */
-export type Fora = 'nimbus' | 'cabal';
+export type Fora = 'nimbus' | 'cabal' | 'barri';
 export interface PartidaFora { v: number; e: Record<string, unknown>; fet: string[]; tancats?: Record<string, boolean>; on?: { pos: V3; rumb: number } }
 export function llegeixFora(z: Fora): PartidaFora | null {
   try { const p = JSON.parse(localStorage.getItem(CLAU_FORA[z]) ?? 'null') as PartidaFora | null; return p && p.v === VERSIO ? p : null; } catch { return null; }
@@ -150,8 +150,8 @@ export function llegeixVol(): string { try { return localStorage.getItem(CLAU_VO
 export function desaVol(tros: string): void { try { escriu(CLAU_VOL, tros); } catch { /* res */ } }
 
 // ---- On és ----
-/** 'nimbus' i 'cabal': la cisterna i la terminal, però per fora (nimbus/main.ts, cabal/main.ts). 'vol' i 'epileg': la part 5 després de l'hangar (el vol es juga a la vall, main.ts amb volta.ts; l'epíleg, epileg/main.ts). */
-export type ZonaJoc = 'vall' | 'presa' | 'cisterna' | 'nimbus' | 'terminal' | 'cabal' | 'hangar' | 'vol' | 'epileg';
-const ZONES: ZonaJoc[] = ['presa', 'cisterna', 'nimbus', 'terminal', 'cabal', 'hangar', 'vol', 'epileg'];
+/** 'nimbus', 'cabal' i 'barri': la cisterna i la terminal, però per fora (nimbus/main.ts, cabal/main.ts, barri/main.ts). 'vol' i 'epileg': la part 5 després de l'hangar (el vol es juga a la vall, main.ts amb volta.ts; l'epíleg, epileg/main.ts). */
+export type ZonaJoc = 'vall' | 'presa' | 'cisterna' | 'nimbus' | 'terminal' | 'cabal' | 'barri' | 'hangar' | 'vol' | 'epileg';
+const ZONES: ZonaJoc[] = ['presa', 'cisterna', 'nimbus', 'terminal', 'cabal', 'barri', 'hangar', 'vol', 'epileg'];
 export function zonaDesada(): ZonaJoc { try { const z = localStorage.getItem(CLAU_ZONA) as ZonaJoc; return ZONES.includes(z) ? z : 'vall'; } catch { return 'vall'; } }
 export function posaZona(z: ZonaJoc): void { try { escriu(CLAU_ZONA, z); } catch { /* res */ } }

@@ -9,9 +9,11 @@ export interface Diposit { x: number; z: number; barri: Barri; /** ressona com u
 export const R_DIP = 11, H_DIP = 9;
 export const DIPOSITS: Diposit[] = ([['aqua', -76.7, [-90, -62, -34]], ['ferrum', -46.7, [-90, -62, -34]], ['terra2', 10, [46.7, 74, 101.3]], ['lessa', 40.7, [46.7, 74, 101.3]]] as [Barri, number, number[]][]).flatMap(([barri, z, xs]) => xs.map((x) => ({ x, z, barri, buit: barri === 'ferrum' && x === -34 })));
 /** Els edificis: x0, x1, z0, z1, alçada. */
-export const EDIFICIS = { taller: [-132, -104, 36.7, 46.7, 6.5], serveis: [-53.3, -17.3, -8, -0.7, 4], cobert: [46, 76, -43.3, -36, 4.5], hangar: [76, 140, -53.3, -34.7, 11] } as const;
+export const EDIFICIS = { taller: [-132, -104, 36.7, 46.7, 6.5], serveis: [-53.3, -17.3, -8, -0.7, 4], cobert: [46, 76, -43.3, -36, 4.5], hangar: [76, 140, -53.3, -34.7, 11],
+  // (1691) el barri del personal, vist de fora: barracons enganxats, d'alçades diferents (per dins, barri/main.ts)
+  barri1: [-78, -60, 50, 72, 5.6], barri2: [-60, -38, 50, 72, 3.6], barri3: [-38, -18, 50, 72, 5.2], barri4: [-78, -56, 72, 94, 3.6], barri5: [-56, -36, 72, 94, 5.6], barri6: [-36, -18, 72, 94, 4.2] } as const;
 /** Les portes que donen a fora, i cap on miren. */
-export const PORTES = { taller: { p: V(-104, 0, 41.7), n: V(1, 0, 0) }, serveisO: { p: V(-53.3, 0, -4.3), n: V(-1, 0, 0) }, serveisE: { p: V(-17.3, 0, -4.3), n: V(1, 0, 0) }, cobert: { p: V(51, 0, -36), n: V(0, 0, 1) }, caseta: { p: V(88.3, 0, 66.4), n: V(0, 0, -1) } };
+export const PORTES = { taller: { p: V(-104, 0, 41.7), n: V(1, 0, 0) }, serveisO: { p: V(-53.3, 0, -4.3), n: V(-1, 0, 0) }, serveisE: { p: V(-17.3, 0, -4.3), n: V(1, 0, 0) }, cobert: { p: V(51, 0, -36), n: V(0, 0, 1) }, barriN: { p: V(-47, 0, 50), n: V(0, 0, -1) }, barriE: { p: V(-18, 0, 60), n: V(1, 0, 0) }, caseta: { p: V(88.3, 0, 66.4), n: V(0, 0, -1) } };
 /** El canal: una sèquia de formigó per sobre del terra, i els ponts. */
 export const CANAL: [number, number][] = [[46.7, -40], [17.3, -33.3], [10.7, -6.7], [10.7, 82]], AMPLE = 5.6, VORA_CANAL = 1;
 export type Pont = 'nord' | 'mig' | 'sud';
@@ -19,7 +21,7 @@ export const PONTS: Record<Pont, { x: number; z: number; gir: number }> = { nord
 /** Les tres canonades que surten de l'hangar, i on s'hi pica. L'Iri només sent la de Lessa. */
 export const CANONADES: { punts: [number, number][]; toc: THREE.Vector3; lessa?: boolean }[] = [
   { punts: [[50, -43], [50, -61.7], [-34, -61.7], [-62, -61.7]], toc: V(47, 1, -60.6) }, { punts: [[88, -35], [88, -6]], toc: V(89.1, 1, -22) }, { punts: [[129.3, -35], [129.3, 40.7], [112.3, 40.7]], toc: V(128.2, 1, 3), lessa: true }];
-export const LLOCS = { mascareta: V(-103.4, 1.4, 44.2), compta: V(-70, 0, 20), sirenes: V(-16.9, 1.4, -6.6), comporta: V(48.2, 1.1, -35.2), pila: V(31, 0, -15), pilaToc: V(26.4, 0.5, -10.4), guix: V(90.1, 1.5, 40.7), caseta: V(88.3, 0, 70), galleda: V(90, 0.5, 71), guarda4: V(37, 0, -83), torre: V(-110, 0, 76.7), retolFora: V(-103.4, 1.6, 38.6), retolPols: V(-16.9, 1.6, -2) };
+export const LLOCS = { mascareta: V(-103.4, 1.4, 44.2), compta: V(-70, 0, 20), sirenes: V(-16.9, 1.4, -6.6), comporta: V(48.2, 1.1, -35.2), pila: V(31, 0, -15), pilaToc: V(26.4, 0.5, -10.4), guix: V(90.1, 1.5, 40.7), caseta: V(88.3, 0, 70), galleda: V(90, 0.5, 71), guarda4: V(37, 0, -83), torre: V(-110, 0, 76.7), retolFora: V(-103.4, 1.6, 38.6), retolPols: V(-16.9, 1.6, -2), retolBarri: V(-43.4, 1.6, 49.4) };
 /** Els molls de l'hangar: d'on surt cada sirena. L'Iri és al 3. OIDA_Y: s'escolta per sobre de canonades i ponts; només tapen els dipòsits. */
 export const SIRENES = [82.3, 94.7, 107, 119.3, 131.7].map((x) => V(x, 12, -36)), OIDA_Y = 5.5, TONS = [330, 410, 470, 610, 700], MOLL_IRI = 2;
 /** La reixa que tanca el pas entre l'hangar i la vora de llevant. */

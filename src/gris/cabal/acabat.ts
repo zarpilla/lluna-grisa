@@ -55,7 +55,7 @@ export class Acabat {
     P('duna', DIPOSITS.flatMap((d, i) => [a(d.x, 0, d.z, -1.57 + (i % 3) * 0.3), a(d.x, 0, d.z, 1.5 + (i % 4) * 0.25, V(1, 1.4, 1)), a(d.x, 0, d.z, 3.5 + (i % 5) * 0.3, V(1, 0.7, 1))]));
     { const d = DIPOSITS.find((k) => k.x > 100 && k.barri === 'lessa')!; P('guix', [aDip(d, Math.atan2(LLOCS.guix.x - d.x, LLOCS.guix.z - d.z), 0, 0.02)]); }
     // els edificis: parets de mòduls, cantoneres i sostre
-    const nets = [LLOCS.mascareta, LLOCS.retolFora, LLOCS.sirenes, LLOCS.retolPols, LLOCS.comporta, ...Object.values(PORTES).map((p) => p.p)];      // on hi ha coses penjades, la paret és llisa
+    const nets = [LLOCS.mascareta, LLOCS.retolFora, LLOCS.sirenes, LLOCS.retolPols, LLOCS.retolBarri, LLOCS.comporta, ...Object.values(PORTES).map((p) => p.p)];      // on hi ha coses penjades, la paret és llisa
     const M: Record<string, THREE.Matrix4[]> = {}, m = (k: string, q: THREE.Matrix4) => (M[k] ??= []).push(q);
     for (const [nom, [x0, x1, z0, z1, h]] of Object.entries(EDIFICIS)) {
       const gran = nom === 'hangar', w = gran ? 6.2 : 3.6, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2; m('sostre', a(cx, h + (gran ? 0 : 0.05), cz, 0, V(x1 - x0 + 0.3, 1, z1 - z0 + 0.3)));
@@ -85,7 +85,7 @@ export class Acabat {
     P('torre', [a(LL.torre.x, 0, LL.torre.z, 0.4)]); P('portal', [a(30, 0, 398, Math.PI)]); P('penya', [a(30, 0, 402, Math.PI)]);
     // la Guarda 4, mig colgada
     { const g = this.guarda, l = LL.guarda4; g.traverse((o) => { if (/^flama/.test(o.name)) o.visible = false; if ((o as THREE.Mesh).isMesh) { o.castShadow = o.receiveShadow = true; const q = ((o as THREE.Mesh).material as THREE.MeshStandardMaterial).clone(); q.color.lerp(new THREE.Color('#8d8472'), 0.35); q.emissiveIntensity = 0; q.roughness = Math.max(q.roughness, 0.8); (o as THREE.Mesh).material = q; } }); g.position.set(l.x, 0.05, l.z); g.rotation.set(0.35, 2.6, -0.42); this.grup.add(g); }
-    P('duna_gran', [a(LL.guarda4.x + 1.8, -0.05, LL.guarda4.z - 1.6, 0.6, V(0.62, 1.15, 0.5)), a(-128, 0, 60, 1, V(1.6, 1, 0.9)), a(70, 0, -76, 2, V(1.8, 0.9, 1)), a(-120, 0, -30, 0.4, V(1.5, 1.2, 1)), a(-30, 0, 80, 2.4, V(1.9, 1.1, 1.1)), a(134, 0, 78, 0.2, V(1.2, 1.1, 1.4))]);
+    P('duna_gran', [a(LL.guarda4.x + 1.8, -0.05, LL.guarda4.z - 1.6, 0.6, V(0.62, 1.15, 0.5)), a(-128, 0, 60, 1, V(1.6, 1, 0.9)), a(70, 0, -76, 2, V(1.8, 0.9, 1)), a(-120, 0, -30, 0.4, V(1.5, 1.2, 1)), a(-9, 0, 84, 2.4, V(0.9, 0.8, 0.9)), a(134, 0, 78, 0.2, V(1.2, 1.1, 1.4))]);
     this.llums(0);
   }
   /** Els tres llums dels pals (de dalt a baix, vermell, groc i verd): 0 calma, 1 vent, 2 tempesta (tots tres vermells). */

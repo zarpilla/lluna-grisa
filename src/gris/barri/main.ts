@@ -1,7 +1,8 @@
 /**
- * El barri del personal de Cabal (tasca 1691): seguir la dona dels nivells, que té la targeta de l'hangar. De moment és una prova a part (?barri) i no
- * desa res. La Vet la segueix per carrers estrets sense que la vegi; si la perd, les mans de guix de les parets hi porten. ?gris, sense l'acabat;
- * &tros=got|ronda|doble|fosc|pati comença més endavant.
+ * El barri del personal de Cabal (tasca 1691): seguir la dona dels nivells, que té la targeta de l'hangar. La Vet la segueix per
+ * carrers estrets sense que la vegi; si la perd, les mans de guix de les parets hi porten. A la part 4 s'hi entra des de comptadors (terminal/main.ts,
+ * surtFora), es desa a part (../desa.ts) i se'n surt a la tempesta de Cabal. Com a prova solta, ?barri, que no desa res; &part, en acabar passa a la
+ * tempesta. ?gris, sense l'acabat; &tros=got|ronda|doble|fosc|pati comença més endavant.
  */
 import * as THREE from 'three/webgpu';
 import RAPIER from '@dimforge/rapier3d-compat';
@@ -13,6 +14,10 @@ import { So } from '../so';
 import { MA, familia } from '../sons-accions';
 import { T, Veus, type Linia } from '../veus';
 import { posaControls } from '../pausa';
+import { entraFora, passaA, segueixProva } from '../part';
+import { desaFora, desaTerminal, llegeixFora, llegeixTerminal, marcaOmbra, posaZona } from '../desa';
+import { statsTram } from '../estadistiques';
+import { feTargeta } from '../targeta-hangar';
 import { opcions } from '../opcions';
 import { despres, tempsJoc } from '../temps';
 import { escalfa } from '../escalfa';
@@ -22,7 +27,7 @@ import { Acabat } from './acabat';
 import { Carrers } from './carrers';
 import { Ombra, carregaOmbres } from './ombra';
 import { Persona, carregaDona } from './persona';
-import { Dona, veuCap } from './dona';
+import { Dona, veuCap, type FotoDona } from './dona';
 import { C as CEL, CAMI, CENTRE, DARRERE, DOBLE, FINESTRA, PORTA, RONDA, RONDA_MIRA, SURT, TRASTOS, buit, cel, cobert, cossos, marca } from './formes';
 
 const Q = new URLSearchParams(location.search), el = (id: string) => document.getElementById(id)!, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), { clamp, damp } = THREE.MathUtils, X = T.barri;
@@ -37,7 +42,9 @@ let careta: THREE.Object3D | null = null; const caretes: THREE.Object3D[] = [];
 
 // ---- L'estat ----
 type Fase = 'segueix' | 'pati' | 'parla' | 'surt' | 'fi';
-const e = { fase: 'segueix' as Fase, t: 0, ocupada: false, negre: false, perduda: 0, sensT: 0, agafada: 0, targeta: false }, fet = new Set<string>(), un = (id: string, f: () => void) => { if (!fet.has(id)) { fet.add(id); f(); } }, C = (...i: Linia[]) => void veus.comenta(...i);
+/** DESA: és la partida. PART: en acabar, se'n va a la tempesta de Cabal. */
+const DESA = !Q.has('barri') && !Q.has('inici'), PART = DESA || Q.has('part'), PARTIDA = DESA ? llegeixFora('barri') : null;
+const e = { fase: 'segueix' as Fase, t: 0, ocupada: false, negre: false, perduda: 0, sensT: 0, agafada: 0, targeta: false }, fet = new Set<string>(PARTIDA?.fet), un = (id: string, f: () => void) => { if (!fet.has(id)) { fet.add(id); f(); } }, C = (...i: Linia[]) => void veus.comenta(...i);
 
 // ---- Les mans de guix: a cada cantonada, a la paret del carrer per on tira ----
 const mans: THREE.Mesh[] = [], matMa = new THREE.MeshStandardNodeMaterial({ map: peces.ma, transparent: true, roughness: 1, polygonOffset: true, polygonOffsetFactor: -2, emissive: 0xffffff, emissiveMap: peces.ma, emissiveIntensity: 0.18 });
@@ -104,10 +111,26 @@ async function alPati(): Promise<void> {
   const prop = () => pla.posa([D.clone().add(V(-1.25, 1.5, 0.5)), D.clone().setY(1.44)], [D.clone().add(V(-1.1, 1.49, 0.42)), D.clone().setY(1.45)], 12, 34);     // sense la màscara només tres frases: aquí fora no s'hi respira
   ella(); for (;;) { const t = await veus.tria('ba-t-41', 'ba-t-perdut', 'ba-t-germana'); if (t === 'ba-t-germana') break; await veus.diu('ba-d-no'); }
   vet(); await veus.diu('ba-v1'); ella(); await espera(0.6); await veus.diu(dona.vegades >= 3 ? 'ba-d2b' : 'ba-d2'); vet(); await veus.diu('ba-v2', 'ba-cara'); caretes[0].visible = false; so.cop(700, 0.06, 0.2); prop(); await veus.diu('ba-d3', 'ba-d4', 'ba-d5'); vet(); await veus.diu('ba-v3'); caretes[0].visible = true; so.cop(620, 0.06, 0.2); prop(); await veus.diu('ba-d6');
-  pla.posa([B.clone().add(V(1.1, 1.75, 2.3)), B.clone().add(V(1.1, 1.15, 0))], [B.clone().add(V(1.1, 1.6, 2)), B.clone().add(V(1.1, 1.15, 0))], 7, 42); for (let i = 0; i < 90 && !camina(figura, B.clone().add(V(1.0, 0, 0)), 1.2, 0.03); i++) await espera(0.03); figura.mou(0.03, 0, -Math.PI / 2); cara.position.copy(B).add(V(0.7, 2.1, 2.2)); cara.intensity = 7; figura.fes('ofereix'); const t = new THREE.Mesh(new THREE.BoxGeometry(0.058, 0.004, 0.092), new THREE.MeshStandardNodeMaterial({ color: '#d9772c', roughness: 0.5 })); figura.g.add(t); figura.g.updateMatrixWorld(true); const maE = figura.os('L_Finger2')!; for (let i = 0; i < 26; i++) { figura.g.worldToLocal(maE.getWorldPosition(t.position)); t.position.z += 0.06; t.position.y += 0.015; await espera(0.03); } bruna.allarga(B.clone().add(V(0.6, 1.15, 0)), familia('teTargeta')); await espera(0.5); t.removeFromParent(); so.cop(900, 0.05, 0.2); figura.fes('dreta'); e.targeta = true; await veus.diu('ba-d7', 'ba-v4', 'ba-d8');
+  pla.posa([B.clone().add(V(1.1, 1.75, 2.3)), B.clone().add(V(1.1, 1.15, 0))], [B.clone().add(V(1.1, 1.6, 2)), B.clone().add(V(1.1, 1.15, 0))], 7, 42); for (let i = 0; i < 90 && !camina(figura, B.clone().add(V(1.0, 0, 0)), 1.2, 0.03); i++) await espera(0.03); figura.mou(0.03, 0, -Math.PI / 2); cara.position.copy(B).add(V(0.7, 2.1, 2.2)); cara.intensity = 7; figura.fes('ofereix'); const t = feTargeta(); t.scale.setScalar(0.56); t.rotation.set(0, Math.PI / 2, -0.65, 'ZYX'); figura.g.add(t); figura.g.updateMatrixWorld(true); const maE = figura.os('L_Finger2')!; for (let i = 0; i < 26; i++) { figura.g.worldToLocal(maE.getWorldPosition(t.position)); t.position.z += 0.06; t.position.y += 0.015; await espera(0.03); } bruna.allarga(B.clone().add(V(0.6, 1.15, 0)), familia('teTargeta')); await espera(0.5); t.removeFromParent(); so.cop(900, 0.05, 0.2); figura.fes('dreta'); e.targeta = true; await veus.diu('ba-d7', 'ba-v4', 'ba-d8');
   cara.intensity = 0; pla.treu(); yaw = Math.PI; pitch = -0.08; e.fase = 'surt'; e.ocupada = false; C('ba-v5');
 }
-async function acaba(): Promise<void> { e.fase = 'fi'; e.ocupada = true; so.cop(160, 1, 0.6); e.negre = true; await espera(1.2); const m = Math.floor(e.t / 60), s = String(Math.floor(e.t % 60)).padStart(2, '0'); mostraPista(X.fi.replace('{t}', `${m}:${s}`).replace('{v}', X.cops[Math.min(2, dona.vegades)].replace('{n}', String(dona.vegades))).replace('{r}', X.cops[Math.min(2, e.agafada)].replace('{n}', String(e.agafada))), 600); }
+/** A la partida: la porta dona a la tempesta. La terminal queda desada amb la targeta i al lloc on s'entrarà després, el canal cobert. */
+let fora = false;
+async function surtACabal(): Promise<void> {
+  e.ocupada = true; so.cop(160, 1, 0.6); e.negre = true; await espera(1.2); while (veus.parlant) await espera(0.1); fora = true;
+  if (!DESA) { passaA('surt', segueixProva('cabalfora=tempesta&part')); return; }
+  const p = llegeixTerminal(), q = p?.e as { t: number; tTram: number; llum: boolean; pila: boolean; targeta: boolean; fase: string; trams: Record<string, number> } | undefined;
+  if (p && q) { statsTram('terminal', 'revisio'); q.trams.revisio = q.t - q.tTram + e.t; q.tTram = q.t; q.targeta = true; q.fase = 'moll'; p.iri = { pos: [62, 0.05, 5], rumb: Math.PI / 2 }; desaTerminal(p); }
+  marcaOmbra(); desaFora('cabal', { v: 1, e: { fase: 'tempesta', llum: q?.llum ?? true }, fet: q?.pila ? ['pila'] : [] }); posaZona('cabal'); passaA('surt', location.pathname);
+}
+/** Es desa mentre ella camina i no passa res: ni ronda, ni ningú que es creui, ni conversa. Si no, es torna a uns moments abans. */
+let desatT = 0;
+function desaAra(): void {
+  if (!DESA || fora || !engegat || e.ocupada || e.negre || veus.parlant || veus.triant.length || ronda.on || creua.on || e.fase === 'segueix' && !['camina', 'espera'].includes(dona.estat)) return; const b = bruna.pos;
+  desaFora('barri', { v: 1, e: { ...JSON.parse(JSON.stringify(e)), dona: dona.foto }, fet: [...fet], on: { pos: [b.x, b.y, b.z], rumb: bruna.rumb } });
+}
+addEventListener('pagehide', desaAra); document.addEventListener('visibilitychange', () => { if (document.hidden) desaAra(); });
+async function acaba(): Promise<void> { if (PART) return surtACabal(); e.fase = 'fi'; e.ocupada = true; so.cop(160, 1, 0.6); e.negre = true; await espera(1.2); const m = Math.floor(e.t / 60), s = String(Math.floor(e.t % 60)).padStart(2, '0'); mostraPista(X.fi.replace('{t}', `${m}:${s}`).replace('{v}', X.cops[Math.min(2, dona.vegades)].replace('{n}', String(dona.vegades))).replace('{r}', X.cops[Math.min(2, e.agafada)].replace('{n}', String(e.agafada))), 600); }
 
 // ---- El que es toca ----
 interface Accio { id: string; nom: keyof typeof T.accions; on: THREE.Vector3; abast: number; si: () => boolean; fes: () => void }
@@ -129,7 +152,7 @@ window.addEventListener('keyup', (k) => tecles.delete(k.code)); addEventListener
 renderer.domElement.addEventListener('mousedown', () => { if (!engegat) return; if (document.pointerLockElement) veus.avanca(); else void renderer.domElement.requestPointerLock()?.catch?.(() => {}); });
 window.addEventListener('mousemove', (m) => { if (document.pointerLockElement !== renderer.domElement) return; yaw -= m.movementX * 0.0023 * opcions.ratoli; pitch = clamp(pitch - m.movementY * 0.0021 * opcions.ratoli, -0.9, 0.7); });
 addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
-const css = document.createElement('style'); css.textContent = `#baAjuda { left: 22px; top: 18px; font: 15px/1.75 system-ui; background: rgba(11,13,16,.62); padding: 10px 16px; border-radius: 8px; white-space: pre-line; } #ajuda { display: none; } html.pla #baAjuda, html.pla #pista { opacity: 0 !important; }`; document.head.append(css);
+const css = document.createElement('style'); css.textContent = `#baAjuda { left: 22px; top: 18px; font: 15px/1.75 system-ui; background: rgba(11,13,16,.62); padding: 10px 16px; border-radius: 8px; white-space: pre-line; } #ajuda { display: none; } html.pla #baAjuda, html.pla #pista, html.pla #clicaRatoli { opacity: 0 !important; }`; document.head.append(css);
 const hAjuda = document.createElement('div'); hAjuda.id = 'baAjuda'; hAjuda.className = 'hud'; hAjuda.innerHTML = X.ajuda; document.body.append(hAjuda);
 const RF = RAPIER.QueryFilterFlags.EXCLUDE_KINEMATIC, cap = V(), pivot = V(), rellotge = new THREE.Timer(); let dist = 3, frame = 0, alt = 1.5;
 const lliure = (o: THREE.Vector3, d: THREE.Vector3, l: number) => { const h = mon.castRay(new RAPIER.Ray(o, d), l + 0.25, true, RF); return h ? Math.max(0.1, h.timeOfImpact - 0.25) : l; };
@@ -157,7 +180,15 @@ function salta(tros: string): void {
   const k = { got: [11, 11, 12], ronda: [15, 14, 9], doble: [17, 18, 6.5], fosc: [21, 23, 2.6], pati: [23, 23, 11.6] }[tros]; if (!k) return; const [i, c, f] = k; dona.i = i; dona.pos.copy(CAMI[i - 1].p); figura.g.position.copy(dona.pos); bruna.teletransporta(cel(c, f, 0.05)); }
 (window as any).__barri = { careta: () => careta, caretes, e, dona, bruna, veus, ronda, creua, figura, guarda, doble, prova, pla, toca, fet, mans, camera, scene, renderer, mon, cel, TRASTOS, RONDA, CEL, buit, veuCap, mira: (y: number, p = -0.08) => { yaw = y; pitch = p; }, info: () => ({ fase: e.fase, t: +e.t.toFixed(1), vet: bruna.pos.toArray().map((x) => +(x / CEL).toFixed(2)), ella: dona.pos.toArray().map((x) => +(x / CEL).toFixed(2)), estat: dona.estat, i: dona.i, vegades: dona.vegades, girs: dona.girs, agafada: e.agafada, perduda: e.perduda, d: +aPla(dona.pos, bruna.pos).toFixed(1), triant: veus.triant, ocupada: e.ocupada }) };
 
-salta(Q.get('tros') ?? ''); figura.g.position.copy(dona.pos); bruna.pas(0.02, { x: 0, z: 0, esprint: false, camina: true }, 0); careta = peces.mascareta(bruna, scene); for (const o of [figura, doble]) { const v = o.g.visible; o.g.visible = true; o.pinta(0.02); caretes.push(peces.mascareta(o, scene)); o.g.visible = v; } mouCamera(1); await escalfa(renderer, scene, () => quadreGrafic.prepara(), () => quadreGrafic.pinta());
-el('estat').textContent = X.clica; await new Promise<void>((r) => addEventListener('pointerdown', () => { so.engega(); void renderer.domElement.requestPointerLock()?.catch?.(() => {}); r(); }, { once: true }));
-el('portada').remove(); el('foscor').style.transition = 'opacity .8s'; engegat = true; if (!Q.has('tros')) void veus.diu('ba-i1', 'ba-i2', 'ba-i3');
-await renderer.setAnimationLoop(() => { rellotge.update(); const dt = Math.min(rellotge.getDelta(), 0.05); if (++frame === 120) confia(); pas(dt); pinta(dt); });
+salta(Q.get('tros') ?? '');
+if (PARTIDA?.on) {
+  const { dona: foto, ...resta } = PARTIDA.e as Partial<typeof e> & { dona?: FotoDona }; Object.assign(e, resta, { ocupada: false, negre: false }); if (foto) dona.posaFoto(foto);
+  bruna.teletransporta(V(...PARTIDA.on.pos)); bruna.rumb = PARTIDA.on.rumb; yaw = Math.atan2(-Math.sin(bruna.rumb), -Math.cos(bruna.rumb)); if (fet.has('got')) got.visible = true; if (e.fase !== 'segueix') figura.g.visible = false;
+  for (let k = 1; k < dona.i && k + 1 < dona.cami.length; k++) { const [a, b, c] = [dona.cami[k - 1].p, dona.cami[k].p, dona.cami[k + 1].p], u = b.clone().sub(a).normalize(), v = c.clone().sub(b).normalize(); if (Math.abs(u.dot(v)) < 0.5) ma(b, v); }      // les mans de guix que ja hi havia
+}
+figura.g.position.copy(dona.pos); bruna.pas(0.02, { x: 0, z: 0, esprint: false, camina: true }, 0); careta = peces.mascareta(bruna, scene); for (const o of [figura, doble]) { const v = o.g.visible; o.g.visible = true; o.pinta(0.02); caretes.push(peces.mascareta(o, scene)); o.g.visible = v; } mouCamera(1); await escalfa(renderer, scene, () => quadreGrafic.prepara(), () => quadreGrafic.pinta());
+if (DESA || PART && document.documentElement.dataset.part) await entraFora(renderer.domElement, () => { so.engega(); so.repren(); });
+else { el('estat').textContent = X.clica; await new Promise<void>((r) => addEventListener('pointerdown', () => { so.engega(); void renderer.domElement.requestPointerLock()?.catch?.(() => {}); r(); }, { once: true })); }
+if (e.t > 0) mostraAjuda = 0;
+el('portada').remove(); el('foscor').style.transition = 'opacity .8s'; engegat = true; if (!Q.has('tros') && !(e.t > 0)) void veus.diu('ba-i1', 'ba-i2', 'ba-i3');
+await renderer.setAnimationLoop(() => { rellotge.update(); const dt = Math.min(rellotge.getDelta(), 0.05); if (++frame === 120) confia(); pas(dt); pinta(dt); if (DESA && e.t - desatT > 2) { desatT = e.t; desaAra(); } });

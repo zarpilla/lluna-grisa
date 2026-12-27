@@ -17,6 +17,8 @@ export function veuCap(mon: RAPIER.World, de: THREE.Vector3, rumb: number, cap: 
   return !mon.castRay(new RAPIER.Ray(de, v.divideScalar(d)), d - 0.15, true, RAPIER.QueryFilterFlags.EXCLUDE_KINEMATIC);
 }
 
+export interface FotoDona { i: number; vegades: number; girs: number; pos: [number, number]; cami: [number, number, Fet | null][] }
+
 export class Dona {
   readonly pos = CAMI[0].p.clone(); rumb = Math.PI / 2; estat: Estat = 'camina'; t = 0; vista = 0; vegades = 0; girs = 0;
   /** El que encara li queda per caminar, i cap on va. */
@@ -36,6 +38,12 @@ export class Dona {
     const seg = this.cami[this.i], v = VOLTES.find((k) => { const n = this.cami.findIndex((x) => x.p.equals(CAMI[k.de].p)); return n >= this.i && n - this.i <= 1; });
     if (v) { const n = this.cami.findIndex((x) => x.p.equals(CAMI[v.de].p)), m = this.cami.findIndex((x) => x.p.equals(CAMI[v.a].p)); if (m > n) this.cami.splice(n + 1, m - n - 1, ...v.per.map((x) => ({ ...x }))); }
     if (seg?.fet === 'mira') seg.fet = undefined; this.posa('afany');
+  }
+  /** El que es desa: per on va i les voltes que ha fet. Només val la pena mentre camina o s'espera. */
+  get foto(): FotoDona { return { i: this.i, vegades: this.vegades, girs: this.girs, pos: [this.pos.x, this.pos.z], cami: this.cami.map((k) => [k.p.x, k.p.z, k.fet ?? null]) }; }
+  posaFoto(f: FotoDona): void {
+    this.cami.splice(0, this.cami.length, ...f.cami.map(([x, z, fet]) => ({ p: new THREE.Vector3(x, 0, z), fet: fet ?? undefined }))); this.i = f.i; this.vegades = f.vegades; this.girs = f.girs; this.pos.set(f.pos[0], 0, f.pos[1]);
+    const k = this.cami[this.i]; if (k) this.capOn = this.rumb = Math.atan2(k.p.x - this.pos.x, k.p.z - this.pos.z); else this.estat = 'fi';
   }
   /** La ronda ja ha passat: surt del ninxol. */
   surt(): void { if (this.estat === 'ninxol') this.posa('camina'); }

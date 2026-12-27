@@ -86,17 +86,17 @@ const caminant = new Map<Bruna, THREE.Vector3>();
 const camina = async (b: Bruna, a: THREE.Vector3) => { caminant.set(b, a); while (caminant.has(b)) await espera(0.1); };
 const gira = (b: Bruna, cap_: THREE.Vector3) => { b.rumb = Math.atan2(cap_.x - b.pos.x, cap_.z - b.pos.z); };
 
-/** Les decisions de tot el joc (desa.ts), per ordre de pes: la Llavor, el que va sortir de la pila, la llibreta, la llançadora que va baixar, l'ombra dels nivells, Aqua i l'escola. Tres com a molt. */
+/** Les decisions de tot el joc (desa.ts), per ordre de pes: la Llavor, el que va sortir de la pila, la llibreta, la llançadora que va baixar, el pintor, Aqua, l'escola i la dona dels nivells. Tres com a molt. */
 function recull(): Linia[][] {
   const r: Linia[][] = [], d = (x: Parameters<typeof decidit>[0]) => decidit(x) || Q.getAll('decisio').includes(x);
   r.push([d('coixa') ? 'ep-d-coixa' : 'ep-d-bona']);
   if (COSA) r.push(['ep-d-cosa', 'ep-d-cosa2']);      // (2026-12-24) el que la Vet va agafar de la pila de Cabal
   if (d('llibreta')) r.push(['ep-d-llibreta', 'ep-d-llibreta2']);
   if (d('desvia')) r.push(['ep-d-desvia', 'ep-d-desvia2']);      // (1620) la llançadora que va baixar
-  if (ombraVista() || Q.has('ombra')) r.push(['ep-d-ombra']);
   if (d('pintor-si')) r.push(['ep-d-pintor-si']); else if (d('pintor-no')) r.push(['ep-d-pintor-no']);      // (2026-12-24) el que pinta la closca de Nimbus
   if (d('aqua-aturada')) r.push(['ep-d-aqua']);
   if (d('horts')) r.push(['ep-d-horts']); else if (d('carrer')) r.push(['ep-d-carrer']);
+  if (ombraVista() || Q.has('ombra')) r.push(['ep-d-ombra']);      // (1691) al barri hi passa tothom: l'última, que no tregui lloc a les decisions
   return r.slice(0, 3);
 }
 
