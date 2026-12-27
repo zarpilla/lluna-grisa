@@ -3,6 +3,7 @@
  * Tres regles: on hi pot haver una mà de guix, la paret és llisa; al pati no hi ha cap finestra; i on ella deixa el got, n'hi ha una d'encesa.
  */
 import * as THREE from 'three/webgpu';
+import { cameraPosition, length, positionWorld, smoothstep } from 'three/tsl';
 import { carregaPeces } from '../peces';
 import type { Carrers, Munta } from './carrers';
 import { C, CASES, FANALS, FINESTRA, MARQUES, PARETS, PORTA, SURT, TRASTOS, alPati, buit, cobert } from './formes';
@@ -57,13 +58,15 @@ export class Acabat implements Munta {
     for (const t of TRASTOS) P(t.caixes ? 'caixes' : 'bidons', t.x, 0, t.z, t.gir + (Math.sin(t.x * 9) > 0 ? Math.PI : 0), 1, 1, 0.94);
     for (const f of FANALS) { const n = [[1, 0], [-1, 0], [0, 1], [0, -1]].find(([x, z]) => { const a = Math.round((f.x - x * 0.4) / C), b = Math.round((f.z - z * 0.4) / C); return !buit(a, b); }) ?? [0, 1]; P('fanal', f.x, f.y, f.z, Math.atan2(n[0], n[1])); }
     // de banda a banda dels carrers estrets: roba estesa i cables (mai al pati ni al pas cobert)
-    for (let f = 0; f < 16; f++) for (let x = 0; x < 25; x++) { if (!buit(x, f) || alPati(x, f) || cobert(x, f)) continue; const ew = !buit(x - 1, f) && !buit(x + 1, f), ns = !buit(x, f - 1) && !buit(x, f + 1); if (!ew && !ns) continue; const a = atzar(x, f, 11), g = ew ? 0 : Math.PI / 2; if (a < 0.2) P(a < 0.1 ? 'roba1' : 'roba2', x * C, 0.15, f * C, g); else if (a < 0.42) P('cables', x * C, -0.35, f * C, g); }
+    for (let f = 0; f < 16; f++) for (let x = 0; x < 25; x++) { if (!buit(x, f) || alPati(x, f) || cobert(x, f)) continue; const ew = !buit(x - 1, f) && !buit(x + 1, f), ns = !buit(x, f - 1) && !buit(x, f + 1); if (!ew && !ns) continue; const a = atzar(x, f, 11), g = ew ? 0 : Math.PI / 2; if (a < 0.2) P(a < 0.1 ? 'roba1' : 'roba2', x * C, 0.4, f * C, g); else if (a < 0.42) P('cables', x * C, -0.35, f * C, g); }
     this.escriu(c);
   }
   /** De cada peça, una sola malla amb totes les còpies. */
   private escriu(c: Carrers): void {
     const llum = (n: string, k: number) => { const o = this.p[n], m = (o.material as THREE.MeshStandardNodeMaterial).clone(); m.color.set('#2a1c10'); m.normalMap = m.roughnessMap = null; m.roughness = 0.4; m.emissive.set('#ff9440'); m.emissiveMap = m.map; m.emissiveIntensity = k; return m; }, fosc = (this.p.v_finestra.material as THREE.MeshStandardNodeMaterial).clone(); fosc.color.set('#39434a'); fosc.roughnessMap = null; fosc.normalMap = null; fosc.roughness = 0.18;
     const de: Record<string, [string, THREE.Material]> = { v_ences: ['v_finestra', llum('v_finestra', 1.5)], v_alta_e: ['v_alta', llum('v_alta', 1.2)], v_finestra: ['v_finestra', fosc], v_alta: ['v_alta', fosc] };
+    // (1723) la roba estesa s'esvaeix quan és a tocar de la càmera: no tapa mai el carrer
+    for (const n of ['roba1', 'roba2']) { const m = (this.p[n].material as THREE.MeshStandardNodeMaterial).clone(); m.transparent = true; m.opacityNode = smoothstep(1.8, 3.4, length(positionWorld.sub(cameraPosition))); de[n] = [n, m]; }
     for (const [n, l] of this.llocs) { const o = this.p[de[n]?.[0] ?? n], i = new THREE.InstancedMesh(o.geometry, de[n]?.[1] ?? o.material as THREE.Material, l.length); l.forEach((m, k) => i.setMatrixAt(k, m)); i.instanceMatrix.needsUpdate = true; i.computeBoundingSphere(); i.receiveShadow = true; i.castShadow = !n.startsWith('v_') && !n.startsWith('r_') && n !== 'pols' && n !== 'cables'; i.name = n; c.gris.add(i); }
     for (const b of c.bombetes) { b.scale.setScalar(0.62); b.position.y -= 0.03; }
   }
