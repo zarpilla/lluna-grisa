@@ -4,6 +4,7 @@
  */
 import * as THREE from 'three/webgpu';
 import { vesteix } from '../portes';
+import { Palanca } from '../palanca';
 import { clamp, abs, float, length, materialOpacity, max, mix, mx_noise_float, positionLocal, positionWorld, smoothstep, texture, uniform, uv, vec2, vec3 } from 'three/tsl';
 import { silueta } from '../finestra';
 import { tempsJoc } from '../temps';
@@ -171,7 +172,7 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
   cx(9.86, 9.98, 8.75, 8.85, 0.4, 2.9, FUSTA, false);
   for (let i = 0; i < 5; i++) { const z = 0.65 + i * 0.5; placa(scene, String(i + 1), V(9.84, 8.95, z), 0.16, 0.16, { ry: -Math.PI / 2, px: 380 }); peca(scene, cil(0.015, 0.12, 'x'), '#3c4248', V(9.82, 8.72, z)); if (i !== 1 && i !== 4) peca(scene, new THREE.BoxGeometry(0.16, 1.05, 0.4), '#3a4a63', V(9.82, 8.15, z)); }
   const rodaA = roda(scene, V(1.2, 8.1, 2.5), Math.PI / 2); cx(1, 1.12, 7, 8.1, 2.4, 2.6, FERRO, false);
-  const palancaB = peca(scene, new THREE.BoxGeometry(0.06, 0.5, 0.06), TOCA, V(8.9, 8.2, 5.9)); cx(8.6, 9.2, 7.7, 8.7, 6.0, FONS, FERRO, false);
+  const palancaB = new Palanca(scene, V(8.9, 8.1, 6.0), Math.PI); cx(8.6, 9.2, 7.7, 8.7, 6.0, FONS, FERRO, false);
   pas(10.3, 12, 7, 3.3, 4.9);
 
   // ---- 2 · Les bombes: dos pisos i una passera ----
@@ -189,7 +190,7 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
   cx(17.5, 19.6, 2, 3.2, 1.8, 2.2, MUR); cx(24.4, 31.9, 2, 2.8, 1.85, 2.15, MUR);
   // (1696) les brides i les canonades que es travessaven, el volant i l'indicador del dipòsit
   for (const [x0, x1, h, z0, z1] of [[19.6, 21.25, 1.2, 1.7, 2.3], [26, 26.6, 1.3, 0, 1.85], [20.15, 20.65, 1.6, 0, 0.5], [22.2, 23.6, 2.4, 3, 3.3], [32.15, 32.55, 2.2, 0.2, 0.7]]) solta(x0, x1, 2, 2 + h, z0, z1, FERRO).mesh.visible = false;
-  const rodaE = roda(scene, V(19.5, 3.35, 2.3)), palancaP = peca(scene, new THREE.BoxGeometry(0.07, 0.6, 0.07), TOCA, V(30.3, 3.4, 2.4));
+  const rodaE = roda(scene, V(19.5, 3.35, 2.3)), palancaP = new Palanca(scene, V(30.3, 3.05, 2.45));
   cx(30.1, 30.5, 2, 3.2, 2.2, 2.45, FERRO);
   const fletxa = new THREE.Group(); fletxa.position.set(26.3, 3.35, 2.25); scene.add(fletxa); { const m = new THREE.MeshStandardNodeMaterial({ color: new THREE.Color(TOCA) }), a = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.1, 0.06), m), p = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.26, 4).rotateZ(-Math.PI / 2), m); p.position.x = 0.4; fletxa.add(a, p); }
   placa(scene, T.retols.entrada, V(19.5, 3.95, 2.15), 0.9, 0.24); placa(scene, T.retols.aFora, V(26.3, 4.1, 2.15), 2.2, 0.26, { px: 34 }); placa(scene, T.retols.bomba, V(30.3, 4.05, 2.3), 0.8, 0.24);
@@ -204,7 +205,7 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
   { const f = new THREE.MeshStandardNodeMaterial({ color: new THREE.Color('#7b8087'), roughness: 0.6 }), t = (w: number, h: number, d: number, x: number, y: number, z: number) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), f); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; gabia.add(m); };
     t(2.4, 0.12, 4.3, 36.35, -0.06, 3.1); for (const x of [35.18, 37.52]) for (const z of [1, 5.2]) t(0.07, 2.7, 0.07, x, 1.35, z); for (const z of [1, 5.2]) t(2.4, 0.07, 0.07, 36.35, 2.7, z); for (const x of [35.18, 37.52]) t(0.07, 0.07, 4.2, x, 2.7, 3.1);
     for (const y of [0.5, 1]) { t(2.4, 0.04, 0.04, 36.35, y, 1); t(2.4, 0.04, 0.04, 36.35, y, 5.2); t(0.04, 0.04, 2.4, 37.52, y, 2.2); } }
-  const fre = peca(gabia, new THREE.BoxGeometry(0.06, 0.55, 0.06), TOCA, V(37.3, 1.15, 1.7)), cadena = peca(gabia, cil(0.02, 1.2, 'y'), TOCA, V(36.2, 1.9, 1.1)), bola = peca(gabia, new THREE.SphereGeometry(0.07), TOCA, V(36.2, 1.3, 1.1));
+  const fre = new Palanca(gabia, V(37.49, 1.05, 1.7), -Math.PI / 2), cadena = peca(gabia, cil(0.02, 1.2, 'y'), TOCA, V(36.2, 1.9, 1.1)), bola = peca(gabia, new THREE.SphereGeometry(0.07), TOCA, V(36.2, 1.3, 1.1));
   vesteix('petites', [{ nom: 'tirador', pare: cadena, grisos: [cadena, bola] }], 'petites');      // (models/petites.py, 1634)
   placa(gabia, T.retols.fre, V(37.46, 1.7, 1.7), 0.4, 0.18, { ry: -Math.PI / 2 });
   // (1553) el que penja del sostre de la gàbia: el travesser d'una banda a l'altra i la politja de ganxo (galtes, gola i cargols), que tapa el dau del model

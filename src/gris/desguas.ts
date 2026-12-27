@@ -11,6 +11,7 @@ import { PRESA } from './mides';
 import { GIR_PRESA, RIEROL } from './vall';
 import { aPresa } from './zones';
 import { T } from './veus';
+import { Palanca } from './palanca';
 import { mix, mx_noise_float, positionWorld, smoothstep, vec3 } from 'three/tsl';
 
 const D = 23.2, K = -4.35, L = 4;
@@ -29,13 +30,13 @@ export const VEURE_PLACA = { a: aPresa(PLACA.x, D + PLACA.y, PLACA.z), des: aPre
 export const ESCALA_PORTA: Graons = { peu: aPresa(16.68, 1.55, 7.2), dir: aPresa(-1, 0, 0).sub(aPresa(0, 0, 0)), n: 20, alt: 0.27, fons: 0.42, barana: { cap: aPresa(0, 0, 0.6).sub(aPresa(0, 0, 0)), alt: 1.27, fi: 8 } };
 /** On s'arriba amb la barca a l'escala de la porta, amb el llac a mitges: el graó que fa d'embarcador, a fora de la barana. */
 export const ESCALA_AIGUA = aPresa(10.2, MITGES + 0.4, 8.6);
-export const TOCA_DESGUAS = { roda: aPresa(L - 1, D + 1.05, K + 0.3), palanca: aPresa(L + 1, D + 1.05, K + 0.3), porta: aPresa(5.5, 8.9, 3.2) };
+export const TOCA_DESGUAS = { roda: aPresa(L - 1, D + 1.05, K + 0.3), palanca: aPresa(L + 1, D + 1.05, K + 0.4), porta: aPresa(5.5, 8.9, 3.2) };
 
 export class Desguas {
   readonly grup = new THREE.Group(); private raja = new THREE.Group();
   /** La roda petita: omple el tub. */
   omple = false; igual = 0; obert = false; baixat = 0;
-  private ple = 0; private t = 0; private roda = new THREE.Group(); private palanca = new THREE.Group(); private agulles: THREE.Object3D[] = []; private pilot: THREE.Mesh;
+  private ple = 0; private t = 0; private roda = new THREE.Group(); readonly palanca: Palanca; private agulles: THREE.Object3D[] = []; private pilot: THREE.Mesh;
 
   constructor(fora: THREE.Object3D, mon: RAPIER.World, private atm: Atmosfera) {
     const m = (c: string, metalness = 0.3, roughness = 0.6) => new THREE.MeshStandardNodeMaterial({ color: new THREE.Color(c), metalness, roughness }), verd = pintura(), fosc = m('#2f3335', 0.6), vermell = m('#8e3524'), clar = m('#cfc8b4', 0, 0.8);
@@ -57,7 +58,10 @@ export class Desguas {
     // la roda que omple el tub, amb la seva canonada, i la palanca del motor
     posa(cil(0.09, 1.0), verd, L - 1, 0.6, K); posa(cil(0.13, 0.2).rotateX(Math.PI / 2), fosc, L - 1, 1.05, K + 0.08); this.roda.position.set(L - 1, 1.05, K + 0.24); this.grup.add(this.roda);
     posa(new THREE.TorusGeometry(0.2, 0.024, 10, 30), vermell, 0, 0, 0, this.roda); for (const a of [0, 1, 2]) posa(new THREE.BoxGeometry(0.38, 0.026, 0.026), vermell, 0, 0, 0, this.roda).rotation.z = a * Math.PI / 3; this.grup.add(text(T.retols.omplir, L - 1, 0.62, K + 0.1, 0.5, 0.1));
-    posa(new THREE.BoxGeometry(0.34, 1.1, 0.3), verd, L + 1, 0.65, K); this.palanca.position.set(L + 1, 1.0, K + 0.17); this.grup.add(this.palanca); posa(cil(0.02, 0.42), fosc, 0, 0.2, 0, this.palanca); posa(new THREE.SphereGeometry(0.05, 14, 10), vermell, 0, 0.42, 0, this.palanca); this.grup.add(text(T.retols.comporta, L + 1, 0.72, K + 0.155, 0.3, 0.09));
+    posa(new THREE.BoxGeometry(0.34, 1.1, 0.3), verd, L + 1, 0.65, K); this.palanca = new Palanca(this.grup, new THREE.Vector3(L + 1, 1.02, K + 0.158));
+    // la tapa, la junta de la portella i els cargols: no una caixa llisa (1727)
+    posa(new THREE.BoxGeometry(0.4, 0.035, 0.36), fosc, L + 1, 1.217, K); posa(new THREE.BoxGeometry(0.3, 1.0, 0.006), fosc, L + 1, 0.66, K + 0.151); posa(new THREE.BoxGeometry(0.285, 0.985, 0.008), verd, L + 1, 0.66, K + 0.154); for (const sx of [-1, 1]) for (const y of [0.2, 1.12]) posa(cil(0.011, 0.012).rotateX(Math.PI / 2), llauto, L + 1 + sx * 0.122, y, K + 0.162);
+    this.grup.add(text(T.retols.comporta, L + 1, 0.62, K + 0.16, 0.26, 0.08));
     // a la barana del costat del llac, just a sobre de la porta: és com l'Iri sap que n'hi ha una, sota l'aigua
     { const pl = text(T.retols.galeria, PLACA.x, PLACA.y, PLACA.z, 0.62, 0.26); pl.rotation.y = Math.PI; this.grup.add(pl); posa(new THREE.BoxGeometry(0.66, 0.3, 0.02), fosc, PLACA.x, PLACA.y, PLACA.z + 0.012); }
     this.pilot = new THREE.Mesh(new THREE.SphereGeometry(0.035, 12, 8), new THREE.MeshBasicNodeMaterial({ color: '#3a1512' })); this.pilot.position.set(L, 1.56, K + 0.22); this.grup.add(this.pilot);
@@ -88,7 +92,7 @@ export class Desguas {
     this.t += dt; this.igual = THREE.MathUtils.clamp(this.igual + (this.omple ? dt / 6 : -dt / 2.5), 0, 1);
     if (this.obert) { this.baixat = Math.min(1, this.baixat + dt / BAIXA); const n = THREE.MathUtils.lerp(this.ple, BUIT, THREE.MathUtils.smootherstep(this.baixat, 0, 1)); this.atm.nivell = n; this.atm.aigua.value = n; }
     const cap = (o: THREE.Object3D, k: 'x' | 'z', a: number, v: number) => { const d = a - o.rotation[k]; o.rotation[k] += Math.sign(d) * Math.min(Math.abs(d), v * dt); };
-    cap(this.roda, 'z', this.omple ? -Math.PI * 3 : 0, 7); cap(this.palanca, 'x', this.obert ? 0.9 : -0.35, 5);
+    cap(this.roda, 'z', this.omple ? -Math.PI * 3 : 0, 7); this.palanca.actualitza(dt, this.obert ? 1 : 0);
     const g = (k: number) => 2.2 - k * 4.1, llac = this.obert ? 1 - 0.85 * this.baixat : 0.86; this.agulles[0].rotation.z = g(llac); this.agulles[1].rotation.z = g(this.igual * llac) + (this.omple && !this.equilibrat ? Math.sin(this.t * 21) * 0.03 : 0);
     (this.pilot.material as THREE.MeshBasicNodeMaterial).color.set(!corrent ? '#3a1512' : this.equilibrat ? '#8dff9a' : '#ffb347').multiplyScalar(corrent ? 1.8 : 1);
   }

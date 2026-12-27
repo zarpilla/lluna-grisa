@@ -71,16 +71,16 @@ const quieta = () => e.desti === null, aGabia = (p = bruna.pos) => p.x > 35.15 &
 
 const accions: Accio[] = [
   { id: 'penjadors', nom: () => 'prPenjadors', on: V(9.8, 8.6, 1.6), abast: 1.5, si: () => true, fes: () => L('pr-penjadors', 'pr-penjadors2', 'pr-penjadors3') },
-  { id: 'portaFora', nom: () => (e.foraObj ? 'prObre' : 'prTanca'), on: V(8.9, 8.2, 5.9), abast: 1.3, si: () => e.dins < 0.5, fes: () => { e.foraObj = 1 - e.foraObj; so.cop(180, 0.9, 0.4); if (e.foraObj && e.aigua > 0) C('pr-tancada'); } },          // seca, ja ho diu «pr-seca» (1386)
+  { id: 'portaFora', nom: () => (e.foraObj ? 'prObre' : 'prTanca'), on: V(8.9, 8.2, 5.9), abast: 1.3, si: () => e.dins < 0.5, fes: () => { e.foraObj = 1 - e.foraObj; void s.palancaB.estira(bruna, e.foraObj); so.cop(180, 0.9, 0.4); if (e.foraObj && e.aigua > 0) C('pr-tancada'); } },          // seca, ja ho diu «pr-seca» (1386)
   { id: 'portaDins', nom: () => 'prPorta', on: V(10, 8, 4.1), abast: 1.2, si: () => e.dins < 0.5, fes: () => C(e.aigua > 0 ? 'pr-dins' : 'pr-dins2') },
 
   // (gir del 2026-12-23) la bomba ja va i l'entrada és oberta: només cal girar la fletxa cap al muntacàrregues
   { id: 'fletxa', nom: () => 'prFletxa', on: V(26.3, 3.35, 2.25), abast: 1.4, si: () => true, fes: () => { e.fletxa = !e.fletxa; e.entrada = true; if (e.ple < 0.95) e.bomba = true; C(e.fletxa ? 'pr-fletxa-pes' : 'pr-fletxa-riu'); } },
 
-  { id: 'fre', nom: () => 'prFre', on: V(37.3, 0, 1.7), abast: 1.5, si: () => aGabia() && quieta(), fes: () => {
-    const puja = e.ple > 0.95, baixa = e.ple < 0.05; so.cop(500, 0.15, 0.4);
+  { id: 'fre', nom: () => 'prFre', on: V(37.3, 0, 1.7), abast: 1.5, si: () => aGabia() && quieta() && !s.fre.agafada, fes: () => {
+    const puja = e.ple > 0.95, baixa = e.ple < 0.05, va = puja ? !aprop(e.y, 12) : baixa && !aprop(e.y, 2); const tirat = s.fre.estira(bruna, va ? 1 : 0.16, va ? 0.75 : 0.5); so.cop(500, 0.15, 0.4);
     if (!puja && !baixa || baixa && aprop(e.y, 2)) C('pr-fre-no'); else if (puja && aprop(e.y, 12)) C('pr-fre-dalt');
-    else e.desti = puja ? (e.y < 6.9 ? 7 : 12) : e.y > 7.1 ? 7 : 2;
+    else void tirat.then(() => { if (aGabia() && quieta()) e.desti = puja ? (e.y < 6.9 ? 7 : 12) : e.y > 7.1 ? 7 : 2; });      // (1727) arrenca quan la palanca ja és avall
   } },
   { id: 'cadena', nom: () => 'prCadena', on: V(36.2, 0, 1.2), abast: 1.1, si: () => aGabia() && quieta() && !e.buida && e.ple > 0.95 && e.y > 2.1, fes: () => { e.buida = true; C('pr-cadena'); } },
 
@@ -216,14 +216,14 @@ function mou(dt: number): void {
   // el terra queda moll i s'asseca en uns quaranta segons (els bassals, els últims)
   s.moll.value = e.aigua > 0.005 ? 1 : Math.max(0, (s.moll.value as number) - dt / 40); s.terraMoll.visible = (s.moll.value as number) > 0.01 && e.aigua < 0.02;
   if (tancada && !e.aigua && !e.dins) { e.dins = 1; so.cop(260, 0.6, 0.4); L('pr-seca'); }
-  s.aigua1.position.y = 7 + e.aigua; s.aigua1.visible = e.aigua > 0.005; s.rodaA.rotation.z = damp(s.rodaA.rotation.z, e.desguas ? 4 : 0, 3, dt); s.palancaB.rotation.x = damp(s.palancaB.rotation.x, e.foraObj ? 0.6 : -0.6, 8, dt);
+  s.aigua1.position.y = 7 + e.aigua; s.aigua1.visible = e.aigua > 0.005; s.rodaA.rotation.z = damp(s.rodaA.rotation.z, e.desguas ? 4 : 0, 3, dt); s.palancaB.actualitza(dt, e.foraObj);
   s.portaDins.solida(e.dins < 0.5); s.portaDins.mesh.rotation.y = damp(s.portaDins.mesh.rotation.y, -e.dins * 1.55, 2, dt);
   // les bombes
   const passa = e.entrada && e.bomba, alPes = passa && e.fletxa && e.y < 2.1 && !e.buida;
   if (alPes && e.ple < 1) { e.ple = Math.min(1, e.ple + dt / 8); if (e.ple === 1) { e.bomba = false; L('pr-ple'); } }
   if (e.buida) { e.ple = Math.max(0, e.ple - dt / 3); if (!e.ple) { e.buida = false; if (e.entrada) e.bomba = true; } }      // (1602) buidat amb la cadena, la bomba torna a engegar: a baix es torna a omplir sol
   color(s.tubs.entra, AMB); color(s.tubs.bomba, e.entrada ? AMB : SEC); color(s.tubs.surt, e.entrada ? AMB : SEC); color(s.tubs.fora, e.entrada && !e.fletxa ? AMB : SEC); for (const t of [s.tubs.pes, s.tubs.puja]) color(t, alPes || e.entrada && e.fletxa ? AMB : SEC);
-  s.volant.rotation.z -= dt * (e.bomba ? (e.entrada ? 3 : 8) : 0); s.rodaE.rotation.z = damp(s.rodaE.rotation.z, e.entrada ? 0 : 4, 3, dt); s.fletxa.rotation.z = damp(s.fletxa.rotation.z, e.fletxa ? 0 : Math.PI, 5, dt); s.palancaP.rotation.x = damp(s.palancaP.rotation.x, e.bomba ? 0.6 : -0.4, 8, dt);
+  s.volant.rotation.z -= dt * (e.bomba ? (e.entrada ? 3 : 8) : 0); s.rodaE.rotation.z = damp(s.rodaE.rotation.z, e.entrada ? 0 : 4, 3, dt); s.fletxa.rotation.z = damp(s.fletxa.rotation.z, e.fletxa ? 0 : Math.PI, 5, dt); s.palancaP.actualitza(dt, e.bomba ? 1 : 0); s.fre.actualitza(dt, e.desti !== null ? 1 : 0);
   s.nivell.scale.y = Math.max(0.01, e.ple * 2); s.nivell.position.y = 2.1 + e.ple;
   // la gàbia i el contrapès: l'una puja el que l'altre baixa
   if (e.desti !== null) { const d = e.desti - e.y, v = clamp(Math.abs(d) * 1.6, 0.12, 1.5); if (Math.abs(d) <= v * dt) { e.y = e.desti; e.desti = null; so.cop(160, 0.4, 0.5); } else e.y += Math.sign(d) * v * dt; }

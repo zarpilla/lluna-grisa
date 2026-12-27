@@ -334,7 +334,7 @@ export class Guio {
     a('desObre', 'desObre', palanca, 'fora', () => this.fase !== 'porta' && !D.obert, () => {
       if (this.fase !== 'acte3') { this.veu('desAviat', 'i-des-aviat'); return; }
       if (D.equilibrat) { void this.buida(); return; }
-      this.so.to(70, 52, 0.9, 0.25); this.veu('desGruny', 'i-des-gruny', D.omple ? 'i-des-espera' : 'i-des-gruny2');
+      void D.palanca.estira(this.bruna, 0.16, 0.5); this.so.to(70, 52, 0.9, 0.25); this.veu('desGruny', 'i-des-gruny', D.omple ? 'i-des-espera' : 'i-des-gruny2');
     }, 1.7, [0.2, 0.5, 0.2], GIR_PRESA);
     // mentre baixa (1394): les marques de la paret, des de la barana, i el rètol del camí, al fang
     const nivell = () => this.atm.aigua.value as number;
@@ -348,7 +348,7 @@ export class Guio {
   }
   /** S'obre el desguàs: es veu com raja pel darrere i sonen els altaveus. Després el llac triga a baixar, i mentrestant es juga (1394, mentreBaixa). */
   private async buida() {
-    this.fase = 'porta'; const D = this.des; D.obre(); this.so.to(60, 110, 2.5, 0.25); this.so.cop(120, 1.6, 0.5); await espera(0.9);
+    this.fase = 'porta'; const D = this.des; await D.palanca.estira(this.bruna, 1); D.obre(); this.so.to(60, 110, 2.5, 0.25); this.so.cop(120, 1.6, 0.5); await espera(0.9);
     this.vista = { pos: aPresa(-17, 9.5, -33), a: aPresa(0, 2.6, -9), llum: 2.4 }; await espera(4.5);
     this.vista = { pos: aPresa(-30, 18, 48), a: aPresa(8, 7, 3) }; await this.avis('k-perd', 'k-baixi'); await espera(0.6); this.vista = null;
   }
