@@ -1,6 +1,6 @@
 # Lluna Grisa
 
-*Un joc d'exploració en tercera persona al món de Vesper: l'Iri cau en una vall de la Lluna Gris on no hi hauria d'haver ni aire ni aigua.
+*Un joc d'exploració en tercera persona al món de Vesper: l'Iri cau en una vall de la Lluna Grisa on no hi hauria d'haver ni aire ni aigua.
 Fins al 2026-12-21 es deia Tèbia. El pla: [../_esbossos/lluna-grisa/pla-gris.md](../_esbossos/lluna-grisa/pla-gris.md); el guió,
 [guio.md](../_esbossos/lluna-grisa/guio.md).*
 
@@ -20,7 +20,7 @@ dreta, la Bruna s'hi enfila (W amunt, Espai fa una estirada) mentre li quedi res
 A l'adreça: `?demo` (la Bruna corre 1 km sola i l'aire passa d'humit a sec; al final surten les mesures), `?webgl` (força WebGL2),
 `?herba=512` (menys herba; `0`, cap), `?g=3.4` (la gravetat).
 
-## La prova de la Lluna Gris (10 minuts, caixes grises)
+## La prova de la Lluna Grisa (10 minuts, caixes grises)
 
 Un gir del pla, més petit: [../_esbossos/lluna-grisa/pla-gris.md](../_esbossos/lluna-grisa/pla-gris.md). L'Iri, sola en una vall amb un poble buit, i la Vet per ràdio.
 De moment, edificis de caixes i so provisional, tret de la cuina de la bomba i la plaça, que ja tenen l'acabat definitiu (vegeu més avall).
