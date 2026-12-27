@@ -5,7 +5,8 @@
 import * as THREE from 'three/webgpu';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
-import { Fn, vec3, mix, positionWorld, normalWorld, mx_fractal_noise_float, smoothstep } from 'three/tsl';
+import { Fn, vec3, mix, positionWorld, normalWorld, smoothstep } from 'three/tsl';
+import { fractal as mx_fractal_noise_float } from './soroll-pantalla';
 import { simplex, fbm } from './soroll';
 import type { Atmosfera } from './atmosfera';
 import { cs } from './tsl';

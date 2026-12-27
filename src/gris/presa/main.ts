@@ -26,6 +26,7 @@ import { statsTram } from '../estadistiques';
 import { Mirada } from '../mirada';
 import { despres, tempsJoc } from '../temps';
 import { escalfa } from '../escalfa';
+import { Quadre, Resolucio } from '../quadre';
 
 const Q = new URLSearchParams(location.search), el = (id: string) => document.getElementById(id)!, V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const { clamp, lerp, damp, smoothstep: ss } = THREE.MathUtils;
@@ -35,6 +36,7 @@ type Zona = 'resclosa' | 'bombes' | 'pas' | 'gabia' | 'tunel' | 'vidre' | 'compt
 const { renderer, confia } = await creaRenderer(T.ui.grafica);
 await RAPIER.init();
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(57, innerWidth / innerHeight, 0.1, 400); scene.background = new THREE.Color('#0b0d10');
+const quadreGrafic = new Quadre(renderer, scene, camera, Q.get('vores')), qualitat = new Resolucio(renderer, quadreGrafic, [scene]);      // (1724) el detall s'adapta a la gràfica
 const mon = new RAPIER.World({ x: 0, y: -9.81, z: 0 }), caixes = new Caixes(scene, mon), s = feSales(scene, caixes), veus = new Veus(), so = new So(), musica = new Musica();
 const engega = () => { so.engega(); if (!new URLSearchParams(location.search).has('sensemusica')) musica.engega(); };
 
@@ -294,14 +296,14 @@ addEventListener('pagehide', desaAra); document.addEventListener('visibilitychan
 el('ajuda').innerHTML = T.ui.ajudaPresa;
 // si s'hi arriba des de la vall, entra de dret; si s'obre el joc i la partida era aquí, primer la portada (1368)
 let deLaVall = Q.has('inici'); try { deLaVall ||= sessionStorage.getItem('lluna-grisa-de-la-vall') === '1'; sessionStorage.removeItem('lluna-grisa-de-la-vall'); } catch { /* res */ }
-await escalfa(renderer, scene, () => renderer.render(scene, camera));
+await escalfa(renderer, scene, () => quadreGrafic.prepara(), () => quadreGrafic.pinta());
 if (!deLaVall) { el('estat').textContent = T.ui.clicaPresa; await new Promise<void>((r) => addEventListener('pointerdown', () => { engega(); r(); }, { once: true })); }
 else await esperaTitol();      // (2026-12-24) de la vall, sense clic: la targeta «La presa · l'Iri» es queda una estona a la vista
 el('portada').remove(); if (Q.has('inici')) el('foscor').style.transition = 'opacity .8s'; el('foscor').classList.add('fora');      // (el fos llarg, només quan s'hi arriba des de la vall)
 
 await renderer.setAnimationLoop(() => {
   rellotge.update(); const dt = Math.min(rellotge.getDelta(), 0.05); ara += dt; if (!acabat) e.t += dt; if (++frame === 120) confia();
-  if (e.final >= 0) { e.final += dt; if (final()) { renderer.render(scene, camera); return; } }
+  if (e.final >= 0) { e.final += dt; if (final()) { qualitat.pinta(frame < 60); return; } }
   mou(dt);
   const t = (...c: string[]) => (c.some((x) => tecles.has(x)) ? 1 : 0);
   let n: Entrada = { z: t('KeyW', 'ArrowUp') - t('KeyS', 'ArrowDown'), x: t('KeyD', 'ArrowRight') - t('KeyA', 'ArrowLeft'), esprint: false, camina: bloqMaj === !!t('ShiftLeft', 'ShiftRight') };
@@ -328,7 +330,7 @@ await renderer.setAnimationLoop(() => {
   { const fx = p.x + Math.sin(bruna.rumb) * 0.55, fz = p.z + Math.cos(bruna.rumb) * 0.55; accio = accions.filter(potTocar).sort((a, b) => Math.hypot(a.on.x - fx, a.on.z - fz) - Math.hypot(b.on.x - fx, b.on.z - fz))[0] ?? null; }      // (1563) el que té al davant, no el que té més a prop
   el('accio').classList.toggle('hi', !!accio); if (accio) el('accio').innerHTML = `<kbd>E</kbd> ${T.accions[accio.nom()]}`; if (e.final > 0.6) pistaFi = 0; el('pista').classList.toggle('hi', tempsJoc() < pistaFi);
   so.ambient(dt, { vent: e.final > 0 ? 0.5 : 0, dins: true, bomba: p.x < 34 && p.y < 10 ? (e.bomba ? 1.4 : 0.25) : 0, radio: 0, aigua: (e.desguas && e.aigua > 0 ? 0.9 : 0) + (e.entrada && e.bomba ? 0.5 : 0) + (e.buida ? 0.8 : 0), motor: quieta() ? 0 : 0.8, passes: Math.hypot(bruna.vel.x, bruna.vel.z) });
-  renderer.render(scene, camera);
+  qualitat.pinta(frame < 60);
 });
 
 /** El final: es fon a negre i torna a la vall, on el pla de fora (la presa de debò, el llac que tapa la porta, l'Iri que surt de la caseta) és a guio.ts, acte4() (1481). */

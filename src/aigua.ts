@@ -1,5 +1,6 @@
 import * as THREE from 'three/webgpu';
-import { Fn, abs, attribute, cameraPosition, dot, exp, float, length, max, mix, mx_noise_float, modelWorldMatrix, normalize, positionLocal, positionWorld, smoothstep, sub, time, transformNormalToView, vec2, vec3, vec4 } from 'three/tsl';
+import { Fn, abs, attribute, cameraPosition, dot, exp, float, length, max, mix, modelWorldMatrix, normalize, positionLocal, positionWorld, smoothstep, sub, time, transformNormalToView, vec2, vec3, vec4 } from 'three/tsl';
+import { soroll as mx_noise_float } from './soroll-pantalla';
 import type { Atmosfera } from './atmosfera';
 import type { Terreny } from './terreny';
 import type { Fil } from './gris/vall';

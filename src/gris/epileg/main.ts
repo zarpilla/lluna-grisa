@@ -25,6 +25,7 @@ import { decidit, desaTemps, ombraVista } from '../desa';
 import type { Linia } from '../veus';
 import { despres, tempsJoc } from '../temps';
 import { escalfa } from '../escalfa';
+import { Quadre, Resolucio } from '../quadre';
 
 const Q = new URLSearchParams(location.search), el = (id: string) => document.getElementById(id)!, V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const espera = (s: number) => new Promise<void>((r) => despres(r, s * 1000));
@@ -32,6 +33,7 @@ const espera = (s: number) => new Promise<void>((r) => despres(r, s * 1000));
 const { renderer, confia } = await creaRenderer(T.ui.grafica);
 await RAPIER.init();
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 0.1, 400); scene.background = new THREE.Color('#0b0d10');
+const quadreGrafic = new Quadre(renderer, scene, camera, Q.get('vores')), qualitat = new Resolucio(renderer, quadreGrafic, [scene]);      // (1724) el detall s'adapta a la gràfica
 const mon = new RAPIER.World({ x: 0, y: -9.81, z: 0 }), caixes = new Caixes(scene, mon), s = feSales(scene, caixes), veus = new Veus(), so = new So(), musica = new Musica();
 /** La música: «dins» fins a la pausa del final, i llavors «vall», amb el tema de seguida. Si encara no sonava (cal una tecla o un clic), entra amb la primera. */
 let ambientM: 'dins' | 'vall' = 'dins', temaAra = false;
@@ -153,7 +155,7 @@ async function escena(): Promise<void> {
 }
 
 (window as any).__epileg = { vet, iri, veus, camera, scene, s, banderolaR, lluna };
-await escalfa(renderer, scene, () => renderer.render(scene, camera));
+await escalfa(renderer, scene, () => quadreGrafic.prepara(), () => quadreGrafic.pinta());
 await esperaTitol();      // (2026-12-24) la targeta «La Cantimplora · totes dues», una estona a la vista
 el('portada').remove(); el('foscor').style.transition = 'opacity .8s';
 posaMusica();
@@ -182,5 +184,5 @@ await renderer.setAnimationLoop(() => {
   el('foscor').classList.toggle('negre', negre); el('foscor').classList.toggle('fora', !negre);
   musica.actualitza(false);
   so.ambient(dt, { vent: 0, dins: true, bomba: vet.pos.x < 0 && vet.pos.x > -10 ? 0.6 : 0, radio: vet.pos.x < -32 ? 0.4 : 0, aigua: vet.pos.x > 2 ? 0.7 : 0, motor: 0.3, passes: Math.hypot(vet.vel.x, vet.vel.z) });
-  renderer.render(scene, camera);
+  qualitat.pinta(negre || frame < 60);
 });

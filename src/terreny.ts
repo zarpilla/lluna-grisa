@@ -5,15 +5,17 @@
  */
 import * as THREE from 'three/webgpu';
 import RAPIER from '@dimforge/rapier3d-compat';
-import { Fn, vec3, float, mix, smoothstep, positionWorld, normalWorld, positionView, normalView, cameraPosition, faceDirection, mx_fractal_noise_float, mx_noise_float, texture, ivec2, floor, Discard, If, uniform, clamp, positionLocal, length, vec2 } from 'three/tsl';
+import { Fn, vec3, float, mix, smoothstep, positionWorld, normalWorld, positionView, normalView, cameraPosition, faceDirection, texture, ivec2, floor, Discard, If, uniform, clamp, positionLocal, length, vec2 } from 'three/tsl';
+import { soroll as mx_noise_float, fractal as mx_fractal_noise_float } from './soroll-pantalla';
 import type { Atmosfera } from './atmosfera';
 import type { Peticio, Resposta } from './tros-worker';
 import { cs, baixa, prat, contacte } from './tsl';
+import { detall } from './detall';
 
 export interface InfoMon { /** Els trossos de fora del quadrat («i_j», amb j negativa). */ mes?: string[]; mida: number; tros: number; n: number; mostres: number; base: number; escala: number; lluny: { mida: number; n: number }; llac: { x: number; z: number; rx: number; rz: number; fons: number }; /** Si n'hi ha, l'aigua surt d'aigua.bin i no d'una el·lipse. */ aigua?: { n: number; mida: number } }
 
 /** On canvia de LOD (m, des de la càmera fins al tros) i quin pas té cada LOD. */
-const LODS = [1, 2, 4, 8], DIST_LOD = [170, 380, 680];
+const LODS = [1, 2, 4, 8], DIST_LOD = [170, 380, 680], AFINA = [1, 0.7, 0.45];
 const RADI_CARREGA = 940, RADI_DESCARREGA = 1100, MAX_EN_MARXA = 6;
 
 interface Tros { i: number; j: number; mesh: THREE.Mesh; geos: (THREE.BufferGeometry | null)[]; dades: Resposta; lod: number; cos?: RAPIER.Collider; carregatA: number }
@@ -227,7 +229,7 @@ export class Terreny {
     for (const [k, t] of this.trossos) {
       const d = this.distTros(t.i, t.j, cam);
       if (d > RADI_DESCARREGA) { this.treu(k, t); continue; }
-      const lod = DIST_LOD.findIndex((x) => d < x);
+      const lod = DIST_LOD.findIndex((x) => d < x * AFINA[detall.terreny]);
       this.posaLod(t, lod < 0 ? LODS.length - 1 : lod);
     }
     // la física: els 3×3 trossos del voltant de la Bruna

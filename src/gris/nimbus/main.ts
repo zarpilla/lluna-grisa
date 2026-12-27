@@ -22,6 +22,7 @@ import { posaControls } from '../pausa';
 import { opcions } from '../opcions';
 import { despres, tempsJoc } from '../temps';
 import { escalfa } from '../escalfa';
+import { Quadre, Resolucio } from '../quadre';
 import { Acabat } from './acabat';
 import { Cos } from './cos';
 import { Estacio } from './estacio';
@@ -34,6 +35,7 @@ const espera = (s: number) => new Promise<void>((r) => despres(r, s * 1000));
 
 const { renderer, confia } = await creaRenderer(T.ui.grafica); await RAPIER.init();
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(66, innerWidth / innerHeight, 0.12, 6500), mon = new RAPIER.World({ x: 0, y: 0, z: 0 });
+const quadreGrafic = new Quadre(renderer, scene, camera, Q.get('vores')), qualitat = new Resolucio(renderer, quadreGrafic, [scene]);      // (1724) el detall s'adapta a la gràfica
 const art = Q.has('gris') ? null : new Acabat(); await art?.carrega();
 const est = new Estacio(scene, mon, art), veus = new Veus(), so = new So(), v = new Vestit(mon);
 const bruna = new Bruna(mon, 'vet'); await bruna.inicia(scene, V(0, -60, 0));
@@ -250,13 +252,13 @@ function pinta(dt: number): void {
   el('accio').classList.toggle('hi', !!text && !e.canvia); if (text) el('accio').innerHTML = `<kbd>E</kbd> ${text}`; hPunt.classList.toggle('hi', !pla.hi && (agaf || v.sura || prop)); hPunt.style.setProperty('--f', agaf ? v.forca.toFixed(2) : '0');
   const d = v.proper.d; hVest.classList.add('hi'); hVest.innerHTML = `${X.aigua} ${v.litres.toFixed(2).replace('.', ',')} l<br>${v.vel.length().toFixed(1).replace('.', ',')} m/s${d > v.k.lliure ? `<br><span class="zona">${X.zona} · ${Math.round(d)} m</span>` : ''}`;
   ajudaT -= 1 / 60; hAjuda.classList.toggle('hi', ajudaT > 0); el('pista').classList.toggle('hi', tempsJoc() < pistaFins); marca();
-  so.aire(0.45); so.ambient(1 / 60, { vent: 0, dins: true, bomba: 0, radio: 0.12, aigua: agaf ? 0 : v.brolla * 0.6, motor: 0, passes: 0 }); renderer.render(scene, camera);
+  so.aire(0.45); so.ambient(1 / 60, { vent: 0, dins: true, bomba: 0, radio: 0.12, aigua: agaf ? 0 : v.brolla * 0.6, motor: 0, passes: 0 }); qualitat.pinta(e.canvia || frame < 60);
 }
 (window as any).__nimbus = { pla, laQuatre, elPintor, laBoca, v, e, est, cos, veus, gels, ruta, troba, prova, camera, scene, renderer, bruna, LLOCS, purga, posaNit, comenca, miraCap, fet, pas, pinta, engega: () => { engegat = true; }, info: () => ({ fase: e.fase, estat: v.estat, pos: v.pos.toArray().map((x) => +x.toFixed(1)), vel: +v.vel.length().toFixed(1), prop: +v.proper.d.toFixed(1), dites: veus.dites.length }) };
 
 posaNit(e.fase === 'gel'); comenca(e.nit ? 'magatzem' : 'vestidors'); if (e.fase === 'tornada' && art) art.valvula.visible = false;
 if (PARTIDA?.on) { v.posa(V(...PARTIDA.on.pos)); cos.rumb = PARTIDA.on.rumb; miraCap(V(Math.sin(cos.rumb), 0, Math.cos(cos.rumb))); } cap.copy(LLOCS.vestidors.n); cos.pas(0.02, v, cap); mouCamera(1);
-await escalfa(renderer, scene, () => renderer.render(scene, camera));
+await escalfa(renderer, scene, () => quadreGrafic.prepara(), () => quadreGrafic.pinta());
 if (DESA || PART && document.documentElement.dataset.part) await entraFora(renderer.domElement, () => { so.engega(); so.repren(); });
 else { el('estat').textContent = X.clica; await new Promise<void>((r) => addEventListener('pointerdown', () => { so.engega(); void renderer.domElement.requestPointerLock()?.catch?.(() => {}); r(); }, { once: true })); }
 const seguida = !!PARTIDA?.on;

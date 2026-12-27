@@ -40,7 +40,7 @@ const cel = mix(vec3(0.27, 0.32, 0.37), vec3(0.58, 0.64, 0.70), smoothstep(-0.7,
 const fons = mix(pLluny.rgb, cel, boira.mul(mix(0.52, 1, smoothstep(6, 200, pLluny.getViewZNode().negate()))).mul(nuvol.mul(0.25).add(1)).clamp(0, 1)), junt = convertToTexture(vec4(fons.mul(pProp.a.oneMinus()).add(pProp.rgb), 1));
 const tub = new THREE.RenderPipeline(renderer), vora = screenUV.sub(0.5).length();
 tub.outputNode = vec4(junt.rgb.add(bloom(junt, 0.42, 0.55, 1.0).rgb).mul(smoothstep(1.05, 0.35, vora).mul(0.35).add(0.65)).add(vec3(1, 0.85, 0.7).mul(llampec)), 1);
-const qualitat = new Resolucio(renderer, { vores: 'mostres' } as never);
+const qualitat = new Resolucio(renderer, { vores: 'mostres' }, [espai.scene, prop.scene]);
 
 // ---- On és la nau: al voltant de la vall, i a quina distància ----
 /** De cara a la vall amb el sol per l'esquerra i Hèlix al darrere. */

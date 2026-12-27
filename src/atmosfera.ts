@@ -6,7 +6,9 @@
  * Els colors humit i sec són els de la superfície de la Tèbia a Vesper (vesper/game/surfaces/tebia.json), ajustats a peu de terra.
  */
 import * as THREE from 'three/webgpu';
-import { fog, rangeFogFactor, uniform, Fn, vec3, float, mix, pow, max, dot, normalize, smoothstep, positionWorld, cameraPosition, clamp, mx_cell_noise_float, mx_fractal_noise_float, time, exp, length, sqrt, sub } from 'three/tsl';
+import { fog, rangeFogFactor, uniform, Fn, vec3, float, mix, pow, max, dot, normalize, smoothstep, positionWorld, cameraPosition, clamp, mx_cell_noise_float, time, exp, length, sqrt, sub } from 'three/tsl';
+import { fractal as mx_fractal_noise_float } from './soroll-pantalla';
+import { detall } from './detall';
 import { CSMShadowNode } from 'three/addons/csm/CSMShadowNode.js';
 import { cs, baixa } from './tsl';
 
@@ -26,6 +28,9 @@ export const TEBIA: Paleta = {
   sec: { zenit: C('#07060f'), horitzo: C('#a88e95'), sol: 4.4, cel: 0.18, boira: [700, 7000], vent: 0.06, nuvols: 0, aigua: 1.2, solColor: C('#ffffff') },
   ferrum: true,
 };
+
+/** Cada quants fotogrames es refà cada cascada d'ombres (la de prop, la del mig i la de lluny), segons el detall. */
+const CADA = [[1, 2, 4], [1, 3, 8], [2, 4, 12]];
 
 export class Atmosfera {
   densitat = 1;
@@ -105,14 +110,15 @@ export class Atmosfera {
   }
 
   private torn = 0; private vistes: { pos: THREE.Vector3; gir: THREE.Quaternion }[] = [];
-  /** Redibuixar les tres cascades cada cop era gairebé la meitat del fotograma. La de prop, on hi ha la gent, es fa sempre; la del mig, un de cada dos
+  /** (1724) Si la gràfica no arriba, més de tant en tant (detall.ts).
+   * Redibuixar les tres cascades cada cop era gairebé la meitat del fotograma. La de prop, on hi ha la gent, es fa sempre; la del mig, un de cada dos
    * fotogrames, i la de lluny, un de cada quatre, i mai totes tres alhora. Si la càmera fa un salt, es refan. */
   private tornsOmbra(camera: THREE.Camera): void {
     this.torn++;
     this.csm.lights.forEach(({ shadow: s }, i) => {
-      if (!s || !i) return; s.autoUpdate = false;
-      const v = (this.vistes[i] ??= { pos: new THREE.Vector3(1e9), gir: new THREE.Quaternion() }), salt = v.pos.distanceToSquared(camera.position) > (i === 1 ? 1 : 16) || v.gir.angleTo(camera.quaternion) > 0.12;
-      if (!salt && (i === 1 ? this.torn % 2 : this.torn % 4 !== 1)) return;
+      if (!s) return; const cada = CADA[detall.ombres][i]; s.autoUpdate = cada === 1; if (cada === 1) return;
+      const v = (this.vistes[i] ??= { pos: new THREE.Vector3(1e9), gir: new THREE.Quaternion() }), salt = v.pos.distanceToSquared(camera.position) > (i < 2 ? 1 : 16) || v.gir.angleTo(camera.quaternion) > 0.12;
+      if (!salt && this.torn % cada !== (i === 1 ? 0 : 1)) return;
       s.needsUpdate = true; v.pos.copy(camera.position); v.gir.copy(camera.quaternion);
     });
   }

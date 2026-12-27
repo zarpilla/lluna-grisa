@@ -38,6 +38,7 @@ import { despres, tempsJoc } from '../temps';
 import { CameraLliure } from '../camera-lliure';
 import { posaControls } from '../pausa';
 import { escalfa } from '../escalfa';
+import { Quadre, Resolucio } from '../quadre';
 
 /** El que diu el quadre de l'escotilla (text/ca.json → retols.hangar). */
 const RH = T.retols.hangar, nivellQ = (n: number) => RH.nivell.replace('{n}', String(n));
@@ -54,6 +55,7 @@ type Fase = 'proleg' | 'quadre' | 'comporta' | 'buida' | 'embus' | 'purgaV' | 'p
 const { renderer, confia } = await creaRenderer(T.ui.grafica);
 await RAPIER.init();
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.1, 400); scene.background = new THREE.Color('#0b0d10');
+const quadreGrafic = new Quadre(renderer, scene, camera, Q.get('vores')), qualitat = new Resolucio(renderer, quadreGrafic, [scene]);      // (1724) el detall s'adapta a la gràfica
 const mon = new RAPIER.World({ x: 0, y: -9.81, z: 0 }), caixes = new Caixes(scene, mon), s = feSales(scene, caixes), veus = new Veus(), so = new So(), musica = new Musica();
 cosGuarda3(mon);      // (1607, 1618) sota la Guarda 3 no s'hi pot ficar, i el que topa és el que es veu
 for (const i of [0, 4]) cosGuarda(mon, i); const cos2 = cosGuarda(mon, 1); for (const c of cos2) c.setEnabled(false);      // (la 2, quan ha baixat)
@@ -493,7 +495,7 @@ let ara = 0, frame = 0, snap = true, zonaAra: Zona = zona(actiu().pos), yawFix =
 (window as any).__hangar = { lliure, mon, e, vet, iri, veus, toca, prova, camera, scene, s, accions, pista, fi: () => acabat, ocupada: () => ocupada, tecles, llum: () => llumCasc, surt, marc, cine: () => cine, banderolaR, banderolaMaR };
 if (!Q.has('inici')) posaZona('hangar');
 el('ajuda').innerHTML = T.ui.ajudaHangar; posaControls(() => (lliure.activa ? 'hangar' : 'sales'));
-await escalfa(renderer, scene, () => renderer.render(scene, camera));
+await escalfa(renderer, scene, () => quadreGrafic.prepara(), () => quadreGrafic.pinta());
 await esperaTitol();      // (1619) la targeta de la part, una estona a la vista, com a les altres
 el('portada').remove(); el('foscor').style.transition = 'opacity .8s'; el('foscor').classList.add('fora');
 // ---- La partida desada: es torna just abans de l'escena on era ----
@@ -599,5 +601,5 @@ await renderer.setAnimationLoop(() => {
   { const fx = p.x + Math.sin(b.rumb) * 0.55, fz = p.z + Math.cos(b.rumb) * 0.55; accio = accions.filter(potTocar).sort((x, w) => Math.hypot(x.on.x - fx, x.on.z - fz) - Math.hypot(w.on.x - fx, w.on.z - fz))[0] ?? null; }      // (1563) el que té al davant, no el que té més a prop
   el('accio').classList.toggle('hi', !!accio && !acabat); if (accio) el('accio').innerHTML = `<kbd>E</kbd> ${T.accions[accio.nom()]}`; if (negre) pistaFi = 0; el('pista').classList.toggle('hi', tempsJoc() < pistaFi);
   so.ambient(dt, { vent: 0, dins: true, bomba: z === 'cambra' ? 0.3 : 0, radio: 0, aigua: z === 'cambra' ? (raig.visible || e.h > 0.3 ? 0.8 : 0.3) : z === 'canal' ? 0.6 : 0, motor: g2.baixa && !g2.descarrega ? 0.6 : 0, passes: Math.hypot(b.vel.x, b.vel.z) });
-  renderer.render(scene, camera);
+  qualitat.pinta(negre || frame < 60);
 });

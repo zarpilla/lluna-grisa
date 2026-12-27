@@ -8,10 +8,11 @@
  * la càmera i són a menys de mig costat, i les instàncies es reparteixen entre aquestes (una sola crida).
  */
 import * as THREE from 'three/webgpu';
-import { Fn, uniformArray, vec2, vec3, float, int, ivec2, mix, sin, max, min, clamp, smoothstep, instanceIndex, positionGeometry, time, dot, floor, mx_cell_noise_float, mx_noise_float, cos, length, cameraPosition, textureLoad, sub, transformNormalToView, select, varying } from 'three/tsl';
+import { Fn, uniform, uniformArray, vec2, vec3, float, int, ivec2, mix, sin, max, min, clamp, smoothstep, instanceIndex, positionGeometry, time, dot, floor, mx_cell_noise_float, mx_noise_float, cos, length, cameraPosition, textureLoad, sub, transformNormalToView, select, varying } from 'three/tsl';
 import type { Atmosfera } from './atmosfera';
 import type { Terreny } from './terreny';
 import { cs, baixa, prat, contacte } from './tsl';
+import { detall } from './detall';
 
 export class Herba {
   readonly mesh: THREE.Mesh;
@@ -25,6 +26,8 @@ export class Herba {
   private readonly llista: ReturnType<typeof uniformArray>;
   private readonly ter: Terreny;
   private readonly geo: THREE.InstancedBufferGeometry;
+  /** Brins per costat de rajola que es dibuixen ara, cada quantes cel·les i com són d'amples (detall.ts). */
+  private readonly costat = uniform(1, 'uint'); private readonly salt = uniform(1); private readonly gruix = uniform(1);
   private readonly frustum = new THREE.Frustum();
   private readonly m4 = new THREE.Matrix4();
   private readonly capsa = new THREE.Box3();
@@ -61,8 +64,8 @@ export class Herba {
     };
 
     const dades = Fn(() => {
-      const raj = llista.element(instanceIndex.div(B * B)) as any, l = instanceIndex.mod(B * B);
-      const cel = vec2(raj.x.add(l.mod(B).toFloat()), raj.y.add(l.div(B).toFloat()));
+      const b = this.costat, raj = llista.element(instanceIndex.div(b.mul(b))) as any, l = instanceIndex.mod(b.mul(b));
+      const cel = vec2(raj.x.add(floor(l.mod(b).toFloat().mul(this.salt))), raj.y.add(floor(l.div(b).toFloat().mul(this.salt))));
       const r = mx_cell_noise_float(cel), r2 = mx_cell_noise_float(cel.add(71.3)), r3 = mx_cell_noise_float(cel.add(-19.7));
       const x = cel.x.add(r).mul(pas), z = cel.y.add(r2).mul(pas);
       return vec3(x, z, r3);
@@ -95,7 +98,7 @@ export class Herba {
     const mata = smoothstep(0.64, 0.82, mx_noise_float(vec2(bx, bz).mul(0.9)).mul(0.5).add(0.5));
     const seca = smoothstep(0.56, 0.74, mx_noise_float(vec2(bx, bz).mul(0.045).add(31.7)).mul(0.5).add(0.5));
     const alt = mix(float(0.28), float(0.7), mx_cell_noise_float(vec2(bx, bz).mul(3.1))).mul(viu).mul(lloc).mul(queda).mul(mix(float(0.75), float(1.15), clapa)).mul(mix(float(1), float(1.5), mata)).mul(mix(float(1), float(0.72), seca)).mul(aprop);
-    const ample = float(0.045).mul(mix(float(0.4), float(1), smoothstep(0.3, 0.9, cami))).mul(mix(float(2.2), float(1), lluny));
+    const ample = this.gruix.mul(0.045).mul(mix(float(0.4), float(1), smoothstep(0.3, 0.9, cami))).mul(mix(float(2.2), float(1), lluny));
 
     m.positionNode = Fn(() => {
       const p = positionGeometry, t = p.y;
@@ -137,6 +140,8 @@ export class Herba {
     this.frustum.setFromProjectionMatrix(this.m4.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
     const cam = camera.position, B = this.B, pas = this.pas, T = B * pas, R = this.N * pas / 2;
     const i0 = Math.floor((cam.x - R) / T), i1 = Math.floor((cam.x + R) / T), j0 = Math.floor((cam.z - R) / T), j1 = Math.floor((cam.z + R) / T);
+    // (1724) amb menys detall, menys brins per rajola i una mica més amples: el camp és igual de verd
+    const q = Math.max(1, Math.round(B * [1, 0.8, 0.6][detall.herba])); this.costat.value = q; this.salt.value = B / q; this.gruix.value = [1, 1.15, 1.4][detall.herba];
     let n = 0;
     for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
       const x0 = i * T, z0 = j * T;
@@ -150,6 +155,6 @@ export class Herba {
       this.rajoles[n++].set(i * B, j * B, 0, 0);
     }
     this.visibles = n;
-    this.geo.instanceCount = n * B * B;
+    this.geo.instanceCount = n * q * q;
   }
 }

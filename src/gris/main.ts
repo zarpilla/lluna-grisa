@@ -287,7 +287,7 @@ async function main() {
   window.addEventListener('wheel', (e) => { dist = THREE.MathUtils.clamp(dist + e.deltaY * 0.004, 2.5, 9); });
   window.addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
 
-  const resolucio = new Resolucio(renderer, quadre); resolucio.fixa = Q.has('resfixa');
+  const resolucio = new Resolucio(renderer, quadre, [scene]); resolucio.fixa ||= Q.has('resfixa');
   const mesures = new Mesures(), mirada = new Mirada(renderer.domElement), rellotge = new THREE.Timer(), mira = bruna.pos.clone().setY(bruna.pos.y + 1.45);
   const tall = { pos: new THREE.Vector3(), mira: new THREE.Vector3() };
   let frame = 0, yawTecles = yaw, yawFix = 0, fi = false, pitchCam = pitch, distCam = dist;

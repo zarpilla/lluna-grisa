@@ -1,6 +1,7 @@
 /** Ajudes per als shaders. */
 import * as THREE from 'three/webgpu';
-import { vec3, smoothstep, sub, mx_noise_float, positionWorld, length, float } from 'three/tsl';
+import { vec3, smoothstep, sub, positionWorld, length, float } from 'three/tsl';
+import { soroll as mx_noise_float } from './soroll-pantalla';
 
 /** Un color escrit com a sRGB (com els de Blender o d'una paleta), passat a l'espai lineal on calculen els shaders. */
 export const cs = (r: number, g: number, b: number) => { const c = new THREE.Color().setRGB(r, g, b, THREE.SRGBColorSpace); return vec3(c.r, c.g, c.b); };
