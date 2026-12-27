@@ -46,6 +46,9 @@ export function cossos(mon: RAPIER.World): Record<Pont, (tancat: boolean) => voi
   caixa(0, -0.5, 0, 340, 1, 260); for (const s of [-1, 1]) caixa(s * (LIMIT.x + 0.5), 3, 0, 1, 6, 220); caixa(0, 3, LIMIT.z0 - 0.5, 300, 6, 1); caixa(0, 3, LIMIT.z1 + 0.5, 300, 6, 1);
   for (const d of DIPOSITS) mon.createCollider(RAPIER.ColliderDesc.cylinder(H_DIP / 2, R_DIP).setTranslation(d.x, H_DIP / 2, d.z)); mon.createCollider(RAPIER.ColliderDesc.cylinder(8, 6).setTranslation(LLOCS.torre.x, 8, LLOCS.torre.z));
   for (const [x0, x1, z0, z1, h] of Object.values(EDIFICIS)) caixa((x0 + x1) / 2, h / 2, (z0 + z1) / 2, x1 - x0, h, z1 - z0);
+  // (1714) la porta del taller i els vestits penjats: la Vet s'hi ficava a dins, i la càmera, d'esquena a la paret, es quedava darrere del marc. Són baixos
+  // perquè el raig de la càmera hi passi per sobre
+  caixa(-103.55, 0.45, 43, 1, 0.9, 5.4);
   // el canal: tancat a banda i banda (no s'hi pot caure), tret dels ponts
   const ps = Object.values(PONTS);
   for (const t of trams(CANAL)) {
