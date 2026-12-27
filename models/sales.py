@@ -14,7 +14,7 @@ s'ha de recoure. Les cares que no es poden veure (les de fora dels murs i les ta
 
 Per refer sales.json (si canvien les caixes de sales.ts): `npx tsx models/caixes-presa.mts`.
 """
-import math, os, sys, json, random, struct
+import math, os, sys, json, random, struct, subprocess
 import bpy, bmesh
 import numpy as np
 from mathutils import Vector, Matrix
@@ -704,6 +704,8 @@ def cou():
     w = S.world or bpy.data.worlds.new('w'); S.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs[1].default_value = 0
     units, guany = {}, {}
     for nom, objs in ATLES.items(): units[nom] = o = C.uneix(objs, nom); desplega(o)
+    # amb NOMES s'hi empelten malles del glb que hi ha: si està comprimit (npm run build), surt un fitxer malmès
+    if NOMES: subprocess.run(['node', os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'eines', 'comprimeix.mjs'), '--desfes', os.path.basename(os.path.normpath(OUT)) + '/sales'], check=True)
     vell = json.load(open(os.path.join(OUT, 'llum.json')))['guany'] if NOMES else {}
     for nom, o in units.items():
         if NOMES and nom not in NOMES: guany[nom] = vell[nom]; print('es queda', nom, flush=True); continue

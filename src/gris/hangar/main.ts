@@ -550,7 +550,7 @@ await renderer.setAnimationLoop(() => {
   if (e.qui === 'iri' && e.fase === 'embus' && e.estirades < 3 && !ocupada && !negre && !veus.parlant && tecles.has('KeyE') && Math.hypot(REIXA.x - p.x, REIXA.z - p.z) < 1.4) { estT += dt; if (estT > 1.4) { tecles.delete('KeyE'); void estirada(); } } else if (e.fase === 'embus') estT = Math.max(0, estT - dt * 2);
 
   // (1692) a l'hangar, la càmera lliure; amb un pla propi (`cine`) no, i en acabar-lo, o en canviar de l'una a l'altra, es torna a posar darrere seu
-  const z = zona(p), ambLliure = z === 'hangar' && !cine, eraLliure = lliure.activa;
+  const z = zona(p), ambLliure = (z === 'hangar' || z === 'taller') && !cine, eraLliure = lliure.activa;
   if (!ambLliure && eraLliure) { lliure.surt(); vet.grup.visible = iri.grup.visible = true; }
   if (ambLliure) {
     if (!eraLliure || snap) lliure.entra(b.rumb, !snap && (n.x || n.z) ? yaw : undefined);

@@ -58,7 +58,7 @@ L = Sa.llum
 
 
 def llums():
-    for x in (5, 12, 19): L(x, 6, 4.5, 2.2, .3, 220, 'taller')
+    for x in (5, 12, 19): L(x, 6, 3.4, 2.2, .3, 190, 'taller'); L(x, 6, 7.0, 2.2, .3, 170, 'taller')      # una filera a cada banda de la biga de la grua: amb una de sola, la biga deixava a les fosques la meitat del sud (1692)
     L(26, 3.2, 1.8, .7, .2, 30, 'serveis')
     for x in (31.5, 36.5): L(x, 3.2, 3.1, 1.2, .22, 65, 'serveis')
     for x in (44, 50, 56): L(x, 3.6, 3.1, 1.4, .25, 85, 'serveis')
@@ -222,6 +222,46 @@ def roda_groga(at='taller'):
     for k in range(3): a = .3 + k * .5; C.torn(cx_ + math.cos(a) * r, cy + math.sin(a) * r, cz + .08, [(0, 0), (.03, 0), (.035, .16), (.025, .2), (0, .2)], 'negre', 10, (0, 0, 1), A)   # els agafadors
 
 
+PILARS_SUD, PORTAL, ARMARIS = (.3, 12.4, 18.4, 23.7), (2.4, 10.4), (13.6, 17.2)      # com a terminal/sales.ts, que hi posa el que topa
+
+
+def taller_sud(at='taller'):
+    """(1692) La paret del sud del taller (z = 9), que la càmera fixa no ensenyava: el portal per on entren les llançadores, amb la persiana de lames, els seus
+    muntants i el tambor; els pilars, el sòcol, la junta i la biga com a l'altra banda; una filera d'armaris i les caixes de registre."""
+    A, F = ATLES[at], 9.; p0, p1 = PORTAL; pm, pw = (p0 + p1) / 2, p1 - p0
+    for x in PILARS_SUD:
+        b(x, 0, F - .14, .06, 6, .28, 'ferro', bisell=.004, on=A)
+        for z in (F - .015, F - .265): b(x, 0, z, .3, 6, .03, 'ferro', bisell=.004, on=A)
+        b(x, 0, F - .14, .46, .03, .4, 'ferro', bisell=.004, on=A); b(x, 0, F - .283, .34, 1.0, .006, 'franja', bisell=0, on=A)
+    b(12, 5.2, F - .14, 24, .32, .28, 'ferro', bisell=.006, on=A)
+    for x0, x1 in ((.5, p0 - .3), (p1 + .3, ARMARIS[0] - .05), (ARMARIS[1] + .05, 23.5)):
+        b((x0 + x1) / 2, 0, F - .012, x1 - x0, 1.15, .024, 'socol', bisell=.002, on=A); b((x0 + x1) / 2, 1.15, F - .03, x1 - x0, .05, .06, 'ferro', bisell=.004, on=A)
+    b((p1 + .3 + 23.7) / 2, 2.95, F - .02, 23.4 - p1, .08, .04, 'ferro', bisell=.003, on=A)
+    # el portal: lames, la planxa de baix amb la goma, els muntants amb la franja i el tambor
+    n = 15; h = 4.2 / n
+    for k in range(n): b(pm, .3 + k * h, F - .05, pw, h - .012, .06, 'xapa', bisell=.014, on=A)
+    b(pm, .04, F - .06, pw, .26, .1, 'ferro', bisell=.008, on=A); b(pm, 0, F - .06, pw, .05, .08, 'goma', bisell=.008, on=A)
+    for x in (pm - 1.2, pm + 1.2): tub([(x - .14, .2, F - .11), (x - .14, .2, F - .17), (x + .14, .2, F - .17), (x + .14, .2, F - .11)], .014, 'acer', on=A, rodo=.03)
+    for x in (p0 - .12, p1 + .12):
+        b(x, 0, F - .11, .24, 4.6, .22, 'ferro', bisell=.008, on=A); b(x, .02, F - .223, .2, 1.6, .006, 'franja', bisell=0, on=A)
+    b(pm, 4.5, F - .19, pw + .5, .56, .38, 'ferro', bisell=.02, on=A); b(pm, 4.56, F - .385, pw + .3, .4, .012, 'cabal', bisell=.004, on=A)
+    Sa.franja(p0, p1, .002, F - .95, F - .5, at)
+    # el quadre del portal, amb els dos polsadors, i el tub fins al tambor
+    caixa = lambda x, y, w, hh: (b(x, y, F - .07, w, hh, .14, 'armari', bisell=.01, on=A), b(x, y + .03, F - .146, w - .06, hh - .06, .012, 'armari', bisell=.004, on=A))
+    caixa(11.3, 1.3, .32, .44); Sa.cil(11.3, 1.6, F - .165, .035, .03, 'z', 'groc', at, 18); Sa.cil(11.3, 1.46, F - .165, .035, .03, 'z', 'vermell', at, 18)
+    tub([(11.3, 1.74, F - .07), (11.3, 4.75, F - .07), (p1 + .25, 4.75, F - .07)], .022, 'ferro', on=A, rodo=.06)
+    # els armaris de la roba: quatre, amb la reixeta, el tirador i l'etiqueta
+    w = (ARMARIS[1] - ARMARIS[0]) / 4
+    b((ARMARIS[0] + ARMARIS[1]) / 2, 0, F - .24, ARMARIS[1] - ARMARIS[0], .1, .4, 'negre', bisell=.004, on=A)
+    for k in range(4):
+        x = ARMARIS[0] + (k + .5) * w; b(x, .1, F - .25, w - .006, 1.85, .5, 'armari', bisell=.008, on=A); b(x, .14, F - .507, w - .05, 1.77, .016, 'armari', bisell=.005, on=A)
+        for j in range(4): b(x, 1.62 + j * .05, F - .518, w * .45, .014, .008, 'negre', bisell=.002, on=A)
+        b(x + w * .36, .95, F - .53, .02, .16, .03, 'acer', bisell=.005, on=A); b(x, 1.45, F - .517, .16, .07, .005, 'paper', bisell=0, on=A)
+    # dues caixes de registre i una canonada d'aire amb les seves brides, cap a la porta dels serveis
+    for x, hh in ((19.9, .5), (22.2, .6)): caixa(x, 1.5, .45, hh); tub([(x, 1.5 + hh, F - .07), (x, 3.62, F - .07)], .022, 'ferro', on=A)
+    ps = [(p1 + .6, 3.7, F - .18), (23.6, 3.7, F - .18)]; tub([(p1 + .6, 3.7, F + .02), *ps], .07, 'bomba', on=A, rodo=.1); Sa.brides([(p1 + .9, 3.7, F - .18), ps[1]], .07, 'ferro', at, 3.0)
+
+
 def parets():
     # ---- el taller (0..24 × 6 m): pilars en I, la biga de coronació, un sòcol pintat amb el seu passamà, una safata de cables,
     #      caixes de registre amb els tubs de baixada, un tauler d'eines i les lletres de plantilla ----
@@ -244,6 +284,8 @@ def parets():
     for x in (.3, 7.4, 11.4, 18.4, 23.7): b(x, 0, .283, .34, 1.0, .006, 'franja', bisell=0, on=ATLES[at])
     # la paret de l'esquerra (x = 0): un pilar més i un armari de mànega contra incendis, prim
     b(.04, 1.3, 7.2, .08, .9, .7, 'vermell', bisell=.01, on=ATLES[at]); Sa.cil(.08, 1.75, 7.2, .25, .05, 'x', 'ferro', at, 24)
+
+    taller_sud()
 
     # ---- l'hangar (92..152 × 12 m): sòcol de formigó, pilars grossos entre els molls amb mènsules i la biga del pont grua,
     #      xapa grecada amb correges, el número de cada moll pintat gros, els baixants del dipòsit i finestrons de ventilació ----
@@ -281,7 +323,7 @@ def imatges():
     C.cycles(32 if C.RAPID else 128); S.view_settings.exposure = 0; w = S.world or bpy.data.worlds.new('w'); S.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs[1].default_value = 0
     c = bpy.data.cameras.new('c'); c.sensor_fit = 'VERTICAL'; c.clip_start = .05; o = bpy.data.objects.new('c', c); S.collection.objects.link(o); S.camera = o
     S.render.resolution_x, S.render.resolution_y = (640, 360) if C.RAPID else (1280, 720)
-    VISTES = {'taller': ((14, 4.6, 8.6), (12, 1.3, 0), 64), 'banc': ((17.3, 2.7, 5.6), (17.3, 1.1, .6), 62), 'passadis': ((33, 2.75, 5.85), (33, 1, 0), 64), 'comptadors': ((50, 3.1, 5.85), (50, 1, 0), 64),
+    VISTES = {'taller': ((14, 4.6, 8.6), (12, 1.3, 0), 64), 'tallersud': ((13, 2.2, 1.6), (11, 1.9, 9), 70), 'banc': ((17.3, 2.7, 5.6), (17.3, 1.1, .6), 62), 'passadis': ((33, 2.75, 5.85), (33, 1, 0), 64), 'comptadors': ((50, 3.1, 5.85), (50, 1, 0), 64),
               'taula': ((52.2, 1.7, 3.3), (50.6, .5, .7), 44), 'taula2': ((46.1, 1.6, 2.7), (44.1, .5, 5), 44), 'pica': ((25.8, 1.55, 1.9), (25.1, .65, .35), 46),
               'canal': ((75, 2.5, 5.9), (74, .4, 2), 66), 'hangar': ((122, 3.4, 15.6), (122, 3.2, 7), 68), 'moll3': ((127.5, 2.4, 15.2), (122.5, 1.6, 10.2), 58)}
     for nom, (a, q, f) in VISTES.items():

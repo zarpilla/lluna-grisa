@@ -78,6 +78,9 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
 
   // ================= El taller =================
   sala(0, 24, 6, TALLER); trav(0, 6, undefined, TALLER); trav(24, 6, [2.2, 4.2, 2.4], TALLER); const portaT = solta(23.85, 24.15, 0, 2.4, 2.2, 4.2, FERRO);
+  // (1692) els pilars de les dues parets i els armaris del sud (models/terminal.py, taller_sud): el model és cuit, aquí només hi ha el que topa
+  for (const [xs, z0, z1] of [[[0.3, 7.4, 11.4, 18.4, 23.7], 0, 0.28], [[0.3, 12.4, 18.4, 23.7], TALLER - 0.28, TALLER]] as const) for (const x of xs) solta(x - 0.15, x + 0.15, 0, 5.4, z0, z1, FERRO).mesh.visible = false;
+  solta(13.6, 17.2, 0, 1.95, TALLER - 0.51, TALLER, FERRO).mesh.visible = false;
   // la 6, al mig: la mateixa llançadora de Nimbus (en caixes), que la grua s'endú al fons
   const la6 = llancadora('6'); scene.add(la6);
   la6.position.set(8, 0, 4.8);

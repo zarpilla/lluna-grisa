@@ -314,19 +314,10 @@ const sala = (x0: number, x1: number) => (p: THREE.Vector3): Cam => {
 };
 /** El passadís, i l'entrada de la bodega des del passadís: darrere seu, mirant cap a la bodega (la mateixa càmera a les dues zones: no gira en passar la porta). */
 const passadis = (p: THREE.Vector3): Cam => ({ pos: V(p.x - 2.8, 2.15, 3), mira: V(p.x + 1.5, 1, 3), q: 0.6, fov: 66, tall: 'passadis' });
-/** L'hangar no hi és: té la càmera lliure (1692). */
-const CAMERES: Record<Exclude<Zona, 'hangar'>, (p: THREE.Vector3) => Cam> = {
+/** Els llocs grans, amb la càmera lliure (1692). */
+type Gran = 'hangar' | 'bodega'; const gran = (z: Zona): z is Gran => z === 'hangar' || z === 'bodega';
+const CAMERES: Record<Exclude<Zona, Gran>, (p: THREE.Vector3) => Cam> = {
   cabina: sala(-44, -32), passadis,
-  // la bodega: a la porta del passadís, la del passadís; després, arran de la paret de davant però uns metres enrere (cap al passadís), mirant
-  // al llarg de la franja i no de cara als contenidors; abans de les quadernes (z 5,85); al racó del nord-oest hi veu de dret, pel costat dels contenidors
-  bodega: (p) => {
-    const porta = tall === 'passadis' ? p.x < -22.6 && p.z > 2.0 && p.z < 4.0 : p.x < -23 && p.z > 2.2 && p.z < 3.8;
-    if (porta) return passadis(p);
-    const cz = FONS - 0.65;
-    // a la franja de les quadernes (més enllà de la càmera), una mica més amunt i cap endins, mirant al llarg de la franja
-    if (p.z > 4.8) return { pos: V(clamp(p.x - 4.2, -25.6, -10.4), 2.85, 4.5), mira: V(p.x + 0.6, 0.9, p.z), q: 0.6, fov: 64, tall: 'bodegaS' };
-    return { pos: V(deCostat(p, clamp(p.x - 4, -25.6, -10.4), cz, 2.0, -25.6, -10.4), 2.8, cz), mira: V(p.x + 1.2, 0.8, Math.min(p.z, 3.6)), q: 0.3, fov: 66, tall: 'bodega' };
-  },
   // les màquines: en entrar per la porta, encara darrere seu (des de la bodega); a dins, arran de la paret de davant i una mica enrere
   maquines: (p) => {
     const porta = tall === 'maquines-porta' ? p.x < -6.1 && p.z > 3.2 && p.z < 4.6 : p.x < -6.5 && p.z > 3.35 && p.z < 4.5;
@@ -510,12 +501,12 @@ await renderer.setAnimationLoop(() => {
   mon.timestep = Math.max(dt, 1e-3); mon.step();
 
   const z = zona(bruna.pos), eraLliure = lliure.activa; if (z !== zonaAra) costat = 0;
-  if (z === 'hangar' && !escena) {      // (1692) la càmera lliure, com a l'hangar de les guardes
+  if (gran(z) && !escena) {      // (1692) la càmera lliure, com a l'hangar de les guardes
     if (!eraLliure) lliure.entra(bruna.rumb, n.x || n.z ? yaw : undefined);
     zonaAra = z; arriba(z); bruna.grup.visible = lliure.pas(dt, camera, bruna.pos, []); fov = camera.fov; saltaCam = true;
   } else {
   if (eraLliure) { lliure.surt(); bruna.grup.visible = true; }
-  const k: Cam = escena ? { pos: escena.pos, mira: escena.mira, q: 1, fov: 55 } : CAMERES[z as Exclude<Zona, 'hangar'>](bruna.pos), mira = V(bruna.pos.x, bruna.pos.y + 1, bruna.pos.z).lerp(k.mira, k.q);
+  const k: Cam = escena ? { pos: escena.pos, mira: escena.mira, q: 1, fov: 55 } : CAMERES[z as Exclude<Zona, Gran>](bruna.pos), mira = V(bruna.pos.x, bruna.pos.y + 1, bruna.pos.z).lerp(k.mira, k.q);
   const talla = (k.tall ?? z) !== tall; tall = k.tall ?? z; if (talla) costat = 0;
   if (z !== zonaAra || talla || frame < 3 || escena || saltaCam) { saltaCam = false; camera.position.copy(k.pos); cap.copy(mira); } else { camera.position.lerp(k.pos, 1 - Math.exp(-dt * 5)); cap.lerp(mira, 1 - Math.exp(-dt * 7)); }
   if (z !== zonaAra) { if (amagada && z !== 'vestidors') { amagada = false; bruna.grup.visible = true; } }
