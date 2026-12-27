@@ -35,8 +35,14 @@ export async function esperaTitol(ms = 3200): Promise<void> {
   const falta = ms - performance.now(); if (falta > 0) await new Promise((r) => setTimeout(r, falta));
 }
 
+/**
+ * Tot canvi de part passa per aquí. Amb `replace`, i no `assign` (1725): si no, el navegador es guarda la pàgina que es deixa, sencera, per si es torna
+ * enrere, i en tornar a la vall n'hi havia dues alhora (gairebé 1 GB de més). «Enrere» surt del joc, en lloc de tornar a carregar la mateixa part.
+ */
+export function vesA(url: string): void { location.replace(url); }
+
 /** El pas a la part següent, sense clic ni cartell: el títol d'aquella part (si en té) surt a la portada de la pàgina nova. */
-export function passaA(p: Part, url: string): void { partSeguent(p); alliberaRatoli(); location.assign(url); }
+export function passaA(p: Part, url: string): void { partSeguent(p); alliberaRatoli(); vesA(url); }
 
 /**
  * Les parts per fora (Cabal i Nimbus) es porten amb el ratolí. Si s'hi ve d'una sala, entren soles i, fins que no s'hi clica, el rètol del menú de pausa

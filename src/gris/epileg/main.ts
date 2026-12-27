@@ -17,7 +17,7 @@ import { IriReal } from '../iri-real';
 import { So } from '../so';
 import { Musica } from '../musica';
 import { T, Veus } from '../veus';
-import { esperaTitol, partSeguent } from '../part';
+import { esperaTitol, partSeguent, vesA } from '../part';
 import { acabatPeces, feSales } from '../cisterna/sales';
 import { Banderola } from '../hangar/banderola';
 import { carregaPeces } from '../peces';
@@ -151,7 +151,7 @@ async function escena(): Promise<void> {
   await espera(8);
   // 8 · A la vall, sense targeta ni clic: el pla de la teulada, i els crèdits per sobre (volta.ts; 1572)
   negre = true; await espera(1.4); if (!Q.has('inici')) desaTemps('epileg', { epileg: (tempsJoc() - t0) / 1000 });      // (1621) a la taula del final
-  partSeguent('surt'); location.assign(location.pathname + '?inici=negada-vol&tros=epileg');
+  partSeguent('surt'); vesA(location.pathname + '?inici=negada-vol&tros=epileg');
 }
 
 (window as any).__epileg = { vet, iri, veus, camera, scene, s, banderolaR, lluna };

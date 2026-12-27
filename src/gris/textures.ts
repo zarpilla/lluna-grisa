@@ -6,7 +6,7 @@
  * memòria) mentre l'Iri és lluny de la seva zona, i a mida sencera quan s'hi acosta. El fitxer comprimit es guarda (uns
  * pocs MB) per tornar-la a descodificar, fora del fil principal, quan torna a fer falta.
  *
- * - `LLOCS`: on és cada zona i fins on cal la mida sencera. Les que no hi són (l'Iri, l'antena, la bici...) són
+ * - `LLOCS`: on és cada zona i fins on cal la mida sencera. Les que no hi són (l'Iri, la bici, els racons amb la barca...) són
  *   sempre senceres: o es veuen de tot arreu, o són petites, o es mouen.
  * - Les imatges es descodifiquen de poques en poques: si es feia tot alhora, la càrrega passava de 4 GB de RAM amb la gràfica
  *   integrada.
@@ -15,15 +15,17 @@
  */
 import * as THREE from 'three/webgpu';
 import { TEXTURES_LLEUGERES } from '../detall';
-import { CASA, NAU, POBLE, PRESA } from './mides';
+import { CASA, MOLL, NAU, POBLE, PRESA } from './mides';
 
-interface Lloc { x: number; z: number; r: number }
+/** `petita`: quantes vegades més petita és la còpia de lluny (PETITA, si no es diu). */
+interface Lloc { x: number; z: number; r: number; petita?: number }
 const ESCOLA = { x: 47, z: -52 };          // ON, a escola.ts
 /** Per carpeta, o per carpeta/atles si un atles en va a part (l'aula és a dins de l'escola). */
 const LLOCS: Record<string, Lloc> = {
   nau: { ...NAU, r: 140 }, presa: { ...PRESA, r: 260 },          // la presa es veu de tot arreu, però de lluny n'hi ha prou amb la petita
   poble: { ...POBLE, r: 170 }, carrer: { ...POBLE, r: 170 },
   escola: { ...ESCOLA, r: 120 }, 'escola/aula': { ...ESCOLA, r: 40 },
+  moll: { ...MOLL, r: 120 }, antena: { ...PRESA, r: 130, petita: 2 },      // (1725) l'antena, des del poble, també es mira amb el zoom
   cuina: { ...CASA, r: 40 }, taller: { ...CASA, r: 40 },
 };
 /** Més enllà de r × MARGE + 20 m, torna a la petita (que no vagi i vingui a la vora). */
@@ -45,15 +47,15 @@ class Textures {
   /** On és l'Iri en començar: el que hi ha a prop ja es carrega sencer. */
   posa(on: THREE.Vector3): void { this.on.copy(on); this.conegut = true; }
 
-  /** Com `TextureLoader.loadAsync`, amb flipY = false (les UV de Blender) i l'espai de color. */
-  async carrega(url: string, srgb: boolean): Promise<THREE.Texture> {
+  /** Com `TextureLoader.loadAsync`, amb flipY = false (les UV de Blender) i l'espai de color. `costat`: com a molt, d'aquesta mida. */
+  async carrega(url: string, srgb: boolean, costat = Infinity): Promise<THREE.Texture> {
     const blob = await fetch(url).then((r) => { if (!r.ok) throw new Error(`${url}: ${r.status}`); return r.blob(); });
     const t = new THREE.Texture(); t.name = url; t.flipY = false; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
     const [carpeta, nom] = url.split('/'), atles = nom.replace(/\.webp$/, '').replace(/_[a-z0-9]+$/, '');
     const lloc = LLOCS[`${carpeta}/${atles}`] ?? LLOCS[carpeta];
-    const sencera = await this.descodifica(blob);
+    const sencera = await this.descodifica(blob, costat);
     if (!lloc || Math.max(sencera.width, sencera.height) < A_PARTIR) { this.puja(t, sencera); return t; }
-    const petita = await createImageBitmap(sencera, { ...OPCIONS, resizeWidth: Math.max(1, sencera.width / PETITA), resizeHeight: Math.max(1, sencera.height / PETITA), resizeQuality: 'high' });
+    const k = lloc.petita ?? PETITA, petita = await createImageBitmap(sencera, { ...OPCIONS, resizeWidth: Math.max(1, sencera.width / k), resizeHeight: Math.max(1, sencera.height / k), resizeQuality: 'high' });
     const e: Entrada = { t, blob, petita, lloc, sencera: false, llesta: null, vol: this.aprop(lloc, false), carregant: false, w: sencera.width, h: sencera.height };
     if (e.vol) this.posaSencera(e, sencera); else { sencera.close(); t.image = petita; t.needsUpdate = true; }
     this.totes.push(e);
@@ -101,13 +103,13 @@ class Textures {
   private puja(t: THREE.Texture, b: ImageBitmap): void { t.image = b; t.needsUpdate = true; tancaImatge(t); }
 
   /** Descodifica fora del fil principal, com a molt ALHORA a la vegada. */
-  private async descodifica(blob: Blob): Promise<ImageBitmap> {
+  private async descodifica(blob: Blob, costat = Infinity): Promise<ImageBitmap> {
     if (this.obertes >= ALHORA) await new Promise<void>((r) => this.esperen.push(r));
     this.obertes++;
     try {
-      const b = await createImageBitmap(blob, OPCIONS); if (!TEXTURES_LLEUGERES || Math.max(b.width, b.height) <= 2048) return b;
+      const b = await createImageBitmap(blob, OPCIONS), gran = Math.max(b.width, b.height), k = gran > costat ? gran / costat : TEXTURES_LLEUGERES && gran > 2048 ? 2 : 1; if (k === 1) return b;
       // (1725) en un ordinador que va just, els atles de 4096, a la meitat: una quarta part de memòria
-      const m = await createImageBitmap(b, { ...OPCIONS, resizeWidth: b.width / 2, resizeHeight: b.height / 2, resizeQuality: 'high' }); b.close(); return m;
+      const m = await createImageBitmap(b, { ...OPCIONS, resizeWidth: b.width / k, resizeHeight: b.height / k, resizeQuality: 'high' }); b.close(); return m;
     } finally { this.obertes--; this.esperen.shift()?.(); }
   }
 }

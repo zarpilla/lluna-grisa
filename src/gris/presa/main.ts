@@ -18,7 +18,7 @@ import { So } from '../so';
 import { MA, familia } from '../sons-accions';
 import { Musica } from '../musica';
 import { T, Veus } from '../veus';
-import { esperaTitol, partSeguent } from '../part';
+import { esperaTitol, partSeguent, vesA } from '../part';
 import { ESCALES, MESTRA_ON, feSales } from './sales';
 import { AcabatSales } from './acabat';
 import { decideix, desa, desaPresa, desaTemps, esborraPresa, llegeix, llegeixPresa, posaZona } from '../desa';
@@ -339,7 +339,7 @@ function final(): boolean {
   if (!acabat) {
     acabat = true; if (DESA) esborraPresa(); for (const id of ['accio', 'pista']) el(id).classList.remove('hi');
     if (DESA) desaTemps('presa', { presa: e.t });
-    partSeguent('surt'); const p = DESA ? llegeix() : null; if (p) { p.fase = 'acte4-inici'; if (fet.has('aqua-aturada') && !p.vist.includes('aqua-aturada')) p.vist.push('aqua-aturada'); desa(p); posaZona('vall'); location.assign(location.pathname); } else { posaZona('vall'); location.assign(location.pathname + '?inici=acte4'); }
+    partSeguent('surt'); const p = DESA ? llegeix() : null; if (p) { p.fase = 'acte4-inici'; if (fet.has('aqua-aturada') && !p.vist.includes('aqua-aturada')) p.vist.push('aqua-aturada'); desa(p); posaZona('vall'); vesA(location.pathname); } else { posaZona('vall'); location.assign(location.pathname + '?inici=acte4'); }
   }
   return true;
 }
