@@ -3,7 +3,7 @@
   "noms": { "iri": "Iri", "vet": "Vet", "llanc": "Llançadora", "kessel": "Altaveu", "veu": "Una veu", "moll7": "Moll 7", "ombra": "Una ombra", "cap": "Cap de torn", "control": "Control de l'hangar", "pilot": "Pilot automàtic", "guarda": "Guarda 3", "guarda2": "Guarda 2", "cabal": "Cabal", "retol": "Rètol", "taller": "Taller de Cabal", "ronda": "Ronda", "vestit": "Vestit", "dona": "Una dona" },
   "accions": {
     "plFre": "Estirar el fre (mantingues premuda la E)",
-    "baSurt": "Sortir cap al pont", "baPorta": "Tornar als serveis", "baGot": "Mirar el got",
+    "baSurt": "Sortir cap al pont", "baPorta": "Tornar als serveis", "baGot": "Mirar el got", "baParla": "Parlar-hi",
     "cfMascareta": "Agafar la mascareta", "cfEntra": "Entrar als serveis", "cfSirenes": "Fer sonar les sirenes", "cfCanonada": "Picar la canonada amb la clau", "cfComporta": "Obrir la comporta", "cfPila": "Mirar la pila", "cfPica": "Picar el dipòsit", "cfGuix": "Mirar les ratlles de guix", "cfCaseta": "Mirar sota la cadira", "cfGuarda": "Mirar què hi ha a la pols", "cfRetol": "Mirar el rètol", "cfCobert": "Entrar al canal cobert", "cfPont": "Mirar el pont",
     "voTreu": "Treure l'estabilitzador", "voManega": "Baixar la mànega", "voBarca": "Agafar «La Puntual»", "voDeixa": "Deixar «La Puntual» a la teulada", "voApaga": "Baixar a l'aigua i apagar els motors", "voEngega": "Engegar els motors",
     "desOmple": "Omplir el tub",
@@ -338,7 +338,7 @@
     "ajudaHangar": "Ratolí: mirar · <b>WASD</b>: moure's · <b>Maj</b>: córrer (<b>BloqMaj</b>: sempre)<br><b>E</b>: tocar i passar el text · <b>1–4</b>: triar què dir · <b>Q</b>: una pista · <b>Esc</b>: pausa i controls<br>El joc canvia sol entre l'Iri i la Vet."
   },
   "linies": {
-    "ba-i1": ["vet", "Mans blanques de guix. És ella."],
+    "ba-i1": ["vet", "Mans blanques de guix. És la d'existències."],
     "ba-i2": ["iri", "Vet. L'aigua ja m'arriba als genolls."],
     "ba-i3": ["vet", "No la puc cridar: tot són finestres. La segueixo fins on no n'hi hagi cap."],
     "ba-gira": ["vet", "Es gira. Quieta."],
@@ -352,6 +352,8 @@
     "ba-doble": ["vet", "Aquesta té les mans netes. No és ella."],
     "ba-enrere": ["vet", "Enrere no hi ha la targeta."],
     "ba-p1": ["vet", "No hi és. I per aquí no se surt."],
+    "ba-no1": ["dona", "Aquí no. No s'aturi."],
+    "ba-no2": ["vet", "No contesta. Aquí no parlarà."],
     "ba-d1": ["dona", "Per què em segueix?"],
     "ba-d-no": ["dona", "Això ho diu a dins. Aquí no hi ha ningú. Per què em segueix?"],
     "ba-v1": ["vet", "És a dins de la Guarda 3. I l'aigua puja."],
@@ -1224,7 +1226,7 @@
     "te-q-ok": ["cap", "Correcte. Guarda 3: revisió, el quaranta-u. La pinça, a la taula de Manteniment. La targeta la té existències."],
     "te-q-ok2": ["vet", "I existències, on és?"],
     "te-q-ok3": ["cap", "Ha plegat. Torni demà. Gràcies per la col·laboració."],
-    "te-pinca": ["vet", "Pinça de precintes, sí. Targeta, no. I demà l'Iri ja no hi és a temps."],
+    "te-pinca": ["vet", "La pinça, sí. La targeta, no. I demà, per a l'Iri, ja és massa tard."],
     "te-pinca-ella": ["vet", "Existències: la dels nivells. Ha deixat guix al banc, i a la porta del fons."],
     "te-pinca-guix": ["vet", "Al banc del costat hi ha guix. I una mà blanca, a la porta del fons. Qui sigui, acaba de sortir."],
     "te-o1": ["ombra", "Quaranta-u. Vostè no és d'aquí."],

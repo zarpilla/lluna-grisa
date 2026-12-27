@@ -379,7 +379,7 @@ async function motiu(): Promise<void> {
   await L('ha-m-i'); await surt();
 }
 a('retol', 'vet', () => 'haRetol', RETOL, () => e.fase === 'paper', () => { void dona(); return C('ha-retol'); }, 1.4);
-/** Totes dues a dins; la guarda s'enlaira. Si la Vet va parlar amb l'ombra dels nivells (part 4), és a baix, amb el paper, i és l'única que mira amunt. */
+/** Totes dues a dins; la guarda s'enlaira. Si la dona dels nivells li va donar la targeta (part 4, 1691), és a baix, amb el paper, i és l'única que mira amunt. */
 async function surt(): Promise<void> {
   e.fase = 'surt'; negre = true; await espera(1.0);
   portaEsc = 0; vet.teletransporta(V(202.2, 0.05, 1.6)); iri.teletransporta(V(201.6, 0.05, 2.2)); banderolaMa.visible = false; iri.casc = null;

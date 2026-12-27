@@ -23,9 +23,10 @@ import { escalfa } from '../escalfa';
 import { Quadre, Resolucio } from '../quadre';
 import { Acabat } from './acabat';
 import { Camp } from './camp';
-import { CANONADES, DIPOSITS, LLOCS, MOLL_IRI, OIDA_Y, PONTS, PORTES, RONDES, R_DIP, SIRENES, TONS, cossos, mursBarana, type Pont } from './formes';
+import { EDIFICIS, CANONADES, DIPOSITS, LLOCS, MOLL_IRI, OIDA_Y, PONTS, PORTES, RONDES, R_DIP, SIRENES, TONS, cossos, mursBarana, type Pont } from './formes';
 import { Enlairament, ANDANA, GIR } from './enlairament';
 import { Oida } from './oida';
+import { Ronda, carregaRonda } from '../ronda';
 import { carregaPeces } from '../peces';
 import { Pla } from '../pla';
 
@@ -166,11 +167,11 @@ let careta: THREE.Object3D | null = null;
 function posaCareta(): void { if (!art) return; let os: THREE.Object3D | null = null; bruna.grup.traverse((o) => { if ((o as THREE.Bone).isBone && /head$/i.test(o.name)) os = o; }); if (os) { const cap = os as THREE.Object3D; scene.updateMatrixWorld(true); const p = cap.getWorldPosition(V()), d = V(Math.sin(bruna.rumb), 0, Math.cos(bruna.rumb)); careta = art.peces.mascareta.clone(); careta.matrixAutoUpdate = false; const q = new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), bruna.rumb), w = new THREE.Matrix4().compose(p.clone().addScaledVector(d, CARETA[1]).add(V(0, CARETA[0], 0)), q, V(0.72, 0.64, 0.74)); careta.matrix.copy(cap.matrixWorld).invert().multiply(w); cap.add(careta); careta.visible = e.masc; } }
 let sirT = 2.5, sirK = 0;
 
-// ---- La ronda: dues ombres amb llanterna ----
+// ---- La ronda: dos guardes amb el fanal (../ronda.ts) ----
+const vestit = await carregaRonda();
 const rondes = RONDES.map((cami, i) => {
-  const g = new THREE.Group(), botes = art ? [-1, 1].map((s) => { const b = art.peces.bota.clone(); b.position.set(s * 0.1, 0, 0); g.add(b); return b; }) : [], cos = art ? art.peces.ombra.clone() : new THREE.Mesh(new THREE.CapsuleGeometry(0.3, 1.15, 6, 12).translate(0, 0.88, 0), new THREE.MeshStandardNodeMaterial({ color: '#2b2d2e', roughness: 0.95 })); cos.traverse((o) => { o.castShadow = true; }); g.add(cos);
-  const ll = new THREE.SpotLight(0xffe2ae, 60, 24, 0.5, 0.7, 1.1), b = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 8), new THREE.MeshBasicNodeMaterial({ color: new THREE.Color(3, 2.5, 1.7), fog: false })); ll.position.set(0.32, 1.15, 0.35); b.position.copy(ll.position); if (art) { b.position.set(0.32, 1.15, 0.47); b.scale.set(0.8, 0.8, 0.35); ll.position.z = 0.5; } ll.target.position.set(0.2, 0.3, 7); g.add(ll, ll.target, b); scene.add(g);
-  g.position.set(cami[0][0], 0, cami[0][1]); return { g, cos, botes, cami, i: 1, atura: 0, calma: 6 + i * 3, t: i * 1.7 };
+  const ro = new Ronda(vestit), g = ro.g, ll = new THREE.SpotLight(0xffe2ae, 60, 24, 0.5, 0.7, 1.1); ll.position.set(-0.22, 1.05, 0.62); ll.target.position.set(-0.1, 0.3, 7); g.add(ll, ll.target); scene.add(g);
+  g.position.set(cami[0][0], 0, cami[0][1]); return { ro, g, cami, i: 1, atura: 0, calma: 6 + i * 3 };
 });
 /** Si la veu: de cara, a prop (segons la pols) i sense res al mig. */
 function veu(r: (typeof rondes)[0]): boolean {
@@ -190,8 +191,8 @@ async function atura(r: (typeof rondes)[0]): Promise<void> {
 }
 function pasRondes(dt: number): void {
   for (const r of rondes) {
-    r.calma -= dt; if (r.atura > 0) { r.atura -= dt; continue; } const [x, z] = r.cami[r.i], dx = x - r.g.position.x, dz = z - r.g.position.z, d = Math.hypot(dx, dz); if (d < 0.6) { r.i = (r.i + 1) % r.cami.length; r.atura = 1.4; continue; }
-    r.t += dt; r.g.position.x += dx / d * 1.15 * dt; r.g.position.z += dz / d * 1.15 * dt; r.cos.position.y = Math.abs(Math.sin(r.t * 4.2)) * 0.03; r.cos.rotation.set(0.05, Math.sin(r.t * 4.2) * 0.06, Math.sin(r.t * 4.2) * 0.025); r.botes.forEach((b, k) => { const f = Math.sin(r.t * 4.2 + k * Math.PI); b.position.z = f * 0.24; b.position.y = Math.max(0, Math.cos(r.t * 4.2 + k * Math.PI)) * 0.08; b.rotation.x = -f * 0.3; }); let g = (Math.atan2(dx, dz) - r.g.rotation.y) % (Math.PI * 2); if (g > Math.PI) g -= Math.PI * 2; if (g < -Math.PI) g += Math.PI * 2; r.g.rotation.y += g * (1 - Math.exp(-dt * 4));
+    if (aPla(r.g.position, bruna.pos) < 70) r.ro.pinta(dt); r.calma -= dt; if (r.atura > 0) { r.atura -= dt; r.ro.gest = e.ocupada ? 'dreta' : 'mira'; r.ro.mou(dt, 0, r.g.rotation.y); continue; } const [x, z] = r.cami[r.i], dx = x - r.g.position.x, dz = z - r.g.position.z, d = Math.hypot(dx, dz); if (d < 0.6) { r.i = (r.i + 1) % r.cami.length; r.atura = 1.4; continue; }
+    r.g.position.x += dx / d * 1.15 * dt; r.g.position.z += dz / d * 1.15 * dt; r.ro.mou(dt, 1.15, Math.atan2(dx, dz), 4);
     if (!e.ocupada && r.calma <= 0 && e.masc && e.fase !== 'fi' && !veus.parlant && veu(r)) void atura(r);
   }
 }
@@ -268,7 +269,9 @@ function pinta(dt: number): void {
 
 if (e.fase !== 'calma') { bruna.teletransporta(entrada(e.fase)); tint.set(TEMPS[e.fase].tint); } if (e.fase === 'tempesta') { posaPont('nord', true); posaPont('mig', true); fet.add('ulleres'); }
 if (fet.has('ulleres')) ulleres.posa(true, true); for (const k of Object.keys(tancats) as Pont[]) if (PARTIDA?.tancats?.[k]) posaPont(k, true);
-if (PARTIDA?.on) { bruna.teletransporta(V(...PARTIDA.on.pos)); bruna.rumb = PARTIDA.on.rumb; yaw = Math.atan2(-Math.sin(bruna.rumb), -Math.cos(bruna.rumb)); }
+/** (1691) Una partida d'abans dels barracons pot haver quedat desada on ara hi ha una paret: llavors, a la porta del barri. */
+const aDinsDUnEdifici = (p: THREE.Vector3): boolean => Object.values(EDIFICIS).some(([x0, x1, z0, z1]) => p.x > x0 - 0.3 && p.x < x1 + 0.3 && p.z > z0 - 0.3 && p.z < z1 + 0.3);
+if (PARTIDA?.on) { const on = V(...PARTIDA.on.pos); bruna.teletransporta(aDinsDUnEdifici(on) ? PORTES.barriN.p.clone().addScaledVector(PORTES.barriN.n, 1.6).setY(0.05) : on); bruna.rumb = PARTIDA.on.rumb; yaw = Math.atan2(-Math.sin(bruna.rumb), -Math.cos(bruna.rumb)); }
 if (e.fase !== 'calma') pujada?.amaga(); else if (e.masc) pujada?.ja(); for (const c of ['cullera', 'sabata', 'pissarra'] as const) if (coses[c] && fet.has('pila') && (e.cosa === `cf-t-${c}` || DESA && decidit(`cosa-${c}`))) coses[c].visible = false;
 camp.avis = e.fase === 'calma' ? 0 : e.fase === 'vent' ? 1 : 2; if (art && e.masc) art.visites.visible = false; Object.assign(ara, TEMPS[e.fase]); camp.lluny.value = ara.lluny; camp.clar.value = ara.clar; camp.sol.intensity = ara.sol; camp.cel.intensity = ara.cel; (camp.tint.value as THREE.Color).copy(tint); bruna.pas(0.02, { x: 0, z: 0, esprint: false, camina: true }, 0); posaCareta(); mouCamera(1);
 await escalfa(renderer, scene, () => quadreGrafic.prepara(), () => quadreGrafic.pinta());
