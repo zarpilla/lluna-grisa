@@ -33,6 +33,7 @@ import { carregaPeces } from '../peces';
 import { Banderola } from './banderola';
 import { desaHangar, desaTemps, desaVol, esborraHangar, llegeixHangar, ombraVista, posaZona } from '../desa';
 import { statsTram } from '../estadistiques';
+import { Mirada } from '../mirada';
 import { despres, tempsJoc } from '../temps';
 import { CameraLliure } from '../camera-lliure';
 import { posaControls } from '../pausa';
@@ -487,7 +488,7 @@ function mostraFi(): void {
   if (DESA) { desaTemps('hangar', e.trams as Record<string, number>); esborraHangar(); desaVol(''); posaZona('vol'); passaA('vol', location.pathname); } else passaA('vol', location.pathname + '?inici=negada-vol');
 }
 
-const cap = new THREE.Vector3();
+const cap = new THREE.Vector3(), mirada = new Mirada(renderer.domElement);
 let ara = 0, frame = 0, snap = true, zonaAra: Zona = zona(actiu().pos), yawFix = 0, yaw = 0, fov = 0; const rellotge = new THREE.Timer(), prova = { va: null as THREE.Vector3 | null, corre: true };
 (window as any).__hangar = { lliure, mon, e, vet, iri, veus, toca, prova, camera, scene, s, accions, pista, fi: () => acabat, ocupada: () => ocupada, tecles, llum: () => llumCasc, surt, marc, cine: () => cine, banderolaR, banderolaMaR };
 if (!Q.has('inici')) posaZona('hangar');
@@ -551,7 +552,6 @@ await renderer.setAnimationLoop(() => {
   // (1692) a l'hangar, la càmera lliure; amb un pla propi (`cine`) no, i en acabar-lo, o en canviar de l'una a l'altra, es torna a posar darrere seu
   const z = zona(p), ambLliure = z === 'hangar' && !cine, eraLliure = lliure.activa;
   if (!ambLliure && eraLliure) { lliure.surt(); vet.grup.visible = iri.grup.visible = true; }
-  if (ambLliure !== eraLliure) el('ajuda').innerHTML = (ambLliure ? T.ui.ajudaRatoli : '') + T.ui.ajudaHangar;
   if (ambLliure) {
     if (!eraLliure || snap) lliure.entra(b.rumb, !snap && (n.x || n.z) ? yaw : undefined);
     snap = false; zonaAra = z; b.grup.visible = lliure.pas(dt, camera, p, s.guardes); fov = camera.fov;
@@ -560,6 +560,7 @@ await renderer.setAnimationLoop(() => {
   if (cine) { if (snap) { camera.position.copy(cine.pos); cap.copy(cine.mira); snap = false; } camera.position.lerp(cine.pos, 1 - Math.exp(-dt * 3)); cap.lerp(cine.mira, 1 - Math.exp(-dt * 3)); if (camera.fov !== cine.fov) { camera.fov = fov = cine.fov; camera.updateProjectionMatrix(); } }
   else if (k && (z !== zonaAra || snap || eraLliure)) { camera.position.copy(k.pos); cap.copy(mira); snap = false; } else if (k) { camera.position.lerp(k.pos, 1 - Math.exp(-dt * 5)); cap.lerp(mira, 1 - Math.exp(-dt * 7)); }
   zonaAra = z; camera.lookAt(cap); const f = cine ? cine.fov : k?.fov ?? 62; if (f !== fov) { camera.fov = fov = f; camera.updateProjectionMatrix(); }
+  mirada.aplica(camera, dt, V(p.x, p.y + 1.1, p.z), !!k && !cine);
   if (k) yawFix = Math.atan2(k.pos.x - mira.x, k.pos.z - mira.z);
   }
   if (frame % 15 === 0) musica.posa(z === 'cambra' ? 'dins' : 'kessel'); musica.actualitza(false);
@@ -592,7 +593,7 @@ await renderer.setAnimationLoop(() => {
     focus.position.lerp(V(p.x + 1.1, p.y + alt, clamp(p.z - 0.5, 1, z === 'hangar' ? 14 : 5)), 1 - Math.exp(-dt * 4)); focus.target.position.set(p.x - 0.3, p.y, clamp(p.z - 0.4, 0.8, z === 'hangar' ? 14 : 5));
     focus.intensity = alt > 4 ? 160 : z === 'canal' ? 30 : 52;
   }
-  omple.position.copy(camera.position); art.peus.value.copy(p).y += alcaMoll(p); s.obreEscotilla(portaEsc);
+  omple.position.copy(camera.position); omple.intensity *= lliure.llum; art.peus.value.copy(p).y += alcaMoll(p); s.obreEscotilla(portaEsc);
   el('foscor').classList.toggle('negre', negre); el('foscor').classList.toggle('fora', !negre);
 
   { const fx = p.x + Math.sin(b.rumb) * 0.55, fz = p.z + Math.cos(b.rumb) * 0.55; accio = accions.filter(potTocar).sort((x, w) => Math.hypot(x.on.x - fx, x.on.z - fz) - Math.hypot(w.on.x - fx, w.on.z - fz))[0] ?? null; }      // (1563) el que té al davant, no el que té més a prop

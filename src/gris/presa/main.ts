@@ -23,6 +23,7 @@ import { ESCALES, MESTRA_ON, feSales } from './sales';
 import { AcabatSales } from './acabat';
 import { decideix, desa, desaPresa, desaTemps, esborraPresa, llegeix, llegeixPresa, posaZona } from '../desa';
 import { statsTram } from '../estadistiques';
+import { Mirada } from '../mirada';
 import { despres, tempsJoc } from '../temps';
 import { escalfa } from '../escalfa';
 
@@ -280,7 +281,7 @@ function arriba(z: Zona): void {
 // la gàbia es mou: el seu terra també (la resta de caixes estan quietes)
 s.terraGabia.solida(false); const cosGabia = mon.createCollider(RAPIER.ColliderDesc.cuboid(1.3, 0.1, 2.25).setTranslation(36.35, e.y - 0.1, 3.1));
 
-const cap = new THREE.Vector3();
+const cap = new THREE.Vector3(), mirada = new Mirada(renderer.domElement);
 let ara = 0, frame = 0, zonaAra: Zona = zona(bruna.pos), yawFix = 0, yaw = 0, acabat = false, fov = 0; const rellotge = new THREE.Timer(), prova = { va: null as THREE.Vector3 | null, corre: true };
 // ---- L'autosave: cada 2 s i en sortir, només quan no passa res (cap conversa, gàbia en marxa, ombres ni final) ----
 let desatT = 0;
@@ -316,6 +317,7 @@ await renderer.setAnimationLoop(() => {
   const z = zona(bruna.pos), k = CAMERES[z](bruna.pos), mira = V(bruna.pos.x, bruna.pos.y + 1, bruna.pos.z).lerp(k.mira, k.q);
   if (z !== zonaAra || frame < 3) { camera.position.copy(k.pos); cap.copy(mira); } else { camera.position.lerp(k.pos, 1 - Math.exp(-dt * 5)); if (z === 'gabia') camera.position.copy(k.pos); cap.lerp(mira, z === 'gabia' ? 1 : 1 - Math.exp(-dt * 7)); }
   zonaAra = z; arriba(z); if (!fet.has('st-' + z)) { fet.add('st-' + z); statsTram('presa', z); } if (frame % 15 === 0) musica.posa(['menjador', 'sopa', 'amagada', 'caseta', 'escala2'].includes(z) ? 'dins' : 'kessel'); musica.actualitza(false); camera.lookAt(cap); const f = k.fov ?? 57; if (f !== fov) { camera.fov = fov = f; camera.updateProjectionMatrix(); }
+  mirada.aplica(camera, dt, V(bruna.pos.x, bruna.pos.y + 1.1, bruna.pos.z), !cine && e.final < 0);
   yawFix = Math.atan2(k.pos.x - mira.x, k.pos.z - mira.z);
   if (cine) { const m = cine === 'mestra'; pla.x = damp(pla.x, m ? 1 : 0, 2.2, dt); camera.position.set(lerp(11, MESTRA_ON.x + 0.35, pla.x), lerp(19.3, 18.75, pla.x), lerp(4.75, 4.2, pla.x)); camera.lookAt(lerp(11, MESTRA_ON.x + 0.12, pla.x), 17.3, lerp(3.2, MESTRA_ON.z + 0.12, pla.x)); } else pla.x = 0;
   // la llum: a prop del sostre de la sala on és

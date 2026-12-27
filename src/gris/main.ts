@@ -64,6 +64,7 @@ import { acabaDeReprendre, cancella, despres, tempsJoc } from './temps';
 import { opcions } from './opcions';
 import { escalfa } from './escalfa';
 import { alliberaRatoli, posaControls } from './pausa';
+import { Mirada } from './mirada';
 import { comencaDeNou } from './partides';
 
 const Q = new URLSearchParams(location.search), DBG = Q.has('dbg');
@@ -287,7 +288,7 @@ async function main() {
   window.addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
 
   const resolucio = new Resolucio(renderer, quadre); resolucio.fixa = Q.has('resfixa');
-  const mesures = new Mesures(), rellotge = new THREE.Timer(), mira = bruna.pos.clone().setY(bruna.pos.y + 1.45);
+  const mesures = new Mesures(), mirada = new Mirada(renderer.domElement), rellotge = new THREE.Timer(), mira = bruna.pos.clone().setY(bruna.pos.y + 1.45);
   const tall = { pos: new THREE.Vector3(), mira: new THREE.Vector3() };
   let frame = 0, yawTecles = yaw, yawFix = 0, fi = false, pitchCam = pitch, distCam = dist;
   // l'autosave: cada 2 s, i en sortir de la pàgina (F5, tancar la pestanya)
@@ -457,6 +458,7 @@ async function main() {
     el('foscor').classList.toggle('negre', guio.negre);
 
     // ---- La càmera ----
+    let gira = false;
     if (volta?.fase === 'fi' || volta?.fase === 'deixa') volta.camera(camera); else if (vol) vol.camera(camera, yaw, pitch, dt);
     else if (guio.finalT >= 0) {
       // el final: primer el raig (que s'encén) i després la presa, acostant-s'hi amb l'objectiu mentre baixa l'aigua
@@ -476,12 +478,12 @@ async function main() {
     } else if (guio.vista) {
       bruna.grup.visible = !guio.amagada; camera.position.copy(guio.vista.pos); camera.lookAt(guio.vista.a); posaFov(guio.vista.fov ?? 50);
     } else if (guio.camFixa) {
-      const k = guio.camFixa; bruna.grup.visible = true; camera.position.copy(k.pos); camera.lookAt(new THREE.Vector3(bruna.pos.x, bruna.pos.y + 1, bruna.pos.z).lerp(k.a, 0.5)); posaFov(72);
+      const k = guio.camFixa; bruna.grup.visible = true; camera.position.copy(k.pos); camera.lookAt(new THREE.Vector3(bruna.pos.x, bruna.pos.y + 1, bruna.pos.z).lerp(k.a, 0.5)); posaFov(72); gira = true;
     } else if (dins) {
       const k = CAMERES[z as 'cuina']; camera.position.copy(k.pos);
       // segueix una mica la cara, com qui gira el cap
       const aprop = THREE.MathUtils.smoothstep(Math.hypot(bruna.pos.x - k.pos.x, bruna.pos.z - k.pos.z), 1.2, 2.6);      // (si és a tocar de la càmera, la mira més a ella: 1460)
-      camera.lookAt(new THREE.Vector3(bruna.pos.x, bruna.pos.y + 1, bruna.pos.z).lerp(k.mira, 0.3 + 0.42 * aprop)); posaFov(z === 'cuina' ? 60 : 57);
+      camera.lookAt(new THREE.Vector3(bruna.pos.x, bruna.pos.y + 1, bruna.pos.z).lerp(k.mira, 0.3 + 0.42 * aprop)); posaFov(z === 'cuina' ? 60 : 57); gira = true;
     } else {
       anant += ((bici.muntada || barca.muntada ? 1 : 0) - anant) * (1 - Math.exp(-dt * 2.5)); const distA = dist + anant * 1.1;
       posaFov(60 + anant * 8 * THREE.MathUtils.smoothstep(bici.v, 5, 12)); if (llarg) { llarg = false; atm.boiraFar.value = boira; }
@@ -507,6 +509,7 @@ async function main() {
       const sobre = bruna.pos.y - ter.alcada(bruna.pos.x, bruna.pos.z) > 1.5, espatlles = bruna.pos.y + 1.35;
       if (sobre && camera.position.y < espatlles) { camera.position.y = espatlles; camera.lookAt(camera.position.clone().sub(dir)); } else camera.lookAt(mira);
     }
+    mirada.aplica(camera, dt, new THREE.Vector3(bruna.pos.x, bruna.pos.y + 1.1, bruna.pos.z), gira);      // (1693)
     lloc.casa.llums.cuina.intensity = dins ? 9 : 0; lloc.casa.llums.taller.intensity = dins ? 9 : 0;
     if (DBG && guio.finalT < 0) { if (tecles.has('BracketLeft')) atm.posa(atm.densitat - dt * 0.2); if (tecles.has('BracketRight')) atm.posa(atm.densitat + dt * 0.2); }
     cuina.actualitza(z);

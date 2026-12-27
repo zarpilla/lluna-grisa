@@ -25,6 +25,7 @@ export function alliberaRatoli(): void { alliberat = true; document.exitPointerL
 export function demanaRatoli(): void { if (id('clicaRatoli')) void capturaRatoli(); }
 export function deixaRatoli(): void { id('clicaRatoli')?.classList.remove('hi'); }
 
+/** Amb la càmera fixa, el ratolí només gira una mica la vista (mirada.ts): si el navegador no el dona, no cal cap rètol. */
 const es3D = () => controls() !== 'sales' && controls() !== 'terminal';
 const potser = () => !enPausa() && !alliberat && !sortint && !id('portada') && !id('avis-grafica') && !id('fi')?.classList.contains('hi');
 const ambPista = () => !!id('pista')?.classList.contains('hi');
@@ -34,17 +35,17 @@ function obre(): void {
   atura(); dispatchEvent(new Event('blur'));      // (les tecles que es premien, deixades anar)
   id('clicaRatoli')!.classList.remove('hi'); if (document.pointerLockElement) document.exitPointerLock();
   const P = T.pausa; menu.querySelector('.controls')!.innerHTML = `<caption>${P.titolControls}</caption>` + P.controls[controls()].map(([k, d]) => `<tr><th>${k.split(' ').map((x) => `<kbd>${x}</kbd>`).join('')}</th><td>${d}</td></tr>`).join('');
-  menu.querySelector<HTMLElement>('.ratoli')!.hidden = !es3D(); menu.classList.add('hi'); menu.querySelector<HTMLButtonElement>('button')!.focus();
+  menu.classList.add('hi'); menu.querySelector<HTMLButtonElement>('button')!.focus();
 }
 function tanca(): void {
   if (!enPausa()) return; menu.classList.remove('hi'); (document.activeElement as HTMLElement | null)?.blur(); repren();
-  if (es3D()) void capturaRatoli();
+  void capturaRatoli(es3D());
 }
 /** El navegador no el dona si fa poc que s'ha deixat anar amb l'Esc, o si no hi ha hagut cap clic: llavors es demana un clic al joc. */
-async function capturaRatoli(): Promise<void> {
+async function capturaRatoli(avisa = true): Promise<void> {
   const canvas = document.querySelector('canvas'); if (!canvas) return;
   try { await canvas.requestPointerLock(); } catch { /* ho diu el rètol */ }
-  if (!document.pointerLockElement && !enPausa()) id('clicaRatoli')!.classList.add('hi');
+  if (avisa && !document.pointerLockElement && !enPausa()) id('clicaRatoli')!.classList.add('hi');
 }
 
 async function pantalla(si: boolean): Promise<void> {
@@ -78,7 +79,7 @@ export function engegaPausa(): void {
     if (e.code === 'KeyM') commutaMusica();
     if (surt && !(e.code === 'Escape' && ambPista())) { e.preventDefault(); e.stopImmediatePropagation(); obre(); }
   }, true);
-  document.addEventListener('pointerlockchange', () => { if (document.pointerLockElement) clica.classList.remove('hi'); else if (!ambPista()) obre(); });
+  document.addEventListener('pointerlockchange', () => { if (document.pointerLockElement) clica.classList.remove('hi'); else if (!ambPista()) obre(); else if (!es3D() || controls() === 'hangar') dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape' })); });      // (capturat, l'Esc no arriba al joc: la pista es tanca des d'aquí; la vall ja ho fa ella)
   // la pantalla completa es perd a cada part (la pàgina es torna a carregar): si es va triar, torna amb el primer clic o la primera tecla
   addEventListener('beforeunload', () => { sortint = true; }); addEventListener('pagehide', () => { sortint = true; });
   document.addEventListener('fullscreenchange', () => { const si = !!document.fullscreenElement; casella.checked = si; if (!si && !sortint) { posa({ sencera: false }); if (!ambPista()) obre(); } });

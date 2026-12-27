@@ -31,6 +31,7 @@ import { CameraLliure } from '../camera-lliure';
 import { FONS, GUARDA_Y, HANGAR, MOLLS, MOLL_IRI, TALLER, cosGuarda, alcaMoll, cosGuarda3, feSales, foraGuarda } from './sales';
 import { decidit, desaFora, desaTemps, desaTerminal, esborraHangar, esborraTerminal, llegeixTerminal, marcaOmbra, posaZona } from '../desa';
 import { statsTram } from '../estadistiques';
+import { Mirada } from '../mirada';
 import { despres, tempsJoc } from '../temps';
 import { escalfa } from '../escalfa';
 
@@ -310,7 +311,7 @@ function desaAra(): void {
 }
 addEventListener('pagehide', desaAra); document.addEventListener('visibilitychange', () => { if (document.hidden) desaAra(); });
 
-const cap = new THREE.Vector3();
+const cap = new THREE.Vector3(), mirada = new Mirada(renderer.domElement);
 let ara = 0, frame = 0, zonaAra: Zona = zona(bruna.pos), yawFix = 0, yaw = 0, fov = 0; const rellotge = new THREE.Timer(), prova = { va: null as THREE.Vector3 | null, corre: true };
 (window as any).__terminal = { lliure, mon, e, bruna, veus, toca, prova, camera, scene, s, accions, sup, zona: () => zonaAra, llanterna, pista, fi: () => acabat, ocupada: () => ocupada, grua: (v: boolean) => { grua = v; } };
 el('ajuda').innerHTML = T.ui.ajudaTerminal; posaControls(() => (lliure.activa ? 'hangar' : 'terminal'));
@@ -341,21 +342,22 @@ await renderer.setAnimationLoop(() => {
 
   const z = zona(bruna.pos), eraLliure = lliure.activa;
   if (z === 'hangar') {      // (1692) la càmera lliure
-    if (!eraLliure) { lliure.entra(bruna.rumb, n.x || n.z ? yaw : undefined); el('ajuda').innerHTML = T.ui.ajudaRatoli + T.ui.ajudaTerminal; }
+    if (!eraLliure) { lliure.entra(bruna.rumb, n.x || n.z ? yaw : undefined); }
     zonaAra = z; arriba(z); bruna.grup.visible = lliure.pas(dt, camera, bruna.pos, s.guardes); fov = camera.fov; saltaCam = true;
   } else {
-  if (eraLliure) { lliure.surt(); bruna.grup.visible = true; el('ajuda').innerHTML = T.ui.ajudaTerminal; }
+  if (eraLliure) { lliure.surt(); bruna.grup.visible = true; }
   const k = grua ? { pos: V(14, 4.2, TALLER - 1.4), mira: V(5, 1.6, 4.2), q: 1, fov: 66 } : CAMERES[z](bruna.pos), mira = V(bruna.pos.x, bruna.pos.y + 1, bruna.pos.z).lerp(k.mira, k.q);
   if (z !== zonaAra || frame < 3 || saltaCam) { camera.position.copy(k.pos); cap.copy(mira); saltaCam = false; } else { camera.position.lerp(k.pos, 1 - Math.exp(-dt * 5)); cap.lerp(mira, 1 - Math.exp(-dt * 7)); }
   zonaAra = z; arriba(z); camera.lookAt(cap); const f = k.fov ?? 62; if (f !== fov) { camera.fov = fov = f; camera.updateProjectionMatrix(); }
   if (cine) { camera.position.copy(cine.pos); camera.lookAt(cine.mira); if (fov !== cine.fov) { camera.fov = fov = cine.fov; camera.updateProjectionMatrix(); } }
+  mirada.aplica(camera, dt, V(bruna.pos.x, bruna.pos.y + 1.1, bruna.pos.z), !cine);
   omple.intensity = cine ? (vermella.intensity ? 0.7 : 2.5) : 14;
   yawFix = Math.atan2(k.pos.x - mira.x, k.pos.z - mira.z);
   }
   if (frame % 15 === 0) musica.posa('kessel'); musica.actualitza(false);
   const p = bruna.pos, alt = z === 'hangar' ? 7 : z === 'taller' ? 4.5 : 2.9;
   focus.position.lerp(V(p.x + 1.1, p.y + alt, clamp(p.z - 0.5, 1, z === 'hangar' ? 14 : z === 'taller' ? 8 : 5)), frame < 3 ? 1 : 1 - Math.exp(-dt * 4)); focus.target.position.set(p.x - 0.3, p.y, clamp(p.z - 0.4, 0.8, z === 'hangar' ? 14 : 5));
-  focus.intensity = alt > 4 ? 160 : z === 'canal' ? 30 : 52; omple.position.copy(camera.position); omple.intensity = 14; ambient.intensity = 0.85;
+  focus.intensity = alt > 4 ? 160 : z === 'canal' ? 30 : 52; omple.position.copy(camera.position); omple.intensity = 14 * lliure.llum; ambient.intensity = 0.85;
   // (1672) als comptadors, la llum ve del llum de sostre més pròxim, i entremig hi ha penombra
   if (FONDARIA && z === 'comptadors') { const l = llumProper(p); focus.position.lerp(V(l.x, 3.45, 3.1), frame < 3 ? 1 : 1 - Math.exp(-dt * 6)); const q = llanterna ? Llanterna.claror(p.x) : 1; focus.intensity = 85 * l.k * q; omple.intensity = 1.6 + 3.4 * q; ambient.intensity = 0.2 + 0.3 * q; }
   llanterna?.pas(dt);
