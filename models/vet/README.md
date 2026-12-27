@@ -14,7 +14,8 @@ Ordre (`bash run.sh <script> …`):
 2. `v3.py <prefix> <vistes>`: ho munta tot en postura i en fa vistes prèvies (`cos,tres,perfil,darrere,dalt,cintura`…). El fan servir v5 i v6.
 3. `v5.py 2048`: pesos, malla de joc i l'atles de la roba cuinat (uns 5 min).
 4. `v6.py`: els moviments (els de l'Iri), els ossos dels ulls i les parpelles, i el GLB.
-5. `v7.py` i després `python3 v8.py`: la pell (amb el fons del cabell i les celles pintats) i els webp. `CLAR=<exponent>` aclareix la
+5. `node models/vet/botes.mjs`: els baixos de la granota, dins de les botes.
+6. `v7.py` i després `python3 v8.py`: la pell (amb el fons del cabell i les celles pintats) i els webp. `CLAR=<exponent>` aclareix la
    pell (per defecte .4; 1, el to de MakeHuman).
 
 `cabell.py` fa el cabell, els monyos i les ulleres; `vista.py` fa vistes d'un `.blend` qualsevol. La textura de la granota, sense les
