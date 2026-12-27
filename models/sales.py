@@ -33,7 +33,7 @@ C.LLEU = True
 CAIXES = json.load(open(os.path.join(AQUI, 'sales.json')))
 NOMES = None                                          # cisterna.py --nomes: només aquests atles es couen; els altres es queden (textures i guany)
 rnd = random.Random(11)
-FONS = 6.2
+FONS = 6.2; PISOS = (1.2, 2, 7, 12, 16.4, 23.2)      # els terres de la presa
 TONS = {'#8d8a82': 'mur', '#6f6c66': 'terra', '#9a978f': 'sostre', '#5b626a': 'ferro', '#a08a68': 'fusta', '#5c5546': 'llot', '#7c8a78': 'bomba',
         '#23211e': 'negre', '#55524c': 'tauler', '#66707a': 'armari', '#4b4f54': 'tauler', '#e6dfcd': 'paper', '#d2cdbf': 'esmalt', '#7a6a52': 'armari'}
 # les caixes que fan de cos (el joc hi topa) però que aquí es fan de debò: la bomba, l'armari, la taula de llum, la calaixera i la consola de la caseta
@@ -151,7 +151,8 @@ def caixes():
         if col in ('#a08a68', '#d2cdbf', '#e6dfcd') and FETA(x, y): continue                              # la taula, els bancs, la cuineta i els escriptoris: mobles()
         mat = TONS.get(col, 'mur'); at = atles_de(x, y + h / 2, z, grup)
         o = b(x, y, z, w, h, d, mat, bisell=.01 if mat in ('mur', 'terra', 'sostre') else .006, gir=gir, on=ATLES[at])
-        sol_ = y if mat == 'mur' and h > 1.5 else y - 1
+        # la ratlla del sòcol es mesura des del terra de la sala: una llinda (o el tros de damunt d'una porta) no en té (1722)
+        sol_ = max([p for p in PISOS if p <= y + .01], default=y) if mat == 'mur' and h > 1.5 else y - 1
         o.data.attributes.new('sol', 'FLOAT', 'POINT').data.foreach_set('value', [sol_] * len(o.data.vertices))
 
 
@@ -326,6 +327,46 @@ def mobles():
         b(x - .92, 16.55, 1.1, .03, .03, .96, 'ferro', bisell=.004, on=L); cadira(x, 16.4, 2.0, .25 - i * .6, 'dalt')
 
 
+def abric(x, y, z, mat, llavor, at):
+    """(1719) Un impermeable penjat d'un ganxo per la beta del coll: (x, y, z) és el ganxo i la sala és cap a -x. El cos cau en canals que s'obren cap avall, les
+    espatlles van caigudes, les mànigues pengen buides i la caputxa es plega damunt l'esquena."""
+    from mathutils import noise
+    r = random.Random(llavor); on = ATLES[at]; F = [r.uniform(0, 6.28) for _ in range(8)]
+    def tela(files, gruix=.007, tapa=False):
+        bm = bmesh.new(); L = [[bm.verts.new(P(*q)) for q in f] for f in files]; n = len(L[0])
+        for A, B in zip(L, L[1:]):
+            for k in range(n): bm.faces.new((A[k], A[(k + 1) % n], B[(k + 1) % n], B[k]))
+        if tapa: bm.faces.new(L[0]); bm.faces.new(L[-1])
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+        if gruix: bmesh.ops.solidify(bm, geom=bm.faces[:], thickness=gruix); bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+        return obj('abric', bm, mat, True, on)
+    def corba(T_, t):                                        # interpolació suau per punts (t, valor)
+        for (a, va), (b_, vb) in zip(T_, T_[1:]):
+            if t <= b_: u = (t - a) / (b_ - a); u = u * u * (3 - 2 * u); return va + (vb - va) * u
+        return T_[-1][1]
+    AMP = [(0, .04), (.04, .085), (.1, .15), (.17, .188), (.27, .172), (.55, .165), (1, .205)]; FON = [(0, .03), (.05, .05), (.15, .07), (.3, .075), (1, .095)]; LL = 1.12; N = 56; inc = r.uniform(-.02, .02)
+    def cos_(t, a):
+        w, d = corba(AMP, t), corba(FON, t); q = .02 + .3 * max(0, t - .1) ** .9; c, s = math.cos(a), math.sin(a)
+        ona = math.sin(a * 5 + F[0] + .7 * math.sin(t * 3 + F[1])) * .6 + math.sin(a * 9 + F[2] - t * 1.2) * .4 + .5 * noise.noise(Vector((c * 2, s * 2 + llavor, t * 3)))
+        k = 1 + q * ona; px = -.075 - .004 + d * s * k * (1.15 if s < 0 else .8); pz = w * math.copysign(abs(c) ** .8, c) * (1 + (k - 1) * .45)
+        caiguda = .085 * (abs(pz) / .17) ** 2 * (1 - t)                                # les espatlles, més avall que el coll
+        return (min(9.972, x + .16 + px), y - .05 - LL * t - caiguda - .012 * math.sin(a * 5 + F[0]) * t, z + pz + inc * t)
+    tela([[cos_(t, 2 * math.pi * k / N) for k in range(N)] for t in [(j / 34) ** 1.15 for j in range(35)]])
+    for s_ in (-1, 1):                                       # les mànigues: buides, una mica doblegades pel colze
+        files = []; g = r.uniform(.012, .04)
+        for j in range(23):
+            t = j / 22; cx_ = x + .085 - g * math.sin(t * math.pi) - .02 * t; cy = y - .135 - .7 * t; cz = z + s_ * (.115 + .072 * math.sin(min(1, t * 4.5) * math.pi / 2)) + inc * t
+            ra, rb = corba([(0, .03), (.12, .056), (.3, .054), (1, .047)], t), corba([(0, .03), (.15, .05), (.55, .036), (1, .042)], t); arr = .16 * math.exp(-((t - .5) / .16) ** 2) + .05
+            files.append([(cx_ + rb * math.sin(a) * (1 + arr * math.sin(t * 46 + F[3] + 1.5 * math.cos(a))), cy + .012 * math.cos(a) * s_, cz + ra * .82 * math.cos(a) * (1 + .1 * math.sin(a * 3 + F[4] + t * 4))) for a in [2 * math.pi * k / 20 for k in range(20)]])
+        tela(files)
+    files = []                                               # la caputxa: una bossa buida i xafada, que cau del coll en punxa, amb plecs de través
+    for j in range(25):
+        t = j / 24; w = corba([(0, .06), (.18, .112), (.45, .118), (.8, .075), (1, .02)], t); d = corba([(0, .012), (.3, .024), (.7, .03), (1, .008)], t)
+        files.append([(x + .062 - .022 * math.sin(t * 1.9) + d * math.sin(a) * (1 + .1 * math.sin(a * 3 + F[5])) - .009 * math.sin(t * 17 + 2.4 * abs(math.cos(a)) + F[5]) * math.sin(math.pi * t), y - .055 - .27 * t + .05 * math.cos(a) ** 2 * (t - .75) * (1 - t) * 2, z + w * math.cos(a) * (1 + .05 * math.sin(a * 4 + F[6] + t * 5)) + (inc + .02 * math.sin(F[7])) * t) for a in [2 * math.pi * k / 36 for k in range(36)]])
+    tela(files, 0, True)
+    tub([(x + .06, y - .06, z - .025), (x + .01, y + .012, z - .008), (x + .01, y + .012, z + .008), (x + .06, y - .06, z + .025)], .005, 'corda', on=on, rodo=.02)      # la beta
+
+
 def objectes():
     A = 'baix'
     # ---- la bomba gran: la voluta (de cara, eix z), les brides amb cargols, els peus i les boques ----
@@ -355,9 +396,7 @@ def objectes():
     # ---- la resclosa: tres abrics penjats (un groc) i botes de goma a sota ----
     for k, zz in enumerate((.65, 1.65, 2.15)):
         mat = 'abric2' if k == 1 else 'abric'
-        b(9.8, 7.62, zz, .16, .98, .40, mat, bisell=.05, sacs=.012, on=ATLES[A]); b(9.8, 8.5, zz, .2, .14, .46, mat, bisell=.05, sacs=.01, on=ATLES[A])
-        for s_ in (-1, 1): b(9.79, 7.75, zz + s_ * .23, .12, .75, .1, mat, bisell=.04, sacs=.01, gir=0, on=ATLES[A])
-        b(9.88, 8.42, zz, .1, .22, .24, mat, bisell=.05, sacs=.01, on=ATLES[A])                # la caputxa, plegada a l'esquena
+        abric(9.79, 8.72, zz, mat, 3 + k, A)
     for k, zz in enumerate((.55, 1.1, 1.6, 2.3)):
         for s_ in (-.07, .07):
             q = zz + s_; C.torn(9.6 - k * .05, 7.0, q, [(0, 0), (.06, 0), (.065, .02), (.06, .33), (.065, .35), (0, .35)], 'goma', 14, None, ATLES[A]); b(9.53 - k * .05, 7.0, q, .16, .07, .1, 'goma', bisell=.02, on=ATLES[A])
@@ -375,6 +414,14 @@ def objectes():
         for y in (12.18, 12.88, 13.58): b(xx, y, 4.966, 1.0, .05, .022, 'ferro', bisell=.005, on=ATLES[M_]); [cil(xx + k * .24, y + .025, 4.976, .011, .006, 'z', 'acer', M_, 8) for k in (-2, -1, 0, 1, 2)]
     b(29.2, 12.06, 4.965, .06, 1.68, .03, 'ferro', bisell=.005, on=ATLES[M_]); b(29.72, 13.0, 4.975, .3, .2, .006, 'esmalt', bisell=.002, on=ATLES[M_])
     for xx in (29.12, 29.28): b(xx, 12.75, 4.31, .03, .22, .03, 'acer', bisell=.006, on=ATLES[M_])
+    # ---- el vidre glaçat del menjador: els travessers, els muntants i el bastiment del pas (1718) ----
+    for x0, x1 in ((1, 9), (10.4, 18)):
+        for y, h in ((12.9, .06), (14.54, .06)): b((x0 + x1) / 2, y, 3.55, x1 - x0, h, .16, 'ferro', bisell=.008, on=ATLES[M_])
+        x = x0 + 1.6
+        while x < x1 - .5: b(x, 12.95, 3.55, .05, 1.6, .09, 'ferro', bisell=.006, on=ATLES[M_]); x += 1.6
+    for xx in (8.96, 10.44): b(xx, 12, 3.55, .11, 2.46, .2, 'ferro', bisell=.01, on=ATLES[M_])
+    b(9.7, 14.34, 3.55, 1.59, .11, .2, 'ferro', bisell=.01, on=ATLES[M_])
+    for xx in (1.03, 17.97): b(xx, 12.95, 3.55, .06, 1.6, .12, 'ferro', bisell=.006, on=ATLES[M_])
     # ---- el menjador: la cuineta, l'olla, el pa, les cadires amb respatller i un prestatge ----
     for xx in (1.42, 1.84): C.torn(xx, 12.895, .33, [(0, 0), (.16, 0), (.16, .015), (.1, .02), (0, .02)], 'negre', 20, None, ATLES[M_])
     C.torn(6.3, 12.78, 1.7, [(0, 0), (.17, 0), (.18, .02), (.18, .2), (.19, .21), (0, .21)], 'acer', 28, None, ATLES[M_]); cil(6.3, 12.99, 1.7, .025, .04, 'y', 'negre', M_, 10)
@@ -691,7 +738,7 @@ def imatges():
               'menjador': ((5, 14.8, 5.8), (11.5, 13.1, 3), 57), 'oficines': ((4, 19.1, 5.7), (10.5, 17.3, 2.6), 57), 'replà': ((1.6, 19.3, 5.7), (-5.5, 17.2, 1.8), 62),
               'caseta': ((-15.15, 25.8, 5.8), (-19.4, 24.1, 2.4), 64), 'vidre': ((100.3, 9.4, 7.7), (122, 8.4, 3), 58),
               'cantina': ((12.6, 14.5, 2.9), (7.6, 12.9, 1.6), 50), 'cuineta': ((4.2, 13.9, 2.6), (2, 12.7, .4), 45), 'escriptoris': ((6.6, 18.3, 4.2), (4.4, 17, .9), 55), 'armari': ((28.2, 13.6, 6.), (29.4, 12.9, 4.9), 60),
-              'caixa': ((-17.3, 24.3, 3.7), (-18.35, 23.4, 4.85), 40)}
+              'abrics': ((8.1, 8.9, 2.6), (9.9, 8.1, 1.3), 50), 'passadis': ((12.8, 14.9, 5.7), (7, 13, 3.6), 62), 'caixa': ((-17.3, 24.3, 3.7), (-18.35, 23.4, 4.85), 40)}
     for nom, (a, q, f) in VISTES.items():
         if '--nomes' in ARGS and nom not in ARGS[ARGS.index('--nomes') + 1].split(','): continue
         c.angle = math.radians(f); o.location = P(*a); o.rotation_euler = (P(*q) - P(*a)).to_track_quat('-Z', 'Y').to_euler()

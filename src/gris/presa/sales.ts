@@ -144,7 +144,7 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
     terraM.roughnessNode = mix(float(0.85), float(0.08), bassal);
     const caixa = (w: number, h: number, d: number, x: number, y: number, z: number, m: THREE.Material) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); o.receiveShadow = true; g.add(o); return o; };
     caixa(6.4, 0.2, 14, 5.5, 6.915, -7.02, terraM);      // (1,5 cm per sobre del llindar: a la mateixa alçada, pampalluguejaven, 1669)
-    caixa(0.3, 4.4, 14, 2.25, 9.1, -7, mur); caixa(0.3, 4.4, 14, 8.75, 9.1, -7, mur); caixa(6.8, 0.3, 14, 5.5, 11.45, -7, mur);
+    caixa(0.3, 4.4, 14, 2.25, 9.1, -7.02, mur); caixa(0.3, 4.4, 14, 8.75, 9.1, -7.02, mur); caixa(6.8, 0.3, 14, 5.5, 11.45, -7.02, mur);      // (darrere del pla de la sala: al mateix, pampalluguejaven)
     vesteix('metall', [-3, -7, -11].map((z) => { const o = new THREE.Group(); o.position.set(5.5, 11.27, z); o.rotation.y = Math.PI / 2; g.add(o); return { nom: 'barraLlum', pare: o, grisos: [] }; }), 'trastos');      // els llums de la galeria
     // (1483) la boca, cap al llac buit: el cel clar, la riba de l'altra banda, el fang del llac i un bri d'aigua que hi queda (abans, un pla gris), i la
     // claror de fora que entra per la galeria
@@ -155,7 +155,10 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
  }
   // (1483) la porta de dins gira sobre la frontissa (a z = 5) cap a la sala de bombes: corrent, passava pel davant del penjador
   const portaFora = solta(2.7, 8.3, 7, 10.7, 0.02, 0.16, '#a4553f'), portaDins = b.solta(10.09, 7, 4.1, 0.14, 2.35, 1.8, '#a4553f', { pivot: [0, 1.175, 0.9] });
-  const aigua1 = new THREE.Mesh(new THREE.PlaneGeometry(9, FONS).rotateX(-Math.PI / 2), aiguaDins({ x0: 1, x1: 10, z0: 0, z1: FONS, fons: 7, sostre: 11.1, llums: [[3.4, 3.1, 1.2, 0.22], [7.6, 3.1, 1.2, 0.22]] })); aigua1.position.set(5.5, 7.45, FONS / 2); scene.add(aigua1);
+  // (1717) l'aigua continua per la galeria, fins al llac: la mateixa làmina, en dos trossos perquè la de dins es buida; cap vora al llindar
+  const LLUMS_A: [number, number, number, number][] = [[3.4, 3.1, 1.2, 0.22], [7.6, 3.1, 1.2, 0.22]], aigua = (x0: number, x1: number, z0: number, z1: number, obert: ('z0' | 'z1')[]) => {
+    const a = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, z1 - z0).rotateX(-Math.PI / 2), aiguaDins({ x0, x1, z0: -14, z1: FONS, fons: 7, sostre: 11.1, llums: LLUMS_A, obert })); a.position.set((x0 + x1) / 2, 7.45, (z0 + z1) / 2); scene.add(a); return a; };
+  const aigua1 = aigua(1, 10, 0, FONS, ['z0']); aigua(2.4, 8.6, -13.88, 0, ['z0', 'z1']);
   // el terra mullat quan s'ha buidat: fosc i brillant, i s'asseca a poc a poc; on fa clot, el bassal s'hi queda més
   const moll = uniform(0), mollM = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false });      // (sense llum: enfosqueix i prou; amb llum, els focus el tornaven gris)
   { const pw = positionWorld, n = mx_noise_float(pw.mul(vec3(0.7, 0, 0.7))).mul(0.5).add(0.5).add(mx_noise_float(pw.mul(3)).mul(0.12));
@@ -239,9 +242,9 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
 
   // ---- 5 · El menjador, darrere d'un vidre glaçat ----
   terra(1, 18, 12); sostre(1, 18, 15.4); pX(18, 12, 15.4, 0, FONS, [4.1, 5.7, 2.3]); pX(0.7, 12, 15.4, 0, FONS, [3.7, 6.2, 2.6]); pZ(-G, 12, 15.4, 1, 18); pZ(FONS, 12, 15.4, 1, 18);
-  for (const [x0, x1] of [[1, 9], [10.4, 18]]) { cx(x0, x1, 12, 12.9, 3.5, 3.6, FERRO); cx(x0, x1, 14.6, 15.4, 3.5, 3.6, FERRO); vidre(scene, x1 - x0, 1.7, V((x0 + x1) / 2, 13.75, 3.55), 0, 0.55, 0.08); for (let x = x0 + 1.6; x < x1 - 0.5; x += 1.6) peca(scene, new THREE.BoxGeometry(0.05, 1.7, 0.06), '#2f3437', V(x, 13.75, 3.55)); const s = solta(x0, x1, 12.9, 14.6, 3.5, 3.6, FERRO); s.mesh.visible = false; }
+  for (const [x0, x1] of [[1, 9], [10.4, 18]]) { cx(x0, x1, 12, 12.9, 3.5, 3.6, FERRO); cx(x0, x1, 14.6, 15.4, 3.5, 3.6, FERRO); vidre(scene, x1 - x0, 1.7, V((x0 + x1) / 2, 13.75, 3.55), 0, 0.55, 0.08); const s = solta(x0, x1, 12.9, 14.6, 3.5, 3.6, FERRO); s.mesh.visible = false; }
   cx(9, 10.4, 14.4, 15.4, 3.5, 3.6, FERRO);
-  // el vidre ja no és una placa blanca: perfils, el nom pintat, i un cartell de la Kessel a dins (1378)
+  // el vidre ja no és una placa blanca: perfils i bastiment (cuits amb la sala, models/sales.py; 1718), el nom pintat, i un cartell de la Kessel a dins (1378)
   rotul(scene, T.retols.menjador, V(14.4, 14.1, 3.6), 1.4, 0.22, 0, '#3b4a52', 0.8); rotul(scene, T.retols.menjador, V(14.4, 14.1, 3.5), 1.4, 0.22, Math.PI, '#3b4a52', 0.8);
   placa(scene, T.retols.nivellDiem, V(13.5, 13.9, FONS - 0.03), 1.1, 0.8, { ry: Math.PI, fons: '#d9cfb3', tinta: '#5a2a1e' });
   placa(scene, T.retols.torns, V(16.6, 13.7, FONS - 0.03), 0.8, 0.45, { ry: Math.PI });
