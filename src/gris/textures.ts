@@ -14,6 +14,7 @@
  *   pugen d'una en una, un fotograma cada una, perquè no hi hagi una estrebada llarga.
  */
 import * as THREE from 'three/webgpu';
+import { TEXTURES_LLEUGERES } from '../detall';
 import { CASA, NAU, POBLE, PRESA } from './mides';
 
 interface Lloc { x: number; z: number; r: number }
@@ -31,6 +32,11 @@ const OPCIONS: ImageBitmapOptions = { premultiplyAlpha: 'none', colorSpaceConver
 
 /** `llesta`: la sencera ja descodificada, que espera torn a la cua per pujar. */
 interface Entrada { t: THREE.Texture; blob: Blob; petita: ImageBitmap; lloc: Lloc; sencera: boolean; llesta: ImageBitmap | null; vol: boolean; carregant: boolean; w: number; h: number }
+
+/** Tanca la imatge d'una textura quan ja és a la gràfica. Només per a textures que no es tornen a pujar ni es clonen. */
+export function tancaImatge(t: THREE.Texture): void {
+  const b = t.image as ImageBitmap; t.onUpdate = () => { t.onUpdate = null; setTimeout(() => { if (t.image === b) b.close(); }, 1000); };
+}
 
 class Textures {
   private totes: Entrada[] = []; private cua: Entrada[] = []; private on = new THREE.Vector3(); private conegut = false;
@@ -92,16 +98,17 @@ class Textures {
    * Posa la imatge i, un cop pujada a la gràfica, la tanca: si no, el navegador en guarda una altra còpia (a la gràfica mateix,
    * a Chrome) mentre la textura viu. Només aquest fitxer torna a pujar aquestes textures, i sempre amb una imatge nova.
    */
-  private puja(t: THREE.Texture, b: ImageBitmap): void {
-    t.image = b; t.needsUpdate = true;
-    t.onUpdate = () => { t.onUpdate = null; setTimeout(() => { if (t.image === b) b.close(); }, 1000); };
-  }
+  private puja(t: THREE.Texture, b: ImageBitmap): void { t.image = b; t.needsUpdate = true; tancaImatge(t); }
 
   /** Descodifica fora del fil principal, com a molt ALHORA a la vegada. */
   private async descodifica(blob: Blob): Promise<ImageBitmap> {
     if (this.obertes >= ALHORA) await new Promise<void>((r) => this.esperen.push(r));
     this.obertes++;
-    try { return await createImageBitmap(blob, OPCIONS); } finally { this.obertes--; this.esperen.shift()?.(); }
+    try {
+      const b = await createImageBitmap(blob, OPCIONS); if (!TEXTURES_LLEUGERES || Math.max(b.width, b.height) <= 2048) return b;
+      // (1725) en un ordinador que va just, els atles de 4096, a la meitat: una quarta part de memòria
+      const m = await createImageBitmap(b, { ...OPCIONS, resizeWidth: b.width / 2, resizeHeight: b.height / 2, resizeQuality: 'high' }); b.close(); return m;
+    } finally { this.obertes--; this.esperen.shift()?.(); }
   }
 }
 

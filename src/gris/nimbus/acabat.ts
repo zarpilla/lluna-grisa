@@ -4,6 +4,7 @@
  */
 import * as THREE from 'three/webgpu';
 import RAPIER from '@dimforge/rapier3d-compat';
+import { tancaImatge } from '../textures';
 import { carregaGlb } from '../glb';
 import { Discard, Fn, If, cameraPosition, float, max, mix, modelWorldMatrixInverse, mx_noise_float, normalLocal, normalView, normalWorld, normalize, output, positionGeometry, positionViewDirection, positionWorld, sin, smoothstep, texture, uniform, uv, vec2, vec3, vec4 } from 'three/tsl';
 import { carregaPeces } from '../peces';
@@ -38,7 +39,7 @@ export class Acabat {
   async carrega(): Promise<void> {
     const tex = async (n: string, srgb = false) => {
       const b = await fetch(`nimbus/${n}.webp`).then((r) => { if (!r.ok) throw new Error(`nimbus/${n}: ${r.status}`); return r.blob(); }), t = new THREE.Texture(await createImageBitmap(b, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }));
-      t.flipY = false; t.anisotropy = 8; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.needsUpdate = true; return t;
+      t.flipY = false; t.anisotropy = 8; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.needsUpdate = true; tancaImatge(t); return t;
     };
     const glb = await carregaGlb.loadAsync('nimbus/nimbus.glb');
     for (const [a, noms] of Object.entries(ATLES)) {      // (d'un en un: descodificats tots alhora, passen el sostre de memòria)

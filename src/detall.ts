@@ -14,3 +14,5 @@ export function recorda(grau: number): void { if (FIX === null) try { localStora
 export const detall = { ombres: 0, herba: 0, terreny: 0 };
 /** El soroll dels materials del terreny es compila en carregar: si aquest ordinador ja anava just, surt d'una textura (soroll-pantalla.ts). */
 export const SOROLL_LLEUGER = DESAT >= 3;
+/** I els atles grossos es carreguen a la meitat (gris/textures.ts). */
+export const TEXTURES_LLEUGERES = DESAT >= 3;

@@ -1,5 +1,6 @@
 /** L'acabat de Cabal per fora: les peces de Blender (models/cabal.py → public/cabal), posades on toca. Els cossos són els de formes.ts; ?gris ensenya les caixes. */
 import * as THREE from 'three/webgpu';
+import { tancaImatge } from '../textures';
 import { carregaGlb } from '../glb';
 import { texture, uv } from 'three/tsl';
 import type { Camp } from './camp';
@@ -25,7 +26,7 @@ export class Acabat {
   async carrega(): Promise<void> {
     const tex = async (n: string, srgb = false) => {
       const b = await fetch(`cabal/${n}.webp`).then((r) => { if (!r.ok) throw new Error(`cabal/${n}: ${r.status}`); return r.blob(); }), t = new THREE.Texture(await createImageBitmap(b, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }));
-      t.flipY = false; t.anisotropy = 8; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.needsUpdate = true; return t;
+      t.flipY = false; t.anisotropy = 8; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.needsUpdate = true; tancaImatge(t); return t;
     };
     const gl = carregaGlb, glb = await gl.loadAsync('cabal/cabal.glb'); this.guarda = (await gl.loadAsync('models/guarda.glb')).scene;
     for (const [n, noms] of Object.entries(ATLES)) {
