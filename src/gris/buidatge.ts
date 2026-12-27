@@ -7,9 +7,10 @@ import * as THREE from 'three/webgpu';
 import { PRESA } from './mides';
 import { GIR_PRESA, dePresa } from './vall';
 import { aPresa } from './zones';
+import { T } from './veus';
 
 /** Les marques: alçada i el que hi ha pintat al costat. Les de baix, velles; la de 12, la d'ara; les de dalt, el que volen. La de 3,3 la pinto jo (no és a presa.py). */
-const MARQUES: [number, string][] = [[3.3, '2·IX·12'], [5.7, '14·III·19'], [7.9, '30·VI·24'], [9.4, '8·II·27'], [12.05, '21·X·31'], [14.1, 'PREVIST'], [16.9, 'PREVIST']];
+const MARQUES: [number, string][] = [[3.3, '2·IX·12'], [5.7, '14·III·19'], [7.9, '30·VI·24'], [9.4, '8·II·27'], [12.05, '21·X·31'], [14.1, T.retols.llac.previst], [16.9, T.retols.llac.previst]];
 /** El camí, en coordenades de la presa (al llarg, cap al llac): baixa per la riba dreta i s'acaba contra la paret. */
 const CAMI: [number, number][] = [[90, 40], [80, 45], [72, 50], [64, 55], [56, 52], [46, 44], [36, 36], [26, 24], [17, 12], [11, 6.2]];
 const RETOL = { llarg: 66, llac: 58.5 };
@@ -28,7 +29,7 @@ export class Buidatge {
     fora.add(this.grup);
     const presa = new THREE.Group(); presa.position.set(PRESA.x, 0, PRESA.z); presa.rotation.y = GIR_PRESA; this.grup.add(presa);
     // les dates, pintades amb calç al costat de l'escala de nivell, i la ratlla de la més baixa
-    for (const [y, t] of MARQUES) { const o = pintat(t, 2.4, 0.62, t === 'PREVIST' ? '#d9c9a2' : '#eeeadf'); o.position.set(-1.98, y + 0.36, 4.035); presa.add(o); }
+    for (const [y, t] of MARQUES) { const o = pintat(t, 2.4, 0.62, t === T.retols.llac.previst ? '#d9c9a2' : '#eeeadf'); o.position.set(-1.98, y + 0.36, 4.035); presa.add(o); }
     { const o = new THREE.Mesh(new THREE.PlaneGeometry(9.4, 0.1), new THREE.MeshStandardNodeMaterial({ color: '#cfcabb', roughness: 0.95 })); o.position.set(-5.5, 3.3, 4.03); presa.add(o); }
     // el camí: llambordes, les de baix més colgades de fang (en falten més)
     const pts = CAMI.map(([x, z]) => aPresa(x, 0, z)), rnd = aleatori(7), q: THREE.Matrix4[] = [], col: THREE.Color[] = [];
@@ -85,9 +86,9 @@ function pintat(t: string, w: number, h: number, color: string, retol = false): 
   g.fillStyle = color; g.textBaseline = 'middle';
   if (retol) {
     g.fillStyle = '#d4ccb6'; g.fillRect(6, 6, c.width - 12, c.height - 12); g.fillStyle = '#2d2924'; g.font = `700 ${c.height * 0.46}px Georgia, serif`; g.textAlign = 'left';
-    g.globalAlpha = 0.5; g.fillText('S▒▒▒A ▒▒ ▒▒L', 26, c.height * 0.5); g.globalAlpha = 1;
+    g.globalAlpha = 0.5; g.fillText(T.retols.llac.retolVell, 26, c.height * 0.5); g.globalAlpha = 1;
     g.strokeStyle = '#3a3128'; g.lineWidth = 9; for (let k = 0; k < 7; k++) { g.beginPath(); g.moveTo(20 + k * 46, c.height * (0.2 + rnd() * 0.15)); g.lineTo(80 + k * 46, c.height * (0.7 + rnd() * 0.15)); g.stroke(); }
-    g.font = `700 ${c.height * 0.36}px Georgia, serif`; g.textAlign = 'right'; g.fillText('1,5 km', c.width - 22, c.height * 0.5);
+    g.font = `700 ${c.height * 0.36}px Georgia, serif`; g.textAlign = 'right'; g.fillText(T.retols.llac.distancia, c.width - 22, c.height * 0.5);
   } else {
     g.font = `italic 700 ${c.height * 0.8}px Georgia, serif`; const m = g.measureText(t).width; if (m > c.width - 16) g.font = `italic 700 ${c.height * 0.8 * (c.width - 16) / m}px Georgia, serif`; g.textAlign = 'left'; g.fillText(t, 8, c.height * 0.55);
     g.globalCompositeOperation = 'destination-out'; for (let k = 0; k < 160; k++) { g.globalAlpha = rnd() * 0.5; g.fillRect(rnd() * c.width, rnd() * c.height, 2 + rnd() * 6, 2 + rnd() * 4); }

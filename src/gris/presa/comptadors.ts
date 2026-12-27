@@ -6,6 +6,7 @@
  */
 import * as THREE from 'three/webgpu';
 import { tempsJoc } from '../temps';
+import { T } from '../veus';
 
 const mat = (color: string, o: { rug?: number; metall?: number } = {}) => new THREE.MeshStandardNodeMaterial({ color: new THREE.Color(color), roughness: o.rug ?? 0.6, metalness: o.metall ?? 0 });
 const FERRO_FOSC = mat('#2f3337', { rug: 0.55, metall: 0.55 }), BISELL = mat('#8c8a80', { rug: 0.35, metall: 0.75 }), CARGOL = mat('#6e6d66', { rug: 0.4, metall: 0.7 });
@@ -28,7 +29,7 @@ function esfera(px: number): THREE.CanvasTexture {
   for (let k = 0; k < 10; k++) { const a = (k / 10) * Math.PI * 2; g.fillText(String(k), Math.sin(a) * R * 0.66, -Math.cos(a) * R * 0.66); }
   // una franja vermella a la zona alta, com als manòmetres de la casa
   g.strokeStyle = '#a8321f'; g.lineWidth = px * 0.022; g.beginPath(); g.arc(0, 0, R * 0.885, -Math.PI / 2 + Math.PI * 1.6, -Math.PI / 2 + Math.PI * 1.95); g.stroke();
-  g.fillStyle = '#3a3631'; g.font = `500 ${Math.round(px * 0.05)}px system-ui, sans-serif`; g.fillText('L/s ×100', 0, -R * 0.3);
+  g.fillStyle = '#3a3631'; g.font = `500 ${Math.round(px * 0.05)}px system-ui, sans-serif`; g.fillText(T.retols.comptador, 0, -R * 0.3);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; ESFERES.set(px, t); return t;
 }
 

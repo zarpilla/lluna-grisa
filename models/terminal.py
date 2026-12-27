@@ -17,6 +17,7 @@ import sales as Sa
 import cisterna as Ci
 import cuina as C
 from cuina import G, M, P, S, b, tub
+from textos import text as txt
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 Sa.OUT = os.path.join(AQUI, '..', 'public', 'terminal')
@@ -239,7 +240,7 @@ def parets():
     for k, (dx, h) in enumerate(((-1.0, .32), (-.8, .36), (-.6, .4), (-.4, .44), (-.2, .48))): b(9.4 + dx, 2.4 + 1.0 - h, .05, .04, h, .02, 'ferro', bisell=.003, on=ATLES[at])
     b(9.75, 2.75, .05, .5, .04, .02, 'ferro', bisell=.002, on=ATLES[at]); b(9.75, 2.79, .05, .04, .5, .02, 'ferro', bisell=.002, on=ATLES[at])
     b(10.3, 2.6, .06, .07, .7, .04, 'fusta', bisell=.004, on=ATLES[at]); b(10.3, 3.2, .06, .26, .14, .12, 'ferro', bisell=.01, on=ATLES[at])
-    Sa.retol('CABAL · TALLER 2', 14.9, 3.5, Z, .75, True, at)
+    Sa.retol(txt('cabalTaller'), 14.9, 3.5, Z, .75, True, at)
     for x in (.3, 7.4, 11.4, 18.4, 23.7): b(x, 0, .283, .34, 1.0, .006, 'franja', bisell=0, on=ATLES[at])
     # la paret de l'esquerra (x = 0): un pilar més i un armari de mànega contra incendis, prim
     b(.04, 1.3, 7.2, .08, .9, .7, 'vermell', bisell=.01, on=ATLES[at]); Sa.cil(.08, 1.75, 7.2, .25, .05, 'x', 'ferro', at, 24)
@@ -265,7 +266,7 @@ def parets():
     for x in (98, 110, 122, 134, 146):
         for dx in (-1.6, 1.6):
             for k in range(5): b(x + dx, 10.96 + k * .12, .12, 1.5, .03, .08, 'xapa', bisell=.002, tomba=.5, on=ATLES[at])
-    Sa.retol('KESSEL S.A. · CABAL', 122, .8, .2, 1.0, True, at)
+    Sa.retol(txt('kesselCabal'), 122, .8, .2, 1.0, True, at)
 
 
 def main():

@@ -14,6 +14,12 @@ export type Part = keyof typeof T.ui.parts;
 /** L'apunta qui canvia de part abans de canviar de pàgina. */
 export function partSeguent(p: Part): void { try { sessionStorage.setItem(CLAU, p); } catch { /* res */ } }
 
+/** Els textos fixos d'index.html (la llengua, el títol, la portada i la ràdio), també de text/ca.json. */
+export function posaTextos(): void {
+  const [titol, sub] = T.ui.parts.inici; document.documentElement.lang = T.llengua; document.title = titol;
+  const p = document.querySelector('#portada .titol'), r = document.getElementById('radio'); if (p) p.innerHTML = `<h1>${titol}</h1><p>${sub}</p>`; if (r) r.textContent = T.noms.vet;
+}
+
 /** Si s'hi arriba des d'una altra part, la portada passa a ser el títol d'aquesta. Ho crida joc.ts, abans de carregar la part. */
 export function posaTitolPart(): void {
   let p: string | null = null; try { p = sessionStorage.getItem(CLAU); sessionStorage.removeItem(CLAU); } catch { /* res */ }

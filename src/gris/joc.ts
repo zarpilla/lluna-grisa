@@ -14,7 +14,7 @@
  */
 import { copia, zonaDesada } from './desa';
 import { engegaEstadistiques } from './estadistiques';
-import { posaTitolPart } from './part';
+import { posaTextos, posaTitolPart } from './part';
 import { engegaPausa } from './pausa';
 import { engegaPartides } from './partides';
 
@@ -30,7 +30,7 @@ const hangar = !epileg && (Q.has('hangar') || (INICI ? INICIS_HANGAR.includes(IN
 const terminal = !epileg && !hangar && (Q.has('terminal') || (INICI ? INICIS_TERMINAL.includes(INICI) : desada === 'terminal'));
 const cisterna = !hangar && !terminal && (Q.has('cisterna') || (INICI ? INICIS_CISTERNA.includes(INICI) : desada === 'cisterna'));
 const presa = !hangar && !cisterna && !terminal && (Q.has('presa') || (INICI ? INICIS_PRESA.includes(INICI) : desada === 'presa'));
-posaTitolPart(); engegaEstadistiques(!copia(), document.documentElement.dataset.part); engegaPartides(); engegaPausa();      // (les partides primer: amb la llista oberta, les tecles són seves)
+posaTextos(); posaTitolPart(); engegaEstadistiques(!copia(), document.documentElement.dataset.part); engegaPartides(); engegaPausa();      // (les partides primer: amb la llista oberta, les tecles són seves)
 /** (1644) Una partida nova comença pel pròleg. No surt amb cap paràmetre de prova, si es ve d'una altra part ni si en aquesta pestanya ja s'ha vist (i encara no s'ha desat res). */
 const proleg = Q.has('proleg') || !INICI && !document.documentElement.dataset.part && !vestit && !barri && !cabalfora && !epileg && !hangar && !terminal && !cisterna && !presa && desada === 'vall' && (Q.has('nou') || !copia() && !vist())
   && !['bot', 'auto', 'vol', 'bici', 'casc', 'qui', 'estil', 'dbg', 'gris', 'tros', 'senseproleg'].some((k) => Q.has(k));

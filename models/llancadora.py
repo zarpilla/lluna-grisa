@@ -17,6 +17,7 @@ import cuina as C
 from peces_cisterna import caixa, rev, anell, disc, hexa, tubx, en, lletra, R, V, GB, ESPAI
 from cuina import G, M, S, obj
 from metall import planxa, rebló, fulla, contorn, cou_oclusio, _rodo, T
+from textos import text as txt
 
 C.LLEU = True
 ON = []
@@ -172,7 +173,7 @@ def porta():
     for y in (-.5, .5):
         caixa((-.47, y, .055), (.2, .075, .02), 'ferro', on, bis=.004); tubx([(-.535, y - .07, .055), (-.535, y + .07, .055)], .024, 'ferro', on, rodo=.001, n=12)
         for x in (-.44, -.39): hexa((x, y, .065), .011, .008, 'acer', on)
-    lletra('SORTIDA', (0, -.52, .0515), .07, 'negre', on); en(None)
+    lletra(txt('sortida'), (0, -.52, .0515), .07, 'negre', on); en(None)
     # l'estrep, amb la planxa foradada, i les dues baranes
     for x in (.3, .9): tubx([(x, .66, 1.45), (x, .5, 1.66), (x, .42, 1.72)], .018, 'ferro', on, rodo=.04, n=8)
     caixa((.6, .42, 1.7), (.7, .03, .2), 'ferro', on, bis=.006)
@@ -216,7 +217,7 @@ def darrere():
         rev((c[0], c[1], .12), [(.15, 0), (.13, .06), (.06, .14), (0, .16)], 'cremat', on, 'z', 24, base=False)      # el con de dins i els àleps
         for k in range(8): a = k * math.pi / 4; caixa((c[0] + .23 * math.cos(a), c[1] + .23 * math.sin(a), .16), (.2, .012, .07), 'ferro', on, R(a), bis=.002)
         for k in range(3): a = math.pi / 2 + (k - 1) * .9; tubx([(c[0] + .5 * math.cos(a), c[1] + .5 * math.sin(a), .01), (c[0] + .5 * math.cos(a), c[1] + .5 * math.sin(a), .12), (c[0] + .37 * math.cos(a), c[1] + .37 * math.sin(a), .16)], .02, 'ferro', on, rodo=.05, n=8)
-    fulla(0, 2.2, .7, .3, .04, .018, .014, 'porta', on); lletra('KESSEL S.A.', (0, 2.2, .034), .085, 'negre', on)
+    fulla(0, 2.2, .7, .3, .04, .018, .014, 'porta', on); lletra(txt('kessel'), (0, 2.2, .034), .085, 'negre', on)
     for s in (-1, 1): rev((s * 1.1, 2.25, .015), [(.06, 0), (.06, .02), (.05, .03), (.03, .06), (0, .065)], 'vermell', on, 'z', 18)
     en(None)
     # els quatre coets petits de maniobra, a les cantonades

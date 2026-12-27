@@ -19,6 +19,7 @@ from nimbus import tubx
 from peces_cisterna import caixa, rev, anell, disc, hexa, en, lletra, R, V, GB
 from cuina import G, M, S, obj
 from metall import cou_oclusio, T
+from textos import text as txt
 
 PI, TAU = math.pi, math.tau
 ATLES = {k: {} for k in ('pont', 'canonada', 'boca', 'roca')}
@@ -99,8 +100,8 @@ def pont():
     for k in range(18): x = -34 + k * 4; tubx([(x, 30.5, -DZ), (x, 30.5, -DZ - .9), (x, 28.8, -DZ - .9), (x, 28.8, -DZ)], .04, 'ferro', on, rodo=.02)
     for zz, g_ in ((-DZ - 1., PI), (DZ + .1, 0)):                          # cap a Cabal, el de la Kessel; cap a la presa, el d'abans, picat a la pedra
         en(T(0, 30.35 if g_ else 30.2, zz) @ R(g_, 'y'))
-        if g_: caixa((0, -.1, 0), (6.6, 1.5, .08), 'crema', on, bis=.02); lletra('PAS TANCAT', (0, .12, .045), .62, 'fosc', on); lletra('KESSEL S.A. · GRÀCIES', (0, -.5, .045), .34, 'fosc', on)
-        else: caixa((0, -.05, .02), (7.6, 1.3, .16), 'dovella', on, bis=.04); lletra('PONT DE LESSA', (0, -.08, .105), .72, 'fosc', on)
+        if g_: caixa((0, -.1, 0), (6.6, 1.5, .08), 'crema', on, bis=.02); lletra(txt('pasTancat'), (0, .12, .045), .62, 'fosc', on); lletra(txt('kesselGracies'), (0, -.5, .045), .34, 'fosc', on)
+        else: caixa((0, -.05, .02), (7.6, 1.3, .16), 'dovella', on, bis=.04); lletra(txt('pontLessa'), (0, -.08, .105), .72, 'fosc', on)
         en(None)
     for k in range(9):                                                  # els broquets, i els blocs caiguts a la riba
         x = -32 + k * 8; caixa((x, 30.75, DZ + .5), (.3, .2, .9), 'dovella', on, bis=.03)
@@ -115,10 +116,10 @@ def canonada():
         for q in (x + .0, x + 7.88): anell((q, Y, 0), r - .05, r + .24, .12, 'coure', on, 'x', 28)
         for j in range(14): a = TAU * j / 14; hexa((x - .1, Y + math.cos(a) * (r + .13), math.sin(a) * (r + .13)), .055, .34, 'ferro', on, 'x')
         for q in (2.6, 5.3): anell((x + q, Y, 0), r, r + .035, .09, 'ferro', on, 'x', 28)
-    for zz, g_ in ((r + .01, 0), (-r - .01, PI)): en(T(0, Y, zz) @ R(g_, 'y')); [lletra(t, (x, -.36, .0), 1.15, 'fosc', on) for t, x in (('CONFRARIA', -5.2), ("DE L'AIGUA", 3.6))]; en(None)
+    for zz, g_ in ((r + .01, 0), (-r - .01, PI)): en(T(0, Y, zz) @ R(g_, 'y')); [lletra(t, (x, -.36, .0), 1.15, 'fosc', on) for t, x in ((txt('confraria1'), -5.2), (txt('confraria2'), 3.6))]; en(None)
     en(T(13.8, Y, 0)); caixa((0, 0, 0), (1.9, 2.75, 2.75), 'fosc', on, bis=.5); [caixa((s * .7, 0, 0), (.14, 2.95, 2.95), 'acer', on, bis=.5) for s in (-1, 1)]       # el pedaç de la Kessel, amb la clau de pas
     rev((0, 1.35, 0), [(.3, 0), (.3, .3), (.13, .42), (.09, 1.3)], 'ferro', on, 'y', 14); anell((0, 2.62, 0), .52, .62, .09, 'vermell', on, 'y', 26); [caixa((0, 2.66, 0), (1.1, .06, .07), 'vermell', on, R(PI * k / 3, 'y'), bis=.02) for k in range(3)]
-    for s in (-1, 1): en(R(0 if s > 0 else PI, 'y')); lletra('KESSEL S.A.', (0, -.1, 1.385), .27, 'blanc', on); en(None); en(T(13.8, Y, 0))
+    for s in (-1, 1): en(R(0 if s > 0 else PI, 'y')); lletra(txt('kessel'), (0, -.1, 1.385), .27, 'blanc', on); en(None); en(T(13.8, Y, 0))
     en(None)
     # la passera de sobre, amb la barana a trossos
     for k in range(60):
@@ -175,8 +176,8 @@ def boca():
     caixa((0, H + 1.4, ZF + .9), (W * 2 + 3, 3.2, 2.6), 'fosc', on, bis=.08); [caixa((-W + 1.4 + k * 2.85, H + 1.4, ZF + 2.22), (2.6, 2.6, .08), 'llis', on, bis=.03) for k in range(14)]
     for k in range(5): caixa((0, H - .5 - k * .62, ZF - 1.2), (W * 2 - 1, .58, .3), 'planxes', on, bis=.04)                   # la porta, enrotllada a dalt
     # les lletres, i el rètol de sota
-    en(T(0, 36.4, ZF)); [caixa((x, 2.6, .12), (.3, 7.6, .24), 'ferro', on, bis=.02) for x in (-13.6, -4.6, 4.6, 13.6)]; [caixa((0, h, .3), (29.5, .22, .22), 'ferro', on, bis=.02) for h in (.4, 4.9)]; lletra('CABAL', (0, 0, .52), 8.2, 'crema', on); en(None)
-    en(T(0, H + 5.3, ZF)); lletra('KESSEL S.A. · SORTIDA DE GUARDES', (0, 0, .03), 1.25, 'blanc', on); en(None)
+    en(T(0, 36.4, ZF)); [caixa((x, 2.6, .12), (.3, 7.6, .24), 'ferro', on, bis=.02) for x in (-13.6, -4.6, 4.6, 13.6)]; [caixa((0, h, .3), (29.5, .22, .22), 'ferro', on, bis=.02) for h in (.4, 4.9)]; lletra(txt('cabal'), (0, 0, .52), 8.2, 'crema', on); en(None)
+    en(T(0, H + 5.3, ZF)); lletra(txt('sortidaGuardes'), (0, 0, .03), 1.25, 'blanc', on); en(None)
     # els focus, la passarel·la i l'escala
     for x in (-15.5, -5.2, 5.2, 15.5): en(T(x, H + 3.6, ZF + 2) @ R(.7, 'x')); caixa((0, 0, .3), (1.5, .9, .6), 'ferro', on, bis=.06); caixa((0, 0, .62), (1.3, .7, .05), 'blanc', on, bis=.02); en(None)
     for s in (-1, 1):

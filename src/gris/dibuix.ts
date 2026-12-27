@@ -19,12 +19,13 @@ import { CASA } from './mides';
 import { AIRE, type Caixa } from './guio';
 import { POBLE } from './mides';
 import { textures } from './textures';
+import { T } from './veus';
 
 const sat = (c: any, k: any) => mix(vec3(dot(c, vec3(0.3, 0.55, 0.15))), c, k);
 
 const CAIXES = 12;
 /** Els estils: tots surten de la mateixa imatge (color, color sense llum, normal i profunditat); només canvia el pas final. */
-export const ESTILS = { refugi: 'Gravat a fora, tinta a dins', tinta: 'Tinta', gravat: 'Gravat' };
+export const ESTILS = T.ui.estils;
 export type Estil = keyof typeof ESTILS;
 
 export class Dibuix {
@@ -48,7 +49,7 @@ export class Dibuix {
   /** El següent estil, amb el realista al mig de la volta. Torna el nom. */
   async seguent(pas = 1): Promise<string> {
     const tots = Object.keys(ESTILS) as Estil[], i = (this.actiu ? tots.indexOf(this.estil) + 1 : 0) + pas, n = tots.length + 1, j = (i + n) % n;
-    if (j) this.estil = tots[j - 1]; await this.posa(j > 0); return j ? ESTILS[this.estil] : 'Realista';
+    if (j) this.estil = tots[j - 1]; await this.posa(j > 0); return j ? ESTILS[this.estil] : T.ui.estilRealista;
   }
 
   /** Carrega el que cal el primer cop. */

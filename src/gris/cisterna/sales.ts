@@ -10,6 +10,7 @@ import { Caixes, type Solta } from '../caixes';
 import type { AcabatSales } from '../presa/acabat';
 import { PLANTA, llancadora } from '../llancadora';
 import { vesteix } from '../portes';
+import { T } from '../veus';
 import { banc, cabinaVet, caixaEines, carroRecanvis, cistell, contenidors, granota, prestatge, rentadora } from './mobles';
 import { aiguaPurga, armari as feArmari, bocaAcoblament, bomba, cabina6, trapa as feTrapa, valvulaManega } from './peces';
 import { esferaTex } from '../terminal/sales';
@@ -76,7 +77,7 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
   ['↘', '↑', '↙'].forEach((f, i) => placa(scene, f, V(-42.5 + i * 0.8, 1.66, 0.385), 0.16, 0.13, { fons: '#e9d9a8', px: 52 }));
   const agullaSoroll = peca(scene, new THREE.BoxGeometry(0.02, 0.24, 0.01), '#f2e7c9', V(-39.9, 1.2, 0.395)); agullaSoroll.geometry.translate(0, 0.12, 0);
   cx(-40.2, -39.6, 1.08, 1.5, 0.33, 0.36, '#23211e', false);
-  const pantalla = placa(scene, 'NIMBUS ·\nKESSEL S.A.', V(-35.5, 1.45, 0.7), 1.3, 0.62, { rx: -0.5, fons: '#18221c', tinta: '#7dffb0' });
+  const pantalla = placa(scene, T.retols.cisterna.pantalla, V(-35.5, 1.45, 0.7), 1.3, 0.62, { rx: -0.5, fons: '#18221c', tinta: '#7dffb0' });
   // la bodega: setze contenidors, dues fileres de vuit
   for (let i = 0; i < 8; i++) for (const z of [0.35, 1.95]) cx(-24.6 + i * 1.85, -23.1 + i * 1.85, 0, 2.1, z, z + 1.3, i % 2 ? '#7a8590' : '#86929c');
   const contenidorsGris = contenidors(scene, Array.from({ length: 8 }, (_, i) => -24.6 + i * 1.85), 1.5, 2.1, 3.25, 0.35);      // (1557) costelles, barres, cantoners i plaques
@@ -89,7 +90,7 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
   const peces = Object.fromEntries(Object.entries(PECES_BOMBA).map(([k, p]) => [k, peca(scene, GEO_BOMBA[k as keyof typeof GEO_BOMBA], TOCA, p.clone())])) as unknown as Record<keyof typeof PECES_BOMBA, THREE.Mesh>;
   // l'altre rodet, el que es queda (la placa en diu dos: 1490), del color de la bomba perquè no sembli que també es toca
   const rodet2 = peca(scene, new THREE.TorusGeometry(0.07, 0.03, 8, 18), '#7b8288', V(-5.304, 0.736, 1.15));
-  placa(scene, 'BOMBA DE MÀNEGA\nDOS RODETS: CADA UN, MITJA FORÇA\nUN SOL ACOBLAMENT: SENSE, RES', V(-8.4, 1.75, 0.03), 1.6, 0.6);
+  placa(scene, T.retols.cisterna.bomba, V(-8.4, 1.75, 0.03), 1.6, 0.6);
   cx(-2.4, -1.6, 1.4, 2.2, 0, 0.12, '#e6dfcd', false);
   const agullaBomba = peca(scene, new THREE.BoxGeometry(0.025, 0.32, 0.01), '#23211e', V(-2, 1.5, 0.16)); agullaBomba.geometry.translate(0, 0.16, 0);
   const trapa = feTrapa(scene, V(-0.15, 0, 3.2));
@@ -111,7 +112,7 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
     const valvula = valvulaManega(scene, V(x0 + 1.1, 1.05, M.z0), ENCALLADES.includes(i), M.alt);
     return { x0, x1, llum, aigua, valvula };
   });
-  const ventall = placa(scene, 'MÀNEGA · TRAM 1', V(M.x0 + 2.4, 1.6, M.z0 + 0.02), 0.9, 0.3);      // (1621) passada la vàlvula: a x0 + 0,5 la càmera de l'entrada el tenia a tocar (un pla blanc)
+  const ventall = placa(scene, T.retols.cisterna.tram, V(M.x0 + 2.4, 1.6, M.z0 + 0.02), 0.9, 0.3);      // (1621) passada la vàlvula: a x0 + 0,5 la càmera de l'entrada el tenia a tocar (un pla blanc)
   // a l'altre extrem: el vidre glaçat de la sala d'acoblament, i l'ombra de darrere
   const finestraMg = finestraGent(scene, V(M.x1 - 1.4, 1.1, M.z1 - 0.005), 2.3, 1.58, { gir: Math.PI, peus: -1.1, marc: 'marcMg' });
   cx(M.x1 - 2.6, M.x1 - 0.2, -G, 0, M.z1 + 0.3, M.z1 + 1.4, BLANC); cx(M.x1 - 2.6, M.x1 - 0.2, 0, M.alt, M.z1 + 1.4, M.z1 + 1.7, BLANC);
@@ -132,11 +133,11 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
   // l'acoblament: la trapa per on surt, els comptadors i el vidre glaçat
   const bocaGris = bocaAcoblament(scene, V(80, 0.75, 3.1));
   for (let i = 0; i < 6; i++) cx(82.5 + i * 1.1, 83.3 + i * 1.1, 0.9, 1.7, 0.02, 0.2, '#e6dfcd', false);
-  for (let i = 0; i < 6; i++) esfera(82.9 + i * 1.1, 1.3, 0.205, 0.33, ['AQUA', 'FERRUM', 'TERRA-2', 'LESSA', 'CABAL', 'NIMBUS'][i]);
+  for (let i = 0; i < 6; i++) esfera(82.9 + i * 1.1, 1.3, 0.205, 0.33, T.retols.cisterna.comptadors[i]);
   // els vestidors: les granotes penjades, la bugaderia, el cistell de les brutes, el banc amb la caixa d'eines i l'armari
   const granotes = Array.from({ length: 12 }, (_, i) => granota(scene, V(90.75 + i * 0.4, 1.78, 0.35), i % 3 ? '#8d9297' : '#9aa0a5')); granotes.forEach((g) => (g.rotation.y = 0.65));      // (1561) les granotes, de debò
   cx(90.4, 95.6, 1.8, 1.86, 0.1, 0.6, FERRO);
-  cx(96.4, 97.8, 0, 1.28, 0.1, 1.3, BLANC); const rentadoraGris = rentadora(scene, 97.1, 1.3); const comptadorBug = placa(scene, 'PENJADES 12 · ENTREN 0 · SURTEN 0', V(97.1, 1.75, 0.03), 1.4, 0.22, { fons: '#1d2124', tinta: '#e8e2c0' });
+  cx(96.4, 97.8, 0, 1.28, 0.1, 1.3, BLANC); const rentadoraGris = rentadora(scene, 97.1, 1.3); const comptadorBug = placa(scene, T.retols.cisterna.granotes, V(97.1, 1.75, 0.03), 1.4, 0.22, { fons: '#1d2124', tinta: '#e8e2c0' });
   const cistellGris = cistell(scene, V(98.95, 0, 0.7)); solta(98.5, 99.4, 0, 0.7, 0.3, 1.1, BLANC).mesh.visible = false;
   const bancGris = banc(scene, 92.5, 94.4, 4.7, 5.2, 0.45); solta(92.5, 94.4, 0, 0.45, 4.66, 5.24, FUSTA).mesh.visible = false; const caixa = caixaEines(scene, V(93.4, 0.6, 4.95), TOCA);
   const armari = feArmari(scene, 100.2, 101.8, 0.1, 1.15, 2.3);
@@ -158,18 +159,18 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
   const cables = [120.0, 120.5, 121.0].map((x) => placa(scene, '·', V(x, 1.1, 1.21), 0.42, 0.18, { fons: '#2a2c2e', tinta: '#e8e2c0' }));
   const llumAdaptador = peca(scene, new THREE.SphereGeometry(0.07, 12, 8), '#3a2a20', V(121.35, 1.0, 0.8));
   // comptadors: el quadre de torns, el panell de la purga (vàlvules A i B), el comptador gran i el vidre del cap de torn
-  cx(123, 126, 1.0, 2.4, 0.02, 0.12, '#e6dfcd', false); const quadreTorns = placa(scene, 'QUADRE DE TORNS\n1 · RUTA  2 · RUTA  6 · —', V(124.5, 1.7, 0.13), 2.8, 1.2);
+  cx(123, 126, 1.0, 2.4, 0.02, 0.12, '#e6dfcd', false); const quadreTorns = placa(scene, T.retols.cisterna.torns, V(124.5, 1.7, 0.13), 2.8, 1.2);
   cx(127.4, 130.6, 0.5, 2.2, 0.02, 0.3, FERRO);
   // (2026-12-24) la purga ja no s'hi desvia: perd per fora, i l'aigua de la 6 ve del gel (nimbus/main.ts)
-  placa(scene, 'PURGA: PERD PER FORA.\nCOM QUE ÉS A FORA,\nNO ES COMPTA.', V(129, 1.5, 0.32), 1.3, 0.62, { fons: '#e8e4da', tinta: '#2a2c2e' });
-  const agullaGran = peca(scene, new THREE.BoxGeometry(0.03, 0.4, 0.01), '#23211e', V(132, 1.6, 0.16)); agullaGran.geometry.translate(0, 0.2, 0); cx(131.4, 132.6, 1.2, 2.2, 0.02, 0.14, '#e6dfcd', false); esfera(132, 1.6, 0.145, 0.48, 'NIMBUS', false);
+  placa(scene, T.retols.cisterna.purga, V(129, 1.5, 0.32), 1.3, 0.62, { fons: '#e8e4da', tinta: '#2a2c2e' });
+  const agullaGran = peca(scene, new THREE.BoxGeometry(0.03, 0.4, 0.01), '#23211e', V(132, 1.6, 0.16)); agullaGran.geometry.translate(0, 0.2, 0); cx(131.4, 132.6, 1.2, 2.2, 0.02, 0.14, '#e6dfcd', false); esfera(132, 1.6, 0.145, 0.48, T.retols.cisterna.nimbus, false);
   finestraGent(scene, V(133.25, 1.35, 0.02), 1.05, 1.4, { peus: -1.35, marc: 'marcCap', terra: 0, recorregut: 0.16 });
   // l'hangar: les dues que volen, la 6 al racó i la cabina de control (una finestra amb llum, amunt, al fons)
   // les llançadores (models/llancadora.py, amb src/gris/llancadora.ts; 1625): aquí només en queda el cos invisible que topa
   NAUS.forEach(([x, z, n, gir]) => { const l = llancadora(n); l.position.set(x, 0, z); l.rotation.y = gir; scene.add(l); b.prisma(PLANTA, x, 0, z, 3.4, gir); });
   cossosNimbus(solta, b);
   const carroGris = carroRecanvis(scene, 161.1, 162, 5.8, 6.8, 0.9); solta(160.8, 162.1, 0, 0.95, 5.8, 6.9, FERRO).mesh.visible = false;      // (1561) el cub gris era això
-  placa(scene, 'FORA DE SERVEI.\nNO HI HA FORA DE SERVEI.', V(165.5, 1.9, 5.12), 1.9, 0.55, { fons: '#e8c94a' });
+  placa(scene, T.retols.cisterna.servei, V(165.5, 1.9, 5.12), 1.9, 0.55, { fons: '#e8c94a' });
   const diposit6 = peca(scene, new THREE.CylinderGeometry(0.052, 0.052, 1, 20), '#3f93aa', V(168.2, 0.5, 5.2)); cx(168.1, 168.3, 0, 2.0, 5.1, 5.14, '#2a2c2e', false);
   finestraGent(scene, V(166.5, 4.6, 0.03), 3.6, 1.1, { peus: -1.15, marc: 'marcCtl', llum: 1.2 });
   cx(164.5, 168.5, 0, 0.9, 0.02, 0.35, FERRO);
@@ -180,21 +181,21 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
   const la6 = { centre: V(165.5, 0, 3.4), valvula: V(163, 1.3, 3.4), diposit: V(168.1, 1.1, 5.3) };
 
   // les dues rescloses, a la paret del fons del passadís (2026-12-24): la dels vestidors, abans de l'interfon, i la del magatzem. Només el model: la paret ja topa
-  for (const [x, t] of [[RESCLOSES.vestidors, 'RESCLOSA · VESTIDORS'], [RESCLOSES.magatzem, 'RESCLOSA · MAGATZEM']] as const) {
+  for (const [x, t] of [[RESCLOSES.vestidors, T.retols.cisterna.resclosaV], [RESCLOSES.magatzem, T.retols.cisterna.resclosaM]] as const) {
     const g = new THREE.Group(); g.position.set(x, 1.2, 0.02); g.rotation.y = -Math.PI / 2; g.scale.z = 0.8; scene.add(g); const f = peca(g, new THREE.BoxGeometry(0.1, 2.4, 2), FERRO, V(0, 0, 0));
     vesteix('porta', [{ nom: 'porta', pare: g, grisos: [f] }, { nom: 'marc', pare: g, grisos: [] }]); placa(scene, t, V(x, 2.53, 0.14), 1.2, 0.15, { fons: '#c9a43a', tinta: '#23211e' });
   }
   // l'etiqueta del prestatge on hi havia la vàlvula
-  placa(scene, 'VÀLVULA D\'ENCEBAR, MODEL 4.\nRETIRADA. A FORA.', V(114.25, 1.5, 0.77), 0.5, 0.17, { fons: '#e8c94a', tinta: '#23211e' });
+  placa(scene, T.retols.cisterna.retirada, V(114.25, 1.5, 0.77), 0.5, 0.17, { fons: '#e8c94a', tinta: '#23211e' });
 
   // ---- Els rètols de les parets (el paper de la Kessel s'aprèn llegint-los) ----
   const R = (t: string, p: THREE.Vector3, w = 1.8, h = 0.5) => placa(scene, t, p, w, h, { fons: '#e8e4da', tinta: '#2a2c2e' });
   const RETOLS = {
     aigua: V(87.5, 2.2, 0.03), salut: V(98.6, 2.25, 0.03), pregunta: V(105.2, 2.2, 0.03), explica: V(108.3, 2.2, 0.03), gracies: V(124.8, 2.8, 0.03), aigua2: V(136.5, 3, 0.03),
   };
-  R('AQUÍ NO HI HA AIGUA.\nHI HA EXISTÈNCIES.', RETOLS.aigua); R('EL PERSONAL NO SALUDA.', RETOLS.salut, 1.8, 0.3);
-  R('EL PERSONAL NO PREGUNTA.\nEL PERSONAL DIU EL SEU NÚMERO.', RETOLS.pregunta, 2, 0.5); R('EL PERSONAL NO EXPLICA.\nDIU EL NÚMERO, LA SECCIÓ\nI EL QUE TOCA.', RETOLS.explica, 2, 0.7);
-  R('GRÀCIES PER LA COL·LABORACIÓ.', RETOLS.gracies, 2, 0.3); R('AQUÍ NO HI HA AIGUA.\nHI HA EXISTÈNCIES.', RETOLS.aigua2);
+  R(T.retols.cisterna.aigua, RETOLS.aigua); R(T.retols.cisterna.salut, RETOLS.salut, 1.8, 0.3);
+  R(T.retols.cisterna.pregunta, RETOLS.pregunta, 2, 0.5); R(T.retols.cisterna.explica, RETOLS.explica, 2, 0.7);
+  R(T.retols.cisterna.gracies, RETOLS.gracies, 2, 0.3); R(T.retols.cisterna.aigua, RETOLS.aigua2);
   // una ombra que passa a contrallum pel fons del passadís, de tant en tant
   const passa = ombra(scene, false); passa.position.set(110.5, 1.0, 0.5); passa.visible = false;
 

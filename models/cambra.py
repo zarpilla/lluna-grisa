@@ -18,6 +18,7 @@ import peces_cisterna as P
 from peces_cisterna import caixa, rev, anell, disc, hexa, tubx, en, roda_maniobra, R, V, GB, ESPAI
 from cuina import G, M, S
 from metall import planxa, rebló, quaderna, reixa, fulla, contorn, cou_oclusio, T
+from textos import text as txt
 
 C.LLEU = True
 H = 2.3
@@ -135,7 +136,7 @@ def bomba(on, alt):
     for k in range(9): a = math.radians(225 - k * 33.75); caixa((.048 * math.cos(a), .048 * math.sin(a), .011), (.014, .003, .001), 'negre', on, R(a), bis=0)
     caixa((-.014, -.018, .012), (.05, .004, .002), 'vermell', on, R(math.radians(52)), bis=0); en(None)
     # la placa del fabricant
-    en(T(0, .6, .352)); planxa(-.09, .09, -.05, .05, 'acer', on, 0, .004, .001); P.lletra('KESSEL', (0, .015, .005), .036, 'negre', on); P.lletra('G-3 · 40 kPa', (0, -.022, .005), .018, 'negre', on); en(None)
+    en(T(0, .6, .352)); planxa(-.09, .09, -.05, .05, 'acer', on, 0, .004, .001); P.lletra(txt('kesselCurt'), (0, .015, .005), .036, 'negre', on); P.lletra('G-3 · 40 kPa', (0, -.022, .005), .018, 'negre', on); en(None)
 
 
 def valvula(m, r, on):

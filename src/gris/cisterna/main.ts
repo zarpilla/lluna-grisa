@@ -66,7 +66,7 @@ const vetReal = new VetReal(); await vetReal.inicia(bruna, { solDir: uniform(V(0
 /** El filtre de la ràdio: la posició bona de cada peça (de 0 a 2). */
 const FILTRE = [2, 0, 1];
 /** Els tres cables de l'adaptador: de quina pota de la vella surt cada pota de la 6 (la vella: massa, senyal, encebar; la 6 vol encebar, massa, senyal). */
-const POTES_VELLA = ['massa', 'senyal', 'encebar'], ADAPTADOR = [2, 0, 1];
+const POTES_VELLA = T.retols.cisterna.cables, ADAPTADOR = [2, 0, 1];
 const e = {
   fase: (ja('baixar') ? 'final' : ja('nimbus') ? 'nimbus' : ja('manega') ? 'manega' : ja('maquines') ? 'cantimplora' : 'proleg') as 'proleg' | 'cantimplora' | 'manega' | 'nimbus' | 'final',
   filtre: ja('maquines') ? [...FILTRE] : [0, 1, 2], gravacio: ja('maquines'), moll: ja('maquines'), ruta: ja('maquines'),
@@ -204,7 +204,7 @@ a('quadre', () => 'ciQuadre', V(124.5, 1.3, 0.4), () => e.cap && !e.quadre, () =
     if (r === 'ci-t-n17') { e.quadre = true; pintaQuadre(); L('ci-q-fet', 'ci-q-fet2'); } else if (r === 'ci-t-n41') C('ci-q-41'); else if (r) C('ci-q-mal'); })();
 }, 1.8);
 let plaquaQuadre = s.quadreTorns;
-function pintaQuadre(): void { const p = plaquaQuadre.position.clone(); scene.remove(plaquaQuadre); plaquaQuadre = placa(scene, 'QUADRE DE TORNS\n1 · RUTA  2 · RUTA\n6 · PROVA DE VOL (17)', p, 2.8, 1.2); }
+function pintaQuadre(): void { const p = plaquaQuadre.position.clone(); scene.remove(plaquaQuadre); plaquaQuadre = placa(scene, T.retols.cisterna.tornsProva, p, 2.8, 1.2); }
 a('panell', () => 'ciPanell', V(129, 1.2, 0.4), () => e.cap, () => { if (fet.has('panell')) C('ci-a1'); else { fet.add('panell'); C('ci-a1', 'ci-a2'); } }, 1.6);
 // l'hangar
 for (const [x, z, n] of NAUS.slice(0, 2)) a('llanc' + n, () => 'ciLlancadora', V(x - 1.2, 1, z + 1.5), () => true, () => C('ci-ll'), 2.2);
@@ -532,7 +532,7 @@ await renderer.setAnimationLoop(() => {
 
   if (DESA && ara - desatT > 2) { desatT = ara; desaAra(); }
   { const fx = p.x + Math.sin(bruna.rumb) * 0.55, fz = p.z + Math.cos(bruna.rumb) * 0.55; accio = accions.filter(potTocar).sort((x, w) => Math.hypot(x.on.x - fx, x.on.z - fz) - Math.hypot(w.on.x - fx, w.on.z - fz))[0] ?? null; }      // (1563) el que té al davant, no el que té més a prop
-  el('accio').classList.toggle('hi', !!accio && !acabat); if (accio) el('accio').innerHTML = `<kbd>E</kbd> ${T.accions[accio.nom()]}${accio.id.startsWith('cable') ? ` · ara hi ha <i>${POTES_VELLA[e.cables[+accio.id.slice(5)]]}</i>` : ''}`;      // (quin hi ha ara, que la plaqueta no es llegeix: 1488; «ara hi ha», que no sembli el que hi ha d'anar: 1621)
+  el('accio').classList.toggle('hi', !!accio && !acabat); if (accio) el('accio').innerHTML = `<kbd>E</kbd> ${T.accions[accio.nom()]}${accio.id.startsWith('cable') ? ` · ${T.ui.araHiHa} <i>${POTES_VELLA[e.cables[+accio.id.slice(5)]]}</i>` : ''}`;      // (quin hi ha ara, que la plaqueta no es llegeix: 1488; «ara hi ha», que no sembli el que hi ha d'anar: 1621)
   if (negre) pistaFi = 0; el('pista').classList.toggle('hi', tempsJoc() < pistaFi);      // (a la seva línia: dins del comentari de dalt, la Q no ensenyava res, 1653)
   const aigua = e.fase === 'manega' ? s.trams.reduce((m, _, i) => Math.max(m, purga(i) >= 1 ? 1 / (1 + Math.abs((s.trams[i].x0 + s.trams[i].x1) / 2 - p.x) / 6) : 0), 0) : 0;
   so.ambient(dt, { vent: 0, dins: true, bomba: z === 'maquines' ? cabal() * 1.2 : 0, radio: e.fase === 'proleg' || z === 'cabina' ? 0.4 : 0, aigua, motor: girant > 0 ? 0.5 : 0, passes: Math.hypot(bruna.vel.x, bruna.vel.z) });

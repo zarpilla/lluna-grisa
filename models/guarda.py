@@ -20,6 +20,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import zona as Z
 import cuina as C
 from cuina import G, M, P, S, torn, tub, b
+from textos import text as txt
 
 COS, BRILLA, NUMERO, PORTA = [], [], [], []     # el que es cou (tot en una sola malla), el que no (llums, vidre i flames, amb material propi) i la matrícula
 MATRICULA = 'G3-0417'               # la de la Guarda 3; a l'hangar de la terminal, les altres amaguen el node «numero» i hi posen la seva
@@ -142,7 +143,7 @@ def diposit():
     # la placa de la matrícula, a banda i banda del dipòsit: «KESSEL S.A.» a dalt (cuit) i la matrícula a sota (node «numero», a part)
     for s in (-1, 1):
         biga((s * .55, -2.22, -.35), (s * .55, -2.22, .75), .40, .03, 'kessel', (s, 0, 0), .01)
-        text('KESSEL S.A.', .075, (s * .568, -2.09, .2), s, 'blanc', gruix=.003); text(MATRICULA, .16, (s * .568, -2.27, .2), s, 'numero', NUMERO)
+        text(txt('kessel'), .075, (s * .568, -2.09, .2), s, 'blanc', gruix=.003); text(MATRICULA, .16, (s * .568, -2.27, .2), s, 'numero', NUMERO)
 
 
 def escotilla():

@@ -6,10 +6,11 @@ import { Fn, float, length, mix, cameraPosition, mx_fractal_noise_float, mx_nois
 import { Caixes } from '../caixes';
 import { llancadora } from '../llancadora';
 import { Acabat } from './acabat';
+import { T } from '../veus';
 import { LLOCS, RADI, TUB, aRoda, cossos, enfora, formes, type Grup } from './formes';
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
-const LLUEN: Grup[] = ['llum', 'finestra', 'groc', 'verd'], NOM = 'ESTACIÓ METEOROLÒGICA NIMBUS';
+const LLUEN: Grup[] = ['llum', 'finestra', 'groc', 'verd'], NOM = T.retols.nimbusNom;
 const GRIS = { r: 3000, y: -3350 }, FORAT = (() => { const x = -640, z = 520; return V(x, GRIS.y + Math.sqrt(GRIS.r ** 2 - x * x - z * z), z); })();
 
 export class Estacio {

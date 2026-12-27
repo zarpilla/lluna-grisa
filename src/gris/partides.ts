@@ -61,7 +61,7 @@ function formulari(nom: string, text: string, fes: (nom: string) => void): HTMLF
   i.type = 'text'; i.maxLength = LLARG; i.value = nom; i.setAttribute('aria-label', T.partides.nom); i.autocomplete = 'off'; b.textContent = text; b.className = 'fort'; f.append(i, b);
   f.addEventListener('submit', (e) => { e.preventDefault(); fes(i.value.trim() || nom); }); return f;
 }
-const quan = (t: number) => new Date(t).toLocaleString('ca', { day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' });
+const quan = (t: number) => new Date(t).toLocaleString(T.llengua, { day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' });
 
 function pinta(): void {
   const P = T.partides, l = llista(), ul = caixa!.querySelector('ul')!, guarda = caixa!.querySelector<HTMLElement>('.guarda')!; ul.replaceChildren(); guarda.replaceChildren();

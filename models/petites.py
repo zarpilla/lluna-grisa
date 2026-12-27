@@ -16,6 +16,7 @@ import cuina as C
 from peces_cisterna import caixa, rev, anell, disc, hexa, tubx, en, lletra, R, V
 from cuina import G, M
 from metall import planxa, fulla, cou_oclusio, aparta, T
+from textos import text as txt
 
 C.LLEU = True
 P = {}
@@ -112,7 +113,7 @@ def vella():
     rev((0, y + .14, 0), [(.011, 0), (.009, .004), (.009, .026)], 'acer', on, 'y', 14)            # la rodeta
     tubx([(.047 * math.cos(k * math.tau / 28), y + .163, .047 * math.sin(k * math.tau / 28)) for k in range(29)], .0062, 'vermell', on, rodo=.001, n=10); hexa((0, y + .166, 0), .009, .007, 'acer', on, 'y')
     for k in range(4): a = k * math.pi / 2 + .3; tubx([(.006 * math.cos(a), y + .163, .006 * math.sin(a)), (.045 * math.cos(a), y + .163, .045 * math.sin(a))], .0042, 'vermell', on, rodo=.001, n=8)
-    caixa((0, y - .004, .0495), (.05, .024, .003), 'blanc', on, bis=.001); lletra('NIMBUS 4', (0, y - .0075, .0515), .0085, 'fosc', on)
+    caixa((0, y - .004, .0495), (.05, .024, .003), 'blanc', on, bis=.001); lletra(txt('nimbus4'), (0, y - .0075, .0515), .0085, 'fosc', on)
     # el peu, perquè s'aguanti dreta: un suport de planxa amb dues potes
     for s in (-1, 1): caixa((s * .045, 0, 0), (.016, .02, .09), 'fosc', on, bis=.003)
     caixa((0, -.007, 0), (.12, .006, .1), 'fosc', on, bis=.002); en(None)

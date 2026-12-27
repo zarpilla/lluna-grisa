@@ -17,6 +17,7 @@ import cuina as C
 from peces_cisterna import caixa, rev, anell, disc, hexa, tubx, en, lletra, loft, R, V, GB, ESPAI, obj
 from cuina import G, M
 from metall import planxa, fulla, contorn, rebló, cou_oclusio, aparta, T, _rodo
+from textos import text as txt
 
 C.LLEU = True
 MARCS = {'marcMg': (2.3, 1.58), 'marcCap': (1.05, 1.4), 'marcCtl': (3.6, 1.1), 'marcTorn': (1.8, 1.4), 'marcCabina': (3.4, 1.7)}
@@ -192,7 +193,7 @@ def bombona(on, cos_, banda, m, gir=0):
     rev((0, 1.41, 0), [(.014, 0), (.014, .035), (.019, .037), (.019, .06), (.015, .064), (0, .064)], 'llauto', on, 'x', 6); en(m @ R(gir, 'y') @ T(0, 1.47, 0) @ R(-math.pi / 2, 'x')); volant(.044, 'fosc', on); en(m @ R(gir, 'y'))
     for a in (.8, 2.4, 3.9, 5.5): tubx([(.047 * math.cos(a), 1.35, .047 * math.sin(a)), (.064 * math.cos(a), 1.4, .064 * math.sin(a)), (.064 * math.cos(a), 1.5, .064 * math.sin(a))], .0055, 'ferro', on, rodo=.02, n=8)      # la gàbia que protegeix la vàlvula
     tubx([(.064 * math.cos(k * math.tau / 24), 1.5, .064 * math.sin(k * math.tau / 24)) for k in range(25)], .006, 'ferro', on, rodo=.001, n=8)
-    en(m @ R(gir, 'y') @ T(0, 0, .1553)); planxa(-.045, .045, .62, .75, 'paper', on, -.0014, .0022, .0003); lletra('NIMBUS', (0, .715, .0012), .018, 'fosc', on); lletra('AIGUA' if banda == 'banda_c' else 'AIRE', (0, .68, .0012), .024, 'vermell', on); en(None)
+    en(m @ R(gir, 'y') @ T(0, 0, .1553)); planxa(-.045, .045, .62, .75, 'paper', on, -.0014, .0022, .0003); lletra(txt('nimbus'), (0, .715, .0012), .018, 'fosc', on); lletra(txt('aigua') if banda == 'banda_c' else txt('aire'), (0, .68, .0012), .024, 'vermell', on); en(None)
 
 
 def bombones():
@@ -233,7 +234,7 @@ def clau_paret():
         for y in (-.08, .08): hexa((x, y, .008), .011, .007, 'acer', on)
     rev((0, 0, .008), [(.045, 0), (.045, .008), (.03, .014), (.03, .05), (.036, .054), (.036, .1), (.028, .108), (.016, .11), (.012, .15)], 'llauto', on, 'z', 28); en(T(0, 0, .155)); volant(.06, 'vermell', on); en(None)
     rev((0, -.02, .075), [(.022, 0), (.022, .03), (.027, .032), (.027, .058), (.02, .06), (.02, .08)], 'llauto', on, (0, -1, 0), 22); rev((0, -.088, .075), [(.029, 0), (.031, .004), (.031, .034), (.029, .04), (.0, .04)], 'acer', on, (0, -1, 0), 6)
-    planxa(-.05, .05, .125, .16, 'paper', on, 0, .003, .001); lletra('AIRE 6 BAR', (0, .1425, .0032), .013, 'fosc', on)
+    planxa(-.05, .05, .125, .16, 'paper', on, 0, .003, .001); lletra(txt('aire6'), (0, .1425, .0032), .013, 'fosc', on)
 
 
 def manega_rotlle():

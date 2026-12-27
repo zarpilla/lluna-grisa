@@ -5,6 +5,9 @@
 import * as THREE from 'three/webgpu';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { placa } from '../presa/sales';
+import { T } from '../veus';
+
+const RC = T.retols.cisterna;
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const mat = (color: string, roughness = 0.6, metalness = 0.1) => new THREE.MeshStandardNodeMaterial({ color, roughness, metalness });
@@ -55,7 +58,7 @@ export function cabinaVet(scene: THREE.Scene): THREE.Group {
   { const f = new THREE.Group(); f.position.set(P.x0 + 1.05, P.y + 0.13, 0.12); f.rotation.x = -0.15; l.add(f); posa(f, caixa(0.18, 0.22, 0.015), fusta, V(0, 0, 0)); posa(f, new THREE.PlaneGeometry(0.14, 0.18), mat('#9c9484', 0.9, 0), V(0, 0, 0.009), false); }
   posa(l, cil(0.03, 0.18, 'x', 10), mat('#8a2a22', 0.5, 0.3), V(P.x0 + 1.45, P.y + 0.05, 0.16));
   // un mapa de la ruta, clavat a la paret de sobre la llitera
-  placa(g, 'CANTIMPLORA · RUTA\nAQUA — LESSA — CABAL — NIMBUS', V(-43.84, 1.6, 3.6), 1.4, 0.7, { ry: Math.PI / 2, fons: '#ddd3b8', tinta: '#3a3226' });
+  placa(g, RC.ruta, V(-43.84, 1.6, 3.6), 1.4, 0.7, { ry: Math.PI / 2, fons: '#ddd3b8', tinta: '#3a3226' });
   return g;
 }
 
@@ -74,7 +77,7 @@ export function contenidors(scene: THREE.Scene, xs: number[], w: number, h: numb
     // els cantoners (la cara de davant) i una taca de rovell
     for (const x of [x0 + 0.07, x0 + w - 0.07]) for (const y of [0.07, h - 0.07]) posa(g, caixa(0.15, 0.15, 0.06), cantoner, V(x, y, zDavant + 0.02), false);
     if (i % 3 === 1) posa(g, new THREE.PlaneGeometry(0.35, 0.5), rovell, V(x0 + 0.3 + (i % 2) * 0.6, 0.35, zDavant + 0.036), false);
-    placa(scene, `${i % 2 ? 'KESSEL' : 'CONFRARIA'} · ${String(31 + i * 7).padStart(3, '0')}\n${['ROSCA', 'JUNTES', 'FILTRES', 'BUIT', 'CORDA', 'LONA', 'BUIT', 'PEÇA'][i % 8]}`, V(cx - 0.42, 1.55, zDavant + 0.04), 0.42, 0.24, { fons: '#e4dcc4', tinta: '#2a2c2e' });
+    placa(scene, `${RC.contenidors[i % 2]} · ${String(31 + i * 7).padStart(3, '0')}\n${RC.dins[i % 8]}`, V(cx - 0.42, 1.55, zDavant + 0.04), 0.42, 0.24, { fons: '#e4dcc4', tinta: '#2a2c2e' });
   });
   return g;
 }
@@ -167,6 +170,6 @@ export function carroRecanvis(scene: THREE.Scene, x0: number, x1: number, z0: nu
   posa(g, new THREE.TorusGeometry(0.13, 0.04, 8, 16), mat('#2a2a2a', 0.8, 0), V(cx - 0.1, alt - 0.05, cz)).rotation.x = Math.PI / 2;
   posa(g, cil(0.08, 0.26, 'x', 12), mat('#b6893c', 0.4, 0.7), V(cx + 0.15, alt - 0.02, cz + 0.15));
   posa(g, caixa(0.3, 0.1, 0.25, 0.04), mat('#c9bfa4', 0.95, 0), V(cx + 0.1, alt - 0.08, cz - 0.2));
-  placa(scene, 'RECANVIS · 6\nNO TOCAR', V(cx, alt * 0.55, z1 + 0.01), 0.6, 0.24, { fons: '#e4dcc4', tinta: '#2a2c2e' });
+  placa(scene, RC.recanvis, V(cx, alt * 0.55, z1 + 0.01), 0.6, 0.24, { fons: '#e4dcc4', tinta: '#2a2c2e' });
   return g;
 }

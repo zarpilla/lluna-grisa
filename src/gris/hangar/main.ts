@@ -38,6 +38,9 @@ import { CameraLliure } from '../camera-lliure';
 import { posaControls } from '../pausa';
 import { escalfa } from '../escalfa';
 
+/** El que diu el quadre de l'escotilla (text/ca.json → retols.hangar). */
+const RH = T.retols.hangar, nivellQ = (n: number) => RH.nivell.replace('{n}', String(n));
+
 const Q = new URLSearchParams(location.search), el = (id: string) => document.getElementById(id)!, V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const { clamp, damp } = THREE.MathUtils;
 const espera = (s: number) => new Promise<void>((r) => despres(r, s * 1000));
@@ -81,7 +84,7 @@ const purgaGrisa = peca(scene, new THREE.TorusGeometry(0.2, 0.035, 8, 20), '#c84
 const cambraBona = Q.has('gris') ? null : await carregaPeces('cambra', 'hangar', ['hangar', 'roda5']).then((p) => ({ sala: p.hangar, roda: p.roda5 }));
 const posaCambra = (bo: boolean): void => { if (!cambraBona) return; cambraBona.sala.visible = cambraBona.roda.visible = bo; purgaGrisa.visible = !bo; for (const m of cambra.malles.values()) m.visible = !bo; };
 if (cambraBona) { cambraBona.sala.position.set(C0, 0, 0); scene.add(cambraBona.sala); purga.add(cambraBona.roda); posaCambra(true); }
-placa(scene, 'PURGA', V(C0 + 0.02, 1.62, 2.1), 0.5, 0.14, { ry: Math.PI / 2, fons: '#e8e4da', tinta: '#2a2c2e' });
+placa(scene, RH.purga, V(C0 + 0.02, 1.62, 2.1), 0.5, 0.14, { ry: Math.PI / 2, fons: '#e8e4da', tinta: '#2a2c2e' });
 // la banderola de la plaça (banderola.ts): tapa la reixa en dues files, de punta a punta
 const banderolaR = new Banderola(11, 0.2, 0.3), banderola = banderolaR.mesh; banderolaR.aire.value = 0.15;
 banderolaR.posa([V(C1 - 0.13, 0.68, 1.12), V(C1 - 0.13, 0.68, 2.08), V(C1 - 0.11, 0.4, 2.08), V(C1 - 0.11, 0.4, 1.12)], 0.03); banderola.visible = false; scene.add(banderola);
@@ -141,7 +144,7 @@ let ocupada = false, negre = false, acabat = false;
 let portaEsc = 0;
 const acabaTram = (n: Tram) => { if (e.trams[n] === undefined) { statsTram('hangar', n); e.trams[n] = e.t - e.tTram; e.tTram = e.t; } };
 const actiu = () => (e.qui === 'vet' ? vet : iri);
-pintaQ(e.nivell ? 'NIVELL 40\nPRESSIÓ: SÍ\nNO OBRIR' : 'NIVELL 0\nPRESSIÓ: SÍ\nNO OBRIR');
+pintaQ(e.nivell ? nivellQ(40) : nivellQ(0));
 
 /** El tall: a negre, l'altra, i torna la llum. */
 async function canvi(q: Qui): Promise<void> {
@@ -225,13 +228,13 @@ let estT = 0;
 async function estirada(): Promise<void> {
   const n = ++e.estirades; estT = 0; so.cop(320, 0.25, 0.3); so.to(240, 420, 0.5, 0.08); so.gota(1); iri.allarga(REIXA);
   if (n === 1) C('ha-e3'); else if (n === 2) C('ha-e4', 'ha-e5'); if (n < 3) return;
-  ocupada = true; so.to(300, 90, 1.6, 0.16); await L('ha-e6', 'ha-e7'); while (e.h > 0) await espera(0.1); pintaQ('NIVELL 0\nPRESSIÓ: SÍ\nNO OBRIR');
+  ocupada = true; so.to(300, 90, 1.6, 0.16); await L('ha-e6', 'ha-e7'); while (e.h > 0) await espera(0.1); pintaQ(nivellQ(0));
   await L('ha-baixa', 'ha-pg0', 'ha-pg1', 'ha-pg2', 'ha-pg3'); ocupada = false; e.fase = 'purga';
 }
 async function purgaV(): Promise<void> { ocupada = true; await L('ha-quadre0', 'ha-pg1', 'ha-pg2', 'ha-pg3'); ocupada = false; e.fase = 'purga'; await canvi('iri'); }
 a('purga', 'iri', () => 'haPurga', PURGA, () => e.fase === 'purga', () => void (async () => {
   ocupada = true; for (let i = 0; i < 12; i++) { purga.rotation.x += 0.25; await espera(0.05); } so.to(2400, 1800, 2.2, 0.08); await espera(1.2);
-  await L('ha-pg4'); pintaQ('NIVELL 0\nPRESSIÓ: NO\nNO OBRIR'); acabaTram('buidar'); ocupada = false; e.fase = 'precinte'; await canvi('vet'); C('ha-pg5');
+  await L('ha-pg4'); pintaQ(RH.sensePressio); acabaTram('buidar'); ocupada = false; e.fase = 'precinte'; await canvi('vet'); C('ha-pg5');
 })(), 1.3);
 a('reixa', 'iri', () => (e.fase === 'embus' ? 'haEstira' : e.fase === 'tapa' && !e.tapada ? 'haTapa' : 'haReixa'), REIXA, () => !e.tapada && !(e.fase === 'embus' && e.estirades >= 3), () => { if (e.fase === 'embus') return; if (e.fase !== 'tapa') C('ha-i-reixa'); else un('butxaca', () => C('ha-i-banderoles')); }, 1.4);
 a('bomba', 'iri', () => (e.fase === 'bomba' ? 'haBombar' : 'haBomba'), BOMBA, () => true, () => { if (e.fase === 'bomba') bombeja = true; else C('ha-i-bomba'); }, 1.4);
@@ -254,7 +257,7 @@ function bomba(dt: number): void {
 }
 async function aBombar(): Promise<void> { ocupada = true; e.fase = 'bomba'; await canvi('iri'); await L('ha-b1', 'ha-b2', 'ha-b3', 'ha-b4'); ocupada = false; }
 async function bombada(): Promise<void> {
-  ocupada = true; while (veus.parlant) await espera(0.1); so.cop(90, 0.6, 0.4); await L('ha-b11', 'ha-b12'); e.fase = 'nivell'; acabaTram('cursa'); pintaQ('NIVELL 3\nNIVELL QUE DIEM: 0\nOBRIR'); await canvi('vet'); ocupada = false;
+  ocupada = true; while (veus.parlant) await espera(0.1); so.cop(90, 0.6, 0.4); await L('ha-b11', 'ha-b12'); e.fase = 'nivell'; acabaTram('cursa'); pintaQ(RH.obrir); await canvi('vet'); ocupada = false;
 }
 
 // ================= Acte 2 · No espera mai =================
@@ -356,7 +359,7 @@ async function paper(): Promise<void> {
   llumCasc = 'cares'; e.fase = 'paper'; e.tTram = e.t; iri.casc = 1; banderolaMa.visible = true; portaEsc = 1;
   if (!seguit) { iri.teletransporta(IRI_T); vet.teletransporta(VET_T); snap = true; }
   iri.rumb = 1.07; vet.rumb = -1.07; esMiren(true); cine = dues();
-  pintaQ('GUARDA 3\nREVISADA\nSORTIDA: MOTIU?');
+  pintaQ(RH.motiu);
   await espera(seguit ? 0.6 : 0.3); negre = false; ocupada = true; await L('ha-pa1', 'ha-pa2'); iri.rumb = 1.07 + 0.25; await L('ha-pa3'); await espera(0.6);
   negre = true; await espera(0.7);
   esMiren(false); cine = null; llumCasc = null; snap = true;
@@ -369,7 +372,7 @@ async function motiu(): Promise<void> {
   cine = { pos: V(xi + 1.6, 2.8, 15.6), mira: V(xi + 1.9, 1.6, 11.2), fov: 64 }; snap = true;
   await L('ha-m-k'); const r = await veus.tria('ha-t-tomb', 'ha-t-gracies', 'ha-t-prova');
   if (r !== 'ha-t-prova') { await L(r === 'ha-t-tomb' ? 'ha-m-mal' : 'ha-m-mal2'); cine = null; snap = true; ocupada = false; return; }
-  await L('ha-m1', 'ha-m2', 'ha-m3', 'ha-m4', 'ha-m5'); acabaTram('paper'); pintaQ('GUARDA 3\nPROVA DE VOL\nSORTIDA: SÍ');
+  await L('ha-m1', 'ha-m2', 'ha-m3', 'ha-m4', 'ha-m5'); acabaTram('paper'); pintaQ(RH.prova);
   await L('ha-m-i'); await surt();
 }
 a('retol', 'vet', () => 'haRetol', RETOL, () => e.fase === 'paper', () => { void dona(); return C('ha-retol'); }, 1.4);
@@ -445,7 +448,7 @@ function mou(dt: number): void {
   e.t += dt;
   // l'aigua de la cambra: en baixa quan la comporta és oberta i el canal va buit; en puja quan la Guarda 2 descarrega
   const pujant = g2.descarrega && (e.fase === 'tapa' || e.fase === 'cursa' || e.fase === 'roda'), entra = pujant && !ocupada && !negre;      // mentre parlen, no (no es perd per llegir)
-  if (e.fase === 'buida' || (e.oberta && e.fase === 'comporta')) { e.h = Math.max(MIG, e.h - dt * 0.03); e.nivell = Math.round(e.h / 0.15 * 40); if (e.h <= MIG && e.fase === 'buida') { pintaQ('NIVELL 20\nPRESSIÓ: SÍ\nNO OBRIR'); e.fase = 'embus'; void embus(); } }
+  if (e.fase === 'buida' || (e.oberta && e.fase === 'comporta')) { e.h = Math.max(MIG, e.h - dt * 0.03); e.nivell = Math.round(e.h / 0.15 * 40); if (e.h <= MIG && e.fase === 'buida') { pintaQ(nivellQ(20)); e.fase = 'embus'; void embus(); } }
   if (e.fase === 'embus') { e.h = Math.max(e.estirades >= 3 ? 0 : MIG - e.estirades * 0.02, e.h - dt * 0.02); e.nivell = Math.round(e.h / 0.15 * 40); }
   manyoc.visible = e.estirades < 3; manyoc.position.x = -(e.estirades * 0.05 + Math.min(1, estT / 1.4) * 0.1); estesa.forEach((m, i) => { m.visible = e.estirades > i && !e.tapada && !(e.tapaT > 0); }); bomba(dt);
   if (entra) {
@@ -503,8 +506,8 @@ if (PARTIDA) {
   if (e.fase === 'bomba') { if (e.cops >= COPS) e.cops = COPS - 2; banderola.visible = true; if (e.qui === 'vet') void aBombar(); }
   if (e.fase === 'cursa') { e.portaT = -1; e.porta = 0; e.tapaT = 0; e.voltes0 = e.voltes; banderola.visible = e.tapada; }   // (la porta torna a comptar quan la Vet arrenca)
   if (e.fase === 'paper') { s.precinte.visible = false; s.retolPrecinte.visible = false; portaEsc = 1; iri.casc = 1; }
-  pintaQ(['proleg', 'quadre', 'comporta', 'buida', 'embus'].includes(e.fase) ? `NIVELL ${e.nivell}\nPRESSIÓ: SÍ\nNO OBRIR` : e.fase === 'purgaV' || e.fase === 'purga' ? 'NIVELL 0\nPRESSIÓ: SÍ\nNO OBRIR'
-    : e.fase === 'nivell' ? 'NIVELL 3\nNIVELL QUE DIEM: 0\nOBRIR' : e.fase === 'paper' ? 'GUARDA 3\nREVISADA\nSORTIDA: MOTIU?' : 'NIVELL 0\nPRESSIÓ: NO\nNO OBRIR');
+  pintaQ(['proleg', 'quadre', 'comporta', 'buida', 'embus'].includes(e.fase) ? nivellQ(e.nivell) : e.fase === 'purgaV' || e.fase === 'purga' ? nivellQ(0)
+    : e.fase === 'nivell' ? RH.obrir : e.fase === 'paper' ? RH.motiu : RH.sensePressio);
   if (e.fase === 'paper') void paper(); else if (e.fase === 'proleg') void proleg();
 }
 let desatT = 0;
@@ -517,10 +520,10 @@ addEventListener('pagehide', desaAra); document.addEventListener('visibilitychan
 if (PARTIDA) { /* ja és on era */ }
 else if (e.fase === 'proleg') void proleg();
 else if (NOMES === 'paper5') { e.h = 0.03; s.precinte.visible = false; s.retolPrecinte.visible = false; portaEsc = 1; void paper(); }
-else if (NOMES === 'trobada5') { e.h = 0.03; pintaQ('NIVELL 3\nNIVELL QUE DIEM: 0\nOBRIR'); void (async () => { await espera(1.5); await final(); })(); }
-else if (e.fase === 'purgaV') { pintaQ('NIVELL 0\nPRESSIÓ: SÍ\nNO OBRIR'); if (NOMES !== 'purga5') void purgaDins(); }
-else if (NOMES === 'bomba5') { g2.baixa = g2.descarrega = true; banderola.visible = true; pintaQ('NIVELL 0\nPRESSIÓ: NO\nNO OBRIR'); void aBombar(); }
-else if (e.fase === 'precinte') pintaQ('NIVELL 0\nPRESSIÓ: NO\nNO OBRIR');
+else if (NOMES === 'trobada5') { e.h = 0.03; pintaQ(RH.obrir); void (async () => { await espera(1.5); await final(); })(); }
+else if (e.fase === 'purgaV') { pintaQ(nivellQ(0)); if (NOMES !== 'purga5') void purgaDins(); }
+else if (NOMES === 'bomba5') { g2.baixa = g2.descarrega = true; banderola.visible = true; pintaQ(RH.sensePressio); void aBombar(); }
+else if (e.fase === 'precinte') pintaQ(RH.sensePressio);
 const QUIETA: Entrada = { x: 0, z: 0, esprint: false, camina: true };
 
 await renderer.setAnimationLoop(() => {

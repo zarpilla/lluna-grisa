@@ -22,7 +22,7 @@ import { Motors } from './motors';
 import type { Bici } from './bici';
 import type { Lloc } from './lloc';
 import type { So } from './so';
-import type { Veus, Linia } from './veus';
+import { T, type Veus, type Linia } from './veus';
 import type { Accio, Caixa, Guio, Pista } from './guio';
 import { RIUADA, costatLlac } from './riuada';
 import { ES, GIR_ESCOLA, aEscola } from './escola';
@@ -199,7 +199,7 @@ export class Negada {
       { const p = BOIA.clone().addScaledVector(DOC_DIR, BOIA_R - 0.95).setY(N + 0.4); peca(new THREE.CylinderGeometry(0.06, 0.06, 0.4, 8), FERRO, p.clone().setY(p.y + 0.2));
         roda(0.18, GROC, p.clone().setY(p.y + 0.42), S).rotation.x = -Math.PI / 2; }                                                                              // la vàlvula (la roda)
     }
-    placa(S, 'KESSEL S.A. · RECOLLIDA 3\nNO HI TOQUIN', BOIA.clone().addScaledVector(DOC_DIR, -BOIA_R + 0.3).setY(N + 0.95), 0.9, 0.5, { ry: Math.atan2(DOC_DIR.x, DOC_DIR.z), fons: '#ece6d6', tinta: '#2a2c2e' });     // el rètol
+    placa(S, T.retols.boia, BOIA.clone().addScaledVector(DOC_DIR, -BOIA_R + 0.3).setY(N + 0.95), 0.9, 0.5, { ry: Math.atan2(DOC_DIR.x, DOC_DIR.z), fons: '#ece6d6', tinta: '#2a2c2e' });     // el rètol
     // la marca de nivell nova, pintada de fresc a la cara de la presa
     caixa(3.2, 0.12, 0.05, '#f2efe4', MARCA, GIR_PRESA); placa(S, '17,9', MARCA.clone().setY(MARCA.y + 0.32), 0.9, 0.42, { ry: GIR_PRESA, fons: '#f2efe4', tinta: '#2a2c2e' });
     // la guarda: el model de Vesper (models/guarda.glb), l'escotilla de la cambra de bombes, la mànega i la llanterna

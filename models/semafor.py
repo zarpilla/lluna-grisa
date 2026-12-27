@@ -15,6 +15,7 @@ import cuina as C
 from peces_cisterna import caixa, rev, anell, tubx, hexa, lletra, en, R, V
 from cuina import G, M
 from metall import cou_oclusio, T
+from textos import text as txt
 
 C.LLEU = True
 P = {}
@@ -42,9 +43,9 @@ def semafor():
         tubx([(s * 1.2, 31, 0), (s * 2.6, 41, 0)], .13, 'ferro', on, n=10); tubx([(s * 1.2, 32.2, .0), (-s * 1.75, 35.6, 0)], .06, 'ferro', on, n=8)
         anell((s * 1.2, 31.25, 0), .13, .24, .3, 'ferro', on, 'y', 16)
     # el rètol de sota, i la caixa del darrere amb els cables
-    caixa((0, 22.75, .1), (4.4, .95, .1), 'crema', on, bis=.03); lletra('PAS REVISAT · GRÀCIES', (0, 22.63, .17), .36, 'fosc', on)
+    caixa((0, 22.75, .1), (4.4, .95, .1), 'crema', on, bis=.03); lletra(txt('pasRevisat'), (0, 22.63, .17), .36, 'fosc', on)
     for s in (-1, 1): tubx([(s * 1.4, 23.3, .1), (s * 1.4, 23.0, .1)], .05, 'ferro', on, n=8)
-    lletra('KESSEL S.A.', (0, 23.5, .885), .34, 'crema', on)
+    lletra(txt('kessel'), (0, 23.5, .885), .34, 'crema', on)
     caixa((0, 28.2, -.95), (1.7, 2.2, .5), 'ferro', on, bis=.06); caixa((.55, 28.2, -1.22), (.1, .5, .08), 'groc', on, bis=.02)
     for k, x in enumerate((-.5, -.1, .35)): tubx([(x, 29.2, -.95), (x + rnd.uniform(-.2, .2), 31.5, -1.1 - k * .15), (x * 2 + 1.4, 35, -.7), (x * 2 + 1.8, 41, -.3)], .07, 'cable', on, rodo=.9, n=8)
     for s in (-1, 1):                                               # la plaqueta dels cargols de la cara

@@ -21,7 +21,7 @@ export function placaGuarda(w = 0.9, h = 0.6): THREE.Mesh {
   // els noms, amb la ratlla cap a la peça
   g.font = '600 50px ui-monospace, monospace'; g.textBaseline = 'middle'; g.lineWidth = 5; g.textAlign = 'left';
   for (const [nom, tx, ty, px, py, col] of [[R.diposit, 1110, 400, X + 200, Y - 130, BLAU], [R.cambra, 1110, 520, X + 105, Y, VERMELL], [R.bomba, 1110, 640, X + 5, Y + 32, BLAU]] as const) { g.strokeStyle = g.fillStyle = col; g.fillText(nom, tx, ty); g.beginPath(); g.moveTo(tx - 18, ty); g.lineTo(px, py); g.stroke(); g.beginPath(); g.arc(px, py, 9, 0, 7); g.fill(); }
-  g.fillStyle = BLAU; g.font = '700 64px ui-monospace, monospace'; g.fillText(R.titol, 70, 100); g.font = '600 38px ui-monospace, monospace'; g.textAlign = 'right'; g.fillText('KESSEL S.A.', W - 70, H - 80);
+  g.fillStyle = BLAU; g.font = '700 64px ui-monospace, monospace'; g.fillText(R.titol, 70, 100); g.font = '600 38px ui-monospace, monospace'; g.textAlign = 'right'; g.fillText(T.models.kessel, W - 70, H - 80);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
   return new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardNodeMaterial({ map: t, roughness: 0.8 }));
 }
