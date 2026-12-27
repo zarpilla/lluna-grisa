@@ -6,7 +6,7 @@
  */
 import * as THREE from 'three/webgpu';
 import RAPIER from '@dimforge/rapier3d-compat';
-import { normalView, positionGeometry, positionViewDirection, uniform, vec3 } from 'three/tsl';
+import { float, normalView, positionGeometry, positionViewDirection, uniform, vec3 } from 'three/tsl';
 import { Bruna } from '../../bruna';
 import { creaRenderer } from '../../motor';
 import { VetReal } from '../vet-real';
@@ -16,6 +16,8 @@ import { entraFora, passaA, segueixProva } from '../part';
 import { decideix, decidit, desaCisterna, desaFora, llegeixCisterna, llegeixFora, posaZona } from '../desa';
 import { llancadora } from '../llancadora';
 import { Pla } from '../pla';
+import { Vapor } from '../vapor';
+import { carregaGlb } from '../glb';
 import { posaControls } from '../pausa';
 import { opcions } from '../opcions';
 import { despres, tempsJoc } from '../temps';
@@ -44,14 +46,26 @@ const llum = new THREE.SpotLight(0xfff0d8, 0, 60, 0.62, 0.7, 1.3), halo = new TH
 // ---- El gel, i el raig de la purga ----
 const gels: Gel[] = [], mallesGel: THREE.Mesh[] = [], matGel = new THREE.MeshStandardNodeMaterial({ color: 0xbfeaff, roughness: 0.2, emissive: 0x4fa8c8, emissiveIntensity: 0.55 });
 for (let i = 0; i < 4; i++) { const m = art ? art.peces.bloc.clone() : new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.9, 0.85), matGel); m.visible = false; m.castShadow = true; scene.add(m); mallesGel.push(m); }
-const RAIG = 60, raig = new THREE.InstancedMesh(new THREE.BoxGeometry(0.22, 0.22, 0.22), new THREE.MeshBasicNodeMaterial({ color: 0xd8f4ff }), RAIG); raig.frustumCulled = false; raig.visible = false; scene.add(raig);
+/** El doll (1711): aigua que surt a pressió i es glaça pel camí. Boira que s'obre i, a dins, estelles trencades (models/purga.py), cadascuna amb el seu gir i la seva mida. */
+interface Estella { p: THREE.Vector3; v: THREE.Vector3; eix: THREE.Vector3; w: number; a: number; m: number; t: number }
+const RAIG = 90, DURA = 4.5, neu: Estella[] = Array.from({ length: RAIG }, () => ({ p: V(), v: V(), eix: V(0, 1, 0), w: 0, a: 0, m: 0, t: 1 })), estelles = await Promise.all([carregaGlb.loadAsync('purga/purga.glb')]).then(([g]) => [0, 1, 2, 3].map((i) => (g.scene.getObjectByName('estella' + i) as THREE.Mesh).geometry));
+const matNeu = new THREE.MeshStandardNodeMaterial({ color: 0xcfeaf4, roughness: 0.35, flatShading: true }); { const f = float(1).sub(normalView.dot(positionViewDirection).abs()); matNeu.emissiveNode = vec3(0.10, 0.24, 0.31).mul(f.pow(1.6).mul(0.9).add(0.16)); }
+const raigs = [0, 1, 2].map((i) => { const m = new THREE.InstancedMesh(estelles[i], matNeu, RAIG / 3); m.frustumCulled = false; m.visible = false; scene.add(m); return m; }), boira = new Vapor(scene, 110, 0.12, 0); let surtN = 0, raigSeg = 0;
+const atzar = () => Math.random() - 0.5, Q4 = new THREE.Quaternion(), E3 = V();
+function pasRaig(dt: number): void {
+  const forca = purgaT < DURA ? smoothstep(purgaT, 0, 0.25) * (1 - smoothstep(purgaT, 1.6, DURA)) : 0; surtN += forca * dt * 32;
+  if (forca > 0.03) { const v0 = 9 * (0.5 + forca * 0.5), cap_ = () => cap47.clone().add(V(atzar(), atzar() + 0.1, atzar()).multiplyScalar(0.34)); for (let k = 0; k < 2; k++) if (Math.random() < forca) boira.bufa(surt.clone().addScaledVector(cap47, Math.random() * 0.8), cap_().multiplyScalar(v0 * (0.5 + Math.random() * 0.4)), 0.3, 3.4, 2.2, e.nit ? 0.05 : 0.12);
+    while (surtN >= 1) { surtN--; const s = neu[raigSeg = (raigSeg + 1) % RAIG]; s.p.copy(surt).add(V(atzar(), atzar(), atzar()).multiplyScalar(0.4)); s.v.copy(cap_()).multiplyScalar(v0 * (0.6 + Math.random() * 0.6)); s.eix.set(atzar(), atzar(), atzar()).normalize(); s.w = 1 + Math.random() * 6; s.a = Math.random() * 6; s.m = 0.07 + Math.random() ** 3 * 0.42; s.t = 0; } }
+  let vives = 0; neu.forEach((s, i) => { if (s.t < 1) { s.t += dt / 5; vives++; s.p.addScaledVector(s.v, dt); s.a += s.w * dt; } const k = s.t < 1 ? s.m * smoothstep(s.t, 0, 0.05) * (1 - smoothstep(s.t, 0.7, 1)) : 0; raigs[i % 3].setMatrixAt(Math.floor(i / 3), M.compose(s.p, Q4.setFromAxisAngle(s.eix, s.a), E3.setScalar(k))); });
+  for (const r of raigs) { r.visible = vives > 0; r.instanceMatrix.needsUpdate = true; } boira.pas(dt, camera);
+}
 const surt = aRoda(47, RADI + 4.6, 1), cap47 = enfora(47), M = new THREE.Matrix4(); let purgaT = 1e9, purgaFins = 8, purgues = 0;
 function purga(): void {
   purgaT = 0; purgues++; so.cop(110, 2.6, 0.7); so.to(70, 45, 2.4, 0.2);
   despres(() => { if (gels.length >= mallesGel.length) return; const g = new Gel(aRoda(47 + (purgues % 3 - 1) * 5, RADI + 21, 4 + purgues % 2 * 3)); g.vel.copy(cap47).multiplyScalar(1.1).setY(0.25); gels.push(g); so.cop(2600, 0.4, 0.4); if (purgues === 1) L('nf-gel2'); }, 1700);
 }
 // ---- La pols: petits punts que passen, que sense res a prop no es nota que es vola ----
-const N = 260, pols = new THREE.InstancedMesh(new THREE.BoxGeometry(0.022, 0.022, 0.022), new THREE.MeshBasicNodeMaterial({ color: 0x8f9aa6 }), N), grans = Array.from({ length: N }, () => V(Math.random(), Math.random(), Math.random()).multiplyScalar(36)); pols.frustumCulled = false; scene.add(pols);
+const N = 260, pols = new THREE.InstancedMesh(estelles[3], new THREE.MeshBasicNodeMaterial({ color: 0x8f9aa6 }), N), grans = Array.from({ length: N }, () => V(Math.random(), Math.random(), Math.random()).multiplyScalar(36)), giraPols = grans.map(() => new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(Math.random() * 6, Math.random() * 6, 0)).scale(V().setScalar(0.014 + Math.random() * 0.014))); pols.frustumCulled = false; scene.add(pols);
 
 // ---- L'estat ----
 type Fase = 'anada' | 'tornada' | 'gel' | 'fi';
@@ -63,7 +77,9 @@ const L = (...ids: Linia[]) => void veus.diu(...ids), un = (id: string, f: () =>
 const pla = new Pla(); let yaw = 0, pitch = 0; const cap = V(), tecles = new Set<string>(), prova = { ordres: null as Partial<Ordres> | null, cam: null as [THREE.Vector3, THREE.Vector3] | null };
 const miraCap = (d: THREE.Vector3) => { yaw = Math.atan2(-d.x, -d.z); pitch = Math.asin(clamp(d.y, -1, 1)); };
 function posaNit(si: boolean): void { e.nit = si; est.posaDia(!si); llum.intensity = si ? 260 : 0; halo.intensity = si ? 2.2 : 0; solColor.value.setRGB(si ? 0.02 : 1, si ? 0.02 : 0.9, si ? 0.03 : 0.75); matGel.emissiveIntensity = si ? 0.55 : 0.15; }
-function comenca(porta: 'vestidors' | 'magatzem'): void { const l = LLOCS[porta]; v.posa(l.p.clone().addScaledVector(l.n, 1.3)); v.agafaPorta(); cos.rumb = Math.atan2(l.n.x, l.n.z); miraCap(l.n.clone().setY(-0.12).normalize()); }
+function comenca(porta: 'vestidors' | 'magatzem'): void { const l = LLOCS[porta]; v.posa(l.p.clone().addScaledVector(l.n, 1.3)); v.agafaPorta(); cos.rumb = Math.atan2(l.n.x, l.n.z); 
+  // de dia, cap enfora; de nit, al llarg de la vora, cap al gel: d'esquena a la paret la càmera quedava enganxada al casc i no es veia Nimbus (1713)
+  miraCap(e.nit ? V(-l.n.z, 0, l.n.x).addScaledVector(l.n, -0.12).setY(-0.1).normalize() : l.n.clone().setY(-0.12).normalize()); }
 v.onAgafa = (s) => { e.agafades++; so.cop(180 + s * 12, 0.12, 0.25 + s * 0.02); }; v.onImpuls = (s) => { so.cop(130, 0.25, 0.35); so.to(120, 60 + s * 6, 0.35, 0.12); }; v.onFrena = () => so.cop(90, 0.3, 0.4);
 v.onTorna = (n) => { so.to(520, 390, 0.5, 0.12); if (n === 1) L('nf-zona1', 'nf-zona2', 'nf-zona3'); else if (n === 2) L('nf-zona4'); };
 
@@ -219,13 +235,12 @@ function pas(dt: number): void {
   if (v.estat === 'torna') { const n = v.proper.n.clone().negate(), k = 1 - Math.exp(-dt * 1.6); let d = (Math.atan2(-n.x, -n.z) - yaw) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; if (Math.hypot(n.x, n.z) > 0.2) yaw += d * k; pitch += (Math.asin(clamp(n.y, -1, 1)) - pitch) * k; }
   v.pasGel(dt, gels, cos.davant); if (!atura) llocs();
   // la purga: cada dos minuts, de nit
-  if (e.nit && e.fase === 'gel') { purgaFins -= dt; if (purgaFins <= 0) { purgaFins = 120; purga(); } } purgaT += dt; raig.visible = purgaT < 4.5;
-  if (raig.visible) { for (let i = 0; i < RAIG; i++) { const u = purgaT - (i / RAIG) * 2.2, a = Math.max(0, u) * 9, r = a * 0.12; raig.setMatrixAt(i, M.makeScale(u > 0 && a < 24 ? 1 : 0, u > 0 && a < 24 ? 1 : 0, u > 0 && a < 24 ? 1 : 0).setPosition(surt.x + cap47.x * a + Math.sin(i * 2.4) * r, surt.y + Math.cos(i * 3.7) * r + a * 0.1, surt.z + cap47.z * a + Math.cos(i * 2.4) * r)); } raig.instanceMatrix.needsUpdate = true; }
+  if (e.nit && e.fase === 'gel') { purgaFins -= dt; if (purgaFins <= 0) { purgaFins = 120; purga(); } } purgaT += dt; pasRaig(dt);
   gels.forEach((g, i) => { const m = mallesGel[i]; m.visible = true; m.position.copy(g.pos); if (g === v.gel) m.quaternion.slerp(new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), cos.rumb), 1 - Math.exp(-dt * 3)); else m.quaternion.premultiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(g.gir.x * dt, g.gir.y * dt, g.gir.z * dt))); });
   cos.gel = v.gel ? mallesGel[gels.indexOf(v.gel)] ?? null : null; cos.gel?.updateMatrixWorld(); cos.pas(dt, v, cap);      // (després del gel: les mans el toquen on és ara)
   if (engolit) { const g = engolit, u = (g.t += dt), B = LLOCS.boca.p, k = smoothstep(u, 0, 1.1); g.m.visible = u < 3; g.m.position.lerpVectors(g.de, B.clone().add(V(0, 1.75, 0)), k).y -= 3.4 * smoothstep(u, 1.0, 2.8); g.m.quaternion.copy(g.q).slerp(new THREE.Quaternion().setFromUnitVectors(V(1, 0, 0), V(0, 1, 0)), k); }
   if (e.fase === 'gel' && !e.canvia) { const b = LLOCS.boca.p.clone().add(V(0, 1.4, 0)), i = gels.findIndex((g) => g.pos.distanceTo(b) < 2.7); if (i >= 0) { if (gels[i] === v.gel) v.deixaGel(); gels.splice(i, 1); const m = mallesGel.splice(i, 1)[0]; mallesGel.push(m); for (const x of mallesGel) x.visible = false; void laBoca(m); } }
-  for (let i = 0; i < N; i++) { const g = grans[i]; for (const c of ['x', 'y', 'z'] as const) { const d = g[c] - v.pos[c]; if (d > 18) g[c] -= 36; else if (d < -18) g[c] += 36; } pols.setMatrixAt(i, M.makeTranslation(g.x, g.y, g.z)); } pols.instanceMatrix.needsUpdate = true;
+  for (let i = 0; i < N; i++) { const g = grans[i]; for (const c of ['x', 'y', 'z'] as const) { const d = g[c] - v.pos[c]; if (d > 18) g[c] -= 36; else if (d < -18) g[c] += 36; } pols.setMatrixAt(i, M.copy(giraPols[i]).setPosition(g)); } pols.instanceMatrix.needsUpdate = true;
 }
 
 function pinta(dt: number): void {
