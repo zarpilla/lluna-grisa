@@ -173,7 +173,7 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
   placa(scene, T.retols.cisterna.servei, V(165.5, 1.9, 5.12), 1.9, 0.55, { fons: '#e8c94a' });
   const diposit6 = peca(scene, new THREE.CylinderGeometry(0.052, 0.052, 1, 20), '#3f93aa', V(168.2, 0.5, 5.2)); cx(168.1, 168.3, 0, 2.0, 5.1, 5.14, '#2a2c2e', false);
   finestraGent(scene, V(166.5, 4.6, 0.03), 3.6, 1.1, { peus: -1.15, marc: 'marcCtl', llum: 1.2 });
-  cx(164.5, 168.5, 0, 0.9, 0.02, 0.35, FERRO);
+  cx(164.5, 168.5, 0, 0.9, 0.02, 0.35, FERRO);      // (1720) l'armari de les mànegues: a l'acabat, armari_manegues() de models/cisterna.py
   const portaHangar = solta(HANGAR_X - 0.3, HANGAR_X, 0.2, 7, 5.55, 17.45, '#8f9396', false);
   const vidre6 = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 1.86, 20, 1, true), new THREE.MeshStandardNodeMaterial({ color: '#cfe2e6', transparent: true, opacity: 0.18, roughness: 0.1, depthWrite: false })); vidre6.position.set(168.2, 1.03, 5.2); scene.add(vidre6);
   vesteix('porta', [{ nom: 'porta', pare: porta1.mesh, grisos: [porta1.mesh] }, { nom: 'marc', pare: scene, pos: V(107, 1.2, 3.2), grisos: [] }]);
@@ -191,7 +191,7 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
   // ---- Els rètols de les parets (el paper de la Kessel s'aprèn llegint-los) ----
   const R = (t: string, p: THREE.Vector3, w = 1.8, h = 0.5) => placa(scene, t, p, w, h, { fons: '#e8e4da', tinta: '#2a2c2e' });
   const RETOLS = {
-    aigua: V(87.5, 2.2, 0.03), salut: V(98.6, 2.25, 0.03), pregunta: V(105.2, 2.2, 0.03), explica: V(108.3, 2.2, 0.03), gracies: V(124.8, 2.8, 0.03), aigua2: V(136.5, 3, 0.03),
+    aigua: V(87.5, 2.2, 0.03), salut: V(98.6, 2.25, 0.03), pregunta: V(105.2, 2.2, 0.03), explica: V(108.3, 2.2, 0.03), gracies: V(124.5, 2.58, 0.03), aigua2: V(136.5, 3, 0.03),
   };
   R(T.retols.cisterna.aigua, RETOLS.aigua); R(T.retols.cisterna.salut, RETOLS.salut, 1.8, 0.3);
   R(T.retols.cisterna.pregunta, RETOLS.pregunta, 2, 0.5); R(T.retols.cisterna.explica, RETOLS.explica, 2, 0.7);

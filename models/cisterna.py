@@ -22,7 +22,7 @@ Sa.OUT = os.path.join(AQUI, '..', 'public', 'cisterna')
 Sa.CAIXES = json.load(open(os.path.join(AQUI, 'cisterna.json')))
 # (1595) la taula i l'aparell de la ràdio, el rellotge del soroll, la caixa i la consola de la cabina, el manòmetre de les màquines i el banc de
 # l'adaptador: ara són models (peces_cisterna.py), no caixes
-FETES = [(-41.2, 0, .625), (-41.2, .85, .2), (-43.55, 0, 1.8), (-39.9, 1.08, .345), (-35.5, 0, .6), (-2, 1.4, .06), (120.5, 0, .7)]
+FETES = [(-41.2, 0, .625), (-41.2, .85, .2), (-43.55, 0, 1.8), (-39.9, 1.08, .345), (-35.5, 0, .6), (-2, 1.4, .06), (120.5, 0, .7), (166.5, 0, .185)]
 Sa.CAIXES = [c for c in Sa.CAIXES if not any(abs(c[0] - x) < .01 and abs(c[1] - y) < .01 and abs(c[2] - z) < .01 for x, y, z in FETES)]
 Sa.ATLES = ATLES = {'cantimplora': [], 'manega': [], 'nimbus': [], 'hangar': []}
 Sa.MIDES = {'cantimplora': 4096, 'manega': 2048, 'nimbus': 4096, 'hangar': 4096}
@@ -120,6 +120,29 @@ def focus(x, z, pot, y=8.1):
     o = bpy.data.objects.new('focus', l); S.collection.objects.link(o); o.location = P(x, y - .06, z)
 
 
+def armari_manegues():
+    """(1720) L'armari baix de sota la finestra del control: quatre portes amb reixeta i, al mig, la mànega de fer aigua, enrotllada al seu forat."""
+    on = ATLES['hangar']; X0, X1, Z1, H = 164.5, 168.5, .35, .9; q = lambda *a, m='armari', bis=.006, **k: b(*a, m, bisell=bis, on=on, **k)
+    q(166.5, 0, .19, 3.94, .08, .27, m='negre'); q(166.5, .86, .2, 4.04, .04, .36, m='ferro', bis=.012)                                     # el peu i el taulell
+    for a, z in ((X0, X0 + 1.52), (X1 - 1.52, X1)):
+        q((a + z) / 2, .08, .175, z - a, .78, .31)
+        for k in (0, 1):
+            x = a + .39 + k * .74; q(x, .115, .336, .7, .71, .02, bis=.007)                                                                 # la porta, i a dins la planxa enfonsada
+            for yy, h in ((.14, .045), (.755, .045)): q(x, yy, .349, .62, h, .012, bis=.004)
+            for s in (-1, 1): q(x + s * .29, .185, .349, .04, .57, .012, bis=.004)
+            for j in range(5): q(x, .61 + j * .026, .349, .34, .011, .012, m='negre', bis=.002)                                              # la reixeta
+            m_ = x + (.24 if k == 0 else -.24); tub([(m_, .4, .345), (m_, .4, .385), (m_, .53, .385), (m_, .53, .345)], .008, 'nimbus_s', on=on, rodo=.02)
+            f_ = x - (.352 if k == 0 else -.352)
+            for yy in (.2, .68): tub([(f_, yy, .35), (f_, yy + .07, .35)], .01, 'ferro', on=on)                                             # les frontisses
+    cx_ = 166.5; q(cx_, .08, .045, .96, .78, .05, m='negre')                                                                              # el forat de la mànega
+    for yy, h in ((.08, .03), (.83, .03)): q(cx_, yy, .19, .96, h, .32, m='ferro')
+    esp = [(cx_ + math.cos(t) * (.09 + .0098 * t), .47 + math.sin(t) * (.09 + .0098 * t), .2 + .02 * math.sin(t * .5)) for t in [k * math.pi / 9 for k in range(9 * 2 * 4 + 1)]]
+    tub(esp, .026, 'grua', on=on, rodo=.02); tub([esp[-1], (cx_ + .36, .3, .25), (cx_ + .37, .16, .29)], .026, 'grua', on=on)
+    tub([(cx_ + .37, .19, .285), (cx_ + .372, .125, .298)], .036, 'nimbus_s', on=on); tub([(cx_, .47, .07), (cx_, .47, .27)], .07, 'ferro', on=on, n=20); tub([(cx_, .47, .255), (cx_, .47, .275)], .1, 'ferro', on=on, n=20)
+    for k in range(4):
+        a = k * math.pi / 2 + .4; tub([(cx_, .47, .262), (cx_ + math.cos(a) * .34, .47 + math.sin(a) * .34, .262)], .011, 'ferro', on=on)
+
+
 def hangar():
     """El que omple l'hangar: l'estructura, la grua de pont amb el ganxo, la passarel·la de la paret de l'entrada, els números i les ratlles del terra."""
     on = ATLES['hangar']; X0 = 134.15; bg = lambda *a, m='biga_h', bis=.012, **k: b(*a, m, bisell=bis, on=on, **k)
@@ -156,6 +179,7 @@ def hangar():
     bg((X0 + HX) / 2, 0, .02, HX - X0 - .4, 1.15, .04, m='nimbus_t', bis=.004)
     for yy, r in ((6.55, .2), (6.05, .11)): tub([(X0, yy, .7), (HX - .2, yy, .7)], r, 'nimbus_s' if r > .15 else 'ferro', on=on, n=18)
     for x, t in ((142.2, '1'), (152.5, '2')): Sa.retol(t, x, 3.6, .03, 2.4, 'z', 'hangar')
+    armari_manegues()
     # el terra: el carril cap a la porta i el lloc de cada nau
     for z in (9.2, 16.6): bg(152.5, .001, z, 35, .004, .12, m='grua', bis=0)
     for x in range(138, 168, 4): bg(x, .001, 12.9, 1.8, .004, .12, m='grua', bis=0)
@@ -208,7 +232,7 @@ def imatges():
               'trapa': ((-2.6, 1.5, 4.6), (-.2, 1., 3.2), 55), 'valvula': ((35.1, 1.3, 3.6), (35.1, 1.0, 2.2), 55), 'boca': ((83.2, 1.6, 5.6), (80.6, .8, 3.1), 55),
               'vestidors': ((95.5, 1.7, 5.4), (95.5, 1.0, .6), 60), 'magatzem': ((117, 1.6, 4.2), (117, 1.2, 0), 60), 'purga': ((129, 1.6, 3.2), (129, 1.3, 0), 55),
               'carro': ((151.5, 1.5, 9.5), (151, .5, 6.3), 50), 'llitera': ((-41.3, 1.7, 5.6), (-43.4, .5, 3.4), 55), 'manometre': ((-2.6, 1.6, 2.6), (-2, 1.3, 0), 50), 'banc': ((120.5, 1.7, 3.6), (120.5, .7, .7), 55), 'cabina': ((-38, 1.8, 5.8), (-38, 1.3, 0), 60), 'bodega': ((-18, 1.8, 5.8), (-18, 1.3, 0), 60), 'manega': ((40, 1.2, 3.6), (30, 1, 3), 60),
-              'nimbus': ((96, 1.8, 5.8), (96, 1.3, 0), 60), 'hangar': ((150, 4.7, 17), (152, 2.6, 5), 66), 'hangar2': ((136.5, 1.8, 15.5), (160, 3, 6), 66), 'hangar3': ((160, 4.7, 17), (163, 2.4, 6), 66),
+              'nimbus': ((96, 1.8, 5.8), (96, 1.3, 0), 60), 'hangar': ((150, 4.7, 17), (152, 2.6, 5), 66), 'hangar2': ((136.5, 1.8, 15.5), (160, 3, 6), 66), 'armari': ((167.3, 1.5, 1.75), (166.4, .42, .2), 88), 'hangar3': ((160, 4.7, 17), (163, 2.4, 6), 66),
               'cabina6': ((200.42, 1.68, 2.8), (202.3, 1.15, .2), 55), 'cabina6b': ((202, 1.35, 2.6), (202, 1.0, 0), 55)}
     nomes = C.ARGS[C.ARGS.index('--vistes') + 1].split(',') if '--vistes' in C.ARGS else list(VISTES)
     for nom, (a, q, f) in VISTES.items():
