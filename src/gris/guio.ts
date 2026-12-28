@@ -36,6 +36,7 @@ import { VERSIO_PARTIDA, decideix, type Partida } from './desa';
 import { MA, familia } from './sons-accions';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { Negada } from './negada';
+import { Passada } from './passada';
 import { targeta } from './targeta';
 import { statsTram } from './estadistiques';
 import { despres, tempsJoc } from './temps';
@@ -117,6 +118,29 @@ export class Guio {
     if (inici || partida) this.l.nau.vestit.visible = true;
     if (this.vist.has('a4-casc') || this.fase === 'negada') { this.l.nau.casc.visible = false; this.l.nau.vestit.visible = false; void espera(0).then(() => this.vestit?.(true)); }      // (a l'acte 4 se l'ha endut i el porta posat: 1536)
   }
+  /** (1788) La guarda que passa pel poble (passada.ts), quan l'Iri surt de la casa amb la vàlvula. Es carrega abans de començar: a mig joc, estrebada. */
+  private passada: Passada | null = null;
+  async preparaPassada(): Promise<void> {
+    if (this.acte !== 'a1' || this.vist.has('passada') || !['nau', 'conversa', 'treu', 'poble'].includes(this.fase) || !this.escena || !this.mon) return;
+    const P = new Passada(this.escena, this.mon); await P.carrega(); this.passada = P;
+  }
+  /** El motor, i l'Iri es gira: des de darrere seu es veu com ve. Després, a amagar-se. */
+  private async veuGuarda(P: Passada): Promise<void> {
+    await this.veus.diu('i-pas1'); const b = this.bruna.pos, g = P.grup.position, d = new THREE.Vector3(b.x - g.x, 0, b.z - g.z).normalize(), t0 = this.t;
+    this.vista = { pos: b.clone().addScaledVector(d, 3.2).add(new THREE.Vector3(-d.z * 0.9, 1.5, d.x * 0.9)), a: g.clone(), fov: 42 }; void this.veus.diu('i-pas2');
+    while (this.t - t0 < 2.8 && this.vista) { this.bruna.rumb = Math.atan2(g.x - b.x, g.z - b.z); this.vista.a.copy(g); await espera(0.02); } this.vista = null;
+  }
+  private pasPassada(dt: number, b: THREE.Vector3, zona: Zona): void {
+    const P = this.passada; if (!P) return;
+    if (!P.activa) {
+      const porta = this.l.casa.portaCasa.mesh.position;
+      if (zona !== 'fora' || this.fase !== 'poble' || !(this.sobre.has('bona') || this.sobre.has('seca')) || this.veus.parlant || this.vista || this.negre || Math.hypot(b.x - porta.x, b.z - porta.z) > 14) return;
+      P.comenca(porta.clone().add(new THREE.Vector3(0.55, 0, 2.5)), PRESA_C); void this.veuGuarda(P); return;
+    }
+    const r = P.pas(dt, b.clone().setY(b.y + 1.6), zona === 'fora');
+    if (r === 'vista') { this.so.to(880, 660, 0.3, 0.2); if (this.desa) decideix('passada'); void this.veus.diu('g-pas', 'i-pas-vista'); }
+    else if (r === 'fi') { this.vist.add('passada'); this.passada = null; if (!P.vista) void this.veus.comenta('i-pas-ok'); }
+  }
   /** La part 3: la vall negada (negada.ts). */
   private comencaP3(inici: string | null, foto?: Partida['p3']) {
     this.fase = 'negada'; this.radio = false; this.des.tanca(); this.p3 = new Negada(this, this.l, this.veus, this.so, this.atm, this.bruna, this.barca, this.bici); void this.p3.inicia(inici, foto);
@@ -181,7 +205,7 @@ export class Guio {
   /** El que cal per tornar on era, o null si ara passa alguna cosa (una conversa, una escena, l'escala, la bici): llavors val la foto d'abans. */
   foto(): Partida | null {
     const p3 = this.p3?.foto(); if (this.p3 && !p3) return null;
-    if (this.intro || this.vista || this.negre || this.ombra || this.fase === 'salt' || this.finalT >= 0 || this.aDins || this.acabat || this.veus.parlant || this.veus.triant.length || this.barca.muntada || (this.bici.muntada ? this.bici.enfilant : this.bruna.estat !== 'terra') || this.xop > 0) return null;
+    if (this.passada?.activa || this.intro || this.vista || this.negre || this.ombra || this.fase === 'salt' || this.finalT >= 0 || this.aDins || this.acabat || this.veus.parlant || this.veus.triant.length || this.barca.muntada || (this.bici.muntada ? this.bici.enfilant : this.bruna.estat !== 'terra') || this.xop > 0) return null;
     // (1599) en bici també es desa: la bici on és, i l'Iri a peu al seu costat (els trams en bici són llargs, i un F5 els perdia sencers)
     const iri = this.bici.muntada ? this.bici.costat() : this.bruna.pos;
     const v = (p: THREE.Vector3): [number, number, number] => [p.x, p.y, p.z], E = this.esc, A = this.ant, D = this.des;
@@ -460,7 +484,7 @@ export class Guio {
   }
   /** Els trajectes llargs (nau–poble, poble–presa): una frase a mig camí, un sol cop cada una (1474). */
   private pelCami(b: THREE.Vector3, zona: Zona) {
-    if (zona !== 'fora' || this.veus.parlant || this.vista || this.bici.muntada && this.fase !== 'antena' && this.fase !== 'goma' && this.fase !== 'poble') return;
+    if (zona !== 'fora' || this.passada?.activa || this.veus.parlant || this.vista || this.bici.muntada && this.fase !== 'antena' && this.fase !== 'goma' && this.fase !== 'poble') return;
     const dN = Math.hypot(b.x - NAU.x, b.z - NAU.z), dP = Math.hypot(b.x - POBLE.x, b.z - POBLE.z), entre = dN > 30 && dP > 30 && dN + dP < Math.hypot(NAU.x - POBLE.x, NAU.z - POBLE.z) * 1.25;
     const torna = this.sobre.has('bona') || this.sobre.has('seca');
     if (entre && this.fase === 'poble' && !torna && !this.vist.has('cami1')) this.veu('cami1', 'i-cami1');
@@ -483,9 +507,13 @@ export class Guio {
     const segueix = (d: THREE.Vector3) => { N.getWorldPosition(w); this.vista!.a.copy(w); this.vista!.pos.lerp(w.clone().add(d), 0.08); };
     this.vista = { pos: de.clone().add(V(16, 5, -10)), a: de.clone(), fov: 50 }; await espera(0.2); this.negre = false; await espera(0.8);
     // s'enlaira, i baixa a la plaça, que ara és llac: fa poca estona que hi feia sol
-    await pas(7, (k) => {
-      const e = THREE.MathUtils.smootherstep(k, 0, 1), p = de.clone().lerp(on.clone().setY(this.nivell4 - 1.5), e); p.y += Math.sin(Math.PI * e) * 26; mou(p);
-      N.rotation.set(r0.x + Math.sin(Math.PI * e) * 0.15, r0.y + e * 0.9, r0.z + Math.sin(Math.PI * e) * 0.2); segueix(V(18, 7, 14));
+    // (1789) coixa, a mig vol la vàlvula del ganxo s'encalla: el motor calla, la Llavor cau i no torna fins que l'Iri li dona un cop
+    const coixa = this.vist.has('coixa'); let cau = 0;
+    await pas(coixa ? 10 : 7, (k) => {
+      if (coixa && cau === 0 && k > 0.36) { cau = 1; this.so.cop(70, 0.8, 0.5); this.so.to(170, 38, 1.6, 0.25); void this.veus.diu('i-a4-cau', 'v-a4-cau'); }
+      if (coixa && cau === 1 && k > 0.6) { cau = 2; this.so.cop(320, 0.5, 0.6); this.so.to(45, 190, 1.2, 0.28); }
+      const e = THREE.MathUtils.smootherstep(k, 0, 1), p = de.clone().lerp(on.clone().setY(this.nivell4 - 1.5), e); p.y += Math.sin(Math.PI * e) * 26; const b_ = coixa ? THREE.MathUtils.smoothstep(k, 0.36, 0.6) * (1 - THREE.MathUtils.smoothstep(k, 0.61, 0.8)) : 0; p.y -= b_ * 13; mou(p);
+      N.rotation.set(r0.x + Math.sin(Math.PI * e) * 0.15, r0.y + e * 0.9, r0.z + Math.sin(Math.PI * e) * 0.2 + b_ * 0.45); segueix(V(18, 7, 14));
     });
     this.so.cop(160, 1.4, 0.6); this.so.gota(1); await espera(1.4);
     // beu… i la descàrrega cau més que mai: l'aigua puja de cop i entra pel dipòsit obert
@@ -589,7 +617,7 @@ export class Guio {
       case 'treu': return { text: 'treu', on: nau.agulla };
       case 'munta': return { text: 'munta', on: nau.agulla };
       case 'engega': return { text: 'engega', on: nau.engega };
-      case 'poble': break;
+      case 'poble': if (this.passada?.activa) return { text: 'passada', on: zona === 'fora' ? porta : null }; break;
       case 'goma': return this.pistaGoma(p, nau.diposit);
       case 'antena': {
         if (this.sobre.has('goma') && aLaNau) return { text: 'tapa', on: nau.diposit };
@@ -858,9 +886,9 @@ export class Guio {
     const propE = zona === 'fora' && E.corre ? Math.max(0, 1 - ES.volant.distanceTo(b) / 16) : 0;
     // l'antena
     const A = this.ant, dA = aPresa(39, 24, -3.7).distanceTo(b), prop = zona === 'fora' ? Math.max(0, 1 - dA / 18) : 0, plat = A.corrent && this.fase === 'antena' ? prop * (1 - A.falten * 0.1) : 0;
-    A.actualitza(dt); const D = this.des; D.actualitza(dt, A.corrent); this.bt.actualitza(dt); if (this.fase === 'porta') this.mentreBaixa(zona); this.sotaPorta(); this.pelCami(b, zona); if (this.fase === 'acte4' || this.fase === 'salt') this.puja(dt, zona); const propD = zona !== 'fora' ? 0 : this.vista ? 1 : Math.max(D.omple && !D.equilibrat ? Math.max(0, 0.6 - TOCA_DESGUAS.roda.distanceTo(b) / 20) : 0, D.obert ? Math.max(0, 1 - aPresa(0, 4, -10).distanceTo(b) / 60) : 0);
+    this.pasPassada(dt, b, zona); A.actualitza(dt); const D = this.des; D.actualitza(dt, A.corrent); this.bt.actualitza(dt); if (this.fase === 'porta') this.mentreBaixa(zona); this.sotaPorta(); this.pelCami(b, zona); if (this.fase === 'acte4' || this.fase === 'salt') this.puja(dt, zona); const propD = zona !== 'fora' ? 0 : this.vista ? 1 : Math.max(D.omple && !D.equilibrat ? Math.max(0, 0.6 - TOCA_DESGUAS.roda.distanceTo(b) / 20) : 0, D.obert ? Math.max(0, 1 - aPresa(0, 4, -10).distanceTo(b) / 60) : 0);
     this.giraCaixes(); this.so.bici(dt, this.bici.muntada ? this.bici.v : 0, this.bici.pedala);
-    this.so.ambient(dt, { vent: this.atm.vent.value as number, dins: zona !== 'fora', bomba: zona !== 'fora' && this.pas ? 1 : 0, radio: Math.max(this.radio ? 1 : 0, plat * 1.6), aigua: (this.aixeta && this.pressio > 0 && zona !== 'fora') || this.xop > 0 ? 1 : Math.max(A.raja ? prop : 0, propE, propD, zona === 'fora' ? ((this.l.raigForca.value as number) - RAIG.sempre) * 0.8 : 0), motor: Math.max(this.motor * (this.fase === 'final' || aLaNau ? 1 : 0), A.corrent ? prop * 0.7 : 0),
+    this.so.ambient(dt, { vent: this.atm.vent.value as number, dins: zona !== 'fora', bomba: zona !== 'fora' && this.pas ? 1 : 0, radio: Math.max(this.radio ? 1 : 0, plat * 1.6), aigua: (this.aixeta && this.pressio > 0 && zona !== 'fora') || this.xop > 0 ? 1 : Math.max(A.raja ? prop : 0, propE, propD, zona === 'fora' ? ((this.l.raigForca.value as number) - RAIG.sempre) * 0.8 : 0), motor: Math.max(this.passada?.so(b) ?? 0, this.motor * (this.fase === 'final' || aLaNau ? 1 : 0), A.corrent ? prop * 0.7 : 0),
       passes: this.bruna.estat === 'graons' ? Math.abs(this.bruna.vel.y) * 2.4 : this.bruna.estat === 'terra' ? Math.hypot(this.bruna.vel.x, this.bruna.vel.z) : 0 });
   }
   /** L'esquitx de la bomba: quant (0–1) tapa la pantalla. */

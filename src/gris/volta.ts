@@ -183,9 +183,10 @@ export class Volta {
   // ---- La Guarda 2 (1688) ----
   /** Surt una altra guarda a buscar la 3. Es passa d'amagatall en amagatall: a l'aigua i amb els motors apagats, el seu llum no hi veu res més que un objecte que sura;
    *  volant, si l'enxampa, les fa tornar a l'últim amagatall. */
+  private aviat = false;
   private comencaAmaga() {
     const G = this.vol.guarda; G.fixa = G.pos.clone(); G.sobra = 0; this.fase = 'amaga'; this.vol.salta(B.amaga); if (this.desa) desaVol('amaga');
-    this.so.to(520, 390, 0.5, 0.2); void this.g.p3!.avis(this.perEsquerda ? 'vo-h1e' : this.infraccions ? 'vo-h1s' : 'vo-h1').then(() => this.veus.diu('vo-h2', 'vo-h3', 'vo-h4')).then(() => { G.fixa = null; });
+    this.so.to(520, 390, 0.5, 0.2); void (this.aviat ? this.veus.diu('vo-h3', 'vo-h4') : this.g.p3!.avis(this.perEsquerda ? 'vo-h1e' : this.infraccions ? 'vo-h1s' : 'vo-h1').then(() => this.veus.diu('vo-h2', 'vo-h3', 'vo-h4'))).then(() => { G.fixa = null; });
   }
   /** Una conversa sencera: fins que no s'acaba, la E només passa el text (si no, entre línia i línia engegava els motors). */
   private async parlen(...ids: Linia[]) { this.xerren++; await this.veus.diu(...ids); this.xerren--; }
@@ -226,19 +227,20 @@ export class Volta {
     if (c.mode === 'sobre') return AMAGATALLS[this.on].clone().addScaledVector(c.dir, 15).setY(N + 15);
     // va i ve sobre el tros que ara han de fer; després de tres ensopegades, més a poc a poc i més lluny
     // (i a qui ha passat pel congost com mana la Kessel, el busca amb menys pressa, 1688)
-    const k = this.enxampades2 >= 3 ? 1.3 : this.perEsquerda || this.infraccions ? 1 : 1.12; return c.mig.clone().addScaledVector(c.dir, -Math.cos(Math.max(0, c.t) / (RONDA.volta * k) * Math.PI * 2) * RONDA.llarg * k).setY(N + RONDA.alt);
+    const k = this.enxampades2 >= 3 ? 1.3 : this.infraccions ? 0.9 : this.perEsquerda ? 1 : 1.12; return c.mig.clone().addScaledVector(c.dir, -Math.cos(Math.max(0, c.t) / (RONDA.volta * k) * Math.PI * 2) * RONDA.llarg * k).setY(N + RONDA.alt);
   }
   private pasCerca(dt: number) {
     const c = this.cerca, P3 = this.g.p3!, G = this.vol.guarda; if (c.mode === 'no') { P3.ronda(dt, null); this.taca.visible = false; return; }
     const i = Math.min(Math.max(0, this.on), AMAGATALLS.length - 2), a = AMAGATALLS[i], b = AMAGATALLS[i + 1], d = b.clone().sub(a).setY(0).normalize(), m = a.clone().lerp(b, 0.5), q = c.mig.lengthSq() ? 1 - Math.exp(-dt * 0.5) : 1;
     c.mig.lerp(m, q); c.dir.lerp(d, q).normalize(); c.t += dt;
+    if (this.on < 0 && c.mode === 'ronda') c.t = -5;      // (1791) ha vingut abans d'hora: s'espera al fons fins que són al primer amagatall
     const v = this.cercaVol().sub(c.p).multiplyScalar(1.4).clampLength(0, 32); c.v.lerp(v, 1 - Math.exp(-dt * 2.2)); c.p.addScaledVector(c.v, dt);
     const h = Math.hypot(c.v.x, c.v.z), r = c.mode === 'sobre' ? Math.atan2(G.pos.x - c.p.x, G.pos.z - c.p.z) : h > 2 ? Math.atan2(c.v.x, c.v.z) : c.rumb; c.rumb += Math.atan2(Math.sin(r - c.rumb), Math.cos(r - c.rumb)) * (1 - Math.exp(-dt * 2));
     const on = c.mode === 'sobre' ? G.pos.clone().setY(N) : c.p.clone().add(V(Math.sin(c.rumb), 0, Math.cos(c.rumb)).multiplyScalar(9)).setY(N); c.llum.lerp(on, 1 - Math.exp(-dt * 4)); if (c.llum.distanceTo(on) > 60) c.llum.copy(on);
     const encesa = c.mode !== 'marxa', radi = c.mode === 'sobre' ? 9 : RONDA.llum; P3.ronda(dt, c.mode === 'marxa' && c.p.distanceTo(PORTA_G) < 9 ? null : c.p, c.rumb, encesa ? c.llum : null, radi); if (c.mode === 'marxa' && c.p.distanceTo(PORTA_G) < 9) c.mode = 'no';
     this.taca.visible = encesa; this.taca.position.copy(c.llum).setY(N + 0.14); this.taca.scale.setScalar(radi); this.tacaForca.value = c.mode === 'sobre' ? 0.22 : 0.5;      // (1745) aturada a sobre, més fluixa: l'aigua es tornava blanca
     const l = Math.hypot(G.pos.x - c.llum.x, G.pos.z - c.llum.z);
-    if (c.mode !== 'ronda' || this.fase !== 'amaga') return;
+    if (c.mode !== 'ronda' || this.fase !== 'amaga' || this.on < 0) return;
     // el primer cop s'esperen que els passi per sobre, i quan ja s'allunya la Vet diu què s'ha de fer (fins llavors, no es poden engegar els motors)
     if (this.on === 0 && G.apagada && l < 24 && !this.vist.has('ha-llum')) { this.vist.add('ha-llum'); void this.parlen('vo-ha3', 'vo-ha4').then(async () => { while (Math.hypot(G.pos.x - c.llum.x, G.pos.z - c.llum.z) < 32) await espera(0.1); this.xerren--; void this.parlen('vo-ha5'); }); }
     const veu = l < RONDA.llum && !G.apagada && !this.lligades; this.alLlum = veu ? this.alLlum + dt : 0; if (this.alLlum > 0.7) { this.alLlum = 0; void this.enxampa(); }
@@ -279,6 +281,8 @@ export class Volta {
     this.t += dt; const G = this.vol.guarda; this.pasCongost(dt);
     if (this.fase === 'va' && this.vol.seguent >= B.vall && !this.vist.has('vall')) { this.vist.add('vall'); if (this.desa) desaVol('vall'); }
     if (this.fase === 'porta' && this.vol.seguent > B.placa && !this.vist.has('placa')) { this.vist.add('placa'); void this.veus.diu('ci-k-nau', 'vo-p1'); }
+    // (1791) qui va passar en vermell: la Guarda 2 ja surt mentre encara porten la barca, i no quan l'han deixada
+    if (this.fase === 'porta' && this.infraccions && !this.aviat && this.vist.has('placa') && this.vol.seguent === B.escola && !this.veus.parlant) { this.aviat = true; this.cerca.mode = 'ronda'; this.so.to(520, 390, 0.5, 0.2); void this.g.p3!.avis('vo-h1s').then(() => this.veus.diu('vo-h2b', 'vo-h2c')); }
     // el focus va i ve sobre el mig del llac: per la vora no hi arriba mai, i recte sempre l’enxampa un cop o dos (48 fases calculades); si la troba amb la barca, la guarda s’atura fins que passa.
     // El primer cop, només s'atura (i la Vet avisa); des del segon, la Kessel la fa tornar 40 m enrere, cap a la boia: anar pel mig ja no surt a compte (1524)
     const veu = this.g.p3!.escombraVol(dt, this.fase === 'porta' ? this.barcaP : null) && (this.vol.seguent === B.vora || this.vol.seguent === B.placa) && this.t > this.lliureT && Math.hypot(this.barcaP.x - POBLE.x, this.barcaP.z - POBLE.z) > 110;      // (entre les teulades ja no l'enxampa)

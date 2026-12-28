@@ -184,7 +184,7 @@ async function main() {
   let surt = Infinity;          // el fos d'entrada (#foscor: 0,4 s + 3 s): sense rètols damunt del negre (1381)
   const guio = new Guio(lloc, veus, so, atm, bruna, zones.antena, bici, barca, zones.escola, zones.racons, desguas, buidatge, INICI === 'aula' ? 'goma' : INICI, PARTIDA);
   if (iri) guio.vestit = (casc) => iri.posa(casc);
-  guio.escena = scene; guio.mon = fisica; riuadaAra = () => guio.riuada; guio.dinsLlac = (x, z) => ter.esLlac(x, z);
+  guio.escena = scene; guio.mon = fisica; await guio.preparaPassada(); riuadaAra = () => guio.riuada; guio.dinsLlac = (x, z) => ter.esLlac(x, z);
   guio.solid = (p, m, gir) => { fisica.createCollider(RAPIER.ColliderDesc.cuboid(m[0], m[1], m[2]).setTranslation(p.x, p.y, p.z).setRotation(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), gir)).setFriction(0.8)); };
   if (INICI === 'aula') { zones.escola.aigua = 0; zones.escola.alsHorts = 1; zones.escola.obre(); }
 

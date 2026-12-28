@@ -236,7 +236,9 @@ a('quadre', () => 'teQuadre', V(54.5, 1.3, 0.5), () => e.radio && !e.revisio, ()
   if (!sabTot()) { C('te-q-no'); return; }
   if (sup.t >= 0 || ara < sup.calma) return;
   void (async () => { ocupada = true;
-    const ok = await pregunta('te-q2', ['te-t-toca', 'te-t-perdo2', 'te-t-precinte'], 'te-t-precinte');
+    // (1790) si la cisterna carregava brut (part 2), Manteniment és a Nimbus i no li pregunten res; si anava a raig fluix, abans ha passat el supervisor
+    const brut = DECISIO('bomba-filtre') && !DECISIO('bomba-rodet'); if (brut) await veus.diu('te-b-filtre', 'te-b-filtre-v');
+    const ok = brut || await pregunta('te-q2', ['te-t-toca', 'te-t-perdo2', 'te-t-precinte'], 'te-t-precinte');
     ocupada = false; if (!ok) { supervisor(); return; }
     ocupada = true; await veus.diu('te-q-ok', 'te-q-ok2', 'te-q-ok3'); ocupada = false; e.revisio = true; e.fase = 'revisio'; acabaTram('escolta'); pintaQuadre(); s.pinca.visible = true; plega(); })();
 }, 1.8);
@@ -290,7 +292,7 @@ function arriba(z: Zona): void {
   if (e.fase === 'serveis' && z === 'passadis') un('soroll', () => C('te-soroll'));
   if (e.fase === 'serveis' && z === 'lavabo' && !ocupada) un('primera', () => void primeraRadio());
   if (z === 'canal' && e.radio) un('canal', () => C('te-c1', 'te-c-raco'));
-  if (z === 'comptadors' && e.sirena && e.aigua && !e.revisio && !ocupada && sup.t < 0 && !veus.parlant) un('dos', () => void (async () => { ocupada = true; await veus.diu('te-dos', 'te-i-puja', 'te-v-puja'); ocupada = false; })());      // (1778) l'aigua que puja, abans que la Vet tingui pressa
+  if (z === 'comptadors' && e.sirena && e.aigua && !e.revisio && !ocupada && sup.t < 0 && !veus.parlant) un('dos', () => void (async () => { ocupada = true; await veus.diu('te-dos', 'te-i-puja', 'te-v-puja'); if (DECISIO('bomba-rodet') && llanterna) { await veus.diu('te-b-rodet', 'te-b-rodet-v'); ocupada = false; supervisor(); } ocupada = false; })());      // (1778) l'aigua que puja, abans que la Vet tingui pressa
   if (z === 'taller' && e.taller && !ocupada && !veus.parlant && !fet.has('roda') && bruna.pos.x > 18.2) void miraRoda();
   if (z === 'comptadors' && llanterna && e.radio && !e.revisio && bruna.pos.x > 43.5 && !ocupada && sup.t < 0 && !veus.parlant) un('amaga', () => C('te-amaga'));      // (1674) abans que li faci falta
   if (z === 'hangar') un('hangar', () => C('te-h1'));

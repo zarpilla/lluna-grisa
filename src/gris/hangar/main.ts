@@ -137,7 +137,7 @@ const e = {
   h: NOMES === 'bomba5' ? 0.8 : NOMES === 'embus5' ? 0.15 : NOMES ? 0 : 0.15, nivell: NOMES && NOMES !== 'embus5' ? 0 : 40, oberta: NOMES !== '',
   /** Les estirades a la corda de la reixa (3) i els cops de la bomba (42). */
   estirades: NOMES && NOMES !== 'embus5' && NOMES !== 'cambra5' ? 3 : 0, cops: 0, h0: 0,
-  tapada: NOMES === 'bomba5', tapaT: 0, porta: 0 as number, portaT: -1, voltes: 0, voltes0: 0, roda: 0, compta: 0,
+  tapada: NOMES === 'bomba5', tapaT: 0, porta: 0 as number, portaT: -1, voltes: 0, voltes0: 0, roda: 0, compta: 0, tard: 0, tardT: 0,
   trams: {} as Partial<Record<Tram, number>>, t: 0, tTram: 0,
 };
 const fet = new Set<string>(), un = (id: string, f: () => void) => { if (!fet.has(id)) { fet.add(id); f(); } };
@@ -281,7 +281,7 @@ a('volta', 'vet', () => 'haVolta', s.LECTOR.clone().setX(92.6), () => e.fase ===
   ocupada = true; await L('ha-porta-t'); negre = true; await espera(1.2); e.voltes++; vet.teletransporta(V(89.2, 0.05, 5)); vet.rumb = Math.PI / 2; snap = true; await espera(0.4); negre = false; ocupada = false;
 })(), 1.6);
 async function tancada(): Promise<void> {
-  ocupada = true; e.fase = 'bomba'; so.cop(180, 0.3, 0.4); await espera(0.8); await L('ha-r1', 'ha-r2'); e.portaT = -1; e.porta = 0; await aBombar();
+  ocupada = true; e.fase = 'bomba'; so.cop(180, 0.3, 0.4); await espera(0.8); if (e.tard >= 2) { await L('ha-rt1'); await espera(2.4); await L('ha-rt2'); await espera(1.8); await L('ha-rt3', 'ha-r2'); } else await L('ha-r1', 'ha-r2'); e.portaT = -1; e.porta = 0; await aBombar();
 }
 async function final(): Promise<void> {
   ocupada = true; e.fase = 'final';
@@ -350,6 +350,7 @@ async function trobada(): Promise<void> {
   banderolaMa.visible = true; await espera(0.8);
   // la banderola, molla i rebregada: la Vet se la mira, i després la mira a ella
   vet.atenta = V(xi - 0.05, 2.75, 10.6); await espera(1.4); esMiren(true);
+  if (e.tard >= 2) { cine = sobre(vet, iri); snap = true; await espera(0.4); await L('ha-tt1'); cine = sobre(iri, vet); snap = true; await espera(0.6); await L('ha-tt2'); await espera(0.6); }
   cine = sobre(vet, iri); snap = true; await espera(0.4); await L('ha-tr1');
   cine = sobre(iri, vet); snap = true; await espera(0.4); await L('ha-tr2');
   // la Vet li posa la mà a l'espatlla
@@ -462,7 +463,9 @@ function mou(dt: number): void {
   if (entra) {
     const cop = 0.5 + 0.5 * Math.sin(e.t * 4);                                                                // entra a cops
     e.h = Math.min(1.25, e.h + dt * (e.tapada ? 0.025 : 0.1 * cop));
-    if (e.fase === 'cursa' || e.fase === 'roda') { const n = e.h > 1.1 ? 4 : e.h > 0.75 ? 3 : e.h > 0.42 ? 2 : 1; if (n > e.compta && !veus.parlant) { e.compta = n; C(('ha-n' + n) as Linia); } }
+    if (e.fase === 'cursa' || e.fase === 'roda') { const n = e.h > 1.1 ? 4 : e.h > 0.75 ? 3 : e.h > 0.42 ? 2 : 1; if (n > e.compta && !veus.parlant) { e.compta = n; C(('ha-n' + n) as Linia); }
+      // (1782) si la Vet triga: el llum del casc falla, l'Iri perd el compte, i al final no contesta. No es perd res, però la trobada ho recorda
+      if (e.compta >= 4 && e.tard < 3 && !veus.parlant && (e.tardT += dt) > [9, 21, 34][e.tard]) C((['ha-n5', 'ha-n6', 'ha-n7'] as const)[e.tard++]); }
   }
   const passat = e.fase === 'nivell' || e.fase === 'final' || e.fase === 'paper' || e.fase === 'surt', tancat = passat || e.fase === 'bomba';
   if (passat) e.h = Math.max(0.03, e.h - dt * 0.05);
@@ -594,7 +597,7 @@ await renderer.setAnimationLoop(() => {
     focus.position.set(xi + 2, 9, 13); focus.target.position.set(xi, 3, 8);
   } else if (z === 'cambra') {
     ambient.intensity = 0.12; omple.intensity = e.fase === 'embus' || e.fase === 'bomba' ? 2.6 : 1.2; const dv = V(Math.sin(b.rumb), 0, Math.cos(b.rumb));
-    focus.position.set(p.x, p.y + 1.62, p.z).addScaledVector(dv, 0.15); focus.target.position.set(p.x, p.y + 0.7, p.z).addScaledVector(dv, 2.5); focus.intensity = 22; focus.angle = 0.6; focus.distance = 9;
+    focus.position.set(p.x, p.y + 1.62, p.z).addScaledVector(dv, 0.15); focus.target.position.set(p.x, p.y + 0.7, p.z).addScaledVector(dv, 2.5); focus.intensity = 22 * (e.tard && e.fase === 'bomba' ? (e.tard > 1 ? 0.22 : 0.6) + 0.35 * (Math.sin(ara * 23) * Math.sin(ara * 7.3) > 0.1 ? 1 : 0) : 1); focus.angle = 0.6; focus.distance = 9;
   } else {
     ambient.intensity = 0.85; omple.intensity = 14; focus.angle = 1.05; focus.distance = 22;
     const alt = z === 'hangar' ? 7 : z === 'taller' ? 4.5 : 2.9;
