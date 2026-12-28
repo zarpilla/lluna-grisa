@@ -51,6 +51,13 @@ const GESTOS: Record<string, { mans: 0 | 1 | 2; toca: number; segueix?: boolean 
   g_ajup: { mans: 1, toca: 1 }, g_taula: { mans: 2, toca: 1 }, g_pit: { mans: 2, toca: 1 }, g_agafa: { mans: 1, toca: 1 }, g_alt: { mans: 1, toca: 1 },
   g_estira: { mans: 0, toca: 0.2, segueix: true }, g_empeny: { mans: 0, toca: 0.3, segueix: true },
 };
+/** Les maneres d'estar quieta de cadascuna: amb quina freqüència surt cada una i quants segons passen entre l'una i l'altra. L'Iri és inquieta (s'espolsa, mira
+ *  al voltant); la Vet, reposada (canvis de pes llargs i pauses). dreta2, 5, 7 i 8: canvis de pes; dreta3: mira al voltant; dreta4: respira; dreta6: s'espolsa. */
+const QUIETES: Record<'iri' | 'vet', { surt: Record<string, number>; pausa: [number, number] }> = {
+  iri: { surt: { dreta2: 1, dreta3: 2.5, dreta4: 0.3, dreta5: 2, dreta6: 1.8, dreta7: 1, dreta8: 1 }, pausa: [2.5, 7] },
+  vet: { surt: { dreta2: 1.2, dreta3: 0.8, dreta4: 0.4, dreta5: 0.8, dreta6: 0.4, dreta7: 3, dreta8: 3 }, pausa: [4.5, 11] },
+};
+const ESPOLSA = 'dreta6', CADA_ESPOLSA = 45;      // (s) un gest tan clar, si es repeteix de seguida, es nota
 const TOCA = 0.45;                                                     // quan hi arriba la mà (s): sons-accions.ts, MA
 const Q = new THREE.Quaternion(), Q2 = new THREE.Quaternion(), A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3();
 
@@ -69,14 +76,16 @@ export class Bruna {
   private pesGraons = 0; private peuAlt = 0.09; private peuLlarg = 0.13; private peuCau = -0.5; private rellotge = Math.random() * 100;
   /** Als interiors ni s'enfila ni salta. */
   aDins = false;
-  /** Quieta una estona, de tant en tant fa una altra manera d'estar dreta (dreta2…: canvia el pes, mira al voltant, respira) i torna a la de sempre. */
   /** (1705) Amb qui parla o què mira: el cap s'hi gira (fins on pot) i els ulls s'hi claven. Null: el que li ve de gust. */
   atenta: THREE.Vector3 | null = null;
   /** (1701) El cap: cap on el té girat, amb quina velocitat, cap on el vol i quant s'hi està. */
   private gira = { x: 0, y: 0, vx: 0, vy: 0, tx: 0, ty: 0, espera: 1.5 };
-  private quieta = { t: 0, proper: 3, n: '', u: 0, w: 0, fins: 0 };
+  /** Quieta una estona, de tant en tant fa una altra manera d'estar dreta (QUIETES) i torna a la de sempre. `abans`: l'última que ha fet; `gest`: quant fa que no s'espolsa. */
+  private quieta = { t: 0, proper: 3, n: '', u: 0, w: 0, fins: 0, abans: '', gest: 20 };
   /** Sense variants de quieta (durant les converses: res que distregui). */
   quietaFixa = false;
+  /** Porta alguna cosa a la mà: quieta, no s'espolsa. */
+  mansPlenes = false;
   private gest = { t: 1, on: new THREE.Vector3() };   // allarga el braç cap a un punt (agafar, obrir): t de 0 a 1
   /** (1688) Un mànec agafat amb les dues mans mentre no sigui null (la palanca de la bomba): el punt es mou i les mans el segueixen. */
   agafat: THREE.Vector3 | null = null; private agafa = { w: 0, on: new THREE.Vector3() };
@@ -618,20 +627,26 @@ export class Bruna {
     this.body.setNextKinematicTranslation({ x: t.x + m.x, y: t.y + m.y, z: t.z + m.z }); this.pos.set(t.x + m.x, t.y + m.y - ALCADA / 2, t.z + m.z);
   }
   private variaQuieta(dt: number, pd: number): void {
-    const q = this.quieta, I = this.info as Record<string, { durada: number }>, totes = ['dreta2', 'dreta3', 'dreta4', 'dreta5'].filter((n) => this.accions.has(n));
-    if (!totes.length) return;
-    const quieta = pd > 0.9 && this.estat === 'terra' && (this.casc === null || this.casc >= 1) && !this.quietaFixa;
+    const q = this.quieta, I = this.info as Record<string, { durada: number }>, { surt, pausa } = QUIETES[this.qui === 'vet' ? 'vet' : 'iri'];
+    const totes = Object.keys(surt).filter((n) => this.accions.has(n)); if (!totes.length) return;
+    const quieta = pd > 0.9 && this.estat === 'terra' && (this.casc === null || this.casc >= 1) && !this.quietaFixa, espera = () => pausa[0] + Math.random() * (pausa[1] - pausa[0]);
+    const lliures = !this.mansPlenes && !this.atenta && !this.agafat && !this.gesto && this.casc === null && this.tiba.w < 0.01 && this.portant.w < 0.01;
+    q.gest += dt;
     // (1701) cada cop que s'atura torna a comptar: abans l'espera era la del compte vell, i després d'una estona caminant podia passar un minut sencer sense moure's
-    if (!quieta) { q.t = 0; q.proper = 2.5 + Math.random() * 4; } else q.t += dt;
+    if (!quieta) { q.t = 0; q.proper = espera(); } else q.t += dt;
     if (!q.n && quieta && q.t > q.proper) {
-      const n = totes.filter((x) => x !== q.n)[Math.floor(Math.random() * totes.length)] ?? totes[0];
-      q.n = n; q.u = 0; q.fins = Math.min(I[n].durada * (I[n].durada < 5 ? 2 : 1), 14); this.accions.get(n)!.time = 0;
+      const pot = totes.filter((n) => n !== q.abans && (n !== ESPOLSA || (lliures && q.gest > CADA_ESPOLSA))); let x = Math.random() * pot.reduce((t, n) => t + surt[n], 0);
+      const n = pot.find((m) => (x -= surt[m]) < 0) ?? pot[0], D = I[n].durada; q.n = q.abans = n; q.u = 0;
+      // dels clips llargs, cada cop un tros diferent; espolsar-se, sencer i un sol cop
+      q.fins = n === ESPOLSA ? D + 1.4 : Math.min(D * (D < 5 ? 2 : 1), 14); this.accions.get(n)!.time = D > 20 ? Math.random() * (D - q.fins) : 0;
+      if (n === ESPOLSA) q.gest = 0;
     }
     if (!q.n) return;
-    q.u += dt; const a = this.accions.get(q.n)!; a.time = (a.time + dt) % I[q.n].durada;
-    const vol = quieta && q.u < q.fins - 1.4 ? 1 : 0; q.w += (vol - q.w) * Math.min(1, dt * (quieta ? 1.6 : 6));
+    const gest = q.n === ESPOLSA, D = I[q.n].durada, a = this.accions.get(q.n)!; q.u += dt; a.time = gest ? Math.min(a.time + dt, D - 1e-3) : (a.time + dt) % D;
+    if (gest && !lliures) q.u = Math.max(q.u, q.fins - 1.4);      // si enmig del gest ha de fer una altra cosa amb les mans, ho deixa
+    const vol = quieta && q.u < q.fins - 1.4 ? 1 : 0; q.w += (vol - q.w) * Math.min(1, dt * (!quieta || (gest && !lliures) ? 6 : gest ? 3 : 1.6));
     a.setEffectiveWeight(pd * q.w); const d = this.accions.get('dreta')!; d.setEffectiveWeight(d.getEffectiveWeight() * (1 - q.w));
-    if (q.w < 0.01 && (q.u > q.fins || !quieta)) { a.setEffectiveWeight(0); q.n = ''; q.proper = q.t + 2.5 + Math.random() * 5; }
+    if (q.w < 0.01 && (q.u > q.fins || !quieta)) { a.setEffectiveWeight(0); q.n = ''; q.proper = q.t + espera(); }
   }
   /** Asseguda: el cos parteix de la pose dreta, es doblega endavant (`inclina` vegades el de la bici; negatiu, enrere: als rems), i les mans i els peus van on toca. */
   animaBici(dt: number, m: Muntada, inclina = 1): void {
@@ -702,7 +717,7 @@ export class Bruna {
     // (1701, 1705) parada, mira al voltant: s'hi gira, s'hi està una estona i torna; si parla amb algú, el mira. Una molla sense rebot, que no hi hagi cops
     const c = this.gira, a = this.atenta, lliure = this.estat === 'terra' && this.pesParet < 0.01; c.espera -= dt;
     if (a && lliure) { const dx = a.x - this.pos.x, dz = a.z - this.pos.z, y = Math.atan2(dx, dz) - this.rumb; c.tx = THREE.MathUtils.clamp(Math.atan2(Math.sin(y), Math.cos(y)), -0.95, 0.95); c.ty = THREE.MathUtils.clamp(-Math.atan2(a.y - this.pos.y - 1.55, Math.hypot(dx, dz)), -0.35, 0.35); c.espera = 0.8; }
-    else if (!lliure || v > 0.3 || this.ajupida || this.agafat || this.gesto) { c.tx = c.ty = 0; c.espera = Math.max(c.espera, 1.2); }
+    else if (!lliure || v > 0.3 || this.ajupida || this.agafat || this.gesto || this.quieta.n === ESPOLSA) { c.tx = c.ty = 0; c.espera = Math.max(c.espera, 1.2); }
     else if (c.espera < 0) { const torna = Math.abs(c.tx) > 0.2 && Math.random() < 0.55; c.tx = torna ? (Math.random() - 0.5) * 0.2 : (Math.random() < 0.5 ? -1 : 1) * (0.28 + Math.random() * 0.5); c.ty = torna ? 0 : -0.12 + Math.random() * 0.26; if (this.quietaFixa) { c.tx *= 0.3; c.ty *= 0.4; } c.espera = torna ? 2 + Math.random() * 3.5 : 1.2 + Math.random() * 2.6; }
     const W = a ? 5 : 3.6, h = Math.min(dt, 0.05); c.vx += (W * W * (c.tx - c.x) - 2 * W * c.vx) * h; c.vy += (W * W * (c.ty - c.y) - 2 * W * c.vy) * h; c.x += c.vx * h; c.y += c.vy * h;
     if (Math.abs(c.x) + Math.abs(c.y) > 0.004) {

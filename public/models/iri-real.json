@@ -1,30 +1,30 @@
 {
  "dreta": {
-  "velocitat": 0.0,
+  "velocitat": 0,
   "durada": 15.533,
   "esquerre": 0.376,
   "vol": 12.233
  },
  "dreta2": {
-  "velocitat": 0.0,
+  "velocitat": 0,
   "durada": 11.233,
-  "esquerre": 1.0,
+  "esquerre": 1,
   "vol": 5.067
  },
  "dreta3": {
-  "velocitat": 0.0,
+  "velocitat": 0,
   "durada": 3.667,
   "esquerre": 0.409,
   "vol": 3.367
  },
  "dreta4": {
-  "velocitat": 0.0,
+  "velocitat": 0,
   "durada": 2.667,
   "esquerre": 0.938,
   "vol": 0.133
  },
  "dreta5": {
-  "velocitat": 0.0,
+  "velocitat": 0,
   "durada": 16.667,
   "esquerre": 0.614,
   "vol": 1.833
@@ -62,13 +62,13 @@
  "g_ajup": {
   "velocitat": 0.004,
   "durada": 1.3,
-  "esquerre": 1.0,
+  "esquerre": 1,
   "vol": 1.3
  },
  "g_taula": {
   "velocitat": 0.043,
   "durada": 1.1,
-  "esquerre": 0.0,
+  "esquerre": 0,
   "vol": 0.033
  },
  "g_pit": {
@@ -91,14 +91,32 @@
  },
  "g_estira": {
   "velocitat": 0.064,
-  "durada": 4.0,
+  "durada": 4,
   "esquerre": 0.817,
   "vol": 3.533
  },
  "g_empeny": {
   "velocitat": 0.032,
   "durada": 4.4,
-  "esquerre": 0.0,
+  "esquerre": 0,
   "vol": 0.3
+ },
+ "dreta6": {
+  "velocitat": 0,
+  "durada": 4.8,
+  "esquerre": 0,
+  "vol": 2.8
+ },
+ "dreta7": {
+  "velocitat": 0,
+  "durada": 30.333,
+  "esquerre": 0.582,
+  "vol": 29.4
+ },
+ "dreta8": {
+  "velocitat": 0,
+  "durada": 32.733,
+  "esquerre": 0.308,
+  "vol": 30.4
  }
 }

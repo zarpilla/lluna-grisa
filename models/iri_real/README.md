@@ -25,3 +25,7 @@ Els paquets baixats (`packs/`, `tex/`) no són al git.
 Rocketbox desa la inclinació i el balanceig dels malucs a l'objecte, no als ossos: si no s'hi compta, camina 13° inclinada endavant. I els peus de
 MakeHuman miren 11° més endins que els de Rocketbox: `OBRE` els obre, per a cada moviment, des del maluc i al turmell.
 La trena té sis ossos propis (`Trena1`…`Trena6`, els posa `a6.py`) i la mou el joc, amb física: `src/trena.ts`.
+
+Per afegir un clip sense refer el personatge (que després se li han cosit coses): es posa a `ANIMS` i a `OBRE`, aquí i a `../vet/v6.py`; amb
+`NOMES=dreta6,dreta7 bash run.sh a6.py` surt només el clip, a `models/cache/`, i `node models/empelta.mjs iri-real vet` l'empelta als dos GLB.
+Quines maneres d'estar quieta fa cadascuna, i cada quant: `QUIETES`, a `src/bruna.ts`.

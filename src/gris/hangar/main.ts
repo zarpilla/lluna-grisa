@@ -543,7 +543,7 @@ await renderer.setAnimationLoop(() => {
   // a la cursa es pot córrer de debò; dins de l'aigua de les reixes, no. A la cambra, l'aigua alta també frena.
   const mullada = REIXES.some((r) => r.j.visible && Math.hypot(r.p.x - p.x, r.p.z - p.z) < 0.9);
   n.maxim = e.qui === 'iri' ? (e.h > 0.6 ? 1.2 : 2.2) : mullada ? 1.1 : e.fase === 'cursa' || e.fase === 'roda' ? 4.6 : 2.6;
-  b.quietaFixa = veus.parlant || veus.triant.length > 0; altra.quietaFixa = b.quietaFixa;
+  b.quietaFixa = veus.parlant || veus.triant.length > 0; altra.quietaFixa = b.quietaFixa; iri.mansPlenes = banderolaMa.visible;
   b.pas(dt, n, y); altra.pas(dt, QUIETA, altra.rumb); vet.grup.position.y += alcaMoll(vet.pos); mon.timestep = Math.max(dt, 1e-3); mon.step();
   // tapar la reixa: mantenir E, de cara a la reixa
   if (e.qui === 'iri' && e.fase === 'tapa' && !e.tapada && !ocupada && !negre && tecles.has('KeyE') && Math.hypot(REIXA.x - p.x, REIXA.z - p.z) < 1.4) { e.tapaT += dt; banderola.visible = Math.floor(e.tapaT * 6) % 2 === 0; if (e.tapaT > 1.6) void tapada(); }
