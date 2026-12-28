@@ -341,7 +341,7 @@ export class Guio {
     a('marques', 'marques', aPresa(-2.1, DALT + 1.05, 4.7), 'fora', () => this.fase === 'porta' && nivell() < 10.5, () => void (async () => {
       if (this.vist.has('marques')) { this.veu('marques2', 'i-marques3'); return; }
       this.vist.add('marques'); this.vista = { pos: aPresa(2.5, 9, 30), a: aPresa(-2.4, Math.max(5, nivell() + 1.5), 4) };
-      await this.veus.diu('i-marques', 'v-marques', 'i-marques2', 'v-marques2'); this.vista = null;
+      await this.veus.diu('i-marques', 'v-marques', 'i-marques2', 'v-marques2'); this.vista = null; if (this.desa) decideix('marques');
     })(), 2, [1.0, 0.5, 0.3], GIR_PRESA);
     a('retolVell', 'retolVell', this.bt.retol, 'fora', () => nivell() < this.bt.surtRetol - 0.3,      /* (amb el llac a mitges, només hi arriba la barca) */ () => this.veu('retolVell', 'i-retol-vell'), 2.2, [0.7, 0.25, 0.1], GIR_PRESA + 2.3);
     a('portaPresa', 'portaPresa', porta, 'fora', () => this.fase === 'porta' && D.baixat > 0.9 && this.vist.has('des-fet') && this.bruna.pos.y > 5.5 && !this.negre, () => void this.entraPresa(), 3.4, [2.7, 2.05, 0.3], GIR_PRESA);
@@ -376,8 +376,13 @@ export class Guio {
     this.vist.add('ombra'); this.ombra = false;
   }
   /** El «Què has fet?»: l'Iri sencera, d'esquena, a la barana, i el llac a mitges al davant (1385). Si era lluny de la presa (a l'escala de la porta, a la
-   *  riba amb la barca), després hi torna: d'allà dalt no podria tornar a la barca (1395). */
+   *  riba amb la barca), després hi torna: d'allà dalt no podria tornar a la barca (1395). Si ja ha arribat a la porta, es queda on és (1728). */
+  private aLaPorta = false;
   private async queHasFet() {
+    if (this.bruna.pos.distanceTo(TOCA_DESGUAS.porta) < 9) {
+      if (this.aLaPorta) return;
+      this.aLaPorta = true; await this.veus.diu('v-des', 'i-des', 'v-des2', 'i-des2', 'i-des-porta'); this.vist.add('des-fet'); return;
+    }
     this.vist.add('des-fet'); this.negre = true; await espera(0.8);
     const abans = this.bruna.pos.clone(), rumb = this.bruna.rumb, dalt = aPresa(5.5, DALT + 0.1, 3), torna = abans.y < DALT - 3 || abans.distanceTo(dalt) > 40;
     this.bruna.teletransporta(dalt); this.bruna.rumb = GIR_PRESA;

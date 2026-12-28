@@ -236,7 +236,7 @@ function mou(dt: number): void {
   s.agulles.forEach((a, i) => { const parat = i === s.iA && e.pou[0] || i === s.iB && e.pou[1] || i === s.iC && (e.gent === 'avisats' || e.gent === 'passen'); if (!parat) a.m.rotation.z -= dt * a.v; });
   s.palanques.forEach((p, i) => { p.rotation.x = damp(p.rotation.x, (i < 2 ? e.pou[i] : e.gent === 'avisats' || e.gent === 'passen') ? 0.7 : -0.3, 8, dt); });
   const toc = e.gent === 'avisats' && Math.sin(ara * 9) > 0; (s.timbre.material as THREE.MeshStandardNodeMaterial).emissive.set(toc ? 0xff5030 : 0); if (toc && !tocAbans) so.to(1150, 1140, 0.16, 0.05); tocAbans = toc;
-  if (e.gent === 'sopen' && fet.has('comptadors') && !veus.parlant) { e.torn += dt; if (e.torn > TORN) { e.gent = 'avisats'; e.gentT = 0; fet.add('torn'); L('pr-torn', 'pr-torn2'); } }
+  if (e.gent === 'sopen' && fet.has('comptadors') && !veus.parlant) { e.torn += dt; if (e.torn > TORN) { e.gent = 'avisats'; e.gentT = 0; fet.add('torn'); L('pr-torn', amagada(bruna.pos) ? 'pr-torn3' : 'pr-torn2'); } }
   gent(dt);
   s.portaMenjador.solida(e.porta < 0.5); s.portaMenjador.mesh.position.z = damp(s.portaMenjador.mesh.position.z, 4.9 - e.porta * 1.8, 3, dt); s.ull.position.z = s.portaMenjador.mesh.position.z; s.ull.visible = e.porta < 0.5;
   // la taula de llum
@@ -272,7 +272,7 @@ function arriba(z: Zona): void {
   if (z === 'resclosa' && INICI === 'resclosa') un('entra', () => L('pr-entra', 'pr-entra2'));
   if (z === 'bombes') un('bombes', () => L('pr-bombes', 'pr-bombes2', 'pr-bombes3'));
   if (z === 'gabia') un('gabia', () => L('pr-gabia'));
-  if (z === 'comptadors' && e.gent === 'sopen' && bruna.pos.x < 33) un('comptadors', () => L('pr-comptadors', 'pr-comptadors2', 'pr-comptadors3', 'pr-comptadors4'));
+  if (z === 'comptadors' && e.gent === 'sopen' && bruna.pos.x < 33) un('comptadors', () => L('pr-comptadors', 'pr-comptadors2', 'pr-comptadors3', 'pr-comptadors3b', 'pr-comptadors4'));
   if (z === 'menjador' && bruna.pos.x < 10.6 && bruna.pos.y < 12.5) un('sopa', () => L('pr-sopa', 'pr-sopa2', 'pr-sopa3'));
   if (z === 'vidre') un('draga', () => L('pr-draga', 'pr-draga2', 'pr-draga3'));
   if (z === 'oficines' && bruna.pos.x > 1) un('oficina', () => L('pr-oficina', 'pr-oficina2', 'pr-oficina3'));

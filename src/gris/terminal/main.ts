@@ -179,10 +179,12 @@ async function plans(...ids: Linia[]): Promise<void> {
     await veus.diu(id);
   }
 }
+/** Una decisió d'abans (desa.ts); per a les proves, ?decisio=. */
+const DECISIO = (d: Parameters<typeof decidit>[0]): boolean => decidit(d) || Q.getAll('decisio').includes(d);
 async function primeraRadio(): Promise<void> {
   ocupada = true; await veus.diu('te-lavabo'); await espera(0.4);
   bruna.teletransporta(V(26, 0.05, 1.9)); bruna.rumb = Math.PI;
-  await plans('te-r1', 'te-r2', 'te-r3', 'te-r4', 'te-r5', 'te-r5b', 'te-r6', 'te-r7', 'te-r8', 'te-r9'); await espera(0.4);
+  await plans('te-r1', 'te-r2', 'te-r3', 'te-r4', 'te-r5', 'te-r5b', ...(DECISIO('desvia') ? ['te-r6b', 'te-r7', 'te-r8b'] as const : ['te-r6', 'te-r7', 'te-r8'] as const), 'te-r9'); await espera(0.4);
   await plans('te-r10', 'te-r10b', 'te-r11', 'te-r12', 'te-r13', 'te-r14', 'te-r15'); cine = null; saltaCam = true; llumI.intensity = vermella.intensity = 0; ambient.intensity = 0.85; e.radio = true; e.fase = 'escolta'; ocupada = false;
 }
 /** Als racons: la Vet pregunta i l'Iri diu el que ha sentit des de l'última vegada (o el que li passa pel cap). */
@@ -223,7 +225,7 @@ a('registre', () => 'teRegistre', s.REGISTRE, () => e.radio, () => {
     await veus.diu('te-reg-q'); const r = await veus.tria('te-t-callar', 'te-t-registre', 'te-t-busco'); if (r === 'te-t-callar') { await espera(1.6); await veus.diu('te-reg-n', 'te-reg-n2'); } ocupada = false;
     if (r === 'te-t-busco' || !r) { supervisor(); return; } e.regOk = true; e.registre = true; await veus.diu('te-reg', 'te-reg-v'); })();
 }, 1.3);
-a('nivells', () => 'teOmbra', s.NIVELLS, () => e.radio && !e.nivells && !e.revisio, () => { e.nivells = true; void (async () => { ocupada = true; await veus.diu('te-o-paper'); await espera(0.5); await veus.diu('te-o1', 'te-o2', 'te-o3', 'te-o4'); ocupada = false; })(); }, 1.4);
+a('nivells', () => 'teOmbra', s.NIVELLS, () => e.radio && !e.nivells && !e.revisio, () => { e.nivells = true; void (async () => { ocupada = true; await veus.diu(DECISIO('marques') ? 'te-o-paper' : 'te-o-paper2'); await espera(0.5); await veus.diu('te-o1', 'te-o2', 'te-o3', 'te-o4'); ocupada = false; })(); }, 1.4);
 a('quadre', () => 'teQuadre', V(54.5, 1.3, 0.5), () => e.radio && !e.revisio, () => {
   if (!sabTot()) { C('te-q-no'); return; }
   if (sup.t >= 0 || ara < sup.calma) return;
