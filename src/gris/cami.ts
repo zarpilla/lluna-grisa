@@ -6,7 +6,7 @@ import { mix } from '../soroll';
 import { MOLL } from './mides';
 
 /** La vora on l'herba torna a ser alta, i la caixa on hi ha camí (x0, z0, x1, z1). */
-export const CAIXA = [30, -172, 372, 6] as const;
+export const CAIXA = [14, -194, 372, 6] as const;
 
 type Punt = [x: number, z: number];
 const TRONC: Punt[] = [[48, -27], [66, -27], [88, -38], [114, -48], [142, -36], [170, -21], [204, -19], [236, -31], [262, -56], [292, -70], [328, -73], [351, -84], [351, -104], [343, -127], [341, -150], [349, -168], [350, -178]];

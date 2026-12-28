@@ -3,8 +3,8 @@
  * es guarden en una textura petita de la caixa del camí, i els prats, que són soroll de la GPU, es llegeixen un cop en començar.
  */
 import * as THREE from 'three/webgpu';
-import { Fn, abs, float, length, max, min, mx_noise_float, texture, uv, vec2, vec4 } from 'three/tsl';
-import { CAIXA, LLUNY, alCami, alTram } from './cami';
+import { Fn, abs, float, length, max, min, mx_noise_float, smoothstep, texture, uv, vec2, vec4 } from 'three/tsl';
+import { CAIXA, CAMINS, LLUNY, alCami, alTram } from './cami';
 import { POBLE, RACONS } from './mides';
 
 import { baixa, prat } from '../tsl';
@@ -29,11 +29,16 @@ export class Cami {
 
   // (1527) sense `.rg`: el resultat es llegeix amb .x i .y, i un `.xy.x` sobre la variable de la mostra fa fallar el compilador de shaders de
   // Chrome 153 amb gràfiques Intel («swizzle view instruction still has usages after lowering»); la vall queia a WebGL
-  private dist(xz: any) { return texture(this.tex, xz.sub(vec2(X0, Z0)).div(vec2(W * PAS, H * PAS))); }
-  /** Les dues roderes, desfilades. */
+  // (1747) fora de la caixa, la textura repetia la vora: les roderes continuaven sempre recte, darrere la presa i paret del congost amunt
+  private dist(xz: any): { x: any; y: any } {
+    const t = texture(this.tex, xz.sub(vec2(X0, Z0)).div(vec2(W * PAS, H * PAS))), fora = max(max(float(X0).sub(xz.x), xz.x.sub(X1)), max(float(Z0).sub(xz.y), xz.y.sub(Z1))).max(0).mul(4);
+    return { x: t.x.add(fora), y: t.y.add(fora) };
+  }
+  /** Les dues roderes, desfilades. A la presa, on s'acaba el camí, s'esborren (si no, es tancaven en una U: 1747). */
   trepitjat = (xz: any): any => {
     const d = this.dist(xz), n = mx_noise_float(xz.mul(1.7)).mul(0.10).add(mx_noise_float(xz.mul(0.35)).mul(0.12)), rodera = (u: any) => baixa(0.13, 0.36, abs(u.add(n).sub(0.72)));
-    return max(rodera(d.x), rodera(d.y)).mul(mx_noise_float(xz.mul(2.9)).mul(0.22).add(0.86));
+    const [fx, fz] = CAMINS[0][CAMINS[0].length - 1];
+    return max(rodera(d.x), rodera(d.y)).mul(smoothstep(1.5, 9, length(xz.sub(vec2(fx, fz))).add(n.mul(6)))).mul(mx_noise_float(xz.mul(2.9)).mul(0.22).add(0.86));
   };
   /** Si hi ha res del camí o d'un racó a prop: fora d'aquí, `trepitjat` i `baixa` són 0 i no cal calcular-los. */
   aprop = (xz: any): any => { const d = this.dist(xz); let c: any = min(d.x, d.y).lessThan(5); for (const r of Object.values(RACONS)) c = c.or(length(xz.sub(vec2(r.x, r.z))).lessThan(r.r + 2)); return c; };
