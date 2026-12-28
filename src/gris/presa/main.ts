@@ -268,7 +268,7 @@ function gent(dt: number): void {
 let passaAbans = 0, encara = 0;
 
 /** (1746) Pel vidre del túnel, la guarda sencera, mentre en parlen: des del pla de sempre, el sostre la tallava. */
-const GUARDA = { pos: V(108.1, 8.5, 4.4), mira: V(116.6, 7.35, 4.3) };
+const GUARDA = { pos: V(108.1, 8.5, 4.4), mira: V(117.2, 6.1, 0.9) };
 async function miraGuarda(...ids: Parameters<Veus['diu']>): Promise<void> { un('draga', () => {}); cine = 'guarda'; await veus.diu(...ids); if (cine === 'guarda') cine = null; }
 
 /** Els comentaris en arribar a cada lloc. */

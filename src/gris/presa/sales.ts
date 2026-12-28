@@ -292,19 +292,20 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
   pas(39.3, 100, 7, 3.5, 5.2, 2.8); terra(100, 108.3, 7, 0.5, 8.2); sostre(100, 108.3, 9.8, 0.5, 8.2); pZ(0.2, 7, 9.8, 100, 108.3); pZ(8.2, 7, 9.8, 100, 108.3); pX(99.7, 7, 9.8, 0.5, 8.2, [3.5, 5.2, 2.8]); for (let x = 42; x < 108; x += 6) peca(scene, new THREE.BoxGeometry(0.8, 0.05, 0.2), '#ffe9c0', V(x, 9.77, 4.35)).material.emissive.set(0xffd9a0);
   { const s = solta(107.9, 108, 7, 9.8, 0.5, 8.2, MUR); s.mesh.visible = false; } vidre(scene, 7.7, 2.8, V(107.95, 8.4, 4.35), Math.PI / 2, 0.1); cx(107.9, 108, 7, 7.8, 0.5, 8.2, FERRO, false);
   b.grup = 'pista';
-  cx(108.3, 160, 1.7, 2, -20, 28, TERRA, false); cx(108.3, 160, 22, 22.3, -20, 28, SOSTRE, false); cx(160, 160.3, 2, 22, -20, 28, MUR, false); cx(108.3, 160, 2, 22, -20.3, -20, MUR, false); cx(108.3, 160, 2, 22, 28, 28.3, MUR, false);
-  // la guarda de la Kessel (la de Vesper, models/guarda.glb), aparcada a dalt d'una plataforma, i la mànega plegada al costat: la de la part 3, que beu
-  const draga = new THREE.Group(); draga.position.set(117, 8.6, 4); draga.rotation.y = Math.PI / 2 + 0.5 - Math.PI;      // (1746) de cara al vidre; mitja volta justa: el bressol i la plataforma de l'acabat són simètrics
-  scene.add(draga); { const l = new THREE.PointLight(0xffe2b8, 900, 70, 1.6); l.position.set(110.5, 17, 8); scene.add(l); }
+  // l'hangar, tres metres més avall que el túnel (models/sales.py, pista(): les mateixes mides), amb un moll com els de Cabal (terminal/sales.ts)
+  cx(108.3, 134, 3.7, 4, -11, 16, TERRA, false); cx(108.3, 134, 16, 16.3, -11, 16, SOSTRE, false); cx(134, 134.3, 4, 16, -11, 16, MUR, false); cx(108.3, 134, 4, 16, -11.3, -11, MUR, false); cx(108.3, 134, 4, 16, 16, 16.3, MUR, false);
+  cx(114, 123, 4, 4.15, -4.5, 5, '#61666a', false);
+  { const n = placa(scene, '3', V(112.9, 4.012, 0.4), 1.3, 1.3, { px: 420, rx: -Math.PI / 2, fons: '#c9a43a', tinta: '#23211e' }); n.rotation.z = -Math.PI / 2; }      // (dret, vist des del vidre)
+  // la guarda de la Kessel (la de Vesper, models/guarda.glb), dreta sobre el moll, amb la passarel·la a l'escotilla: la de la part 3, que beu
+  const draga = new THREE.Group(); draga.position.set(118.5, 4.15 + 2.88, 0); draga.rotation.y = -Math.PI / 2;
+  scene.add(draga); { const l = new THREE.PointLight(0xffe2b8, 500, 60, 1.6); l.position.set(110.5, 13.5, 6); scene.add(l); }
   carregaGlb.loadAsync('models/guarda.glb').then((g) => { g.scene.traverse((o) => { if (o.name.includes('flama')) o.visible = false; if (o instanceof THREE.Mesh) o.castShadow = o.receiveShadow = true; }); draga.add(g.scene); pintaTres(draga); });
-  for (const z of [-0.8, 0.8]) peca(draga, new THREE.BoxGeometry(2.4, 1.05, 0.4), '#434b54', V(0, -2.275, z));
-  peca(draga, new THREE.BoxGeometry(6.4, 0.3, 9), '#434b54', V(0, -2.95, 0.9));
-  for (const x of [-2.6, 2.6]) for (const z of [-3, 4.8]) peca(draga, new THREE.BoxGeometry(0.4, 3.5, 0.4), '#434b54', V(x, -4.85, z));
-  // la mànega, enrotllada al davant, amb la boca que encara goteja (un toll a la plataforma)
-  for (let k = 0; k < 5; k++) { const o = peca(draga, new THREE.TorusGeometry(0.82 - (k % 2) * 0.05, 0.085, 12, 48).rotateX(Math.PI / 2), '#25292d', V(-1.25 + Math.sin(k * 2.3) * 0.04, -2.715 + k * 0.15, 2.35 + Math.cos(k * 3.1) * 0.04)); o.castShadow = true; }
-  peca(draga, new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V(-0.5, -1.5, 1.4), V(-0.75, -2.15, 1.75), V(-0.65, -2.2, 2.2), V(-0.6, -2.12, 2.7), V(-1.0, -2.02, 3.1)]), 32, 0.085, 12), '#25292d', V(0, 0, 0));
-  peca(draga, new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V(-1.9, -2.12, 2.0), V(-2.15, -2.2, 2.5), V(-2.25, -2.6, 3.0), V(-2.0, -2.71, 3.35)]), 24, 0.085, 12), '#25292d', V(0, 0, 0)); { const o = peca(draga, new THREE.CylinderGeometry(0.115, 0.115, 0.2, 20).rotateX(Math.PI / 2), '#a8762f', V(-1.9, -2.69, 3.43)); o.rotation.y = 0.65; }
-  { const toll = new THREE.Mesh(new THREE.CircleGeometry(0.42, 32).rotateX(-Math.PI / 2).scale(1.3, 1, 0.8), new THREE.MeshStandardNodeMaterial({ color: '#0b0e10', roughness: 0.05, transparent: true, opacity: 0.75, depthWrite: false })); toll.position.set(-1.75, -2.795, 3.3); toll.receiveShadow = true; draga.add(toll); }
+  // la mànega: surt de sota la guarda, s'enrotlla al davant del moll i la boca encara goteja (un toll)
+  const M0 = -2.88, tubM = (ps: THREE.Vector3[]) => { peca(draga, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(ps), 48, 0.085, 12), '#25292d', V(0, 0, 0)).castShadow = true; };
+  for (let k = 0; k < 4; k++) peca(draga, new THREE.TorusGeometry(0.82 - (k % 2) * 0.05, 0.085, 12, 48).rotateX(Math.PI / 2), '#25292d', V(0.9 + Math.sin(k * 2.3) * 0.04, M0 + 0.085 + k * 0.15, 3.1 + Math.cos(k * 3.1) * 0.04)).castShadow = true;
+  tubM([V(0, -2.2, 0.3), V(0.02, -2.6, 0.55), V(-0.05, M0 + 0.09, 1.1), V(-0.45, M0 + 0.085, 1.9), V(-0.35, M0 + 0.12, 2.6), V(-0.1, M0 + 0.35, 3.0), V(0.1, M0 + 0.56, 3.25)]);
+  tubM([V(1.72, M0 + 0.53, 3.1), V(1.78, M0 + 0.35, 3.5), V(1.8, M0 + 0.12, 3.8), V(2.1, M0 + 0.085, 4.05), V(2.6, M0 + 0.085, 3.95)]); { const o = peca(draga, new THREE.CylinderGeometry(0.115, 0.115, 0.22, 20).rotateZ(Math.PI / 2), '#a8762f', V(2.68, M0 + 0.115, 3.93)); o.rotation.y = 0.2; }
+  { const toll = new THREE.Mesh(new THREE.CircleGeometry(0.5, 32).rotateX(-Math.PI / 2).scale(1.3, 1, 0.8), new THREE.MeshStandardNodeMaterial({ color: '#0b0e10', roughness: 0.05, transparent: true, opacity: 0.75, depthWrite: false })); toll.position.set(3.1, M0 + 0.012, 3.75); toll.receiveShadow = true; draga.add(toll); }
   b.grup = 'tot';
 
   b.fes();
@@ -315,7 +316,7 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
 /** (1746) El 3 de la guarda, pintat a la panxa, de cara al vidre: el que l'Iri hi llegeix. */
 function pintaTres(draga: THREE.Group): void {
   const buc = draga.getObjectByName('guarda') as THREE.Mesh | undefined; if (!buc?.isMesh) return; draga.updateMatrixWorld(true);
-  const cap = V(-0.62, -0.1, 0.78).normalize(), de = draga.localToWorld(cap.clone().multiplyScalar(4)), a = draga.localToWorld(V(0, 0, 0)), toc = new THREE.Raycaster(de, a.clone().sub(de).normalize()).intersectObject(buc)[0]; if (!toc) return;
+  const cap = V(0.5, 0.1, 0.86).normalize(), de = draga.localToWorld(cap.clone().multiplyScalar(4)), a = draga.localToWorld(V(0, 0, 0)), toc = new THREE.Raycaster(de, a.clone().sub(de).normalize()).intersectObject(buc)[0]; if (!toc) return;
   const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d')!; g.font = '800 250px ui-sans-serif, system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#d8d3c6'; g.fillText('3', 128, 140);
   g.globalCompositeOperation = 'destination-out'; for (let i = 0; i < 260; i++) { const q = Math.sin(i * 12.9) * 43758.5, w = Math.sin(i * 78.2) * 12543.1; g.globalAlpha = 0.5; g.fillRect((q - Math.floor(q)) * 256, (w - Math.floor(w)) * 256, 1 + i % 4, 1 + i % 7); }      // (gastat)
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;

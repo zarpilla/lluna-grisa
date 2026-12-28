@@ -35,7 +35,7 @@ CAIXES = json.load(open(os.path.join(AQUI, 'sales.json')))
 NOMES = None                                          # cisterna.py --nomes: només aquests atles es couen; els altres es queden (textures i guany)
 rnd = random.Random(11)
 FONS = 6.2; PISOS = (1.2, 2, 7, 12, 16.4, 23.2)      # els terres de la presa
-TONS = {'#8d8a82': 'mur', '#6f6c66': 'terra', '#9a978f': 'sostre', '#5b626a': 'ferro', '#a08a68': 'fusta', '#5c5546': 'llot', '#7c8a78': 'bomba',
+TONS = {'#61666a': 'moll', '#8d8a82': 'mur', '#6f6c66': 'terra', '#9a978f': 'sostre', '#5b626a': 'ferro', '#a08a68': 'fusta', '#5c5546': 'llot', '#7c8a78': 'bomba',
         '#23211e': 'negre', '#55524c': 'tauler', '#66707a': 'armari', '#4b4f54': 'tauler', '#e6dfcd': 'paper', '#d2cdbf': 'esmalt', '#7a6a52': 'armari'}
 # les caixes que fan de cos (el joc hi topa) però que aquí es fan de debò: la bomba, l'armari, la taula de llum, la calaixera i la consola de la caseta
 MODEL = {'#7c8a78', '#66707a', '#4b4f54', '#7a6a52'}
@@ -48,7 +48,7 @@ def atles_de(x, y, z, grup):
     return 'dalt'
 ATLES = {'baix': [], 'mig': [], 'dalt': [], 'pista': []}
 DIFUSORS = []      # el vidre dels llums: no es cou, el joc el fa brillar
-MIDES = {'baix': 4096, 'mig': 4096, 'dalt': 4096, 'pista': 2048}      # el color; la llum, la meitat
+MIDES = {'baix': 4096, 'mig': 4096, 'dalt': 4096, 'pista': 4096}      # el color; la llum, la meitat
 LLUMS = []          # (x, y, z, ample, fons, potència): els llums de sostre; el joc no els fa servir (són cuits)
 
 
@@ -98,8 +98,12 @@ def mats():
     g = G('xapa'); x, y, z = g.xyz(); r1 = g.op('SINE', g.op('MULTIPLY', g.op('ADD', x, y), 95.)); r2 = g.op('SINE', g.op('MULTIPLY', g.op('SUBTRACT', x, y), 95.))
     bump = g.op('MULTIPLY', g.rampa(r1, .55, .9), g.rampa(r2, .55, .9)); n = g.soroll(4, 8, .7); col = g.mes(g.rampa(n, .3, .7), '#3e4246', '#575c60'); col = g.mes(g.op('MULTIPLY', bump, .4), col, '#7c8084')
     col = g.mes(g.op('MULTIPLY', g.rampa(g.soroll(1.5, 6), .55, .7), .6), col, '#6a4128'); M['xapa'] = g.fi(col, .5, bump, .0015, .6, pols=.4)
+    pintat('grecada', '#79837f', '#8b9591', '#6a4a32', q=.35, rug=.5)
     pintat('portaf', '#5a2c22', '#6e3a2c', '#2e1f18', q=.45, rug=.55)
     pintat('abric', '#2d3a4f', '#3a4a63', '#1d2430', gasta=None, q=.2, rug=.45); pintat('abric2', '#8a6a2c', '#a5823a', '#4a3a20', gasta=None, q=.2, rug=.45)
+    g = G('moll'); x, y, z = g.xyz(); n1 = g.soroll(1.1, 6); col = g.mes(g.rampa(n1, .3, .7), '#5f6460', '#6c716c')      # la planxa del moll de la pista, a peces d'1,2 m (cabal_t, a terminal.py)
+    j = g.op('MAXIMUM', *(g.rampa(g.op('ABSOLUTE', g.op('SUBTRACT', g.op('FRACT', g.op('DIVIDE', q, 1.2)), .5)), .493, .499) for q in (x, y))); col = g.mes(j, col, '#3e423f')
+    taca = g.rampa(g.soroll(.5, 4), .62, .66); col = g.mes(g.op('MULTIPLY', taca, .5), col, '#3b403d'); M['moll'] = g.fi(col, g.rampa(taca, 0, 1, .5, .15), g.op('SUBTRACT', 0., j), .001, pols=0, brut=.5)
     g = G('goma'); n = g.soroll(8, 6); M['goma'] = g.fi(g.mes(n, '#191918', '#262523'), .55, n, .001, pols=.6)
     g = G('corda'); n = g.soroll(40, 4); M['corda'] = g.fi(g.mes(n, '#7d6c50', '#a08d6c'), .9, n, .002, brut=.8, pols=.3)
     pintat('draga', '#56606a', '#6a747e', '#3b2a22', q=.35, rug=.5); pintat('draga2', '#3e454d', '#4c545c', '#3b2a22', q=.3, rug=.5)
@@ -153,7 +157,7 @@ def caixes():
         mat = TONS.get(col, 'mur'); at = atles_de(x, y + h / 2, z, grup)
         o = b(x, y, z, w, h, d, mat, bisell=.01 if mat in ('mur', 'terra', 'sostre') else .006, gir=gir, on=ATLES[at])
         # la ratlla del sòcol es mesura des del terra de la sala: una llinda (o el tros de damunt d'una porta) no en té (1722)
-        sol_ = max([p for p in PISOS if p <= y + .01], default=y) if mat == 'mur' and h > 1.5 else y - 1
+        sol_ = y if at == 'pista' else max([p for p in PISOS if p <= y + .01], default=y) if mat == 'mur' and h > 1.5 else y - 1
         o.data.attributes.new('sol', 'FLOAT', 'POINT').data.foreach_set('value', [sol_] * len(o.data.vertices))
 
 
@@ -180,7 +184,9 @@ def llums():
     llum(-10, 26.2, 1.15, .8, .2, 25, 'dalt')                                                  # (l'escala de dalt)
     for x in range(42, 99, 6): llum(x, 9.8, 4.35, .7, .16, 18, 'baix')                        # 4 · el túnel
     llum(104, 9.8, 4.35, 1.2, .22, 45, 'baix')
-    for x, z in ((120, -6), (120, 14), (145, -6), (145, 14)): llum(x, 22, z, 3, .6, 4000, 'pista')
+    for x in (113, 125):
+        for z in (-6, 3, 12): llum(x, PH - .62, z, 2.4, .5, 1000, 'pista')                      # (penjats de les bigues)
+    ombra_guarda()
 
 
 # ---- El que vesteix les sales: marcs a les portes, tubs pel sostre, caixes de llum, rètols i franges ----
@@ -487,15 +493,61 @@ def objectes():
     C.torn(4.6, 18.75, .0, [(0, 0), (.2, 0), (.2, .05), (.185, .062), (.172, .05), (.172, .035), (0, .035)], 'negre', 40, (0, 0, 1), ATLES[D]); cil(4.6, 18.75, .03, .17, .008, 'z', 'esmalt', D, 40)
     for k in range(12): a = k * math.tau / 12; tub([(4.6 + math.sin(a) * r_, 18.75 + math.cos(a) * r_, .039) for r_ in ((.128 if k % 3 == 0 else .142), .158)], .004 if k % 3 else .006, 'negre', on=ATLES[D])
     for a, r_, g_ in ((-.95, .085, .006), (1.05, .13, .0045)): tub([(4.6 - math.sin(a) * .02, 18.75 - math.cos(a) * .02, .044), (4.6 + math.sin(a) * r_, 18.75 + math.cos(a) * r_, .044)], g_, 'negre', on=ATLES[D])
-    # ---- la pista: la plataforma i la mànega de la guarda (la guarda és la de Vesper, models/guarda.glb, i el joc la posa a sobre) ----
-    P_ = 'pista'; dr = []
-    for zz in (-.8, .8): dr.append(C.b(0, -2.8, zz, 2.4, 1.05, .4, 'draga2', bisell=.05, on=ATLES[P_]))
-    dr.append(C.b(0, -3.1, .9, 6.4, .3, 9, 'draga2', bisell=.03, on=ATLES[P_]))
-    for x in (-2.6, 2.6):
-        for zz in (-3, 4.8): dr.append(C.b(x, -6.6, zz, .4, 3.5, .4, 'draga2', bisell=.03, on=ATLES[P_]))
-    for y in (-2.68, -2.44, -2.2): dr.append(tub([(math.cos(a) * 1.1, y, 3.9 + math.sin(a) * 1.1) for a in [k * math.tau / 36 for k in range(37)]], .12, 'negre', on=ATLES[P_], rodo=.001, n=10))
-    dr.append(tub([(0, -1.2, 1.7), (0, -1.8, 2.4), (.3, -2.1, 2.95), (1.0, -2.15, 3.5)], .12, 'negre', on=ATLES[P_], rodo=.3, n=10))
-    Z.recta(dr, (0, math.pi / 2 + .5, 0), (117, 8.6, 4))
+    pista()
+
+
+# la pista (sales.ts, zona 4): el terra, el sostre i on hi ha la Guarda 3 (dreta sobre el moll, amb l'escotilla cap a +z, com a terminal/sales.ts)
+PY, PH, PX0, PX1, PZ0, PZ1, GX, GZ = 4, 16, 108.3, 134, -11, 16, 118.5, 0
+
+
+def pista():
+    """(1748) La pista de darrere del vidre: un moll com els de Cabal (models/terminal.py), baix, amb la passarel·la; i l'hangar, amb la porta gran al fons."""
+    import terminal as Te      # (amb el seu propi `sales`: no toca els atles d'aquí)
+    L = ATLES['pista']; Te.passarella(GX); pas = Te.ATLES['hangar']; Z.recta(pas, a=(0, PY, GZ - 7.5)); L.extend(pas)
+    m0, m1, n0, n1 = GX - 4.5, GX + 4.5, GZ - 4.5, GZ + 5; y = PY + .155
+    for xx in (m0, m1): b(xx, PY, (n0 + n1) / 2, .06, .16, n1 - n0 + .06, 'ferro', bisell=.008, on=L)                       # el cantell del moll, de ferro
+    for zz in (n0, n1): b(GX, PY, zz, m1 - m0, .16, .06, 'ferro', bisell=.008, on=L)
+    franja(m0 + .04, m0 + .34, y, n0 + .04, n1 - .04, 'pista'); franja(m0 + .34, m1 - .04, y, n1 - .34, n1 - .04, 'pista')     # les franges de perill: de cara al vidre i a la banda de la passarel·la
+    # les parets: el sòcol de formigó, la xapa grecada amb les corretges i els pilars en I
+    at = 'pista'; W = PX1 - PX0; D = PZ1 - PZ0; xm, zm = (PX0 + PX1) / 2, (PZ0 + PZ1) / 2; h0, h1 = PY + 1.6, PH - .1
+    for zz, s_ in ((PZ0, 1), (PZ1, -1)):
+        b(xm, h0, zz + s_ * .02, W, h1 - h0, .04, 'grecada', bisell=0, on=L); b(xm, PY, zz + s_ * .1, W, 1.6, .2, 'mur', bisell=.01, on=L); b(xm, h0, zz + s_ * .13, W, .06, .26, 'ferro', bisell=.004, on=L)
+        for k in range(int(W / .6)): b(PX0 + .5 + k * .6, h0 + .06, zz + s_ * .06, .16, h1 - h0 - .06, .08, 'grecada', bisell=.02, on=L)
+        for yy in (8.6, 12.2): b(xm, yy, zz + s_ * .15, W, .18, .1, 'ferro', bisell=.004, on=L)
+        for x in (PX0 + 1.7, 116, 122, 128, PX1 - .4): pilar(x, zz + s_ * .3, 'z')
+    b(PX1 - .02, h0, zm, .04, h1 - h0, D, 'grecada', bisell=0, on=L); g0, g1, gh = GZ - 5, GZ + 9, 8.6                      # el fons, amb la porta gran: catorze metres, de lames
+    for a, c in ((PZ0, g0), (g1, PZ1)):
+        b(PX1 - .1, PY, (a + c) / 2, .2, 1.6, c - a, 'mur', bisell=.01, on=L); b(PX1 - .13, h0, (a + c) / 2, .26, .06, c - a, 'ferro', bisell=.004, on=L)
+    for k in range(int(D / .6)):
+        zz = PZ0 + .3 + k * .6; y0 = h0 + .06 if not g0 - .3 < zz < g1 + .3 else PY + gh + .7; b(PX1 - .06, y0, zz, .08, h1 - y0, .16, 'grecada', bisell=.02, on=L)
+    for zz in (PZ0 + .4, g0 - .35, g1 + .35, PZ1 - .4): pilar(PX1 - .3, zz, 'x')
+    for k in range(10): b(PX1 - .14 - (k % 2) * .03, PY + .1 + k * (gh - .1) / 10, (g0 + g1) / 2, .1, (gh - .1) / 10 - .03, g1 - g0, 'portaf', bisell=.02, on=L)
+    b(PX1 - .28, PY + gh, (g0 + g1) / 2, .5, .6, g1 - g0 + .2, 'ferro', bisell=.02, on=L)                                          # el calaix de la persiana
+    b(PX1 - .24, PY, (g0 + g1) / 2, .14, .1, g1 - g0, 'negre', bisell=.02, on=L)
+    franja(PX1 - 1.1, PX1 - .7, PY + .003, g0, g1, 'pista')
+    # el sostre: les bigues que aguanten els llums
+    for x in (113, 119, 125, 131): b(x, PH - .6, zm, .08, .6, D, 'ferro', bisell=.004, on=L); b(x, PH - .62, zm, .36, .04, D, 'ferro', bisell=.004, on=L)
+    # a la paret de l'esquerra: el tub del dipòsit, el baixant amb la clau de pas i l'armari elèctric
+    ps = [(PX0 + .5, 7.4, PZ0 + .75), (PX1 - .8, 7.4, PZ0 + .75)]; tub(ps, .22, 'bomba', on=L); brides(ps, .22, 'ferro', at, 4.0)
+    ps = [(119.4, 7.4, PZ0 + .75), (119.4, PY + 1.1, PZ0 + .75), (119.4, PY + .9, PZ0 + 1.3)]; tub(ps, .11, 'bomba', on=L, rodo=.2); b(119.4, PY, PZ0 + .75, .5, 1.0, .5, 'armari', bisell=.01, on=L); anell(119.4, PY + 1.6, PZ0 + .9, .2, 'z', 'vermell', at)
+    b(124.6, PY + .1, PZ0 + .5, 1.6, 2.2, .5, 'armari', bisell=.015, on=L); b(124.6, PY + .15, PZ0 + .76, .012, 2.1, .01, 'negre', bisell=0, on=L)
+
+
+def pilar(x, z, cap, a=.46, f=.5):
+    """Un pilar en I de la pista, de terra a sostre: l'ànima perpendicular a la paret (`cap`: l'eix de la paret cap enfora) i la franja de perill al peu."""
+    L = ATLES['pista']; m = lambda u, v: (u, v) if cap == 'z' else (v, u); h = PH - PY
+    def q(du, dv, y, w, hh, d, mat, bi=.004): (X, Zz), (ww, dd) = (x + m(du, dv)[0], z + m(du, dv)[1]), m(w, d); b(X, y, Zz, ww, hh, dd, mat, bisell=bi, on=L)
+    q(0, 0, PY, .06, h, f, 'ferro')
+    for s_ in (-1, 1): q(0, s_ * f / 2, PY, a, h, .035, 'ferro')
+    q(0, 0, PY, a + .2, .04, f + .2, 'ferro')
+    for s_ in (-1, 1): q(0, s_ * (f / 2 + .021), PY + .04, a, 1.2, .006, 'franja', 0)
+
+
+def ombra_guarda():
+    """La guarda la posa el joc; aquí només hi ha un bulto que en fa l'ombra al moll mentre es cou (no és a cap atles: no s'exporta)."""
+    no = []; y = PY + .15 + 2.88
+    for (dx, dy, dz), r in (((0, .2, 0), (1.55, 1.9, 1.75)), ((0, 2.0, -2.8), (.5, .5, .5)), ((0, 2.0, 2.8), (.5, .5, .5)), ((0, -1.9, -2.9), (.5, .5, .5)), ((0, -1.9, 2.9), (.5, .5, .5))):
+        bm = bmesh.new(); bmesh.ops.create_uvsphere(bm, u_segments=24, v_segments=14, radius=1); bm.transform(Matrix.Translation(P(GX + dx, y + dy, GZ + dz)) @ Matrix.Diagonal((r[0], r[2], r[1], 1))); obj('ombra', bm, 'ferro', True, no)
 
 
 PECES = {}
@@ -739,7 +791,7 @@ def imatges():
     VISTES = {'resclosa': ((1.45, 10.4, 5.75), (6.6, 8, 2.2), 64), 'bombes': ((30, 5.1, 5.75), (22, 2.8, 2.6), 57), 'bombes2': ((23.5, 10.1, 5.75), (15.5, 7.8, 2.6), 57),
               'gabia': ((35.35, 9.45, 5.0), (37.4, 7.9, 1.6), 70), 'tunel': ((75, 9.2, 4.9), (70.5, 8, 4.35), 57), 'comptadors': ((27.3, 14.85, 5.8), (23, 13.1, 1.6), 57),
               'menjador': ((5, 14.8, 5.8), (11.5, 13.1, 3), 57), 'oficines': ((4, 19.1, 5.7), (10.5, 17.3, 2.6), 57), 'replà': ((1.6, 19.3, 5.7), (-5.5, 17.2, 1.8), 62),
-              'caseta': ((-15.15, 25.8, 5.8), (-19.4, 24.1, 2.4), 64), 'vidre': ((100.3, 9.4, 7.7), (122, 8.4, 3), 58),
+              'caseta': ((-15.15, 25.8, 5.8), (-19.4, 24.1, 2.4), 64), 'vidre': ((100.3, 9.4, 7.7), (122, 8.4, 3), 58), 'pista': ((108.4, 8.7, 4.4), (117.6, 6.2, .6), 66),
               'cantina': ((12.6, 14.5, 2.9), (7.6, 12.9, 1.6), 50), 'cuineta': ((4.2, 13.9, 2.6), (2, 12.7, .4), 45), 'escriptoris': ((6.6, 18.3, 4.2), (4.4, 17, .9), 55), 'armari': ((28.2, 13.6, 6.), (29.4, 12.9, 4.9), 60),
               'abrics': ((8.1, 8.9, 2.6), (9.9, 8.1, 1.3), 50), 'passadis': ((12.8, 14.9, 5.7), (7, 13, 3.6), 62), 'caixa': ((-17.3, 24.3, 3.7), (-18.35, 23.4, 4.85), 40)}
     for nom, (a, q, f) in VISTES.items():
