@@ -33,13 +33,16 @@ export class Buidatge {
     { const o = new THREE.Mesh(new THREE.PlaneGeometry(9.4, 0.1), new THREE.MeshStandardNodeMaterial({ color: '#cfcabb', roughness: 0.95 })); o.position.set(-5.5, 3.3, 4.03); presa.add(o); }
     // el camí: llambordes, les de baix més colgades de fang (en falten més)
     const pts = CAMI.map(([x, z]) => aPresa(x, 0, z)), rnd = aleatori(7), q: THREE.Matrix4[] = [], col: THREE.Color[] = [];
+    const amunt = new THREE.Vector3(0, 1, 0), n = new THREE.Vector3(), pla = new THREE.Quaternion();
     const llamborda = new THREE.Color("#66625b"), fang = new THREE.Color('#5a5045');
     for (let i = 0; i < pts.length - 1; i++) {
       const a = pts[i], b = pts[i + 1], l = a.distanceTo(b), dir = b.clone().sub(a).normalize(), costat = new THREE.Vector3(-dir.z, 0, dir.x), gir = Math.atan2(dir.x, dir.z);
       for (let s = 0; s < l; s += 0.46) for (let k = -2.5; k <= 2.5; k++) {
         const p = a.clone().addScaledVector(dir, s + (k % 2 ? 0.23 : 0)).addScaledVector(costat, k * 0.44 + (rnd() - 0.5) * 0.06), y = alcada(p.x, p.z), baix = THREE.MathUtils.smoothstep(y, 4, 1.9);
         if (rnd() < 0.12 + baix * 0.5 || (Math.abs(k) > 2 && rnd() < 0.4)) continue;
-        q.push(new THREE.Matrix4().compose(p.setY(y + 0.03 - baix * 0.05), new THREE.Quaternion().setFromEuler(new THREE.Euler((rnd() - 0.5) * 0.12, gir + (rnd() - 0.5) * 0.2, (rnd() - 0.5) * 0.12)), new THREE.Vector3(0.8 + rnd() * 0.3, 0.7 + rnd() * 0.6, 0.85 + rnd() * 0.3)));
+        // (1762) ajagudes al pendent: la mitja volta que va de la vertical a la normal del terreny (si no, feien esglaons)
+        pla.setFromUnitVectors(amunt, n.set(alcada(p.x - 0.4, p.z) - alcada(p.x + 0.4, p.z), 0.8, alcada(p.x, p.z - 0.4) - alcada(p.x, p.z + 0.4)).normalize());
+        q.push(new THREE.Matrix4().compose(p.setY(y + 0.03 - baix * 0.05), pla.clone().multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler((rnd() - 0.5) * 0.12, gir + (rnd() - 0.5) * 0.2, (rnd() - 0.5) * 0.12))), new THREE.Vector3(0.8 + rnd() * 0.3, 0.7 + rnd() * 0.6, 0.85 + rnd() * 0.3)));
         col.push(llamborda.clone().lerp(fang, Math.min(1, baix * 0.7 + rnd() * 0.35)).multiplyScalar(0.85 + rnd() * 0.3));
       }
     }
