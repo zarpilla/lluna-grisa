@@ -841,15 +841,39 @@ export class Guio {
     while (this.t - t0 < durada) { const k = (this.t - t0) / durada; this.bruna.rumb = r0 + d * k * k * (3 - 2 * k); await espera(0.02); }
     this.bruna.rumb = r0 + d;
   }
+  /** (1812) El primer pla on res de l'antena ni de la presa no queda entre la càmera i l'Iri (`b`, els peus), ni enganxat a la càmera; si no n'hi ha cap, el que en té menys. */
+  private despejat<P extends { pos: THREE.Vector3; a: THREE.Vector3; fov: number }>(b: THREE.Vector3, plans: P[]): P {
+    const rc = new THREE.Raycaster(), cam = new THREE.PerspectiveCamera(), v = new THREE.Vector3(); let millor = plans[0], menys = Infinity;
+    const topa = (o: THREE.Vector3, d: THREE.Vector3, max: number): boolean => {
+      if (this.mon?.castRay(new RAPIER.Ray(o, d), max, true, RAPIER.QueryFilterFlags.EXCLUDE_KINEMATIC)) return true;
+      rc.set(o, d); rc.far = max; return !!rc.intersectObject(this.ant.grup, true)[0];
+    };
+    for (const p of plans) {
+      cam.position.copy(p.pos); cam.fov = p.fov; cam.aspect = 16 / 9; cam.updateProjectionMatrix(); cam.lookAt(p.a); cam.updateMatrixWorld(true); let n = 0;
+      for (const y of [0.9, 1.3, 1.6]) { v.copy(b).setY(b.y + y).sub(p.pos); const l = v.length(); if (topa(p.pos, v.divideScalar(l), l - 0.3)) n += 4; }
+      const prop = Math.min(3, p.pos.distanceTo(b) * 0.9);
+      for (const x of [-0.85, -0.4, 0, 0.4, 0.85]) for (const y of [-0.7, 0, 0.7]) { if (n >= menys) break; if (topa(p.pos, v.set(x, y, 0.5).unproject(cam).sub(p.pos).normalize().clone(), prop)) n++; }
+      if (n < menys) { menys = n; millor = p; } if (!n) break;
+    }
+    return millor;
+  }
+  /** Els tres plans de la conversa de l'antena: l'Iri de cara, per sobre l'espatlla cap al llac, i de lluny. */
+  private plansAntena(b: THREE.Vector3, llac: THREE.Vector3, dr: THREE.Vector3) {
+    // (1812) segons on és l'Iri, el quadre o la torre queden just davant de la càmera: de cada pla, el primer que no tapa res
+    const des = (l: number, d: number, y: number) => b.clone().addScaledVector(llac, l).addScaledVector(dr, d).setY(b.y + y);
+    const prop = this.despejat(b, [[1.7, 0.8], [1.7, -0.8], [1.5, 1.4], [1.5, -1.4], [2.4, 0.5], [2.4, -0.5]].map(([l, d]) => ({ pos: des(l, d, 1.45), a: des(0, d * 0.12, 1.42), fov: 40 })));
+    // (de dalt: a l'alçada dels ulls, el mur de la presa tapa el llac)
+    const espatlla = this.despejat(b, [[-2.8, 0.9, 3], [-2.8, -0.9, 3], [-2.2, 1.6, 3], [-2.2, -1.6, 3], [-3.6, 1.2, 3.6], [-3.6, -1.2, 3.6], [-1.4, 1.9, 2.9], [-1.4, -1.9, 2.9]].map(([l, d, y]) => ({ pos: des(l, d, y), a: des(30, d > 0 ? -5 : 5, -5.5), fov: 55 })));
+    const lluny = this.despejat(b, [[3, -9, 2.6], [3, 9, 2.6], [6, -7, 2.6], [6, 7, 2.6], [8, -2, 3], [8, 2, 3]].map(([l, d, y]) => ({ pos: des(l, d, y), a: des(l > 4 ? 1 : 4, 0, 0.6), fov: 45 })));
+    return { prop, espatlla, lluny };
+  }
   private async connecta() {
     this.fase = 'connecta'; await espera(1.1); this.radio = true;
     this.vist.add('connectada');
     await this.veus.diu('v-clara', 'i-clara');
     // la conversa és llarga: canvia de pla i l'Iri es gira cap al llac, s'hi repenja amb la mirada i torna a la ràdio (1377)
-    const b = this.bruna.pos.clone(), llac = VEURE_PLACA.a.clone().sub(VEURE_PLACA.des).setY(0).normalize(), dr = new THREE.Vector3(-llac.z, 0, llac.x), caixa = aPresa(41.4, 24.2, -3.1), radio = Math.atan2(caixa.x - b.x, caixa.z - b.z);
-    const prop = { pos: b.clone().addScaledVector(llac, 1.7).addScaledVector(dr, 0.8).setY(b.y + 1.45), a: b.clone().addScaledVector(dr, 0.1).setY(b.y + 1.42), fov: 40 };
-    const espatlla = { pos: b.clone().addScaledVector(llac, -1.5).addScaledVector(dr, 0.55).setY(b.y + 1.75), a: b.clone().addScaledVector(llac, 30).setY(b.y - 6) };
-    const lluny = { pos: b.clone().addScaledVector(dr, -9).addScaledVector(llac, 3).setY(b.y + 2.6), a: b.clone().addScaledVector(llac, 4).setY(b.y + 0.6), fov: 45 };
+    const b = this.bruna.pos.clone(), llac = new THREE.Vector3(Math.sin(GIR_PRESA - 0.35), 0, Math.cos(GIR_PRESA - 0.35)), dr = new THREE.Vector3(-llac.z, 0, llac.x), caixa = aPresa(41.4, 24.2, -3.1), radio = Math.atan2(caixa.x - b.x, caixa.z - b.z);
+    const { prop, espatlla, lluny } = this.plansAntena(b, llac, dr);
     this.vista = prop; void this.gira(Math.atan2(llac.x, llac.z), 1.4); await this.veus.diu('v-seva', 'i-seva', 'v-que-hi-ha');
     // el full de la caseta, només si l'ha mirat; i la porta, perquè la placa de la barana es veu (no la porta, que és sota l'aigua)
     this.vista = espatlla; if (this.vist.has('caseta')) await this.veus.diu('i-full', 'v-full', 'i-full2', 'v-preu'); else await this.veus.diu('i-ple-dalt');
