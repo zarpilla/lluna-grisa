@@ -3,7 +3,7 @@
  * robes al mateix esquelet: la caçadora (per als llocs amb aire) i el vestit amb casc. Aquí s'hi posen els materials.
  */
 import * as THREE from 'three/webgpu';
-import { Fn, cameraPosition, dot, float, max, mix, mx_noise_float, normalViewGeometry, normalWorld, normalize, positionWorld, pow, reflect, smoothstep, sub, texture, uv, vec3 } from 'three/tsl';
+import { Fn, cameraPosition, dot, float, max, mix, mx_noise_float, normalViewGeometry, normalWorld, normalize, positionWorld, pow, reflect, smoothstep, sub, texture, uniform, uv, vec3 } from 'three/tsl';
 import type { Atmosfera } from '../atmosfera';
 import type { Bruna } from '../bruna';
 import { textures } from './textures';
@@ -14,6 +14,9 @@ export class IriReal {
   casc = false;
   /** El material de les peces del vestit (el casc, la motxilla, les botes...), per al que en deixa a terra (lloc.ts, 1628). */
   matVestit: THREE.Material | null = null;
+  /** (1739) Quant es veu de clara la roba i el cabell (1, tal com són): dins de la presa el focus els té a un metre i mig, i es cremaven. */
+  private to = { roba: uniform(1), cabell: [] as THREE.MeshPhysicalNodeMaterial[] };
+  enfosqueix(roba: number, cabell: number): void { this.to.roba.value = roba; for (const m of this.to.cabell) m.color.setScalar(cabell); }
 
   async inicia(bruna: Bruna, atm: Atmosfera, renderer: THREE.WebGPURenderer): Promise<void> {
     const aniso = Math.min(8, renderer.getMaxAnisotropy());
@@ -47,7 +50,7 @@ export class IriReal {
     // marró de sella, perquè el coll de llana i els pantalons verds hi facin contrast (1374)
     const mj = roba(jc, jn, jo, 0.3), jt: any = texture(jc, uv()),      // (1527: sense .rgb, que amb .r, .g i .b fa un «.xyz.x» que trenca el compilador de Chrome 153 amb Intel)
        cuir = smoothstep(0.07, 0.18, jt.r.sub(jt.b)).mul(smoothstep(0.0, 0.05, jt.r.sub(jt.g)));
-    mj.colorNode = mix(jt.rgb, jt.rgb.mul(vec3(0.34, 0.26, 0.22)), cuir) as any;      // (el reflex, poc: sota els llums de la presa la caçadora es tornava rosa, 1684) (més fosc i menys taronja: 1468)
+    mj.colorNode = mix(jt.rgb, jt.rgb.mul(vec3(0.34, 0.26, 0.22)), cuir).mul(this.to.roba) as any; this.to.cabell = [mc, mt];      // (el reflex, poc: sota els llums de la presa la caçadora es tornava rosa, 1684) (més fosc i menys taronja: 1468)
     const mats: Record<string, THREE.Material> = { j_roba: mj, v_roba: this.matVestit = roba(vc, vn, vo), cap: mp, cabell: mc, j_puntes: mc, j_trena: mt, pestanyes: pel, ulls: mu, v_visera: mv };
     bruna.grup.traverse((o) => {
       const x = o as THREE.Mesh; if (!x.isMesh) return; const nom = x.name.replace(/\.\d+$/, ''), m = mats[nom]; if (m) x.material = m; else console.warn('Lluna Grisa: iri-real, sense material', nom);
