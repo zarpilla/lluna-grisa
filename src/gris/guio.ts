@@ -124,10 +124,10 @@ export class Guio {
     if (inici || partida) this.l.nau.vestit.visible = true;
     if (this.vist.has('a4-casc') || this.fase === 'negada') { this.l.nau.casc.visible = false; this.l.nau.vestit.visible = false; void espera(0).then(() => this.vestit?.(true)); }      // (a l'acte 4 se l'ha endut i el porta posat: 1536)
   }
-  /** (1788) La guarda que passa pel poble (passada.ts), quan l'Iri surt de la casa amb la vàlvula. Es carrega abans de començar: a mig joc, estrebada. */
+  /** (1788) La guarda que passa pel poble (passada.ts), quan l'Iri surt de la casa amb la vàlvula, i la que creua el llac a l'acte 2 (1814). Es carrega abans de començar: a mig joc, estrebada. */
   private passada: Passada | null = null;
   async preparaPassada(): Promise<void> {
-    if (this.acte !== 'a1' || this.vist.has('passada') || !['nau', 'conversa', 'treu', 'poble'].includes(this.fase) || !this.escena || !this.mon) return;
+    if (!(this.acte === 'a1' || this.acte === 'a2') || this.vist.has('passada2') || !this.escena || !this.mon) return;
     const P = new Passada(this.escena, this.mon); await P.carrega(); this.passada = P;
   }
   /** El motor, i l'Iri es gira: des de darrere seu es veu com ve. Després, a amagar-se. */
@@ -136,16 +136,35 @@ export class Guio {
     this.vista = { pos: b.clone().addScaledVector(d, 3.2).add(new THREE.Vector3(-d.z * 0.9, 1.5, d.x * 0.9)), a: g.clone(), fov: 42 }; void this.veus.diu('i-pas2');
     while (this.t - t0 < 2.8 && this.vista) { this.bruna.rumb = Math.atan2(g.x - b.x, g.z - b.z); this.vista.a.copy(g); await espera(0.02); } this.vista = null;
   }
+  private piu = 0; private amagT = 0;
   private pasPassada(dt: number, b: THREE.Vector3, zona: Zona): void {
     const P = this.passada; if (!P) return;
     if (!P.activa) {
+      if (this.bruna.ajupida) this.bruna.ajupida = false;
+      if (this.acte !== 'a1' && (this.acte !== 'a2' || this.vist.has('passada2'))) { P.allibera(); this.passada = null; return; }
+      // (1814) a l'acte 2, pel camí de la presa: una altra, lluny, que creua el llac
+      if (this.fase === 'antena' || this.fase === 'goma') {
+        if (zona !== 'fora' || this.veus.parlant || this.veus.triant.length || this.vista || this.negre || b.x < 90 || b.x > 250 || b.z < -75 || b.z > 20) return;
+        this.vist.add('passada2'); P.travessa(); void espera(7.5).then(() => this.veus.comenta(this.vist.has('pas-vista') ? 'i-pas-lluny2' : 'i-pas-lluny')); return;
+      }
+      if (this.vist.has('passada')) return;
       const porta = this.l.casa.portaCasa.mesh.position;
       if (zona !== 'fora' || this.fase !== 'poble' || !(this.sobre.has('bona') || this.sobre.has('seca')) || this.veus.parlant || this.vista || this.negre || Math.hypot(b.x - porta.x, b.z - porta.z) > 14) return;
       P.comenca(porta.clone().add(new THREE.Vector3(0.55, 0, 2.5)), PRESA_C); void this.veuGuarda(P); return;
     }
-    const r = P.pas(dt, b.clone().setY(b.y + 1.6), zona === 'fora');
-    if (r === 'vista') { this.so.to(880, 660, 0.3, 0.2); if (this.desa) decideix('passada'); void this.veus.diu('g-pas', 'i-pas-vista'); }
-    else if (r === 'fi') { this.vist.add('passada'); this.passada = null; if (!P.vista) void this.veus.comenta('i-pas-ok'); }
+    const r = P.pas(dt, b.clone().setY(b.y + 1.6), zona === 'fora', this.atm.aigua.value as number);
+    if (P.lluny) {      // (se la mira passar, si la té al davant)
+      const g = P.grup.position, a = Math.atan2(g.x - b.x, g.z - b.z) - this.bruna.rumb; this.bruna.atenta = Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) < 1.5 && g.distanceTo(b) < 330 ? g : null; return;
+    }
+    if (r === 'fi' && this.vist.has('passada2')) { this.bruna.atenta = null; return; }
+    // (1813) que se senti com la llegeix: un so cada cop més agut i més seguit, i el feix que s'encén
+    this.piu -= dt; if (P.llegint > 0.03 && this.piu <= 0) { const k = P.llegint, f = 620 + 900 * k; this.so.to(f, f * 1.03, 0.07, 0.08 + 0.12 * k); this.piu = 0.3 - 0.21 * k; }
+    // i que es noti que està amagada: quieta, tapada i amb la guarda a prop, s'arrauleix, i ho diu un cop
+    const q = this.bruna, aprop = P.grup.position.distanceTo(b) < 55, bona = r === 'res' && P.tapada && aprop && !P.vista && !this.vista && !q.anant && q.estat === 'terra' && Math.hypot(q.vel.x, q.vel.z) < 0.15;
+    this.amagT = bona && P.segura(b.clone().setY(b.y + 1.6), zona === 'fora') ? this.amagT + dt : 0; q.ajupida = this.amagT > 0.5 && zona === 'fora';
+    if (this.amagT > 0.8 && !this.vist.has('pas-tapada') && !this.veus.parlant) { this.vist.add('pas-tapada'); void this.veus.comenta('i-pas-tapada'); }
+    if (r === 'vista') { this.vist.add('pas-vista'); this.so.to(880, 660, 0.3, 0.2); if (this.desa) decideix('passada'); void this.veus.diu('g-pas', 'i-pas-vista'); }
+    else if (r === 'fi') { this.vist.add('passada'); if (!P.vista) void this.veus.comenta('i-pas-ok'); }
   }
   /** La part 3: la vall negada (negada.ts). */
   private comencaP3(inici: string | null, foto?: Partida['p3']) {
@@ -214,7 +233,7 @@ export class Guio {
   /** El que cal per tornar on era, o null si ara passa alguna cosa (una conversa, una escena, l'escala, la bici): llavors val la foto d'abans. */
   foto(): Partida | null {
     const p3 = this.p3?.foto(); if (this.p3 && !p3) return null;
-    if (this.passada?.activa || this.intro || this.vista || this.negre || this.ombra || this.fase === 'salt' || this.finalT >= 0 || this.aDins || this.acabat || this.veus.parlant || this.veus.triant.length || this.barca.muntada || (this.bici.muntada ? this.bici.enfilant : this.bruna.estat !== 'terra') || this.xop > 0) return null;
+    if (this.passada?.activa && !this.passada.lluny || this.intro || this.vista || this.negre || this.ombra || this.fase === 'salt' || this.finalT >= 0 || this.aDins || this.acabat || this.veus.parlant || this.veus.triant.length || this.barca.muntada || (this.bici.muntada ? this.bici.enfilant : this.bruna.estat !== 'terra') || this.xop > 0) return null;
     // (1599) en bici també es desa: la bici on és, i l'Iri a peu al seu costat (els trams en bici són llargs, i un F5 els perdia sencers)
     const iri = this.bici.muntada ? this.bici.costat() : this.bruna.pos;
     const v = (p: THREE.Vector3): [number, number, number] => [p.x, p.y, p.z], E = this.esc, A = this.ant, D = this.des;
@@ -949,6 +968,7 @@ export class Guio {
   private triada: Accio | null = null;
   // (1390) les accions de prop (no la bici ni la barca, ni les d'abast llarg, que es fan des de dalt o des de lluny) es fan sobre l'element: l'Iri s'hi acosta
   toca(a: Accio): void {
+    this.bruna.ajupida = false; this.amagT = 0;      // (arraulida no podria anar fins a l'element)
     if (a.id.startsWith('bici') || a.id.startsWith('barca') || a.abast > 2.0) { if (!a.id.startsWith('bici')) this.bruna.allarga(a.on, familia(a.nom)); this.so.accio(familia(a.nom), a.id.startsWith('bici') ? 0 : MA); a.fes(); return; }
     this.bruna.acosta(a.on, () => { if (!a.si()) return; this.so.accio(familia(a.nom), MA); a.fes(); }, Math.min(0.75, a.abast * 0.5), familia(a.nom));
   }

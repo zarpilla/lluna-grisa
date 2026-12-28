@@ -5,6 +5,8 @@ import { dient } from './boca';
 
 export type Linia = keyof typeof T.linies;
 export type Tria = keyof typeof T.tries;
+/** (1813) Les que avisen d'un perill: no es poden passar. El moment que fa clicar de nervis és el que feia perdre la instrucció. */
+const PERILL = new Set<Linia>(['i-pas2', 'i-ajup', 'v-ajup', 'pr-torn2', 'pr-torn3', 'pr-timbre2', 'ba-gira', 'ci-sup-armari', 'te-amaga', 'te-sup-v', 'vo-h2']);
 const el = (id: string) => document.getElementById(id)!;
 
 export class Veus {
@@ -42,7 +44,7 @@ export class Veus {
   private ultima = { html: '', t: -1e9 };
   get parlant(): boolean { return !!this.passa; }
   /** (1545) La E passa la línia, però no la que acaba de sortir: les E de més d'una acció (girar una manovella) no se salten el començament d'una conversa. */
-  avanca(): boolean { if (!this.passa) return false; if (tempsJoc() - this.desde > 600) this.passa(); return true; }
+  avanca(): boolean { if (!this.passa || dient.ara && PERILL.has(dient.ara.id as Linia)) return false; if (tempsJoc() - this.desde > 600) this.passa(); return true; }
   private desde = 0;
   /** Si el que es diu ara és un comentari del que s'acaba de tocar (no una conversa): la E torna a tocar en lloc de passar-lo (1563). */
   get comentant_(): boolean { return this.comentant && !!this.passa; }

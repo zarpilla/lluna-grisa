@@ -923,6 +923,9 @@
     "i-pas2": ["iri", "Una guarda. A sota d'alguna cosa, Iri. Ja."],
     "g-pas": ["guarda2", "Lectura: una persona. A la vall no hi viu ningú. S'anota com a error. Gràcies."],
     "i-pas-vista": ["iri", "Soc un error. Molt bé, Iri."],
+    "i-pas-tapada": ["iri", "Aquí no em veu. Quieta."],
+    "i-pas-lluny": ["iri", "Una altra, sobre el llac. D'allà estant, soc un puntet."],
+    "i-pas-lluny2": ["iri", "Una altra, sobre el llac. Potser busca un error."],
     "i-pas-ok": ["iri", "Se'n va. Amagar-me sempre se m'ha donat bé."],
     "i-cami3": ["iri", "Tanta presa per a un poble tan petit. Per a qui era, tota aquesta aigua?"],
     "v-via1": ["vet", "Iri. De debò, per què hi vas baixar?"],
@@ -1480,7 +1483,7 @@
     "ep-z7": ["vet", "Hi tornarem."]
   },
   "pistes": {
-    "passada": "Una guarda. M'amago a dins de la casa, o darrere d'una paret, fins que se'n vagi.",
+    "passada": "Una guarda. M'amago a dins de la casa, o ben enganxada a una paret, fins que se'n vagi.",
     "vo-congost": "El congost surt a la presa. Les balises em porten.",
     "vo-forca": "Dos camins, i tots dos surten a la presa. A la dreta, ample i amb semàfors. Recte, estret i sense ningú que miri.",
     "vo-semafor": "En vermell, m'he d'esperar abans del semàfor. O hi passo igualment, i que en prengui nota.",
