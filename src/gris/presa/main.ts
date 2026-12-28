@@ -31,7 +31,7 @@ import { Quadre, Resolucio } from '../quadre';
 const Q = new URLSearchParams(location.search), el = (id: string) => document.getElementById(id)!, V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const { clamp, lerp, damp, smoothstep: ss } = THREE.MathUtils;
 interface Accio { id: string; nom: () => keyof typeof T.accions; on: THREE.Vector3; abast: number; si: () => boolean; fes: () => void }
-type Zona = 'resclosa' | 'bombes' | 'pas' | 'gabia' | 'tunel' | 'vidre' | 'comptadors' | 'amagada' | 'menjador' | 'sopa' | 'escala' | 'replà' | 'oficines' | 'taula' | 'escala2' | 'caseta';
+type Zona = 'resclosa' | 'bombes' | 'pas' | 'gabia' | 'tunel' | 'vidre' | 'comptadors' | 'amagada' | 'menjador' | 'sopa' | 'sopa2' | 'escala' | 'replà' | 'oficines' | 'taula' | 'escala2' | 'caseta';
 
 const { renderer, confia } = await creaRenderer(T.ui.grafica);
 await RAPIER.init();
@@ -127,7 +127,7 @@ function zona(p: THREE.Vector3): Zona {
   if ((p.x < 1 || p.x < 1.6 && p.z > 3.6) && p.y > 11.5) return 'escala';
   if (p.x > 39) return p.x > 101.5 ? 'vidre' : 'tunel'; if (p.x > 34.9) return 'gabia';
   if (p.x > 33.05 && (p.y < 10 || p.y > 11.5)) return 'pas';
-  if (p.y > 11.5) return p.x < 18 && p.z < 3.4 ? 'sopa' : p.x < 19.6 ? 'menjador' : amagada(p) && e.gent !== 'sopen' && e.gent !== 'fora' ? 'amagada' : 'comptadors';
+  if (p.y > 11.5) return p.x < 18 && p.z < 3.4 ? p.x > 10.8 ? 'sopa2' : 'sopa' : p.x < 19.6 ? 'menjador' : amagada(p) && e.gent !== 'sopen' && e.gent !== 'fora' ? 'amagada' : 'comptadors';
   return p.x < 11 ? 'resclosa' : 'bombes';
 }
 /** La càmera de cada sala: fixa, o que llisca pel sostre a les llargues. `q`: quant mira cap al lloc fix (1) o cap a l'Iri (0). */
@@ -154,11 +154,18 @@ const CAMERES: Record<Zona, (p: THREE.Vector3) => { pos: THREE.Vector3; mira: TH
   vidre: (p) => ({ pos: V(100.4, 9.55, 7.85), mira: V(114, 8, 3.5), q: 0.55, fov: 66 }),
   // per la banda del menjador (mirant cap a la gàbia, com el pas i el menjador); a la punta de l'avís, des de la paret dels rellotges; a la punta de la
   // gàbia, abans de l'armari, perquè no la tapi
-  comptadors: (p) => ({ pos: V(Math.max(p.x - 5, 20.4), 15.05, p.x < 27 ? lerp(0.9, 5.85, ss(p.x, 21, 24.5)) : lerp(5.85, 3.9, ss(p.x, 29.5, 31.5))), mira: V(p.x + 1, 13.1, 1.6), q: 0.65 }),
+  comptadors: (p) => {
+    // (1766) a les dues cantonades de l'entrada quedava tallada, a tocar de la càmera: a la del fons, la càmera passa a l'altra banda; a la del vidre, mira més cap a ella
+    const fons = (1 - ss(p.x, 21.2, 22.6)) * (1 - ss(p.z, 1.6, 2.8)), prop = (1 - ss(p.x, 24, 25.5)) * ss(p.z, 4.8, 5.6);
+    const pos = V(Math.max(p.x - 5, 20.4), 15.05, p.x < 27 ? lerp(0.9, 5.85, ss(p.x, 21, 24.5)) : lerp(5.85, 3.9, ss(p.x, 29.5, 31.5))).lerp(V(22.6, 15.05, 4.4), fons).lerp(V(20.4, 15.05, 2.2), prop * ss(p.x, 21, 22));
+    return { pos, mira: V(p.x + 1, 13.1, 1.6), q: lerp(0.65, 0.2, Math.max(fons, prop)) };
+  },
   amagada: () => ({ pos: V(29.2, 15.25, 3.6), mira: V(29.2, 13.0, 6.1), q: 0.8, fov: 66 }),
   // al final del passadís, la càmera no arriba a la porta de l'escala i mira més cap a l'Iri: les cames no queden fora
   menjador: (p) => ({ pos: V(clamp(p.x - 5.5, 2.6, 10), 15.0, 5.6), mira: V(p.x + 1, 13.1, 3), q: lerp(0.3, 0.6, ss(p.x, 3, 6)), fov: 62 }),
   sopa: () => ({ pos: V(12.6, 14.5, 2.9), mira: V(7.6, 12.9, 1.6), q: 0.75, fov: 50 }),
+  // (1766) l'altra meitat de la sala, girada: la de la sopa li quedava d'esquena i l'Iri no es veia
+  sopa2: (p) => ({ pos: V(clamp(p.x - 4.6, 7.6, 11.2), 14.6, 2.9), mira: V(p.x + 1, 12.9, 1.5), q: 0.5, fov: 56 }),
   escala: () => ({ pos: V(-5.8, 19.2, 5.8), mira: V(-1, 14.4, 4.9), q: 0.4, fov: 62 }),
   replà: () => ({ pos: V(1.6, 19.3, 5.7), mira: V(-5.5, 17.2, 1.8), q: 0.6, fov: 62 }),
   oficines: (p) => ({ pos: V(clamp(p.x - 5, -5.6, 8), 19.1, 5.7), mira: V(p.x + 1.5, 17.3, 2.6), q: 0.6 }),
@@ -166,7 +173,8 @@ const CAMERES: Record<Zona, (p: THREE.Vector3) => { pos: THREE.Vector3; mira: TH
   taula: (p) => ({ pos: V(11 + (p.x - 11) * 0.6, 19.75, 5.9), mira: V(11 + (p.x - 11) * 0.3, 17.2, 3.15), q: 0.8, fov: 66 }),
   // per darrere i per sobre de l'Iri, mirant escala amunt: dalt es veu la porta de la caseta (abans, de cara i al final a sobre del cap)
   escala2: (p) => ({ pos: V(Math.min(p.x + 3.4, -6.7), Math.min(p.y + 2.4, 25.6), 1.3), mira: V(p.x - 2.5, p.y + 1, 1.3), q: 0.35, fov: 64 }),
-  caseta: () => ({ pos: V(-15.15, 25.8, 5.8), mira: V(-19.4, 24.1, 2.4), q: 0.6, fov: 64 }),
+  // (1766) al racó de sota la càmera, la càmera corre per la paret cap a la porta i se la mira
+  caseta: (p) => { const k = ss(p.x, -17.4, -16.4) * ss(p.z, 3.6, 4.8); return { pos: V(-15.15, 25.8, lerp(5.8, 2.5, k)), mira: V(-19.4, 24.1, 2.4), q: lerp(0.6, 0.15, k), fov: 64 }; },
 };
 
 // ---- Les tecles ----
@@ -322,7 +330,7 @@ await renderer.setAnimationLoop(() => {
 
   const z = zona(bruna.pos), k = CAMERES[z](bruna.pos), mira = V(bruna.pos.x, bruna.pos.y + 1, bruna.pos.z).lerp(k.mira, k.q);
   if (z !== zonaAra || frame < 3) { camera.position.copy(k.pos); cap.copy(mira); } else { camera.position.lerp(k.pos, 1 - Math.exp(-dt * 5)); if (z === 'gabia') camera.position.copy(k.pos); cap.lerp(mira, z === 'gabia' ? 1 : 1 - Math.exp(-dt * 7)); }
-  zonaAra = z; arriba(z); if (!fet.has('st-' + z)) { fet.add('st-' + z); statsTram('presa', z); } if (frame % 15 === 0) musica.posa(['menjador', 'sopa', 'amagada', 'caseta', 'escala2'].includes(z) ? 'dins' : 'kessel'); musica.actualitza(false); camera.lookAt(cap); const f = k.fov ?? 57; if (f !== fov) { camera.fov = fov = f; camera.updateProjectionMatrix(); }
+  zonaAra = z; arriba(z); if (z !== 'sopa2' && !fet.has('st-' + z)) { fet.add('st-' + z); statsTram('presa', z); } if (frame % 15 === 0) musica.posa(['menjador', 'sopa', 'sopa2', 'amagada', 'caseta', 'escala2'].includes(z) ? 'dins' : 'kessel'); musica.actualitza(false); camera.lookAt(cap); const f = k.fov ?? 57; if (f !== fov) { camera.fov = fov = f; camera.updateProjectionMatrix(); }
   mirada.aplica(camera, dt, V(bruna.pos.x, bruna.pos.y + 1.1, bruna.pos.z), !cine && e.final < 0);
   yawFix = Math.atan2(k.pos.x - mira.x, k.pos.z - mira.z);
   if (cine === 'guarda' && z !== 'vidre') cine = null;      // (si se'n va a mitja conversa)
