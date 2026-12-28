@@ -5,11 +5,11 @@
 import * as THREE from 'three/webgpu';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
-import { Fn, vec3, mix, positionWorld, normalWorld, smoothstep } from 'three/tsl';
+import { Fn, If, cameraPosition, float, length, mix, positionWorld, normalWorld, smoothstep } from 'three/tsl';
 import { fractal as mx_fractal_noise_float } from './soroll-pantalla';
 import { simplex, fbm } from './soroll';
 import type { Atmosfera } from './atmosfera';
-import { cs } from './tsl';
+import { cs, relleu, rocaArran } from './tsl';
 
 type Roca = [x: number, y: number, z: number, mida: number, gir: number, forma: number];
 const FORMES = 6, RADI_FISICA = 180;
@@ -27,10 +27,17 @@ export class Roques {
     mat.colorNode = Fn(() => {
       const p = positionWorld;
       const n = mx_fractal_noise_float(p.mul(0.35), 4).mul(0.5).add(0.5);
-      const c = mix(cs(0.30, 0.27, 0.26), cs(0.52, 0.46, 0.41), n);
+      const c = mix(cs(0.30, 0.27, 0.26), cs(0.52, 0.46, 0.41), n).toVar(), arran = smoothstep(48, 14, length(p.sub(cameraPosition))).toVar();
+      // (1742) de prop, el gra i les esquerdes de la roca: eren bonys llisos
+      If(arran.greaterThan(0), () => { const r = rocaArran(p); c.mulAssign(mix(float(1), r.gra.mul(0.5).add(1.02).mul(mix(float(0.55), float(1), r.esq)), arran)); });
       // les cares de dalt agafen pols i líquens (grocs quan l'aire marxa)
       const liquen = mix(cs(0.45, 0.38, 0.22), cs(0.30, 0.36, 0.18), this.atm.d);
       return this.atm.tenyeix(mix(c, liquen, smoothstep(0.75, 0.95, normalWorld.y).mul(smoothstep(0.45, 0.6, mx_fractal_noise_float(p.mul(0.8), 2).mul(0.5).add(0.5)))));
+    })();
+    mat.normalNode = Fn(() => {
+      const p = positionWorld, arran = smoothstep(48, 14, length(p.sub(cameraPosition))).toVar(), h = float(0).toVar();
+      If(arran.greaterThan(0), () => { const r = rocaArran(p); h.assign(mx_fractal_noise_float(p.mul(0.9), 2).mul(0.14).add(r.gra.mul(0.12)).add(r.esq.mul(0.05)).mul(arran)); });
+      return relleu(h);
     })();
     for (let f = 0; f < FORMES; f++) this.formes.push(forma(f));
     const per: Roca[][] = Array.from({ length: FORMES }, () => []);

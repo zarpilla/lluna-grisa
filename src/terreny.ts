@@ -5,11 +5,11 @@
  */
 import * as THREE from 'three/webgpu';
 import RAPIER from '@dimforge/rapier3d-compat';
-import { Fn, vec3, float, mix, smoothstep, positionWorld, normalWorld, positionView, normalView, cameraPosition, faceDirection, texture, ivec2, floor, Discard, If, uniform, clamp, positionLocal, length, vec2 } from 'three/tsl';
+import { Fn, vec3, float, mix, smoothstep, positionWorld, normalWorld, cameraPosition, texture, ivec2, floor, Discard, If, uniform, clamp, positionLocal, length, vec2 } from 'three/tsl';
 import { soroll as mx_noise_float, fractal as mx_fractal_noise_float } from './soroll-pantalla';
 import type { Atmosfera } from './atmosfera';
 import type { Peticio, Resposta } from './tros-worker';
-import { cs, baixa, prat, contacte } from './tsl';
+import { cs, baixa, prat, contacte, relleu, rocaArran } from './tsl';
 import { detall } from './detall';
 
 export interface InfoMon { /** Els trossos de fora del quadrat («i_j», amb j negativa). */ mes?: string[]; mida: number; tros: number; n: number; mostres: number; base: number; escala: number; lluny: { mida: number; n: number }; llac: { x: number; z: number; rx: number; rz: number; fons: number }; /** Si n'hi ha, l'aigua surt d'aigua.bin i no d'una el·lipse. */ aigua?: { n: number; mida: number } }
@@ -98,11 +98,11 @@ export class Terreny {
       const sec = mix(cs(0.42, 0.34, 0.20), cs(0.50, 0.42, 0.26), gran);
       const herba = mix(sec, verd, smoothstep(0.15, 0.85, atm.d)).toVar();
       const terra = mix(cs(0.33, 0.25, 0.18), cs(0.42, 0.33, 0.24), fi).toVar();
-      const c = vec3(0).toVar(), quantPla = smoothstep(0.72, 0.84, pla).mul(this.info.aigua ? baixa(95, 130, p.y) : float(1)).toVar();      // (a la Gris, dalt de les parets tot és roca: els replans de les crestes feien punts clars d'herba; 1529)
+      const c = vec3(0).toVar(), quantPla = smoothstep(0.72, 0.84, pla.add(fi.sub(0.5).mul(0.14))).mul(this.info.aigua ? baixa(95, 130, p.y) : float(1)).toVar();      // (a la Gris, dalt de les parets tot és roca: els replans de les crestes feien punts clars d'herba; 1529)
       If(quantPla.greaterThan(0), () => {
         c.assign(mix(terra, herba, prat(xz).mul(0.85).add(fi.mul(0.15))));
         // de prop, terrossos, brossa seca i pedretes: on no hi ha herba, quedava d'un sol color (1708)
-        const prop = smoothstep(38, 10, length(p.sub(cameraPosition))).toVar();
+        const prop = smoothstep(90, 14, length(p.sub(cameraPosition))).toVar();
         If(prop.greaterThan(0), () => {
           const t1 = mx_noise_float(xz.mul(3.1)), t2 = mx_noise_float(xz.mul(11)), brossa = smoothstep(0.32, 0.5, mx_noise_float(vec2(xz.x.mul(26), xz.y.mul(9))).abs());
           const pedra = smoothstep(0.50, 0.58, mx_noise_float(xz.mul(6.3).add(41))).mul(smoothstep(-0.1, 0.35, mx_noise_float(xz.mul(0.5).add(9))));
@@ -125,12 +125,14 @@ export class Terreny {
           const bloc = mx_fractal_noise_float(vec3(p.x.mul(0.8), p.y.mul(1.5), p.z.mul(0.8)), 4), esq = mx_noise_float(vec3(p.x.mul(0.3).add(bloc.mul(0.35)), p.y.mul(0.75), p.z.mul(0.3))).abs();
           roca.mulAssign(mix(float(1), bloc.mul(0.55).add(1).mul(mix(float(0.76), float(1), smoothstep(0.0, 0.04, esq))), prop));
         });
+        const arran = smoothstep(85, 22, length(p.sub(cameraPosition))).toVar();      // (1742) i arran, el gra i les esquerdes fines
+        If(arran.greaterThan(0), () => { const r = rocaArran(p); roca.mulAssign(mix(float(1), r.gra.mul(0.42).add(1.02).mul(mix(float(0.62), float(1), r.esq)), arran)); });
         c.assign(mix(roca, c, quantPla));
       });
       // el camí: terra trepitjada a les roderes i herba curta al mig i als marges
       const cami = this.cami;
       if (cami) If(cami.aprop(xz), () => {
-        const gra = mx_noise_float(xz.mul(5.5)).mul(0.5).add(0.5), pols = mix(cs(0.43, 0.38, 0.31), cs(0.56, 0.50, 0.42), gra.mul(0.5).add(fi.mul(0.5)));
+        const gra = mx_noise_float(xz.mul(5.5)).mul(0.3).add(mx_noise_float(xz.mul(19)).mul(0.34)).add(mx_noise_float(xz.mul(47)).mul(0.2)).add(0.5), pols = mix(cs(0.43, 0.38, 0.31), cs(0.56, 0.50, 0.42), gra.mul(0.5).add(fi.mul(0.5)));
         c.assign(mix(c, mix(herba, terra, fi.mul(0.5)).mul(1.06), cami.baixa(xz).mul(0.6))); c.assign(mix(c, pols, cami.trepitjat(xz)));
       });
       // la salina: el fons del llac, blanc i trencat
@@ -167,10 +169,13 @@ export class Terreny {
         h.assign(mx_fractal_noise_float(vec3(p.x.mul(0.16), p.y.mul(0.22), p.z.mul(0.16)), 3).add(estrat).mul(dret));
         const prop = smoothstep(95, 25, length(p.sub(cameraPosition))).toVar();      // (el mateix detall de prop que el color)
         If(prop.greaterThan(0), () => { h.addAssign(mx_fractal_noise_float(vec3(p.x.mul(0.8), p.y.mul(1.5), p.z.mul(0.8)), 4).mul(0.22).mul(prop).mul(dret)); });
+        const arran = smoothstep(85, 22, length(p.sub(cameraPosition))).toVar();
+        If(arran.greaterThan(0), () => { const r = rocaArran(p); h.addAssign(r.gra.mul(0.11).add(r.esq.mul(0.05)).mul(arran).mul(dret)); });
       });
-      const sx = positionView.dFdx().normalize(), sy = positionView.dFdy().normalize(), n = normalView, r1 = sy.cross(n), r2 = n.cross(sx), det = sx.dot(r1).mul(faceDirection);
-      const grad = det.sign().mul(h.dFdx().mul(r1).add(h.dFdy().mul(r2))).mul(1.5);
-      return det.abs().mul(n).sub(grad).normalize();
+      // (1742) el terra pla, arran: els terrossos i les pedretes del color, amb una mica de gruix
+      const sota = smoothstep(16, 5, length(p.sub(cameraPosition))).mul(smoothstep(0.6, 0.8, normalWorld.y)).toVar();
+      If(sota.greaterThan(0), () => { h.addAssign(mx_noise_float(p.xz.mul(11)).mul(0.012).add(mx_noise_float(p.xz.mul(27)).mul(0.006)).add(smoothstep(0.50, 0.58, mx_noise_float(p.xz.mul(6.3).add(41))).mul(0.014)).mul(sota)); });
+      return relleu(h);
     })();
     m.roughnessNode = Fn(() => {
       const b = baixa(this.atm.aigua.sub(0.1), this.atm.aigua.add(0.3), positionWorld.y); if (!this.info.aigua) return mix(float(0.95), float(0.55), b);
