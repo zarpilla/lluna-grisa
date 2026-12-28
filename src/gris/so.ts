@@ -87,7 +87,7 @@ export class So {
     const t = c.currentTime + retard, v = () => 0.9 + Math.random() * 0.2, n = (f0: number, q: number, dt: number, dur: number, vol: number, f1 = f0, atac = 0.004) => this.sorollA(t + dt, f0 * v(), f1 * v(), q, dur, vol * v(), atac);
     const o = (f0: number, f1: number, dt: number, dur: number, vol: number, forma: OscillatorType = 'sine', atac = 0.004) => this.toA(t + dt, f0 * v(), f1 * v(), dur, vol * v(), forma, atac);
     switch (f) {
-      case 'mira': n(1800, 0.7, 0, 0.22, 0.035, 1400, 0.06); break;                                                               // la màniga, un pas
+      case 'mira': case 'resta': n(1800, 0.7, 0, 0.22, 0.035, 1400, 0.06); break;                                                               // la màniga, un pas
       case 'paper': for (let i = 0; i < 4; i++) n(4200 + Math.random() * 2000, 1.1, i * 0.07 + Math.random() * 0.03, 0.06, 0.07); break;
       case 'porta': n(2200, 3, 0, 0.03, 0.22); n(1400, 4, 0.05, 0.04, 0.14); o(210, 290, 0.12, 0.55, 0.035, 'sawtooth', 0.08); o(330, 250, 0.4, 0.35, 0.025, 'sawtooth', 0.05); break;   // la maneta i el grinyol
       case 'baldo': n(1300, 3, 0, 0.05, 0.25); n(3200, 1.5, 0.05, 0.22, 0.08, 2000, 0.02); n(900, 4, 0.3, 0.07, 0.3); break;          // el pany, el ferro que llisca i el cop al final

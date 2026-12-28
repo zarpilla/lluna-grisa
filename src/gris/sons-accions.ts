@@ -3,9 +3,9 @@
  * (text/ca.json → accions), i val per a la vall i per a dins de la presa. El que l'element fa després (la trapa que cau, la
  * porta que s'obre del tot...) el posa cada `fes`.
  */
-export type Familia = 'cap' | 'mira' | 'paper' | 'porta' | 'baldo' | 'trapa' | 'roda' | 'aixeta' | 'palanca' | 'boto' | 'agafa' | 'munta' | 'pica' | 'vidre' | 'escala';
+export type Familia = 'cap' | 'resta' | 'mira' | 'paper' | 'porta' | 'baldo' | 'trapa' | 'roda' | 'aixeta' | 'palanca' | 'boto' | 'agafa' | 'munta' | 'pica' | 'vidre' | 'escala';
 
-const PER_FAMILIA: Record<Exclude<Familia, 'cap'>, string[]> = {
+const PER_FAMILIA: Record<Exclude<Familia, 'cap' | 'resta'>, string[]> = {
   mira: ['motor', 'agulla', 'plats', 'escola', 'gota', 'cadira', 'capsa', 'ganxo', 'bomba', 'caseta', 'vall', 'antena', 'planta', 'pissarra', 'marcaAula', 'retol', 'avall', 'marques', 'retolVell',
     'prPenjadors', 'prRetol', 'prSopa', 'prVidre'],
   paper: ['botiga', 'tauler', 'llibreta', 'rebut'],
@@ -24,7 +24,7 @@ const PER_FAMILIA: Record<Exclude<Familia, 'cap'>, string[]> = {
 };
 const FAMILIA = new Map<string, Familia>(Object.entries(PER_FAMILIA).flatMap(([f, ns]) => ns.map((n) => [n, f as Familia])));
 
-/** La família d'una acció pel seu nom; la campana, la bicicleta, l'eco i la finestra del barri ja fan el seu so. */
-export const familia = (nom: string): Familia => FAMILIA.get(nom) ?? (nom.startsWith('bici') || nom === 'campana' || nom === 'baPica' || nom === 'eco' ? 'cap' : 'mira');
+/** La família d'una acció pel seu nom ('resta', les que no són a cap llista: sonen com 'mira', però poden ser d'agafar coses); la campana, la bicicleta, l'eco i la finestra del barri ja fan el seu so. */
+export const familia = (nom: string): Familia => FAMILIA.get(nom) ?? (nom.startsWith('bici') || nom === 'campana' || nom === 'baPica' || nom === 'eco' ? 'cap' : 'resta');
 /** Quan arriba la mà a l'element des que es prem la tecla (Bruna.allarga: el gest dura 0,9 s i el braç és a dalt a la meitat). */
 export const MA = 0.4;

@@ -40,6 +40,7 @@ export interface Muntada { seient: THREE.Vector3; mans: [THREE.Vector3, THREE.Ve
 const RECOLZA = 0.58;                                                // quina part de la passa té el peu al graó
 const GRAO = 0.36, PUJA = 0.85;                                      // dels graons a l'eix del cos; m/s a l'escala
 const ESGLAO = 0.25;                                                   // el que puja caminant: un graó. Una cadira o un banc, no (1695)
+const PEU_BAIX = 0.32, PEU_ALT = 0.26;                                   // (1806) fins on busca terra cada peu, per sota i per sobre d'on és el cos
 const VORA = 0.55, MARGE = 0.2, VOLER = 0.9;                         // desnivell que l'atura; on té la punta dels peus; segons empenyent fins que s'hi deixa anar
 
 const Y = new THREE.Vector3(0, 1, 0);
@@ -58,6 +59,7 @@ const QUIETES: Record<'iri' | 'vet', { surt: Record<string, number>; pausa: [num
   iri: { surt: { dreta2: 1, dreta3: 2.5, dreta4: 0.3, dreta5: 2, dreta6: 1.8, dreta7: 1, dreta8: 1 }, pausa: [2.5, 7] },
   vet: { surt: { dreta2: 1.2, dreta3: 0.8, dreta4: 0.4, dreta5: 0.8, dreta6: 0.4, dreta7: 3, dreta8: 3 }, pausa: [4.5, 11] },
 };
+const MIRA = 'mira';                                // (no és cap clip: només s'ho mira)
 const ESPOLSA = 'dreta6', CADA_ESPOLSA = 45;      // (s) un gest tan clar, si es repeteix de seguida, es nota
 const TOCA = 0.45;                                                     // quan hi arriba la mà (s): sons-accions.ts, MA
 const Q = new THREE.Quaternion(), Q2 = new THREE.Quaternion(), A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3();
@@ -71,14 +73,20 @@ export class Bruna {
   resistencia = RESIST;
   readonly resistMax = RESIST;
   private esc: { e: Escala; amunt: boolean; pas: 0 | 1 | 2; t: number; de: THREE.Vector3; rumb: number; fi?: () => void } | null = null;
-  private tram: { g: Graons; d: number; v: number; s: number; costat: THREE.Vector3; dy: number; parell: number; on: number | null } | null = null;
+  private tram: { g: Graons; d: number; v: number; s: number; costat: THREE.Vector3; dy: number; parell: number; on: number | null; gir: number } | null = null;
   /** A la vora d'un desnivell: quanta estona fa que s'hi empeny, si ja s'hi ha deixat anar, i el pes del balanceig. */
   private voraT = 0; private deixaAnar = false; private balanc = 0;
+  /** (1806) Cada peu al seu terra: quant puja o baixa, quant es retira de la vora (x, z) i com s'inclina la sola; `w`, el pes, i `baixa`, el que s'ajup el cos. */
+  private sola = { w: 0, baixa: 0, peus: [0, 1].map(() => ({ y: 0, x: 0, z: 0, n: new THREE.Vector3(0, 1, 0) })) };
+  /** Les cames tal com les deixa el mocap: el mesclador no torna a escriure un os si el clip no ha canviat, i el que s'hi afegeix a sobre s'acumularia. */
+  private cames: { o: THREE.Bone; q: THREE.Quaternion }[] = [];
   private pesGraons = 0; private peuAlt = 0.09; private peuLlarg = 0.13; private peuCau = -0.5; private rellotge = Math.random() * 100;
   /** Als interiors ni s'enfila ni salta. */
   aDins = false;
   /** (1705) Amb qui parla o què mira: el cap s'hi gira (fins on pot) i els ulls s'hi claven. Null: el que li ve de gust. */
   atenta: THREE.Vector3 | null = null;
+  /** (1809) Una cosa que es mira una estona, sense tocar-la (allarga). */
+  private ullada = { t: 0, on: new THREE.Vector3() };
   /** (1701) El cap: cap on el té girat, amb quina velocitat, cap on el vol i quant s'hi està. */
   private gira = { x: 0, y: 0, vx: 0, vy: 0, tx: 0, ty: 0, espera: 1.5 };
   /** Quieta una estona, de tant en tant fa una altra manera d'estar dreta (QUIETES) i torna a la de sempre. `abans`: l'última que ha fet; `gest`: quant fa que no s'espolsa. */
@@ -133,6 +141,7 @@ export class Bruna {
     this.grup.updateMatrixWorld(true); this.trena = Trena.de(this.ossos); this.ulls = Mirada.de(g, this.ossos); this.boca = Boca.de(g, this.qui === 'vet' ? 'vet' : 'iri');
     { const p = this.ossos.get('L Foot')!.getWorldPosition(new THREE.Vector3()), d = this.ossos.get('L Toe0')!.getWorldPosition(new THREE.Vector3()); this.peuAlt = p.y; this.peuLlarg = Math.hypot(d.x - p.x, d.z - p.z); this.peuCau = (d.y - p.y) / this.peuLlarg; }
     this.mixer = new THREE.AnimationMixer(g);
+    for (const c of ['L', 'R']) for (const n of ['Thigh', 'Calf', 'Foot', 'Toe0']) { const o = this.ossos.get(`${c} ${n}`); if (o) this.cames.push({ o, q: o.quaternion.clone() }); }
     for (const clip of gltf.animations) this.accions.set(clip.name, this.mixer.clipAction(clip));
     const corre = gltf.animations.find((c) => c.name === 'corre')!.clone(); corre.name = 'aire';
     this.accions.set('aire', this.mixer.clipAction(corre));
@@ -165,6 +174,7 @@ export class Bruna {
     if (this.estat === 'terra') this.rumb = Math.atan2(p.x - this.pos.x, p.z - this.pos.z);
     if (this.agafat) return;
     const n = fam ? this.triaGesto(p, fam) : null;
+    if (n === MIRA) { this.ullada.t = 1.8; this.ullada.on.copy(p); return; }
     if (!n) { this.gest.t = 0; this.gest.on.copy(p); return; }
     if (this.gesto && this.gesto.n !== n) this.accions.get(this.gesto.n)!.setEffectiveWeight(0);
     const G = GESTOS[n], dur = this.info[n].durada;
@@ -175,7 +185,9 @@ export class Bruna {
   private triaGesto(p: THREE.Vector3, fam: string): string | null {
     if (this.estat !== 'terra' || fam === 'cap' || fam === 'escala' || fam === 'munta') return null;
     const dy = p.y - this.pos.y;
-    const n = dy < 0.6 ? 'g_ajup' : dy > 1.75 ? 'g_alt'
+    // (1809) una porta s'obre dreta, encara que el punt sigui a la frontissa, arran de terra; i per mirar una cadira no cal ajupir-s'hi ni tocar-la
+    const obre = fam === 'porta' || fam === 'baldo'; if (fam === 'mira' && dy >= 0.3 && dy < 0.6) return MIRA;
+    const n = dy < 0.6 && !obre ? 'g_ajup' : dy > 1.75 ? 'g_alt'
       : fam === 'palanca' || fam === 'baldo' ? 'g_estira' : fam === 'porta' || fam === 'trapa' ? 'g_empeny'
       : fam === 'roda' || fam === 'aixeta' ? (dy < 1.15 ? 'g_taula' : 'g_pit') : dy < 1.2 ? 'g_agafa' : 'g_alt';
     return this.accions.has(n) && this.info[n] ? n : null;
@@ -185,6 +197,11 @@ export class Bruna {
   acosta(on: THREE.Vector3, fes: () => void, d = 0.7, fam?: string): void {
     if (this.estat !== 'terra' || Math.hypot(on.x - this.pos.x, on.z - this.pos.z) <= d + 0.15) { this.anar = null; this.allarga(on, fam); fes(); return; }
     this.anar = { on: on.clone(), d, fes, t: 0, quiet: 0, de: this.pos.clone(), fam };
+  }
+  /** Té una cosa dreta a tocar, de cara, cap a (x, z)? */
+  private topaDavant(x: number, z: number): boolean {
+    return [0.35, 0.7].some((y) => { const h = this.mon.castRayAndGetNormal(new RAPIER.Ray({ x: this.pos.x, y: this.pos.y + y, z: this.pos.z }, { x, y: 0, z }), RADI + 0.08, true, RAPIER.QueryFilterFlags.EXCLUDE_SENSORS, undefined, this.col);
+      return !!h && Math.abs(h.normal.y) < 0.5 && h.normal.x * x + h.normal.z * z < -0.7; });
   }
   /** Si va cap a fer una acció (acosta). */
   get anant(): boolean { return !!this.anar; }
@@ -221,11 +238,16 @@ export class Bruna {
       const d = this.llarg(g), costat = this.pos.clone().sub(g.peu).addScaledVector(g.dir, -d).setY(0), amunt = Math.sin(this.rumb) * g.dir.x + Math.cos(this.rumb) * g.dir.z > 0;
       // comença amb el peu que li toca segons la passa que portava
       const fe = fraccio((d + g.fons / 2) / (2 * g.fons) + RECOLZA / 2), vol = amunt ? this.fase : fraccio(RECOLZA - this.fase);
-      this.tram = { g, d, v: (this.vel.x * g.dir.x + this.vel.z * g.dir.z) * 0.5, s: 0, costat, dy: this.pos.y - alçada(d), parell: Math.abs(fraccio(fe - vol + 0.5) - 0.5) > 0.25 ? 1 : 0, on: null }; this.estat = 'graons'; this.gest.t = 1;
+      this.tram = { g, d, v: (this.vel.x * g.dir.x + this.vel.z * g.dir.z) * 0.5, s: 0, costat, dy: this.pos.y - alçada(d), parell: Math.abs(fraccio(fe - vol + 0.5) - 0.5) > 0.25 ? 1 : 0, on: null, gir: 0 }; this.estat = 'graons'; this.gest.t = 1;
     }
     const t = this.tram, max = corre ? 0.95 : 0.6;
-    if (sentit) { t.s = sentit; t.on = null; }
-    const volRumb = Math.atan2(g.dir.x * t.s, g.dir.z * t.s); if (t.s) this.rumb = girVers(this.rumb, volRumb, dt * 7);
+    if (sentit) { if (sentit !== t.s) t.gir = 0; t.s = sentit; t.on = null; }
+    const volRumb = Math.atan2(g.dir.x * t.s, g.dir.z * t.s); if (t.s) {
+      // (1807) mitja volta a mitja escala: cap a la banda que deixa el peu de més amunt a la banda de dalt (cap a l'altra, les cames es creuarien)
+      const falta = Math.atan2(Math.sin(volRumb - this.rumb), Math.cos(volRumb - this.rumb));
+      if (!t.gir && Math.abs(falta) > 2) t.gir = (this.graoPeu(0) > this.graoPeu(1) ? -1 : 1) * (t.s < 0 ? 1 : -1);
+      if (t.gir && Math.sign(falta) !== t.gir && Math.abs(falta) > 0.1) this.rumb += t.gir * dt * 5; else { this.rumb = girVers(this.rumb, volRumb, dt * (t.gir ? 5 : 7)); if (Math.abs(falta) < 0.1) t.gir = 0; }
+    }
     let obj = sentit * max * (t.s ? Math.max(0, Math.cos(this.rumb - volRumb)) : 1);
     if (!sentit) {                                                   // fins al proper lloc on té tots dos peus posats
       const k = t.d / g.fons + t.v * 0.3; t.on ??= (t.v > 0.05 ? Math.ceil(k) : t.v < -0.05 ? Math.floor(k) : Math.round(k)) * g.fons; obj = THREE.MathUtils.clamp((t.on - t.d) * 5, -0.5, 0.5);
@@ -255,8 +277,10 @@ export class Bruna {
       if (vol.lengthSq() > 0.01 || this.estat !== 'terra') this.anar = null;
       else {
         const dx = a.on.x - this.pos.x, dz = a.on.z - this.pos.z, h = Math.hypot(dx, dz);
-        a.quiet = a.t > 0.3 && Math.hypot(this.pos.x - a.de.x, this.pos.z - a.de.z) < 0.004 ? a.quiet + dt : 0; a.de.copy(this.pos);
-        if (h <= a.d || a.t > 2.5 || a.quiet > 0.2) { this.anar = null; this.vel.x = this.vel.z = 0; this.allarga(a.on, a.fam); a.fes(); if ((this.estat as Estat) !== 'terra') { this.anima(dt); return; } }      // (1704) pujar una escala de mà ja és un altre estat: si continués caminant, tornaria a «terra»
+        // (1808) si una taula o una paret no l'hi deixa acostar més, fa l'acció d'on és. Compta el que s'hi acosta, no el que es mou: de cara a la taula hi
+        // lliscava uns mil·límetres, no comptava com a quieta i caminava sense moure's de lloc fins a 2,5 s. I si ja hi toca, ni una passa
+        const guanya = Math.hypot(a.on.x - a.de.x, a.on.z - a.de.z) - h; a.quiet = a.t > 0.2 && guanya < 0.35 * dt ? a.quiet + dt : 0; a.de.copy(this.pos);
+        if (h <= a.d || a.t > 2.5 || a.quiet > 0.08 || (h < 1.6 && this.topaDavant(dx / h, dz / h))) { this.anar = null; this.vel.x = this.vel.z = 0; this.allarga(a.on, a.fam); a.fes(); if ((this.estat as Estat) !== 'terra') { this.anima(dt); return; } }      // (1704) pujar una escala de mà ja és un altre estat: si continués caminant, tornaria a «terra»
         else { vol.set(dx / h, 0, dz / h); e = { ...e, camina: true, esprint: false }; }
       }
     }
@@ -319,7 +343,8 @@ export class Bruna {
       }
     }
 
-    if (this.estat === 'terra' && !this.lliure) this.surtDelCantell(mou, dt);
+    const dret = this.estat === 'terra' && !this.lliure && vol.lengthSq() < 1e-4 && this.massaDret(mou, dt);
+    if (this.estat === 'terra' && !this.lliure && !dret) this.surtDelCantell(mou, dt);
     this.kcc.computeColliderMovement(this.col, mou, RAPIER.QueryFilterFlags.EXCLUDE_SENSORS);
     let m = this.kcc.computedMovement();
     // de cara a l'aresta d'un brancal o d'una cantonada, el controlador no la fa lliscar i s'atura en sec: si a peu gairebé no avança, prova
@@ -338,7 +363,7 @@ export class Bruna {
     }
     // (1802) quieta en un pendent: la petita empenta cap avall que l'enganxa a terra, el controlador la torna lliscada costa avall (uns 7 cm/s, sense aturar-se
     // mai). Si no va enlloc i ja és a terra, es queda on és. Si el terra baixa sota els peus (un muntacàrregues), m.x i m.z són zero i el segueix com sempre
-    if (this.estat === 'terra' && !this.lliure && vol.lengthSq() < 1e-4 && Math.hypot(mou.x, mou.z) < 0.1 * dt && this.kcc.computedGrounded() && Math.abs(m.y) < 0.02 && Math.hypot(m.x, m.z) > 1e-6) {
+    if (this.estat === 'terra' && !this.lliure && !dret && vol.lengthSq() < 1e-4 && Math.hypot(mou.x, mou.z) < 0.1 * dt && this.kcc.computedGrounded() && Math.abs(m.y) < 0.02 && Math.hypot(m.x, m.z) > 1e-6) {
       m = { x: 0, y: 0, z: 0 }; this.vel.x = this.vel.z = 0;
     }
     const t = this.body.translation();
@@ -425,6 +450,16 @@ export class Bruna {
     const dx = g > 0.02 ? -gx / g : Math.sin(this.rumb), dz = g > 0.02 ? -gz / g : Math.cos(this.rumb);
     mou.x += dx * 1.4 * dt; mou.z += dz * 1.4 * dt;
   }
+  /** (1806) Quieta en una cara massa dreta per aguantar-s'hi (el costat d'una roca), o penjada entre la cara i el terra: en rellisca fins on pugui estar dreta. */
+  private massaDret(mou: THREE.Vector3, dt: number): boolean {
+    const sota = (x: number, z: number) => this.mon.castRayAndGetNormal(new RAPIER.Ray({ x, y: this.pos.y + 0.3, z }, { x: 0, y: -1, z: 0 }), 1.5, true, RAPIER.QueryFilterFlags.EXCLUDE_SENSORS, undefined, this.col);
+    // (al pendent més dret que pot pujar, 52°, el terra de sota el centre de la càpsula queda 19 cm avall)
+    const h = sota(this.pos.x, this.pos.z); if (!h || h.normal.y < 0.05) return false; const cara = h.normal.y < 0.55; if (!cara && h.timeOfImpact < 0.3 + 0.26) return false;
+    let x = h.normal.x, z = h.normal.z;
+    if (!cara) { const a = (dx: number, dz: number) => sota(this.pos.x + dx, this.pos.z + dz)?.timeOfImpact ?? 1.5; x = a(0.28, 0) - a(-0.28, 0); z = a(0, 0.28) - a(0, -0.28); }      // (cap on el terra és més avall)
+    const l = Math.hypot(x, z); if (l < 0.02) return false;
+    mou.x += (x / l) * 1.4 * dt; mou.z += (z / l) * 1.4 * dt; mou.y -= 2 * dt; return true;
+  }
   private aTerraSotaPeus(): boolean {
     const t = this.body.translation();
     return !!this.mon.castRay(new RAPIER.Ray({ x: t.x, y: t.y, z: t.z }, { x: 0, y: -1, z: 0 }), ALCADA / 2 + 0.15, true, undefined, undefined, this.col);
@@ -481,7 +516,7 @@ export class Bruna {
     this.accions.get('aire')!.setEffectiveWeight(this.pesAire);
     this.variaQuieta(dt, pes.get('dreta')! * resta);
     this.fesGesto(dt, hv);
-    this.mixer.update(0);
+    this.mescla();
     this.grup.position.copy(this.pos).y -= SOLA;
     this.grup.rotation.set(0, this.rumb, 0);
     this.cos.position.set(0, 0, this.lliure ? this.pesParet * 0.12 : 0);
@@ -489,6 +524,7 @@ export class Bruna {
     this.mira(dt, v); this.relaxa(1 - this.pesParet);
     if (this.tram && this.pesGraons > 0.01) this.alsGraons(this.pesGraons); else if (!enGraons) this.tram = null;
     if (this.pesParet > 0.01) { if (this.lliure) this.enfila(this.pesParet); else if (this.esc) this.aLEscala(this.esc.e, this.pesParet); }
+    this.peusATerra(dt, v);
     this.balanceja(dt);
     this.treuCasc();
     this.estiraCorda(); this.alPalmell();
@@ -502,6 +538,57 @@ export class Bruna {
     }
     this.alManec(dt);
     this.acaba(dt, v);
+  }
+  private mescla(): void {
+    for (const c of this.cames) c.o.quaternion.copy(c.q);
+    this.mixer.update(0);
+    for (const c of this.cames) c.q.copy(c.o.quaternion);
+  }
+  /** (1806) El terra a (x, z), a l'abast d'un peu: a quina alçada és respecte del cos i cap on s'inclina. */
+  private terraPeu(x: number, z: number, base: number): { y: number; n: THREE.Vector3 } | null {
+    const h = this.mon.castRayAndGetNormal(new RAPIER.Ray({ x, y: base + 0.5, z }, { x: 0, y: -1, z: 0 }), 0.5 + PEU_BAIX, true, RAPIER.QueryFilterFlags.EXCLUDE_SENSORS, undefined, this.col);
+    if (!h || h.normal.y < 0.45 || h.timeOfImpact < 0.5 - PEU_ALT) return null;      // (res, una paret, o una cosa massa alta)
+    return { y: 0.5 - h.timeOfImpact, n: new THREE.Vector3(h.normal.x, h.normal.y, h.normal.z) };
+  }
+  /**
+   * (1806) El mocap trepitja sempre un terra pla. En un pendent, damunt d'una roca o a la vora d'un desnivell, cada peu busca el seu terra: hi puja o hi
+   * baixa (el cos s'ajup fins que el de més avall hi arriba), s'hi inclina i, si a sota no hi ha res, es retira cap on n'hi ha. En pla no canvia res.
+   */
+  private peusATerra(dt: number, v: number): void {
+    const s = this.sola, S = THREE.MathUtils.smoothstep, vol = this.estat === 'terra' && !this.lliure ? 1 - 0.4 * S(v, 2.5, 5) : 0;
+    s.w += (vol - s.w) * (1 - Math.exp(-dt * 10)); const w = s.w * (1 - this.pesGraons) * (1 - this.pesParet) * (1 - this.pesAire);
+    if (w < 0.01) { s.baixa = 0; for (const p of s.peus) { p.y = p.x = p.z = 0; p.n.set(0, 1, 0); } return; }
+    this.grup.updateMatrixWorld(true);
+    const base = this.pos.y - SOLA, k = 1 - Math.exp(-dt * (v > 0.3 ? 20 : 9)), quieta = 1 - S(v, 0.15, 0.6), L = this.peuLlarg;
+    const peus = (['L', 'R'] as const).map((c, i) => {
+      const p = s.peus[i], o = this.ossos.get(`${c} Foot`)!, F = o.getWorldPosition(new THREE.Vector3()), f = this.ossos.get(`${c} Toe0`)!.getWorldPosition(new THREE.Vector3()).sub(F).setY(0).normalize();
+      const mira = (x: number, z: number) => ({ t: this.terraPeu(x, z, base), d: this.terraPeu(x + f.x * L, z + f.z * L, base) });      // el taló i els dits
+      let x = 0, z = 0, { t, d } = mira(F.x, F.z);
+      // a la vora, sense res a sota: el lloc ferm més proper cap a l'altra banda del cos
+      if (!t && !d && quieta > 0.5) for (const a of [0.4, 0.8, 1.2, 1.6]) {
+        const ax = (this.pos.x - F.x) * a, az = (this.pos.z - F.z) * a, m = mira(F.x + ax, F.z + az); if (m.t) { x = ax; z = az; ({ t, d } = m); break; }
+      }
+      const n = new THREE.Vector3(0, 1, 0); let y = 0;
+      if (t || d) {
+        const T = (t ?? d)!, l = new THREE.Vector3(f.z, 0, -f.x), pend = -T.n.dot(f) / T.n.y, costat = THREE.MathUtils.clamp(-T.n.dot(l) / T.n.y, -0.4, 0.4); let puja = t && d ? (d.y - t.y) / L : 0; y = T.y;
+        // un graó o un cantell (el terra no fa pendent però els dits i el taló són a alçades diferents): el peu, pla a la part de dalt
+        if (Math.abs(puja) > 0.6 && puja * pend < 0.2) { y = Math.max(t!.y, d!.y); puja = 0; }
+        puja = THREE.MathUtils.clamp(puja, -0.7, 0.7); n.addScaledVector(f, -puja).addScaledVector(l, -costat).normalize();
+      }
+      p.y += (y - p.y) * k; p.x += (x * quieta - p.x) * k; p.z += (z * quieta - p.z) * k; p.n.lerp(n, k).normalize();
+      const posat = 1 - S(F.y - base - this.peuAlt, 0.03, 0.16);      // (el peu que és a l'aire no fa ajupir el cos, i s'inclina menys)
+      return { c, p, o, F, f, posat, q: o.getWorldQuaternion(new THREE.Quaternion()) };
+    });
+    s.baixa += (THREE.MathUtils.clamp(Math.min(...peus.map((u) => u.p.y * u.posat)), -PEU_BAIX, 0) - s.baixa) * (1 - Math.exp(-dt * 10));
+    if (Math.abs(s.baixa) < 0.002 && peus.every(({ p }) => Math.abs(p.y) + Math.abs(p.x) + Math.abs(p.z) < 0.003 && p.n.y > 0.9998)) return;
+    this.cos.position.y += s.baixa * w; this.grup.updateMatrixWorld(true);
+    for (const { c, p, o, F, f, posat, q } of peus) {
+      const on = F.clone(); on.x += p.x * w; on.z += p.z * w; on.y += (p.y + this.peuAlt * (1 / p.n.y - 1)) * w;
+      // el genoll, cap on ja el tenia (i si la cama és dreta, cap on mira el peu)
+      const a = this.ossos.get(`${c} Thigh`)!.getWorldPosition(new THREE.Vector3()), g = this.ossos.get(`${c} Calf`)!.getWorldPosition(new THREE.Vector3()), e = F.clone().setY(F.y + s.baixa * w).sub(a).normalize(), pol = g.sub(a); pol.addScaledVector(e, -pol.dot(e)).addScaledVector(f, 0.02);
+      this.doblega(`${c} Thigh`, `${c} Calf`, `${c} Foot`, on, pol, 1);
+      Q2.setFromUnitVectors(Y, p.n); Q.identity().slerp(Q2, w * (0.4 + 0.6 * posat)).multiply(q); o.parent!.getWorldQuaternion(PARE).invert(); o.quaternion.copy(PARE).multiply(Q); o.updateMatrixWorld(true);
+    }
   }
   /** (1688) Fa lliscar el cos cap a `p` (posar-se bé davant d'una màquina), a poc a poc. */
   arrossega(p: THREE.Vector3, dt: number): void {
@@ -608,7 +695,7 @@ export class Bruna {
   /** El que va després de la pose: els ulls i la trena. */
   private acaba(dt: number, v: number): void {
     this.boca?.pas(dt);
-    if (this.ulls) { this.grup.updateMatrixWorld(true); this.ulls.pas(dt, 1 - Math.min(1, v / 2), this.atenta); }
+    if (this.ulls) { this.grup.updateMatrixWorld(true); this.ulls.pas(dt, 1 - Math.min(1, v / 2), this.atenta ?? (this.ullada.t > 0 ? this.ullada.on : null)); }
     if (this.trena) {
       const { p } = this.trena; this.grup.updateMatrixWorld(true); this.trena.pas(dt);
       for (let i = 0; i < p.length - 1; i++) this.apuntaMon(`Trena${i + 1}`, `Trena${i + 2}`, DIR.subVectors(p[i + 1], p[i]), 1);
@@ -661,7 +748,7 @@ export class Bruna {
   animaBici(dt: number, m: Muntada, inclina = 1): void {
     const { w } = m; this.velSuau = 0; this.rellotge += dt; this.pesAire = this.pesParet = this.pesGraons = 0;
     for (const a of this.accions.values()) a.setEffectiveWeight(0);
-    const d = this.accions.get('dreta')!; d.setEffectiveWeight(1); d.time = (d.time + dt) % this.info.dreta.durada; this.mixer.update(0);
+    const d = this.accions.get('dreta')!; d.setEffectiveWeight(1); d.time = (d.time + dt) % this.info.dreta.durada; this.mescla();
     this.grup.position.copy(this.pos).y -= SOLA; this.grup.quaternion.setFromAxisAngle(Y, this.rumb).slerp(m.gir, w); this.cos.position.set(0, 0, 0); this.cos.rotation.x = 0; this.grup.updateMatrixWorld(true);
     const pelvis = this.ossos.get('Pelvis')!.getWorldPosition(new THREE.Vector3()), q = this.grup.quaternion.clone().invert();
     this.cos.position.copy(m.seient).sub(pelvis).applyQuaternion(q).multiplyScalar(w); this.grup.updateMatrixWorld(true);
@@ -687,27 +774,32 @@ export class Bruna {
     const { g, d, parell } = this.tram!, j = peu ^ parell, u = (d + g.fons / 2 - g.fons * j) / (2 * g.fons) + RECOLZA / 2, n = Math.floor(u); return { k: 2 * n + j, f: u - n };
   }
 
+  /** A quina alçada de l'escala té un peu, en graons (el que és a l'aire, entremig). */
+  private graoPeu(peu: 0 | 1): number { const { k, f } = this.passaGraons(peu); return k + 2 * THREE.MathUtils.smoothstep(Math.max(0, (f - RECOLZA) / (1 - RECOLZA)), 0.05, 0.97); }
+
   /** L'escala de casa: cada peu pla al mig del seu graó, el taló que se n'aixeca, i la mà a la barana. */
   private alsGraons(w: number): void {
     const t = this.tram!, { g } = t; if (this.estat !== 'graons') t.d = this.llarg(g);
     const S = THREE.MathUtils.smoothstep, r = this.rumb, davant = new THREE.Vector3(Math.sin(r), 0, Math.cos(r)), esq = new THREE.Vector3(Math.cos(r), 0, -Math.sin(r)), amunt = davant.dot(g.dir), mou = Math.min(1, Math.abs(t.v) / 0.5);
     // el cos: una mica ajupit, més alt quan passa per damunt del peu; amunt s'inclina endavant
-    this.cos.position.y = w * ((amunt > 0 ? -0.08 : -0.095) + 0.026 * Math.cos((2 * Math.PI * (t.d + g.fons / 2)) / g.fons));
+    this.cos.position.y = w * (-0.0875 + 0.0075 * amunt + 0.026 * Math.cos((2 * Math.PI * (t.d + g.fons / 2)) / g.fons));
     this.cos.rotation.x = w * (-0.01 + 0.14 * Math.max(0, amunt) * (0.35 + 0.65 * mou)); this.cos.position.z = -0.06 * w * Math.max(0, amunt);
     this.grup.updateMatrixWorld(true);
+    // (1807) de través de l'escala, no de la persona: mentre es gira, el seu costat és l'eix de l'escala, i els peus se n'anaven tants graons amunt com en portava pujats
+    const través = new THREE.Vector3(g.dir.z, 0, -g.dir.x);
     const graoY = (k: number) => g.peu.y + g.alt * THREE.MathUtils.clamp(k, 0, g.n), T = new THREE.Vector3(), P = new THREE.Vector3();
     for (const [c, s, peu] of [['L', 1, 0], ['R', -1, 1]] as const) {
       const { k, f } = this.passaGraons(peu), m = Math.max(0, (f - RECOLZA) / (1 - RECOLZA));
       const x = (k + 2 * S(m, 0.05, 0.97)) * g.fons - g.fons / 2, y = THREE.MathUtils.lerp(graoY(k), graoY(k + 2), S(m, 0, 0.72)) + 0.05 * Math.sin(m * Math.PI);
       const talo = 0.5 * S(f, 0.38, RECOLZA) * (1 - S(m, 0.05, 0.6));
       // la punta del peu és el que es queda al graó; el turmell hi gira al voltant
-      const L = this.peuLlarg, punta = P.copy(g.peu).addScaledVector(g.dir, x).addScaledVector(davant, L - 0.07).addScaledVector(esq, s * 0.085 + (this.pos.x - g.peu.x) * esq.x + (this.pos.z - g.peu.z) * esq.z);
+      const L = this.peuLlarg, punta = P.copy(g.peu).addScaledVector(g.dir, x).addScaledVector(davant, L - 0.07).addScaledVector(través, s * 0.085 * esq.dot(través) + (this.pos.x - g.peu.x) * través.x + (this.pos.z - g.peu.z) * través.z);
       T.copy(punta).addScaledVector(davant, -L * Math.cos(talo) + this.peuAlt * Math.sin(talo) * 0.4).setY(y + this.peuAlt + L * Math.sin(talo));
       P.copy(davant).addScaledVector(esq, s * 0.14); this.doblega(`${c} Thigh`, `${c} Calf`, `${c} Foot`, T, P, w);
       P.copy(davant).addScaledVector(esq, s * 0.10).setY(this.peuCau).applyAxisAngle(esq, talo); this.apuntaMon(`${c} Foot`, `${c} Toe0`, P, w); this.giraMon(`${c} Toe0`, esq, -talo * 0.8 * w);
     }
-    // la mà de la banda de la barana hi llisca, una mica per davant del cos
-    const b = g.barana, sg = Math.sign(amunt) || 1, h = t.d + (sg > 0 ? 0.26 : -0.20), p = w * S(t.d, 0.1, 0.5) * (1 - S(h, b.fi - 0.45, b.fi - 0.05)); if (p < 0.01) return;
+    // la mà de la banda de la barana hi llisca, una mica per davant del cos (i se'n deixa anar mentre es gira, que canvia de mà)
+    const b = g.barana, sg = Math.sign(amunt) || 1, h = t.d + (sg > 0 ? 0.26 : -0.20), p = w * S(t.d, 0.1, 0.5) * (1 - S(h, b.fi - 0.45, b.fi - 0.05)) * S(Math.abs(amunt), 0.3, 0.8); if (p < 0.01) return;
     const c = b.cap.dot(esq) > 0 ? 'L' : 'R', s = c === 'L' ? 1 : -1, fora = b.cap.clone().normalize(), pend = g.alt / g.fons * sg;
     // (1741) agafada de debò: el palmell a sobre del tub, de través, i els dits que l'enrosquen per fora i per sota
     const av = davant.clone().setY(pend).normalize(), dalt = new THREE.Vector3(0, 1, 0).addScaledVector(av, -av.y).normalize(), cap = fora.clone().multiplyScalar(0.85).addScaledVector(av, 0.5).normalize();
@@ -724,7 +816,8 @@ export class Bruna {
   /** Mentre camina, el cap no va clavat: mira una mica cap aquí i cap allà. */
   private mira(dt: number, v: number): void {
     // (1701, 1705) parada, mira al voltant: s'hi gira, s'hi està una estona i torna; si parla amb algú, el mira. Una molla sense rebot, que no hi hagi cops
-    const c = this.gira, a = this.atenta, lliure = this.estat === 'terra' && this.pesParet < 0.01; c.espera -= dt;
+    this.ullada.t = Math.hypot(this.vel.x, this.vel.z) > 0.4 ? 0 : Math.max(0, this.ullada.t - dt);
+    const c = this.gira, a = this.atenta ?? (this.ullada.t > 0 ? this.ullada.on : null), lliure = this.estat === 'terra' && this.pesParet < 0.01; c.espera -= dt;
     if (a && lliure) { const dx = a.x - this.pos.x, dz = a.z - this.pos.z, y = Math.atan2(dx, dz) - this.rumb; c.tx = THREE.MathUtils.clamp(Math.atan2(Math.sin(y), Math.cos(y)), -0.95, 0.95); c.ty = THREE.MathUtils.clamp(-Math.atan2(a.y - this.pos.y - 1.55, Math.hypot(dx, dz)), -0.35, 0.35); c.espera = 0.8; }
     else if (!lliure || v > 0.3 || this.ajupida || this.agafat || this.gesto || this.quieta.n === ESPOLSA) { c.tx = c.ty = 0; c.espera = Math.max(c.espera, 1.2); }
     else if (c.espera < 0) { const torna = Math.abs(c.tx) > 0.2 && Math.random() < 0.55; c.tx = torna ? (Math.random() - 0.5) * 0.2 : (Math.random() < 0.5 ? -1 : 1) * (0.28 + Math.random() * 0.5); c.ty = torna ? 0 : -0.12 + Math.random() * 0.26; if (this.quietaFixa) { c.tx *= 0.3; c.ty *= 0.4; } c.espera = torna ? 2 + Math.random() * 3.5 : 1.2 + Math.random() * 2.6; }

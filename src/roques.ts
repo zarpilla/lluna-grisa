@@ -1,6 +1,6 @@
 /**
  * Les roques: sis formes fetes amb soroll i repetides amb instàncies (una crida per forma, per a les 2.400 roques).
- * Només les del voltant de la Bruna tenen física (envolupants convexes), com els trossos del terreny.
+ * Només les del voltant de la Bruna tenen física (la malla mateixa), com els trossos del terreny.
  */
 import * as THREE from 'three/webgpu';
 import RAPIER from '@dimforge/rapier3d-compat';
@@ -59,8 +59,8 @@ export class Roques {
       if (a && !c) {
         const g = this.formes[r[5]].attributes.position.array as Float32Array, pts = new Float32Array(g.length);
         for (let i = 0; i < g.length; i++) pts[i] = g[i] * r[3];
-        const desc = RAPIER.ColliderDesc.convexHull(pts);
-        if (!desc) return;
+        // (1806) la malla que es veu, i no l'envolupant convexa: a les roques grosses hi havia un pam d'aire entre l'una i l'altra, i l'Iri surava
+        const desc = RAPIER.ColliderDesc.trimesh(pts, new Uint32Array(this.formes[r[5]].index!.array), RAPIER.TriMeshFlags.FIX_INTERNAL_EDGES);
         const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), r[4]);
         desc.setTranslation(r[0], r[1], r[2]).setRotation(q).setFriction(0.9);
         this.cossos.set(k, this.mon.createCollider(desc));
