@@ -294,8 +294,8 @@ async function final(): Promise<void> {
  *  passarel·la, amb la llum del moll de cara a totes dues. */
 let cine: { pos: THREE.Vector3; mira: THREE.Vector3; fov: number } | null = null, llumCasc: 'escotilla' | 'cares' | null = null;
 const vessa = new THREE.Mesh(new THREE.BoxGeometry(0.9, 1, 0.35), new THREE.MeshBasicNodeMaterial({ color: new THREE.Color('#bcd6dc'), transparent: true, opacity: 0.6 })); vessa.visible = false; scene.add(vessa);
-// la banderola de la reixa, molla: penja del casc que l'Iri du a les mans (o de la mà, si no en té)
-const banderolaMaR = new Banderola(3, 0.2, 0.22), banderolaMa = banderolaMaR.mesh; banderolaMa.visible = false; scene.add(banderolaMa);
+// la banderola de la reixa, molla: penja de la mà amb què l'Iri aguanta el casc
+const banderolaMaR = new Banderola(7, 0.1, 0.1), banderolaMa = banderolaMaR.mesh; banderolaMa.visible = false; scene.add(banderolaMa);
 /** El marc de l'escotilla vist des de dins (1516): una planxa fosca amb el forat de la porta, només per al primer pla. La resta de la guarda,
  *  des de dins, no es veu (les cares de fora), i el marc ho tapa tot menys el forat. */
 const marc = (() => {
@@ -569,9 +569,10 @@ await renderer.setAnimationLoop(() => {
   // la llum: a la cambra, fosc i el llum del casc; a fora, com a la terminal
   // la banderola, a la mà de l'Iri
   if (banderolaMa.visible) {
-    const c = iri.casc !== null && iri.casc >= 1 ? iri.os('Casc') : iri.os('R Hand');
-    if (c) { const a = c.getWorldPosition(new THREE.Vector3()), r = iri.rumb, f = V(Math.sin(r), 0, Math.cos(r)), esq = V(Math.cos(r), 0, -Math.sin(r)); a.addScaledVector(f, 0.16).y += 0.04;
-      banderolaMaR.posa([a, a.clone().addScaledVector(esq, 0.2).addScaledVector(f, 0.05).setY(a.y - 0.16), a.clone().addScaledVector(esq, 0.06).addScaledVector(f, 0.08).setY(a.y - 0.42)], 0.1); }
+    const c = iri.os('R Hand'), d = iri.os('R Finger2') ?? c;
+    if (c && d) { const a = c.getWorldPosition(new THREE.Vector3()).lerp(d.getWorldPosition(new THREE.Vector3()), 0.6), r = iri.rumb, f = V(Math.sin(r), 0, Math.cos(r)), fora = V(-Math.cos(r), 0, Math.sin(r)); a.addScaledVector(fora, 0.045).y += 0.02;
+      // (1744) la corda, passada per sobre de la mà que aguanta el casc, amb una punta a cada banda
+      const p = (x: number, y: number) => a.clone().addScaledVector(f, x).addScaledVector(fora, y < 0 ? 0.03 : 0).setY(a.y + y); banderolaMaR.posa([p(0.13, -0.36), p(0.07, -0.12), p(0.03, 0), p(-0.03, 0), p(-0.06, -0.1), p(-0.08, -0.26)], 0.03, f); }
   }
   if (llumCasc === 'escotilla') {
     // el primer pla des de dins: a la penombra de l'hangar, la llum del casc de l'Iri (al costat de la càmera, i es mou amb ella) a la cara de la Vet

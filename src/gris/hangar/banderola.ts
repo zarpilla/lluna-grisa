@@ -30,8 +30,8 @@ export class Banderola {
     this.mesh = new THREE.Mesh(this.g, m); this.mesh.castShadow = true; this.mesh.receiveShadow = true; this.mesh.frustumCulled = false;
   }
 
-  /** La corda per aquests punts; `cau`: quant penja cada tram, en fracció del seu llarg. */
-  posa(punts: THREE.Vector3[], cau = 0.08): void {
+  /** La corda per aquests punts; `cau`: quant penja cada tram, en fracció del seu llarg; `costat`: cap on surten els triangles on la corda va dreta avall (si no, s'hi estiraven: 1744). */
+  posa(punts: THREE.Vector3[], cau = 0.08, costat?: THREE.Vector3): void {
     let total = 0; for (let i = 1; i < punts.length; i++) total += punts[i].distanceTo(punts[i - 1]);
     const pas = Math.max(0.03, total / (MAXC - punts.length)), D: THREE.Vector3[] = [];
     for (let s = 0; s < punts.length - 1; s++) {
@@ -43,7 +43,9 @@ export class Banderola {
     const p = this.p; p.fill(0); let v = 0; const put = (q: THREE.Vector3) => { p[v * 3] = q.x; p[v * 3 + 1] = q.y; p[v * 3 + 2] = q.z; v++; };
     for (let i = 0; i < Math.min(D.length, MAXC) - 1; i++) { const a = D[i], b = D[i + 1], a2 = a.clone().setY(a.y - GRUIX), b2 = b.clone().setY(b.y - GRUIX); put(a); put(b); put(b2); put(a); put(b2); put(a2); }
     v = this.nc; const L = S[S.length - 1], n = Math.min(this.n, Math.floor(L / this.pas)), o = (L - n * this.pas) / 2;
-    for (let j = 0; j < n; j++) { const e = at(o + j * this.pas + this.pas * 0.12), g = at(o + (j + 1) * this.pas - this.pas * 0.12), punta = e.clone().lerp(g, 0.5).setY(Math.min(e.y, g.y) - this.alt); put(e); put(g); put(punta); }
+    for (let j = 0; j < n; j++) { const e = at(o + j * this.pas + this.pas * 0.12), g = at(o + (j + 1) * this.pas - this.pas * 0.12), punta = e.clone().lerp(g, 0.5).setY(Math.min(e.y, g.y) - this.alt);
+      if (costat) { const dret = Math.abs(g.y - e.y) / Math.max(1e-6, e.distanceTo(g)); punta.lerp(e.clone().lerp(g, 0.5).addScaledVector(costat, this.alt * 0.85).setY((e.y + g.y) / 2 - this.alt * 0.5), THREE.MathUtils.smoothstep(dret, 0.45, 0.85)); }
+      put(e); put(g); put(punta); }
     this.g.attributes.position.needsUpdate = true; this.g.computeVertexNormals();
   }
 }
