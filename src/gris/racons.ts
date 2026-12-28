@@ -5,7 +5,8 @@
 import * as THREE from 'three/webgpu';
 import RAPIER from '@dimforge/rapier3d-compat';
 import type { Escala } from '../bruna';
-import { RACONS } from './mides';
+import type { Mesurador } from './mesurador';
+import { ECO, RACONS } from './mides';
 
 export type Raco = keyof typeof RACONS;
 /** A quina x és cada racó a racons.py, i cap on mira la barca. */
@@ -22,6 +23,10 @@ export class Racons {
   readonly girBarca = GIR_BARCA;
   /** On és la barca damunt dels cavallets (el punt de sota la quilla, com a barca.ts), i el que hi topa mentre hi és. */
   get llocBarca(): THREE.Vector3 { return this.a('barca', 0, 0, 0); }
+  /** (1770) El mesurador de cabal, darrere la presa. */
+  mesurador!: Mesurador;
+  /** On es crida, al peu de la paret de ponent (1769). */
+  readonly eco = V(ECO.x, 0, ECO.z);
   private xocBarca: RAPIER.Collider[] = [];
   /** La barca se'n va a l'aigua (barca.ts): als cavallets només hi queden els cavallets. */
   treuBarca(fora = true): void { for (const c of this.xocBarca) c.setEnabled(!fora); }
@@ -30,6 +35,7 @@ export class Racons {
     for (const r of Object.keys(RACONS) as Raco[]) {
       const { x, z } = RACONS[r]; this.y[r] = alcada(x, r === 'trampoli' ? z - 1.1 : z); malles[r].position.set(x - LLOC[r], this.y[r], z); this.grup.add(malles[r]);
     }
+    this.eco.y = alcada(ECO.x, ECO.z) + 1.3;
     const caixa = (r: Raco, x: number, y: number, z: number, w: number, h: number, d: number) => { const p = this.a(r, x, y + h / 2, z), c = RAPIER.ColliderDesc.cuboid(w / 2, h / 2, d / 2).setTranslation(p.x, p.y, p.z).setFriction(0.8); if (r === 'barca') c.setRotation(new THREE.Quaternion().setFromAxisAngle(EIX, GIR_BARCA)); return mon.createCollider(c); };
     const p = this.a('pou', 0, 0.7, 0); mon.createCollider(RAPIER.ColliderDesc.cylinder(1.1, 0.98).setTranslation(p.x, p.y, p.z).setFriction(0.8)); for (const s of [-1, 1]) caixa('pou', s * 0.98, 0, 0, 0.16, 2.4, 0.16);
     caixa('barca', 0, -0.4, 0, 1.5, 0.84, 2.9); this.xocBarca = [caixa('barca', 0, 0.44, 0, 1.5, 0.76, 4.1), caixa('barca', 0, 0, 2.05, 0.12, 2, 0.12)];      // els cavallets; el casc i el pal de la campana

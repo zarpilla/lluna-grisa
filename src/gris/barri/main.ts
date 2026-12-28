@@ -29,7 +29,7 @@ import { carregaOmbres } from './ombra';
 import { Ronda, carregaRonda } from '../ronda';
 import { Persona, carregaDona } from './persona';
 import { Dona, veuCap, type FotoDona } from './dona';
-import { C as CEL, CAMI, CENTRE, DARRERE, DOBLE, FINESTRA, PORTA, RONDA, RONDA_MIRA, SURT, TRASTOS, buit, cel, cobert, cossos, marca } from './formes';
+import { C as CEL, CAMI, CENTRE, DARRERE, DOBLE, FINESTRA, PORTA, RESPON, RONDA, RONDA_MIRA, SURT, TRASTOS, buit, cel, cobert, cossos, marca } from './formes';
 
 const Q = new URLSearchParams(location.search), el = (id: string) => document.getElementById(id)!, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), { clamp, damp } = THREE.MathUtils, X = T.barri;
 const espera = (s: number) => new Promise<void>((r) => despres(r, s * 1000)), aPla = (a: THREE.Vector3, b: THREE.Vector3) => Math.hypot(a.x - b.x, a.z - b.z), capA = (a: THREE.Vector3, b: THREE.Vector3) => Math.atan2(b.x - a.x, b.z - a.z);
@@ -139,7 +139,15 @@ const accions: Accio[] = [
   { id: 'porta', nom: 'baSurt', on: PORTA.clone().setY(1), abast: 1.9, si: () => e.fase === 'surt', fes: () => void acaba() },
   { id: 'enrere', nom: 'baPorta', on: SURT.clone().add(V(-1.2, 1, 0)), abast: 1.5, si: () => e.fase === 'segueix' && e.t > 6, fes: () => C('ba-enrere') },
   { id: 'got', nom: 'baGot', on: got.position.clone(), abast: 1.5, si: () => got.visible, fes: () => C('ba-got2') },
+  { id: 'respon', nom: 'baPica', on: RESPON, abast: 1.7, si: () => e.fase === 'segueix' && !picant && !fet.has('respon2') && !ronda.on && dona.estat !== 'ninxol', fes: () => void pica() },
   { id: 'dona', nom: 'baParla', on: V(), abast: 1.7, si: () => e.fase === 'segueix' && figura.g.visible && dona.estat !== 'ninxol' && !veus.parlant, fes: () => { if (fet.has('parla')) C('ba-no2'); else { fet.add('parla'); C('ba-no1'); } } } ];      // qui l'atrapa corrent, hi vol parlar: aquí no pot ser
+/** (1771) La finestra del carreró: es piquen dos cops i, de dins, en tornen dos; si s'hi torna, tres, i el llum s'apaga. No se sap mai qui hi viu. */
+let picant = false; if (fet.has('respon2')) acabat?.apagaRespon();
+async function pica(): Promise<void> {
+  picant = true; const segona = fet.has('respon'); await espera(MA); for (let k = 0; k < 2; k++) { so.cop(1900, 0.05, 0.3); so.cop(700, 0.07, 0.2); await espera(0.24); }
+  await espera(segona ? 1.6 : 1.1); for (let k = 0; k < (segona ? 3 : 2); k++) { so.cop(330, 0.11, 0.34); so.to(150, 110, 0.09, 0.07); await espera(0.3); }      // (de dins: més greu i apagat)
+  fet.add(segona ? 'respon2' : 'respon'); if (segona) { await espera(0.5); so.cop(2400, 0.02, 0.06); acabat?.apagaRespon(); await espera(0.6); } C(segona ? 'ba-respon2' : 'ba-respon'); picant = false;
+}
 const aEllaV = accions[accions.length - 1].on;
 const potTocar = (x: Accio) => x.si() && !e.ocupada && !bruna.ajupida && aPla(x.on, bruna.pos) < x.abast; let accio: Accio | null = null;
 const toca = (id?: string): boolean => { const x = id ? accions.find((k) => k.id === id && potTocar(k)) : accio; if (!x) return false; if (x.id !== 'dona') { bruna.allarga(x.on, familia(x.nom)); so.accio(familia(x.nom), MA); } veus.tocat = x.id; x.fes(); return true; };

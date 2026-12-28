@@ -6,7 +6,7 @@ import * as THREE from 'three/webgpu';
 import { cameraPosition, length, positionWorld, smoothstep } from 'three/tsl';
 import { carregaPeces } from '../peces';
 import type { Carrers, Munta } from './carrers';
-import { C, CASES, FANALS, FINESTRA, MARQUES, PARETS, PORTA, SURT, TRASTOS, alPati, buit, cobert } from './formes';
+import { C, CASES, FANALS, FINESTRA, MARQUES, PARETS, PORTA, SURT, TRASTOS, alPati, buit, cobert, RESPON } from './formes';
 
 const PARETS_ = ['b_llisa', 'b_xapa', 'b_dogues', 'b_planxa', 'b_finestra', 'v_finestra', 'b_porta', 'b_tubs', 'd_xapa', 'd_llistons', 'd_finestra', 'v_alta', 'd_planxa', 'cornisa', 'canto', 'sostre', 'cobert'];
 const COSES = ['roba1', 'roba2', 'cables', 'fanal', 'bidons', 'caixes', 'r_silenci', 'r_finestres', 'r_llum', 'r_terra', 'porta_gran', 'got', 'diposit', 'xemeneia', 'planta', 'pols'];
@@ -32,8 +32,8 @@ export class Acabat implements Munta {
       // la de baix
       let n = a < 0.24 ? 'b_xapa' : a < 0.42 ? 'b_dogues' : a < 0.58 ? 'b_planxa' : a < 0.7 ? 'b_tubs' : a < 0.86 ? 'b_finestra' : 'b_porta';
       if ((n === 'b_finestra' || n === 'b_porta') && (w.pati || trasto || fanal || fosc) || n === 'b_tubs' && (trasto || w.pati) || n === ultim) n = ['b_xapa', 'b_planxa', 'b_dogues'].filter((k) => k !== ultim)[b < 0.5 ? 0 : 1];
-      if (marca || porta) n = 'b_llisa'; if (prop(FINESTRA, w.x, w.z, 0.4) && w.nx === 1) n = 'b_finestra'; ultim = n;
-      P(n, w.x, 0, w.z, g); if (n === 'b_finestra') P(prop(FINESTRA, w.x, w.z, 0.4) || t < 0.45 ? 'v_ences' : 'v_finestra', w.x, 0, w.z, g);
+      if (marca || porta) n = 'b_llisa'; if (prop(FINESTRA, w.x, w.z, 0.4) && w.nx === 1) n = 'b_finestra'; const respon = w.nz === 1 && prop(RESPON, w.x, w.z, 0.4); if (respon) n = 'b_finestra'; ultim = n;
+      P(n, w.x, 0, w.z, g); if (n === 'b_finestra') P(respon ? 'v_respon' : prop(FINESTRA, w.x, w.z, 0.4) || t < 0.45 ? 'v_ences' : 'v_finestra', w.x, 0, w.z, g);
       if (n === 'b_dogues' && !w.pati && !trasto && t < 0.35) P('r_terra', w.x, 0, w.z, g);
       if (!porta) P('pols', w.x + w.nx * 0.07, 0, w.z + w.nz * 0.07, g, 1, 0.7 + b * 0.7, 1);
       if (n === 'b_finestra' && b < 0.5) P('planta', w.x + w.nx * 0.28 + w.nz * 0.75, 0, w.z + w.nz * 0.28 - w.nx * 0.75, t * 6);
@@ -61,10 +61,13 @@ export class Acabat implements Munta {
     for (let f = 0; f < 16; f++) for (let x = 0; x < 25; x++) { if (!buit(x, f) || alPati(x, f) || cobert(x, f)) continue; const ew = !buit(x - 1, f) && !buit(x + 1, f), ns = !buit(x, f - 1) && !buit(x, f + 1); if (!ew && !ns) continue; const a = atzar(x, f, 11), g = ew ? 0 : Math.PI / 2; if (a < 0.2) P(a < 0.1 ? 'roba1' : 'roba2', x * C, 0.4, f * C, g); else if (a < 0.42) P('cables', x * C, -0.35, f * C, g); }
     this.escriu(c);
   }
+  private respon!: THREE.MeshStandardNodeMaterial;
+  /** El llum de la finestra que torna els cops s'apaga, i ja no es torna a encendre (1771). */
+  apagaRespon(): void { this.respon.emissiveIntensity = 0; }
   /** De cada peça, una sola malla amb totes les còpies. */
   private escriu(c: Carrers): void {
     const llum = (n: string, k: number) => { const o = this.p[n], m = (o.material as THREE.MeshStandardNodeMaterial).clone(); m.color.set('#2a1c10'); m.normalMap = m.roughnessMap = null; m.roughness = 0.4; m.emissive.set('#ff9440'); m.emissiveMap = m.map; m.emissiveIntensity = k; return m; }, fosc = (this.p.v_finestra.material as THREE.MeshStandardNodeMaterial).clone(); fosc.color.set('#39434a'); fosc.roughnessMap = null; fosc.normalMap = null; fosc.roughness = 0.18;
-    const de: Record<string, [string, THREE.Material]> = { v_ences: ['v_finestra', llum('v_finestra', 1.5)], v_alta_e: ['v_alta', llum('v_alta', 1.2)], v_finestra: ['v_finestra', fosc], v_alta: ['v_alta', fosc] };
+    const de: Record<string, [string, THREE.Material]> = { v_ences: ['v_finestra', llum('v_finestra', 1.5)], v_respon: ['v_finestra', this.respon = llum('v_finestra', 1.5)], v_alta_e: ['v_alta', llum('v_alta', 1.2)], v_finestra: ['v_finestra', fosc], v_alta: ['v_alta', fosc] };
     // (1723) la roba estesa s'esvaeix quan és a tocar de la càmera: no tapa mai el carrer
     for (const n of ['roba1', 'roba2']) { const m = (this.p[n].material as THREE.MeshStandardNodeMaterial).clone(); m.transparent = true; m.opacityNode = smoothstep(1.8, 3.4, length(positionWorld.sub(cameraPosition))); de[n] = [n, m]; }
     for (const [n, l] of this.llocs) { const o = this.p[de[n]?.[0] ?? n], i = new THREE.InstancedMesh(o.geometry, de[n]?.[1] ?? o.material as THREE.Material, l.length); l.forEach((m, k) => i.setMatrixAt(k, m)); i.instanceMatrix.needsUpdate = true; i.computeBoundingSphere(); i.receiveShadow = true; i.castShadow = !n.startsWith('v_') && !n.startsWith('r_') && n !== 'pols' && n !== 'cables'; i.name = n; c.gris.add(i); }

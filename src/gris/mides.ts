@@ -13,3 +13,5 @@ export const PRESA = { x: 268, z: -242 };
 export const CASA = { x: 20, z: -62, y: TERRA_POBLE + 0.1 };
 /** Els racons, fora de la història (racons.ts), i fins on s'hi ha trepitjat l'herba. */
 export const RACONS = { pou: { x: 5, z: 118, r: 2.6 }, barca: { x: 308, z: -84, r: 3 }, retol: { x: 130, z: -45.4, r: 2.4 }, trampoli: { x: 268, z: -2, r: 2.2 } };
+/** El mesurador de la Kessel, a la riba del riu, darrere la presa (1770), i on es crida a la paret de ponent (1769). */
+export const MESURADOR = { x: 352.5, z: -369.2, gir: 0.9 }, ECO = { x: -400, z: 0 };

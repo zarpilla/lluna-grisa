@@ -69,6 +69,13 @@ export class So {
     if (on === 'entra') { this.sorollA(t, 650 * v(), 330, 1.3, 0.1, 0.12 * v(), 0.008); this.sorollA(t + 0.04, 1500 * v(), 700, 0.7, 0.55, 0.05 * v(), 0.12); this.toA(t, 340 * v(), 170, 0.07, 0.02, 'sine', 0.004); }
     else for (let i = 0; i < 4; i++) this.toA(t + 0.06 + i * 0.08 + Math.random() * 0.05, 1000 + Math.random() * 800, 1900 + Math.random() * 500, 0.04, 0.02 * v(), 'sine', 0.003);
   }
+  /** Un crit curt («Vet!»), sense paraules: `k`, quant se sent, i `lluny`, 0 a tocar i 1 la paret de l'altra banda (l'eco de la 1769). */
+  crit(k: number, lluny = 0): void {
+    const c = this.c; if (!c) return; const t = c.currentTime, o = c.createOscillator(), g = c.createGain(), b = c.createBiquadFilter(); o.type = 'sawtooth'; o.frequency.setValueAtTime(300, t); o.frequency.linearRampToValueAtTime(345, t + 0.09); o.frequency.exponentialRampToValueAtTime(235, t + 0.36);
+    b.type = 'lowpass'; b.frequency.value = 3800 * (1 - lluny * 0.8); const v = 0.2 * k * (0.15 + 0.85 * this.k); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + 0.05 + lluny * 0.06); g.gain.setValueAtTime(v, t + 0.2); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.36 + lluny * 0.35);
+    for (const [f, q, w] of [[560, 5, 1], [1850, 9, 0.6], [2600, 9, 0.25]]) { const p = c.createBiquadFilter(), pg = c.createGain(); p.type = 'bandpass'; p.frequency.value = f; p.Q.value = q; pg.gain.value = w; o.connect(p).connect(pg).connect(b); }
+    b.connect(g).connect(this.surt); o.start(t); o.stop(t + 0.8); if (lluny < 0.5) despres(() => this.cop(3600, 0.05, 0.12 * k), 330);
+  }
   gota(prop: number): void { this.to(900, 1700, 0.09, 0.14 * prop); }
 
   /** El so de la mà a l'element, segons quina mena d'acció és (sons-accions.ts), d'aquí a `retard` segons: quan la mà hi arriba. Cada vegada una mica diferent. */

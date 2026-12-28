@@ -12,7 +12,7 @@ import type { Atmosfera } from '../atmosfera';
 import type { Bruna } from '../bruna';
 import { ESCALA } from './escala';
 import type { Racons } from './racons';
-import { CASA, NAU, POBLE } from './mides';
+import { MESURADOR, CASA, NAU, POBLE } from './mides';
 import { GIR_PRESA, aPresa } from './zones';
 import { DALT, ESCALA_AIGUA, MITGES, TOCA_DESGUAS, VEURE_PLACA, type Desguas } from './desguas';
 import type { Buidatge } from './buidatge';
@@ -301,18 +301,33 @@ export class Guio {
     a('clauObre', 'clauObre', casa.clau.mesh.position, 'taller', () => this.vist.has('armari') && !this.pas && !this.sobre.has('bona'), () => this.giraClau(true));
   }
 
-  /** Els racons: no calen per acabar. El que hi diu canvia quan el llac ja ha baixat (a l'acte 3). */
+  /** Els racons: no calen per acabar. El que hi diu canvia amb el llac: baix (acte 3), pujant (acte 4) i amb la vall negada (1764, 1765). */
   private feRacons(a: (id: string, nom: Accio['nom'], on: THREE.Vector3, zona: Zona, si: () => boolean, fes: () => void, abast: number, m: Caixa['m'], gir: number, c?: THREE.Vector3) => unknown) {
-    const R = this.rac, e = R.escala, baix = () => (this.atm.aigua.value as number) < 9, dalt = () => R.dalt(this.bruna.pos);
+    const R = this.rac, e = R.escala, baix = () => (this.atm.aigua.value as number) < 9, puja = () => this.fase === 'acte4', negada = () => this.fase === 'negada', dalt = () => R.dalt(this.bruna.pos);
     a('pou', 'pou', R.a('pou', 0, 1, 0), 'fora', () => !this.pedra, () => {
-      const b = baix(); this.pedra = true; this.vist.add('pou');       // la pedra triga més com més avall és l'aigua
-      despres(() => { this.so.gota(1); this.so.cop(b ? 420 : 620, 0.5, b ? 0.12 : 0.28); }, b ? 3200 : 1500); despres(() => { this.pedra = false; void this.veus.comenta(b ? 'i-pou-baix' : 'i-pou'); }, b ? 3700 : 2000);
+      const n = negada(), b = !n && !puja() && baix(); this.pedra = true; this.vist.add('pou');       // la pedra triga més com més avall és l'aigua
+      despres(() => { this.so.gota(1); this.so.cop(b ? 420 : 620, 0.5, b ? 0.12 : 0.28); }, n ? 350 : b ? 3200 : 1500); despres(() => { this.pedra = false; void this.veus.comenta(n ? 'i-pou-ple' : puja() ? 'i-pou-puja' : b ? 'i-pou-baix' : 'i-pou'); }, n ? 900 : b ? 3700 : 2000);
     }, 2.3, [0.95, 0.5, 0.95], 0, R.a('pou', 0, 0.5, 0));
-    a('campana', 'campana', R.a('barca', 0, 1.6, 1.8), 'fora', () => this.barca.estat === 'cavallets', () => { this.so.to(1180, 1172, 1.8, 0.16); this.so.to(2810, 2795, 0.9, 0.07); this.so.to(590, 588, 2.2, 0.06); this.veu('campana', baix() ? 'i-campana-baix' : 'i-campana'); }, 2, [0.14, 0.2, 0.14], 0, R.a('barca', 0, 1.68, 1.74));
-    a('retol', 'retol', R.a('retol', 0, 1.7, -4.2), 'fora', () => true, () => this.veu('retol', baix() ? 'i-retol-baix' : 'i-retol'), 3, [1.4, 0.72, 0.1], 0, R.a('retol', 0, 1.65, -4.55));
+    a('campana', 'campana', R.a('barca', 0, 1.6, 1.8), 'fora', () => this.barca.estat === 'cavallets', () => { this.so.to(1180, 1172, 1.8, 0.16); this.so.to(2810, 2795, 0.9, 0.07); this.so.to(590, 588, 2.2, 0.06); this.veu('campana', puja() ? 'i-campana-puja' : baix() ? 'i-campana-baix' : 'i-campana'); }, 2, [0.14, 0.2, 0.14], 0, R.a('barca', 0, 1.68, 1.74));
+    a('retol', 'retol', R.a('retol', 0, 1.7, -4.2), 'fora', () => true, () => this.veu('retol', negada() ? 'i-retol-ple' : puja() ? 'i-retol-puja' : baix() ? 'i-retol-baix' : 'i-retol'), 3, [1.4, 0.72, 0.1], 0, R.a('retol', 0, 1.65, -4.55));
     a('trampoliPuja', 'puja', e.peu.clone().add(new THREE.Vector3(0, 1.2, 0.2)), 'fora', () => !dalt() && this.bruna.estat === 'terra', () => this.bruna.puja(e, true), 1.5, [0.24, 1.9, 0.14], 0, R.a('trampoli', 0, 1.9, -0.76));
     a('trampoliBaixa', 'baixa', R.a('trampoli', 0, 3.9, -0.5), 'fora', () => dalt() && this.bruna.estat === 'terra', () => { this.alTrampoli = false; this.bruna.puja(e, false); }, 1.2, [0.24, 0.5, 0.2], 0, R.a('trampoli', 0, 3.5, -0.5));
     a('trampoli', 'avall', R.a('trampoli', 0, 3.9, 3.2), 'fora', dalt, () => this.veu('trampoli', 'i-trampoli'), 1.5, [0.24, 0.04, 0.6], 0, R.a('trampoli', 0, 3.05, 3.0));
+    // (1770) el mesurador de la Kessel: marca zero amb el molinet girant a dins del riu; amb un cop puja a la xifra de debò, s'hi està un moment i torna a zero
+    const Q = R.mesurador; a('mesurador', 'mesurador', Q.esfera, 'fora', () => !Q.puja, () => {
+      this.so.cop(520, 0.12, 0.35); this.so.to(310, 285, 0.5, 0.1); Q.cop(this.fase === 'acte3' || this.fase === 'porta' ? 0.95 : 0.62); despres(() => this.so.cop(2600, 0.03, 0.12), 450); despres(() => { this.so.cop(1500, 0.05, 0.2); this.so.to(900, 860, 0.25, 0.04); }, 3950);
+      const l = !this.vist.has('mesura') ? 'i-mesura' : this.vist.has('caseta') ? 'i-mesura-full' : 'i-mesura2'; this.vist.add('mesura'); despres(() => void this.veus.comenta(l), 2300);
+    }, 1.9, [0.2, 0.25, 0.12], MESURADOR.gir);
+    a('eco', 'eco', R.eco, 'fora', () => !this.cridant, () => void this.crida(), 14, [0.3, 0.3, 0.3], 0);
+  }
+  /** (1769) L'eco de la paret de ponent: torna tres vegades, cada cop més fluix, i més tard si el llac és baix. Un sol cop, torna una cosa que ella no ha dit. */
+  private cridant = false;
+  private async crida() {
+    this.cridant = true; const baixa = (this.atm.aigua.value as number) < 9, n = this.vist.has('eco2') ? 3 : this.vist.has('eco') ? 2 : 1, ona = async (k: number, l: Linia) => { this.so.crit(k, 0.55 + (0.5 - k) * 0.8); await this.veus.diu(l); };
+    this.so.crit(1); await this.veus.diu('i-eco'); if (baixa) await espera(0.9); await ona(0.5, 'eco-1'); if (baixa) await espera(0.5); await ona(0.28, 'eco-2'); if (baixa) await espera(0.6); await ona(0.13, 'eco-3');
+    if (n === 1) { this.vist.add('eco'); await espera(0.4); await this.veus.diu(this.radio && this.vetSent ? 'v-eco' : 'i-eco-fi'); }
+    else if (n === 2) { this.vist.add('eco2'); await espera(2.6); this.so.to(420, 300, 0.7, 0.03); this.so.crit(0.1, 1); await this.veus.diu('eco-iri'); await espera(1.2); await this.veus.diu('i-eco-iri'); }
+    this.cridant = false;
   }
   private pedra = false; private alTrampoli = false; private baixada: THREE.Vector3 | null = null;
   /** La porta la barca a l'aigua, amb l'Iri a dins: un moment en negre, que és la feina d'arrossegar-la. */
@@ -498,13 +513,13 @@ export class Guio {
   private fePresa(a: (id: string, nom: Accio['nom'], on: THREE.Vector3, zona: Zona, si: () => boolean, fes: () => void, abast: number, m: Caixa['m'], gir: number, c?: THREE.Vector3) => unknown) {
     a('caseta', 'caseta', aPresa(-12.2, 24.9, -0.4), 'fora', () => true, () => this.veu('caseta', 'i-caseta', 'i-caseta2'), 2.1, [0.25, 0.76, 1.31], GIR_PRESA, aPresa(-12.2, 25.45, -0.4));
     a('comporta', 'comporta', aPresa(-29, 24.1, 4), 'fora', () => true, () => { this.so.cop(220, 0.3, 0.4); this.veu('comporta', 'i-comporta', 'i-comporta2'); }, 2.2, [0.5, 0.5, 0.14], GIR_PRESA, aPresa(-29, 23.8, 3.3));
-    a('vall', 'vall', aPresa(5.5, 24.3, 4.8), 'fora', () => true, () => this.veu('vall', 'i-vall', 'i-vall2'), 1.9, [1.15, 0.12, 0.2], GIR_PRESA, aPresa(5.5, 24.5, 4.95));
+    a('vall', 'vall', aPresa(5.5, 24.3, 4.8), 'fora', () => true, () => this.veu('vall', ...(this.fase === 'acte4' ? ['i-vall-puja', 'i-vall-puja2'] as const : (this.atm.aigua.value as number) < 9 ? ['i-vall-baix', 'i-vall-baix2'] as const : ['i-vall', 'i-vall2'] as const)), 1.9, [1.15, 0.12, 0.2], GIR_PRESA, aPresa(5.5, 24.5, 4.95));
   }
 
   /** L'antena. Abans del segon acte només es mira: encara no se sap que faci falta. */
   private feAntena(a: (id: string, nom: Accio['nom'], on: THREE.Vector3, zona: Zona, si: () => boolean, fes: () => void, abast: number, m: Caixa['m'], gir: number, c?: THREE.Vector3) => unknown) {
     const A = this.ant, P = (k: keyof typeof TOCA) => { const [x, y, z] = TOCA[k]; return aPresa(x, y, z); }, ara = () => this.fase === 'antena', G = GIR_PRESA;
-    a('antena', 'antena', aPresa(41.4, 24.2, -3.1), 'fora', () => !ara() && this.fase !== 'connecta', () => this.veu('antena', 'i-antena'), 2.2, [1, 1, 0.5], G);
+    a('antena', 'antena', aPresa(41.4, 24.2, -3.1), 'fora', () => !ara() && this.fase !== 'connecta', () => this.veu('antena', this.vist.has('connectada') || ['acte3', 'porta', 'acte4'].includes(this.fase) ? 'i-antena-feta' : 'i-antena'), 2.2, [1, 1, 0.5], G);
     const entra = (obre: boolean) => { A.entra = obre; this.so.cop(700, 0.5, 0.25); if (obre) void this.veus.comenta(A.purga ? 'i-entra-purga' : 'i-entra'); };
     a('rodaObre', 'rodaObre', P('roda'), 'fora', () => ara() && !A.entra, () => entra(true), 1.7, [0.28, 0.28, 0.12], G);
     a('rodaTanca', 'rodaTanca', P('roda'), 'fora', () => ara() && A.entra && !A.corrent, () => entra(false), 1.7, [0.28, 0.28, 0.12], G);
@@ -793,7 +808,7 @@ export class Guio {
   // ---- Cada fotograma ----
   private giraCaixes(): void { this.caixaBici.gir = this.bici.rumb; this.caixaBarca.gir = this.barca.rumb; this.caixaBarca.c.copy(this.barca.pos).y += 1.06; }
   pas_(dt: number, zona: Zona): void {
-    this.t += dt; const b = this.bruna.pos, { casa, poble } = this.l;
+    this.t += dt; this.rac.mesurador.pas(dt); const b = this.bruna.pos, { casa, poble } = this.l;
     if (this.p3) {
       this.p3.pas_(dt); this.giraCaixes(); this.l.poble.gota.visible = false; if (this.p3.pas === 'vol') return;      // (volant, el so el fa main.ts)
       this.so.ambient(dt, { vent: this.atm.vent.value as number, dins: false, bomba: 0, radio: this.radio ? 1 : 0, aigua: Math.max(0, ((this.l.raigForca.value as number) - RAIG.sempre) * 0.8), motor: 0, passes: this.bruna.estat === 'terra' ? Math.hypot(this.bruna.vel.x, this.bruna.vel.z) : 0 });
@@ -860,7 +875,7 @@ export class Guio {
     const ara = this.p3 ? null : this.pista(zona)?.on ?? null;
     for (const a of this.accions) {
       if (a.zona !== zona || !a.si()) continue;
-      if (this.p3 && !a.id.startsWith('n-') && !a.id.startsWith('barca')) continue;      // a la part 3, només el seu (el poble és sota l'aigua)
+      if (this.p3 && !a.id.startsWith('n-') && !a.id.startsWith('barca') && a.id !== 'pou' && a.id !== 'retol') continue;      // a la part 3, només el seu (el poble és sota l'aigua) i els dos racons que treuen el cap (1765)
       const dx = a.on.x - p.x, dz = a.on.z - p.z, d = Math.hypot(dx, dz), dy = a.on.y - p.y;
       // (1390) l'abast es compta fins a la vora de l'element (la seva caixa), no fins al mig: un motor gros s'abasta per tots els costats
       const k = a.caixa, cg = Math.cos(-k.gir), sg = Math.sin(-k.gir), lx = (p.x - k.c.x) * cg + (p.z - k.c.z) * sg, lz = -(p.x - k.c.x) * sg + (p.z - k.c.z) * cg;

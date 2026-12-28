@@ -214,9 +214,10 @@ a('foraC', () => 'teFora', V(59.4, 1, 5.05), () => zonaAra === 'comptadors' && (
 
 // ================= Acte 2 · Escoltar =================
 // (2026-12-24) les sirenes i les comportes es manen des de fora (cabal/main.ts): aquí només hi queda el rètol
+let tocades = 0; const deFora = () => C((['te-fora', 'te-fora2', 'te-fora3'] as const)[Math.min(tocades++, 2)]);      // (1768) el rètol sencer, només el primer cop
 a('sirenes', () => 'teSirena', V(34.5, 1.45, 0.25), () => e.radio, () => C('te-fora'), 1.6);
-s.comportes.forEach((c, i) => a('comporta' + i, () => 'teComporta', c.roda.position, () => true, () => C('te-fora'), 0.9));
-a('sortida', () => 'teComporta', s.sortida.roda.position, () => true, () => C('te-fora'), 0.9);
+s.comportes.forEach((c, i) => a('comporta' + i, () => 'teComporta', c.roda.position, () => true, () => deFora(), 0.9));
+a('sortida', () => 'teComporta', s.sortida.roda.position, () => true, () => deFora(), 0.9);
 // comptadors: el registre, l'ombra dels nivells i el quadre de torns
 a('registre', () => 'teRegistre', s.REGISTRE, () => e.radio, () => {
   if (e.regOk) { C('te-reg'); return; }

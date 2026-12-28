@@ -18,13 +18,13 @@ const PER_FAMILIA: Record<Exclude<Familia, 'cap'>, string[]> = {
   boto: ['engega', 'prBomba', 'prBombaT', 'prPouA', 'prPouB', 'prPouAe', 'prPouBe', 'prAqua'],
   agafa: ['treu', 'ganxoAgafa', 'gomaAula', 'pou'],
   munta: ['munta', 'tapa'],
-  pica: ['diposit'],
+  pica: ['diposit', 'mesurador'],
   vidre: ['prVidreA', 'prVidreB', 'prVidreC'],
   escala: ['puja', 'baixa'],
 };
 const FAMILIA = new Map<string, Familia>(Object.entries(PER_FAMILIA).flatMap(([f, ns]) => ns.map((n) => [n, f as Familia])));
 
-/** La família d'una acció pel seu nom; la campana i la bicicleta ja fan el seu so. */
-export const familia = (nom: string): Familia => FAMILIA.get(nom) ?? (nom.startsWith('bici') || nom === 'campana' ? 'cap' : 'mira');
+/** La família d'una acció pel seu nom; la campana, la bicicleta, l'eco i la finestra del barri ja fan el seu so. */
+export const familia = (nom: string): Familia => FAMILIA.get(nom) ?? (nom.startsWith('bici') || nom === 'campana' || nom === 'baPica' || nom === 'eco' ? 'cap' : 'mira');
 /** Quan arriba la mà a l'element des que es prem la tecla (Bruna.allarga: el gest dura 0,9 s i el braç és a dalt a la meitat). */
 export const MA = 0.4;

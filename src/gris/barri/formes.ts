@@ -56,6 +56,8 @@ export const CAMI: Punt[] = [
 export const VOLTES: { de: number; a: number; per: Punt[] }[] = [
   { de: 2, a: 8, per: [q(11, 4), q(11, 6, 'mira'), q(11, 8)] }, { de: 6, a: 10, per: [q(1, 8), q(1, 10, 'mira'), q(1, 12), q(5, 12, 'mira')] }];
 export const SURT = cel(1, 1), NINXOL = cel(16, 6.1), FINESTRA = cel(13.5, 9, 1.21).add(new THREE.Vector3(0.15, 0, 0)), PORTA = cel(18, 14.45), DARRERE = cel(19.1, 12), CENTRE = cel(18, 12);
+/** (1771) La finestra del fons del carreró sense sortida, on algú torna els cops. */
+export const RESPON = cel(16, 5.5, 1.6);
 /** La ronda: baixa del nord, mira cap a ponent i se'n va per llevant. I l'altra ombra, que es creua amb ella. */
 export const RONDA: THREE.Vector3[] = [cel(18, 2), cel(18, 7), cel(20, 7), cel(20, 10), cel(23, 10), cel(23, 5)], RONDA_MIRA = 1;
 export const DOBLE: THREE.Vector3[] = [cel(22.4, 2), cel(14, 2), cel(14, 5)];
