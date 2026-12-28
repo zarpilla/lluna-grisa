@@ -26,7 +26,7 @@ const Q = new URLSearchParams(location.search), el = (id: string) => document.ge
 const espera = (s: number) => new Promise<void>((r) => despres(r, s * 1000)), INICI = Q.get('proleg') || '';
 if (Q.has('nou')) esborra();
 
-el('estat').textContent = T.ui.proleg.carrega; el('portada').style.background = 'linear-gradient(180deg, rgba(5, 6, 9, .3), rgba(5, 6, 9, .1))'; el('ajuda').style.animation = 'none';      // (la portada és la lluna de debò, no la imatge de la vall)
+el('estat').textContent = T.ui.proleg.carrega; el('ajuda').style.animation = 'none';      // (1804: la portada torna a ser la imatge de l'Iri amb la Llavor, com a la resta del joc)
 const { renderer, confia } = await creaRenderer(T.ui.grafica); renderer.setClearColor(0x000000, 0); renderer.toneMappingExposure = 1.15;
 const espai = new Espai(), prop = new Prop(); await Promise.all([espai.carrega(), prop.carrega()]);
 const veus = new Veus(), so = new So(), musica = new Musica();
@@ -155,4 +155,7 @@ renderer.setAnimationLoop(() => {
   qualitat.pas(ms, e.tPla < 0.5 || e.pla === 'portada'); pas(Math.min(ms / 1000, 1 / 20)); tub.render();
 });
 if (Q.has('proleg')) (window as any).proleg = { e, nau, cap, prop, espai, tecles, veus };
-await entraFora(renderer.domElement, engega); el('portada').remove(); void escena();
+await entraFora(renderer.domElement, engega);
+// (1804) la imatge es fon cap al negre amb què comença l'escena: a sota ja és tot fosc, i la lluna no es veu fins que toca
+{ const p = el('portada'); negre(true, 0); p.style.transition = 'opacity .9s'; p.style.pointerEvents = 'none'; p.style.opacity = '0'; await espera(0.95); p.remove(); }
+void escena();
