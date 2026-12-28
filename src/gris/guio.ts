@@ -498,6 +498,7 @@ export class Guio {
   }
   private pelCami(b: THREE.Vector3, zona: Zona) {
     if (zona === 'fora' && !this.vista) this.pelViatge(b);
+    if (this.t - this.viaT < 25) return;      // (1793) entre línia i línia no parla ningú: una frase del camí hi entrava i tallava la conversa
     if (zona !== 'fora' || this.passada?.activa || this.veus.parlant || this.vista || this.bici.muntada && this.fase !== 'antena' && this.fase !== 'goma' && this.fase !== 'poble') return;
     const dN = Math.hypot(b.x - NAU.x, b.z - NAU.z), dP = Math.hypot(b.x - POBLE.x, b.z - POBLE.z), entre = dN > 30 && dP > 30 && dN + dP < Math.hypot(NAU.x - POBLE.x, NAU.z - POBLE.z) * 1.25;
     const torna = this.sobre.has('bona') || this.sobre.has('seca');
