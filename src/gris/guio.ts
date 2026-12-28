@@ -135,8 +135,8 @@ export class Guio {
   /** El motor, i l'Iri es gira: des de darrere seu es veu com ve. Després, a amagar-se. */
   private async veuGuarda(P: Passada): Promise<void> {
     await this.veus.diu('i-pas1'); const b = this.bruna.pos, g = P.grup.position, d = new THREE.Vector3(b.x - g.x, 0, b.z - g.z).normalize(), t0 = this.t;
-    // (1818) a la porta de la casa hi ha parets a tocar: la primera posició que no tapa res
-    this.vista = this.despejat(b, [[3.2, 0.9, 1.5], [3.2, -0.9, 1.5], [2.2, 0.9, 1.6], [2.2, -0.9, 1.6], [1.4, 0.8, 1.7], [1.4, -0.8, 1.7], [0.7, 1, 1.7], [0.7, -1, 1.7]].map(([l, c, y]) => ({ pos: b.clone().addScaledVector(d, l).add(new THREE.Vector3(-d.z * c, y, d.x * c)), a: g.clone(), fov: 42 }))); void this.veus.diu('i-pas2');
+    // (1818) a la porta hi ha parets a tocar, i la guarda pot venir per darrere de la casa: la primera posició des d'on es veuen totes dues (si cal, més enrere i més amunt)
+    this.vista = this.despejat(b, [[3.2, 0.9, 1.5], [3.2, -0.9, 1.5], [4.5, 1.1, 3], [4.5, -1.1, 3], [6.5, 1.3, 4], [6.5, -1.3, 4], [2.2, 0.9, 1.6], [2.2, -0.9, 1.6], [1.4, 0.8, 1.7], [1.4, -0.8, 1.7]].map(([l, c, y]) => ({ pos: b.clone().addScaledVector(d, l).add(new THREE.Vector3(-d.z * c, y, d.x * c)), a: g.clone(), fov: 42 })), g.clone()); void this.veus.diu('i-pas2');
     while (this.t - t0 < 2.8 && this.vista) { this.bruna.rumb = Math.atan2(g.x - b.x, g.z - b.z); this.vista.a.copy(g); await espera(0.02); } this.vista = null;
   }
   private piu = 0; private amagT = 0;
@@ -845,7 +845,7 @@ export class Guio {
     this.bruna.rumb = r0 + d;
   }
   /** (1812) El primer pla on res de l'antena ni de la presa no queda entre la càmera i l'Iri (`b`, els peus), ni enganxat a la càmera; si no n'hi ha cap, el que en té menys. */
-  private despejat<P extends { pos: THREE.Vector3; a: THREE.Vector3; fov: number }>(b: THREE.Vector3, plans: P[]): P {
+  private despejat<P extends { pos: THREE.Vector3; a: THREE.Vector3; fov: number }>(b: THREE.Vector3, plans: P[], lluny?: THREE.Vector3): P {
     const rc = new THREE.Raycaster(), cam = new THREE.PerspectiveCamera(), v = new THREE.Vector3(); let millor = plans[0], menys = Infinity;
     const topa = (o: THREE.Vector3, d: THREE.Vector3, max: number): boolean => {
       if (this.mon?.castRay(new RAPIER.Ray(o, d), max, true, RAPIER.QueryFilterFlags.EXCLUDE_KINEMATIC)) return true;
@@ -854,6 +854,7 @@ export class Guio {
     for (const p of plans) {
       cam.position.copy(p.pos); cam.fov = p.fov; cam.aspect = 16 / 9; cam.updateProjectionMatrix(); cam.lookAt(p.a); cam.updateMatrixWorld(true); let n = 0;
       for (const y of [0.9, 1.3, 1.6]) { v.copy(b).setY(b.y + y).sub(p.pos); const l = v.length(); if (topa(p.pos, v.divideScalar(l), l - 0.3)) n += 4; }
+      if (lluny && topa(p.pos, v.copy(lluny).sub(p.pos).normalize().clone(), 60)) n += 5;      // (el que ve de lluny, i que una casa pot tapar)
       const prop = Math.min(3, p.pos.distanceTo(b) * 0.9);
       for (const x of [-0.85, -0.4, 0, 0.4, 0.85]) for (const y of [-0.7, 0, 0.7]) { if (n >= menys) break; if (topa(p.pos, v.set(x, y, 0.5).unproject(cam).sub(p.pos).normalize().clone(), prop)) n++; }
       if (n < menys) { menys = n; millor = p; } if (!n) break;
