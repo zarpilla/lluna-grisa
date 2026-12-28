@@ -77,7 +77,7 @@ if (cosa) {
 
 // ---- La càmera: un pla quiet que es mou a poc a poc cap a un altre ----
 let pla = { pos: V(44, 1.6, 3), mira: V(62, 0.95, 3) }, negre = true, snap = true; const cap = new THREE.Vector3();
-const posa = (pos: THREE.Vector3, mira: THREE.Vector3) => { pla = { pos, mira }; snap = true; };
+const posa = (pos: THREE.Vector3, mira: THREE.Vector3) => { pla = { pos, mira }; snap = true; focus.intensity = 52; };
 /** Sense tall: la càmera hi va a poc a poc. */
 const mouCamera = (pos: THREE.Vector3, mira: THREE.Vector3) => { pla = { pos, mira }; };
 const fov = (f: number) => { camera.fov = f; camera.updateProjectionMatrix(); };
@@ -102,7 +102,7 @@ function recull(): Linia[][] {
 
 /** A la cabina, a la ràdio: el pla general, i la cara d'una, vista des de la taula. */
 const taula = () => { posa(V(-38.6, 2.2, 5.6), V(-40.6, 1.25, 1.2)); fov(55); omple.intensity = 12; s.llumRadio.intensity = 3; };
-const cara = (b: Bruna) => { const x = b === vet ? 0.55 : -0.6; posa(V(b.pos.x + x, 1.56, b.pos.z - 1.2), V(b.pos.x - x * 0.25, 1.45, b.pos.z)); fov(42); omple.intensity = 2.5; s.llumRadio.intensity = 0.5; };      // (la llumeta verda, tan a prop, li tenyia la cara)
+const cara = (b: Bruna) => { const x = b === vet ? 0.55 : -0.6; posa(V(b.pos.x + x, 1.56, b.pos.z - 1.2), V(b.pos.x - x * 0.25, 1.45, b.pos.z)); fov(42); omple.intensity = 2.5; focus.intensity = 20; s.llumRadio.intensity = 0.5; };      // (la llumeta verda, tan a prop, li tenyia la cara)
 
 async function escena(): Promise<void> {
   const t0 = tempsJoc(); await espera(0.8);

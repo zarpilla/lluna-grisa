@@ -174,7 +174,7 @@ let cine: { pos: THREE.Vector3; mira: THREE.Vector3; fov: number } | null = null
 async function plans(...ids: Linia[]): Promise<void> {
   for (const id of ids) {
     const v = bruna.pos;
-    if (iri) { const i = T.linies[id][0] === 'iri'; llumI.intensity = i ? 6 : 0; vermella.intensity = i ? 9 : 0; ambient.intensity = i ? 0.22 : 0.85;
+    if (iri) { const i = T.linies[id][0] === 'iri'; llumI.intensity = i ? 5 : 0; vermella.intensity = i ? 1.6 : 0;
       cine = i ? { pos: CAMBRA.clone().add(V(0.95, 1.5, 0.95)), mira: CAMBRA.clone().add(V(0.12, 1.42, -0.4)), fov: 46 } : { pos: V(v.x + 0.45, 1.58, v.z - 1.25), mira: V(v.x - 0.12, 1.44, v.z), fov: 42 }; }
     await veus.diu(id);
   }
@@ -360,7 +360,6 @@ await renderer.setAnimationLoop(() => {
   zonaAra = z; arriba(z); camera.lookAt(cap); const f = k.fov ?? 62; if (f !== fov) { camera.fov = fov = f; camera.updateProjectionMatrix(); }
   if (cine) { camera.position.copy(cine.pos); camera.lookAt(cine.mira); if (fov !== cine.fov) { camera.fov = fov = cine.fov; camera.updateProjectionMatrix(); } }
   mirada.aplica(camera, dt, V(bruna.pos.x, bruna.pos.y + 1.1, bruna.pos.z), !cine);
-  omple.intensity = cine ? (vermella.intensity ? 0.7 : 2.5) : 14;
   yawFix = Math.atan2(k.pos.x - mira.x, k.pos.z - mira.z);
   }
   if (frame % 15 === 0) musica.posa('kessel'); musica.actualitza(false);
@@ -369,6 +368,8 @@ await renderer.setAnimationLoop(() => {
   focus.intensity = alt > 4 ? 160 : z === 'canal' ? 30 : 52; omple.position.copy(camera.position); omple.intensity = 14 * lliure.llum; ambient.intensity = 0.85;
   // (1672) als comptadors, la llum ve del llum de sostre més pròxim, i entremig hi ha penombra
   if (FONDARIA && z === 'comptadors') { const l = llumProper(p); focus.position.lerp(V(l.x, 3.45, 3.1), frame < 3 ? 1 : 1 - Math.exp(-dt * 6)); const q = llanterna ? Llanterna.claror(p.x) : 1; focus.intensity = 85 * l.k * q; omple.intensity = 1.6 + 3.4 * q; ambient.intensity = 0.2 + 0.3 * q; }
+  // (1730, 1740) als plans curts: la cambra, fosca com a la part 5; i la cara de la Vet, sense cremar
+  if (cine) { const i = llumI.intensity > 0; focus.intensity = i ? 0 : 20; omple.intensity = i ? 0.5 : 2.5; ambient.intensity = i ? 0.14 : 0.6; }
   llanterna?.pas(dt);
   art.peus.value.copy(p).y += alcaMoll(p);
   el('foscor').classList.toggle('negre', negre); el('foscor').classList.toggle('fora', !negre);

@@ -251,7 +251,8 @@ export class Negada {
     { const p = placaGuarda(); p.position.set(0.2, 1.5, -M.z + 0.03); this.sala.add(p); }     // la placa, amb el dibuix (1660)
     roda(0.16, GROC, V(M.x - 0.08, 1.2, -0.5), s, Math.PI / 2);                                                                     // la vàlvula de purga
     caixa(0.05, 1.5, 1.0, '#2d3136', V(M.x - 0.03, 0.85, 0.55), 0, s);                                                          // l'escotilla, per dins
-    { const ll = new THREE.PointLight(0xff4a2a, 6, 9, 1.2); ll.position.set(-M.x + 0.2, M.h - 0.2, M.z - 0.2); this.sala.add(ll); peca(new THREE.SphereGeometry(0.042, 14, 10), new THREE.MeshBasicNodeMaterial({ color: new THREE.Color('#ff5a38') }), V(-M.x + 0.12, M.h - 0.08, M.z - 0.12), this.sala).castShadow = false; }      // el llum d'emergència      // (més llum vermella: que es vegi la cambra, no només el disc del casc, 1506)
+    { const clar = new THREE.PointLight(0xc8d4d0, 0.9, 6, 1.4); clar.position.set(0.3, M.h - 0.25, 0.4); this.sala.add(clar);      // (1730) la mateixa penombra que a la part 5: una claror neutra, i el vermell només d'accent
+      const ll = new THREE.PointLight(0xff4a2a, 1.5, 9, 1.2); ll.position.set(-M.x + 0.2, M.h - 0.2, M.z - 0.2); this.sala.add(ll); peca(new THREE.SphereGeometry(0.042, 14, 10), new THREE.MeshBasicNodeMaterial({ color: new THREE.Color('#ff5a38') }), V(-M.x + 0.12, M.h - 0.08, M.z - 0.12), this.sala).castShadow = false; }      // el llum d'emergència      // (més llum vermella: que es vegi la cambra, no només el disc del casc, 1506)
   }
   /** Un con de llum (només es veu), amb la punta a l'origen i mirant cap a -z. */
   private con(angle: number, llarg: number, color: string, forca = 0.1, corba = 1.6): THREE.Mesh {
