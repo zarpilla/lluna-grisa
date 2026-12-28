@@ -225,7 +225,7 @@ a('control', () => 'ciControl', V(166.5, 1.2, 0.8), () => e.fase === 'nimbus' &&
 async function revisio(): Promise<void> {
   ocupada = true;
   // (1729) un pla amb la finestra del control i la 6 al fons: qui pregunta és allà dalt, i abans no es veia mai
-  const on = bruna.pos.clone(), rumb = bruna.rumb; bruna.teletransporta(V(169.95, 0.05, 1.0)); bruna.rumb = Math.PI + 1.1; bruna.atenta = V(166.5, 4.4, 0); escena = { pos: V(171, 1.2, 2.9), mira: V(168.4, 2.3, 0.5) };
+  bruna.teletransporta(V(169.95, 0.05, 1.0)); bruna.rumb = Math.PI + 1.1; bruna.atenta = V(166.5, 4.4, 0); escena = { pos: V(171, 1.2, 2.9), mira: V(168.4, 2.3, 0.5) };
   // (gir del 2026-12-23) el motiu no té resposta bona: el que digui aquí és el que haurà de repetir a Cabal (part 4)
   const motiu = async (): Promise<boolean> => {
     await veus.diu('ci-rv2'); const r = await veus.tria('ci-t-rvprova', 'ci-t-rvarreglo', 'ci-t-rvcap'); if (!r) return false;
@@ -233,7 +233,7 @@ async function revisio(): Promise<void> {
     if (r !== 'ci-t-rvprova') await veus.diu(r === 'ci-t-rvarreglo' ? 'ci-rv-arreglo' : 'ci-rv-cap'); return true;
   };
   const ok = await pregunta('ci-rv1', ['ci-t-rv41', 'ci-t-rvjo', 'ci-t-rvbon'], 'ci-t-rv41') && await motiu() && await pregunta('ci-rv3', ['ci-t-rvno', 'ci-t-rvja', 'ci-t-rvperque'], 'ci-t-rvno');
-  if (!ok) { await veus.diu('ci-rv-mal'); sup.calma = ara + 20; escena = null; bruna.atenta = null; bruna.teletransporta(on); bruna.rumb = rumb; ocupada = false; return; }
+  if (!ok) { await veus.diu('ci-rv-mal'); sup.calma = ara + 20; escena = null; bruna.atenta = null; bruna.rumb = -Math.PI / 2; ocupada = false; return; }      // (es queda on és, passada la cua de la nau: arran del control, la càmera no hi cap)
   await veus.diu('ci-rv-ok'); bruna.atenta = null; acabaTram('nimbus'); await baixar();
 }
 async function baixar(): Promise<void> {
