@@ -122,11 +122,12 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
   // i no en sortia
   const graons = (g: Graons, z0: number, z1: number) => { for (let i = 0; i < g.n; i++) cx(g.peu.x - (i + 1) * g.fons, g.peu.x - i * g.fons, g.peu.y + i * g.alt - 0.16, g.peu.y + (i + 1) * g.alt, z0, z1, FERRO, i === g.n - 1); };
   /** Una barana recta: dos tubs, i un cos que no deixa passar. */
+  const baranes: THREE.Object3D[] = [];      // (1759) només amb les caixes grises: les de debò són a models/sales.py (BARANES, els mateixos punts)
   const barana = (a: THREE.Vector3, c: THREE.Vector3) => {
     const l = a.distanceTo(c), q = new THREE.Quaternion().setFromUnitVectors(V(1, 0, 0), c.clone().sub(a).normalize());
-    for (const h of [0.5, 0.95]) { const m = peca(scene, cil(0.022, l, 'x'), '#3c4248', a.clone().lerp(c, 0.5).setY((a.y + c.y) / 2 + h)); m.quaternion.copy(q); }
+    for (const h of [0.5, 0.95]) { const m = peca(scene, cil(0.022, l, 'x'), '#3c4248', a.clone().lerp(c, 0.5).setY((a.y + c.y) / 2 + h)); m.quaternion.copy(q); baranes.push(m); }
     const n = Math.max(1, Math.round(l / 1.2)); for (let i = 0; i <= n; i++) { const o = a.clone().lerp(c, i / n), sota = a.y === c.y ? 0 : 0.2;      // (1741) a les escales, el muntant travessa el graó fins a la zanca: acabava a l'aire; al pla, una platina
-      peca(scene, cil(0.018, 0.95 + sota, 'y'), '#3c4248', o.clone().add(V(0, (0.95 - sota) / 2, 0))); if (!sota) peca(scene, cil(0.045, 0.014, 'y'), '#3c4248', o.add(V(0, 0.007, 0))); }
+      baranes.push(peca(scene, cil(0.018, 0.95 + sota, 'y'), '#3c4248', o.clone().add(V(0, (0.95 - sota) / 2, 0)))); if (!sota) baranes.push(peca(scene, cil(0.045, 0.014, 'y'), '#3c4248', o.add(V(0, 0.007, 0)))); }
     if (a.y === c.y) b.solta((a.x + c.x) / 2, a.y, (a.z + c.z) / 2, Math.abs(a.x - c.x) + 0.06, 1, Math.abs(a.z - c.z) + 0.06, FERRO).mesh.visible = false;
   };
 
@@ -289,7 +290,7 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
     rotul(scene, T.retols.cota90, V(-20.66, 25.3, 1.3), 0.9, 0.25, Math.PI / 2, '#2f2d29', 0.7); } barana(V(-15, 23.2, 2.3), V(-15.02, 23.2, 2.3));
 
   // ---- 4 · El túnel i la pista, que només es veu darrere d'un vidre ----
-  pas(39.3, 100, 7, 3.5, 5.2, 2.8); terra(100, 108.3, 7, 0.5, 8.2); sostre(100, 108.3, 9.8, 0.5, 8.2); pZ(0.2, 7, 9.8, 100, 108.3); pZ(8.2, 7, 9.8, 100, 108.3); pX(99.7, 7, 9.8, 0.5, 8.2, [3.5, 5.2, 2.8]); for (let x = 42; x < 108; x += 6) peca(scene, new THREE.BoxGeometry(0.8, 0.05, 0.2), '#ffe9c0', V(x, 9.77, 4.35)).material.emissive.set(0xffd9a0);
+  pas(39.3, 100, 7, 3.5, 5.2, 2.8); terra(100, 108.3, 7, 0.5, 8.2); sostre(100, 108.3, 9.8, 0.5, 8.2); pZ(0.2, 7, 9.8, 100, 108.3); pZ(8.2, 7, 9.8, 100, 108.3); pX(99.7, 7, 9.8, 0.5, 8.2, [3.5, 5.2, 2.8]); const llumsTunel: THREE.Object3D[] = []; for (let x = 42; x < 108; x += 6) { const m = peca(scene, new THREE.BoxGeometry(0.8, 0.05, 0.2), '#ffe9c0', V(x, 9.77, 4.35)); m.material.emissive.set(0xffd9a0); llumsTunel.push(m); }      // (1756) només amb les caixes grises: a l'acabat hi ha els de models/sales.py
   { const s = solta(107.9, 108, 7, 9.8, 0.5, 8.2, MUR); s.mesh.visible = false; } vidre(scene, 7.7, 2.8, V(107.95, 8.4, 4.35), Math.PI / 2, 0.1); cx(107.9, 108, 7, 7.8, 0.5, 8.2, FERRO, false);
   b.grup = 'pista';
   // l'hangar, tres metres més avall que el túnel (models/sales.py, pista(): les mateixes mides), amb un moll com els de Cabal (terminal/sales.ts)
@@ -309,7 +310,7 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
 
   b.fes();
   for (const m of [invisible, portaFora, portaDins]) m.mesh.receiveShadow = true;
-  return { portaFora, portaDins, aigua1, moll, terraMoll, rodaA, palancaB, volant, tubs, rodaE, palancaP, fletxa, nivell, gabia, fre, cadena, dip, dipAigua, cables, politja, terraGabia, reixes, agulles, iA, iB, iC, palanques, basesPalanca, preu, timbre, portaMenjador, ull, ombraPorta, passen, vidres, mestra, nanses, llum, escriu, portaDalt, portaCaseta, draga };
+  return { baranes, llumsTunel, portaFora, portaDins, aigua1, moll, terraMoll, rodaA, palancaB, volant, tubs, rodaE, palancaP, fletxa, nivell, gabia, fre, cadena, dip, dipAigua, cables, politja, terraGabia, reixes, agulles, iA, iB, iC, palanques, basesPalanca, preu, timbre, portaMenjador, ull, ombraPorta, passen, vidres, mestra, nanses, llum, escriu, portaDalt, portaCaseta, draga };
 }
 
 /** (1746) El 3 de la guarda, pintat a la panxa, de cara al vidre: el que l'Iri hi llegeix. */

@@ -101,6 +101,8 @@ export class AcabatSales {
     for (const o of this.scene.children) if (o instanceof THREE.Mesh && o.position.distanceTo(new THREE.Vector3(22.9, 3.6, 2.95)) < 0.01) this.amagades.push(o);   // la panxa de la bomba
     for (const o of this.scene.children) if (o instanceof THREE.Mesh && fora.has((o.material as THREE.MeshStandardNodeMaterial).color?.getHexString?.())) this.amagades.push(o);
     for (const o of s.draga.children) if (o instanceof THREE.Mesh && draga.has((o.material as THREE.MeshStandardNodeMaterial).color?.getHexString?.())) this.amagades.push(o);
+    this.amagades.push(...s.baranes, ...s.llumsTunel);      // (1756, 1759) són a l'acabat, amb la llum cuita
+    for (const t of this.visors.slice(1)) { const v = t.m.material as THREE.MeshStandardNodeMaterial; v.roughness = 0.08; v.metalness = 0; }      // (1750) els visors, de vidre
     for (let i = 0; i < 4; i++) { const l = new THREE.PointLight(LLUM, 0, 14, 1.6); l.castShadow = false; this.scene.add(l); this.llums.push(l); }
   }
 
