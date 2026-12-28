@@ -22,7 +22,7 @@ export class Cami {
     const h = new Uint16Array(W * H * 4), F = THREE.DataUtils.toHalfFloat, res = F(LLUNY);
     for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
       const x = X0 + (i + 0.5) * PAS, z = Z0 + (j + 0.5) * PAS, o = (j * W + i) * 4; h[o] = h[o + 1] = res; h[o + 3] = F(1);
-      for (const k of [0, 1]) { const { d } = alTram(k, x, z); h[o + k] = F(Math.abs(d)); }
+      const [a, b, c] = [0, 1, 2].map((k) => Math.abs(alTram(k, x, z).d)); h[o] = F(Math.min(a, c)); h[o + 1] = F(b);      // (l'entrada de la presa és el mateix camí: 1817)
     }
     const t = this.tex = new THREE.DataTexture(h, W, H, THREE.RGBAFormat, THREE.HalfFloatType); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true;
   }
@@ -37,8 +37,8 @@ export class Cami {
   /** Les dues roderes, desfilades. A la presa, on s'acaba el camí, s'esborren (si no, es tancaven en una U: 1747). */
   trepitjat = (xz: any): any => {
     const d = this.dist(xz), n = mx_noise_float(xz.mul(1.7)).mul(0.10).add(mx_noise_float(xz.mul(0.35)).mul(0.12)), rodera = (u: any) => baixa(0.13, 0.36, abs(u.add(n).sub(0.72)));
-    const [fx, fz] = CAMINS[0][CAMINS[0].length - 1];
-    return max(rodera(d.x), rodera(d.y)).mul(smoothstep(1.5, 9, length(xz.sub(vec2(fx, fz))).add(n.mul(6)))).mul(mx_noise_float(xz.mul(2.9)).mul(0.22).add(0.86));
+    const [fx, fz] = CAMINS[2][CAMINS[2].length - 1];
+    return max(rodera(d.x), rodera(d.y)).mul(smoothstep(1.5, 5, length(xz.sub(vec2(fx, fz))).add(n.mul(3)))).mul(mx_noise_float(xz.mul(2.9)).mul(0.22).add(0.86));
   };
   /** Si hi ha res del camí o d'un racó a prop: fora d'aquí, `trepitjat` i `baixa` són 0 i no cal calcular-los. */
   aprop = (xz: any): any => { const d = this.dist(xz); let c: any = min(d.x, d.y).lessThan(5); for (const r of Object.values(RACONS)) c = c.or(length(xz.sub(vec2(r.x, r.z))).lessThan(r.r + 2)); return c; };

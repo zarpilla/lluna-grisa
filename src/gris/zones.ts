@@ -36,7 +36,7 @@ export class Zones {
   constructor(private fora: THREE.Object3D, private ac: Acabat, private lloc: Lloc, private mon: RAPIER.World, private renderer: THREE.WebGPURenderer, private atm: Atmosfera) { this.escola = new Escola(atm, mon); }
 
   /** `terra`: el color del terreny a cada punt del món (terreny.ts), per fondre-hi les vores. */
-  async inicia(alcada: Alcada, terra: any): Promise<void> { await Promise.all([this.feNau(alcada), this.fePresa(alcada, terra), this.fePoble(), this.feMoll(), this.feAntena(), this.feEscola(), this.feRacons(alcada), this.feBoia()]); }
+  async inicia(alcada: Alcada, terra: any, cami: { baixa: (xz: any) => any }): Promise<void> { await Promise.all([this.feNau(alcada), this.fePresa(alcada, terra, cami), this.fePoble(), this.feMoll(), this.feAntena(), this.feEscola(), this.feRacons(alcada), this.feBoia()]); }
 
   private async carrega(zona: string, atles: string[]) {
     const aniso = Math.min(8, this.renderer.getMaxAnisotropy());
@@ -76,14 +76,14 @@ export class Zones {
     ms.opacityNode = max(smoothstep(0.3, 3.4, dins.add(mx_noise_float(positionWorld.xz.mul(0.6)).mul(1.1)).add(mx_noise_float(positionWorld.xz.mul(2.6)).mul(0.6))), smoothstep(0.08, 0.4, attribute('alt', 'float')));
   }
 
-  private async fePresa(alcada: Alcada, terra: any): Promise<void> {
+  private async fePresa(alcada: Alcada, terra: any, cami: { baixa: (xz: any) => any }): Promise<void> {
     const { peça, mats: [mm, mt] } = await this.carrega('presa', ['mur', 'talus']), talus = peça('talus', mt);
     this.presa.position.set(PRESA.x, 0, PRESA.z); this.presa.add(peça('mur', mm), talus); this.fora.add(this.presa);      // (ja ve girada)
     this.mon.createCollider(RAPIER.ColliderDesc.trimesh(new Float32Array(talus.geometry.attributes.position.array), new Uint32Array(talus.geometry.index!.array)).setTranslation(PRESA.x, 0, PRESA.z).setFriction(0.8));
     // (1708) la terra i l'herba pugen pel peu del talús: si no, s'acabava en una ratlla recta damunt del prat
     { const p = talus.geometry.attributes.position; talus.geometry.setAttribute('alt', new THREE.BufferAttribute(Float32Array.from({ length: p.count }, (_, i) => p.getY(i) - alcada(PRESA.x + p.getX(i), PRESA.z + p.getZ(i))), 1));
       const q = positionWorld.xz, vora = mx_noise_float(q.mul(0.35)).mul(0.9).add(mx_noise_float(q.mul(1.7)).mul(0.45)).add(mx_noise_float(q.mul(7)).mul(0.18));
-      this.ac.retinta(mt, (base) => mix(terra, base, smoothstep(0.55, 1.25, attribute('alt', 'float').sub(vora)))); }
+      this.ac.retinta(mt, (base) => mix(terra, base, smoothstep(0.55, 1.25, attribute('alt', 'float').sub(vora)).mul(cami.baixa(q).mul(-0.9).add(1)))); /* (1817) i el camí hi puja pel llom */ }
     // i pel darrere: els contraforts, el desguàs i la solera
     const avall = (x: number, y0: number, z: number, w: number, y1: number, d: number) => { const p = aPresa(x, (y0 + y1) / 2, z); this.mon.createCollider(RAPIER.ColliderDesc.cuboid(w / 2, (y1 - y0) / 2, d / 2).setTranslation(p.x, p.y, p.z).setRotation(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), GIR_PRESA)).setFriction(0.8)); };
     for (let k = -4; k <= 4; k++) if (k) { avall(k * 11, -2, -5.3, 2.2, 8, 2.6); avall(k * 11, 8, -4.5, 1.6, 23, 1.6); }
