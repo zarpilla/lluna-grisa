@@ -10,6 +10,7 @@ import type { Atmosfera } from '../atmosfera';
 import { ones, reflex } from '../aigua';
 import { cs } from '../tsl';
 import { CASA } from './mides';
+import { vesteix } from './portes';
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z), Y = V(0, 1, 0);
 export const GIR_ESCOLA = Math.atan2(20 - 47, -40 + 52);
@@ -53,6 +54,8 @@ export class Escola {
     for (const [x, w, y, h, z] of [[-0.2, 1.7, 0.95, 1.55, 3.9], [2.6, 1.7, 0.95, 1.55, 3.9], [5.3, 1.7, 0.95, 1.55, 3.9], [-4.5, 1.7, 2.65, 0.8, -3.9], [0, 1.7, 2.65, 0.8, -3.9], [4.5, 1.7, 2.65, 0.8, -3.9]]) {
       const o = new THREE.Mesh(new THREE.PlaneGeometry(w, h), vidre); o.position.set(x, y + h / 2, z); o.rotation.y = z < 0 ? Math.PI : 0; o.renderOrder = 3; this.grup.add(o);
     }
+    // (1816) els dibuixos que tapaven els vidres (models/dibuixos.py): van omplir l'aula d'amagat, i des de la plaça no s'havia de veure
+    vesteix('dibuixos', [{ nom: 'dibuixos', pare: this.grup, grisos: [] }], 'dibuixos');
     this.feAigues(); this.actualitza(0);
   }
 
@@ -112,7 +115,8 @@ export class Escola {
   actualitza(dt: number): void {
     this.t += dt; const { comporta: g, malles: m, angles: a } = this, corre = this.corre, dues = g.carrer && g.horts, M = THREE.MathUtils, cap = (x: number, y: number, v: number) => x + Math.sign(y - x) * Math.min(Math.abs(y - x), v * dt);
     if (corre) { const q = Math.min(this.aigua, dt / BUIDA); this.aigua -= q; if (this.aigua < 1e-4) this.aigua = 0; if (g.carrer) this.alCarrer += dues ? q / 2 : q; if (g.horts) this.alsHorts += dues ? q / 2 : q; }
-    const y = 0.015 + (PLE - 0.015) * this.aigua; this.nivell.value = this.aigua > 0 ? ON.y + y : ON.y - 0.2; this.mullat.value = cap(this.mullat.value, this.aigua > 0 ? 0 : 1, 0.5); this.sec.value = this.mullat.value >= 1 ? Math.min(1, this.sec.value + dt / 300) : 0;      // (cinc minuts per eixugar-se els bassals) this.sup.visible = this.aigua > 0.004; this.sup.position.y = y;
+    const y = 0.015 + (PLE - 0.015) * this.aigua; this.nivell.value = this.aigua > 0 ? ON.y + y : ON.y - 0.2; this.mullat.value = cap(this.mullat.value, this.aigua > 0 ? 0 : 1, 0.5); this.sec.value = this.mullat.value >= 1 ? Math.min(1, this.sec.value + dt / 300) : 0;      // (cinc minuts per eixugar-se els bassals)
+    this.sup.visible = this.aigua > 0.004; this.sup.position.y = y;
     a.volant = cap(a.volant, this.roda ? Math.PI * 2.2 : 0, 5); a.carrer = cap(a.carrer, g.carrer ? 0.3 : 0, 0.6); a.horts = cap(a.horts, g.horts ? 0.3 : 0, 0.6); a.porta = cap(a.porta, this.oberta ? 1.8 : 0, 1.5);
     m.porta.rotation.y = a.porta; m.volant.rotation.y = a.volant; m.comp_carrer.position.y = a.carrer; m.comp_horts.position.y = a.horts; m.goma.visible = this.goma;
     // les barques suren i, quan ja no n'hi ha, es queden tombades al terra

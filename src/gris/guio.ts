@@ -625,8 +625,8 @@ export class Guio {
     for (const k of ['carrer', 'horts'] as const) for (const puja of [true, false])
       a(k + (puja ? 'Puja' : 'Baixa'), k === 'carrer' ? (puja ? 'compPuja' : 'compBaixa') : puja ? 'compPujaH' : 'compBaixaH', ES[k], 'fora', () => fora() && E.comporta[k] !== puja, () => { E.comporta[k] = puja; this.so.cop(240, 0.35, 0.4); if (E.roda) this.parlaAigua(); else if (k === 'horts' && puja) this.veu('compHorts', 'i-comp-horts'); else if (k === 'carrer' && !puja) this.veu('compCarrer', 'i-comp-carrer'); }, 1.5, k === 'carrer' ? [0.3, 0.5, 0.1] : [0.1, 0.5, 0.3], G);
     a('planta', 'planta', ES.planta, 'fora', () => true, () => this.veu('planta', ...(E.alsHorts > 0.5 ? ['i-planta3'] as const : ['i-planta', 'i-planta2'] as const)), 1.9, [0.4, 0.6, 0.4], G);
-    a('pissarra', 'pissarra', ES.pissarra, 'fora', dins, () => this.veu('pissarra', 'i-pissarra', 'i-pissarra2'), 2.9, [0.1, 0.75, 2.1], G);
-    a('marcaAula', 'marcaAula', ES.marca, 'fora', dins, () => this.veu('marcaAula', 'i-marca', 'i-marca2'), 2.2, [1.7, 0.2, 0.06], G);
+    a('pissarra', 'pissarra', ES.pissarra, 'fora', dins, () => this.veu('pissarra', 'i-pissarra', 'i-pissarra2', 'i-pissarra3'), 2.9, [0.1, 0.75, 2.1], G);
+    a('marcaAula', 'marcaAula', ES.marca, 'fora', dins, () => this.veu('marcaAula', 'i-marca', 'i-marca2', 'i-marca3'), 2.2, [1.7, 0.2, 0.06], G);
   }
   /** Cap on se'n va l'aigua de l'aula: es diu quan s'obre o quan canvia. */
   private parlaAigua() {
