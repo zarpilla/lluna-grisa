@@ -414,8 +414,7 @@ function mou(dt: number): void {
       // l'aigua, de a a b; la càmera no hi queda mai a dins (1484): si la Vet ja és més enllà, s'acaba darrere la càmera (i no es veu); si és dins del tram, comença on és ella
       let a0 = k === 0 ? ENTRADA + 0.5 : t.x0 + 0.5, b0 = t.x1 - 0.5; const cx = camera.position.x;
       if (cx > a0 - 0.3 && cx < b0 + 0.3) { if (cx < x) { if (x > b0) b0 = cx - 0.4; else a0 = Math.max(a0, cx + 0.4, x - 0.8); } else { if (x < a0) a0 = cx + 0.4; else b0 = Math.min(b0, cx - 0.4, x + 0.8); } }
-      t.aigua.visible = p >= 1 && b0 - a0 > 0.05; t.aigua.scale.x = Math.max(0.01, b0 - a0) / (MANEGA.tram - 1); t.aigua.position.x = (a0 + b0) / 2;
-      if (p >= 1) { const h = Math.min(1, (p - 1) * 3) * (MANEGA.alt - 0.15); t.aigua.scale.y = Math.max(0.01, h); t.aigua.position.y = h / 2; }
+      t.aigua.posa(dt, p >= 1 && b0 - a0 > 0.05, a0, b0, p >= 1 ? Math.min(1, (p - 1) * 3) * 1.45 : 0);      // (1743) fins al pit, no fins al sostre: se'n veu la superfície
       t.valvula.rotation.z = damp(t.valvula.rotation.z, e.tancades[k] ? -7 : 0, 2, dt);
       // (la roda, a tocar de la càmera quan hi passa per davant, la tapava: 1491) mentre la càmera n'és a menys d'un metre, s'amaga
       t.valvula.visible = !(camera.position.x > t.valvula.position.x - 1.1 && camera.position.x < t.valvula.position.x + 0.3);

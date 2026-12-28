@@ -108,7 +108,7 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
     const llum = new THREE.Mesh(new THREE.BoxGeometry(M.tram - 2.2, 0.03, 0.085),      // (1621) comença 1,6 m endins: a l'entrada, a tocar de la càmera, feia una biga rosa
       new THREE.MeshStandardNodeMaterial({ color: 0x331a14, emissive: 0xff3320, emissiveIntensity: 0 })); llum.position.set((x0 + x1) / 2 + 0.5, M.alt - 0.04, M.z1 - 0.1); scene.add(llum);
     vesteix('metall', [-2, -1, 0, 1, 2].map((k) => ({ nom: 'barraLlum', pare: llum, pos: V(k * 1.96, 0.036, 0), grisos: [] })), 'trastos');
-    const aigua = aiguaPurga(M.tram - 1, M.z1 - M.z0 - 0.02); aigua.position.set((x0 + x1) / 2, 0, (M.z0 + M.z1) / 2); aigua.visible = false; scene.add(aigua);
+    const aigua = aiguaPurga(scene, x0, x1, M.z0, M.z1);
     const valvula = valvulaManega(scene, V(x0 + 1.1, 1.05, M.z0), ENCALLADES.includes(i), M.alt);
     return { x0, x1, llum, aigua, valvula };
   });

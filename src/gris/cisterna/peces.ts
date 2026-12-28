@@ -5,7 +5,7 @@
 import * as THREE from 'three/webgpu';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { T } from '../veus';
-import { float, mix, mx_noise_float, normalWorld, normalize, positionLocal, positionWorld, smoothstep, time, transformNormalToView, vec3 } from 'three/tsl';
+import { float, fract, hash, instanceIndex, max, min, mix, mx_noise_float, normalize, positionLocal, positionWorld, smoothstep, time, transformNormalToView, uniform, vec3 } from 'three/tsl';
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const mat = (color: string, roughness = 0.55, metalness = 0.5) => new THREE.MeshStandardNodeMaterial({ color, roughness, metalness });
@@ -92,22 +92,42 @@ export function valvulaManega(scene: THREE.Scene, p: THREE.Vector3, encallada: b
   return roda;
 }
 
-/** L'aigua de la purga: tèrbola, que corre (ratlles i escuma que avancen cap a +x) i amb onades a sobre. Una capsa d'alt 1 (main.ts l'escala). */
-export function aiguaPurga(llarg: number, ample: number): THREE.Mesh {
-  const m = new THREE.MeshStandardNodeMaterial({ roughness: 0.4, metalness: 0 });      // (opaca: transparent, el passi de transparents la tornava pàl·lida i s'hi veia el tram de darrere com per un vidre)
-  const p = positionWorld, corre = time.mul(2.4);
-  const h = mx_noise_float(vec3(p.x.mul(1.6).sub(corre), p.y.mul(2.2), p.z.mul(2.2).add(time.mul(0.7))));
-  const ratlla = mx_noise_float(vec3(p.x.mul(0.8).sub(corre.mul(1.3)), p.y.mul(9), p.z.mul(9)));
-  // (al front, de cara a la càmera, l'onada que avança: més escuma; a sobre, menys)
-  const front = smoothstep(0.5, 0.8, normalWorld.x.abs()), escuma = smoothstep(mix(float(0.55), float(0.4), front), 0.95, h.mul(0.5).add(ratlla.mul(0.7))).mul(0.65);
-  m.colorNode = mix(mix(vec3(0.004, 0.008, 0.007), vec3(0.012, 0.016, 0.012), h.mul(0.5).add(0.5).clamp()), vec3(0.07, 0.072, 0.062), escuma);      // (molt fosca: a la mànega, la Vet porta llums forts a tocar i l'aigua es tornava gris clar, de vidre glaçat)
-  const e = 0.05, h1 = mx_noise_float(vec3(p.x.add(e).mul(1.6).sub(corre), p.y.mul(2.2), p.z.mul(2.2).add(time.mul(0.7)))).sub(h), h2 = mx_noise_float(vec3(p.x.mul(1.6).sub(corre), p.y.mul(2.2), p.z.add(e).mul(2.2).add(time.mul(0.7)))).sub(h);
-  m.normalNode = transformNormalToView(normalize(normalWorld.add(vec3(h1.mul(-6), 0, h2.mul(-6)).mul(smoothstep(0.7, 0.9, normalWorld.y)))));      // (només a sobre: als costats, les ratlles brillants semblaven vidre)
-  m.roughnessNode = mix(float(0.35), float(0.95), front);      // (el llum que va amb la càmera feia una taca clara a tot el front)
-  // (1558) que no sigui una caixa: la cara de dalt fa onades que corren cap endavant, i el front s'aixeca una mica al mig
-  const dalt = smoothstep(0.3, 0.5, positionLocal.y), ona = mx_noise_float(vec3(positionLocal.x.mul(llarg * 0.9).sub(corre.mul(1.2)), 0, positionLocal.z.mul(ample * 2.5))).mul(0.09);
-  m.positionNode = positionLocal.add(vec3(0, dalt.mul(ona.add(0.03)), 0));
-  const o = new THREE.Mesh(new THREE.BoxGeometry(llarg, 1, ample, Math.max(8, Math.round(llarg * 6)), 1, 6), m); return o;
+/** L'aigua de la purga (1743): una llengua d'aigua tèrbola que corre cap a +x, amb onades i escuma a sobre, el front que baixa fins a terra i esquitxos a les
+ *  dues puntes; en marxar, el terra queda moll una estona. `posa` la fa anar d'`a` a `b` (metres, al llarg de la mànega) amb `alt` metres de fondària. */
+export function aiguaPurga(scene: THREE.Scene, x0: number, x1: number, z0: number, z1: number): { mesh: THREE.Mesh; posa: (dt: number, hi: boolean, a: number, b: number, alt: number) => void } {
+  const llarg = x1 - x0 - 1, ample = z1 - z0 - 0.02, zc = (z0 + z1) / 2, U = { a: uniform(0), b: uniform(1), alt: uniform(1), moll: uniform(0) }, corre = time.mul(2.4);
+  /** L'alçada de l'aigua en un punt: onades que corren, i cap a les puntes, una llengua irregular que baixa. */
+  const alcada = (x: any, z: any): any => {
+    const punta = min(x.sub(U.a), U.b.sub(x)).sub(mx_noise_float(vec3(z.mul(1.9), time.mul(1.1), x0)).mul(0.45).add(0.3)), llengua = smoothstep(-0.1, 1.5, punta).pow(0.7);
+    const ona = mx_noise_float(vec3(x.mul(1.1).sub(corre), z.mul(1.6), time.mul(0.6))).mul(0.16).add(mx_noise_float(vec3(x.mul(3.1).sub(corre.mul(1.7)), z.mul(3.6), time)).mul(0.06));
+    return max(U.alt.mul(llengua).add(ona.mul(llengua).mul(smoothstep(0, 0.6, U.alt))), 0.004);
+  };
+  const m = new THREE.MeshStandardNodeMaterial({ metalness: 0 }), p = positionWorld;      // (opaca: transparent, s'hi veia el tram de darrere com per un vidre)
+  const l: any = positionLocal; m.positionNode = vec3(l.x, l.y.add(0.5).mul(alcada(l.x.mul(U.b.sub(U.a)).add(U.a.add(U.b).mul(0.5)), l.z.add(zc))), l.z);
+  const h = alcada(p.x, p.z), e = 0.04, dx = alcada(p.x.add(e), p.z).sub(h).div(e), dz = alcada(p.x, p.z.add(e)).sub(h).div(e);
+  m.normalNode = transformNormalToView(normalize(vec3(dx.negate(), 1, dz.negate())));
+  const vora = smoothstep(1.7, 0.2, min(p.x.sub(U.a), U.b.sub(p.x))), gra = mx_noise_float(vec3(p.x.mul(5).sub(corre.mul(1.8)), p.y.mul(6), p.z.mul(6))).add(mx_noise_float(vec3(p.x.mul(13).sub(corre.mul(3)), p.y.mul(13), p.z.mul(13))).mul(0.6));
+  const cresta = smoothstep(0.05, 0.2, h.sub(U.alt)), escuma = smoothstep(mix(float(0.62), float(-0.25), max(vora, cresta.mul(0.75))), 0.95, gra);
+  m.colorNode = mix(mix(vec3(0.006, 0.012, 0.011), vec3(0.022, 0.032, 0.028), gra.mul(0.5).add(0.5).clamp()), vec3(0.34, 0.36, 0.34), escuma.mul(0.85));
+  m.roughnessNode = mix(float(0.16), float(0.95), escuma);
+  m.opacityNode = smoothstep(0.02, 0.03, h.add(gra.mul(0.02))) as any; m.alphaTest = 0.5;      // (la vora, retallada per l'escuma: si no, el front acabava en una ratlla recta)
+  const mesh = new THREE.Mesh(new THREE.BoxGeometry(1, 1, ample, Math.round(llarg * 8), 3, 14), m); mesh.frustumCulled = false; mesh.visible = false; mesh.position.z = zc; scene.add(mesh);
+  // els esquitxos: gotes que salten del front i cauen, cadascuna al seu ritme
+  const gotes = ([['a', -1], ['b', 1]] as const).map(([k, s]) => {
+    const g = new THREE.MeshStandardNodeMaterial({ color: '#aab4b2', roughness: 0.25 }), n = (q: number): any => hash(instanceIndex.add(q * 97 + 13)), t: any = fract(time.mul(n(1).mul(0.7).add(1.1)).add(n(2))), pot: any = smoothstep(0, 0.5, U.alt);
+    const v0 = n(3).mul(1.3).add(0.7), sal = vec3(n(4).mul(0.9).mul(t).add(n(5).mul(-0.7)).mul(s), v0.mul(t).sub(t.mul(t).mul(1.75)).add(n(8).mul(0.35)).mul(pot), n(6).sub(0.5).mul(ample * 0.94));
+    g.positionNode = positionLocal.mul(n(7).mul(0.7).add(0.3)).mul(float(1).sub(t.mul(0.6))).mul(vec3(1, 1.6, 1)).add(vec3(sal.x.add(U[k]), max(sal.y, -0.1), sal.z)) as any;
+    const o = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.016, 0), g, 90), M = new THREE.Matrix4(); for (let i = 0; i < 90; i++) o.setMatrixAt(i, M);
+    o.position.z = zc; o.frustumCulled = false; o.visible = false; scene.add(o); return o;
+  });
+  // el terra moll, que s'asseca a clapes
+  const mm = new THREE.MeshStandardNodeMaterial({ color: '#0a0c0b', roughness: 0.12, transparent: true, depthWrite: false }), clapa = mx_noise_float(vec3(p.x.mul(1.3), 0, p.z.mul(2.1))).mul(0.5).add(0.5);
+  mm.opacityNode = smoothstep(clapa.mul(0.8), clapa.mul(0.8).add(0.25), U.moll).mul(0.62).mul(smoothstep(0, 0.5, min(p.x.sub(x0), float(x1).sub(p.x)))) as any;
+  const moll = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, z1 - z0).rotateX(-Math.PI / 2), mm); moll.position.set((x0 + x1) / 2, 0.008, zc); moll.receiveShadow = true; moll.visible = false; scene.add(moll);
+  return { mesh, posa: (dt, hi, a, b, alt) => {
+    mesh.visible = hi; for (const o of gotes) o.visible = hi; U.moll.value = hi ? Math.min(1.1, U.moll.value + dt * 4) : Math.max(0, U.moll.value - dt * 0.16); moll.visible = U.moll.value > 0.01; if (!hi) return;
+    U.a.value = a; U.b.value = b; U.alt.value = Math.max(0.01, alt); mesh.scale.x = b - a; mesh.position.x = (a + b) / 2;
+  } };
 }
 
 /** L'armari dels vestidors: metàl·lic, de dues portes amb reixetes; la de l'esquerra s'obre quan la Vet s'hi amaga o en surt. */
