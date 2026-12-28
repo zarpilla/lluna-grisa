@@ -210,7 +210,7 @@ export async function feLloc(scene: THREE.Scene, mon: RAPIER.World, alcada: (x: 
   for (const [w, h] of [[30, 15], [17, 30]]) {
     const boira = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 14), new THREE.MeshBasicNodeMaterial({ color: '#e3edef', transparent: true, depthWrite: false, fog: false }));
     const soroll = mx_noise_float(vec3(p.x.mul(0.09), p.y.mul(0.11).sub(time.mul(0.5)), p.z.mul(0.09))).mul(0.5).add(0.75);
-    boira.material.opacityNode = smoothstep(0.1, 1, cara).pow(1.6).mul(soroll).mul(cauQuant.max(0.35)).mul(0.75).clamp(0, 1); boira.position.set(-210, 12, -265); boira.scale.set(w, h, w); boira.renderOrder = 2; scene.add(boira);
+    boira.material.opacityNode = smoothstep(0.1, 1, cara).pow(1.6).mul(soroll).mul(cauQuant.max(raigForca.min(0.35))).mul(0.75).clamp(0, 1); boira.position.set(-210, 12, -265); boira.scale.set(w, h, w); boira.renderOrder = 2; scene.add(boira);
   }
 
   // ---- El vestit, plegat a terra al costat de la nau, amb el casc a sobre (es veu quan l'Iri se l'ha tret) ----

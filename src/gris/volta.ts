@@ -253,6 +253,20 @@ export class Volta {
     void carregaPeces('runa', 'runa', ['teulada', 'diposit', 'moll']).then((p) => RUNA.forEach((l, i) => { if (!i) return; const o = AMAGATALLS[i], d = o.clone().sub(AMAGATALLS[i - 1]).normalize();
       for (const [costat, davant, nom, gir] of l) { const x = p[nom].clone(); x.position.copy(o).addScaledVector(d, davant).addScaledVector(V(-d.z, 0, d.x), costat); x.rotation.y = gir; escena.add(x); } }));
   }
+  /**
+   * (1794) El final de la història, abans dels crèdits: un temps després, obren la vàlvula mestra i el raig de la Draga s'apaga. És el que passa a
+   * Vesper («Vuit vàlvules»), aquí vist des de la vall i sencer, perquè no calgui jugar-hi per saber com acaba.
+   */
+  private apagant = false; private apagat = false;
+  private async apagaRaig(): Promise<void> {
+    const F = this.l.raigForca, r = document.createElement('div'); r.id = 'passaTemps'; r.textContent = T.vol.despres; document.body.appendChild(r);
+    await espera(1); r.classList.add('hi'); await espera(4.5); r.classList.remove('hi'); await espera(1.5); r.remove();
+    await this.veus.diu('vo-r1'); await espera(1.5); await this.veus.diu('ep-z1', 'ep-z2'); await espera(0.8);
+    // gira la roda: el raig fa figa tres cops i s'aprima fins que no en baixa gens
+    this.so.to(90, 38, 5, 0.22); for (const [a, s] of [[0.5, 0.35], [1.1, 0.5], [0.35, 0.3], [0.9, 0.6], [0.45, 0.8], [0, 2.6]] as const) { const de = F.value as number; for (let t = 0; t < s; t += 0.03) { F.value = THREE.MathUtils.lerp(de, a, THREE.MathUtils.smoothstep(t / s, 0, 1)); await espera(0.03); } F.value = a; }
+    await espera(3); await this.veus.diu('ep-z3'); await espera(1.6); await this.veus.diu('ep-z4', 'ep-z5'); await espera(1.4); await this.veus.diu('ep-z6', 'ep-z7'); await espera(3);
+    this.apagat = true;
+  }
   private async descarrega() { this.l.raigForca.value = 1.25; await this.g.p3!.avis('vo-r1'); }
 
   // ---- Les pistes (Q): el text i prou, sense el gravat ----
@@ -306,7 +320,7 @@ export class Volta {
     if (this.vol.acabada && this.fase === 'raig') { this.fase = 'fi'; this.fiT = 0; for (const id of ['vol', 'volMarca', 'volAvis', 'accio']) document.getElementById(id)?.classList.remove('hi'); G.fixa = G.pos.clone().setY(G.pos.y + 420); G.lenta = 0.35; void this.veus.diu('vo-r2'); }
     if (this.fiT >= 0 && this.epileg) {
       // l'epíleg: el pla, i al cap d'uns segons els crèdits per sobre; quan «Gràcies per jugar» és al mig, encara una estona, i «Fi»
-      this.fiT += dt; if (this.fiT > 5 && !this.credits.comencat) this.credits.comenca(); this.credits.pas();
+      this.fiT += dt; if (!this.apagant) { this.apagant = true; void this.apagaRaig(); } if (this.apagat && !this.credits.comencat) this.credits.comenca(); this.credits.pas();
       if (this.credits.acabat) { this.fiCredits ??= this.fiT; if (this.fiT > this.fiCredits + 5) this.g.negre = true; if (this.fiT > this.fiCredits + 6.5) { this.fiT = -Infinity; this.credits.treu(); this.mostraFi(); } }
     } else if (this.fiT >= 0) { this.fiT += dt; if (this.fiT > 7) this.g.negre = true; if (this.fiT > 8.5) { this.fiT = -Infinity; this.mostraFi(); } }
     const e = document.getElementById('pista')!; if (this.t < this.pistaFi) e.textContent = T.pistes[this.pista]; e.classList.toggle('hi', this.t < this.pistaFi);

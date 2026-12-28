@@ -104,7 +104,7 @@ const toC = uniform(new THREE.Color('#2e4a45'));
 const aiguaC = new THREE.Mesh(new THREE.PlaneGeometry(C1 - C0, CF), aiguaDins({ x0: C0, x1: C1, z0: 0, z1: CF, fons: 0, sostre: 2.6, llums: [[(C0 + C1) / 2, 1.5, 0.6, 0.14]], corre: 0.2, to: toC.mul(0.6) as any, claror: 0.4 }));
 aiguaC.rotation.x = -Math.PI / 2; aiguaC.position.set((C0 + C1) / 2, 0.15, CF / 2); scene.add(aiguaC);
 
-// ---- Al moll 3: el quadre del moll, al pal del peu de l'escala de la passarel·la (es repinta) ----
+// ---- Al moll 4: el quadre del moll, al pal del peu de l'escala de la passarel·la (es repinta) ----
 const xi = MOLLS[MOLL_IRI]; let plaquaQ: THREE.Mesh | null = null;
 function pintaQ(t: string): void { if (plaquaQ) scene.remove(plaquaQ); plaquaQ = placa(scene, t, V(xi + 4.42, 1.5, 11.53), 1.1, 0.72, { fons: '#20262a', tinta: '#d8e6c8' }); }
 const QUADRE = V(xi + 4.42, 1.1, 12.2);
@@ -207,7 +207,7 @@ a('precinte', 'vet', () => 'haPrecinte', s.ESCOTILLA, () => e.fase !== 'paper', 
   if (e.fase === 'nivell') { void final(); return; }
   C('ha-pr-no');
 }, 1.6);
-// les comportes del canal: la del moll 3 és la bona; les altres, no
+// les comportes del canal: la del moll 4 és la bona; les altres, no
 s.comportes.forEach((c, i) => a('comporta' + i, 'vet', () => (i === MOLL_IRI && (e.fase === 'roda' || e.fase === 'cursa') ? 'haRoda' : 'teComporta'), c.roda.position, () => true, () => {
   so.to(220, 160, 1.2, 0.1);
   if (i !== MOLL_IRI) { C('ha-c-no'); return; }
@@ -221,7 +221,7 @@ async function comptador(): Promise<void> {
   await L(r === 'ha-t-torna' ? 'ha-c-ok2' : 'ha-c-ok'); ocupada = false; C('ha-c-v'); e.fase = 'buida';
 }
 // la purga: el quadre ho diu, i l'Iri ho fa
-/** (1573) Quan la cambra s'ha buidat, l'Iri llegeix el quadre de dins per la ràdio: la Vet no ha de tornar del canal al quadre del moll 3 per saber-ho. */
+/** (1573) Quan la cambra s'ha buidat, l'Iri llegeix el quadre de dins per la ràdio: la Vet no ha de tornar del canal al quadre del moll 4 per saber-ho. */
 async function purgaDins(): Promise<void> { while (ocupada || veus.parlant) await espera(0.2); if (e.fase !== 'purgaV') return; ocupada = true; await L('ha-baixa', 'ha-pg0', 'ha-pg1', 'ha-pg2', 'ha-pg3'); ocupada = false; e.fase = 'purga'; await canvi('iri'); }
 /** (1688) A mitges, l'aigua s'atura: la reixa és embussada per una corda de banderoles de la plaça. L'Iri l'estira (mantenir E, tres cops) i es buida del tot. */
 async function embus(): Promise<void> {
@@ -483,7 +483,7 @@ function mou(dt: number): void {
   }
   if (portaY0 === null) portaY0 = s.porta.mesh.position.y;
   s.porta.mesh.visible = e.porta > 0; s.porta.mesh.position.y = portaY0 + (1 - e.porta) * 2.8; s.porta.solida(e.porta >= 1);
-  // la comporta del moll 3 (la reixa de l'aigua)
+  // la comporta del moll 4 (la reixa de l'aigua)
   const c = s.comportes[MOLL_IRI]; c.porta.position.y = damp(c.porta.position.y, e.oberta && !tancat ? 1.3 : 0.1, 3, dt);
   for (const c of [s.corrent.color, toC.value as THREE.Color]) c.set(pujant ? '#3f6a62' : '#2e4a45');
   // l'ombra del canal, quan la Vet hi passa corrent
@@ -592,7 +592,7 @@ await renderer.setAnimationLoop(() => {
     ambient.intensity = 0.45; omple.intensity = 6; focus.angle = 0.55; focus.distance = 16; focus.intensity = 150;
     const deVet = cine !== null && cine.pos.x < vet.pos.x - 1; focus.position.set(xi + (deVet ? -1.6 : 0.6), deVet ? 5 : 6.6, 13.6); focus.target.position.set(xi, PIS + 1.4, 10.3);
   } else if (e.fase === 'surt') {
-    // la guarda s'enlaira: la llum de l'hangar, al moll 3 (la Vet ja és a dins)
+    // la guarda s'enlaira: la llum de l'hangar, al moll 4 (la Vet ja és a dins)
     ambient.intensity = 0.85; omple.intensity = 14; focus.angle = 1.05; focus.distance = 30; focus.intensity = 160;
     focus.position.set(xi + 2, 9, 13); focus.target.position.set(xi, 3, 8);
   } else if (z === 'cambra') {

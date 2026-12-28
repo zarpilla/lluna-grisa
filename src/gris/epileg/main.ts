@@ -142,9 +142,11 @@ async function escena(): Promise<void> {
   // 6 · Les cares: es giren l'una cap a l'altra, i la llum de la lluna (el pla, des de la finestra)
   void camina(vet, V(-38.3, 0.05, 1.6)); await camina(iri, V(-37.5, 0.05, 1.6));
   vet.rumb = Math.PI; iri.rumb = Math.PI; await espera(1.2);
+  // (1794) mirant el raig: què és, a qui fa mal i com s'atura, dit sencer, que s'entengui sense haver jugat a Vesper
+  posa(V(-37.9, 1.62, 3.9), V(-37.9, 1.8, 0.3)); fov(50); await veus.diu('ep-x1', 'ep-x2'); await espera(0.4); await veus.diu('ep-x3'); await espera(0.6);
   lluna.intensity = 26; iri.rumb = Math.atan2(-0.88, -0.47); posa(V(-37.9, 1.6, 0.3), V(-37.9, 1.48, 1.6)); fov(50); await espera(0.6);
-  await veus.diu('ep-f1'); vet.rumb = Math.atan2(0.88, -0.47); await espera(0.5);
-  await veus.diu('ep-f2'); await espera(0.4);
+  await veus.diu('ep-x4'); await espera(0.5); await veus.diu('ep-f1'); vet.rumb = Math.atan2(0.88, -0.47); await espera(0.5);
+  await veus.diu('ep-f2'); await espera(0.7); await veus.diu('ep-f3'); await espera(0.5); await veus.diu('ep-f4'); await espera(0.3);
   vet.allarga(iri.pos.clone().add(V(-0.13, 1.38, 0.02))); await espera(1.6); vet.rumb = Math.atan2(0.88, -0.47); await espera(1.2);
   // 7 · La pausa: totes dues tornen a mirar per la finestra, la càmera recula a poc a poc i entra la música (sense ningú que parli)
   posa(V(-37.9, 1.55, 3.0), V(-37.9, 1.75, 0.3)); fov(55); vet.rumb = iri.rumb = Math.PI; lluna.intensity = 14;

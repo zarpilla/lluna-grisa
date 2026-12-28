@@ -178,6 +178,8 @@ function pas(dt: number): void {
   let n: Entrada = { z: t('KeyW', 'ArrowUp') - t('KeyS', 'ArrowDown'), x: t('KeyD', 'ArrowRight') - t('KeyA', 'ArrowLeft'), esprint: false, camina: bloqMaj === !!t('ShiftLeft', 'ShiftRight') }, y = yaw; bruna.ajupida = !quiet && (!!t('KeyC') || prova.ajup) && bruna.estat === 'terra'; if (bruna.ajupida) fet.add('ajup');
   if (quiet || bruna.ajupida) n = { x: 0, z: 0, esprint: false, camina: true }; else if (prova.va) { const d = prova.va.clone().sub(bruna.pos).setY(0); if (d.length() > 0.2) { y = Math.atan2(-d.x, -d.z); n = { x: 0, z: 1, esprint: false, camina: !prova.corre }; } }
   bruna.quietaFixa = e.ocupada; bruna.pas(dt, n, y); mon.timestep = Math.max(dt, 1e-3); mon.step(); pasGent(dt);
+  // (1792) la megafonia que busca la 41 ja és al barri
+  if (e.fase === 'segueix' && e.t > 50 && !quiet && !ronda.on && !creua.on && dona.estat === 'camina' && !veus.parlant) un('mg4', () => { so.to(520, 520, 0.3, 0.05); despres(() => so.to(390, 390, 0.45, 0.05), 320); C('ba-mg4', 'ba-mg4-v'); });
   if (e.fase === 'pati' && aPla(bruna.pos, CENTRE) < 2.6 && !e.ocupada) void alPati();
 }
 function pinta(dt: number): void {

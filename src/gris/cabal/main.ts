@@ -71,6 +71,8 @@ const TEMPS: Record<Fase, { lluny: number; tint: string; clar: number; sol: numb
   tempesta: { lluny: 15, tint: '#6d675b', clar: 0, sol: 0.25, cel: 1.15, llum: 90 }, fi: { lluny: 15, tint: '#6d675b', clar: 0, sol: 0.25, cel: 1.15, llum: 90 } };
 const ara = { ...TEMPS[e.fase] }, tint = new THREE.Color(ara.tint), solBase = new THREE.Color(1, 0.9, 0.75);
 
+/** Les dues notes de la megafonia. */
+const crida = () => { so.to(520, 520, 0.3, 0.09); despres(() => so.to(390, 390, 0.45, 0.09), 320); };
 // ---- El que es toca ----
 let sonant = false;
 interface Accio { id: string; nom: keyof typeof T.accions; on: THREE.Vector3; abast: number; si: () => boolean; fes: () => void }
@@ -79,9 +81,9 @@ a('mascareta', 'cfMascareta', LLOCS.mascareta, () => !e.masc, () => { e.masc = t
 a('retolFora', 'cfRetol', LLOCS.retolFora, () => true, () => C('cf-r-fora')); a('retolPols', 'cfRetol', LLOCS.retolPols, () => true, () => C('cf-r-pols')); a('retolBarri', 'cfRetol', LLOCS.retolBarri, () => true, () => C('cf-r-barri'), 2.4);
 a('serveis', 'cfEntra', PORTES.serveisO.p.clone().setY(1), () => e.fase === 'calma' && e.masc, () => void passa('vent'), 2);
 a('comptadors', 'cfEntra', PORTES.serveisE.p.clone().setY(1), () => e.fase === 'vent' && e.sir && e.can && e.com, () => void passa('tempesta'), 1.9);
-a('sirenes', 'cfSirenes', LLOCS.sirenes, () => e.fase === 'vent', () => { if (sonant) return; sonant = true; SIRENES.forEach((_, i) => despres(() => sirena(i), i * 900)); void espera(4.9).then(async () => { sonant = false; if (!e.sir) { e.sir = true; await veus.diu('cf-sir1', 'cf-sir2'); } else C('cf-sir1'); }); });
-CANONADES.forEach((c, i) => a('canonada' + i, 'cfCanonada', c.toc, () => e.fase === 'vent', () => { so.cop(620, 0.3, 0.6); so.to(310, 290, 1.4, 0.12); void espera(1.3).then(() => { if (!c.lessa) C('cf-ca-no'); else if (!e.can) { e.can = true; L('cf-ca1', 'cf-ca2', 'cf-ca3', 'cf-ca4'); } else C('cf-ca1'); }); }, 2.2));
-a('comporta', 'cfComporta', LLOCS.comporta, () => e.fase === 'vent', () => { so.to(220, 160, 1.2, 0.1); void espera(1.6).then(() => { if (e.com) C('cf-co1'); else { e.com = true; L('cf-co1', 'te-a-v'); } }); });
+a('sirenes', 'cfSirenes', LLOCS.sirenes, () => e.fase === 'vent', () => { if (sonant) return; sonant = true; void (async () => { if (!fet.has('sir-r')) { fet.add('sir-r'); await veus.diu('cf-sir-r'); } SIRENES.forEach((_, i) => despres(() => sirena(i), i * 900)); await espera(4.9); sonant = false; if (!e.sir) { e.sir = true; await veus.diu('cf-sir1', 'cf-sir2'); } else C('cf-sir1', 'cf-sir2'); })(); });
+CANONADES.forEach((c, i) => a('canonada' + i, 'cfCanonada', c.toc, () => e.fase === 'vent', () => { so.cop(620, 0.3, 0.6); so.to(310, 290, 1.4, 0.12); void espera(1.3).then(() => { if (!c.lessa) C('cf-ca-no'); else if (!e.can) { e.can = true; L('cf-ca1', 'cf-ca-r', 'cf-ca2', 'cf-ca3', 'cf-ca4'); } else C('cf-ca1', 'cf-ca-r'); }); }, 2.2));
+a('comporta', 'cfComporta', LLOCS.comporta, () => e.fase === 'vent', () => { so.to(220, 160, 1.2, 0.1); void espera(1.6).then(() => { if (e.com) C('cf-co1', 'cf-co-r'); else { e.com = true; L('cf-co-r', 'cf-co1', 'te-a-v'); } }); });
 a('pila', 'cfPila', LLOCS.pilaToc, () => e.fase !== 'calma' && !fet.has('pila'), () => un('pila', () => void laPila()), 3.2);
 a('guix', 'cfGuix', LLOCS.guix, () => e.fase !== 'tempesta', () => C('cf-gx'), 2); a('caseta', 'cfCaseta', LLOCS.galleda, () => true, () => C('cf-cs'), 1.6);
 a('guarda4', 'cfGuarda', LLOCS.guarda4.clone().add(V(0, 1, 3.4)), () => true, () => C('cf-g4r', 'cf-g4'), 2.4);
@@ -251,6 +253,10 @@ function pas(dt: number): void {
   if (e.fase === 'calma' && e.masc && aPla(bruna.pos, LLOCS.compta) < 14) un('compta', () => { so.to(1800, 900, 0.5, 0.05); L('cf-comp1', 'cf-comp2'); });
   // (1726) per què a la vall s'hi respira i aquí no: a la primera sortida per ràdio, caminant, quan ningú no parla i no hi ha res a tocar
   if (e.fase === 'vent' && !e.ocupada && !e.negre && !accio && !veus.parlant && !veus.triant.length && aPla(bruna.pos, LLOCS.sirenes) > 10) un('aire', () => L('cf-ai1', 'cf-ai2', 'cf-ai3', 'cf-ai4'));
+  // (1792) la megafonia busca la 41, cada cop més a prop: amb dos sons fets, i a la tempesta passat el pont
+  if (!e.ocupada && !e.negre && !veus.parlant && !veus.triant.length && !sonant) {
+    if (e.fase === 'vent' && +e.sir + +e.can + +e.com >= 2) un('mg2', () => { crida(); L('cf-mg2', 'cf-mg2-i', 'cf-mg2-v'); }); else if (e.fase === 'tempesta' && bruna.pos.x > 28) un('mg5', () => { crida(); L('cf-mg5', 'cf-mg5-v'); });
+  }
   if (e.fase === 'tempesta') { sirT -= dt; if (sirT <= 0 && !e.negre) { sirena(sirK); sirK = (sirK + 1) % 5; sirT = sirK ? 1 : 2.2; } }
   // la pols
   const f = 1.2 + rafega * 15, forca = e.fase === 'calma' ? 0.12 : 0.35 + rafega * 0.65; (pols.material as THREE.MeshBasicNodeMaterial).opacity = 0.42 * forca; for (let i = 0; i < N; i++) { const g = grans[i]; g.x += f * dt; g.y += Math.sin(e.t * 2 + i) * dt * 0.5; for (const [c, m, o] of [['x', 30, camera.position.x], ['z', 30, camera.position.z], ['y', 6, 3]] as const) { while (g[c] - o > m / 2) g[c] -= m; while (g[c] - o < -m / 2) g[c] += m; } const k = clamp((g.distanceTo(camera.position) - 2.6) / 2, 0, 1); pols.setMatrixAt(i, M.makeScale((0.3 + rafega * 1.5) * k, k, k).setPosition(g));      // (cap a tocar de la càmera, que semblaven pals: 1670)

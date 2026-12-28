@@ -18,6 +18,8 @@ import { T } from '../veus';
 export const FONS = 6.2, TALLER = 9, HANGAR = 16;
 /** Els cinc molls de l'hangar (x del centre) i les seves comportes al canal. La Iri és al 3 (índex 2). */
 export const MOLLS = [98, 110, 122, 134, 146], COMPORTES = [64, 69, 74, 79, 84], SORTIDA = 88, MOLL_IRI = 2;
+/** (1783) El número pintat de cada moll: del 2 al 6 (l'1 no hi ha estat mai). La Guarda 3 és al 4, i el número s'ha de deduir. També a models/terminal.py. */
+export const numMoll = (i: number): string => String(i + 2);
 /** La matrícula de la guarda de cada moll (la 4, fora). La de la Guarda 3 la porta el model (models/guarda.py, MATRICULA). */
 export const MATRICULES = ['G1-0388', 'G2-0402', 'G3-0417', 'G4-0433', 'G5-0451'];
 /** La passera del canal: de z PASSERA a FONS; per sota, l'aigua. */
@@ -138,7 +140,7 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
   cx(32.4, 36.6, 0.9, 2.2, 0.02, 0.18, FERRO, false); R(T.retols.terminal.sirenes, V(34.5, 2.42, 0.03), 1.6, 0.3);
   const SIRENES = [-1, 0, 1, 2, 3, 4].map((k, i) => V(32.8 + i * 0.68, 1.45, 0.25));
   const botons = SIRENES.map((p, i) => { const m = peca(scene, new THREE.CylinderGeometry(0.09, 0.09, 0.08, 14), i ? TOCA : '#7c8085', p); m.rotation.x = Math.PI / 2; return m; });
-  SIRENES.forEach((p, i) => placa(scene, i ? T.retols.terminal.moll.replace('{n}', String(i)) : T.retols.terminal.taller, p.clone().add(V(0, -0.33, -0.045)), 0.5, 0.14, { fons: '#e8e4da', tinta: '#2a2c2e' }));
+  SIRENES.forEach((p, i) => placa(scene, i ? T.retols.terminal.moll.replace('{n}', numMoll(i - 1)) : T.retols.terminal.taller, p.clone().add(V(0, -0.33, -0.045)), 0.5, 0.14, { fons: '#e8e4da', tinta: '#2a2c2e' }));
   vesteix('sirenes', [{ nom: 'sirenes', pare: scene, pos: V(34.5, 1.55, 0.18), grisos: [] }, ...botons.map((m, i) => ({ nom: i ? 'polsadorV' : 'polsadorG', pare: scene, pos: V(SIRENES[i].x, 1.45, 0.25), grisos: [m] }))], 'quadres');      // (1753, models/trastos.py)
   const RETOLS = { salut: V(12.15, 2.05, 0.03), revisa: V(38, 2.2, 0.03), precinte: V(46, 3.22, 0.03), aigua: V(66, 2.1, 0.03), corre: V(62.6, 2.1, 0.03) };
   R(T.retols.terminal.salut, RETOLS.salut, 1.5, 0.5); R(T.retols.terminal.revisa, RETOLS.revisa, 1.9, 0.5);
@@ -188,7 +190,7 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
     vestits.push({ nom: x === SORTIDA ? 'rodaS' : 'roda', pare: r, grisos: [r] }, { nom: 'fulla', pare: p, grisos: [...p.children] }, { nom: 'peu', pare: scene, pos: V(x, 0, 0), grisos: fixes });
     placa(scene, nom, V(x, 1.55, PASSERA - 0.122), 0.8, 0.2, { fons: '#e8e4da', tinta: '#2a2c2e' }); return { roda: r, porta: p };
   };
-  const comportes = COMPORTES.map((x, i) => comporta(x, T.retols.terminal.moll.replace('{n}', String(i + 1))));
+  const comportes = COMPORTES.map((x, i) => comporta(x, T.retols.terminal.moll.replace('{n}', numMoll(i))));
   const sortida = comporta(SORTIDA, T.retols.terminal.sortida);
   // (1696) les rodes surten de la barana: un cos amb els costats en rampa, perquè corrent a tocar de la barana hi llisqui i no s'hi aturi
   for (const x of [...COMPORTES, SORTIDA]) b.prisma([[-0.7, 0], [-0.25, 0.42], [0.25, 0.42], [0.7, 0]], x, 0, PASSERA - 0.12, 1.4);
@@ -206,7 +208,7 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
   for (const x of MOLLS) { solta(x + 2.95, x + 3.65, 0, 4, 0, 0.7, FERRO).mesh.visible = false; solta(x + 5.65, x + 6.35, 0, 4, 0, 0.5, FERRO).mesh.visible = false; }
   // els molls: una plataforma i el número a terra; les guardes (models/guarda.glb), dretes, i el 4 buit
   const guardes: (THREE.Object3D | null)[] = MOLLS.map(() => null);
-  MOLLS.forEach((x, i) => { cx(x - 4.5, x + 4.5, 0, 0.15, 3, 12.5, '#61666a', false); placa(scene, String(i + 1), V(x, 0.012, 13.5), 1.2, 1.2, { px: 420, rx: -Math.PI / 2, fons: '#c9a43a', tinta: '#23211e' }); });
+  MOLLS.forEach((x, i) => { cx(x - 4.5, x + 4.5, 0, 0.15, 3, 12.5, '#61666a', false); placa(scene, numMoll(i), V(x, 0.012, 13.5), 1.2, 1.2, { px: 420, rx: -Math.PI / 2, fons: '#c9a43a', tinta: '#23211e' }); });
   // (1692) la vora de les plataformes: a l'acabat és negra (la càmera d'abans no la veia)
   { const v: { nom: string; pare: THREE.Object3D; grisos: [] }[] = [], vora = (nom: string, x: number, z: number, gir: number) => { const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = gir; scene.add(g); v.push({ nom, pare: g, grisos: [] }); };
     for (const x of MOLLS) { vora('voraF', x, 3, Math.PI); vora('voraF', x, 12.8, 0);      /* (amb la franja de perill, que surt 0,3 enfora) */ for (const s of [-1, 1]) vora('voraL', x + s * 4.5, 7.75, s * Math.PI / 2); }
@@ -233,7 +235,7 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
   });
   // la Guarda 3: el precinte vermell, a la porta de l'escotilla; el rètol, a la barana. La porta (el node «escotilla» del model) s'obre amb obreEscotilla.
   const xi = MOLLS[MOLL_IRI], PE = PORTA_ESC(xi);
-  cx(xi + 5.53, xi + 5.58, 0.15, 1.9, 11.42, 11.47, FERRO); placa(scene, T.retols.terminal.provada, V(xi + 5.56, 1.55, 11.5), 1.1, 0.46, { fons: '#e8e4da', tinta: '#2a2c2e' });     // el rètol del moll 3 (la part 5 en treu la resposta)
+  cx(xi + 5.53, xi + 5.58, 0.15, 1.9, 11.42, 11.47, FERRO); placa(scene, T.retols.terminal.provada, V(xi + 5.56, 1.55, 11.5), 1.1, 0.46, { fons: '#e8e4da', tinta: '#2a2c2e' });     // el rètol del moll 4 (la part 5 en treu la resposta)
   solta(xi + 3.8, xi + 6.2, 0, 1.9, 11.32, 11.55, FERRO).mesh.visible = false;      // (1696) el quadre i el rètol, amb els seus pals
   const precinte = peca(scene, new THREE.BoxGeometry(0.62, 0.16, 0.05), TOCA, PE.clone().add(V(0, -0.12, 0.09))); precinte.rotation.x = -0.16;
   const retolPrecinte = placa(scene, T.retols.terminal.precintat, V(xi, PIS + 0.78, PAS1 + 0.03), 1.6, 0.26, { fons: TOCA, tinta: '#f2efe4' }); const ESCOTILLA = V(xi, 2.85, 10.0);

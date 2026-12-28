@@ -52,6 +52,7 @@
   #fi { position: fixed; inset: 0; display: none; place-content: center; justify-items: center; background: rgba(11, 13, 16, .9); z-index: 4; } #fi.hi { display: grid; }
   #fi td, #fi th { padding: 4px 16px; text-align: left; } #fi td:last-child, #fi th:last-child { text-align: right; font-variant-numeric: tabular-nums; } #fi p { opacity: .65; font-size: 14px; } #fi table { margin-bottom: 18px; }
   /* els crèdits de l'epíleg (epileg/main.ts): pugen a poc a poc per sobre del pla de la finestra, que es continua veient enfosquit (1525) */
+  #passaTemps { position: fixed; left: 0; right: 0; top: 42%; text-align: center; font-size: clamp(24px, 4vh, 40px); letter-spacing: .04em; text-shadow: 0 1px 2px #000, 0 0 14px rgba(0, 0, 0, .8); opacity: 0; transition: opacity 1.2s; pointer-events: none; z-index: 4; } #passaTemps.hi { opacity: 1; }
   #credits { position: fixed; inset: 0; overflow: hidden; z-index: 4; opacity: 0; transition: opacity 3s; text-align: center; text-shadow: 0 1px 2px #000, 0 0 14px rgba(0, 0, 0, .8);
     background: linear-gradient(90deg, rgba(5, 7, 10, .25), rgba(5, 7, 10, .62) 30%, rgba(5, 7, 10, .62) 70%, rgba(5, 7, 10, .25)); } #credits.hi { opacity: 1; }
   #credits .rodet { position: absolute; left: 0; right: 0; top: 0; will-change: transform; }

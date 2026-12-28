@@ -300,7 +300,7 @@ def parets():
         b(x, 0, .453, .5, 1.2, .006, 'franja', bisell=0, on=ATLES[at])                                             # la franja de perill al peu
     b(122, 9.9, .55, 59, .55, .3, 'ferro', bisell=.008, on=ATLES[at]); b(122, 10.45, .55, 59, .04, .1, 'ferro', bisell=.003, on=ATLES[at])  # la biga del pont grua i el carril
     for i, x in enumerate((98, 110, 122, 134, 146)):
-        Sa.retol(str(i + 1), x, 8.25, .09, 4.2, True, at)                                                         # el número del moll, pintat gros
+        Sa.retol(str(i + 2), x, 8.25, .09, 4.2, True, at)                                                         # el número del moll, pintat gros: del 2 al 6 (1783)
         ps = [(x + 3.3, 3.3, .45), (x + 3.3, 1.9, .45), (x + 3.3, 1.75, .7)]; tub(ps, .1, 'bomba', on=ATLES[at], rodo=.2)    # el baixant del dipòsit
         b(x + 3.3, 1.2, .5, .55, .55, .3, 'armari', bisell=.01, on=ATLES[at]); Sa.anell(x + 3.3, 1.48, .66, .13, 'z', 'vermell', at)   # la clau de pas
         caixa_elec(x - 3.4, 1.9, .2, .6, .8, at); tub([(x - 3.4, 2.7, .3), (x - 3.4, 2.85, .09), (x - 3.4, 10.9, .09)], .03, 'ferro', on=ATLES[at])
