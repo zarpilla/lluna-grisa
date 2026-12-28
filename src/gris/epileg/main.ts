@@ -126,6 +126,7 @@ async function escena(): Promise<void> {
  
   // (gir del 2026-12-23) la bomba de la part 2, que la Confraria ha pagat d'una manera o d'una altra
   { const d = (x: Parameters<typeof decidit>[0]) => decidit(x) || Q.getAll('decisio').includes(x); if (d('bomba-filtre')) await veus.diu('ep-d-filtre'); else if (d('bomba-rodet')) await veus.diu('ep-d-rodet'); await espera(0.5); }
+  await veus.diu('ep-m41'); await espera(0.8);      // (1787) sospiten, i no en trauran res
   // (gir del 2026-12-23) el que s'ha decidit pel camí: tres coses com a molt, les que pesen més
   for (const l of recull()) {
     if (cosa && l[0] === 'ep-d-cosa') { posa(V(-39.42, 1.2, 1.42), V(-39.72, 0.92, 0.84)); omple.intensity = 0.7; }      // (de prop: la cosa de la pila, damunt de la taula; el llum que va amb la càmera, tan a prop, la rentava)

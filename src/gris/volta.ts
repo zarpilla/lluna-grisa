@@ -264,7 +264,7 @@ export class Volta {
     await this.veus.diu('vo-r1'); await espera(1.5); await this.veus.diu('ep-z1', 'ep-z2'); await espera(0.8);
     // gira la roda: el raig fa figa tres cops i s'aprima fins que no en baixa gens
     this.so.to(90, 38, 5, 0.22); for (const [a, s] of [[0.5, 0.35], [1.1, 0.5], [0.35, 0.3], [0.9, 0.6], [0.45, 0.8], [0, 2.6]] as const) { const de = F.value as number; for (let t = 0; t < s; t += 0.03) { F.value = THREE.MathUtils.lerp(de, a, THREE.MathUtils.smoothstep(t / s, 0, 1)); await espera(0.03); } F.value = a; }
-    await espera(3); await this.veus.diu('ep-z3'); await espera(1.6); await this.veus.diu('ep-z4', 'ep-z5'); await espera(1.4); await this.veus.diu('ep-z6', 'ep-z7'); await espera(3);
+    await espera(3); await this.veus.diu('ep-z3'); await espera(1.4); await this.veus.diu('ep-z3b'); await espera(2); await this.veus.diu('ep-z4', 'ep-z5'); await espera(1.4); await this.veus.diu('ep-z6', 'ep-z7'); await espera(3);
     this.apagat = true;
   }
   private async descarrega() { this.l.raigForca.value = 1.25; await this.g.p3!.avis('vo-r1'); }
@@ -294,7 +294,7 @@ export class Volta {
   pas(dt: number): void {
     this.t += dt; const G = this.vol.guarda; this.pasCongost(dt);
     if (this.fase === 'va' && this.vol.seguent >= B.vall && !this.vist.has('vall')) { this.vist.add('vall'); if (this.desa) desaVol('vall'); }
-    if (this.fase === 'porta' && this.vol.seguent > B.placa && !this.vist.has('placa')) { this.vist.add('placa'); void this.veus.diu('ci-k-nau', 'vo-p1'); }
+    if (this.fase === 'porta' && this.vol.seguent > B.placa && !this.vist.has('placa')) { this.vist.add('placa'); void this.veus.diu('vo-k-nau', 'vo-p1'); }
     // (1791) qui va passar en vermell: la Guarda 2 ja surt mentre encara porten la barca, i no quan l'han deixada
     if (this.fase === 'porta' && this.infraccions && !this.aviat && this.vist.has('placa') && this.vol.seguent === B.escola && !this.veus.parlant) { this.aviat = true; this.cerca.mode = 'ronda'; this.so.to(520, 390, 0.5, 0.2); void this.g.p3!.avis('vo-h1s').then(() => this.veus.diu('vo-h2b', 'vo-h2c')); }
     // el focus va i ve sobre el mig del llac: per la vora no hi arriba mai, i recte sempre l’enxampa un cop o dos (48 fases calculades); si la troba amb la barca, la guarda s’atura fins que passa.

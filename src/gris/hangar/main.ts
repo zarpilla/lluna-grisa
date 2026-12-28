@@ -380,6 +380,8 @@ async function motiu(): Promise<void> {
   await L('ha-m-k'); const r = await veus.tria('ha-t-tomb', 'ha-t-gracies', 'ha-t-prova');
   if (r !== 'ha-t-prova') { await L(r === 'ha-t-tomb' ? 'ha-m-mal' : 'ha-m-mal2'); cine = null; snap = true; ocupada = false; return; }
   await L('ha-m1', 'ha-m2', 'ha-m3', 'ha-m4', 'ha-m5'); acabaTram('paper'); pintaQ(RH.prova);
+  // (1787) el quadre ja diu que sí, i es fa enrere: el cap de torn ho ha entès, i tria deixar-les passar
+  await espera(1.3); pintaQ(RH.motiu); so.to(330, 180, 0.7, 0.16); await espera(1.1); await L('ha-m6'); await espera(1.2); await L('ha-m7'); await espera(1.6); await L('ha-m8'); so.to(700, 880, 0.4, 0.12); pintaQ(RH.prova); await espera(0.8);
   await L('ha-m-i'); await surt();
 }
 a('retol', 'vet', () => 'haRetol', RETOL, () => e.fase === 'paper', () => { void dona(); return C('ha-retol'); }, 1.4);
