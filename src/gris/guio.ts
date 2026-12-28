@@ -483,7 +483,21 @@ export class Guio {
     if (this.nivell4 > 15.3 && !this.vist.has('a4-escola') && prop(ES.centre, 30)) { this.vist.add('a4-escola'); void this.veus.comenta('i-a4-escola'); }
   }
   /** Els trajectes llargs (nau–poble, poble–presa): una frase a mig camí, un sol cop cada una (1474). */
+  /**
+   * (1793) Dues converses per ràdio, caminant o en bici pels trajectes llargs: de la presa al poble, del poble a la presa, o de la presa a la barca. Lluny de
+   * tot el que es toca, amb una estona de silenci abans (i entre l'una i l'altra, prou camí). L'ordre és sempre el mateix, sigui quin sigui el trajecte.
+   */
+  private parlatT = 0; private viaT = -1e9;
+  private pelViatge(b: THREE.Vector3) {
+    if (this.veus.parlant || this.veus.triant.length) { this.parlatT = this.t; return; }
+    const F = this.fase, id = !this.vist.has('via1') ? 'via1' : !this.vist.has('via2') ? 'via2' : null;
+    if (!id || !this.radio || !(F === 'goma' || F === 'acte3' || F === 'porta' && this.vist.has('des-fet')) || this.barca.muntada || this.ombra || this.negre || this.finalT >= 0) return;
+    const lluny = (x: number, z: number, d: number) => Math.hypot(b.x - x, b.z - z) > d, va = this.bici.muntada ? Math.abs(this.bici.v) > 1 : Math.hypot(this.bruna.vel.x, this.bruna.vel.z) > 1;
+    if (!va || this.t - this.parlatT < 8 || this.t - this.viaT < 75 || !lluny(NAU.x, NAU.z, 40) || !lluny(POBLE.x, POBLE.z, 70) || !lluny(300, -215, 75)) return;
+    this.viaT = this.t; if (id === 'via1') this.veu(id, 'v-via1', 'i-via1', 'v-via2', 'i-via2', 'v-via3', 'i-via3'); else this.veu(id, 'i-via4', 'v-via4', 'i-via5', 'v-via5', 'i-via6', 'v-via6');
+  }
   private pelCami(b: THREE.Vector3, zona: Zona) {
+    if (zona === 'fora' && !this.vista) this.pelViatge(b);
     if (zona !== 'fora' || this.passada?.activa || this.veus.parlant || this.vista || this.bici.muntada && this.fase !== 'antena' && this.fase !== 'goma' && this.fase !== 'poble') return;
     const dN = Math.hypot(b.x - NAU.x, b.z - NAU.z), dP = Math.hypot(b.x - POBLE.x, b.z - POBLE.z), entre = dN > 30 && dP > 30 && dN + dP < Math.hypot(NAU.x - POBLE.x, NAU.z - POBLE.z) * 1.25;
     const torna = this.sobre.has('bona') || this.sobre.has('seca');
