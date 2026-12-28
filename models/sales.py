@@ -104,6 +104,8 @@ def mats():
     g = G('moll'); x, y, z = g.xyz(); n1 = g.soroll(1.1, 6); col = g.mes(g.rampa(n1, .3, .7), '#5f6460', '#6c716c')      # la planxa del moll de la pista, a peces d'1,2 m (cabal_t, a terminal.py)
     j = g.op('MAXIMUM', *(g.rampa(g.op('ABSOLUTE', g.op('SUBTRACT', g.op('FRACT', g.op('DIVIDE', q, 1.2)), .5)), .493, .499) for q in (x, y))); col = g.mes(j, col, '#3e423f')
     taca = g.rampa(g.soroll(.5, 4), .62, .66); col = g.mes(g.op('MULTIPLY', taca, .5), col, '#3b403d'); M['moll'] = g.fi(col, g.rampa(taca, 0, 1, .5, .15), g.op('SUBTRACT', 0., j), .001, pols=0, brut=.5)
+    pintat('llauto', '#6f6040', '#877550', '#4a3b22', gasta='#c9ac66', q=.4, rug=.4)
+    g = G('manega'); n = g.soroll(5, 8, .7); M['manega'] = g.fi(g.mes(g.rampa(n, .35, .7), '#1d1e1f', '#34342f'), .5, n, .001, brut=.5, pols=.5)
     g = G('goma'); n = g.soroll(8, 6); M['goma'] = g.fi(g.mes(n, '#191918', '#262523'), .55, n, .001, pols=.6)
     g = G('corda'); n = g.soroll(40, 4); M['corda'] = g.fi(g.mes(n, '#7d6c50', '#a08d6c'), .9, n, .002, brut=.8, pols=.3)
     pintat('draga', '#56606a', '#6a747e', '#3b2a22', q=.35, rug=.5); pintat('draga2', '#3e454d', '#4c545c', '#3b2a22', q=.3, rug=.5)
@@ -508,6 +510,7 @@ def pista():
     for xx in (m0, m1): b(xx, PY, (n0 + n1) / 2, .06, .16, n1 - n0 + .06, 'ferro', bisell=.008, on=L)                       # el cantell del moll, de ferro
     for zz in (n0, n1): b(GX, PY, zz, m1 - m0, .16, .06, 'ferro', bisell=.008, on=L)
     franja(m0 + .04, m0 + .34, y, n0 + .04, n1 - .04, 'pista'); franja(m0 + .34, m1 - .04, y, n1 - .34, n1 - .04, 'pista')     # les franges de perill: de cara al vidre i a la banda de la passarel·la
+    manega()
     # les parets: el sòcol de formigó, la xapa grecada amb les corretges i els pilars en I
     at = 'pista'; W = PX1 - PX0; D = PZ1 - PZ0; xm, zm = (PX0 + PX1) / 2, (PZ0 + PZ1) / 2; h0, h1 = PY + 1.6, PH - .1
     for zz, s_ in ((PZ0, 1), (PZ1, -1)):
@@ -531,6 +534,37 @@ def pista():
     ps = [(PX0 + .5, 7.4, PZ0 + .75), (PX1 - .8, 7.4, PZ0 + .75)]; tub(ps, .22, 'bomba', on=L); brides(ps, .22, 'ferro', at, 4.0)
     ps = [(119.4, 7.4, PZ0 + .75), (119.4, PY + 1.1, PZ0 + .75), (119.4, PY + .9, PZ0 + 1.3)]; tub(ps, .11, 'bomba', on=L, rodo=.2); b(119.4, PY, PZ0 + .75, .5, 1.0, .5, 'armari', bisell=.01, on=L); anell(119.4, PY + 1.6, PZ0 + .9, .2, 'z', 'vermell', at)
     b(124.6, PY + .1, PZ0 + .5, 1.6, 2.2, .5, 'armari', bisell=.015, on=L); b(124.6, PY + .15, PZ0 + .76, .012, 2.1, .01, 'negre', bisell=0, on=L)
+
+
+def manega():
+    """(1748) La mànega de la guarda (la de manega.ts: goma amb anelles i la boca de metall): surt del cap del dipòsit, s'enrotlla a mà al davant del moll,
+    dues voltes a terra i dues a sobre, i la boca queda estirada, regalimant (el toll, a presa/sales.ts)."""
+    L = ATLES['pista']; Y, R = PY + .15, .115; cx, cz = 115.72, .6; ps = [(117.0, Y + .66, .0), (116.86, Y + .64, -.03), (116.72, Y + .5, -.12), (116.6, Y + .27, -.27), (116.42, Y + .13, -.42)]
+    ss = lambda t: (lambda q: q * q * (3 - 2 * q))(min(1, max(0, t)))
+    for k in range(0, 1501, 12):                                                                                     # cap endins per terra i cap enfora per sobre, sense quadrar del tot
+        a = math.radians(-90 - k); v = k / 360; q = v / 2 if v < 2.05 else 1 - (v - 2.05) / 2.05; r = 1.04 - .5 * max(0, min(1, q)) + .016 * math.sin(a * 1.7) * ss(v * 3); alt = ss((v - 1.85) / .35) * (.205 + .012 * math.sin(a * 2.3))
+        ps.append((cx + math.cos(a) * r + .05 * alt, Y + R + alt, cz + math.sin(a) * r + .12 * alt))
+    ps += [(114.56, Y + .3, .5), (114.44, Y + .18, .95), (114.47, Y + R, 1.4), (114.72, Y + R, 1.85), (114.98, Y + R, 2.25), (115.0, Y + R, 2.6), (114.92, Y + R, 2.88)]
+    Q = [P(*p) for p in ps]; C_ = []                                                                                  # la corba (Catmull-Rom), a passos iguals
+    for i in range(len(Q) - 1):
+        a, b_, c, d = Q[max(i - 1, 0)], Q[i], Q[i + 1], Q[min(i + 2, len(Q) - 1)]
+        for j in range(12): t = j / 12; C_.append(.5 * (2 * b_ + (c - a) * t + (2 * a - 5 * b_ + 4 * c - d) * t * t + (3 * b_ - a - 3 * c + d) * t ** 3))
+    C_.append(Q[-1]); s = [0]
+    for a, b_ in zip(C_, C_[1:]): s.append(s[-1] + (b_ - a).length)
+    n = int(s[-1] / .03); co = np.array([v[:] for v in C_]); G_ = [Vector(np.array([np.interp(s[-1] * i / n, s, co[:, e]) for e in range(3)])) for i in range(n + 1)]
+    bm = bmesh.new(); N = 12; ant = None; u = Vector((0, 0, 1))
+    for i, p_ in enumerate(G_):
+        t = (G_[min(i + 1, n)] - G_[max(i - 1, 0)]).normalized(); u = (u - t * u.dot(t)).normalized(); w = t.cross(u); r = R if i % 3 else R * .87        # una anella cada 9 cm
+        fila = [bm.verts.new(p_ + (u * math.cos(k * math.tau / N) + w * math.sin(k * math.tau / N)) * r) for k in range(N)]
+        if ant: [bm.faces.new((ant[k], ant[(k + 1) % N], fila[(k + 1) % N], fila[k])) for k in range(N)]
+        ant = fila
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:]); obj('manega', bm, 'manega', True, L); print('manega', round(s[-1], 1), 'm', flush=True)
+    # els dos racors: el del dipòsit, cargolat, i la boca, amb el coll, dues orelles i el forat
+    C.torn(117.16, Y + .66, 0, [(0, 0), (.21, 0), (.21, .05), (.15, .06), (.15, .24), (.12, .25)], 'acer', 24, (-1, 0, 0), L)
+    for k in range(6): a = k * math.tau / 6; C.torn(117.11, Y + .66 + math.sin(a) * .18, math.cos(a) * .18, [(0, 0), (.02, 0), (.02, .02), (0, .02)], 'ferro', 6, (-1, 0, 0), L)
+    d = Vector((-.24, 0, .97)).normalized(); f = Vector((114.95, Y + R + .025, 2.8)); c = tuple(d)
+    C.torn(*f, [(.118, 0), (.135, .01), (.135, .16), (.15, .17), (.15, .24), (.135, .25), (.135, .34), (.095, .34), (.09, .12), (0, .12)], 'llauto', 28, c, L)
+    for s_ in (-1, 1): q = f + d * .2; l = Vector((d.z, 0, -d.x)) * s_; tub([tuple(q + l * .13), tuple(q + l * .2), tuple(q + l * .21 - d * .13)], .016, 'acer', on=L, rodo=.03, n=8)
 
 
 def pilar(x, z, cap, a=.46, f=.5):
@@ -715,8 +749,8 @@ def desplega(o, marge=.0008):
     bpy.ops.uv.select_all(action='SELECT'); bpy.ops.uv.average_islands_scale(); bpy.ops.object.mode_set(mode='OBJECT')
     d, uvd = o.data, o.data.uv_layers['bake'].data; nm = [q.material.name for q in o.material_slots]
     for p_ in d.polygons:
-        k = .45 if nm[p_.material_index] == 'sostre' or p_.normal.z < -.7 else .55 if p_.normal.y > .7 else 1.
-        if k < 1:
+        k = 2.2 if nm[p_.material_index] in ('manega', 'llauto') else .45 if nm[p_.material_index] == 'sostre' or p_.normal.z < -.7 else .55 if p_.normal.y > .7 else 1.
+        if k != 1:
             for l in p_.loop_indices: uvd[l].uv *= k
     bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.select_all(action='SELECT')
     bpy.ops.uv.pack_islands(rotate=True, rotate_method='CARDINAL', margin_method='FRACTION', margin=marge, shape_method='AABB'); bpy.ops.object.mode_set(mode='OBJECT')
@@ -791,7 +825,7 @@ def imatges():
     VISTES = {'resclosa': ((1.45, 10.4, 5.75), (6.6, 8, 2.2), 64), 'bombes': ((30, 5.1, 5.75), (22, 2.8, 2.6), 57), 'bombes2': ((23.5, 10.1, 5.75), (15.5, 7.8, 2.6), 57),
               'gabia': ((35.35, 9.45, 5.0), (37.4, 7.9, 1.6), 70), 'tunel': ((75, 9.2, 4.9), (70.5, 8, 4.35), 57), 'comptadors': ((27.3, 14.85, 5.8), (23, 13.1, 1.6), 57),
               'menjador': ((5, 14.8, 5.8), (11.5, 13.1, 3), 57), 'oficines': ((4, 19.1, 5.7), (10.5, 17.3, 2.6), 57), 'replà': ((1.6, 19.3, 5.7), (-5.5, 17.2, 1.8), 62),
-              'caseta': ((-15.15, 25.8, 5.8), (-19.4, 24.1, 2.4), 64), 'vidre': ((100.3, 9.4, 7.7), (122, 8.4, 3), 58), 'pista': ((108.4, 8.7, 4.4), (117.6, 6.2, .6), 66),
+              'caseta': ((-15.15, 25.8, 5.8), (-19.4, 24.1, 2.4), 64), 'vidre': ((100.3, 9.4, 7.7), (122, 8.4, 3), 58), 'pista': ((108.4, 8.7, 4.4), (117.6, 6.2, .6), 66), 'manega': ((111.8, 7, 4), (115.4, 4.4, 1.2), 42),
               'cantina': ((12.6, 14.5, 2.9), (7.6, 12.9, 1.6), 50), 'cuineta': ((4.2, 13.9, 2.6), (2, 12.7, .4), 45), 'escriptoris': ((6.6, 18.3, 4.2), (4.4, 17, .9), 55), 'armari': ((28.2, 13.6, 6.), (29.4, 12.9, 4.9), 60),
               'abrics': ((8.1, 8.9, 2.6), (9.9, 8.1, 1.3), 50), 'passadis': ((12.8, 14.9, 5.7), (7, 13, 3.6), 62), 'caixa': ((-17.3, 24.3, 3.7), (-18.35, 23.4, 4.85), 40)}
     for nom, (a, q, f) in VISTES.items():

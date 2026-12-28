@@ -5,7 +5,7 @@
 import * as THREE from 'three/webgpu';
 import { vesteix } from '../portes';
 import { Palanca } from '../palanca';
-import { clamp, abs, float, length, materialOpacity, max, mix, mx_noise_float, positionLocal, positionWorld, smoothstep, texture, uniform, uv, vec2, vec3 } from 'three/tsl';
+import { abs, cameraPosition, clamp, float, fract, length, materialOpacity, max, mix, mx_noise_float, normalize, positionLocal, positionWorld, smoothstep, texture, time, uniform, uv, vec2, vec3 } from 'three/tsl';
 import { silueta } from '../finestra';
 import { tempsJoc } from '../temps';
 import { T } from '../veus';
@@ -300,12 +300,11 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
   const draga = new THREE.Group(); draga.position.set(118.5, 4.15 + 2.88, 0); draga.rotation.y = -Math.PI / 2;
   scene.add(draga); { const l = new THREE.PointLight(0xffe2b8, 500, 60, 1.6); l.position.set(110.5, 13.5, 6); scene.add(l); }
   carregaGlb.loadAsync('models/guarda.glb').then((g) => { g.scene.traverse((o) => { if (o.name.includes('flama')) o.visible = false; if (o instanceof THREE.Mesh) o.castShadow = o.receiveShadow = true; }); draga.add(g.scene); pintaTres(draga); });
-  // la mànega: surt de sota la guarda, s'enrotlla al davant del moll i la boca encara goteja (un toll)
-  const M0 = -2.88, tubM = (ps: THREE.Vector3[]) => { peca(draga, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(ps), 48, 0.085, 12), '#25292d', V(0, 0, 0)).castShadow = true; };
-  for (let k = 0; k < 4; k++) peca(draga, new THREE.TorusGeometry(0.82 - (k % 2) * 0.05, 0.085, 12, 48).rotateX(Math.PI / 2), '#25292d', V(0.9 + Math.sin(k * 2.3) * 0.04, M0 + 0.085 + k * 0.15, 3.1 + Math.cos(k * 3.1) * 0.04)).castShadow = true;
-  tubM([V(0, -2.2, 0.3), V(0.02, -2.6, 0.55), V(-0.05, M0 + 0.09, 1.1), V(-0.45, M0 + 0.085, 1.9), V(-0.35, M0 + 0.12, 2.6), V(-0.1, M0 + 0.35, 3.0), V(0.1, M0 + 0.56, 3.25)]);
-  tubM([V(1.72, M0 + 0.53, 3.1), V(1.78, M0 + 0.35, 3.5), V(1.8, M0 + 0.12, 3.8), V(2.1, M0 + 0.085, 4.05), V(2.6, M0 + 0.085, 3.95)]); { const o = peca(draga, new THREE.CylinderGeometry(0.115, 0.115, 0.22, 20).rotateZ(Math.PI / 2), '#a8762f', V(2.68, M0 + 0.115, 3.93)); o.rotation.y = 0.2; }
-  { const toll = new THREE.Mesh(new THREE.CircleGeometry(0.5, 32).rotateX(-Math.PI / 2).scale(1.3, 1, 0.8), new THREE.MeshStandardNodeMaterial({ color: '#0b0e10', roughness: 0.05, transparent: true, opacity: 0.75, depthWrite: false })); toll.position.set(3.1, M0 + 0.012, 3.75); toll.receiveShadow = true; draga.add(toll); }
+  // la mànega és a l'acabat (models/sales.py, manega()); aquí, el toll de la boca, que encara regalima: la vora irregular, i una ona que en surt de tant en tant
+  { const q: any = positionWorld.xz.sub(vec2(114.78, 3.5)), r: any = length(q.mul(vec2(1.25, 0.85))).add(mx_noise_float(q.mul(1.9)).mul(0.2)).add(mx_noise_float(q.mul(6)).mul(0.04)), d: any = length(positionWorld.xz.sub(vec2(114.86, 3.18))), f: any = fract(time.mul(0.45)), ona: any = smoothstep(0.05, 0, d.sub(f.mul(0.6)).abs()).mul(float(1).sub(f));
+    const m = new THREE.MeshStandardNodeMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }), mira: any = float(1).sub(normalize(cameraPosition.sub(positionWorld)).y), reflex: any = mira.pow(2).mul(mx_noise_float(q.mul(vec2(0.9, 2.2)).add(5)).mul(0.35).add(0.75));
+    m.colorNode = vec3(0.012, 0.014, 0.014); m.roughnessNode = float(0.08); m.emissiveNode = vec3(0.1, 0.1, 0.09).mul(reflex).add(vec3(0.16, 0.15, 0.13).mul(ona)); m.opacityNode = smoothstep(0.56, 0.5, r).mul(0.9);
+    const toll = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 2).rotateX(-Math.PI / 2), m); toll.position.set(114.78, 4.158, 3.5); toll.receiveShadow = true; scene.add(toll); }
   b.grup = 'tot';
 
   b.fes();
