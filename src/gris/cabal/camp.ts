@@ -1,6 +1,7 @@
 /** El que es veu de Cabal per fora: la llum i la pols, el terra, el cel amb el raig, i el camp en caixes grises (o amb l'acabat: acabat.ts). */
 import * as THREE from 'three/webgpu';
-import { Fn, cameraPosition, color, float, fog, mix, mx_fractal_noise_float, mx_noise_float, normalize, positionView, positionWorld, renderGroup, sin, smoothstep, uniform, vec3 } from 'three/tsl';
+import { Fn, attribute, cameraPosition, color, dot, float, fog, max, mix, mx_fractal_noise_float, mx_noise_float, normalize, positionView, positionWorld, reflect, renderGroup, sin, smoothstep, sub, transformNormalToView, uniform, vec2, vec3 } from 'three/tsl';
+import { ones } from '../../aigua';
 import type { Acabat } from './acabat';
 import { AMPLE, BARANES, CANAL, CANONADES, DIPOSITS, EDIFICIS, H_DIP, LIMIT, LLOCS, PONTS, PORTES, REIXA, R_DIP, mursBarana, trams, type Pont } from './formes';
 
@@ -28,9 +29,19 @@ export class Camp {
     this.sol.position.set(-60, 90, 50); this.sol.castShadow = true; this.sol.shadow.mapSize.set(2048, 2048); const c = this.sol.shadow.camera; c.left = c.bottom = -48; c.right = c.top = 48; c.near = 10; c.far = 260; this.sol.shadow.bias = -0.0004; this.sol.shadow.normalBias = 0.05; scene.add(this.sol, this.sol.target, this.cel);
     this.terra(); scene.add(this.gris);
     if (art) art.munta(this); else this.caixes();
-    // l'aigua del canal
-    const ma = new THREE.MeshStandardNodeMaterial({ roughness: 0.12 }); ma.colorNode = Fn(() => { const p = positionWorld.xz.mul(1.4), n = mx_noise_float(vec3(p.x, p.y.add(this.aigua.mul(2.2)), this.aigua.mul(0.4))).mul(0.5).add(0.5); return mix(vec3(0.035, 0.085, 0.09), vec3(0.16, 0.27, 0.26), n.pow(2.5)); })();
-    for (const t of trams(CANAL)) { const m = new THREE.Mesh(new THREE.PlaneGeometry(t.l + 2, AMPLE).rotateX(-Math.PI / 2), ma); m.position.set(t.x, 0.72, t.z); m.rotation.y = t.gir; scene.add(m); } { const m = new THREE.Mesh(new THREE.PlaneGeometry(24, 14).rotateX(-Math.PI / 2), ma); m.position.set(10.7, 0.72, 90); scene.add(m); }
+    // (1767) l'aigua del canal: corre cap al nord, reflecteix el cel del camp (la calma, la pols o la tempesta) i, mirada de dalt, deixa veure el fons
+    const ma = new THREE.MeshStandardNodeMaterial({ roughness: 0.2 }), dir: any = attribute('corrent', 'vec2'), w = positionWorld.xz, al: any = dot(w, dir), tr: any = w.x.mul(dir.y).sub(w.y.mul(dir.x)), v = normalize(cameraPosition.sub(positionWorld)), lluny = positionWorld.sub(cameraPosition).length();
+    const corre = vec2(tr, al.sub(this.aigua.mul(1.1))), m0: any = ones(corre.mul(vec2(3.4, 2.2)), mix(float(0.42), float(0.10), smoothstep(8, 70, lluny))), n = normalize(vec3(m0.x.mul(dir.y).add(m0.z.mul(dir.x)), m0.y, m0.z.mul(dir.y).sub(m0.x.mul(dir.x))));
+    ma.normalNode = transformNormalToView(n); const f = sub(1, max(dot(v, n), 0)).pow(5).mul(0.9).add(0.04).toVar(), alt = reflect(v.negate(), n).y.abs();
+    ma.colorNode = Fn(() => {
+      const cami = float(0.55).div(v.y.max(0.18)), q = w.sub(v.xz.mul(cami)).add(n.xz.mul(0.25)).toVar(), llosa = smoothstep(0.015, 0.05, dot(q, dir).div(2.4).fract().sub(0.5).abs());
+      const fons = mix(vec3(0.10, 0.12, 0.085), vec3(0.27, 0.27, 0.21), mx_fractal_noise_float(vec3(q.x.mul(1.3), q.y.mul(1.3), 4), 3).mul(0.6).add(0.5).clamp(0, 1)).mul(llosa.mul(0.45).add(0.55));
+      const escuma = smoothstep(0.55, 0.95, mx_noise_float(vec2(tr.mul(9), corre.y.mul(0.9))).add(mx_noise_float(vec2(tr.mul(23), corre.y.mul(3))).mul(0.6))).mul(smoothstep(60, 12, lluny));
+      return mix(mix(vec3(0.03, 0.065, 0.062), fons, cami.mul(-1.15).exp()), vec3(0.5, 0.54, 0.52), escuma.mul(0.35)).mul(sub(1, f));
+    })();
+    ma.emissiveNode = mix(this.tint as any, vec3(0.50, 0.52, 0.52), smoothstep(0.02, 0.3, alt).mul(this.clar as any)).mul(f).mul(0.85);
+    const pla = (ll: number, am: number, x: number, y: number, z: number, gir: number, d: [number, number]) => { const g = new THREE.PlaneGeometry(ll, am).rotateX(-Math.PI / 2); g.setAttribute('corrent', new THREE.Float32BufferAttribute([0, 1, 2, 3].flatMap(() => d), 2)); const o = new THREE.Mesh(g, ma); o.position.set(x, y, z); o.rotation.y = gir; o.receiveShadow = true; scene.add(o); };
+    trams(CANAL).forEach((t, i) => pla(t.l + 2, AMPLE, t.x, 0.72 + i * 0.002, t.z, t.gir, [(t.a[0] - t.b[0]) / t.l, (t.a[1] - t.b[1]) / t.l])); pla(24, 14, 10.7, 0.718, 90, 0, [0, -1]);
   }
   private cel0: THREE.Mesh;
   private terra(): void {
