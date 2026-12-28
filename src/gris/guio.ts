@@ -342,7 +342,7 @@ export class Guio {
     a('trapaDins', 'trapa', trapa.clone().add(new THREE.Vector3(0, -1.2, 0.3)), 'taller', () => !this.vist.has('trapa'), () => { obreTrapa(); this.vist.add('trapa'); }, 1.9, [0.8, 0.15, 1.75], 0, trapa);      // des de l'escala
 
     a('llibreta', 'llibreta', casa.llibreta, 'cuina', () => true, () => this.veu('llibreta', 'i-llibreta'), 1.7, [0.2, 0.04, 0.16], 0, casa.llibreta.clone().setY(CASA.y + 0.812));
-    a('rebut', 'rebut', casa.rebut, 'cuina', () => true, () => this.veu('rebut', 'i-rebut', ...(this.vist.has('connectada') && this.radio ? ['v-rebut' as const] : [])), 1.6, [0.14, 0.18, 0.03]);      // (1577)
+    a('rebut', 'rebut', casa.rebut, 'cuina', () => true, () => this.veu('rebut', 'i-rebut', ...(!this.sobre.has('bona') && this.vist.has('gota') ? ['i-rebut2' as const] : []), ...(this.vist.has('connectada') && this.radio ? ['v-rebut' as const] : [])), 1.6, [0.14, 0.18, 0.03]);      // (1577)
     a('cadira', 'cadira', casa.cadira, 'cuina', () => true, () => this.veu('cadira', 'i-cadira'), 1.1, [0.28, 0.5, 0.28]);
     a('bomba', 'bomba', casa.valvula.mesh.position, 'cuina', () => !this.vist.has('bomba'), () => this.veu('bomba', this.pas ? 'i-bomba' : 'i-bomba-quieta'));
     a('bombaTreu', 'bombaTreu', casa.valvula.mesh.position, 'cuina', () => this.vist.has('bomba') && !this.sobre.has('bona'), () => this.afluixa());
@@ -587,7 +587,7 @@ export class Guio {
   private fePresa(a: (id: string, nom: Accio['nom'], on: THREE.Vector3, zona: Zona, si: () => boolean, fes: () => void, abast: number, m: Caixa['m'], gir: number, c?: THREE.Vector3) => unknown) {
     a('caseta', 'caseta', aPresa(-12.2, 24.9, -0.4), 'fora', () => true, () => this.veu('caseta', 'i-caseta', 'i-caseta2'), 2.1, [0.25, 0.76, 1.31], GIR_PRESA, aPresa(-12.2, 25.45, -0.4));
     a('comporta', 'comporta', aPresa(-29, 24.1, 4), 'fora', () => true, () => { this.so.cop(220, 0.3, 0.4); this.veu('comporta', 'i-comporta', 'i-comporta2'); }, 2.2, [0.5, 0.5, 0.14], GIR_PRESA, aPresa(-29, 23.8, 3.3));
-    a('vall', 'vall', aPresa(5.5, 24.3, 4.8), 'fora', () => true, () => this.veu('vall', ...(this.fase === 'acte4' ? ['i-vall-puja', 'i-vall-puja2'] as const : (this.atm.aigua.value as number) < 9 ? ['i-vall-baix', 'i-vall-baix2'] as const : ['i-vall', 'i-vall2'] as const)), 1.9, [1.15, 0.12, 0.2], GIR_PRESA, aPresa(5.5, 24.5, 4.95));
+    a('vall', 'vall', aPresa(5.5, 24.3, 4.8), 'fora', () => true, () => this.veu('vall', ...(this.fase === 'acte4' ? ['i-vall-puja', 'i-vall-puja2'] as const : (this.atm.aigua.value as number) < 9 ? ['i-vall-baix', 'i-vall-baix2'] as const : ['i-vall', 'i-vall2', 'i-vall3', ...(this.vist.has('caseta') ? ['i-vall4' as const] : [])] as const)), 1.9, [1.15, 0.12, 0.2], GIR_PRESA, aPresa(5.5, 24.5, 4.95));
   }
 
   /** L'antena. Abans del segon acte només es mira: encara no se sap que faci falta. */
