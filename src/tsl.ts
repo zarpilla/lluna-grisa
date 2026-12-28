@@ -1,6 +1,6 @@
 /** Ajudes per als shaders. */
 import * as THREE from 'three/webgpu';
-import { vec3, smoothstep, sub, positionWorld, positionView, normalView, faceDirection, length, float } from 'three/tsl';
+import { vec2, vec3, mx_cell_noise_float, smoothstep, sub, positionWorld, positionView, normalView, faceDirection, length, float } from 'three/tsl';
 import { soroll as mx_noise_float, fractal } from './soroll-pantalla';
 
 /** Un color escrit com a sRGB (com els de Blender o d'una paleta), passat a l'espai lineal on calculen els shaders. */
@@ -28,6 +28,15 @@ export const rocaArran = (p: any): { gra: any; esq: any } => {
   const gra = fractal(p.mul(vec3(2.9, 4.6, 2.9)), 4).toVar(), tort = p.add(gra.mul(0.16));
   const e1 = mx_noise_float(tort.mul(vec3(0.85, 1.5, 0.85))).abs(), e2 = mx_noise_float(tort.mul(vec3(2.1, 3.1, 2.1)).add(31)).abs();
   return { gra, esq: smoothstep(0.0, 0.035, e1).mul(smoothstep(0.0, 0.05, e2).mul(0.5).add(0.5)).toVar() };
+};
+
+/** (1763) Pedretes rodones, una a cada casella de `mida` metres com a molt (`quantes`: a quina part de les caselles n'hi ha): on n'hi ha (`k`, 0 a 1), el gruix (`alt`,
+ * 0 a la vora i 1 al mig) i el to de cada una. `tort`, un soroll que les fa irregulars. La distància es mesura damunt del pendent (`n`, la normal), i no s'hi estiren. */
+export const pedretes = (xz: any, n: any, mida: number, quantes: any, tort: any, llavor = 0): { k: any; alt: any; to: any } => {
+  const q = xz.div(mida).add(llavor), c = q.floor().toVar(), a = mx_cell_noise_float(c.add(0.5)).toVar(), b = mx_cell_noise_float(c.add(vec2(71.5, 13.5))), e = mx_cell_noise_float(c.add(vec2(19.5, 97.5))).toVar();
+  const r = e.mul(0.2).add(0.12).toVar(), d = q.sub(c).sub(vec2(a, b).sub(0.5).mul(sub(0.96, r.mul(2))).add(0.5)).toVar();
+  const l = length(vec3(d.x, n.x.mul(d.x).add(n.z.mul(d.y)).div(n.y.max(0.3)), d.y.mul(a.mul(0.6).add(1)))).div(r).add(tort.mul(0.55)).toVar(), hi = e.mul(7.3).add(a).fract().lessThan(quantes).select(float(1), float(0));
+  return { k: sub(1, smoothstep(0.8, 1, l)).mul(hi), alt: sub(1, l.mul(l)).max(0).sqrt().mul(hi), to: b };
 };
 
 /** On hi ha prat (1) i on és terra pelada (0), a (x, z). L'herba i el color del terreny en fan servir el mateix. */

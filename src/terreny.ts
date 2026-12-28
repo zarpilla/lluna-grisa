@@ -5,11 +5,11 @@
  */
 import * as THREE from 'three/webgpu';
 import RAPIER from '@dimforge/rapier3d-compat';
-import { Fn, vec3, float, mix, smoothstep, positionWorld, normalWorld, cameraPosition, texture, ivec2, floor, Discard, If, uniform, clamp, positionLocal, length, vec2 } from 'three/tsl';
+import { Fn, vec3, float, mix, smoothstep, sub, positionWorld, normalWorld, normalWorldGeometry, cameraPosition, texture, ivec2, floor, Discard, If, uniform, clamp, positionLocal, length, vec2 } from 'three/tsl';
 import { soroll as mx_noise_float, fractal as mx_fractal_noise_float } from './soroll-pantalla';
 import type { Atmosfera } from './atmosfera';
 import type { Peticio, Resposta } from './tros-worker';
-import { cs, baixa, prat, contacte, relleu, rocaArran } from './tsl';
+import { cs, baixa, prat, contacte, pedretes, relleu, rocaArran } from './tsl';
 import { detall } from './detall';
 
 export interface InfoMon { /** Els trossos de fora del quadrat («i_j», amb j negativa). */ mes?: string[]; mida: number; tros: number; n: number; mostres: number; base: number; escala: number; lluny: { mida: number; n: number }; llac: { x: number; z: number; rx: number; rz: number; fons: number }; /** Si n'hi ha, l'aigua surt d'aigua.bin i no d'una el·lipse. */ aigua?: { n: number; mida: number } }
@@ -104,14 +104,22 @@ export class Terreny {
         // de prop, terrossos, brossa seca i pedretes: on no hi ha herba, quedava d'un sol color (1708)
         const prop = smoothstep(90, 14, length(p.sub(cameraPosition))).toVar();
         If(prop.greaterThan(0), () => {
-          const t1 = mx_noise_float(xz.mul(3.1)), t2 = mx_noise_float(xz.mul(11)), brossa = smoothstep(0.32, 0.5, mx_noise_float(vec2(xz.x.mul(26), xz.y.mul(9))).abs());
-          const pedra = smoothstep(0.50, 0.58, mx_noise_float(xz.mul(6.3).add(41))).mul(smoothstep(-0.1, 0.35, mx_noise_float(xz.mul(0.5).add(9))));
-          c.mulAssign(mix(float(1), t1.mul(0.3).add(t2.mul(0.28)).add(1), prop)); c.assign(mix(c, sec.mul(1.12), brossa.mul(0.45).mul(prop))); c.assign(mix(c, cs(0.52, 0.49, 0.44), pedra.mul(0.75).mul(prop)));
+          const t1 = mx_noise_float(xz.mul(3.1)), t2 = mx_noise_float(xz.mul(11)).toVar(), d = length(p.sub(cameraPosition)).toVar();
+          c.mulAssign(mix(float(1), t1.mul(0.2).add(t2.mul(0.22)).add(1), prop));
+          // (1763) la brossa, palletes fines i cap on vol cada clapa; les pedretes, rodones i de mida creïble (de lluny, només les grosses). Abans tot plegat semblava roba de camuflatge
+          If(d.lessThan(45), () => {
+            const seca = smoothstep(26, 8, d).toVar(), clapa = smoothstep(-0.25, 0.45, mx_noise_float(xz.mul(0.5).add(9))).toVar(), g1 = pedretes(xz, normalWorld, 0.22, clapa.mul(0.3), t2);
+            If(seca.greaterThan(0), () => {
+              const brossa = smoothstep(0.42, 0.62, mx_noise_float(mix(vec2(xz.x.mul(70), xz.y.mul(13)), vec2(xz.x.mul(13), xz.y.mul(70)), fi.greaterThan(0.5).select(float(1), float(0))))).mul(seca), g2 = pedretes(xz, normalWorld, 0.08, clapa.mul(0.5).add(0.08), t2, 37);
+              c.assign(mix(c, sec.mul(1.12), brossa.mul(0.25))); c.assign(mix(c, mix(cs(0.30, 0.28, 0.26), cs(0.46, 0.43, 0.385), g2.to), g2.k.mul(0.7).mul(seca)));
+            });
+            c.assign(mix(c, mix(cs(0.30, 0.28, 0.26), cs(0.47, 0.44, 0.40), g1.to).mul(t2.mul(0.25).add(1)), g1.k.mul(0.85).mul(smoothstep(45, 15, d))));
+          });
         });
       });
       // la roca de les parets (1370): estrats que fan ones, xaragalls que baixen i gra; més clara que abans, perquè a l'ombra no quedi negra
       If(quantPla.lessThan(1), () => {
-        const base = mix(cs(0.36, 0.33, 0.31), cs(0.52, 0.47, 0.42), mx_fractal_noise_float(vec3(p.x.mul(0.15), p.y.mul(0.6), p.z.mul(0.15)), 3).mul(0.5).add(0.5));
+        const base = mix(cs(0.36, 0.33, 0.31), cs(0.52, 0.47, 0.42), mx_fractal_noise_float(vec3(p.x.mul(0.27), p.y.mul(0.6), p.z.mul(0.27)), 3).mul(0.5).add(0.5));
         const ona = mx_noise_float(vec3(p.x.mul(0.011), p.y.mul(0.004), p.z.mul(0.011))).mul(7);
         const fase = p.y.mul(0.3).add(p.x.mul(0.035)).add(ona), fina = p.y.mul(1.15).add(ona.mul(1.7)).sin().mul(0.35);
         const estrat = smoothstep(-0.9, 1.1, fase.sin().add(fina).add(mx_noise_float(vec3(p.x.mul(0.06), p.y.mul(0.9), p.z.mul(0.06))).mul(0.8)));
@@ -119,8 +127,8 @@ export class Terreny {
         const xarag = smoothstep(0.2, 0.7, mx_noise_float(vec3(p.x.mul(0.17), p.y.mul(0.018), p.z.mul(0.17))));
         const gra = mx_noise_float(p.mul(2.2)).mul(0.08).add(0.96);
         const roca = base.mul(capa).mul(mix(float(1), float(0.7), xarag)).mul(gra).toVar();
-        // de prop (el vol pel congost passa a tocar de les parets), blocs i esquerdes: si no, es veia llisa i borrosa (1671)
-        const prop = smoothstep(95, 25, length(p.sub(cameraPosition))).toVar();
+        // de prop (el vol pel congost passa a tocar de les parets), blocs i esquerdes: si no, es veia llisa i borrosa (1671, i des de més lluny a la 1761)
+        const prop = smoothstep(150, 45, length(p.sub(cameraPosition))).toVar();
         If(prop.greaterThan(0), () => {
           const bloc = mx_fractal_noise_float(vec3(p.x.mul(0.8), p.y.mul(1.5), p.z.mul(0.8)), 4), esq = mx_noise_float(vec3(p.x.mul(0.3).add(bloc.mul(0.35)), p.y.mul(0.75), p.z.mul(0.3))).abs();
           roca.mulAssign(mix(float(1), bloc.mul(0.55).add(1).mul(mix(float(0.76), float(1), smoothstep(0.0, 0.04, esq))), prop));
@@ -174,9 +182,15 @@ export class Terreny {
       });
       // (1742) el terra pla, arran: els terrossos i les pedretes del color, amb una mica de gruix
       const sota = smoothstep(16, 5, length(p.sub(cameraPosition))).mul(smoothstep(0.6, 0.8, normalWorld.y)).toVar();
-      If(sota.greaterThan(0), () => { h.addAssign(mx_noise_float(p.xz.mul(11)).mul(0.012).add(mx_noise_float(p.xz.mul(27)).mul(0.006)).add(smoothstep(0.50, 0.58, mx_noise_float(p.xz.mul(6.3).add(41))).mul(0.014)).mul(sota)); });
+      If(sota.greaterThan(0), () => { const t2 = mx_noise_float(p.xz.mul(11)).toVar(); h.addAssign(t2.mul(0.012).add(mx_noise_float(p.xz.mul(27)).mul(0.006)).add(pedretes(p.xz, normalWorld, 0.22, smoothstep(-0.25, 0.45, mx_noise_float(p.xz.mul(0.5).add(9))).mul(0.3), t2).alt.mul(0.03)).mul(sota)); });
       return relleu(h);
     })();
+    // (1761) a les parets, l'ombra es mira una mica enfora: la malla fa cares planes i la normal no, i on el sol passa arran cada cara s'ombrejava a si
+    // mateixa (files de punts a les arestes). A terra no es toca, que l'ombra dels peus se separaria
+    m.receivedShadowPositionNode = positionWorld.add(normalWorldGeometry.mul(sub(1, smoothstep(0.62, 0.85, normalWorldGeometry.y)).mul(length(positionWorld.sub(cameraPosition)).mul(0.02).add(0.3).min(4))));
+    // i on el sol passa arran del tot s'apaga a poc a poc, que no quedin ratlles de llum
+    const paret = sub(1, smoothstep(0.62, 0.85, normalWorldGeometry.y)), arran = smoothstep(0.02, 0.2, normalWorldGeometry.dot(atm.solDir as any));
+    m.receivedShadowNode = ((s: any) => s.mul(mix(float(1), arran, paret))) as any;
     m.roughnessNode = Fn(() => {
       const b = baixa(this.atm.aigua.sub(0.1), this.atm.aigua.add(0.3), positionWorld.y); if (!this.info.aigua) return mix(float(0.95), float(0.55), b);
       // el llim del fons buidat encara brilla una mica, menys a les clapes seques
