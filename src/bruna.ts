@@ -219,7 +219,8 @@ export class Bruna {
       const k = t.d / g.fons + t.v * 0.3; t.on ??= (t.v > 0.05 ? Math.ceil(k) : t.v < -0.05 ? Math.floor(k) : Math.round(k)) * g.fons; obj = THREE.MathUtils.clamp((t.on - t.d) * 5, -0.5, 0.5);
     }
     if (t.d >= fins && obj > 0) obj = 0;
-    t.v += (obj - t.v) * (1 - Math.exp(-dt * 10)); t.d += t.v * dt; t.costat.multiplyScalar(Math.exp(-dt * 3)); t.dy *= Math.exp(-dt * 10);
+    t.v += (obj - t.v) * (1 - Math.exp(-dt * 10)); t.d += t.v * dt; { const c = g.barana.cap, l = c.length(), v = c.clone().multiplyScalar(THREE.MathUtils.clamp(l - 0.55, 0, 0.26) / l); t.costat.sub(v).multiplyScalar(Math.exp(-dt * 3)).add(v); }      // (1741) a l'abast de la barana: pel mig, el braç no hi arribava
+    t.dy *= Math.exp(-dt * 10);
     const abans = this.pos.clone(); this.pos.copy(g.peu).addScaledVector(g.dir, t.d).add(t.costat).setY(alçada(t.d) + t.dy);
     this.vel.copy(this.pos).sub(abans).divideScalar(Math.max(dt, 1e-4));
     this.body.setNextKinematicTranslation({ x: this.pos.x, y: this.pos.y + ALCADA / 2, z: this.pos.z });
@@ -684,10 +685,16 @@ export class Bruna {
     // la mà de la banda de la barana hi llisca, una mica per davant del cos
     const b = g.barana, sg = Math.sign(amunt) || 1, h = t.d + (sg > 0 ? 0.26 : -0.20), p = w * S(t.d, 0.1, 0.5) * (1 - S(h, b.fi - 0.45, b.fi - 0.05)); if (p < 0.01) return;
     const c = b.cap.dot(esq) > 0 ? 'L' : 'R', s = c === 'L' ? 1 : -1, fora = b.cap.clone().normalize(), pend = g.alt / g.fons * sg;
-    T.copy(g.peu).addScaledVector(g.dir, h).add(b.cap).addScaledVector(fora, -0.02).setY(g.peu.y + b.alt + (h * g.alt) / g.fons + 0.05);
+    // (1741) agafada de debò: el palmell a sobre del tub, de través, i els dits que l'enrosquen per fora i per sota
+    const av = davant.clone().setY(pend).normalize(), dalt = new THREE.Vector3(0, 1, 0).addScaledVector(av, -av.y).normalize(), cap = fora.clone().multiplyScalar(0.85).addScaledVector(av, 0.5).normalize();
+    T.copy(g.peu).addScaledVector(g.dir, h).add(b.cap).setY(g.peu.y + b.alt + (h * g.alt) / g.fons).addScaledVector(cap, -0.075).addScaledVector(dalt, 0.05);
     P.copy(davant).multiplyScalar(sg > 0 ? -0.15 : -1).addScaledVector(fora, 0.25).setY(-1.1); this.doblega(`${c} UpperArm`, `${c} Forearm`, `${c} Hand`, T, P, p);
-    const av = davant.clone().setY(pend).normalize(); this.giraMon(`${c} Forearm`, this.eix(`${c} Forearm`, `${c} Hand`), -s * 0.6 * p); this.apuntaMon(`${c} Hand`, `${c} Finger2`, P.copy(av).addScaledVector(fora, 0.35), p); this.giraMon(`${c} Hand`, this.eix(`${c} Hand`, `${c} Finger2`), -s * 0.7 * p);
-    for (const i of [1, 2, 3, 4]) { this.apuntaMon(`${c} Finger${i}`, `${c} Finger${i}1`, P.copy(av).multiplyScalar(0.5).add(fora).setY(P.y - 0.35), p); this.apuntaMon(`${c} Finger${i}1`, `${c} Finger${i}2`, P.copy(av).multiplyScalar(0.2).addScaledVector(fora, 0.2).setY(-1), p); }
+    this.apuntaMon(`${c} Hand`, `${c} Finger2`, P.copy(cap).addScaledVector(dalt, -0.12), p);
+    const d = this.eix(`${c} Hand`, `${c} Finger2`), pla = (v: THREE.Vector3) => v.addScaledVector(d, -v.dot(d)).normalize(), ara = pla(this.eix(`${c} Finger4`, `${c} Finger1`)), vol = pla(av.clone());
+    const gir = Math.atan2(ara.clone().cross(vol).dot(d), ara.dot(vol)); this.giraMon(`${c} Forearm`, this.eix(`${c} Forearm`, `${c} Hand`), gir * 0.45 * p); this.apuntaMon(`${c} Hand`, `${c} Finger2`, P.copy(cap).addScaledVector(dalt, -0.12), p);
+    { const a2 = pla(this.eix(`${c} Finger4`, `${c} Finger1`)); this.giraMon(`${c} Hand`, d, Math.atan2(a2.clone().cross(vol).dot(d), a2.dot(vol)) * p); }
+    for (const i of [1, 2, 3, 4]) { this.apuntaMon(`${c} Finger${i}`, `${c} Finger${i}1`, P.copy(fora).multiplyScalar(0.55).addScaledVector(dalt, -0.85), p); this.apuntaMon(`${c} Finger${i}1`, `${c} Finger${i}2`, P.copy(fora).multiplyScalar(-0.75).addScaledVector(dalt, -0.6), p); }
+    this.apuntaMon(`${c} Finger0`, `${c} Finger01`, P.copy(av).multiplyScalar(0.6).addScaledVector(dalt, -0.7).addScaledVector(fora, 0.2), p);
   }
 
   /** Mentre camina, el cap no va clavat: mira una mica cap aquí i cap allà. */

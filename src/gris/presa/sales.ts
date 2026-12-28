@@ -25,7 +25,7 @@ const escala = (x: number, y: number, z: number, n: number, alt: number, fons: n
 export const ESCALES: Graons[] = [
   escala(21.6, 2, 4.9, 27, 5 / 27, 6.1 / 27, 0.7),          // de les bombes a la passera
   escala(1, 12, 4.95, 24, 4.4 / 24, 0.25, 0.8),             // del menjador a les oficines
-  escala(-6.2, 16.4, 1.3, 37, 6.8 / 37, 8.7 / 37, 0.75),    // de les oficines a la caseta
+  escala(-6.2, 16.4, 1.3, 37, 6.8 / 37, 8.7 / 37, 0.78),    // de les oficines a la caseta
 ];
 
 /** Un text pintat en una placa de xapa (1698): els cantells pelats, quatre cargols amb el regalim, i a la paret, l'ombra que hi fa. Les de `px` gros (un
@@ -124,7 +124,8 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
   const barana = (a: THREE.Vector3, c: THREE.Vector3) => {
     const l = a.distanceTo(c), q = new THREE.Quaternion().setFromUnitVectors(V(1, 0, 0), c.clone().sub(a).normalize());
     for (const h of [0.5, 0.95]) { const m = peca(scene, cil(0.022, l, 'x'), '#3c4248', a.clone().lerp(c, 0.5).setY((a.y + c.y) / 2 + h)); m.quaternion.copy(q); }
-    const n = Math.max(1, Math.round(l / 1.2)); for (let i = 0; i <= n; i++) peca(scene, cil(0.018, 0.95, 'y'), '#3c4248', a.clone().lerp(c, i / n).add(V(0, 0.475, 0)));
+    const n = Math.max(1, Math.round(l / 1.2)); for (let i = 0; i <= n; i++) { const o = a.clone().lerp(c, i / n), sota = a.y === c.y ? 0 : 0.2;      // (1741) a les escales, el muntant travessa el graó fins a la zanca: acabava a l'aire; al pla, una platina
+      peca(scene, cil(0.018, 0.95 + sota, 'y'), '#3c4248', o.clone().add(V(0, (0.95 - sota) / 2, 0))); if (!sota) peca(scene, cil(0.045, 0.014, 'y'), '#3c4248', o.add(V(0, 0.007, 0))); }
     if (a.y === c.y) b.solta((a.x + c.x) / 2, a.y, (a.z + c.z) / 2, Math.abs(a.x - c.x) + 0.06, 1, Math.abs(a.z - c.z) + 0.06, FERRO).mesh.visible = false;
   };
 
