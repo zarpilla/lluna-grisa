@@ -91,7 +91,7 @@ const accions: Accio[] = [
   { id: 'portaMenjador', nom: () => 'prPorta', on: V(19.9, 13, 4.9), abast: 1.3, si: () => e.porta < 0.5, fes: () => { if (e.gent === 'fora') { e.porta = 1; so.cop(700, 0.2, 0.3); } else C('pr-ara-no'); } },
   { id: 'sopa', nom: () => 'prSopa', on: V(8, 12.8, 1.9), abast: 1.9, si: () => true, fes: () => C('pr-sopa4') },
 
-  { id: 'draga', nom: () => 'prVidre', on: V(107.9, 8.4, 4.35), abast: 2.2, si: () => true, fes: () => fet.has('draga') ? C('pr-draga4') : C('pr-draga', 'pr-draga2', 'pr-draga3') },      // (de prop, una cosa nova: 1478)
+  { id: 'draga', nom: () => 'prVidre', on: V(107.9, 8.4, 4.35), abast: 2.2, si: () => true, fes: () => void miraGuarda(...(fet.has('draga') ? ['pr-draga4'] as const : ['pr-draga', 'pr-draga2', 'pr-draga3'] as const)) },      // (de prop, una cosa nova: 1478)
 
   ...[0, 1, 2].map((i): Accio => ({ id: 'vidre' + i, nom: () => (['prVidreA', 'prVidreB', 'prVidreC'] as const)[i], on: V([9.4, 11, 12.6][i], 17.3, 4.36), abast: 1.15, si: () => !e.planol && e.vidres[i] !== 0, fes: () => {
     if (fet.has('vidres') && veus.comentant_) veus.avanca();      // (1621) el comentari del primer vidre passa: si no, en córrer el segon semblava que es repetia
@@ -247,7 +247,7 @@ function mou(dt: number): void {
   if (e.final >= 0) s.portaCaseta.mesh.position.z = damp(s.portaCaseta.mesh.position.z, 5, 3, dt);
 }
 /** El pla de la taula de llum, amb el dibuix sencer, o el de la vàlvula mestra (1660); null, la càmera de sempre. */
-let cine: 'taula' | 'mestra' | null = null; const pla = { x: 0 }; let ensenyada = e.planol;
+let cine: 'taula' | 'mestra' | 'guarda' | null = null; const pla = { x: 0 }; let ensenyada = e.planol;
 /** Quants segons triga el canvi de torn, si l'Iri no atura Aqua. */
 const TORN = 70;
 /** Les dues ombres: s'alcen, surten del menjador, passen per davant de l'armari i s'enduen la gàbia. No surten fins que l'Iri s'ha amagat. */
@@ -267,6 +267,10 @@ function gent(dt: number): void {
 }
 let passaAbans = 0, encara = 0;
 
+/** (1746) Pel vidre del túnel, la guarda sencera, mentre en parlen: des del pla de sempre, el sostre la tallava. */
+const GUARDA = { pos: V(108.1, 8.5, 4.4), mira: V(116.6, 7.35, 4.3) };
+async function miraGuarda(...ids: Parameters<Veus['diu']>): Promise<void> { un('draga', () => {}); cine = 'guarda'; await veus.diu(...ids); if (cine === 'guarda') cine = null; }
+
 /** Els comentaris en arribar a cada lloc. */
 function arriba(z: Zona): void {
   if (z === 'resclosa' && INICI === 'resclosa') un('entra', () => L('pr-entra', 'pr-entra2'));
@@ -274,7 +278,7 @@ function arriba(z: Zona): void {
   if (z === 'gabia') un('gabia', () => L('pr-gabia'));
   if (z === 'comptadors' && e.gent === 'sopen' && bruna.pos.x < 33) un('comptadors', () => L('pr-comptadors', 'pr-comptadors2', 'pr-comptadors3', 'pr-comptadors3b', 'pr-comptadors4'));
   if (z === 'menjador' && bruna.pos.x < 10.6 && bruna.pos.y < 12.5) un('sopa', () => L('pr-sopa', 'pr-sopa2', 'pr-sopa3'));
-  if (z === 'vidre') un('draga', () => L('pr-draga', 'pr-draga2', 'pr-draga3'));
+  if (z === 'vidre') un('draga', () => void miraGuarda('pr-draga', 'pr-draga2', 'pr-draga3'));
   if (z === 'oficines' && bruna.pos.x > 1) un('oficina', () => L('pr-oficina', 'pr-oficina2', 'pr-oficina3'));
   if (z === 'oficines' && bruna.pos.x > 15.3) un('fins', () => C('pr-fins-aqui'));
   if (z === 'caseta') un('caseta', () => L('pr-caseta'));
@@ -321,7 +325,9 @@ await renderer.setAnimationLoop(() => {
   zonaAra = z; arriba(z); if (!fet.has('st-' + z)) { fet.add('st-' + z); statsTram('presa', z); } if (frame % 15 === 0) musica.posa(['menjador', 'sopa', 'amagada', 'caseta', 'escala2'].includes(z) ? 'dins' : 'kessel'); musica.actualitza(false); camera.lookAt(cap); const f = k.fov ?? 57; if (f !== fov) { camera.fov = fov = f; camera.updateProjectionMatrix(); }
   mirada.aplica(camera, dt, V(bruna.pos.x, bruna.pos.y + 1.1, bruna.pos.z), !cine && e.final < 0);
   yawFix = Math.atan2(k.pos.x - mira.x, k.pos.z - mira.z);
-  if (cine) { const m = cine === 'mestra'; pla.x = damp(pla.x, m ? 1 : 0, 2.2, dt); camera.position.set(lerp(11, MESTRA_ON.x + 0.35, pla.x), lerp(19.3, 18.75, pla.x), lerp(4.75, 4.2, pla.x)); camera.lookAt(lerp(11, MESTRA_ON.x + 0.12, pla.x), 17.3, lerp(3.2, MESTRA_ON.z + 0.12, pla.x)); } else pla.x = 0;
+  if (cine === 'guarda' && z !== 'vidre') cine = null;      // (si se'n va a mitja conversa)
+  if (cine === 'guarda') { camera.position.copy(GUARDA.pos); camera.lookAt(GUARDA.mira); pla.x = 0; }
+  else if (cine) { const m = cine === 'mestra'; pla.x = damp(pla.x, m ? 1 : 0, 2.2, dt); camera.position.set(lerp(11, MESTRA_ON.x + 0.35, pla.x), lerp(19.3, 18.75, pla.x), lerp(4.75, 4.2, pla.x)); camera.lookAt(lerp(11, MESTRA_ON.x + 0.12, pla.x), 17.3, lerp(3.2, MESTRA_ON.z + 0.12, pla.x)); } else pla.x = 0;
   // la llum: a prop del sostre de la sala on és
   art.peus.value.copy(bruna.pos); art.segueix(bruna.pos);
   const p = bruna.pos, alt = p.x > 39 ? 2.6 : z === 'pas' ? 2.2 : z === 'bombes' && p.x > 15.5 ? 5.5 : 3.1; focus.position.lerp(V(p.x + (p.x > 39 ? 0.6 : 1.1), p.y + alt, clamp(p.z - 0.5, 1, 5)), frame < 3 ? 1 : 1 - Math.exp(-dt * 4)); focus.target.position.set(p.x - 0.3, p.y, clamp(p.z - 0.4, 0.8, 5)); focus.intensity = alt > 4 ? 130 : 52; omple.position.copy(camera.position);

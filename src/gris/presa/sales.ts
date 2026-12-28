@@ -12,6 +12,7 @@ import { T } from '../veus';
 import type { Graons } from '../../bruna';
 import { Caixes, type Solta } from '../caixes';
 import { comptador, marcador, palancaBanc } from './comptadors';
+import { DecalGeometry } from 'three/addons/geometries/DecalGeometry.js';
 import { carregaGlb } from '../glb';
 import { aiguaDins } from '../aigua-dins';
 
@@ -293,18 +294,33 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
   b.grup = 'pista';
   cx(108.3, 160, 1.7, 2, -20, 28, TERRA, false); cx(108.3, 160, 22, 22.3, -20, 28, SOSTRE, false); cx(160, 160.3, 2, 22, -20, 28, MUR, false); cx(108.3, 160, 2, 22, -20.3, -20, MUR, false); cx(108.3, 160, 2, 22, 28, 28.3, MUR, false);
   // la guarda de la Kessel (la de Vesper, models/guarda.glb), aparcada a dalt d'una plataforma, i la mànega plegada al costat: la de la part 3, que beu
-  const draga = new THREE.Group(); draga.position.set(117, 8.6, 4); draga.rotation.y = Math.PI / 2 + 0.5; scene.add(draga); { const l = new THREE.PointLight(0xffe2b8, 900, 70, 1.6); l.position.set(124, 20, 10); scene.add(l); }
-  carregaGlb.loadAsync('models/guarda.glb').then((g) => { g.scene.traverse((o) => { if (o.name.includes('flama')) o.visible = false; if (o instanceof THREE.Mesh) o.castShadow = o.receiveShadow = true; }); draga.add(g.scene); });
+  const draga = new THREE.Group(); draga.position.set(117, 8.6, 4); draga.rotation.y = Math.PI / 2 + 0.5 - Math.PI;      // (1746) de cara al vidre; mitja volta justa: el bressol i la plataforma de l'acabat són simètrics
+  scene.add(draga); { const l = new THREE.PointLight(0xffe2b8, 900, 70, 1.6); l.position.set(110.5, 17, 8); scene.add(l); }
+  carregaGlb.loadAsync('models/guarda.glb').then((g) => { g.scene.traverse((o) => { if (o.name.includes('flama')) o.visible = false; if (o instanceof THREE.Mesh) o.castShadow = o.receiveShadow = true; }); draga.add(g.scene); pintaTres(draga); });
   for (const z of [-0.8, 0.8]) peca(draga, new THREE.BoxGeometry(2.4, 1.05, 0.4), '#434b54', V(0, -2.275, z));
   peca(draga, new THREE.BoxGeometry(6.4, 0.3, 9), '#434b54', V(0, -2.95, 0.9));
   for (const x of [-2.6, 2.6]) for (const z of [-3, 4.8]) peca(draga, new THREE.BoxGeometry(0.4, 3.5, 0.4), '#434b54', V(x, -4.85, z));
-  for (const y of [-2.68, -2.44, -2.2]) peca(draga, new THREE.TorusGeometry(1.1, 0.12, 10, 36).rotateX(Math.PI / 2), '#33383e', V(0, y, 3.9));
-  peca(draga, new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V(0, -1.2, 1.7), V(0, -1.8, 2.4), V(0.3, -2.1, 2.95), V(1.0, -2.15, 3.5)]), 24, 0.12, 10), '#33383e', V(0, 0, 0));
+  // la mànega, enrotllada al davant, amb la boca que encara goteja (un toll a la plataforma)
+  for (let k = 0; k < 5; k++) { const o = peca(draga, new THREE.TorusGeometry(0.82 - (k % 2) * 0.05, 0.085, 12, 48).rotateX(Math.PI / 2), '#25292d', V(-1.25 + Math.sin(k * 2.3) * 0.04, -2.715 + k * 0.15, 2.35 + Math.cos(k * 3.1) * 0.04)); o.castShadow = true; }
+  peca(draga, new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V(-0.5, -1.5, 1.4), V(-0.75, -2.15, 1.75), V(-0.65, -2.2, 2.2), V(-0.6, -2.12, 2.7), V(-1.0, -2.02, 3.1)]), 32, 0.085, 12), '#25292d', V(0, 0, 0));
+  peca(draga, new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V(-1.9, -2.12, 2.0), V(-2.15, -2.2, 2.5), V(-2.25, -2.6, 3.0), V(-2.0, -2.71, 3.35)]), 24, 0.085, 12), '#25292d', V(0, 0, 0)); { const o = peca(draga, new THREE.CylinderGeometry(0.115, 0.115, 0.2, 20).rotateX(Math.PI / 2), '#a8762f', V(-1.9, -2.69, 3.43)); o.rotation.y = 0.65; }
+  { const toll = new THREE.Mesh(new THREE.CircleGeometry(0.42, 32).rotateX(-Math.PI / 2).scale(1.3, 1, 0.8), new THREE.MeshStandardNodeMaterial({ color: '#0b0e10', roughness: 0.05, transparent: true, opacity: 0.75, depthWrite: false })); toll.position.set(-1.75, -2.795, 3.3); toll.receiveShadow = true; draga.add(toll); }
   b.grup = 'tot';
 
   b.fes();
   for (const m of [invisible, portaFora, portaDins]) m.mesh.receiveShadow = true;
   return { portaFora, portaDins, aigua1, moll, terraMoll, rodaA, palancaB, volant, tubs, rodaE, palancaP, fletxa, nivell, gabia, fre, cadena, dip, dipAigua, cables, politja, terraGabia, reixes, agulles, iA, iB, iC, palanques, basesPalanca, preu, timbre, portaMenjador, ull, ombraPorta, passen, vidres, mestra, nanses, llum, escriu, portaDalt, portaCaseta, draga };
+}
+
+/** (1746) El 3 de la guarda, pintat a la panxa, de cara al vidre: el que l'Iri hi llegeix. */
+function pintaTres(draga: THREE.Group): void {
+  const buc = draga.getObjectByName('guarda') as THREE.Mesh | undefined; if (!buc?.isMesh) return; draga.updateMatrixWorld(true);
+  const cap = V(-0.62, -0.1, 0.78).normalize(), de = draga.localToWorld(cap.clone().multiplyScalar(4)), a = draga.localToWorld(V(0, 0, 0)), toc = new THREE.Raycaster(de, a.clone().sub(de).normalize()).intersectObject(buc)[0]; if (!toc) return;
+  const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d')!; g.font = '800 250px ui-sans-serif, system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#d8d3c6'; g.fillText('3', 128, 140);
+  g.globalCompositeOperation = 'destination-out'; for (let i = 0; i < 260; i++) { const q = Math.sin(i * 12.9) * 43758.5, w = Math.sin(i * 78.2) * 12543.1; g.globalAlpha = 0.5; g.fillRect((q - Math.floor(q)) * 256, (w - Math.floor(w)) * 256, 1 + i % 4, 1 + i % 7); }      // (gastat)
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  const o = new THREE.Object3D(); o.position.copy(toc.point); o.lookAt(de);
+  const m = new THREE.Mesh(new DecalGeometry(buc, toc.point, o.rotation, V(1.25, 1.25, 0.9)), new THREE.MeshStandardNodeMaterial({ map: t, transparent: true, depthWrite: false, roughness: 0.75, polygonOffset: true, polygonOffsetFactor: -4 })); m.receiveShadow = true; draga.attach(m);
 }
 
 /** Un dels tres vidres de la taula de llum: la panxa, la tromba (amb la vàlvula mestra), i les mides. Cada un sol no diu res. */
