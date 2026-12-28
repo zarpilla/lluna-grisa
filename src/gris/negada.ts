@@ -473,7 +473,8 @@ export class Negada {
   ronda(dt: number, p: THREE.Vector3 | null, rumb = 0, llum: THREE.Vector3 | null = null, r = 1): void {
     const G = this.guarda, L = this.llanterna, C = this.conLl; G.visible = !!p; C.visible = !!p && !!llum; L.intensity = p && llum ? 2600 : 0; if (!p) return;
     G.position.copy(p).setY(p.y + Math.sin(this.t * 1.3) * 0.15); G.rotation.set(0.08, rumb + Math.PI, 0, 'YXZ'); this.motors?.pas(dt, 0.6); if (!llum) return;
-    const ull = p.clone().setY(p.y - 1.6), l = ull.distanceTo(llum); L.angle = Math.atan(r / l); L.distance = 90; L.position.copy(ull); L.target.position.copy(llum);
+    const ull = p.clone().setY(p.y - 1.6), l = ull.distanceTo(llum); L.intensity = Math.min(2600, 2 * l * l);      // (1745) de prop, a tota potència, ho cremava tot de blanc
+    L.angle = Math.atan(r / l); L.distance = 90; L.position.copy(ull); L.target.position.copy(llum);
     C.position.copy(ull); C.lookAt(llum); const k = r / l / Math.tan(0.42), z = l / 22; C.scale.set(k * z, k * z, z);
   }
   /** Si ara el focus la veu (per a la pista). */

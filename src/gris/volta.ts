@@ -27,7 +27,7 @@ import { decideix, decidit, desaTemps, desaVol, posaZona } from './desa';
 import { Credits } from './credits';
 import { despres } from './temps';
 import { carregaPeces } from './peces';
-import { length, mx_noise_float, positionLocal, positionWorld, smoothstep, time, vec3 } from 'three/tsl';
+import { length, mx_noise_float, positionLocal, positionWorld, smoothstep, time, uniform, vec3 } from 'three/tsl';
 import { alliberaRatoli } from './pausa';
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z), Y = V(0, 1, 0);
@@ -154,8 +154,10 @@ export class Volta {
       const q = this.sem[k], f = x.falta(this.vol.guarda.pos); if (q.fet || f === null || this.vol.branca === 2) return;
       if (f > 0 && f < 75) {
         // s'hi espera: el vermell compta només quan la guarda és a prop i gairebé quieta
-        if (!this.vist.has('sem' + k)) { this.vist.add('sem' + k); void (k ? this.veus.diu('vo-s4', 'vo-s5') : this.veus.diu('vo-s1', 'vo-s2', 'vo-s3')); }
+        if (!this.vist.has('sem' + k)) { this.vist.add('sem' + k); if (!k) void this.veus.comenta('vo-s1'); }
         if (!x.verd && this.vol.guarda.vel.length() < 9) q.t += dt;
+        // (1738) la conversa de l'espera, només si s'hi esperen: qui se'l salta sent la infracció, i no «Paciència»
+        if (q.t > 0.8 && !this.vist.has('espera' + k)) { this.vist.add('espera' + k); void (k ? this.veus.comenta('vo-s4', 'vo-s5') : this.veus.comenta('vo-s2', 'vo-s3')); }
         if (k && q.t > 13 && !this.vist.has('sem-avaria')) { this.vist.add('sem-avaria'); void this.veus.diu('vo-s6', 'vo-s7', 'vo-s8'); }
         if (!x.verd && q.t > VERMELL[k]) { x.posa(true); this.so.to(660, 990, 0.35, 0.2); if (k) void this.veus.comenta('vo-s9'); }
       } else if (f <= 0) {
@@ -215,6 +217,7 @@ export class Volta {
   }
   /** L'amagatall on són (-1, encara cap); si ara no poden fer res; i quantes vegades les ha vistes la Guarda 2. */
   private on = -1; private lligades = false; private xerren = 0; enxampades2 = 0; private alLlum = 0;
+  private tacaForca = uniform(0.5);
   private cerca = { mode: 'no' as 'no' | 'ronda' | 'sobre' | 'marxa', t: 0, p: PORTA_G.clone().setY(PORTA_G.y + 5), v: V(0, 0, 0), rumb: 0, llum: V(0, N, 0), mig: V(0, 0, 0), dir: V(1, 0, 0) };
   private taca!: THREE.Mesh;
   /** On vol ser ara la Guarda 2. */
@@ -233,7 +236,7 @@ export class Volta {
     const h = Math.hypot(c.v.x, c.v.z), r = c.mode === 'sobre' ? Math.atan2(G.pos.x - c.p.x, G.pos.z - c.p.z) : h > 2 ? Math.atan2(c.v.x, c.v.z) : c.rumb; c.rumb += Math.atan2(Math.sin(r - c.rumb), Math.cos(r - c.rumb)) * (1 - Math.exp(-dt * 2));
     const on = c.mode === 'sobre' ? G.pos.clone().setY(N) : c.p.clone().add(V(Math.sin(c.rumb), 0, Math.cos(c.rumb)).multiplyScalar(9)).setY(N); c.llum.lerp(on, 1 - Math.exp(-dt * 4)); if (c.llum.distanceTo(on) > 60) c.llum.copy(on);
     const encesa = c.mode !== 'marxa', radi = c.mode === 'sobre' ? 9 : RONDA.llum; P3.ronda(dt, c.mode === 'marxa' && c.p.distanceTo(PORTA_G) < 9 ? null : c.p, c.rumb, encesa ? c.llum : null, radi); if (c.mode === 'marxa' && c.p.distanceTo(PORTA_G) < 9) c.mode = 'no';
-    this.taca.visible = encesa; this.taca.position.copy(c.llum).setY(N + 0.14); this.taca.scale.setScalar(radi);
+    this.taca.visible = encesa; this.taca.position.copy(c.llum).setY(N + 0.14); this.taca.scale.setScalar(radi); this.tacaForca.value = c.mode === 'sobre' ? 0.22 : 0.5;      // (1745) aturada a sobre, més fluixa: l'aigua es tornava blanca
     const l = Math.hypot(G.pos.x - c.llum.x, G.pos.z - c.llum.z);
     if (c.mode !== 'ronda' || this.fase !== 'amaga') return;
     // el primer cop s'esperen que els passi per sobre, i quan ja s'allunya la Vet diu què s'ha de fer (fins llavors, no es poden engegar els motors)
@@ -243,7 +246,7 @@ export class Volta {
   /** La taca de llum a l'aigua, i la runa dels amagatalls. */
   private faAmaga(escena: THREE.Object3D) {
     const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }), r: any = length(positionLocal.xz);
-    m.colorNode = vec3(1, 0.93, 0.76).mul(mx_noise_float(vec3(positionWorld.xz.mul(0.9), time.mul(0.5))).mul(0.25).add(0.8)) as any; m.opacityNode = smoothstep(1, 0.86, r).mul(0.5) as any;
+    m.colorNode = vec3(1, 0.93, 0.76).mul(mx_noise_float(vec3(positionWorld.xz.mul(0.9), time.mul(0.5))).mul(0.25).add(0.8)) as any; m.opacityNode = smoothstep(1, 0.86, r).mul(this.tacaForca) as any;
     this.taca = new THREE.Mesh(new THREE.CircleGeometry(1, 48).rotateX(-Math.PI / 2), m); this.taca.visible = false; escena.add(this.taca);
     void carregaPeces('runa', 'runa', ['teulada', 'diposit', 'moll']).then((p) => RUNA.forEach((l, i) => { if (!i) return; const o = AMAGATALLS[i], d = o.clone().sub(AMAGATALLS[i - 1]).normalize();
       for (const [costat, davant, nom, gir] of l) { const x = p[nom].clone(); x.position.copy(o).addScaledVector(d, davant).addScaledVector(V(-d.z, 0, d.x), costat); x.rotation.y = gir; escena.add(x); } }));
