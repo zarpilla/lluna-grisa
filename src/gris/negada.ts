@@ -494,7 +494,10 @@ export class Negada {
     if (id === 'c-aula') { pos = aEscola(-5.6, 1.5, -2.6); a = aEscola(5.5, 0.7, 0.6); linia = 'n-i-c-aula'; }
     else if (id === 'c-placa') { const d = V(b.x - p.x, 0, b.z - p.z).setLength(3.6); pos = p.clone().add(d).setY(Math.min(sota, p.y + 0.6)); a = p.clone().setY(p.y - 0.5); linia = 'n-i-c-placa'; }
     else if (id === 'c-pintada') { const n = V(0, 0, 1).applyAxisAngle(V(0, 1, 0), this.l.poble.girs.botiga); pos = p.clone().addScaledVector(n, 3.4).setY(sota); a = p.clone().setY(p.y - 0.25); linia = 'n-i-c-pintada'; }
-    else { const d = V(b.x - p.x, 0, b.z - p.z).setLength(2.2); pos = p.clone().add(d).setY(Math.min(sota, p.y + 0.9)); a = p.clone().setY(p.y + 0.3); linia = 'n-i-c-bici'; }
+    else {
+      // (1818) la bici pot haver quedat contra una paret: la primera banda per on no hi ha res
+      const d = V(b.x - p.x, 0, b.z - p.z).setLength(2.2), de = p.clone().setY(p.y + 1.2), gir = [0, 0.7, -0.7, 1.4, -1.4, 2.2, -2.2, Math.PI].find((g) => { const q = d.clone().applyAxisAngle(V(0, 1, 0), g).normalize(); return !this.mon.castRay(new RAPIER.Ray(de, q), 2.5, true, RAPIER.QueryFilterFlags.EXCLUDE_KINEMATIC); });
+      d.applyAxisAngle(V(0, 1, 0), gir ?? 0); pos = p.clone().add(d).setY(Math.min(sota, p.y + 0.9)); a = p.clone().setY(p.y + 0.3); linia = 'n-i-c-bici'; }
     this.g.vista = { pos, a, fov: 55 }; this.vel.position.copy(pos); this.vel.visible = true;
     await Promise.all([espera(4.2), this.veus.diu(linia)]);
     this.g.vista = null; this.vel.visible = false; this.ocupat = false;

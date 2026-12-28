@@ -93,7 +93,8 @@ function pasGent(dt: number): void {
 async function atura(): Promise<void> {
   e.ocupada = true; ronda.vista = 0; guarda.gest = 'dreta'; so.cop(420, 0.1, 0.3); const G = guarda.g.position; bruna.rumb = capA(bruna.pos, G); yaw = bruna.rumb + Math.PI; pitch = -0.05; guarda.g.rotation.y = bruna.rumb + Math.PI;
   const f = V(Math.sin(bruna.rumb), 0, Math.cos(bruna.rumb)), a = bruna.pos.clone().addScaledVector(f, 2.6); if (aPla(bruna.pos, G) > 3) { const de = G.clone(); for (let k = 0; k < 1; k += 0.04) { G.lerpVectors(de, a, k); guarda.mou(0.03, 2.4, bruna.rumb + Math.PI); await espera(0.03); } guarda.mou(0.03, 0, bruna.rumb + Math.PI); } else guarda.mou(0.03, 0, bruna.rumb + Math.PI);
-  const p = bruna.pos.clone().setY(1.68).addScaledVector(V(-f.z, 0, f.x), 0.45).addScaledVector(f, -0.95); pla.posa([p, G.clone().setY(1.45)], [p.clone().addScaledVector(f, 0.2), G.clone().setY(1.48)], 6, 46);
+  const costat = V(-f.z, 0, f.x), ull = bruna.pos.clone().setY(1.68), o = ull.clone().addScaledVector(costat, lliure(ull, costat, 0.45)), p = o.clone().addScaledVector(f, -lliure(o, f.clone().negate(), 0.95));      // (1818) si té una paret darrere, la càmera s'hi acosta
+  pla.posa([p, G.clone().setY(1.45)], [p.clone().addScaledVector(f, 0.2), G.clone().setY(1.48)], 6, 46);
   await veus.diu('cf-ro'); const t = await veus.tria('cf-t-perdut', 'cf-t-mant', 'ba-t-dorm'); ronda.calma = 40;
   if (t === 'ba-t-dorm') { await veus.diu('cf-ro-ok'); pla.treu(); e.ocupada = false; return; }
   e.agafada++; await veus.diu('cf-ro-mal'); e.negre = true; await espera(1.3); pla.treu(); bruna.teletransporta(cel(13, 12, 0.05)); bruna.rumb = Math.PI / 2; yaw = -Math.PI / 2; ronda.on = false; guarda.g.visible = false; dona.surt(); await espera(0.5); e.negre = false; e.ocupada = false; C('ba-perd2');

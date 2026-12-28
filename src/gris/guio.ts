@@ -20,6 +20,8 @@ import { RIUADA, costatLlac } from './riuada';
 import { CAMINS } from './cami';
 /** On el camí arriba a la presa: per baixar-ne a l'acte 4 (cami.ts, el final de TRONC). */
 const FI_CAMI = new THREE.Vector3(350, 20, -178);
+/** (1818) D'on es mira la presa des de la nau: un lloc fix, de cara a la presa. Dels ulls de l'Iri, si era darrere de la Llavor, la nau ho tapava tot. */
+const VEURE_PRESA = new THREE.Vector3(NAU.x + 5, 46, NAU.z - 16.4);
 /** Les accions que surten encara que l'Iri les tingui a l'esquena: l'escotilla de la guarda, que s'obre mentre l'Iri mira la vàlvula (1605), i la corda,
  *  que en estirar-la l'Iri queda de cara a la barca i d'esquena a la xemeneia (1606). */
 const ESQUENA = new Set(['n-entra', 'n-estira']);
@@ -133,7 +135,8 @@ export class Guio {
   /** El motor, i l'Iri es gira: des de darrere seu es veu com ve. Després, a amagar-se. */
   private async veuGuarda(P: Passada): Promise<void> {
     await this.veus.diu('i-pas1'); const b = this.bruna.pos, g = P.grup.position, d = new THREE.Vector3(b.x - g.x, 0, b.z - g.z).normalize(), t0 = this.t;
-    this.vista = { pos: b.clone().addScaledVector(d, 3.2).add(new THREE.Vector3(-d.z * 0.9, 1.5, d.x * 0.9)), a: g.clone(), fov: 42 }; void this.veus.diu('i-pas2');
+    // (1818) a la porta de la casa hi ha parets a tocar: la primera posició que no tapa res
+    this.vista = this.despejat(b, [[3.2, 0.9, 1.5], [3.2, -0.9, 1.5], [2.2, 0.9, 1.6], [2.2, -0.9, 1.6], [1.4, 0.8, 1.7], [1.4, -0.8, 1.7], [0.7, 1, 1.7], [0.7, -1, 1.7]].map(([l, c, y]) => ({ pos: b.clone().addScaledVector(d, l).add(new THREE.Vector3(-d.z * c, y, d.x * c)), a: g.clone(), fov: 42 }))); void this.veus.diu('i-pas2');
     while (this.t - t0 < 2.8 && this.vista) { this.bruna.rumb = Math.atan2(g.x - b.x, g.z - b.z); this.vista.a.copy(g); await espera(0.02); } this.vista = null;
   }
   private piu = 0; private amagT = 0;
@@ -833,7 +836,7 @@ export class Guio {
     await this.veus.diu('v-puja', 'i-mullats', 'v-plou', 'i-fuita', this.vist.has('dit-diposit') ? 'v-ple' : 'v-ple2', 'i-ple', 'v-obert', 'i-sense', 'v-goma2');
     this.radio = false; await espera(0.6); await this.veus.diu('i-tall3');
     // l'antena de la presa es veu des d'aquí, amb un objectiu llarg: la diu quan es veu, no abans
-    this.vista = { pos: this.bruna.pos.clone().setY(this.bruna.pos.y + 1.6), a: aPresa(41.4, 27, -3.3), fov: 5 }; await espera(1.2); await this.veus.diu('i-antena2'); await espera(0.8); this.vista = null; this.fase = 'antena';
+    this.vista = { pos: VEURE_PRESA, a: aPresa(41.4, 27, -3.3), fov: 5 }; await espera(1.2); await this.veus.diu('i-antena2'); await espera(0.8); this.vista = null; this.fase = 'antena';
   }
   /** Gira l'Iri, a poc a poc, cap a un rumb (durant una conversa, amb la càmera en un pla fix). */
   private async gira(rumb: number, durada: number) {
