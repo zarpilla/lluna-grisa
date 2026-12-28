@@ -12,7 +12,7 @@ La bomba: una bomba peristàltica (de mànega): el motor, l'acoblament de mordas
 rotor amb els dos rodets; a la sortida, el filtre. El que es toca va pintat de taronja de taller (l'aranya de l'acoblament, el tap del rodet i el
 cartutx del filtre; a la ràdio, l'índex dels tres selectors): el mateix color a tot arreu, gastat com la resta.
 """
-import math, os
+import math, os, random
 import bpy, bmesh
 import numpy as np
 from mathutils import Vector, Matrix
@@ -501,20 +501,62 @@ def boca():
     en(None)
 
 
+def roba(files, mat, on, tapa=None):
+    """Una peça de tela feta d'anells de punts (coordenades del joc, dins d'ESPAI); `tapa`: el material del fons que es veu per la boca de dalt."""
+    bm = bmesh.new(); L = [[bm.verts.new(V(q)) for q in f] for f in files]; n = len(L[0])
+    for A, B in zip(L, L[1:]):
+        for k in range(n): bm.faces.new((A[k], A[(k + 1) % n], B[(k + 1) % n], B[k]))
+    bm.faces.new(L[-1]); bm.faces.new(L[0][::-1]); bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    if bm.calc_volume(signed=True) < 0: bmesh.ops.reverse_faces(bm, faces=bm.faces[:])      # (amb tants plecs, a vegades quedava del revés: es coïa negra)
+    if tapa: bmesh.ops.delete(bm, geom=[f for f in bm.faces if all(v in L[0] for v in f.verts)], context='FACES_ONLY')
+    bm.transform(GB @ ESPAI[0]); obj('roba', bm, mat, True, on)
+    if tapa:
+        m = sum((V(q) for q in files[2]), V()) / n; bm = bmesh.new(); bm.faces.new([bm.verts.new(m + (V(q) - m) * .97) for q in files[2]]); bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:]); bm.transform(GB @ ESPAI[0]); obj('fons', bm, tapa, on=on)
+
+
+def corba(T_, t):
+    """Una interpolació suau per punts (t, valor)."""
+    for (a, va), (b_, vb) in zip(T_, T_[1:]):
+        if t <= b_: u = max(0, (t - a) / (b_ - a)); u = u * u * (3 - 2 * u); return va + (vb - va) * u
+    return T_[-1][1]
+
+
 def granotes():
-    """Les dotze granotes penjades (els vestidors): el ganxo i la perxa, el cos, les mànigues caigudes, les cames, la cremallera i una butxaca."""
-    on = FIXES['vestidors']
+    """Les dotze granotes penjades (els vestidors): el ganxo i la perxa, i la roba buida (1751): el cos cau en plecs des de les espatlles, la cintura va arrugada
+    per la goma, les mànigues i les cames pengen xafades, amb els plecs del colze i del genoll; el coll obert, la cremallera i una butxaca amb tapeta."""
+    on = FIXES['vestidors']; ona = lambda a, q, F: .6 * math.sin(a * 4 + F[0] + q * 2.1) + .4 * math.sin(a * 7 + F[1] - q * 3)
     for i in range(12):
-        m = 'tela' if i % 3 else 'tela2'; en(Matrix.Translation(V((90.75 + i * .4, 1.78, .35))) @ R(.65, 'y') @ R(.04 * ((i * 7) % 3 - 1), 'z'))
+        r = random.Random(40 + i); F = [r.uniform(0, 6.28) for _ in range(8)]; inc = r.uniform(-.03, .03)
+        m = 'tela' if i % 3 else 'tela2'; en(Matrix.Translation(V((90.75 + i * .4, 1.78, .35))) @ R(.65 + r.uniform(-.12, .12), 'y') @ R(.04 * ((i * 7) % 3 - 1), 'z'))
         tubx([(0, .02, 0), (0, .07, 0), (.03, .1, 0), (0, .12, 0), (-.03, .1, 0)], .004, 'acer', on, rodo=.02, n=6)
-        tubx([(-.18, -.03, 0), (0, .02, 0), (.18, -.03, 0), (-.18, -.03, 0)], .005, 'acer', on, rodo=.02, n=6)
-        loft([(0, -.01, 0), (0, -.06, 0), (0, -.2, 0), (0, -.38, 0), (0, -.5, 0)], [(.1, .025), (.17, .035), (.165, .05), (.155, .055), (.15, .045)], m, on)
-        loft([(0, .005, -.005), (0, -.035, -.008)], [(.06, .03), (.075, .035)], m, on)                          # el coll
+        tubx([(-.17, -.045, 0), (0, .02, 0), (.17, -.045, 0), (-.17, -.045, 0)], .005, 'acer', on, rodo=.02, n=6)
+        def tors(t, a):
+            w = corba([(0, .062), (.05, .08), (.13, .155), (.22, .178), (.45, .165), (.7, .135), (.8, .148), (1, .125)], t); d = corba([(0, .045), (.08, .05), (.25, .062), (.55, .068), (.7, .05), (.82, .06), (1, .035)], t)
+            c, s_ = math.cos(a), math.sin(a); k = 1 + (.02 + .3 * max(0, t - .12) ** .8) * ona(a, t, F) * (1 if t < .92 else .5) + (.07 * math.sin(a * 16 + F[2]) * math.exp(-((t - .7) / .05) ** 2))
+            x = w * math.copysign(abs(c) ** .85, c) * (1 + (k - 1) * .35); return (x + inc * t, .0 - .54 * t - .06 * (abs(x) / .17) ** 2 * (1 - t), d * s_ * k)
+        roba([[tors(j / 21, math.tau * k / 30) for k in range(30)] for j in range(22)], m, on, 'negre')
         for s in (-1, 1):
-            loft([(s * .16, -.07, 0), (s * .19, -.18, 0), (s * .205, -.32, .005), (s * .21, -.47, .01)], [(.045, .035), (.043, .034), (.04, .032), (.036, .03)], m, on)
-            loft([(s * .075, -.46, 0), (s * .08, -.7, 0), (s * .085, -.9, .005), (s * .085, -1.08, .01)], [(.075, .045), (.068, .042), (.062, .04), (.058, .038)], m, on)
-        caixa((0, -.26, .056), (.012, .48, .006), 'negre', on, bis=0)
-        caixa((.07, -.14, .058), (.1, .09, .008), m, on, bis=.004); caixa((.07, -.1, .062), (.1, .012, .004), 'negre', on, bis=0)
+            q = r.uniform(.01, .035); obre = r.uniform(-.01, .02); G_ = F[3 + (s > 0)]
+            files = []                                                                                    # la cama
+            for j in range(17):
+                t = j / 16; w = corba([(0, .07), (.1, .08), (.25, .077), (.6, .064), (1, .07)], t); d = corba([(0, .05), (.1, .062), (.5, .038), (1, .042)], t); gen = .13 * math.exp(-((t - .52) / .13) ** 2) + .1 * math.exp(-((t - .95) / .08) ** 2)
+                files.append([(s * (.074 + .012 * t + obre * t) + inc * (1 + t) + w * math.cos(a) * (1 + .09 * ona(a, t * 2, F[2:])), -.44 - .66 * t + .006 * math.sin(a * 2 + G_), q * math.sin(t * 3) + d * math.sin(a) * (1 + .22 * ona(a, t * 2, F[1:]) + gen * math.sin(t * 60 + G_ + 1.4 * math.cos(a)))) for a in [math.tau * k / 18 for k in range(18)]])
+            roba(files, m, on)
+            anell_ = files[-2]; roba([[(x * 1.0 + (x - s * .086 - inc * 2) * .05, y + dy, z * 1.06) for x, y, z in anell_] for dy in (.012, -.03)], m, on)      # la vora girada
+            files = []                                                                                    # la màniga, buida, que surt de l'espatlla
+            for j in range(16):
+                t = j / 15; w = corba([(0, .035), (.15, .055), (.5, .048), (1, .044)], t); d = corba([(0, .035), (.15, .046), (.55, .03), (1, .036)], t); cx_ = s * (.135 + .072 * math.sin(min(1, t * 3.5) * math.pi / 2) + .012 * t); col = .16 * math.exp(-((t - .5) / .17) ** 2) + .04
+                files.append([(cx_ + inc * t + w * math.cos(a) * (1 + .08 * ona(a, t, F[4:])), -.075 - .56 * t + .02 * math.cos(a) * s * (1 - t), .012 + q * math.sin(t * 2.6) + d * math.sin(a) * (1 + .12 * ona(a, t, F[3:]) + col * math.sin(t * 44 + G_ + 1.6 * math.cos(a)))) for a in [math.tau * k / 16 for k in range(16)]])
+            roba(files, m, on)
+            bm = bmesh.new(); vs = [bm.verts.new(p) for p in ((s * .006, -.075, .072), (s * .05, .012, .03), (s * .082, -.02, .035), (s * .062, -.085, .07))]; bm.faces.new(vs)      # les ales del coll, obertes
+            bmesh.ops.solidify(bm, geom=bm.faces[:], thickness=.006); bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:]); bm.transform(GB @ ESPAI[0]); obj('coll', bm, m, on=on)
+        davant = lambda x, t: max((tors(t, a) for a in [math.pi * k / 40 for k in range(1, 40)]), key=lambda p: -abs(p[0] - x - inc * t))
+        tubx([(x, y, z + .001) for x, y, z in [davant(0, .1 + .88 * k / 12) for k in range(13)]], .0045, 'negre', on, rodo=.001, n=6)      # la cremallera
+        bm = bmesh.new(); g = [[bm.verts.new(V(davant(.045 + .085 * u / 3, .2 + .17 * w / 3)) + V((0, 0, .004))) for u in range(4)] for w in range(4)]      # la butxaca del pit, enganxada a la tela, i la tapeta
+        for w in range(3):
+            for u in range(3): bm.faces.new((g[w][u], g[w][u + 1], g[w + 1][u + 1], g[w + 1][u]))
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:]); bmesh.ops.solidify(bm, geom=bm.faces[:], thickness=.005); bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:]); bm.transform(GB @ ESPAI[0]); obj('butxaca', bm, m, True, on)
+        c0, c1 = davant(.043, .2), davant(.132, .2); caixa(((c0[0] + c1[0]) / 2, (c0[1] + c1[1]) / 2 - .008, max(c0[2], c1[2]) + .009), (.098, .032, .006), m, on, R(math.atan2(c1[1] - c0[1], c1[0] - c0[0])), bis=.002)
     en(None)
 
 
@@ -750,6 +792,18 @@ def banc_adaptador():
     tubx([(vx, alt + .07, z1 - .05), (vx, alt + .07, z1 + .1)], .01, 'acer', on, rodo=.01, n=8); tubx([(vx - .07, alt + .07, z1 + .1), (vx + .07, alt + .07, z1 + .1)], .007, 'acer', on, rodo=.01, n=6)
     for k in range(6):
         b_ = (k * 37) % 11 / 11; caixa((x0 + .3 + k * .12, alt + .004, z0 + .25 + b_ * .2), (.06, .008, .14), ['acer', 'negre', 'llauto'][k % 3], on, R(b_ * 2, 'y'), bis=.002)
+    # (1757) l'adaptador de tres cables: la caixa del llumet, un peu per a cada etiqueta (la placa la posa el joc: diu de quina pota de la vella surt) amb el seu born, i
+    # els tres cables, que hi van per damunt del banc
+    bx, bz = x1 - .25, .8; caixa((bx, alt + .03, bz), (.26, .06, .2), 'baquelita', on, bis=.008); caixa((bx, alt + .062, bz), (.22, .006, .16), 'alumini', on, bis=.002)
+    anell((bx, alt + .064, bz), .05, .064, .014, 'cromat', on, 'y', 24)
+    for sx in (-1, 1):
+        for sz in (-1, 1): disc((bx + sx * .095, alt + .064, bz + sz * .065), .007, .004, 'cromat', on, 'y', 8)
+    for k, (x, mat) in enumerate(((120.0, 'vermell_b'), (120.5, 'taronja'), (121.0, 'negre'))):
+        caixa((x, alt + .012, 1.04), (.3, .024, .2), 'baquelita', on, bis=.005); caixa((x, alt + .0796, 1.0845), (.38, .165, .01), 'planxa6', on, R(-.8, 'x'), bis=.002)      # el faristol de l'etiqueta
+        for sx in (-1, 1): caixa((x + sx * .12, alt + .05, 1.04), (.012, .07, .04), 'acer', on, bis=.002)
+        rev((x, alt + .024, .985), [(.018, 0), (.018, .012), (.008, .014), (.008, .034), (.015, .036), (.015, .052), (0, .055)], 'llauto', on, 'y', 14)      # el born
+        z_ = bz - .06 + k * .06; ps = [(bx - .13, alt + .03, z_), (bx - .19, alt + .024, z_), (bx - .3 - .08 * (2 - k), alt + .009, z_ - .05 + .02 * k), (x + .2, alt + .009, .72 + .06 * k), (x + .06, alt + .009, .78), (x - .04, alt + .012, .87), (x - .01, alt + .045, .94), (x, alt + .042, .98)]
+        tubx(ps, .009, mat, on, rodo=.05, n=10); rev((bx - .13, alt + .03, z_), [(.014, 0), (.014, .012), (.01, .02)], 'goma', on, (-1, 0, 0), 12)
 
 
 def rellotge(c, r, nom, on, marques=11, arc=270):

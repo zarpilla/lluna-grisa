@@ -57,8 +57,16 @@ export function esferaTex(nom: string): THREE.CanvasTexture {
   for (let i = 0; i <= 50; i++) { const a = -Math.PI * 0.75 + i / 50 * Math.PI * 1.5, r0 = i % 5 ? 205 : 185; g.lineWidth = i % 5 ? 2 : 5; g.beginPath(); g.moveTo(Math.sin(a) * r0, -Math.cos(a) * r0); g.lineTo(Math.sin(a) * 225, -Math.cos(a) * 225); g.stroke();
     if (!(i % 10)) { g.font = '600 34px system-ui, sans-serif'; g.fillText(String(i * 2), Math.sin(a) * 150, -Math.cos(a) * 150); } }
   g.fillStyle = '#8a2a1e'; g.beginPath(); g.arc(0, 0, 225, Math.PI * 0.25 - 0.35, Math.PI * 0.25, false); g.arc(0, 0, 210, Math.PI * 0.25, Math.PI * 0.25 - 0.35, true); g.fill();
-  g.fillStyle = '#23211e'; g.font = '700 38px system-ui, sans-serif'; g.fillText(nom, 0, 80); g.font = '500 24px system-ui, sans-serif'; g.fillText(T.retols.terminal.unitats, 0, 120);
+  g.fillStyle = '#23211e'; g.font = '700 38px system-ui, sans-serif'; const cap = (t: string, px: number, pes: number, y: number, ample: number) => { g.font = `${pes} ${px}px system-ui, sans-serif`; const w = g.measureText(t).width; if (w > ample) g.font = `${pes} ${px * ample / w}px system-ui, sans-serif`; g.fillText(t, 0, y); };      // (1754) sense trepitjar el 0 ni el 100
+  cap(nom, 38, 700, 74, 220); const [u, casa] = T.retols.terminal.unitats.split(' · '); cap(u, 22, 500, 110, 130); if (casa) cap(casa, 20, 600, 138, 150);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
+}
+
+/** (1754) L'agulla d'una esfera de radi `r`: punxeguda, amb el contrapès i el botó del mig. Gira en z i, en repòs, mira amunt. */
+export function agullaEsfera(scene: THREE.Object3D, p: THREE.Vector3, r: number): THREE.Mesh {
+  const s = new THREE.Shape(), w = r * 0.032; s.moveTo(0, r * 0.84); s.lineTo(w, r * 0.08); s.lineTo(w * 0.8, -r * 0.12); s.absarc(0, -r * 0.2, w * 2, Math.PI * 0.35, Math.PI * 0.65, true); s.lineTo(-w * 0.8, -r * 0.12); s.lineTo(-w, r * 0.08); s.closePath();
+  const a = peca(scene, new THREE.ExtrudeGeometry(s, { depth: 0.006, bevelEnabled: false }), '#23211e', p);
+  const b = new THREE.Mesh(new THREE.LatheGeometry([[0, 0.026], [r * 0.03, 0.025], [r * 0.055, 0.018], [r * 0.06, 0]].map(([x, y]) => new THREE.Vector2(x, y)), 24).rotateX(Math.PI / 2), new THREE.MeshStandardNodeMaterial({ color: '#8f7a4a', roughness: 0.35, metalness: 0.7, side: THREE.DoubleSide })); a.add(b); return a;
 }
 
 export type SalesTerminal = ReturnType<typeof feSales>;
@@ -130,7 +138,8 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
   cx(32.4, 36.6, 0.9, 2.2, 0.02, 0.18, FERRO, false); R(T.retols.terminal.sirenes, V(34.5, 2.42, 0.03), 1.6, 0.3);
   const SIRENES = [-1, 0, 1, 2, 3, 4].map((k, i) => V(32.8 + i * 0.68, 1.45, 0.25));
   const botons = SIRENES.map((p, i) => { const m = peca(scene, new THREE.CylinderGeometry(0.09, 0.09, 0.08, 14), i ? TOCA : '#7c8085', p); m.rotation.x = Math.PI / 2; return m; });
-  SIRENES.forEach((p, i) => placa(scene, i ? T.retols.terminal.moll.replace('{n}', String(i)) : T.retols.terminal.taller, p.clone().add(V(0, -0.24, -0.06)), 0.5, 0.14, { fons: '#e8e4da', tinta: '#2a2c2e' }));
+  SIRENES.forEach((p, i) => placa(scene, i ? T.retols.terminal.moll.replace('{n}', String(i)) : T.retols.terminal.taller, p.clone().add(V(0, -0.33, -0.045)), 0.5, 0.14, { fons: '#e8e4da', tinta: '#2a2c2e' }));
+  vesteix('sirenes', [{ nom: 'sirenes', pare: scene, pos: V(34.5, 1.55, 0.18), grisos: [] }, ...botons.map((m, i) => ({ nom: i ? 'polsadorV' : 'polsadorG', pare: scene, pos: V(SIRENES[i].x, 1.45, 0.25), grisos: [m] }))], 'quadres');      // (1753, models/trastos.py)
   const RETOLS = { salut: V(12.15, 2.05, 0.03), revisa: V(38, 2.2, 0.03), precinte: V(46, 3.22, 0.03), aigua: V(66, 2.1, 0.03), corre: V(62.6, 2.1, 0.03) };
   R(T.retols.terminal.salut, RETOLS.salut, 1.5, 0.5); R(T.retols.terminal.revisa, RETOLS.revisa, 1.9, 0.5);
   const passa = ombra(scene, false); passa.position.set(34, 1.0, 0.5); passa.visible = false;
@@ -144,7 +153,7 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
     const x = 41.8 + i * 2.1; cx(x - 0.7, x + 0.7, 1.1, 2.5, 0.02, 0.14, '#e6dfcd', false); placa(scene, t, V(x, 2.65, 0.03), 1.2, 0.22);
     const esfera = new THREE.Mesh(new THREE.CircleGeometry(0.6, 48), new THREE.MeshStandardNodeMaterial({ map: esferaTex(t), roughness: 0.35 })); esfera.position.set(x, 1.8, 0.145); scene.add(esfera);
     const bisell = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.035, 8, 48), new THREE.MeshStandardNodeMaterial({ color: '#7d7466', roughness: 0.35, metalness: 0.8 })); bisell.position.set(x, 1.8, 0.15); scene.add(bisell);
-    const a = peca(scene, new THREE.BoxGeometry(0.03, 0.55, 0.01), '#23211e', V(x, 1.8, 0.16)); a.geometry.translate(0, 0.27, 0); return a;
+    return agullaEsfera(scene, V(x, 1.8, 0.16), 0.6);
   });
   // la taula de Manteniment, amb el registre de precintes
   cx(49.6, 52, 0, 0.8, 0.3, 1.2, FUSTA); placa(scene, T.retols.terminal.manteniment, V(50.8, 0.6, 1.21), 1.1, 0.2); const registre = peca(scene, new THREE.BoxGeometry(0.5, 0.04, 0.35), '#e6dfcd', V(50.8, 0.82, 0.75));
@@ -197,7 +206,7 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
   for (const x of MOLLS) { solta(x + 2.95, x + 3.65, 0, 4, 0, 0.7, FERRO).mesh.visible = false; solta(x + 5.65, x + 6.35, 0, 4, 0, 0.5, FERRO).mesh.visible = false; }
   // els molls: una plataforma i el número a terra; les guardes (models/guarda.glb), dretes, i el 4 buit
   const guardes: (THREE.Object3D | null)[] = MOLLS.map(() => null);
-  MOLLS.forEach((x, i) => { cx(x - 4.5, x + 4.5, 0, 0.15, 3, 12.5, '#61666a', false); placa(scene, String(i + 1), V(x, 0.012, 13.5), 1.2, 1.2, { rx: -Math.PI / 2, fons: '#c9a43a', tinta: '#23211e' }); });
+  MOLLS.forEach((x, i) => { cx(x - 4.5, x + 4.5, 0, 0.15, 3, 12.5, '#61666a', false); placa(scene, String(i + 1), V(x, 0.012, 13.5), 1.2, 1.2, { px: 420, rx: -Math.PI / 2, fons: '#c9a43a', tinta: '#23211e' }); });
   // (1692) la vora de les plataformes: a l'acabat és negra (la càmera d'abans no la veia)
   { const v: { nom: string; pare: THREE.Object3D; grisos: [] }[] = [], vora = (nom: string, x: number, z: number, gir: number) => { const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = gir; scene.add(g); v.push({ nom, pare: g, grisos: [] }); };
     for (const x of MOLLS) { vora('voraF', x, 3, Math.PI); vora('voraF', x, 12.8, 0);      /* (amb la franja de perill, que surt 0,3 enfora) */ for (const s of [-1, 1]) vora('voraL', x + s * 4.5, 7.75, s * Math.PI / 2); }

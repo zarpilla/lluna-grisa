@@ -13,7 +13,7 @@ import { vesteix } from '../portes';
 import { T } from '../veus';
 import { banc, cabinaVet, caixaEines, carroRecanvis, cistell, contenidors, granota, prestatge, rentadora } from './mobles';
 import { aiguaPurga, armari as feArmari, bocaAcoblament, bomba, cabina6, trapa as feTrapa, valvulaManega } from './peces';
-import { esferaTex } from '../terminal/sales';
+import { agullaEsfera, esferaTex } from '../terminal/sales';
 import { ombra, peca, placa } from '../presa/sales';
 import { pintaLluna } from '../lluna';
 import { finestraGent } from '../finestra';
@@ -128,7 +128,7 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
   const esfera = (x: number, y: number, z: number, r: number, nom: string, agulla = true) => {
     const e = new THREE.Mesh(new THREE.CircleGeometry(r, 40), new THREE.MeshStandardNodeMaterial({ map: esferaTex(nom), roughness: 0.35 })); e.position.set(x, y, z); scene.add(e);
     const b = new THREE.Mesh(new THREE.TorusGeometry(r + 0.02, 0.025, 8, 40), new THREE.MeshStandardNodeMaterial({ color: '#7d7466', roughness: 0.35, metalness: 0.8 })); b.position.set(x, y, z + 0.005); scene.add(b);
-    const a = new THREE.Mesh(new THREE.BoxGeometry(0.02, r * 0.8, 0.01), new THREE.MeshStandardNodeMaterial({ color: '#23211e' })); a.geometry.translate(0, r * 0.4, 0); a.position.set(x, y, z + 0.01); a.rotation.z = -0.4 - Math.random() * 1.5; if (agulla) scene.add(a);
+if (agulla) agullaEsfera(scene, V(x, y, z + 0.01), r).rotation.z = -0.4 - Math.random() * 1.5;
   };
   // l'acoblament: la trapa per on surt, els comptadors i el vidre glaçat
   const bocaGris = bocaAcoblament(scene, V(80, 0.75, 3.1));
@@ -156,14 +156,14 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
       else { const t = peca(scene, new THREE.TorusGeometry(0.12, 0.04, 8, 16), '#2a2a2a', V(x + 0.15, y + 0.04, 0.42)); t.rotation.x = Math.PI / 2; prestatges.push(t); }
       x += w + 0.08; } } }
   cx(119.4, 121.6, 0, 0.9, 0.2, 1.2, FUSTA);
-  const cables = [120.0, 120.5, 121.0].map((x) => placa(scene, '·', V(x, 1.1, 1.21), 0.42, 0.18, { fons: '#2a2c2e', tinta: '#e8e2c0' }));
-  const llumAdaptador = peca(scene, new THREE.SphereGeometry(0.07, 12, 8), '#3a2a20', V(121.35, 1.0, 0.8));
+  const cables = [120.0, 120.5, 121.0].map((x) => placa(scene, '·', V(x, 0.985, 1.09), 0.36, 0.15, { rx: -0.8, fons: '#2a2c2e', tinta: '#e8e2c0' }));      // (1757) cadascuna, al faristol del seu born (models/peces_cisterna.py, banc_adaptador)
+  const llumAdaptador = peca(scene, new THREE.SphereGeometry(0.07, 12, 8), '#3a2a20', V(121.35, 0.99, 0.8)); llumAdaptador.scale.setScalar(0.65);
   // comptadors: el quadre de torns, el panell de la purga (vàlvules A i B), el comptador gran i el vidre del cap de torn
   cx(123, 126, 1.0, 2.4, 0.02, 0.12, '#e6dfcd', false); const quadreTorns = placa(scene, T.retols.cisterna.torns, V(124.5, 1.7, 0.13), 2.8, 1.2);
   cx(127.4, 130.6, 0.5, 2.2, 0.02, 0.3, FERRO);
   // (2026-12-24) la purga ja no s'hi desvia: perd per fora, i l'aigua de la 6 ve del gel (nimbus/main.ts)
   placa(scene, T.retols.cisterna.purga, V(129, 1.5, 0.32), 1.3, 0.62, { fons: '#e8e4da', tinta: '#2a2c2e' });
-  const agullaGran = peca(scene, new THREE.BoxGeometry(0.03, 0.4, 0.01), '#23211e', V(132, 1.6, 0.16)); agullaGran.geometry.translate(0, 0.2, 0); cx(131.4, 132.6, 1.2, 2.2, 0.02, 0.14, '#e6dfcd', false); esfera(132, 1.6, 0.145, 0.48, T.retols.cisterna.nimbus, false);
+  const agullaGran = agullaEsfera(scene, V(132, 1.6, 0.16), 0.48); cx(131.4, 132.6, 1.2, 2.2, 0.02, 0.14, '#e6dfcd', false); esfera(132, 1.6, 0.145, 0.48, T.retols.cisterna.nimbus, false);
   finestraGent(scene, V(133.25, 1.35, 0.02), 1.05, 1.4, { peus: -1.35, marc: 'marcCap', terra: 0, recorregut: 0.16 });
   // l'hangar: les dues que volen, la 6 al racó i la cabina de control (una finestra amb llum, amunt, al fons)
   // les llançadores (models/llancadora.py, amb src/gris/llancadora.ts; 1625): aquí només en queda el cos invisible que topa

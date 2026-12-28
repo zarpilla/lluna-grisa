@@ -12,6 +12,7 @@ import { GIR_PRESA, RIEROL } from './vall';
 import { aPresa } from './zones';
 import { T } from './veus';
 import { Palanca } from './palanca';
+import { vesteix } from './portes';
 import { mix, mx_noise_float, positionWorld, smoothstep, vec3 } from 'three/tsl';
 
 const D = 23.2, K = -4.35, L = 4;
@@ -43,7 +44,9 @@ export class Desguas {
     const posa = (g: THREE.BufferGeometry, mat: THREE.Material, x: number, y: number, z: number, pare: THREE.Object3D = this.grup) => { const o = new THREE.Mesh(g, mat); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; pare.add(o); return o; }, cil = (r: number, h: number) => new THREE.CylinderGeometry(r, r, h, 20);
     this.grup.position.set(PRESA.x, D, PRESA.z); this.grup.rotation.y = GIR_PRESA; fora.add(this.grup);
     // el quadre, amb el sòcol i la visera
-    posa(new THREE.BoxGeometry(3.1, 0.16, 0.8), m('#8b877d', 0, 0.95), L, 0.08, K); posa(new THREE.BoxGeometry(1.2, 1.5, 0.42), verd, L, 0.9, K); posa(new THREE.BoxGeometry(1.36, 0.06, 0.62), fosc, L, 1.68, K + 0.06);
+    const socol = posa(new THREE.BoxGeometry(3.1, 0.16, 0.8), m('#8b877d', 0, 0.95), L, 0.08, K);
+    vesteix('desguas', [{ nom: 'socol', pare: this.grup, pos: new THREE.Vector3(L, 0, K), grisos: [socol] }, { nom: 'omplir', pare: this.grup, pos: new THREE.Vector3(L - 1, 0.62, K), grisos: [] }], 'quadres');      // (1760, models/trastos.py)
+    posa(new THREE.BoxGeometry(1.2, 1.5, 0.42), verd, L, 0.9, K); posa(new THREE.BoxGeometry(1.36, 0.06, 0.62), fosc, L, 1.68, K + 0.06);
     // la porta, amb la junta, les frontisses i el pany, i les reixetes dels costats: no una caixa llisa (1385)
     posa(new THREE.BoxGeometry(1.1, 1.38, 0.01), fosc, L, 0.9, K + 0.212); posa(new THREE.BoxGeometry(1.07, 1.35, 0.014), verd, L, 0.9, K + 0.218);
     const llauto = m('#8f7a4a', 0.75, 0.45);
@@ -57,7 +60,7 @@ export class Desguas {
     this.grup.add(text(T.retols.desguas, L, 0.62, K + 0.227, 0.95, 0.3));
     // la roda que omple el tub, amb la seva canonada, i la palanca del motor
     posa(cil(0.09, 1.0), verd, L - 1, 0.6, K); posa(cil(0.13, 0.2).rotateX(Math.PI / 2), fosc, L - 1, 1.05, K + 0.08); this.roda.position.set(L - 1, 1.05, K + 0.24); this.grup.add(this.roda);
-    posa(new THREE.TorusGeometry(0.2, 0.024, 10, 30), vermell, 0, 0, 0, this.roda); for (const a of [0, 1, 2]) posa(new THREE.BoxGeometry(0.38, 0.026, 0.026), vermell, 0, 0, 0, this.roda).rotation.z = a * Math.PI / 3; this.grup.add(text(T.retols.omplir, L - 1, 0.62, K + 0.1, 0.5, 0.1));
+    posa(new THREE.TorusGeometry(0.2, 0.024, 10, 30), vermell, 0, 0, 0, this.roda); for (const a of [0, 1, 2]) posa(new THREE.BoxGeometry(0.38, 0.026, 0.026), vermell, 0, 0, 0, this.roda).rotation.z = a * Math.PI / 3; this.grup.add(text(T.retols.omplir, L - 1, 0.62, K + 0.1195, 0.5, 0.075));
     posa(new THREE.BoxGeometry(0.34, 1.1, 0.3), verd, L + 1, 0.65, K); this.palanca = new Palanca(this.grup, new THREE.Vector3(L + 1, 1.02, K + 0.158));
     // la tapa, la junta de la portella i els cargols: no una caixa llisa (1727)
     posa(new THREE.BoxGeometry(0.4, 0.035, 0.36), fosc, L + 1, 1.217, K); posa(new THREE.BoxGeometry(0.3, 1.0, 0.006), fosc, L + 1, 0.66, K + 0.151); posa(new THREE.BoxGeometry(0.285, 0.985, 0.008), verd, L + 1, 0.66, K + 0.154); for (const sx of [-1, 1]) for (const y of [0.2, 1.12]) posa(cil(0.011, 0.012).rotateX(Math.PI / 2), llauto, L + 1 + sx * 0.122, y, K + 0.162);

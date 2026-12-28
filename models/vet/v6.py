@@ -20,9 +20,12 @@ for nom,cada in (('pestanyes',3),):
     if len(illes)>60: bmesh.ops.delete(bm,geom=[f for i,c in enumerate(illes) if i%cada for f in c],context='FACES')
     bm.to_mesh(o.data); bm.free()
 z=min(v.co.z for v in bpy.data.objects['roba'].data.vertices); print('sola',z)
-INFO={}; ANIMS={'dreta':'f_idle_neutral_01','dreta2':'f_idle_neutral_02','dreta3':'f_idle_look_around_02','dreta4':'f_idle_breathe_01','dreta5':'f_idle_neutral_03','camina':'f_walk_neutral','camina2':'f_walk_fast_01','camina3':'f_walk_self-assured','corre':'f_run_neutral','esprinta':'f_run_fast_01'}
+INFO={}; ANIMS={'dreta':'f_idle_neutral_01','dreta2':'f_idle_neutral_02','dreta3':'f_idle_look_around_02','dreta4':'f_idle_breathe_01','dreta5':'f_idle_neutral_03','dreta6':'f_idle_dust_01','dreta7':'f_idle_neutral_04','dreta8':'f_idle_neutral_05','camina':'f_walk_neutral','camina2':'f_walk_fast_01','camina3':'f_walk_self-assured','corre':'f_run_neutral','esprinta':'f_run_fast_01'}
 # (1390) els gestos de tocar coses: trossos de clips de Rocketbox, de quiet fins al contacte (src/bruna.ts, GESTOS)
 ANIMS.update({'g_ajup':('f_crouch_in',13,52),'g_taula':('f_work_table',7,40),'g_pit':('f_work_mid',7,34),'g_agafa':('f_documents_take',25,52),'g_alt':('f_knock_door',4,28),'g_estira':('f_try_door_inwards',19,139),'g_empeny':('f_try_door_outwards',16,148)})
+# NOMES=dreta6,dreta7: només aquests clips, a models/cache/clips-<qui>.glb, per empeltar-los al GLB que ja hi ha (models/empelta.mjs) sense refer-lo
+NOMES=[n for n in os.environ.get('NOMES','').split(',') if n]
+if NOMES: ANIMS={n:f for n,f in ANIMS.items() if n=='dreta' or n in NOMES}   # la dreta hi va sempre: és la referència
 bo=[b for b in arm.data.bones if b.name!='Bip01']; orde=[]; pend=list(bo)
 while pend:
     for b in list(pend):
@@ -31,7 +34,7 @@ rest={b.name:b.matrix_local.copy() for b in arm.data.bones}; P0=W@rest['Bip01 Pe
 for pb in arm.pose.bones: pb.rotation_mode='QUATERNION'
 arm.animation_data_create(); ref=None; sc.render.fps=30
 # els peus de MakeHuman miren 11 graus mes endins que els de Rocketbox, i les botes 4 mes: s'obren des del maluc (i el genoll hi va) i al turmell
-OBRE={'dreta':(2,8),'dreta2':(2,8),'dreta3':(2,8),'dreta4':(2,8),'dreta5':(2,8),'camina':(2,8),'camina2':(2,8),'camina3':(2,8),'corre':(5,13),'esprinta':(5,10)}
+OBRE={'dreta':(2,8),'dreta2':(2,8),'dreta3':(2,8),'dreta4':(2,8),'dreta5':(2,8),'dreta6':(2,8),'dreta7':(2,8),'dreta8':(2,8),'camina':(2,8),'camina2':(2,8),'camina3':(2,8),'corre':(5,13),'esprinta':(5,10)}
 OBRE.update({n:(2,8) for n in ANIMS if n.startswith('g_')})
 def cadena(Q,t0):
     pos={}
@@ -70,6 +73,11 @@ for nom,fx in ANIMS.items():
     INFO[nom]={'velocitat':round(av.length/dur*k,3),'durada':round(dur,3),'esquerre':round((esq[0]-f0)/(f1-f0),3),'vol':round((vol[0]-f0)/30,3)}
     tr=arm.animation_data.nla_tracks.new(); tr.name=nom; tr.strips.new(nom,1,act); arm.animation_data.action=None
 for pb in arm.pose.bones: pb.location=(0,0,0); pb.rotation_quaternion=(1,0,0,0)
+if NOMES:
+    for o in ms: bpy.data.objects.remove(o,do_unlink=True)
+    json.dump(INFO,open(CACHE+'clips-vet.json','w'),indent=1); bpy.ops.object.select_all(action='SELECT')
+    bpy.ops.export_scene.gltf(filepath=CACHE+'clips-vet.glb',export_format='GLB',export_animation_mode='NLA_TRACKS',export_yup=True,export_def_bones=False,export_optimize_animation_size=True)
+    print(INFO); sys.exit()
 bpy.ops.object.select_all(action='DESELECT'); bpy.context.view_layer.objects.active=arm; arm.select_set(True); bpy.ops.object.mode_set(mode='EDIT'); eb=arm.data.edit_bones
 # ulls i parpelles: un os a cada globus i un altre, al mateix lloc, per a la parpella de dalt (src/bruna.ts, ulls)
 UV=bpy.data.objects['ulls'].data.vertices; CU={}

@@ -36,10 +36,11 @@ export async function fondaria(scene: THREE.Object3D, mon: RAPIER.World): Promis
   const { carro, eines } = await carregaPeces('trastos', 'cabal', ['carro', 'eines']);      // (1697, models/trastos.py)
   apaga(carro, 0.6); posa(carro, 53.2, 3.7, -0.6, 1.2, 0.85, 0.9); posa(eines, 52.2, 4.35, 0.9, 0.48, 0.3, 0.26);
 
-  // els cables per terra: dels rellotges als bidons i del quadre al carro
-  const goma = new THREE.MeshStandardNodeMaterial({ color: '#17191a', roughness: 0.75 });
-  tub([V(45, 1.1, 0.06), V(45, 0.35, 0.07), V(45.1, 0.03, 0.3), V(45.7, 0.03, 1.2), V(45.2, 0.03, 2.0), V(45.9, 0.03, 2.7), V(46.3, 0.03, 3.1)], 0.028, goma);
-  tub([V(52.6, 0.9, 0.06), V(52.6, 0.3, 0.08), V(52.7, 0.03, 0.4), V(53.4, 0.03, 1.4), V(52.7, 0.03, 2.4), V(53.0, 0.03, 3.3)], 0.022, goma);
+  // els cables per terra (1749): surten del premsaestopes de la seva caixa de la paret i s'endollen a un bidó i al carro
+  const goma = new THREE.MeshStandardNodeMaterial({ color: '#17191a', roughness: 0.75 }), { endoll } = await carregaPeces('quadres', 'sirenes', ['endoll']);
+  for (const [x, y] of [[45, 0.82], [52.6, 0.72]]) { const e = endoll.clone(); e.position.set(x, y, 0.012); scene.add(e); }
+  tub([V(45, 0.63, 0.057), V(45, 0.3, 0.075), V(45.08, 0.03, 0.32), V(45.7, 0.03, 1.2), V(45.2, 0.03, 2.0), V(45.75, 0.03, 2.65), V(46.1, 0.03, 3.05), V(46.45, 0.03, 3.4)], 0.02, goma);
+  tub([V(52.6, 0.53, 0.057), V(52.6, 0.26, 0.08), V(52.7, 0.03, 0.4), V(53.4, 0.03, 1.4), V(52.7, 0.03, 2.4), V(52.95, 0.03, 3.1), V(53.1, 0.1, 3.42), V(53.15, 0.26, 3.6)], 0.018, goma);
 }
 /** On es pot amagar (1674): els bidons o el carro, si hi és a prop. */
 export const aProp = (p: THREE.Vector3): THREE.Vector3 | null => (Math.hypot(p.x - 47, p.z - 3.5) < 2.1 ? V(47, 0, 3.5) : Math.hypot(p.x - 53.2, p.z - 3.7) < 1.8 ? V(53.2, 0, 3.7) : null);

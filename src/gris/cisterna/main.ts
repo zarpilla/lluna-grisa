@@ -201,7 +201,7 @@ a('adaptador', () => 'ciAdaptador', V(121.35, 1, 0.9), () => e.valvula !== 'adap
 }, 1.0);
 /** Els tres cables: cada placa diu de quina pota de la vella surt. */
 let plaquesCables = s.cables;
-function pintaCables(): void { plaquesCables = plaquesCables.map((m, i) => { const p = m.position.clone(); scene.remove(m); return placa(scene, POTES_VELLA[e.cables[i]], p, 0.42, 0.18, { fons: '#2a2c2e', tinta: '#e8e2c0' }); }); }
+function pintaCables(): void { plaquesCables = plaquesCables.map((m, i) => { const p = m.position.clone(); scene.remove(m); return placa(scene, POTES_VELLA[e.cables[i]], p, 0.36, 0.15, { rx: -0.8, fons: '#2a2c2e', tinta: '#e8e2c0' }); }); }
 // comptadors: el quadre de torns i el panell de la purga
 a('quadre', () => 'ciQuadre', V(124.5, 1.3, 0.4), () => e.cap && !e.quadre, () => {
   if (!e.disset) { C('ci-q-no'); return; }

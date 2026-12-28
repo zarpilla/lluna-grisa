@@ -3,6 +3,7 @@ Les coses que encara eren formes simples de three (1697, 1699): els marcs de les
 Nimbus i dels comptadors de Cabal, i la ferralla de la gàbia, de la mànega i de les plataformes de l'hangar.
 
     blender -b -P models/trastos.py -- --render carpeta [--rapid] [--nomes vista]
+    blender -b -P models/trastos.py -- --quadres                    public/quadres (el quadre de sirenes, l'endoll i el desguàs)
     blender -b -P models/trastos.py [-- --rapid] [-- --atles nimbus,cabal]          public/trastos (el glb hi surt sempre sencer)
 
 Al joc: src/gris/finestra.ts, cisterna/fondaria.ts, terminal/fondaria.ts, presa/sales.ts, cisterna/sales.ts, terminal/sales.ts i hangar/main.ts. Els marcs, al centre del forat,
@@ -23,6 +24,8 @@ C.LLEU = True
 MARCS = {'marcMg': (2.3, 1.58), 'marcCap': (1.05, 1.4), 'marcCtl': (3.6, 1.1), 'marcTorn': (1.8, 1.4), 'marcCabina': (3.4, 1.7)}
 ATLES = {'finestres': (list(MARCS), 2048), 'nimbus': (['reixaTerra', 'bombones', 'bombonaTerra', 'clauParet', 'manegaRotlle', 'seient', 'carret', 'embornal'], 2048),
          'cabal': (['carro', 'eines'], 1024), 'metall': (['travesser', 'reixaPou', 'reixaPorta', 'reixaPortaP', 'barraLlum', 'voraF', 'voraL', 'palancaBase', 'palanca'], 2048)}
+# (1749, 1753, 1760) els quadres elèctrics i el sòcol del desguàs, a part (public/quadres): --quadres només cou aquests, sense tocar els altres
+QUADRES = {'sirenes': (['sirenes', 'polsadorV', 'polsadorG', 'endoll'], 2048), 'desguas': (['socol', 'omplir'], 1024)}
 P = {}
 
 
@@ -41,6 +44,7 @@ def mats():
     simple('galva', '#7e8486', '#969c9e', .42, .3, 9, .8, '#b5b8b8'); simple('cartro', '#8a7452', '#a08760', .9, esc=9, pols=.4); simple('paper', '#cfc8b5', '#ded8c8', .85, esc=9)
     g = G('fusta'); x, y, z = g.xyz(); n = g.soroll(3, 6); v = g.op('ADD', g.op('SINE', g.op('ADD', g.op('MULTIPLY', z, 190.), g.op('MULTIPLY', n, 22.))), g.op('MULTIPLY', g.soroll(40, 6), .8)); M['fusta'] = g.fi(g.mes(g.rampa(v, -.9, 1.3), '#54402a', '#86694a'), .78, v, .0008, gasta='#a58a66', quantgasta=.7, pols=.35, brut=.9)
     g = G('llisto'); x, y, z = g.xyz(); n = g.soroll(3, 6); v = g.op('ADD', g.op('SINE', g.op('ADD', g.op('MULTIPLY', y, 210.), g.op('MULTIPLY', n, 20.))), g.op('MULTIPLY', g.soroll(40, 6), .8)); M['llisto'] = g.fi(g.mes(g.rampa(v, -.9, 1.3), '#7c6242', '#a5855c'), .55, v, .0005, gasta='#c0a479', quantgasta=.7, pols=.2, brut=.8)
+    g = G('formigo'); n, m_ = g.soroll(1.6, 7), g.soroll(26, 7, .7); col = g.mes(g.rampa(n, .3, .7), '#77726a', '#969086'); col = g.mes(g.op('MULTIPLY', g.rampa(m_, .58, .7), .5), col, '#55514a'); M['formigo'] = g.fi(col, .93, m_, .0025, pols=.4, brut=.8)
     tela('tela', '#4c5352', '#5e6563'); tela('telac', '#71756c', '#858a80'); tela('lona', '#837a63', '#9b9179', 6); tela('blava', '#364854', '#465a67')
     simple('cuir', '#231f1c', '#352e28', .5, esc=9, brut=.8, gasta='#6a5c4e')
 
@@ -400,8 +404,63 @@ def palanca():
     rev((0, 0, .425), [(.017, 0), (.024, .008), (.024, .075), (.02, .085), (0, .085)], 'acer', on, 'z', 18); rev((-.155, 0, .468), [(0, 0), (.012, 0), (.018, .006), (.0215, .05), (.02, .12), (.0165, .155), (.02, .19), (.0215, .26), (.018, .304), (.012, .31), (0, .31)], 'llisto', on, 'x', 22)
 
 
+def sirenes():
+    """(1753) El davant del quadre de sirenes de Cabal (4,2 × 1,3 m, al centre; la caixa és de terminal.py): el marc, la tapa cargolada amb la junta i les
+    frontisses, l'anella de cada polsador, i els dos tubs que en surten cap al sostre. Els polsadors, a part: el bolet amb el coll cromat."""
+    on = P['sirenes'] = []; W, H = 4.2, 1.3
+    for s in (-1, 1): caixa((0, s * (H / 2 - .02), .006), (W, .05, .03), 'marc', on, bis=.005); caixa((s * (W / 2 - .02), 0, .006), (.05, H, .03), 'marc', on, bis=.005)
+    fulla(0, 0, W - .16, H - .16, .03, 0, .013, 'marc', on, .003); contorn(0, 0, W - .13, H - .13, .035, .002, .006, 'goma', on)
+    for x in [(k / 6 - .5) * (W - .24) for k in range(7)]:
+        for y in (-1, 1): hexa((x, y * (H / 2 - .115), .013), .014, .009, 'acer', on)
+    for s in (-1, 1): hexa((s * (W - .24) / 2, 0, .013), .014, .009, 'acer', on)
+    for y in (-.36, .36): rev((-W / 2 + .062, y - .07, .02), [(0, 0), (.014, 0), (.014, .14), (0, .14)], 'acer', on, 'y', 12)
+    for i in range(6):
+        x = -1.7 + i * .68; fulla(x, -.1, .3, .27, .03, .013, .005, 'fosc', on, .002); rev((x, -.1, .018), [(.12, 0), (.12, .006), (.106, .016), (.098, .016), (.098, 0)], 'groc', on, 'z', 36, False, False)
+        for a in (-1, 1):
+            for b_ in (-1, 1): hexa((x + a * .13, -.1 + b_ * .115, .018), .007, .004, 'acer', on)
+    planxa(-.42, .42, .22, .38, 'fosc', on, .013, .004, .001)                                       # la reixeta del brunzidor
+    for k in range(9): caixa((-.36 + k * .09, .3, .018), (.05, .11, .004), 'pou', on, bis=0)
+    for s in (-1, 1):
+        x = s * 1.86; rev((x, H / 2 - .01, -.09), [(.045, 0), (.045, .03), (.036, .035), (.036, .07), (.03, .075)], 'acer', on, 'y', 18); tubx([(x, H / 2 + .05, -.09), (x, 1.66, -.09)], .024, 'ferro', on, rodo=.001, n=14)
+        for y in (.95, 1.4): caixa((x, y, -.115), (.1, .03, .07), 'ferro', on, bis=.004)
+    for nom, m in (('polsadorV', 'vermell'), ('polsadorG', 'ferro')):
+        on = P[nom] = []; rev((0, 0, -.055), [(.05, 0), (.05, .03), (.044, .036), (.03, .038), (.03, .058)], 'acer', on, 'z', 28, False)
+        rev((0, 0, -.002), [(.03, 0), (.07, .001), (.083, .007), (.087, .017), (.083, .028), (.068, .04), (.045, .048), (.02, .052), (0, .053)], m, on, 'z', 40, base=False)
+
+
+def endoll():
+    """(1749) La caixa de connexió de la paret d'on surten els cables dels comptadors: la tapa cargolada i el premsaestopes, a baix (surt a y -0,17, z 0,045)."""
+    on = P['endoll'] = []; caixa((0, 0, .04), (.17, .22, .08), 'ferro', on, bis=.01); fulla(0, 0, .155, .205, .015, .08, .008, 'galva', on, .002)
+    for x in (-.06, .06):
+        for y in (-.085, .085): hexa((x, y, .088), .008, .005, 'acer', on)
+    for x in (-.1, .1): caixa((x, 0, .004), (.035, .06, .008), 'ferro', on, bis=.002); hexa((x * 1.03, 0, .008), .008, .005, 'acer', on)
+    planxa(-.045, .045, .0, .045, 'banda_g', on, .088, .002, .0006)
+    rev((0, -.108, .045), [(.034, 0), (.034, .016), (.03, .018)], 'acer', on, (0, -1, 0), 6); rev((0, -.124, .045), [(.03, 0), (.03, .02), (.036, .024), (.034, .046), (.02, .05), (.017, .075)], 'goma', on, (0, -1, 0), 18)
+
+
+def desguas():
+    """(1760) El sòcol del quadre del desguàs, de formigó abocat (arestes menjades, un cop en una cantonada), i el suport de la placa OMPLIR EL TUB: la planxa i les dues
+    abraçadores que la tenen al tub (de radi 0,09, al llarg de y; la placa, a z 0,125)."""
+    on = P['socol'] = []; bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1)
+    for v in bm.verts: v.co = V((v.co.x * 3.1, (v.co.y + .5) * .2 - .04, v.co.z * .8))
+    bmesh.ops.bevel(bm, geom=bm.edges[:], offset=.016, segments=2, affect='EDGES')
+    for e_, n in ((0, 62), (2, 16)):
+        L = 3.1 if e_ == 0 else .8
+        for k in range(1, n): bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=V([(k / n - .5) * L if q == e_ else 0 for q in range(3)]), plane_no=V([1 if q == e_ else 0 for q in range(3)]), dist=1e-5)
+    for y in (.04, .1): bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=V((0, y, 0)), plane_no=V((0, 1, 0)), dist=1e-5)
+    for v in bm.verts:
+        c = v.co; vora = max(0, 1 - max(0, min(1.55 - abs(c.x), .4 - abs(c.z))) / .03) if c.y > .12 else 0; men = max(0, noise.noise(c * 6) - .2) * .035
+        cop = max(0, 1 - (c - V((-1.55, .16, .4))).length / .13); c.y -= vora * men + cop * .045; s = 1 - cop * .035; c.x *= s; c.z = c.z * (1 - cop * .09) + .003 * noise.noise(c * 5 + V((3, 0, 0)))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:]); bm.transform(GB); obj('socol', bm, 'formigo', True, on)
+    on = P['omplir'] = []; caixa((0, 0, .114), (.55, .15, .008), 'ferro', on, bis=.002)
+    for y in (-.055, .055):
+        tubx([(.1 * math.cos(a), y, .1 * math.sin(a)) for a in [math.pi * (1 + k / 16) for k in range(17)]], .007, 'acer', on, rodo=.001, n=8)
+        for s in (-1, 1): tubx([(s * .1, y, 0), (s * .1, y, .112)], .007, 'acer', on, rodo=.001, n=8); hexa((s * .1, y, .118), .013, .008, 'acer', on)
+
+
 def fes():
     mats()
+    if '--quadres' in Z.ARGS: sirenes(); endoll(); return desguas()
     for n, (w, h) in MARCS.items(): marc(n, w, h)
     reixa_terra(); bombones(); bombona_terra(); clau_paret(); manega_rotlle(); seient(); carret(); embornal(); carro(); eines(); travesser(); reixa('reixaPou', 2.52, 1.2); reixa('reixaPorta', 2.0, 2.35); reixa('reixaPortaP', 1.7, 2.35); barra_llum(); vores(); palanca()
 
@@ -409,9 +468,10 @@ def fes():
 def main():
     fes(); llocs = aparta(P, 11.); X = lambda n, p: (llocs[n][0] + p[0], p[1], p[2])
     if '--render' in Z.ARGS:
-        v = {'marcMg': ((.9, .5, 1.7), (-.35, .15, 0), 45), 'bombones': ((1.1, 1.5, 2.2), (0, .75, 0), 45), 'bombonaTerra': ((-.9, 1., 1.6), (0, .15, 0), 45), 'clauParet': ((.35, .15, .5), (0, 0, .05), 40), 'manegaRotlle': ((.6, 1.1, 1.6), (-.1, .1, .15), 45), 'seient': ((.7, 1.15, 1.7), (.05, .32, .1), 42), 'carret': ((1., 1.6, 1.5), (0, .55, 0), 42), 'reixaTerra': ((.6, 1., 1.3), (0, 0, 0), 45),
+        v = {'sirenes': ((-1.2, .5, 2.2), (-1.0, 0, 0), 50), 'polsadorV': ((.15, .12, .35), (0, 0, 0), 40), 'endoll': ((.3, .15, .5), (0, -.03, .04), 40), 'socol': ((-2.2, .8, 1.5), (-1.1, .05, 0), 50), 'omplir': ((.4, .25, .7), (0, 0, .05), 40)} if '--quadres' in Z.ARGS else {'marcMg': ((.9, .5, 1.7), (-.35, .15, 0), 45), 'bombones': ((1.1, 1.5, 2.2), (0, .75, 0), 45), 'bombonaTerra': ((-.9, 1., 1.6), (0, .15, 0), 45), 'clauParet': ((.35, .15, .5), (0, 0, .05), 40), 'manegaRotlle': ((.6, 1.1, 1.6), (-.1, .1, .15), 45), 'seient': ((.7, 1.15, 1.7), (.05, .32, .1), 42), 'carret': ((1., 1.6, 1.5), (0, .55, 0), 42), 'reixaTerra': ((.6, 1., 1.3), (0, 0, 0), 45),
              'carro': ((1.1, 1.5, 1.6), (0, .5, 0), 45), 'eines': ((.4, .5, .6), (0, .12, 0), 40), 'travesser': ((.7, -.3, 1.2), (0, .05, 0), 50), 'reixaPorta': ((1.6, 1.6, 2.6), (.2, 1.1, 0), 50), 'barraLlum': ((.5, -.7, .8), (-.2, -.03, 0), 40), 'voraF': ((-3.6, .5, 1.), (-4.2, .07, 0), 45), 'palanca': ((.35, .35, .75), (0, 0, .25), 45)}
         return Z.imatges({n: (X(n, a), X(n, b), f) for n, (a, b, f) in v.items()})
+    if '--quadres' in Z.ARGS: return cou_oclusio('quadres', {a: (Z.ajunta({n: P[n] for n in l}), d) for a, (l, d) in QUADRES.items()}, llocs)
     vol = Z.ARGS[Z.ARGS.index('--atles') + 1].split(',') if '--atles' in Z.ARGS else list(ATLES)
     cou_oclusio('trastos', {a: (Z.ajunta({n: P[n] for n in ATLES[a][0]}), ATLES[a][1]) for a in vol}, llocs)
 
