@@ -86,7 +86,7 @@ const caminant = new Map<Bruna, THREE.Vector3>();
 const camina = async (b: Bruna, a: THREE.Vector3) => { caminant.set(b, a); while (caminant.has(b)) await espera(0.1); };
 const gira = (b: Bruna, cap_: THREE.Vector3) => { b.rumb = Math.atan2(cap_.x - b.pos.x, cap_.z - b.pos.z); };
 
-/** Les decisions de tot el joc (desa.ts), per ordre de pes: la Llavor, el que va sortir de la pila, la llibreta, la llançadora que va baixar, el pintor, Aqua, l'escola i la dona dels nivells. Tres com a molt. */
+/** Les decisions de tot el joc (desa.ts), per ordre de pes: la Llavor, el que va sortir de la pila, la llibreta, la llançadora que va baixar, el pintor, Aqua, i l'escola. Tres com a molt, i a part, la dona dels nivells. */
 function recull(): Linia[][] {
   const r: Linia[][] = [], d = (x: Parameters<typeof decidit>[0]) => decidit(x) || Q.getAll('decisio').includes(x);
   r.push([d('coixa') ? 'ep-d-coixa' : 'ep-d-bona']);
@@ -96,8 +96,9 @@ function recull(): Linia[][] {
   if (d('pintor-si')) r.push(['ep-d-pintor-si']); else if (d('pintor-no')) r.push(['ep-d-pintor-no']);      // (2026-12-24) el que pinta la closca de Nimbus
   if (d('aqua-aturada')) r.push(['ep-d-aqua']);
   if (d('horts')) r.push(['ep-d-horts']); else if (d('carrer')) r.push(['ep-d-carrer']);
-  if (ombraVista() || Q.has('ombra')) r.push(['ep-d-ombra']);      // (1691) al barri hi passa tothom: l'última, que no tregui lloc a les decisions
-  return r.slice(0, 3);
+  const tres = r.slice(0, 3);
+  if (ombraVista() || Q.has('ombra')) tres.push(d('llibreta') ? ['ep-d-ombra', 'ep-d-ombra2'] : ['ep-d-ombra']);      // (1776) al barri hi passa tothom: no és una decisió, i es diu sempre, a part de les tres
+  return tres;
 }
 
 /** A la cabina, a la ràdio: el pla general, i la cara d'una, vista des de la taula. */
@@ -121,7 +122,8 @@ async function escena(): Promise<void> {
   vet.teletransporta(V(-41.2, 0.05, 2.15)); vet.rumb = Math.PI; iri.teletransporta(V(-39.2, 0.05, 2.6)); gira(iri, V(-41.2, 1.4, 1.0));
   s.llumRadio.intensity = 3; posa(V(-38.6, 2.2, 5.6), V(-40.6, 1.25, 1.2)); await espera(0.3); negre = false; await espera(0.8);
   // (1658) amb les cares: el pla general quan parla la ràdio, i des de la taula quan parla una de les dues
-  await veus.diu('ep-m1'); cara(vet); await veus.diu('ep-m2'); cara(iri); await veus.diu('ep-m3'); await espera(0.6); cara(vet); await veus.diu('ep-m4'); await espera(1.4); taula();
+  await veus.diu('ep-m1'); cara(vet); await veus.diu('ep-m2'); cara(iri); await veus.diu('ep-m3'); await espera(0.6); cara(vet); await veus.diu('ep-m4'); await espera(1.8); cara(iri); await espera(1.2); taula(); await veus.diu('ep-m5'); await espera(1.2);      // (1780) primer, que hi són totes; l'aigua, després
+ 
   // (gir del 2026-12-23) la bomba de la part 2, que la Confraria ha pagat d'una manera o d'una altra
   { const d = (x: Parameters<typeof decidit>[0]) => decidit(x) || Q.getAll('decisio').includes(x); if (d('bomba-filtre')) await veus.diu('ep-d-filtre'); else if (d('bomba-rodet')) await veus.diu('ep-d-rodet'); await espera(0.5); }
   // (gir del 2026-12-23) el que s'ha decidit pel camí: tres coses com a molt, les que pesen més

@@ -198,7 +198,7 @@ async function proleg(): Promise<void> {
 a('quadre', 'vet', () => 'haQuadre', QUADRE, () => true, () => {
   if (e.fase === 'quadre') { C('ha-quadre', 'ha-quadre-v'); e.fase = 'comporta'; return; }
   if (e.fase === 'purgaV') { void purgaV(); return; }
-  if (e.fase === 'nivell') { un('q3', () => C('ha-quadre3', 'ha-quadre3-v')); return; }
+  if (e.fase === 'nivell') { fet.add('q3'); C('ha-quadre3', 'ha-quadre3-v'); return; }
   if (e.fase === 'paper') { void motiu(); return; }
   C(e.nivell > 0 ? 'ha-quadre' : e.fase === 'precinte' ? 'ha-pg5' : 'ha-quadre0');
 }, 1.5);
@@ -284,7 +284,10 @@ async function tancada(): Promise<void> {
   ocupada = true; e.fase = 'bomba'; so.cop(180, 0.3, 0.4); await espera(0.8); await L('ha-r1', 'ha-r2'); e.portaT = -1; e.porta = 0; await aBombar();
 }
 async function final(): Promise<void> {
-  ocupada = true; e.fase = 'final'; await L('ha-fi1', 'ha-fi2'); so.cop(700, 0.25, 0.4); s.precinte.visible = false; s.retolPrecinte.visible = false; await espera(0.8);
+  ocupada = true; e.fase = 'final';
+  // (1779) el quadre, abans de tallar: si no se l'ha mirat, el mira ara
+  if (!fet.has('q3')) { fet.add('q3'); cine = { pos: V(QUADRE.x - 0.5, 1.75, QUADRE.z + 2.1), mira: V(QUADRE.x, 1.5, QUADRE.z), fov: 45 }; snap = true; await L('ha-quadre3', 'ha-quadre3-v'); cine = null; snap = true; }
+  await L('ha-fi1', 'ha-fi2'); so.cop(700, 0.25, 0.4); s.precinte.visible = false; s.retolPrecinte.visible = false; await espera(0.8);
   await trobada();
   await paper();
 }
@@ -382,7 +385,9 @@ a('retol', 'vet', () => 'haRetol', RETOL, () => e.fase === 'paper', () => { void
 /** Totes dues a dins; la guarda s'enlaira. Si la dona dels nivells li va donar la targeta (part 4, 1691), és a baix, amb el paper, i és l'única que mira amunt. */
 async function surt(): Promise<void> {
   e.fase = 'surt'; negre = true; await espera(1.0);
-  portaEsc = 0; vet.teletransporta(V(202.2, 0.05, 1.6)); iri.teletransporta(V(201.6, 0.05, 2.2)); banderolaMa.visible = false; iri.casc = null;
+  portaEsc = 0; vet.teletransporta(V(201.3, 0.05, 1.7)); iri.teletransporta(V(201.6, 0.05, 2.6)); banderolaMa.visible = false; iri.casc = null; vet.rumb = Math.atan2(0.3, 0.9); iri.rumb = vet.rumb + Math.PI;
+  // (1784) a dins, abans d'enlairar-se: la reixa tancada i l'aire que hi ha
+  cine = null; snap = true; e.h = 0; await espera(0.4); negre = false; so.cop(160, 0.5, 0.7); await espera(0.8); await L('ha-ai1', 'ha-ai2', 'ha-ai3'); await espera(0.6); negre = true; await espera(1.0);
   const g = s.guardes[MOLL_IRI];
   // (1706) la gent de la Kessel, de debò, amb el full de la feina a la mà: una que llegeix, una que se'n va i, si la Vet hi va parlar, la dels nivells, que mira amunt
   const model = await dona(), full = () => { const f = new THREE.Group(), p = new THREE.Mesh(new RoundedBoxGeometry(0.21, 0.29, 0.006, 1, 0.003), new THREE.MeshStandardNodeMaterial({ color: '#6d5a41', roughness: 0.8 })), q = new THREE.Mesh(new THREE.PlaneGeometry(0.19, 0.26), new THREE.MeshStandardNodeMaterial({ color: '#d8d2c2', roughness: 0.9 })); q.position.set(0, -0.005, 0.0035); f.add(p, q); p.position.y = q.position.y = -0.1; const e = new THREE.Group(); e.add(f); f.rotation.set(-1.15, 0, 0); return e; };
