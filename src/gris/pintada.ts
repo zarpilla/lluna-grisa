@@ -71,6 +71,6 @@ export function paper(scene: THREE.Scene, text: string, on: THREE.Vector3, ry: n
     g.font = `${neg ? 700 : 400} ${px}px 'Courier New', monospace`; let p = px; const a = g.measureText(l).width; if (a > c.width * 0.88) { p *= c.width * 0.88 / a; g.font = `${neg ? 700 : 400} ${p}px 'Courier New', monospace`; } g.fillText(l, c.width * 0.06, px * (1.2 + i * 1.25) + (i ? px * 0.4 : 0)); });
   g.strokeStyle = '#8a2a20'; g.lineWidth = 3; g.beginPath(); g.ellipse(c.width * 0.72, c.height * 0.88, 44, 20, -0.2, 0, 7); g.stroke();      // el segell
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardNodeMaterial({ map: t, roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -2 }));
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardNodeMaterial({ map: t, roughness: 0.9, emissive: '#ffe9c4', emissiveMap: t, emissiveIntensity: 0.10, polygonOffset: true, polygonOffsetFactor: -2 }));
   m.position.copy(on); m.rotation.set(0, ry, 0.04); m.receiveShadow = true; scene.add(m); return m;
 }

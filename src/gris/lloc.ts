@@ -150,7 +150,7 @@ export async function feLloc(scene: THREE.Scene, mon: RAPIER.World, alcada: (x: 
   b(-2.4, 0, 0.6, 1.6, 0.76, 0.95, MOBLE); for (const [u, v] of [[-3, 1.4], [-1.8, 1.4], [-3, -0.2]]) { b(u, 0, v, 0.42, 0.45, 0.42, '#6c655f'); }
   b(-0.9, 0, -0.5, 0.42, 0.45, 0.42, '#6c655f');                                                              // la cadira enretirada
   b(-2.2, 0.76, 0.6, 0.3, 0.03, 0.22, '#e6e2d8', false);                                                      // la llibreta
-  const rebut = paper(scene, T_.retols.rebut, V(X - 1.3, H + 1.45, Z - 3.19), 0, 0.24, 0.32);                   // (1577) el rebut de l'aigua, clavat a la paret
+  const rebut = paper(scene, T_.retols.rebut, V(X - 0.77, H + 1.5, Z - 3.176), 0, 0.24, 0.32);      // (1577) el rebut de l'aigua, clavat a la paret, entre el tub i el manòmetre (1823: era 5 mm a dins de la paret de l'acabat i no es veia)
   // el tub: de la bomba, arran de terra, cap al taller i l'armari de sota l'escala
   b(-0.15, 0.18, -3.12, 1.7, 0.09, 0.09, TUB, false); c.grup = 'taller'; b(2.1, 0.18, -3.12, 2.6, 0.09, 0.09, TUB, false); b(3.36, 0.18, -2.5, 0.09, 0.09, 1.3, TUB, false);
   // (a l'acabat hi ha una cuina econòmica i un armari que a les caixes no hi eren; només hi ha la física)
