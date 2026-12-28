@@ -1,4 +1,5 @@
 import type { Familia } from './sons-accions';
+import { avaria } from './so-avaria';
 import { sortida as sortidaSo } from './opcions';
 import { apuntaSo, despres } from './temps';
 
@@ -45,6 +46,8 @@ export class So {
   /** Quant d'aire hi ha per sentir-hi (1 tot, 0 gens): sense aire només arriba el que vibra pels peus. */
   aire(k: number): void { this.k = k; if (!this.c) return; const t = this.c.currentTime; this.tot.frequency.setTargetAtTime(180 * Math.pow(110, k), t, 0.1); this.totG.gain.setTargetAtTime(0.12 + 0.38 * k, t, 0.1); }
   private k = 1;
+  /** La vàlvula de la Llavor, que peta (el pròleg). */
+  avaria(): void { if (this.c) avaria(this.c, this.surt, this.soroll); }
   /** Una finestra que peta i l'aire que se'n va. */
   finestra(): void {
     const c = this.c; if (!c) return; for (let i = 0; i < 9; i++) despres(() => this.cop(2600 + Math.random() * 4200, 0.12 + Math.random() * 0.25, 0.5 - i * 0.04), i * 28 + Math.random() * 30);

@@ -87,7 +87,7 @@ async function escena(): Promise<void> {
   } else { e.plou = 1.6; for (let i = 0; i < 170; i++) prop.gota(); }
   if (e.acabat) return;
   // 4 · la vàlvula
-  radio = 0; musica.posaVolum(0); llampec.value = 0.9; so.cop(75, 1.4, 1); so.cop(2400, 0.35, 0.7); so.to(420, 38, 2.6, 0.35); e.sotrac = 1; prop.corrent = 0; prop.alarma = 1; prop.motor = 0; e.cau = 0; Object.assign(prop.rellotges, { [AIGUA]: 0.0, [FORCA]: 0.0, [PRESSIO]: 0.22 });
+  radio = 0; musica.posaVolum(0); llampec.value = 0.9; so.avaria(); e.sotrac = 1; prop.corrent = 0; prop.alarma = 1; prop.motor = 0; e.cau = 0; Object.assign(prop.rellotges, { [AIGUA]: 0.0, [FORCA]: 0.0, [PRESSIO]: 0.22 });
   if (!ja('para')) {
     await espera(1.6); await diu('pl-ara-no'); await espera(1.4); await diu('pl-vent'); await espera(0.8); e.potFre = true; prop.freCrida = 1; void diu('pl-fre'); const limit = tempsJoc() + 14000; await fins(() => e.freFet || tempsJoc() > limit); if (e.acabat) return; e.potFre = false; prop.freCrida = 0;
     if (!e.freFet) for (let k = 0; k < 12; k++) { prop.fre = Math.max(prop.fre, k / 11); await espera(0.03); }      // (si no l'estira, l'estirada de la caiguda ho fa sola: cap atzucac)

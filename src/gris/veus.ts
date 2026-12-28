@@ -1,6 +1,7 @@
 /** El que es diu: línies d'una en una (E o clic, la següent) i tries amb els números. Caminar no s'atura mai. */
 import T from './text/ca.json';
 import { cancella, despres, tempsJoc } from './temps';
+import { dient } from './boca';
 
 export type Linia = keyof typeof T.linies;
 export type Tria = keyof typeof T.tries;
@@ -31,9 +32,10 @@ export class Veus {
     const [qui, text] = T.linies[id] as [keyof typeof T.noms, string];
     this.dites.push(id); this.onLinia(qui);
     el('peu').innerHTML = `<b class="${qui}">${T.noms[qui]}</b> ${text}`; el('peu').classList.add('hi'); this.desde = tempsJoc();
+    const dura = 1500 + text.length * 58; dient.ara = { id, qui, text, t: this.desde, dura: dura / 1000 };
     return new Promise((r) => {
-      const fi = () => { cancella(t); this.passa = null; this.ultima = { html: el('peu').innerHTML, t: tempsJoc() }; el('peu').classList.remove('hi'); despres(r, 160); };
-      const t = despres(fi, 1500 + text.length * 58); this.passa = fi;
+      const fi = () => { cancella(t); this.passa = null; dient.ara = null; this.ultima = { html: el('peu').innerHTML, t: tempsJoc() }; el('peu').classList.remove('hi'); despres(r, 160); };
+      const t = despres(fi, dura); this.passa = fi;
     });
   }
   /** L'última línia dita: si una tria arriba just després, la pregunta es queda a la vista (1514). */

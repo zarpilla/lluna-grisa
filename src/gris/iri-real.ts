@@ -3,7 +3,7 @@
  * robes al mateix esquelet: la caçadora (per als llocs amb aire) i el vestit amb casc. Aquí s'hi posen els materials.
  */
 import * as THREE from 'three/webgpu';
-import { Fn, cameraPosition, dot, float, max, mix, mx_noise_float, normalViewGeometry, normalWorld, normalize, positionWorld, pow, reflect, smoothstep, sub, texture, uniform, uv, vec3 } from 'three/tsl';
+import { Fn, cameraPosition, dot, float, max, mix, mx_noise_float, normalViewGeometry, normalWorld, normalize, positionWorld, pow, reflect, smoothstep, step, sub, texture, uniform, uv, vec3 } from 'three/tsl';
 import type { Atmosfera } from '../atmosfera';
 import type { Bruna } from '../bruna';
 import { textures } from './textures';
@@ -30,8 +30,9 @@ export class IriReal {
 
     // la pell: la llum hi entra una mica, i la vora de l'ombra es torna vermellosa
     const mp = new THREE.MeshStandardNodeMaterial({ map: pell }); mp.envMap = entorn; mp.envMapIntensity = 0.25;
-    const base: any = texture(pell, uv()).rgb.mul(vec3(0.93, 0.80, 0.70)), gris = dot(base, vec3(0.4, 0.4, 0.2));
-    mp.colorNode = base; mp.roughnessNode = mix(float(0.40), float(0.58), smoothstep(0.1, 0.5, gris)).add(smoothstep(0.08, 0.03, gris).mul(0.22)).add(mx_noise_float(uv().mul(900)).mul(0.08));
+    // (2026-12-28) l'interior de la boca és un tros a part de la textura (a dalt a la dreta): fosc i sense brillantor, perquè en parlar no s'hi vegi vermell ni hi faltin les dents
+    const dins: any = step(0.75, uv().x).mul(step(0.857, uv().y)), base: any = texture(pell, uv()).rgb.mul(vec3(0.93, 0.80, 0.70)).mul(sub(1, dins)).add(vec3(0.010, 0.003, 0.0025).mul(dins)), gris = dot(base, vec3(0.4, 0.4, 0.2));
+    mp.colorNode = base; mp.roughnessNode = max(dins, mix(float(0.40), float(0.58), smoothstep(0.1, 0.5, gris)).add(smoothstep(0.08, 0.03, gris).mul(0.22)).add(mx_noise_float(uv().mul(900)).mul(0.08)));
     mp.emissiveNode = Fn(() => { const l = dot(normalWorld, sol); return base.mul(vec3(0.55, 0.12, 0.05)).mul(smoothstep(-0.35, 0.02, l).mul(smoothstep(0.30, 0.02, l))).mul(solC).mul(0.22); })();
 
     // el cabell: poca brillantor, com el de la Vet (sota els llums de la presa es tornava de color de pell, i semblava calba: 1684)

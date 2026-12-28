@@ -259,7 +259,7 @@ async function main() {
   const tecles = new Set<string>(); let bloqMaj = false;
   for (const n of ['keydown', 'keyup', 'mousemove'] as const) window.addEventListener(n, (e) => { bloqMaj = e.getModifierState('CapsLock'); });
   window.addEventListener('keydown', (e) => {
-    tecles.add(e.code); if (e.repeat) return;
+    tecles.add(e.code); guio.activitat(); if (e.repeat) return;
     const n = /^(?:Digit|Numpad)([1-9])$/.exec(e.code); if (n) veus.numero(Number(n[1]));
     // E: si hi ha res a tocar, ho toca; si no, passa la línia
     if (e.code === 'KeyE' && !((volta ? veus.comentant_ : veus.retoca(accio ? accio.id + ':' + accio.nom : null)) && (volta ? volta.toca() : toca())) && !veus.avanca()) { if (volta) volta.toca(); else toca(); }      // (1563) durant un comentari del que s'acaba de tocar, la E torna a tocar (girar la manovella)      // si algú parla, la E passa el text i prou; si no, toca el que hi ha a prop (1373)
@@ -282,6 +282,7 @@ async function main() {
   renderer.domElement.addEventListener('mousedown', () => { if (document.pointerLockElement) veus.avanca(); else if (!guio.acabat) void renderer.domElement.requestPointerLock()?.catch?.(() => {}); });
   window.addEventListener('mousemove', (e) => {
     if (document.pointerLockElement !== renderer.domElement) return;
+    if (Math.abs(e.movementX) + Math.abs(e.movementY) > 2) guio.activitat();      // (1798) mirar al voltant també és fer alguna cosa
     ratoliT = tempsJoc(); yaw -= e.movementX * 0.0025 * opcions.ratoli; pitch = THREE.MathUtils.clamp(pitch - e.movementY * 0.0022 * opcions.ratoli, -1.2, 0.9);
   });
   window.addEventListener('wheel', (e) => { dist = THREE.MathUtils.clamp(dist + e.deltaY * 0.004, 2.5, 9); });

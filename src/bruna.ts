@@ -17,6 +17,7 @@ import RAPIER from '@dimforge/rapier3d-compat';
 import { Trena } from './trena';
 import { Mirada } from './mirada';
 import { carregaGlb } from './gris/glb';
+import { Boca } from './gris/boca';
 
 export const GRAVETAT = Number(new URLSearchParams(location.search).get('g') ?? 3.4);
 const ALCADA = 1.62, RADI = 0.3, MIG = ALCADA / 2 - RADI;          // càpsula: 1,62 m
@@ -109,6 +110,8 @@ export class Bruna {
   private ossos = new Map<string, THREE.Bone>();
   private trena: Trena | null = null;
   private ulls: Mirada | null = null;
+  /** Els llavis, si el model té les formes (models/boca/): de moment, només l'Iri realista. */
+  private boca: Boca | null = null;
   private mixer!: THREE.AnimationMixer;
   private accions = new Map<string, THREE.AnimationAction>();
   private info!: Info;
@@ -127,7 +130,7 @@ export class Bruna {
       if ((o as THREE.Bone).isBone) this.ossos.set(o.name.replace(/^Bip01_?/, '').replace(/_/g, ' ').trim(), o as THREE.Bone);
     });
     { const c = this.ossos.get('Casc'); if (c) this.cascRepos = { p: c.position.clone(), q: c.quaternion.clone() }; }
-    this.grup.updateMatrixWorld(true); this.trena = Trena.de(this.ossos); this.ulls = Mirada.de(g, this.ossos);
+    this.grup.updateMatrixWorld(true); this.trena = Trena.de(this.ossos); this.ulls = Mirada.de(g, this.ossos); this.boca = Boca.de(g, this.qui === 'vet' ? 'vet' : 'iri');
     { const p = this.ossos.get('L Foot')!.getWorldPosition(new THREE.Vector3()), d = this.ossos.get('L Toe0')!.getWorldPosition(new THREE.Vector3()); this.peuAlt = p.y; this.peuLlarg = Math.hypot(d.x - p.x, d.z - p.z); this.peuCau = (d.y - p.y) / this.peuLlarg; }
     this.mixer = new THREE.AnimationMixer(g);
     for (const clip of gltf.animations) this.accions.set(clip.name, this.mixer.clipAction(clip));
@@ -332,6 +335,11 @@ export class Bruna {
         }
         this.kcc.computeColliderMovement(this.col, tria, RAPIER.QueryFilterFlags.EXCLUDE_SENSORS); m = this.kcc.computedMovement();      // (que el controlador es quedi amb la triada)
       }
+    }
+    // (1802) quieta en un pendent: la petita empenta cap avall que l'enganxa a terra, el controlador la torna lliscada costa avall (uns 7 cm/s, sense aturar-se
+    // mai). Si no va enlloc i ja és a terra, es queda on és. Si el terra baixa sota els peus (un muntacàrregues), m.x i m.z són zero i el segueix com sempre
+    if (this.estat === 'terra' && !this.lliure && vol.lengthSq() < 1e-4 && Math.hypot(mou.x, mou.z) < 0.1 * dt && this.kcc.computedGrounded() && Math.abs(m.y) < 0.02 && Math.hypot(m.x, m.z) > 1e-6) {
+      m = { x: 0, y: 0, z: 0 }; this.vel.x = this.vel.z = 0;
     }
     const t = this.body.translation();
     this.body.setNextKinematicTranslation({ x: t.x + m.x, y: t.y + m.y, z: t.z + m.z });
@@ -599,6 +607,7 @@ export class Bruna {
   }
   /** El que va després de la pose: els ulls i la trena. */
   private acaba(dt: number, v: number): void {
+    this.boca?.pas(dt);
     if (this.ulls) { this.grup.updateMatrixWorld(true); this.ulls.pas(dt, 1 - Math.min(1, v / 2), this.atenta); }
     if (this.trena) {
       const { p } = this.trena; this.grup.updateMatrixWorld(true); this.trena.pas(dt);
