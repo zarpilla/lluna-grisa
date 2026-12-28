@@ -90,7 +90,7 @@ function pintat(t: string, w: number, h: number, color: string, retol = false): 
   if (retol) {
     g.fillStyle = '#d4ccb6'; g.fillRect(6, 6, c.width - 12, c.height - 12); g.fillStyle = '#2d2924'; g.font = `700 ${c.height * 0.46}px Georgia, serif`; g.textAlign = 'left';
     g.globalAlpha = 0.5; g.fillText(T.retols.llac.retolVell, 26, c.height * 0.5); g.globalAlpha = 1;
-    g.strokeStyle = '#3a3128'; g.lineWidth = 9; for (let k = 0; k < 7; k++) { g.beginPath(); g.moveTo(20 + k * 46, c.height * (0.2 + rnd() * 0.15)); g.lineTo(80 + k * 46, c.height * (0.7 + rnd() * 0.15)); g.stroke(); }
+    g.strokeStyle = '#3a3128'; g.lineWidth = 9; for (let k = 0; k < 4; k++) { g.beginPath(); g.moveTo(16 + k * 11, c.height * (0.2 + rnd() * 0.15)); g.lineTo(38 + k * 11, c.height * (0.7 + rnd() * 0.15)); g.stroke(); }      // (ratllada la primera lletra: s'hi llegeix «…ESSA», 1824)
     g.font = `700 ${c.height * 0.36}px Georgia, serif`; g.textAlign = 'right'; g.fillText(T.retols.llac.distancia, c.width - 22, c.height * 0.5);
   } else {
     g.font = `italic 700 ${c.height * 0.8}px Georgia, serif`; const m = g.measureText(t).width; if (m > c.width - 16) g.font = `italic 700 ${c.height * 0.8 * (c.width - 16) / m}px Georgia, serif`; g.textAlign = 'left'; g.fillText(t, 8, c.height * 0.55);
