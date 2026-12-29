@@ -5,7 +5,7 @@
  * El carrega joc.ts en començar una partida, i no desa res. Com a prova, amb ?proleg; =fora, =carlinga, =prop, =cau, =para o =boira, més endavant.
  *
  * A estones es veu en gravat, com les pistes (gravat.ts): primer només la lluna i, quan tot falla, tot, anant i venint. Per
- * comparar: ?gravat=no (com abans), =cop (només quan falla la vàlvula) o =tot (el de sèrie).
+ * comparar: ?gravat=no (com abans), =fre (només el fre i el paracaigudes que s'obre), =cop (des que falla la vàlvula) o =tot (el de sèrie).
  *
  * Són dues escenes: el que és lluny (espai.ts, en unitats de lluna) i el que és a prop (prop.ts, en metres), amb la càmera girada igual.
  */
@@ -42,10 +42,12 @@ const pLluny = pass(espai.scene, espai.camera, { samples: 4 }), pProp = pass(pro
 // la boira: més espessa com més lluny, clara cap al sol i amb núvols que passen
 const cx = screenUV.x.sub(0.5).mul(2), cy = screenUV.y.sub(0.5).mul(-2), cap3 = endavant.add(dreta.mul(cx)).add(amunt.mul(cy)).normalize(), nuvol = mx_noise_float(cap3.mul(3.1).add(vec3(0, time.mul(0.35), 0))).mul(0.6).add(mx_noise_float(cap3.mul(8.5).add(vec3(time.mul(0.1), time.mul(0.9), 0))).mul(0.32));
 const cel = mix(vec3(0.27, 0.32, 0.37), vec3(0.58, 0.64, 0.70), smoothstep(-0.7, 0.5, cap3.y)).mul(nuvol.mul(0.38).add(1)).add(vec3(1, 0.66, 0.42).mul(dot(cap3, uniform(SOL)).max(0).pow(5)).mul(0.65));
-const zLluny = pLluny.getViewZNode().negate(), fons = mix(pLluny.rgb, cel, boira.mul(mix(0.52, 1, smoothstep(6, 200, zLluny))).mul(nuvol.mul(0.25).add(1)).clamp(0, 1)), junt = convertToTexture(vec4(fons.mul(pProp.a.oneMinus()).add(pProp.rgb), 1));
+const zLluny = pLluny.getViewZNode().negate(), boirina = (z: any) => boira.mul(mix(0.52, 1, smoothstep(6, 200, z))).mul(nuvol.mul(0.25).add(1)).clamp(0, 1), dVall = uniform(400);
+// (davant del cel, el raig porta la boira que hi ha fins a la vall, i no la del cel: si no, es tallava a la línia de les muntanyes)
+const fons = pLluny.rgb.mul(boirina(mix(zLluny, dVall, smoothstep(4000, 5000, zLluny))).oneMinus()).add(cel.mul(boirina(zLluny))), junt = convertToTexture(vec4(fons.mul(pProp.a.oneMinus()).add(pProp.rgb), 1));
 const tub = new THREE.RenderPipeline(renderer), vora = screenUV.sub(0.5).length();
 const real = vec4(junt.rgb.add(bloom(junt, 0.42, 0.55, 1.0).rgb).mul(smoothstep(1.05, 0.35, vora).mul(0.35).add(0.65)).add(vec3(1, 0.85, 0.7).mul(llampec)), 1); tub.outputNode = real;
-const grav = new Gravat(renderer, prop.scene, prop.camera, real, fons, zLluny, espai.vall, boira), GRAVAT = Q.get('gravat') ?? 'tot';
+const grav = new Gravat(renderer, prop.scene, prop.camera, real, fons, zLluny, espai.vall, boira), GRAVAT = Q.get('gravat') ?? 'tot', MOLT = GRAVAT === 'tot' || GRAVAT === 'cop';
 const qualitat = new Resolucio(renderer, { vores: 'mostres' }, [espai.scene, prop.scene]);
 
 // ---- On és la nau: al voltant de la vall, i a quina distància ----
@@ -61,7 +63,7 @@ const negre = (si: boolean, s = 0.6) => { const f = el('foscor'); f.style.transi
 /** On cau a la pantalla (de 0 a 1, de dalt a baix) un punt de la carlinga: des d'allà s'escampa la tinta. */
 const desDe = (p: THREE.Vector3) => { const v = p.clone().applyMatrix4(prop.carlinga.matrixWorld).project(prop.camera); grav.centre.value.set(clamp(v.x * 0.5 + 0.5, 0, 1), clamp(0.5 - v.y * 0.5, 0, 1)); }, desDelRaig = () => { const v = espai.vall.clone().project(espai.camera); grav.centre.value.set(clamp(v.x * 0.5 + 0.5, 0, 1), clamp(0.5 - v.y * 0.5, 0, 1)); };
 /** Gravat i realitat, anant i venint mentre la nau cau: els segons de cadascun, començant pel gravat. Mai més de dos canvis per segon, que no faci pampallugues. */
-const batec = async (temps: number[], viu: () => boolean) => { let si = true; for (const s of temps) { if (!viu() || e.acabat) return; grav.va(si ? 1 : 0, si ? 1 : 0); so.cop(si ? 210 : 420, 0.12, 0.35); nau.sotrac(0.9); si = !si; await espera(s); } };
+const batec = async (temps: number[], viu: () => boolean) => { let si = true; for (const s of temps) { if (!viu() || e.acabat) return; if (MOLT) grav.va(si ? 1 : 0, si ? 1 : 0); so.cop(si ? 210 : 420, 0.12, 0.35); nau.sotrac(0.9); si = !si; await espera(s); } };
 
 // ---- Les tecles i el ratolí ----
 const tecles = new Set<string>(); posaControls(() => 'proleg');
@@ -98,20 +100,22 @@ async function escena(): Promise<void> {
   if (e.acabat) return;
   // 4 · la vàlvula
   radio = 0; musica.posaVolum(0); llampec.value = 0.9; so.avaria(); nau.peta(); prop.corrent = 0; prop.alarma = 1; prop.motor = 0; e.cau = 0; Object.assign(prop.rellotges, { [AIGUA]: 0.0, [FORCA]: 0.0, [PRESSIO]: 0.22 }); prop.roig(1, 1);
-  const ambG = GRAVAT !== 'no'; let batega = true; if (ambG && !ja('para')) void batec([1.1, 0.9, 0.7, 1.0, 0.6, 0.8, 0.6, 9], () => batega);
+  const ambG = GRAVAT !== 'no'; let batega = true; if (!ja('para')) void batec([1.1, 0.9, 0.7, 1.0, 0.6, 0.8, 0.6, 9], () => batega);
   if (!ja('para')) {
     await espera(1.1); await diu('pl-ara-no'); await espera(0.5); await diu('pl-vent'); await espera(0.2); batega = false; e.potFre = true; prop.freCrida = 1; if (ambG) { prop.roig(0, 1); prop.roig(1, 0); grav.alarma.value = 0; desDe(V(0.27, 0.30, -0.50)); grav.va(1, 1, 0.7); } void diu('pl-fre'); const limit = tempsJoc() + 14000; await fins(() => e.freFet || tempsJoc() > limit); if (e.acabat) return; e.potFre = false; prop.freCrida = 0;
     if (!e.freFet) for (let k = 0; k < 12; k++) { prop.fre = Math.max(prop.fre, k / 11); await espera(0.03); }      // (si no l'estira, l'estirada de la caiguda ho fa sola: cap atzucac)
     so.cop(320, 0.2, 0.7); await espera(0.45);
   }
   if (!ja('boira')) {      // 5 · per fora, el paracaigudes
-    posaPla('para'); if (ambG) { grav.va(1, 1); despres(() => { if (e.pla !== 'para') return; grav.centre.value.set(0.62, 0.55); grav.va(0, 0, 0.5); }, 1100); } so.cop(140, 0.9, 0.9); so.cop(520, 0.35, 0.5); await espera(3.4); if (e.acabat) return;
+    posaPla('para'); if (ambG) { grav.va(1, 1); despres(() => { if (e.pla !== 'para') return; grav.centre.value.set(0.62, 0.55); grav.va(0, 0, 0.5); }, 1100); } so.cop(140, 0.9, 0.9); so.cop(520, 0.35, 0.5); await espera(BAIXA); if (e.acabat) return;
   }
   // 6 · la boira, i a terra
-  posaPla('dins'); grav.va(0, 0); grav.alarma.value = 1; prop.roig(0, 0); nau.penja(); so.cop(90, 0.7, 0.7); e.cau = Math.max(e.cau, 20); await espera(1.1); if (ambG) { grav.centre.value.set(0.5, 0.45); grav.va(1, 1, 1.2); tancaT = 0; } await espera(2.6); if (e.acabat) return;
+  posaPla('dins'); grav.va(0, 0); grav.alarma.value = 1; prop.roig(0, 0); nau.penja(); so.cop(90, 0.7, 0.7); e.cau = Math.max(e.cau, 20); await espera(1.1); if (MOLT) { grav.centre.value.set(0.5, 0.45); grav.va(1, 1, 1.2); tancaT = 0; } await espera(2.6); if (e.acabat) return;
   llampec.value = 0.6; negre(true, 0.06); so.cop(60, 1.6, 1); so.cop(300, 0.9, 0.9); e.acabat = true; so.ambient(0, { vent: 0, dins: true, bomba: 0, radio: 0, aigua: 0, motor: 0, passes: 0 });
   await espera(0.5); so.cop(180, 0.6, 0.6); await espera(0.45); so.cop(800, 0.5, 0.3); await espera(0.7); so.cop(240, 0.4, 0.35); await espera(1.7); e.acabat = false; await surt();
 }
+/** Quants segons dura la baixada amb paracaigudes, per fora. */
+const BAIXA = 7.6;
 let radio = 0, tocs = 0, /** des de quan la tinta ho va tapant tot, al final (−1: encara no) */ tancaT = -1;
 
 function pas(dt: number): void {
@@ -130,7 +134,7 @@ function pas(dt: number): void {
     }
   }
   if (cau) e.cau += dt;
-  e.boira = !cau ? 0 : e.pla === 'para' ? 0.80 : prop.para.visible ? 0.97 : 0.58 * smootherstep(e.cau, 2.5, 10); boira.value = damp(boira.value, e.boira, e.tPla < 0.1 ? 60 : 1.2, dt); prop.boira(boira.value); espai.net.value = clamp(1 - boira.value * 1.7, 0, 1);
+  e.boira = !cau ? 0 : e.pla === 'para' ? 0.80 : prop.para.visible ? 0.84 : 0.58 * smootherstep(e.cau, 2.5, 10); boira.value = damp(boira.value, e.boira, e.tPla < 0.1 ? 60 : 1.2, dt); prop.boira(boira.value); espai.net.value = clamp(1 - boira.value * 1.7, 0, 1);
   espai.forca.value = 0.62 + 0.10 * Math.sin(t * 0.6);
 
   // ---- la pluja i el fre ----
@@ -146,14 +150,17 @@ function pas(dt: number): void {
     C.quaternion.copy(nasQ).multiply(capQ.setFromEuler(E.set(u.x + p.y * 0.10 + w(5) * 0.0100, u.y - p.x * 0.24 + w(6) * 0.0070, u.z + w(7) * 0.0065))); P.position.copy(nau.ull).add(V(0, 0, 0.02)).applyQuaternion(nasQ);
   } else {
     // la portada (la lluna sola), la Llavor que passa, i el paracaigudes amb el raig al darrere
-    const para = e.pla === 'para', u = e.tPla; if (para) pos(AZ + 0.5 - u * 0.012, 0.30, 74 - u * 1.5, C.position); else pos(AZ - 0.05 + u * 0.0016, EL, (e.pla === 'fora' ? 2850 : 3300) - u * 9, C.position);
-    M.lookAt(C.position, mira.copy(espai.vall).add(V(0, para ? 17 : 0, 0)), C.up); C.quaternion.setFromRotationMatrix(M).multiply(capQ.setFromEuler(E.set(para ? 0 : 0.10, para ? 0.10 : e.pla === 'fora' ? -0.13 : 0.37, para ? Math.sin(u * 1.1) * 0.012 : 0))); P.position.set(0, 0, 0);
+    const para = e.pla === 'para', u = e.tPla; if (para) {
+      // baixa cap a dins de la vall: les muntanyes de l'altra banda comencen per sota i acaben més altes que la càmera
+      const k = Math.min(1, u / BAIXA), a = AZ + 0.5 - k * 0.10, d = lerp(25, 16, k); C.position.set(Math.sin(a) * d, 0, Math.cos(a) * d).add(espai.vall); C.position.y += lerp(31, 4.6, 1 - (1 - k) ** 1.35);
+    } else pos(AZ - 0.05 + u * 0.0016, EL, (e.pla === 'fora' ? 2850 : 3300) - u * 9, C.position);
+    M.lookAt(C.position, mira.copy(espai.vall).add(V(0, para ? (C.position.y - espai.vall.y) * 0.80 : 0, 0)), C.up); C.quaternion.setFromRotationMatrix(M).multiply(capQ.setFromEuler(E.set(para ? 0 : 0.10, para ? -0.42 : e.pla === 'fora' ? -0.13 : 0.37, para ? Math.sin(u * 1.1) * 0.012 : 0))); P.position.set(0, 0, 0);
     if (e.pla === 'fora') { const k = u / 6.2, z = -4.2 - 62 * k ** 1.7 * 1.6, n = prop.nau; n.position.set(lerp(5.6, -3.2, Math.min(1, k * 1.05)) , lerp(-2.9, -2.2, k), z).applyQuaternion(C.quaternion); n.quaternion.copy(C.quaternion).multiply(capQ.setFromEuler(E.set(0.02, 0.20 - k * 0.14, 0.16 - k * 0.22 + Math.sin(u * 0.7) * 0.02))); prop.motor = 1 - 0.8 * smootherstep(k, 0.25, 0.7); }
-    if (para) { const n = prop.nau, o = Math.min(1, u / 0.55), k = o < 1 ? 0.12 + 0.9 * o * o : 1 + 0.12 * Math.exp(-(u - 0.55) * 3) * Math.cos((u - 0.55) * 11); prop.obrePara(k); n.position.set(3.6 - u * 0.35, -2.6 - u * 0.9, -26).applyQuaternion(C.quaternion); n.quaternion.copy(C.quaternion).multiply(capQ.setFromEuler(E.set(-0.95 + Math.sin(u * 1.7) * 0.05, 0.55, Math.sin(u * 1.3) * 0.10))); }
+    if (para) { const n = prop.nau, o = Math.min(1, u / 0.55), k = o < 1 ? 0.12 + 0.9 * o * o : 1 + 0.12 * Math.exp(-(u - 0.55) * 3) * Math.cos((u - 0.55) * 11); prop.obrePara(k); n.position.set(lerp(-1.5, -4.2, u / BAIXA) + Math.sin(u * 1.3) * 0.5, lerp(-1.8, -5.2, u / BAIXA), -26).applyQuaternion(C.quaternion); n.quaternion.copy(C.quaternion).multiply(capQ.setFromEuler(E.set(-0.95 + Math.sin(u * 1.7) * 0.05, 0.55, Math.sin(u * 1.3) * 0.10))); }
   }
   { const f = e.pla !== 'dins' ? 66 : 66 + (cau ? 7 : nau.gas * 9 - 2); if (Math.abs(C.fov - f) > 0.01) for (const c of [C, P]) { c.fov = e.tPla < 0.1 ? f : damp(c.fov, f, 3.5, dt); c.updateProjectionMatrix(); } }
   C.updateMatrixWorld(); { const m = C.matrixWorld.elements, h = Math.tan(C.fov * Math.PI / 360); dreta.value.set(m[0], m[1], m[2]).multiplyScalar(h * C.aspect); amunt.value.set(m[4], m[5], m[6]).multiplyScalar(h); endavant.value.set(-m[8], -m[9], -m[10]); } P.quaternion.copy(C.quaternion); P.updateMatrixWorld(); prop.neva = e.pla === 'dins' || e.pla === 'para';
-  espai.pas(); prop.pas(dt, t, { nas: e.pla === 'dins' ? nasQ : C.quaternion, velocitat: e.pla === 'para' ? 0.7 : cau ? 2.2 : nau.vel / 15, guinyada: nau.palanca.x * 0.7, capcineig: nau.palanca.y * 0.5, tremolor: e.pla === 'dins' ? nau.tremolor : 0 });
+  dVall.value = C.position.distanceTo(espai.vall); espai.pas(); prop.pas(dt, t, { nas: e.pla === 'dins' ? nasQ : C.quaternion, velocitat: e.pla === 'para' ? 0.7 : cau ? 2.2 : nau.vel / 15, guinyada: nau.palanca.x * 0.7, capcineig: nau.palanca.y * 0.5, tremolor: e.pla === 'dins' ? nau.tremolor : 0 });
 
   // ---- el so i els rètols ----
   const dins = e.pla === 'dins', callat = e.pla === 'portada' || e.acabat; if (!callat) so.ambient(dt, { vent: cau ? Math.min(1.6, 0.25 + e.cau * 0.12) * (dins ? 7 : 1) : 0, dins, bomba: 0, radio: radio + (veus.parlant ? 0.12 : 0), aigua: e.plou && dins ? (cau ? 0.7 : 0.15) : 0, motor: 0, passes: 0 }); so.nau(dins ? nau.gas : 0.8 * Math.max(0, 1 - e.tPla / 5), callat ? 0 : cau ? (dins ? 1 : 0.35) : dins ? nau.tremolor * 0.5 : 0, callat || cau ? 0 : dins ? 1 : e.pla === 'fora' ? Math.max(0, 1 - e.tPla / 5) : 0); musica.actualitza(false);

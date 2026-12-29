@@ -51,16 +51,16 @@ export class Vol {
     this.vT = damp(this.vT, (this.vR * 1.05 - this.tomb) * 5, 6, dt); this.tomb += this.vT * dt;
     this.mou(dt, this.capcineig); const sota = 13 - this.alt; if (sota > 0) { this.pos.addScaledVector(this.pos.clone().normalize(), sota * Math.min(1, dt * 6)); this.capcineig += sota * dt * 0.03; }
     // vibra sempre una mica, més amb gas; i com més a prop de la vall, més sotracs: aire on no n'hi hauria d'haver
-    const aire = 1 - smoothstep(d, ARRIBA, 330); this.tremolor = damp(this.tremolor, 0.24 + 0.26 * this.gas + 0.30 * aire, 3, dt); this.sotrega(dt, 0.22 + 0.35 * this.gas + 1.7 * aire, 0.22 + 0.55 * aire);
+    const aire = 1 - smoothstep(d, ARRIBA, 330); this.tremolor = damp(this.tremolor, 0.19 + 0.21 * this.gas + 0.24 * aire, 3, dt); this.sotrega(dt, 0.22 + 0.35 * this.gas + 1.7 * aire, 0.18 + 0.44 * aire);
     this.cap(dt, (this.vel - abans) / Math.max(dt, 1e-3)); this.actitud();
   }
   /** Ha petat la vàlvula: cau, tomba i la palanca hi pot ben poc. */
   peta(): void { this.cau = 0; this.capcineig = this.capcineig * 0.55 - 0.13; this.vT += 2.6; this.vC += 0.35; this.sotrac(2.6); }
-  /** Dins la boira, penjada del paracaigudes. */
-  penja(): void { this.cau = 100; this.tomb = 0.15; this.vT = 0; this.capcineig = -0.35; this.sotrac(1.6); }
+  /** Dins la boira i dins la vall, penjada del paracaigudes: falta ben poc per tocar a terra. */
+  penja(): void { const a = 0.0155; this.pos.set(Math.sin(a) * Math.sin(this.az), Math.cos(a), Math.sin(a) * Math.cos(this.az)); this.pos.multiplyScalar(this.espai.terra(this.pos) + 6.5); this.vel = 0.9; this.rumb = 0.42; this.vR = 0; this.cau = 100; this.tomb = 0.15; this.vT = 0; this.capcineig = -0.35; this.sotrac(1.6); }
   cauS(dt: number): void {
     this.cau += dt; const c = this.cau, p = this.palanca, penjada = c >= 100, k = penjada ? 0 : smoothstep(c, 0, 5);
-    if (penjada) { this.vT = damp(this.vT, (Math.sin(this.t * 1.9) * 0.22 - this.tomb) * 3, 3, dt); this.tomb += this.vT * dt; this.capcineig = damp(this.capcineig, -0.3 + Math.sin(this.t * 1.4) * 0.07, 2, dt); this.tremolor = damp(this.tremolor, 0.7, 4, dt); this.sotrega(dt, 1.8, 0.8); }
+    if (penjada) { this.vT = damp(this.vT, (Math.sin(this.t * 1.9) * 0.22 - this.tomb) * 3, 3, dt); this.tomb += this.vT * dt; this.capcineig = damp(this.capcineig, -0.3 + Math.sin(this.t * 1.4) * 0.07, 2, dt); this.tremolor = damp(this.tremolor, 0.7, 4, dt); this.sotrega(dt, 1.8, 0.8); this.mou(dt, 0); this.pos.addScaledVector(this.pos.clone().normalize(), -Math.min(1.25 * dt, Math.max(0, this.alt - 1.4))); }
     else {
       // tomba empesa pel vent; la palanca l'aguanta una mica, però sense motor no la redreça
       this.vT += dt * (soroll(this.t * 0.9, 41) * 4.5 + 1.1 - p.x * 3.2 - this.vT * 0.75); this.tomb += this.vT * dt; this.vC = damp(this.vC, (-0.42 + soroll(this.t * 0.8, 42) * 0.30 + p.y * 0.16 - this.capcineig) * 2, 3, dt); this.capcineig += this.vC * dt; this.vR = damp(this.vR, soroll(this.t * 0.7, 43) * 0.7 - this.rumb * 0.8 - p.x * 0.25, 2, dt); this.rumb += this.vR * dt;

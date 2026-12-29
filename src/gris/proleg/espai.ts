@@ -60,7 +60,7 @@ export class Espai {
       const pes = smoothstep(0.98, 0.42, q.length().add(mx_noise_float(P.mul(9)).mul(0.16))).mul(this.detall), llum = mix(dot(nL, sol).max(0).mul(smoothstep(-0.02, 0.05, dot(P, sol))), dot(n, sol).max(0).mul(l.r), pes), terra = mix(texture(lluna, uvL).level(this.nivell).rgb, texture(tros, uv()).rgb, pes);
       const gra = mx_noise_float(p.mul(1.7)).mul(0.16).add(mx_noise_float(p.mul(5.3)).mul(0.13)).add(1);                          // de prop, el terra no és llis
       const d = p.sub(peu).length(), feix = exp(d.div(-9)).mul(1.5).add(exp(d.div(-34)).mul(0.16)).mul(this.forca).mul(l.g);      // el que el raig il·lumina
-      const brills = smoothstep(0.42, 0.75, mx_noise_float(vec3(p.x.mul(0.9), time.mul(0.35), p.z.mul(0.9)))).mul(l.b).mul(0.55);  // l'aigua, que des de dalt són espurnes
+      const brills = smoothstep(0.42, 0.75, mx_noise_float(vec3(p.x.mul(0.9), time.mul(0.35), p.z.mul(0.9)))).mul(l.b).mul(0.55).mul(smoothstep(25, 90, positionWorld.sub(cameraPosition).length()));  // l'aigua, que des de dalt són espurnes
       return vec4(terra.mul(mix(float(1), gra, this.detall)).mul(solCol.mul(llum).add(vec3(0.012, 0.009, 0.010).mul(mix(float(1), l.g.mul(2.2), pes))).add(CORAL.mul(feix).mul(2.2))).add(vec3(0.55, 0.95, 1).mul(brills).mul(this.forca.add(0.3))), 1);
     })();
     this.scene.add(new THREE.Mesh(g, mTros));
