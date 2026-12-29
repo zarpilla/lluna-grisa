@@ -1,9 +1,11 @@
 /**
  * Treu dels models cuits les lletres dels rètols que es tradueixen, i n'apunta el lloc, el color i la llum: el joc les torna a fer en la llengua que
- * toca (src/gris/retols.ts). On va cada rètol ho apunta el script de Blender a models/retols/<script>.json (models/textos.py); d'aquí en surt
+ * toca (src/gris/retols.ts). També treu de la llum cuita i del color l'ombra que hi deixaven (ombres-retols.mjs). On va cada rètol ho apunta el script de Blender a models/retols/<script>.json (models/textos.py); d'aquí en surt
  * src/gris/retols/llocs.json. El color i la llum són els de les lletres catalanes, que es couen amb la resta: de cada tros de rètol, un punt de l'atles.
  *
  *     node eines/retols.mjs                 tots els que encara porten les lletres. Ho fa sol `npm run build`: després de coure un model, n'hi ha prou
+ *     node eines/retols.mjs --ombres [f]    torna a treure l'ombra de les lletres de la llum de tots els models, no només dels acabats de coure (ombres-retols.mjs);
+ *                                           `f`: { clau: [textos] } dels que es van coure amb un altre text
  *     node eines/retols.mjs --comprova      diu si queda cap model per fer o cap rètol que ja no hi és (no canvia res)
  */
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
@@ -12,8 +14,10 @@ import { Logger, NodeIO, VertexLayout } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { compactPrimitive, prune, reorder } from '@gltf-transform/functions';
 import { MeshoptDecoder, MeshoptEncoder } from 'meshoptimizer';
+import { esborra, paret, vei } from './ombres-retols.mjs';
 
-const ARREL = fileURLToPath(new URL('../', import.meta.url)), LLOCS = ARREL + 'src/gris/retols/llocs.json', COMPROVA = process.argv.includes('--comprova');
+const ARREL = fileURLToPath(new URL('../', import.meta.url)), LLOCS = ARREL + 'src/gris/retols/llocs.json', COMPROVA = process.argv.includes('--comprova'), OMBRES = process.argv.indexOf('--ombres');
+const ANTICS = OMBRES > 0 && process.argv[OMBRES + 1] ? JSON.parse(readFileSync(process.argv[OMBRES + 1], 'utf8')) : {}, TEXTOS = JSON.parse(readFileSync(ARREL + 'src/gris/text/ca.json', 'utf8')).models, LLETRES = JSON.parse(readFileSync(ARREL + 'src/gris/retols/lletra.json', 'utf8'));
 /** A quin model van els rètols de cada script, si no és <script>/<script>.glb. */
 const MODELS = { sales: ['sales/sales'], terminal: ['terminal/sales'], cisterna: ['cisterna/sales', 'cisterna/peces'], guarda: ['models/guarda'] };
 await Promise.all([MeshoptEncoder.ready, MeshoptDecoder.ready]);
@@ -42,6 +46,7 @@ for (const f of readdirSync(ARREL + 'models/retols').sort()) {
       if (doc.getRoot().listExtensionsUsed().some((e) => e.extensionName === 'EXT_meshopt_compression')) await doc.transform(reorder({ encoder: MeshoptEncoder }));      // (si ja anava comprimit, que hi torni bé)
       writeFileSync(cami, await io.writeBinary(doc)); }
     if (fets) console.log(`${model}: ${fets} rètols trets`);
+    if (!COMPROVA && !mal && (fets || OMBRES > 0)) await treuOmbres(cami, model, nodes, meus, OMBRES > 0 ? meus : nous.map((e) => e.d), doc);
   }
   for (const d of queden) { console.error(`${script}: no hi ha cap malla «${d.node}» per a «${d.clau}»`); mal++; }
 }
@@ -50,6 +55,21 @@ const text = '{\n' + Object.entries(surt).map(([k, L]) => `  ${JSON.stringify(k)
 if (!COMPROVA) writeFileSync(LLOCS, text);
 else if (text !== readFileSync(LLOCS, 'utf8')) { console.error('src/gris/retols/llocs.json no és al dia: node eines/retols.mjs'); process.exit(1); }
 console.log(`rètols: ${Object.values(surt).flat().length} a ${Object.keys(surt).length} models`);
+
+/** Treu l'ombra de les lletres dels rètols `rets` de les textures de llum (o del color, si van dins del model i s'hi va coure tot). */
+async function treuOmbres(cami, model, nodes, tots, rets, doc) {
+  const { default: sharp } = await import('sharp'), ims = new Map(), geos = new Map(), dins = doc.getRoot().listTextures(), dir = `${ARREL}public/${model.split('/')[0]}/`; let n = 0;
+  const textos = (d) => [d.linia == null ? TEXTOS[d.clau] ?? d.clau : TEXTOS[d.clau].split('\n')[d.linia], ...(ANTICS[d.clau] ?? [])];
+  const geo = (nom) => { if (!geos.has(nom)) { const node = nodes.get(nom), W = node.getWorldMatrix(), prim = node.getMesh().listPrimitives()[0], A = prim.getAttribute('POSITION'), B = prim.getAttribute('TEXCOORD_0'), P = [], U = [], t = [0, 0, 0];
+    for (let i = 0; i < A.getCount(); i++) { A.getElement(i, t); const [a, b, c] = t; P.push(W[0] * a + W[4] * b + W[8] * c + W[12], W[1] * a + W[5] * b + W[9] * c + W[13], W[2] * a + W[6] * b + W[10] * c + W[14]); B.getElement(i, t); U.push(t[0], t[1]); } geos.set(nom, { P, U, I: prim.getIndices().getArray() }); } return geos.get(nom); };
+  for (const d of rets) for (const on of dins.length ? dins.filter((t) => t.getName() === 'color') : ['', '_l', '_o'].map((s) => `${dir}${d.atles ?? d.node}${s}.webp`).filter((f) => existsSync(f))) {
+    if (!ims.has(on)) { const { data, info } = await sharp(typeof on === 'string' ? readFileSync(on) : Buffer.from(on.getImage())).raw().toBuffer({ resolveWithObject: true }); ims.set(on, { data, w: info.width, h: info.height, n: info.channels, tocats: 0 }); }
+    const im = ims.get(on), veins = tots.filter((o) => o !== d && o.node === d.node).flatMap((o) => vei(d, o, textos(o), LLETRES)), { tocats } = esborra(d, textos(d), LLETRES, paret(d, [geo(d.node)], im.w, im.h), im, veins, dins.length > 0 || !/_[lo]\.webp$/.test(on), dins.length > 0); im.tocats += tocats; if (tocats) n++;
+  }
+  for (const [on, im] of ims) if (im.tocats) { const b = await sharp(im.data, { raw: { width: im.w, height: im.h, channels: im.n } })[typeof on !== 'string' && on.getMimeType() === 'image/png' ? 'png' : typeof on !== 'string' && on.getMimeType() === 'image/jpeg' ? 'jpeg' : 'webp']({ quality: typeof on === 'string' && on.endsWith('_l.webp') ? 94 : 89 }).toBuffer(); if (typeof on === 'string') writeFileSync(on, b); else on.setImage(new Uint8Array(b)); }
+  if (dins.length && n) writeFileSync(cami, await io.writeBinary(doc));
+  if (n) console.log(`${model}: ombra treta de ${n} rètols`);
+}
 
 /** Els colors de l'atles d'un rètol: (u, v) → [r, g, b]. */
 async function atles(doc, model, d) {
