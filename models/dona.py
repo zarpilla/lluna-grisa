@@ -1,6 +1,6 @@
 """
 La dona dels nivells (src/gris/barri/, tasques 1691 i 1850): el cos de Medical_Female_02 i el cap de Business_Female_01, de Microsoft Rocketbox (MIT), que
-tenen el mateix esquelet. La bata es tenyeix d'abric gris blavós; el cabell arrissat i gris, la bufanda, les botes, la motxilla i el fanalet són fets aquí. Els moviments, de
+tenen el mateix esquelet. La bata es tenyeix d'abric gris blavós i el cabell es torna gris; la bufanda, les botes, la motxilla i el fanalet són fets aquí. Els moviments, de
 captura (Rocketbox), amb el braç dret sempre endavant, que duu el fanalet. El guix de les mans el posa el joc (src/gris/barri/persona.ts).
 
     bash models/rocketbox.sh                                 baixa els models i les animacions a models/cache/
@@ -9,7 +9,7 @@ captura (Rocketbox), amb el braç dret sempre endavant, que duu el fanalet. El g
 import json, math, os, sys
 import bpy, bmesh
 import numpy as np
-from mathutils import Matrix, Quaternion, Vector, noise
+from mathutils import Matrix, Quaternion, Vector
 from mathutils.bvhtree import BVHTree
 
 AQUI = os.path.dirname(os.path.abspath(__file__)); CACHE = os.path.join(AQUI, 'cache'); PUB = os.path.join(AQUI, '..', 'public'); ARGS = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
@@ -37,10 +37,7 @@ def placa(f, uv): u, v = (sum(l[uv].uv[k] for l in f.loops) / len(f.loops) for k
 def blens(f, uv): u, v = (sum(l[uv].uv[k] for l in f.loops) / len(f.loops) for k in (0, 1)); return 'opacity' in cap.data.materials[f.material_index].name and not (.43 < u < .68 and v < .28)      # els blens solts, que al joc fan taques: només en queden les pestanyes
 
 
-def monyo(f, uv): u, v = (sum(l[uv].uv[k] for l in f.loops) / len(f.loops) for k in (0, 1)); return 'head' in cap.data.materials[f.material_index].name and (u > .7 and v < .37 or u > .33 and v < .155 or .13 < u < .34 and .15 < v < .38 - (u - .1) * .55)      # el monyo i la goma: el seu tros de textura és ara el dels rínxols
-
-
-arm, cos = importa('Medical_Female_02'); arm2, cap = importa('Business_Female_01'); queda(cos, ('body',), placa); queda(cap, ('head', 'opacity'), lambda f, uv: blens(f, uv) or monyo(f, uv))
+arm, cos = importa('Medical_Female_02'); arm2, cap = importa('Business_Female_01'); queda(cos, ('body',), placa); queda(cap, ('head', 'opacity'), blens)
 print('esquelets: com a molt', max((arm.data.bones[b.name].head_local - b.head_local).length for b in arm2.data.bones if b.name in arm.data.bones and 'Finger' not in b.name), 'm de diferència')
 for m in list(cap.modifiers): cap.modifiers.remove(m)
 bpy.data.objects.remove(arm2)
@@ -133,47 +130,20 @@ def bufanda(tons=2.1, gruix=.017, alt=.031):
     m = o.modifiers.new('s', 'SUBSURF'); m.levels = 1; bpy.context.view_layer.objects.active = o; bpy.ops.object.modifier_apply(modifier='s'); return o
 
 
-RINXOLS = (.745, .985, .02, .325)                                                     # el tros de la textura del cap amb els rínxols (u, v)
+B_COS = B(cos); ROBA = [bufanda(), motxilla()]; FANAL = fanalet()
 
 
-def cabell(NT=46, NF=136, gruix=.024):
-    """Cabell curt, arrissat i gris: una closca al voltant del crani, del front al clatell, que tapa la part de dalt de les orelles."""
-    C0 = Vector((0, .035, 1.63)); uvl = cap.data.uv_layers.active.data; mu = lambda p, k: sum(uvl[l].uv[k] for l in p.loop_indices) / len(p.loop_indices); vs_ = [v.co.copy() for v in cap.data.vertices]
-    es = lambda p: abs(abs(mu(p, 0) - .5) - .2475) < .036 and .58 < mu(p, 1) < .7; arbre = lambda q: BVHTree.FromPolygons(vs_, [tuple(p.vertices) for p in cap.data.polygons if q(p)]); crani, orelles = arbre(lambda p: not es(p)), arbre(es)
-    VORA = [(0, 1.682), (.35, 1.678), (.75, 1.655), (1.1, 1.622), (1.3, 1.6), (1.62, 1.594), (1.95, 1.575), (2.2, 1.545), (2.6, 1.53), (math.pi, 1.527)]; H = []      # per a cada costat (0, el front; pi, el clatell), a quina alçada s'acaba
-    for i in range(NF):
-        f = math.tau * i / NF; c = abs(math.atan2(math.sin(f), math.cos(f))); z = interp(c, VORA) + .003 * math.sin(f * 9) + .002 * math.sin(f * 23 + 1); dir_ = lambda e: Vector((math.sin(f) * math.cos(e), -math.cos(f) * math.cos(e), math.sin(e))); lo, hi = -1.45, 1.5
-        for _ in range(18): e = (lo + hi) / 2; lo, hi = (e, hi) if (C0 + dir_(e) * _surt(C0, dir_(e), [crani], .2)).z < z else (lo, e)
-        F = []
-        for j in range(NT + 1): e = math.pi / 2 + (lo - math.pi / 2) * j / NT; d = dir_(e); F.append([d, max((((d.x / .074) ** 2 + (d.y / .092) ** 2 + (d.z / .1) ** 2) ** -.5) if d.z > -.75 else .07, _surt(C0, d, [crani], .2)), _surt(C0, d, [orelles], .2), (NT - j) / NT * (math.pi / 2 - lo) * .1])
-        H.append(F)
-    R = [[max(q[1] + gruix * min(1, q[3] / .03) ** .5, q[2] + .005 if q[2] and q[3] > .004 else 0) for q in F] for F in H]
-    for _ in range(14): R = [[(R[i][j] * 2 + R[i - 1][j] + R[(i + 1) % NF][j] + R[i][max(j - 1, 0)] + R[i][min(j + 1, NT)]) / 6 for j in range(NT + 1)] for i in range(NF)]
-    dalt = sum(R[i][0] for i in range(NF)) / NF; vs, uvs = [], []; plec = lambda x: 1 - abs(x % 2 - 1)
-    for j in range(NT + 1):
-        for i in range(NF):
-            d, r0, _, dist = H[i][j]; r = dalt + (R[i][j] - dalt) * min(1, j / 4); q = C0 + d * r; k = min(1, dist / .02); v = noise.voronoi(q * 88)[0]; v2 = noise.voronoi(q * 170 + Vector((3, 1, 7)))[0]
-            r += k * (.0075 * (.55 - v[0]) + .003 * (.5 - v2[0]) + .006 * noise.noise(q * 26)); r = r if j < NT else r0 - .004; vs.append(tuple(C0 + d * r)); a = math.pi / 2 - math.asin(d.z); f = math.atan2(d.x, -d.y); m = a * .1 / .065; f += .6; m1, m2 = (m * g(f) + .5 * noise.noise(q * 14 + Vector((9 * g(0), 0, 0))) for g in (math.sin, math.cos))
-            uvs.append((RINXOLS[0] + (RINXOLS[1] - RINXOLS[0]) * plec(m1 + .3), RINXOLS[2] + (RINXOLS[3] - RINXOLS[2]) * plec(m2 + .3)))
-    o = malla('rinxols', vs, [(j * NF + i, j * NF + (i + 1) % NF, (j + 1) * NF + (i + 1) % NF, (j + 1) * NF + i) for j in range(NT) for i in range(NF)], uvs, lambda v: {'Bip01 Head': 1}); o.data.uv_layers.active.name = cap.data.uv_layers.active.name
-    bm = bmesh.new(); bm.from_mesh(o.data); bmesh.ops.remove_doubles(bm, verts=bm.verts[:], dist=.0003); bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:]); bm.to_mesh(o.data); bm.free(); return o
-
-
-B_COS = B(cos); ROBA = [bufanda(), motxilla()]; FANAL = fanalet(); RINXOL = cabell()
+def sense_arrecades(q):
+    """Les dues arrecades són pintades (al color i al relleu): la pell del voltant, a sobre."""
+    h, w = q.shape[:2]; r = .0125 * w; m = int(r * 1.6)
+    for cu in (.2555, .7445):
+        cy, cx = int((1 - .386) * h), int(cu * w); z = q[cy - m:cy + m + 1, cx - m:cx + m + 1]; y, x = np.mgrid[-m:m + 1, -m:m + 1]; d = np.hypot(x, y); an = np.arctan2(y, x); V_ = [(z[int(m + r * math.sin(t)), int(m + r * math.cos(t)), :3].copy(), t) for t in np.linspace(-math.pi, math.pi, 32, endpoint=False)]
+        P = np.array([[r * math.cos(t), r * math.sin(t)] for _, t in V_]); W = 1 / (np.hypot(x[..., None] - P[:, 0], y[..., None] - P[:, 1]) ** 2 + 4); nou = (W @ np.array([c for c, _ in V_])) / W.sum(2, keepdims=True); k = np.clip((r - d) / (r * .3), 0, 1)[..., None]; z[..., :3] = z[..., :3] * (1 - k) + nou * k
 
 
 # ─── Les textures ────────────────────────────────────────────────────────────
 BOTES = (((.68, .8, .75, .835), (.2, .15, .11)), ((.2, .25, .76, .82), (.075, .068, .062)))
 PELL = (.8, .76, .74)
-def rinxols(n, celes=11, s=4):
-    """L'alçada (0-1) d'un tros de n x n de cabell arrissat: molts anells petits, un sobre l'altre."""
-    r = np.random.default_rng(s); y, x = np.mgrid[0:n, 0:n] / n; h = np.zeros((n, n))
-    for k in range(celes * celes * 5):
-        cx, cy = r.random(2); R_ = r.uniform(.028, .06); e = r.uniform(.55, 1); an = r.uniform(0, math.pi); dx, dy = x - cx, y - cy; a, b = dx * math.cos(an) + dy * math.sin(an), (dy * math.cos(an) - dx * math.sin(an)) / e
-        d = np.hypot(a, b) - R_; h = np.maximum(h * .9992, np.exp(-(d / .0075) ** 2) * r.uniform(.45, 1) * (.75 + .25 * np.sin(np.arctan2(b, a) * 2 + an * 3)))
-    return h
-
-
 CANES = lambda l, br, fil: np.array([1., .985, .96]) * (.06 + np.minimum(l, .15) * (1.7 + .8 * br) + .05 * fil * br)
 
 
@@ -184,7 +154,6 @@ def textures():
     def soroll(h, w, e, s):
         r = np.random.default_rng(s); g = r.random((e + 1, e + 1)); y, x = np.linspace(0, e, h, endpoint=False), np.linspace(0, e, w, endpoint=False); i, j = y.astype(int), x.astype(int); fy, fx = (y - i)[:, None], (x - j)[None]; fy, fx = fy * fy * (3 - 2 * fy), fx * fx * (3 - 2 * fx)
         return (g[i][:, j] * (1 - fx) + g[i][:, j + 1] * fx) * (1 - fy) + (g[i + 1][:, j] * (1 - fx) + g[i + 1][:, j + 1] * fx) * fy
-    R_ = rinxols(640); alt_ = lambda H_, W_: R_[np.arange(H_) * 640 // H_][:, np.arange(W_) * 640 // W_]
     a = llegeix('body'); h, w = a.shape[:2]; c = a[..., :3]; l = c.mean(2, keepdims=True); sat = c.max(2, keepdims=True) - c.min(2, keepdims=True); blau = np.clip((c[..., 2:] - c[..., :1] - .05) * 12, 0, 1); pell = np.clip((c[..., :1] - c[..., 2:] - .1) * 10, 0, 1)
     n = sum(soroll(h, w, e, e) / k for e, k in ((6, 2), (17, 4), (60, 5), (200, 8)))[..., None]; n = (n - n.min()) / (n.max() - n.min()); gris = (1 - blau) * (1 - pell); clar = np.clip((l - .16) * 8, 0, 1)
     bata = np.array([.27, .3, .34]) * (l * 1.15) * (.72 + .5 * n); taca = np.clip((n - .56) * 9, 0, 1) * .4; bata = bata * (1 - taca) + np.array([.13, .135, .14]) * taca; pant = np.array([.215, .21, .195]) * np.clip(.45 + l * 5.5, .4, 1.9) * (.78 + .44 * n)
@@ -197,12 +166,12 @@ def textures():
         q = llegeix(t); nx, ny = q[..., 0] - .5, q[..., 1] - .5; s = float((np.gradient(nx, axis=0) * np.gradient(ny, axis=1)).sum()); print(t, 'verd', 'amunt' if s > 0 else 'avall', s)
         if s < 0: q[..., 1] = 1 - q[..., 1]
         if t == 'body_n': H_, W_ = q.shape[:2]; q[int(.918 * H_):, int(.518 * W_):int(.672 * W_), :3] = (.5, .5, 1); [q.__setitem__((slice(int(v0 * H_), int(v1 * H_)), slice(int(u0 * W_), int(u1 * W_)), slice(0, 3)), (.5, .5, 1)) for (u0, u1, v0, v1), _ in BOTES]
-        else: H_, W_ = q.shape[:2]; (u0, u1, v0, v1) = RINXOLS; z = q[int((v0 - .01) * H_):int((v1 + .01) * H_), int((u0 - .01) * W_):int((u1 + .01) * W_)]; k = alt_(*z.shape[:2]) * z.shape[0] / 28; N_ = np.dstack([-np.gradient(k, axis=1), -np.gradient(k, axis=0), np.ones(z.shape[:2])]); z[..., :3] = N_ / np.linalg.norm(N_, axis=2, keepdims=True) * .5 + .5
+        if t != 'body_n': sense_arrecades(q)
         desa(q, {'body_n': 'cos_n', 'f014_head_n': 'cap_n'}[t], m, 90)
-    a = llegeix('f014_head'); h, w = a.shape[:2]; c = a[..., :3]; l = c.mean(2, keepdims=True); y, x = np.mgrid[0:h, 0:w]; u, v = x / w, 1 - y / h
-    cara = np.clip(1.6 - 1.6 * np.maximum(np.abs(u - .505) / .2, np.abs(v - .42) / .26) ** 4, 0, 1); ulls = ((u < .2) | (u < .33) & (v > .85)) & (v > .6); orella = np.clip(5 - 5 * np.hypot((np.abs(u - .5) - .2475) / .036, (v - .36) / .064), 0, 1)
+    a = llegeix('f014_head'); sense_arrecades(a); h, w = a.shape[:2]; c = a[..., :3]; l = c.mean(2, keepdims=True); y, x = np.mgrid[0:h, 0:w]; u, v = x / w, 1 - y / h
+    cara = np.clip(1.6 - 1.6 * np.maximum(np.abs(u - .505) / .2, np.abs(v - .42) / .26) ** 4, 0, 1); ulls = ((u < .2) | (u < .33) & (v > .85)) & (v > .6); orella = (np.abs(np.abs(u - .5) - .25) < .045) & (v > .3) & (v < .43)
     ulls &= ~((u > .13) & (v < .83)); pel = np.clip((.27 - l) * 9 + 2 * ((u > .13) & (u < .22) & (v > .65) & (v < .83))[..., None], 0, 1) * (1 - np.maximum(cara, np.maximum(ulls, orella)))[..., None]; br = soroll(h, w, 40, 3)[..., None]; fil = soroll(h, w, 260, 5)[..., None]
-    a[..., :3] = np.where((ulls & (u >= .0))[..., None], c, c * np.array(PELL)) * (1 - pel) + CANES(l, br, fil) * pel; (u0, u1, v0, v1) = RINXOLS; q = a[int((v0 - .01) * h):int((v1 + .01) * h), int((u0 - .01) * w):int((u1 + .01) * w)]; H_, W_ = q.shape[:2]; k = alt_(H_, W_)[..., None]; q[..., :3] = np.array([1., .985, .955]) * (.12 + .8 * k ** 1.3 * (.55 + .75 * soroll(H_, W_, 9, 8)[..., None])); desa(a, 'cap', 2048)
+    a[..., :3] = np.where((ulls & (u >= .0))[..., None], c, c * np.array(PELL)) * (1 - pel) + CANES(l, br, fil) * pel; desa(a, 'cap', 2048)
     a = llegeix('f014_opacity'); l = a[..., :3].mean(2, keepdims=True); pest = ((v > .72) & (u > .43) & (u < .68))[..., None]; a[..., :3] = np.where(pest, a[..., :3], CANES(l, br, fil)); desa(a, 'cabell', 1024, 90)
 
 
@@ -292,7 +261,6 @@ def botes():
 PUNY = 1.; textures(); animacions(); print(INFO); S.frame_set(1); pantalons(); ROBA += botes()
 for o in ROBA + [cap]:
     if o in ROBA: o.data.materials.append(next(m for m in cos.data.materials if 'body' in m.name))
-RINXOL.data.materials.append(next(m for m in cap.data.materials if 'head' in m.name)); bpy.ops.object.select_all(action='DESELECT'); RINXOL.select_set(True); cap.select_set(True); bpy.context.view_layer.objects.active = cap; bpy.ops.object.join()
 bpy.ops.object.select_all(action='DESELECT')
 for o in ROBA: o.select_set(True)
 cos.select_set(True); bpy.context.view_layer.objects.active = cos; bpy.ops.object.join(); cos.name = 'cos'; cap.name = 'cap'; arm.name = 'dona'
