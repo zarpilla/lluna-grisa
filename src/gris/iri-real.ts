@@ -3,7 +3,7 @@
  * robes al mateix esquelet: la caçadora (per als llocs amb aire) i el vestit amb casc. Aquí s'hi posen els materials.
  */
 import * as THREE from 'three/webgpu';
-import { Fn, cameraPosition, dot, float, max, mix, mx_noise_float, normalViewGeometry, normalWorld, normalize, positionWorld, pow, reflect, smoothstep, step, sub, texture, uniform, uv, vec3 } from 'three/tsl';
+import { Fn, cameraPosition, dot, float, max, mix, mx_noise_float, normalViewGeometry, normalWorld, normalize, positionView, positionWorld, pow, reflect, smoothstep, step, sub, texture, uniform, uv, vec3 } from 'three/tsl';
 import type { Atmosfera } from '../atmosfera';
 import type { Bruna } from '../bruna';
 import { textures } from './textures';
@@ -16,7 +16,8 @@ export class IriReal {
   matVestit: THREE.Material | null = null;
   /** (1739) Quant es veu de clara la roba i el cabell (1, tal com són): dins de la presa el focus els té a un metre i mig, i es cremaven. */
   private to = { roba: uniform(1), cabell: [] as THREE.MeshPhysicalNodeMaterial[] };
-  enfosqueix(roba: number, cabell: number): void { this.to.roba.value = roba; for (const m of this.to.cabell) m.color.setScalar(cabell); }
+  private fons = uniform(1);      // el mateix, per al cabell pintat a la pell, que es veu entre els blens
+  enfosqueix(roba: number, cabell: number): void { this.to.roba.value = roba; this.fons.value = cabell; for (const m of this.to.cabell) m.color.setScalar(cabell); }
 
   async inicia(bruna: Bruna, atm: Atmosfera, renderer: THREE.WebGPURenderer): Promise<void> {
     const aniso = Math.min(8, renderer.getMaxAnisotropy());
@@ -29,14 +30,17 @@ export class IriReal {
     const sol = atm.solDir as any, solC = atm.solColor as any;
 
     // la pell: la llum hi entra una mica, i la vora de l'ombra es torna vermellosa
-    const mp = new THREE.MeshStandardNodeMaterial({ map: pell }); mp.envMap = entorn; mp.envMapIntensity = 0.25;
+    const mp = new THREE.MeshPhysicalNodeMaterial({ map: pell }); mp.envMap = entorn; mp.envMapIntensity = 0.25;
     // (2026-12-28) l'interior de la boca és un tros a part de la textura (a dalt a la dreta): fosc i sense brillantor, perquè en parlar no s'hi vegi vermell ni hi faltin les dents
     const dins: any = step(0.75, uv().x).mul(step(0.857, uv().y)), base: any = texture(pell, uv()).rgb.mul(vec3(0.93, 0.80, 0.70)).mul(sub(1, dins)).add(vec3(0.010, 0.003, 0.0025).mul(dins)), gris = dot(base, vec3(0.4, 0.4, 0.2));
-    mp.colorNode = base; mp.roughnessNode = max(dins, mix(float(0.40), float(0.58), smoothstep(0.1, 0.5, gris)).add(smoothstep(0.08, 0.03, gris).mul(0.22)).add(mx_noise_float(uv().mul(900)).mul(0.08)));
+    // (1832) el cabell pintat al cap (el que és fosc de la textura): del to dels blens (també quan s'enfosqueixen) i sense brillantor. Si no, sota un focus lluïa més que ells i es veia entremig, com uns punts clars
+    const pintat: any = sub(1, smoothstep(0.04, 0.12, gris)).mul(sub(1, dins)); mp.specularIntensityNode = sub(1, pintat.mul(0.85));
+    mp.colorNode = base.mul(mix(float(1), this.fons.mul(1.6), pintat)); mp.roughnessNode = max(dins, mix(float(0.40), float(0.58), smoothstep(0.1, 0.5, gris)).add(smoothstep(0.08, 0.03, gris).mul(0.22)).add(mx_noise_float(uv().mul(900)).mul(0.08)));
     mp.emissiveNode = Fn(() => { const l = dot(normalWorld, sol); return base.mul(vec3(0.55, 0.12, 0.05)).mul(smoothstep(-0.35, 0.02, l).mul(smoothstep(0.30, 0.02, l))).mul(solC).mul(0.22); })();
 
     // el cabell: poca brillantor, com el de la Vet (sota els llums de la presa es tornava de color de pell, i semblava calba: 1684)
     const mc = new THREE.MeshPhysicalNodeMaterial({ map: cabell, alphaTest: 0.42, side: THREE.DoubleSide, roughness: 0.6, specularIntensity: 0.25 }); mc.envMap = entorn; mc.envMapIntensity = 0.12; mc.alphaToCoverage = true;
+    mc.alphaTestNode = mix(float(0.42), float(0.10), smoothstep(1.4, 5, positionView.z.negate())) as any;      // (1832) de lluny, els blens cobreixen més: retallats igual que de prop, es tornaven un clapejat
     mc.normalNode = normalize(normalViewGeometry) as any; // els blens fan un volum: el dors no s'ha de girar (es veuria negre)
     const mt = new THREE.MeshPhysicalNodeMaterial({ map: trena, roughness: 0.6, specularIntensity: 0.25 }); mt.envMap = entorn; mt.envMapIntensity = 0.12;
     const pel = new THREE.MeshStandardNodeMaterial({ color: new THREE.Color(0.018, 0.011, 0.008), roughness: 0.8, side: THREE.DoubleSide });

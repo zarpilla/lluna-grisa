@@ -3,7 +3,7 @@
  * Com l'Iri realista (iri-real.ts), però amb una sola roba. Aquí s'hi posen els materials. Al joc, ?qui=vet la posa en lloc de l'Iri.
  */
 import * as THREE from 'three/webgpu';
-import { Fn, cameraPosition, dot, float, max, mix, mx_noise_float, normalViewGeometry, normalWorld, normalize, positionWorld, pow, reflect, smoothstep, sub, texture, uv, vec3 } from 'three/tsl';
+import { Fn, cameraPosition, dot, float, max, mix, mx_noise_float, normalViewGeometry, normalWorld, normalize, positionView, positionWorld, pow, reflect, smoothstep, sub, texture, uv, vec3 } from 'three/tsl';
 import type { Atmosfera } from '../atmosfera';
 import type { Bruna } from '../bruna';
 import { textures } from './textures';
@@ -31,13 +31,15 @@ export class VetReal {
     this.roba = roba; this.blava = rc; await this.aplica();
 
     // la pell: la llum hi entra una mica, i la vora de l'ombra es torna vermellosa (com la de l'Iri, amb menys vermell: és més fosca)
-    const mp = new THREE.MeshStandardNodeMaterial({ map: pell }); mp.envMap = entorn; mp.envMapIntensity = 0.25;
+    const mp = new THREE.MeshPhysicalNodeMaterial({ map: pell }); mp.envMap = entorn; mp.envMapIntensity = 0.25;
     const base: any = texture(pell, uv()).rgb.mul(vec3(1.0, 0.97, 0.95)), gris = dot(base, vec3(0.4, 0.4, 0.2));
+    mp.specularIntensityNode = smoothstep(0.02, 0.10, gris).mul(0.85).add(0.15) as any;      // (1832) el cabell pintat al cap, sense brillantor: entre els blens es veia com uns punts clars
     mp.colorNode = base; mp.roughnessNode = mix(float(0.38), float(0.55), smoothstep(0.05, 0.35, gris)).add(mx_noise_float(uv().mul(900)).mul(0.08));
     mp.emissiveNode = Fn(() => { const l = dot(normalWorld, sol); return base.mul(vec3(0.50, 0.14, 0.06)).mul(smoothstep(-0.35, 0.02, l).mul(smoothstep(0.30, 0.02, l))).mul(solC).mul(0.25); })();
 
     // el cabell negre: poca brillantor (amb la de l'Iri, sota un focus, les cintes es tornaven blanques)
     const mc = new THREE.MeshPhysicalNodeMaterial({ map: cabell, alphaTest: 0.42, side: THREE.DoubleSide, roughness: 0.6, specularIntensity: 0.2 }); mc.envMap = entorn; mc.envMapIntensity = 0.08; mc.alphaToCoverage = true;
+    mc.alphaTestNode = mix(float(0.42), float(0.10), smoothstep(1.4, 5, positionView.z.negate())) as any;      // (1832) de lluny, els blens cobreixen més: retallats igual que de prop, es tornaven un clapejat
     mc.normalNode = normalize(normalViewGeometry) as any;
     const mm = new THREE.MeshPhysicalNodeMaterial({ map: monyo, roughness: 0.6, specularIntensity: 0.25 }); mm.envMap = entorn; mm.envMapIntensity = 0.08;
     const pel = new THREE.MeshStandardNodeMaterial({ color: new THREE.Color(0.012, 0.009, 0.008), roughness: 0.8, side: THREE.DoubleSide });

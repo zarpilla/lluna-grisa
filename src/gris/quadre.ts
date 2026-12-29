@@ -4,7 +4,7 @@
  * fins que no s'arriba a 60 fps (Resolucio). ?vores=mostres o ?vores=fxaa la fixen.
  */
 import * as THREE from 'three/webgpu';
-import { convertToTexture, pass, renderOutput } from 'three/tsl';
+import { convertToTexture, pass, renderOutput, vec4 } from 'three/tsl';
 import { DESAT, FIX, detall, recorda } from '../detall';
 import { acabaDeReprendre } from './temps';
 import { fxaa } from 'three/addons/tsl/display/FXAANode.js';
@@ -26,7 +26,8 @@ export class Quadre {
     if (!t) {
       t = this.tub = new THREE.RenderPipeline(this.renderer); t.outputColorTransform = false;
       // (l'FXAA busca els contrastos tal com es veuen: va després del to i del color de pantalla)
-      t.outputNode = fxaa(convertToTexture(renderOutput(pass(this.scene, this.camera, { samples: 0 }))));
+      // (1832) opac del tot: els blens (alphaToCoverage) hi deixen l'alfa a mitges i, sense mostres, cada punt de cabell sortia més fosc o més clar
+      const net = pass(this.scene, this.camera, { samples: 0 }) as any; t.outputNode = fxaa(convertToTexture(renderOutput(vec4(net.rgb, 1))));
     }
     t.render();
   }
