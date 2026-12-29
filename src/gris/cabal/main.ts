@@ -8,6 +8,7 @@ import * as THREE from 'three/webgpu';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { uniform } from 'three/tsl';
 import { Bruna, type Entrada } from '../../bruna';
+import { cintes } from '../cintes';
 import { creaRenderer } from '../../motor';
 import { VetReal } from '../vet-real';
 import { Ulleres } from '../ulleres';
@@ -166,7 +167,7 @@ function sirena(k: number): void {
 }
 /** La mascareta, a la cara: lligada a l'os del cap. */
 let careta: THREE.Object3D | null = null;
-function posaCareta(): void { if (!art) return; let os: THREE.Object3D | null = null; bruna.grup.traverse((o) => { if ((o as THREE.Bone).isBone && /head$/i.test(o.name)) os = o; }); if (os) { const cap = os as THREE.Object3D; scene.updateMatrixWorld(true); const p = cap.getWorldPosition(V()), d = V(Math.sin(bruna.rumb), 0, Math.cos(bruna.rumb)); careta = art.peces.mascareta.clone(); careta.matrixAutoUpdate = false; const q = new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), bruna.rumb), w = new THREE.Matrix4().compose(p.clone().addScaledVector(d, CARETA[1]).add(V(0, CARETA[0], 0)), q, V(0.72, 0.64, 0.74)); careta.matrix.copy(cap.matrixWorld).invert().multiply(w); cap.add(careta); careta.visible = e.masc; } }
+function posaCareta(): void { if (!art) return; let os: THREE.Object3D | null = null; bruna.grup.traverse((o) => { if ((o as THREE.Bone).isBone && /head$/i.test(o.name)) os = o; }); if (os) { const cap = os as THREE.Object3D; scene.updateMatrixWorld(true); const p = cap.getWorldPosition(V()), d = V(Math.sin(bruna.rumb), 0, Math.cos(bruna.rumb)); careta = art.peces.mascareta.clone(); careta.matrixAutoUpdate = false; const q = new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), bruna.rumb), w = new THREE.Matrix4().compose(p.clone().addScaledVector(d, CARETA[1]).add(V(0, CARETA[0], 0)), q, V(0.72, 0.64, 0.74)); careta.matrix.copy(cap.matrixWorld).invert().multiply(w); cap.add(careta); cintes(careta as THREE.Mesh, bruna.grup); careta.visible = e.masc; } }
 let sirT = 2.5, sirK = 0;
 
 // ---- La ronda: dos guardes amb el fanal (../ronda.ts) ----
