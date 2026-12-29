@@ -22,6 +22,8 @@ import { Boca } from './gris/boca';
 
 export const GRAVETAT = Number(new URLSearchParams(location.search).get('g') ?? 3.4);
 const ALCADA = 1.62, RADI = 0.3, MIG = ALCADA / 2 - RADI;          // càpsula: 1,62 m
+/** Quant fan, dretes i sense els monyos (m), i quant fan els models. La càpsula no canvia: passen pels mateixos llocs. */
+const FAN = { iri: 1.625, 'iri-real': 1.68, vet: 1.70 }, MODEL = 1.625;
 const CORRE = 4.2, ESPRINT = 6.5, CAMINA = 1.5, SALT = 2.1;         // m/s (les del mocap: 1,1 / 3 / 5); salt en metres
 const ENFILA = 1.5, RESIST = 10;                                     // m/s a la paret; segons de resistència
 const SOLA = 0.03;                                                   // el controlador la deixa 3 cm amunt del terra (l'offset): el model hi baixa
@@ -135,11 +137,13 @@ export class Bruna {
   private body!: RAPIER.RigidBody; private col!: RAPIER.Collider; private kcc!: RAPIER.KinematicCharacterController;
 
   constructor(private mon: RAPIER.World, private qui: 'iri' | 'iri-real' | 'vet' = 'iri', private lliure = false) {}
+  /** Quantes vegades el model: el que se li posa a la cara o a les mans, també. */
+  get mida(): number { return FAN[this.qui] / MODEL; }
 
   async inicia(scene: THREE.Scene, on: THREE.Vector3): Promise<void> {
     const [gltf, info] = await Promise.all([carregaGlb.loadAsync(`models/${this.qui}.glb`), fetch(`models/${this.qui}.json`).then((r) => r.json())]);
-    const g = gltf.scene; this.info = info;
-    this.cos.add(g); this.grup.add(this.cos); scene.add(this.grup);
+    const g = gltf.scene, mida = this.mida; this.info = Object.fromEntries(Object.entries(info as Info).map(([n, x]) => [n, { ...x, velocitat: x.velocitat * mida }]));      // (la cama més llarga fa la passa més llarga)
+    this.cos.scale.setScalar(mida); this.cos.add(g); this.grup.add(this.cos); scene.add(this.grup);
     g.traverse((o) => {
       if ((o as THREE.Mesh).isMesh) { o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; }
       if ((o as THREE.Bone).isBone) this.ossos.set(o.name.replace(/^Bip01_?/, '').replace(/_/g, ' ').trim(), o as THREE.Bone);
@@ -545,7 +549,7 @@ export class Bruna {
       this.gest.t = Math.min(1, this.gest.t + dt / 0.9);
       const w = Math.sin(this.gest.t * Math.PI);
       this.grup.updateMatrixWorld(true);
-      const d = this.gest.on.clone().sub(this.pos).setY(this.gest.on.y - this.pos.y - 1.3).applyQuaternion(this.grup.quaternion.clone().invert()).normalize();
+      const d = this.gest.on.clone().sub(this.pos).setY(this.gest.on.y - this.pos.y - 1.3 * this.mida).applyQuaternion(this.grup.quaternion.clone().invert()).normalize();
       this.apunta('R UpperArm', 'R Forearm', d.x - 0.15, d.y - 0.25, d.z, w); this.apunta('R Forearm', 'R Hand', d.x, d.y + 0.1, d.z, w);
     }
     this.alManec(dt);
@@ -852,7 +856,7 @@ export class Bruna {
     this.ullada.t = Math.hypot(this.vel.x, this.vel.z) > 0.4 ? 0 : Math.max(0, this.ullada.t - dt);
     const c = this.gira, a = this.atenta ?? (this.ullada.t > 0 ? this.ullada.on : null), lliure = this.estat === 'terra' && this.pesParet < 0.01; c.espera -= dt;
     if (this.atenta && lliure) { c.tx = c.ty = 0; c.espera = 0.8; }      // (1853) d'això se n'encarrega als-ulls.ts, que compensa el moviment de repòs
-    else if (a && lliure) { const dx = a.x - this.pos.x, dz = a.z - this.pos.z, y = Math.atan2(dx, dz) - this.rumb; c.tx = THREE.MathUtils.clamp(Math.atan2(Math.sin(y), Math.cos(y)), -0.95, 0.95); c.ty = THREE.MathUtils.clamp(-Math.atan2(a.y - this.pos.y - 1.55, Math.hypot(dx, dz)), -0.35, 0.35); c.espera = 0.8; }
+    else if (a && lliure) { const dx = a.x - this.pos.x, dz = a.z - this.pos.z, y = Math.atan2(dx, dz) - this.rumb; c.tx = THREE.MathUtils.clamp(Math.atan2(Math.sin(y), Math.cos(y)), -0.95, 0.95); c.ty = THREE.MathUtils.clamp(-Math.atan2(a.y - this.pos.y - 1.55 * this.mida, Math.hypot(dx, dz)), -0.35, 0.35); c.espera = 0.8; }
     else if (!lliure || v > 0.3 || this.ajupida || this.agafat || this.gesto || this.quieta.n === ESPOLSA) { c.tx = c.ty = 0; c.espera = Math.max(c.espera, 1.2); }
     else if (c.espera < 0) { const torna = Math.abs(c.tx) > 0.2 && Math.random() < 0.55; c.tx = torna ? (Math.random() - 0.5) * 0.2 : (Math.random() < 0.5 ? -1 : 1) * (0.28 + Math.random() * 0.5); c.ty = torna ? 0 : -0.12 + Math.random() * 0.26; if (this.quietaFixa) { c.tx *= 0.3; c.ty *= 0.4; } c.espera = torna ? 2 + Math.random() * 3.5 : 1.2 + Math.random() * 2.6; }
     const W = a ? 5 : 3.6, h = Math.min(dt, 0.05); c.vx += (W * W * (c.tx - c.x) - 2 * W * c.vx) * h; c.vy += (W * W * (c.ty - c.y) - 2 * W * c.vy) * h; c.x += c.vx * h; c.y += c.vy * h;

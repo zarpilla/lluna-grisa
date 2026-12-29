@@ -328,7 +328,7 @@ async function trobada(): Promise<void> {
   // 1 · Des de dins: el marc de l'escotilla, la llum del casc i la Vet, en silenci (cap música fins que l'Iri és a fora)
   musica.posaVolum(0); vet.teletransporta(V(xi - 0.05, Y, 10.75)); vet.rumb = Math.PI;
   marc.visible = true; llumCasc = 'escotilla'; iri.grup.visible = false; const g3 = s.guardes[MOLL_IRI]; if (g3) g3.visible = false;      // des de dins, el buc (sense forat) tapava la Vet: el marc ja fa d'escotilla
-  cine = { pos: V(xi + 0.02, 2.86, 8.15), mira: V(xi - 0.05, 3.32, 10.75), fov: 58 }; snap = true;
+  cine = { pos: V(xi + 0.02, 2.7, 8.15), mira: V(xi - 0.05, 3.3, 10.75), fov: 58 }; snap = true;
   so.to(140, 90, 1.6, 0.18);
   for (let k = 0; k <= 1; k += 0.025) { portaEsc = k * k * (3 - 2 * k); await espera(0.03); }
   vessa.visible = true; so.to(500, 120, 1.4, 0.12); for (let k = 0; k <= 1; k += 0.05) { vessa.position.set(xi - 0.05, 2.2 - k * 0.35, 9.5 + k * 0.25); vessa.scale.set(1, 1 - k * 0.8, 1); await espera(0.04); } vessa.visible = false;
