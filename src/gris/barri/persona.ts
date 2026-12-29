@@ -7,6 +7,7 @@ import { float, max, mix, mx_noise_float, smoothstep, step, texture, uv, vec3 } 
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import { carregaGlb } from '../glb';
 import { AlsUlls } from '../als-ulls';
+import { Parpelles } from '../parpelles';
 import { textures } from '../textures';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), CLIPS = ['dreta', 'mira', 'camina', 'corre', 'ofereix', 'parla', 'escolta'] as const; type Clip = typeof CLIPS[number];
@@ -16,7 +17,7 @@ export async function carregaDona(): Promise<Model> {
   for (const x of t) { x.anisotropy = 8; x.wrapS = x.wrapT = THREE.RepeatWrapping; } return { escena: g.scene, clips: g.animations, info, tex: Object.fromEntries(noms.map((n, i) => [n, t[i]])) };
 }
 export class Persona {
-  readonly g = new THREE.Group(); mirada!: AlsUlls; fanal = 1; /** quan està quieta: dreta, mirant o oferint alguna cosa */ gest: Clip = 'dreta';
+  readonly g = new THREE.Group(); mirada!: AlsUlls; parpelles: Parpelles; fanal = 1; /** quan està quieta: dreta, mirant o oferint alguna cosa */ gest: Clip = 'dreta';
   private mixer: THREE.AnimationMixer; private a = {} as Record<Clip, THREE.AnimationAction>; private vel = 0; private fanalK = 1; private mig = 0; private ma: THREE.Object3D; private llanterna: THREE.Object3D; private bola: THREE.Mesh; private llum = new THREE.PointLight(0xffd08a, 0, 9, 1.5); private bal = 0;
   constructor(private m: Model, private o: { guix?: boolean; alt?: number; /** en lloc del fanalet, això a la mà (1706) */ ma?: THREE.Object3D; /** el to de la roba */ to?: string } = {}) {
     const cos = clone(m.escena), T_ = m.tex, mc = new THREE.MeshStandardNodeMaterial({ map: T_.cos, normalMap: T_.cos_n, roughness: 0.93 }), mp = new THREE.MeshStandardNodeMaterial({ map: T_.cap, normalMap: T_.cap_n, roughness: 0.62 }), mh = new THREE.MeshStandardNodeMaterial({ map: T_.cabell, alphaTest: 0.4, side: THREE.DoubleSide, roughness: 0.75 });
@@ -28,7 +29,7 @@ export class Persona {
     cos.traverse((x) => { const k = x as THREE.SkinnedMesh; if (!k.isMesh) return; k.material = k.name === 'cos' ? mc : k.name.endsWith('_1') ? mh : mp; k.castShadow = k.receiveShadow = true; k.frustumCulled = false; });
     this.g.add(cos, this.llanterna); this.mirada = new AlsUlls(cos); this.ma = this.os('R_Finger2')!; this.g.scale.setScalar(o.alt ?? 0.95);
     this.bola = new THREE.Mesh(new THREE.SphereGeometry(0.03, 12, 10).scale(1, 1.45, 1), new THREE.MeshBasicNodeMaterial({ color: new THREE.Color(3, 2.1, 1.1) })); this.bola.position.y = -0.17; this.llum.position.set(0, -0.17, 0.1); if (!o.ma) this.llanterna.add(this.bola, this.llum);
-    this.mixer = new THREE.AnimationMixer(cos); for (const n of CLIPS) { const a = this.a[n] = this.mixer.clipAction(m.clips.find((c) => c.name === n)!); a.play(); a.setEffectiveWeight(n === 'dreta' ? 1 : 0); } this.a.ofereix.setLoop(THREE.LoopOnce, 1); this.a.ofereix.clampWhenFinished = true; this.mixer.update(Math.random());
+    this.mixer = new THREE.AnimationMixer(cos); for (const n of CLIPS) { const a = this.a[n] = this.mixer.clipAction(m.clips.find((c) => c.name === n)!); a.play(); a.setEffectiveWeight(n === 'dreta' ? 1 : 0); } this.a.ofereix.setLoop(THREE.LoopOnce, 1); this.a.ofereix.clampWhenFinished = true; this.mixer.update(Math.random()); this.parpelles = new Parpelles(cos);
   }
   /** Quant aixeca el cap (radians), per damunt del moviment. */
   amunt = 0;
@@ -41,7 +42,7 @@ export class Persona {
   passa(_dt: number): boolean { const a = this.vel > 2.4 ? this.a.corre : this.a.camina, m = Math.floor(a.time / a.getClip().duration * 2 + 0.25); if (m === this.mig) return false; this.mig = m; return true; }
   pinta(dt: number): void {
     const e = this.g.scale.x, vol: Clip = this.vel > 2.4 ? 'corre' : this.vel > 0.1 ? 'camina' : this.gest, k = 1 - Math.exp(-dt * (vol === 'parla' || vol === 'escolta' ? 3 : vol === 'dreta' && this.a.ofereix.getEffectiveWeight() > 0.01 ? 4 : 8)); this.mirada.desfes();      // (el braç que ha ofert, sense pressa)
-    for (const n of CLIPS) { const a = this.a[n]; a.setEffectiveWeight(a.getEffectiveWeight() + ((n === vol ? 1 : 0) - a.getEffectiveWeight()) * k); } for (const n of ['camina', 'corre'] as const) if (this.vel > 0.1) this.a[n].timeScale = this.vel / (this.m.info[n].velocitat * e); this.mixer.update(dt);
+    for (const n of CLIPS) { const a = this.a[n]; a.setEffectiveWeight(a.getEffectiveWeight() + ((n === vol ? 1 : 0) - a.getEffectiveWeight()) * k); } for (const n of ['camina', 'corre'] as const) if (this.vel > 0.1) this.a[n].timeScale = this.vel / (this.m.info[n].velocitat * e); this.mixer.update(dt); this.parpelles.pas(dt);
     this.g.updateMatrixWorld(true); this.mirada.pas(dt, this.g.rotation.y);
     if (this.amunt) for (const [n, k] of [['Neck', 0.4], ['Head', 0.6]] as const) this.os(n)?.rotateZ(-this.amunt * k);
     this.g.updateMatrixWorld(true); this.g.worldToLocal(this.ma.getWorldPosition(this.llanterna.position)); this.bal += dt * (this.vel ? 5.1 : 1.3); this.llanterna.rotation.x = Math.sin(this.bal) * (this.vel ? 0.12 : 0.02);
