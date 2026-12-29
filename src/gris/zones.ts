@@ -15,6 +15,7 @@ import type { Bici, Peca } from './bici';
 import type { Moto, PecaMoto } from './moto';
 import { Escola, PECES_ESCOLA, GIR_ESCOLA, aEscola, type PecaEscola } from './escola';
 import type { Barca } from './barca';
+import { Maleta } from './maleta';
 import { Mesurador } from './mesurador';
 import { Racons, type Raco } from './racons';
 import { fesFites } from './fites';
@@ -152,6 +153,7 @@ export class Zones {
     const { peça, mats: [m] } = await this.carrega('racons', ['racons']); this.racons.munta(Object.fromEntries((['pou', 'barca', 'retol', 'trampoli'] as Raco[]).map((n) => [n, peça(n === 'barca' ? 'cavallets' : n, m)])) as Record<Raco, THREE.Mesh>, alcada, this.mon); this.fora.add(this.racons.grup);
     this.puntual = { casc: peça('barca', m), rem: peça('rem', m) };      // la barca, a part dels cavallets: se'n va a l'aigua (barca.ts)
     const w = await carregaPeces('mesurador', 'mesurador', ['peu', 'agulla', 'molinet']); this.racons.mesurador = new Mesurador(w as Record<'peu' | 'agulla' | 'molinet', THREE.Mesh>, alcada, this.mon); this.fora.add(this.racons.mesurador.grup);      // (1770)
+    this.racons.maleta = new Maleta(await carregaPeces('troballes', 'maleta', ['maleta', 'tapa']) as Record<'maleta' | 'tapa', THREE.Mesh>, alcada, this.mon); this.fora.add(this.racons.maleta.grup);      // (1694)
     this.fora.add(fesFites(alcada, this.mon, this.atm));      // el rec, el molló i la tanca del camí (1371)
   }
 

@@ -274,6 +274,9 @@ Quatre coses per trobar que no calen per avançar: un pou entre la nau i el pobl
 camí, i un trampolí en una bassa seca. El codi és a `src/gris/racons.ts`, els llocs a `RACONS` (`src/gris/mides.ts`) i el model a
 `models/racons.py` (`npm run racons`, un minut). El pou, la barca i el cartell diuen una altra cosa quan el llac ja ha baixat.
 
+Dos més (1694), amb un model a part, `models/troballes.py`: la maleta de l'herba, davant del poble (`src/gris/maleta.ts`, `MALETA` a `mides.ts`), i el micròfon
+de sota el termos, a la caseta de la pols de Cabal (`elMicro`, a `src/gris/cabal/main.ts`). El que hi diu la Vet depèn de la ràdio de la presa.
+
 ## La música
 
 Sintetitzada, amb el tema d'Aigua Verne (el mateix món): `python3 eines/musica.py` fa `public/so/musica/*.ogg` (cal numpy i ffmpeg). Cinc ambients

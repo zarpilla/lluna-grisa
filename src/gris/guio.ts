@@ -12,7 +12,7 @@ import type { Atmosfera } from '../atmosfera';
 import type { Bruna } from '../bruna';
 import { ESCALA } from './escala';
 import type { Racons } from './racons';
-import { MESURADOR, CASA, NAU, POBLE } from './mides';
+import { MALETA, MESURADOR, RECOLLIDA, CASA, NAU, POBLE } from './mides';
 import { GIR_PRESA, aPresa } from './zones';
 import { DALT, ESCALA_AIGUA, MITGES, TOCA_DESGUAS, VEURE_PLACA, type Desguas } from './desguas';
 import type { Buidatge } from './buidatge';
@@ -397,6 +397,13 @@ export class Guio {
       this.so.cop(520, 0.12, 0.35); this.so.to(310, 285, 0.5, 0.1); Q.cop(this.fase === 'acte3' || this.fase === 'porta' ? 0.95 : 0.62); despres(() => this.so.cop(2600, 0.03, 0.12), 450); despres(() => { this.so.cop(1500, 0.05, 0.2); this.so.to(900, 860, 0.25, 0.04); }, 3950);
       const l = !this.vist.has('mesura') ? 'i-mesura' : this.vist.has('caseta') ? 'i-mesura-full' : 'i-mesura2'; this.vist.add('mesura'); despres(() => void this.veus.comenta(l), 2300);
     }, 1.9, [0.2, 0.25, 0.12], MESURADOR.gir);
+    // (1694) la maleta de l'herba: s'obre, i el que hi ha a dins. Si la torna a mirar i ja ha vist el cartell del punt de recollida, lliga per què és aquí
+    a('maleta', 'maleta', R.maleta.on, 'fora', () => this.fase !== 'negada' && !this.vist.has('maleta'), () => {
+      this.so.cop(900, 0.05, 0.2); this.so.to(240, 330, 0.7, 0.03); this.vist.add('maleta'); void (async () => {      // de prop, pel costat on no hi ha l'Iri: si no, ella mateixa ho tapava
+        await espera(0.6); this.vista = R.maleta.vista(this.bruna.pos); await espera(0.7); this.vist.add('maleta-dins'); await this.veus.diu('i-maleta'); await espera(0.4); this.vista = null;
+      })();
+    }, 1.8, [0.33, 0.14, 0.24], MALETA.gir);
+    a('maletaMira', 'maletaMira', R.maleta.on, 'fora', () => this.fase !== 'negada' && this.vist.has('maleta-dins'), () => this.veu('maleta-altra', this.vist.has('una-maleta') ? 'i-maleta3' : 'i-maleta2'), 1.8, [0.33, 0.14, 0.24], MALETA.gir);
     a('eco', 'eco', R.eco, 'fora', () => !this.cridant, () => void this.crida(), 14, [0.3, 0.3, 0.3], 0);
   }
   /** (1769) L'eco de la paret de ponent: torna tres vegades, cada cop més fluix, i més tard si el llac és baix. Un sol cop, torna una cosa que ella no ha dit. */
@@ -940,7 +947,8 @@ export class Guio {
   // ---- Cada fotograma ----
   private giraCaixes(): void { this.caixaBici.gir = this.bici.rumb; this.caixaBarca.gir = this.barca.rumb; this.caixaBarca.c.copy(this.barca.pos).y += 1.06; }
   pas_(dt: number, zona: Zona): void {
-    this.t += dt; this.rac.mesurador.pas(dt); const b = this.bruna.pos, { casa, poble } = this.l;
+    this.t += dt; this.rac.mesurador.pas(dt); this.rac.maleta.pas(dt, this.vist.has('maleta')); const b = this.bruna.pos, { casa, poble } = this.l;
+    if (zona === 'fora' && Math.hypot(b.x - RECOLLIDA.x, b.z - RECOLLIDA.z) < 7) this.vist.add('una-maleta');      // ha passat pel cartell «una maleta per persona» (1694)
     if (this.p3) {
       this.p3.pas_(dt); this.giraCaixes(); this.l.poble.gota.visible = false; if (this.p3.pas === 'vol') return;      // (volant, el so el fa main.ts)
       this.so.ambient(dt, { vent: this.atm.vent.value as number, dins: false, bomba: 0, radio: this.radio ? 1 : 0, aigua: Math.max(0, ((this.l.raigForca.value as number) - RAIG.sempre) * 0.8), motor: 0, passes: this.bruna.estat === 'terra' ? Math.hypot(this.bruna.vel.x, this.bruna.vel.z) : 0 });

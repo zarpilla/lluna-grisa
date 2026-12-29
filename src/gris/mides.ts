@@ -13,5 +13,11 @@ export const PRESA = { x: 268, z: -242 };
 export const CASA = { x: 20, z: -62, y: TERRA_POBLE + 0.1 };
 /** Els racons, fora de la història (racons.ts), i fins on s'hi ha trepitjat l'herba. */
 export const RACONS = { pou: { x: 5, z: 118, r: 2.6 }, barca: { x: 308, z: -84, r: 3 }, retol: { x: 130, z: -45.4, r: 2.4 }, trampoli: { x: 268, z: -2, r: 2.2 } };
+/** La maleta deixada a l'herba, de la nau al poble (1694, maleta.ts). */
+export const MALETA = { x: -3, z: 46, r: 1.5, gir: 0.5 };
+/** El cartell del punt de recollida, a l'entrada del poble (models/poble.py). */
+export const RECOLLIDA = { x: 3.5, z: 6.6 };
+/** On l'herba és trepitjada, fora del camí. */
+export const CLARIANES = [...Object.values(RACONS), MALETA];
 /** El mesurador de la Kessel, a la riba del riu, darrere la presa (1770), i on es crida a la paret de ponent (1769). */
 export const MESURADOR = { x: 352.5, z: -369.2, gir: 0.9 }, ECO = { x: -400, z: 0 };

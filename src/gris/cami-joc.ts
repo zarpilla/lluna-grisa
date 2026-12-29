@@ -5,7 +5,7 @@
 import * as THREE from 'three/webgpu';
 import { Fn, abs, float, length, max, min, mx_noise_float, smoothstep, texture, uv, vec2, vec4 } from 'three/tsl';
 import { CAIXA, CAMINS, LLUNY, alCami, alTram } from './cami';
-import { POBLE, RACONS } from './mides';
+import { CLARIANES, POBLE } from './mides';
 
 import { baixa, prat } from '../tsl';
 
@@ -41,9 +41,9 @@ export class Cami {
     return max(rodera(d.x), rodera(d.y)).mul(smoothstep(1.5, 5, length(xz.sub(vec2(fx, fz))).add(n.mul(3)))).mul(mx_noise_float(xz.mul(2.9)).mul(0.22).add(0.86));
   };
   /** Si hi ha res del camí o d'un racó a prop: fora d'aquí, `trepitjat` i `baixa` són 0 i no cal calcular-los. */
-  aprop = (xz: any): any => { const d = this.dist(xz); let c: any = min(d.x, d.y).lessThan(5); for (const r of Object.values(RACONS)) c = c.or(length(xz.sub(vec2(r.x, r.z))).lessThan(r.r + 2)); return c; };
+  aprop = (xz: any): any => { const d = this.dist(xz); let c: any = min(d.x, d.y).lessThan(5); for (const r of CLARIANES) c = c.or(length(xz.sub(vec2(r.x, r.z))).lessThan(r.r + 2)); return c; };
   baixa = (xz: any): any => { const d = this.dist(xz), n = mx_noise_float(xz.mul(0.22)).mul(0.7); let c: any = max(baixa(1.7, 3.6, d.x.add(n)), baixa(1.4, 3, d.y.add(n)));
-    for (const r of Object.values(RACONS)) c = max(c, baixa(r.r - 0.8, r.r + 1, length(xz.sub(vec2(r.x, r.z))).add(n.mul(0.6))));      // i al voltant dels racons
+    for (const r of CLARIANES) c = max(c, baixa(r.r - 0.8, r.r + 1, length(xz.sub(vec2(r.x, r.z))).add(n.mul(0.6))));      // i al voltant dels racons
     return c; };
 
   /** Llegeix el mapa dels prats (el mateix `prat` de l'herba i del terreny). */
@@ -57,7 +57,7 @@ export class Cami {
   herba(x: number, z: number): number {
     const i = Math.floor((x / MIDA + 0.5) * N), j = Math.floor((z / MIDA + 0.5) * N); if (!this.prats || i < 0 || j < 0 || i >= N || j >= N) return 0;
     const S = THREE.MathUtils.smoothstep, p = this.prats[((this.giratY ? N - 1 - j : j) * N + i) * 4] / 255;
-    return S(p, 0.35, 0.8) * S(Math.hypot(x - POBLE.x, z - POBLE.z), 40, 60) * S(alCami(x, z), 1.6, 3.6) * Object.values(RACONS).reduce((k, r) => k * S(Math.hypot(x - r.x, z - r.z), r.r - 0.8, r.r + 1), 1);
+    return S(p, 0.35, 0.8) * S(Math.hypot(x - POBLE.x, z - POBLE.z), 40, 60) * S(alCami(x, z), 1.6, 3.6) * CLARIANES.reduce((k, r) => k * S(Math.hypot(x - r.x, z - r.z), r.r - 0.8, r.r + 1), 1);
   }
   /** Quant s'hi corre (1: com sempre). Canvia a poc a poc, perquè no faci estrebades. */
   terra(x: number, z: number, bici: boolean, dt: number): number {

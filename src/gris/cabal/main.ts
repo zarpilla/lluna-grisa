@@ -47,11 +47,14 @@ await vetReal.inicia(bruna, { solDir: uniform(V(-60, 90, 50).normalize()), solCo
 const ulleres = new Ulleres(); await ulleres.inicia(bruna.grup);
 /** On són les tres coses, des del centre de la pila: punt, normal i gir (els punts, del registre de models/torre.py). */
 const COSES_PILA: [string, [number, number, number], [number, number, number], number][] = [['cullera', [-4.242, 0.595, 4.932], [-0.459, 0.767, 0.448], 0.6], ['sabata', [-4.65, 0.529, 4.65], [-0.388, 0.877, 0.284], -0.5], ['pissarra', [-4.932, 0.455, 4.242], [-0.524, 0.835, 0.168], -0.8]];
+/** (1694) L'emissora de la dona dels nivells, sota el banc de la caseta, i el pilot, que s'encén en prémer el micròfon (models/troballes.py). */
+const EMISSORA = LLOCS.caseta.clone().add(V(-1.72, 0, 1.9)), pilot = new THREE.Mesh(new THREE.SphereGeometry(0.006, 12, 8), new THREE.MeshStandardNodeMaterial({ color: 0x3a0d08, emissive: 0xff3018, emissiveIntensity: 0, roughness: 0.3 }));
 /** La torre de pujada, amb la llançadora que se'n va, i la pila dels filtres (models/torre.py) amb les tres coses (models/coses.py) al peu del rastre. */
 const pujada = art ? new Enlairament(scene, so) : null, pla = new Pla(), coses: Record<string, THREE.Object3D> = {};
 if (art) {
   const [pila, cs] = await Promise.all([pujada!.carrega(), carregaPeces('coses', 'coses', ['cullera', 'sabata', 'pissarra'])]); pila.position.copy(LLOCS.pila); scene.add(pila);
   { const { r_silenci: r } = await carregaPeces('barri', 'coses', ['r_silenci'], { costat: 1024 }); r.position.copy(LLOCS.retolBarri).setY(0.12); r.position.z = PORTES.barriN.p.z - 0.14; r.rotation.y = Math.PI; scene.add(r); }      // (1691) el rètol del barri
+  { const { emissora: s, micro: m } = await carregaPeces('troballes', 'emissora', ['emissora', 'micro']); s.position.copy(EMISSORA); m.position.set(0.175, 0.19, -0.06); s.add(m, pilot); pilot.position.set(0.012, 0.062, -0.1075); scene.add(s); }      // (1694)
   for (const [k, p, n, gir] of COSES_PILA) { const o = cs[k]; o.position.copy(LLOCS.pila).add(V(...p)); o.quaternion.setFromUnitVectors(V(0, 1, 0), V(...n).normalize()).multiply(new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), gir)); scene.add(o); coses[k] = o; }
 }
 /** La llanterna de la mascareta. */
@@ -86,7 +89,7 @@ a('sirenes', 'cfSirenes', LLOCS.sirenes, () => e.fase === 'vent', () => { if (so
 CANONADES.forEach((c, i) => a('canonada' + i, 'cfCanonada', c.toc, () => e.fase === 'vent', () => { so.cop(620, 0.3, 0.6); so.to(310, 290, 1.4, 0.12); void espera(1.3).then(() => { if (!c.lessa) C('cf-ca-no'); else if (!e.can) { e.can = true; L('cf-ca1', 'cf-ca-r', 'cf-ca2', 'cf-ca3', 'cf-ca4'); } else C('cf-ca1', 'cf-ca-r'); }); }, 2.2));
 a('comporta', 'cfComporta', LLOCS.comporta, () => e.fase === 'vent', () => { so.to(220, 160, 1.2, 0.1); void espera(1.6).then(() => { if (e.com) C('cf-co1', 'cf-co-r'); else { e.com = true; L('cf-co-r', 'cf-co1', 'te-a-v'); } }); });
 a('pila', 'cfPila', LLOCS.pilaToc, () => e.fase !== 'calma' && !fet.has('pila'), () => un('pila', () => void laPila()), 3.2);
-a('guix', 'cfGuix', LLOCS.guix, () => e.fase !== 'tempesta', () => C('cf-gx'), 2); a('caseta', 'cfCaseta', LLOCS.galleda, () => true, () => C('cf-cs'), 1.6);
+a('guix', 'cfGuix', LLOCS.guix, () => e.fase !== 'tempesta', () => C('cf-gx'), 2); a('caseta', 'cfCaseta', LLOCS.galleda, () => true, () => C('cf-cs'), 1.6); a('micro', 'cfMicro', LLOCS.caseta.clone().add(V(-1.6, 0.5, 1.8)), () => true, () => void elMicro(), 1.7);
 a('guarda4', 'cfGuarda', LLOCS.guarda4.clone().add(V(0, 1, 3.4)), () => true, () => C('cf-g4r', 'cf-g4'), 2.4);
 a('cobert', 'cfCobert', PORTES.cobert.p.clone().setY(1), () => e.fase === 'tempesta', () => void acaba(), 2);
 for (const [n, p] of Object.entries(PONTS) as [Pont, { x: number; z: number }][]) for (const s of [-1, 1]) a('pont-' + n + s, 'cfPont', V(p.x + s * 5, 1, p.z), () => tancats[n], () => C('cf-pont'), 2.6);
@@ -115,6 +118,15 @@ async function laPila(): Promise<void> {
   const o = coses[e.cosa.slice(5)]; if (o) { pla.posa([a_(0.7, 0.95, 2.1), a_(0.35, 0.75, 0)], null, 1, 44); bruna.allarga(o.position.clone(), familia('cfPila')); await mira(1.0); so.cop(700, 0.06, 0.2); aLesMans = o; await mira(0.9); }
   mirant = o ? -1 : 0; pla.posa([a_(1.35, 1.52, 0.5), a_(0.05, 1.27, 0)], [a_(1.2, 1.52, 0.42), a_(0.05, 1.3, 0)], 7, 38); await mira(o ? 1.4 : 0.3); await veus.diu('cf-pi2'); mirant = 0; await mira(0.7); await veus.diu('cf-pi3');
   if (o) { mirant = -1; await mira(0.9); o.visible = false; aLesMans = null; } mirant = 0; pla.treu(); e.ocupada = false;
+}
+/** (1694) El micròfon de sota el termos: qui ha sentit la ràdio de la presa ho lliga; qui ja ha parlat amb la dona dels nivells (a la tempesta), també. Si l'Iri li va contestar, dos clics. */
+async function elMicro(): Promise<void> {
+  const nou = !fet.has('micro'), sent = decidit('radio-nivells'), parlada = e.fase === 'tempesta', prem = (s: boolean) => { so.cop(2400, 0.018, 0.22); (pilot.material as THREE.MeshStandardNodeMaterial).emissiveIntensity = s ? 6 : 0; };
+  fet.add('micro'); e.ocupada = true;
+  if (nou) { const c = LLOCS.caseta, k = (x: number, y: number, z: number) => c.clone().add(V(x, y, z)); bruna.teletransporta(k(-2.45, 0.05, 1.0)); bruna.rumb = cap_(bruna.pos, EMISSORA); pla.posa([k(-1.25, 0.95, 0.3), k(-1.62, 0.56, 1.8)], [k(-1.42, 0.4, 0.95), k(-1.66, 0.16, 1.8)], 3.4, 36); await mira(2.4); }
+  prem(true); so.to(1500, 1350, 0.5, 0.008); await mira(0.8); await veus.diu(sent ? (parlada ? 'cf-mc-rd' : 'cf-mc-r') : parlada ? 'cf-mc-d' : 'cf-mc'); prem(false);
+  if (nou && decidit('radio-resposta')) { await mira(0.7); for (let i = 0; i < 2; i++) { prem(true); await mira(0.16); prem(false); await mira(0.3); } await veus.diu('cf-mc-c'); }
+  if (nou) pla.treu(); e.ocupada = false;
 }
 // picar un dipòsit: el buit ressona; i a la tempesta, l'Iri diu si s'hi acosta
 let picaAbans = 0;
