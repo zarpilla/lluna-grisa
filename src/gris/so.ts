@@ -63,7 +63,8 @@ export class So {
       const o = [1, 1.012, 0.5].map((k) => { const x = c.createOscillator(), g = c.createGain(); x.type = k === 0.5 ? 'sine' : 'sawtooth'; x.frequency.value = 52 * k; g.gain.value = k === 0.5 ? 0.9 : 0.3; x.connect(g).connect(to); x.start(); return x; });
       this.nauN = { buc: capa('lowpass', 140, 0.9), motor, to, o, xiulet, xo, aire: capa('lowpass', 520, 0.6) };
     }
-    const n = this.nauN, a = (p: AudioParam, v: number, k = 0.12) => p.setTargetAtTime(v, t, k); a(n.buc.gain, viu * (0.16 + 0.30 * gas) + aire * 0.30); a(n.motor.gain, viu * (0.05 + 0.08 * gas)); a(n.to.frequency, 200 + 420 * gas); n.o.forEach((x, i) => a(x.frequency, (48 + 34 * gas) * [1, 1.012, 0.5][i], 0.25)); a(n.xiulet.gain, viu * (0.004 + 0.007 * gas)); a(n.xo.frequency, 760 + 620 * gas, 0.3); a(n.aire.gain, aire * (0.34 + 0.22 * Math.sin(t * 5.3) * Math.sin(t * 2.1)));
+    // (afinat amb la música del vol, en Mi: de creuer, un Si; a fons, un Mi)
+    const f = 52 + 30.4 * gas, n = this.nauN, a = (p: AudioParam, v: number, k = 0.12) => p.setTargetAtTime(v, t, k); a(n.buc.gain, viu * (0.16 + 0.30 * gas) + aire * 0.30); a(n.motor.gain, viu * (0.05 + 0.08 * gas)); a(n.to.frequency, 200 + 420 * gas); n.o.forEach((x, i) => a(x.frequency, f * [1, 1.012, 0.5][i], 0.25)); a(n.xiulet.gain, viu * (0.004 + 0.007 * gas)); a(n.xo.frequency, f * 16, 0.3); a(n.aire.gain, aire * (0.34 + 0.22 * Math.sin(t * 5.3) * Math.sin(t * 2.1)));
   }
   timbre(): void { for (const t of [0, 130]) despres(() => { this.to(2350, 2340, 0.7, 0.13); this.to(3720, 3700, 0.4, 0.06); }, t); }
   /** Quant d'aire hi ha per sentir-hi (1 tot, 0 gens): sense aire només arriba el que vibra pels peus. */

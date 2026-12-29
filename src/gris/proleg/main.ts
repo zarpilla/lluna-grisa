@@ -4,8 +4,8 @@
  * la vall comença com sempre, amb l'Iri dins del casc. Cap cara: només veus.
  * El carrega joc.ts en començar una partida, i no desa res. Com a prova, amb ?proleg; =fora, =carlinga, =prop, =cau, =para o =boira, més endavant.
  *
- * A estones es veu en gravat, com les pistes (gravat.ts): primer només la lluna i, quan tot falla, tot, anant i venint. Per
- * comparar: ?gravat=no (com abans), =fre (només el fre i el paracaigudes que s'obre), =cop (des que falla la vàlvula) o =tot (el de sèrie).
+ * El fre i el paracaigudes que s'obre es veuen en gravat, com les pistes (gravat.ts): el que és vermell es toca. Per
+ * comparar: ?gravat=no (com abans), =fre (el de sèrie), =cop (anant i venint, des que falla la vàlvula) o =tot (i la lluna, abans).
  *
  * Són dues escenes: el que és lluny (espai.ts, en unitats de lluna) i el que és a prop (prop.ts, en metres), amb la càmera girada igual.
  */
@@ -14,7 +14,6 @@ import { convertToTexture, dot, mix, mx_noise_float, pass, screenUV, smoothstep,
 import { bloom } from 'three/addons/tsl/display/BloomNode.js';
 import { creaRenderer } from '../../motor';
 import { esborra } from '../desa';
-import { Musica } from '../musica';
 import { opcions } from '../opcions';
 import { entraFora, passaA } from '../part';
 import { posaControls } from '../pausa';
@@ -25,6 +24,7 @@ import { T, Veus, type Linia } from '../veus';
 import { Espai, SOL } from './espai';
 import { Gravat } from './gravat';
 import { AIGUA, AIRE, FORCA, PRESSIO, Prop, RUMB } from './prop';
+import { MusicaVol } from './musica-vol';
 import { ARRIBA, Vol } from './vol';
 
 const Q = new URLSearchParams(location.search), el = (id: string) => document.getElementById(id)!, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), { clamp, damp, lerp, smootherstep } = THREE.MathUtils;
@@ -34,7 +34,7 @@ if (Q.has('nou')) esborra();
 el('estat').textContent = T.ui.proleg.carrega; el('ajuda').style.animation = 'none';      // (1804: la portada torna a ser la imatge de l'Iri amb la Llavor, com a la resta del joc)
 const { renderer, confia } = await creaRenderer(T.ui.grafica); renderer.setClearColor(0x000000, 0); renderer.toneMappingExposure = 1.15;
 const espai = new Espai(), prop = new Prop(); await Promise.all([espai.carrega(), prop.carrega()]);
-const veus = new Veus(), so = new So(), musica = new Musica();
+const veus = new Veus(), so = new So(), musica = new MusicaVol();
 
 // ---- El quadre: el que és lluny, la boira, i a sobre el que és a prop; tot, amb un pèl de resplendor ----
 const boira = uniform(0), llampec = uniform(0), dreta = uniform(V()), amunt = uniform(V()), endavant = uniform(V());
@@ -47,7 +47,7 @@ const zLluny = pLluny.getViewZNode().negate(), boirina = (z: any) => boira.mul(m
 const fons = pLluny.rgb.mul(boirina(mix(zLluny, dVall, smoothstep(4000, 5000, zLluny))).oneMinus()).add(cel.mul(boirina(zLluny))), junt = convertToTexture(vec4(fons.mul(pProp.a.oneMinus()).add(pProp.rgb), 1));
 const tub = new THREE.RenderPipeline(renderer), vora = screenUV.sub(0.5).length();
 const real = vec4(junt.rgb.add(bloom(junt, 0.42, 0.55, 1.0).rgb).mul(smoothstep(1.05, 0.35, vora).mul(0.35).add(0.65)).add(vec3(1, 0.85, 0.7).mul(llampec)), 1); tub.outputNode = real;
-const grav = new Gravat(renderer, prop.scene, prop.camera, real, fons, zLluny, espai.vall, boira), GRAVAT = Q.get('gravat') ?? 'tot', MOLT = GRAVAT === 'tot' || GRAVAT === 'cop';
+const grav = new Gravat(renderer, prop.scene, prop.camera, real, fons, zLluny, espai.vall, boira), GRAVAT = Q.get('gravat') ?? 'fre', MOLT = GRAVAT === 'tot' || GRAVAT === 'cop';
 const qualitat = new Resolucio(renderer, { vores: 'mostres' }, [espai.scene, prop.scene]);
 
 // ---- On és la nau: al voltant de la vall, i a quina distància ----
@@ -67,7 +67,7 @@ const batec = async (temps: number[], viu: () => boolean) => { let si = true; fo
 
 // ---- Les tecles i el ratolí ----
 const tecles = new Set<string>(); posaControls(() => 'proleg');
-const engega = () => { so.engega(); so.repren(); if (!Q.has('sensemusica')) { musica.engega(); musica.repren(); } };
+const engega = () => { so.engega(); so.repren(); if (!Q.has('sensemusica')) musica.engega(); };
 window.addEventListener('keydown', (v) => { tecles.add(v.code); if (v.repeat || el('portada')) return; if (v.code === 'Enter' || v.code === 'NumpadEnter') void surt(); if (v.code === 'KeyE' && !e.potFre) veus.avanca(); });
 window.addEventListener('keyup', (v) => tecles.delete(v.code)); window.addEventListener('blur', () => tecles.clear());
 renderer.domElement.addEventListener('mousedown', () => { if (el('portada') || e.acabat) return; veus.avanca(); if (!document.pointerLockElement) void renderer.domElement.requestPointerLock()?.catch?.(() => {}); });
@@ -76,7 +76,7 @@ window.addEventListener('resize', mida); function mida(): void { for (const c of
 
 /** Cap a la vall (part.ts): el títol, i l'Iri que es desperta dins del casc. */
 async function surt(): Promise<void> {
-  if (e.acabat) return; e.acabat = true; negre(true, 0.5); so.ambient(0, { vent: 0, dins: true, bomba: 0, radio: 0, aigua: 0, motor: 0, passes: 0 }); musica.posaVolum(0); await espera(0.7);
+  if (e.acabat) return; e.acabat = true; negre(true, 0.5); so.ambient(0, { vent: 0, dins: true, bomba: 0, radio: 0, aigua: 0, motor: 0, passes: 0 }); musica.talla(0.12); await espera(0.7);
   try { sessionStorage.setItem('lluna-grisa-proleg', 'fet'); } catch { /* res */ }
   const n = new URLSearchParams(); for (const k of ['gris', 'sensemusica']) if (Q.has(k)) n.set(k, Q.get(k)!); passaA('inici', location.pathname + (n.size ? `?${n}` : ''));
 }
@@ -85,10 +85,10 @@ async function surt(): Promise<void> {
 const diu = (...l: Linia[]) => veus.diu(...l), fins = async (f: () => boolean) => { while (!f() && !e.acabat) await espera(0.05); }, ja = (p: string) => ['fora', 'carlinga', 'prop', 'cau', 'para', 'boira'].indexOf(INICI) >= ['fora', 'carlinga', 'prop', 'cau', 'para', 'boira'].indexOf(p);
 async function escena(): Promise<void> {
   if (!ja('carlinga')) {      // 1 · la Llavor surt de la ruta: passa arran de càmera i se'n va cap a la lluna
-    negre(true, 0.5); await espera(0.7); so.cop(1900, 0.12, 0.12); musica.posa('vall'); musica.aviat(2); void diu('pl-ruta'); await espera(0.9); posaPla('fora'); negre(false, 0.7); await fins(() => e.tPla > 3.3); await diu('pl-mica'); await fins(() => e.tPla > 5.4); if (e.acabat) return;
+    negre(true, 0.5); await espera(0.7); so.cop(1900, 0.12, 0.12); void musica.comenca().then(() => musica.nivells(1, 0, 0, 0.7)); void diu('pl-ruta'); await espera(0.9); posaPla('fora'); negre(false, 0.7); await fins(() => e.tPla > 3.3); await diu('pl-mica'); await fins(() => e.tPla > 5.4); if (e.acabat) return;
     negre(true, 0.12); await espera(0.2);
   }
-  posaPla('dins'); nau.comenca(ja('prop') ? ARRIBA + 30 : 435); nau.sotrac(1); e.xerra = true; negre(false, 0.25); if (!Q.has('sensemusica')) musica.posa('vall');
+  posaPla('dins'); nau.comenca(ja('prop') ? ARRIBA + 30 : 435); nau.sotrac(1); e.xerra = true; negre(false, 0.25); void musica.comenca();
   if (!ja('prop')) {      // 2 · arran de cràters: es pilota, i el que es diu va pel que s'ha volat, no per rellotge
     e.ajuda = 8; await espera(2.6); if (GRAVAT === 'tot') { desDelRaig(); grav.va(0, 1, 0.9); } await diu('pl-brilla'); await espera(0.3); void diu('pl-nobrilla'); await espera(0.9); desDelRaig(); grav.va(0, 0, 0.8); await fins(() => !veus.parlant);
     await fins(() => nau.dist < 335); await diu('pl-sembla'); await espera(0.25); await diu('pl-no'); await espera(0.5); e.pressa = true; await diu('pl-mentida'); await espera(0.3); e.plou = 0.5; await diu('pl-nomes'); await fins(() => nau.dist < ARRIBA + 45);
@@ -99,7 +99,7 @@ async function escena(): Promise<void> {
   } else { e.plou = 1.6; for (let i = 0; i < 170; i++) prop.gota(); }
   if (e.acabat) return;
   // 4 · la vàlvula
-  radio = 0; musica.posaVolum(0); llampec.value = 0.9; so.avaria(); nau.peta(); prop.corrent = 0; prop.alarma = 1; prop.motor = 0; e.cau = 0; Object.assign(prop.rellotges, { [AIGUA]: 0.0, [FORCA]: 0.0, [PRESSIO]: 0.22 }); prop.roig(1, 1);
+  radio = 0; musica.talla(); llampec.value = 0.9; so.avaria(); nau.peta(); prop.corrent = 0; prop.alarma = 1; prop.motor = 0; e.cau = 0; Object.assign(prop.rellotges, { [AIGUA]: 0.0, [FORCA]: 0.0, [PRESSIO]: 0.22 }); prop.roig(1, 1);
   const ambG = GRAVAT !== 'no'; let batega = true; if (!ja('para')) void batec([1.1, 0.9, 0.7, 1.0, 0.6, 0.8, 0.6, 9], () => batega);
   if (!ja('para')) {
     await espera(1.1); await diu('pl-ara-no'); await espera(0.5); await diu('pl-vent'); await espera(0.2); batega = false; e.potFre = true; prop.freCrida = 1; if (ambG) { prop.roig(0, 1); prop.roig(1, 0); grav.alarma.value = 0; desDe(V(0.27, 0.30, -0.50)); grav.va(1, 1, 0.7); } void diu('pl-fre'); const limit = tempsJoc() + 14000; await fins(() => e.freFet || tempsJoc() > limit); if (e.acabat) return; e.potFre = false; prop.freCrida = 0;
@@ -107,11 +107,11 @@ async function escena(): Promise<void> {
     so.cop(320, 0.2, 0.7); await espera(0.45);
   }
   if (!ja('boira')) {      // 5 · per fora, el paracaigudes
-    posaPla('para'); if (ambG) { grav.va(1, 1); despres(() => { if (e.pla !== 'para') return; grav.centre.value.set(0.62, 0.55); grav.va(0, 0, 0.5); }, 1100); } so.cop(140, 0.9, 0.9); so.cop(520, 0.35, 0.5); await espera(BAIXA); if (e.acabat) return;
+    posaPla('para'); void musica.piano(); if (ambG) { grav.va(1, 1); despres(() => { if (e.pla !== 'para') return; grav.centre.value.set(0.62, 0.55); grav.va(0, 0, 0.5); }, 1100); } so.cop(140, 0.9, 0.9); so.cop(520, 0.35, 0.5); await espera(BAIXA); if (e.acabat) return;
   }
   // 6 · la boira, i a terra
   posaPla('dins'); grav.va(0, 0); grav.alarma.value = 1; prop.roig(0, 0); nau.penja(); so.cop(90, 0.7, 0.7); e.cau = Math.max(e.cau, 20); await espera(1.1); if (MOLT) { grav.centre.value.set(0.5, 0.45); grav.va(1, 1, 1.2); tancaT = 0; } await espera(2.6); if (e.acabat) return;
-  llampec.value = 0.6; negre(true, 0.06); so.cop(60, 1.6, 1); so.cop(300, 0.9, 0.9); e.acabat = true; so.ambient(0, { vent: 0, dins: true, bomba: 0, radio: 0, aigua: 0, motor: 0, passes: 0 });
+  musica.talla(); llampec.value = 0.6; negre(true, 0.06); so.cop(60, 1.6, 1); so.cop(300, 0.9, 0.9); e.acabat = true; so.ambient(0, { vent: 0, dins: true, bomba: 0, radio: 0, aigua: 0, motor: 0, passes: 0 });
   await espera(0.5); so.cop(180, 0.6, 0.6); await espera(0.45); so.cop(800, 0.5, 0.3); await espera(0.7); so.cop(240, 0.4, 0.35); await espera(1.7); e.acabat = false; await surt();
 }
 /** Quants segons dura la baixada amb paracaigudes, per fora. */
@@ -163,7 +163,9 @@ function pas(dt: number): void {
   dVall.value = C.position.distanceTo(espai.vall); espai.pas(); prop.pas(dt, t, { nas: e.pla === 'dins' ? nasQ : C.quaternion, velocitat: e.pla === 'para' ? 0.7 : cau ? 2.2 : nau.vel / 15, guinyada: nau.palanca.x * 0.7, capcineig: nau.palanca.y * 0.5, tremolor: e.pla === 'dins' ? nau.tremolor : 0 });
 
   // ---- el so i els rètols ----
-  const dins = e.pla === 'dins', callat = e.pla === 'portada' || e.acabat; if (!callat) so.ambient(dt, { vent: cau ? Math.min(1.6, 0.25 + e.cau * 0.12) * (dins ? 7 : 1) : 0, dins, bomba: 0, radio: radio + (veus.parlant ? 0.12 : 0), aigua: e.plou && dins ? (cau ? 0.7 : 0.15) : 0, motor: 0, passes: 0 }); so.nau(dins ? nau.gas : 0.8 * Math.max(0, 1 - e.tPla / 5), callat ? 0 : cau ? (dins ? 1 : 0.35) : dins ? nau.tremolor * 0.5 : 0, callat || cau ? 0 : dins ? 1 : e.pla === 'fora' ? Math.max(0, 1 - e.tPla / 5) : 0); musica.actualitza(false);
+  const dins = e.pla === 'dins', callat = e.pla === 'portada' || e.acabat; if (!callat) so.ambient(dt, { vent: cau ? Math.min(1.6, 0.25 + e.cau * 0.12) * (dins ? 7 : 1) : 0, dins, bomba: 0, radio: radio + (veus.parlant ? 0.12 : 0), aigua: e.plou && dins ? (cau ? 0.7 : 0.15) : 0, motor: 0, passes: 0 }); so.nau(dins ? nau.gas : 0.8 * Math.max(0, 1 - e.tPla / 5), callat ? 0 : cau ? (dins ? 1 : 0.35) : dins ? nau.tremolor * 0.5 : 0, callat || cau ? 0 : dins ? 1 : e.pla === 'fora' ? Math.max(0, 1 - e.tPla / 5) : 0);
+  // la música: el pols empeny amb el gas i amb l'acostament, i el tema entra quan apareix la vall
+  if (dins && !cau && !e.acabat) { const a = 1 - smootherstep(nau.dist, ARRIBA, 400); musica.nivells(1, 0.42 + 0.30 * nau.gas + 0.35 * a, smootherstep(ARRIBA + 95 - nau.dist, 0, 55), 0.6); }
   e.ajuda -= dt; const aj = dins && e.ajuda > 0 ? T.ui.proleg.ajuda : e.pla === 'fora' && e.tPla > 1.5 && e.tPla < 8 ? T.ui.proleg.salta : ''; if (el('ajuda').innerHTML !== aj) el('ajuda').innerHTML = aj;
   el('accio').classList.toggle('hi', e.potFre && !e.freFet && !e.acabat); if (e.potFre) el('accio').innerHTML = `<kbd>E</kbd> ${T.accions.plFre}`;
 }
@@ -178,7 +180,7 @@ renderer.setAnimationLoop(() => {
   const ara = performance.now(), ms = acabaDeReprendre() ? 16 : ara - abans; abans = ara; if (++frame === 120) confia();
   qualitat.pas(ms, e.tPla < 0.5 || e.pla === 'portada'); const dt = Math.min(ms / 1000, 1 / 20); pas(dt); if (!pintaGravat(dt)) tub.render();
 });
-if (Q.has('proleg')) (window as any).proleg = { grav, e, nau, prop, espai, tecles, veus };
+if (Q.has('proleg')) (window as any).proleg = { grav, e, nau, prop, espai, tecles, veus, so, musica };
 await entraFora(renderer.domElement, engega);
 // (1804) la imatge es fon cap al negre amb què comença l'escena: a sota ja és tot fosc, i la lluna no es veu fins que toca
 { const p = el('portada'); negre(true, 0); p.style.transition = 'opacity .9s'; p.style.pointerEvents = 'none'; p.style.opacity = '0'; await espera(0.95); p.remove(); }

@@ -25,7 +25,7 @@ MAJOR = ACORDS_MAJOR[:8]
 
 def capa(f, humit=0.5, cua=3.5, fosc=3200):
     rng = np.random.default_rng(sum(map(ord, f.__name__)))
-    p = Pista(DUR); f(p, rng)
+    p = Pista(DURADES.get(f.__name__, DUR)); f(p, rng)
     return reverb(p.lr, cua / 3, cua, humit, rng, fosc)
 
 
@@ -168,8 +168,54 @@ def tensio_pols(p, rng):
             p.posa(band(rng.normal(0, 1, int(SR * 0.05)), 1800, 5200) * env(0.05, 0.001, 0.02, 0.012), quan(c, k), pan=0.5 if c % 2 else -0.4, vol=0.016)
 
 
-CAPES = {'-'.join(f.__name__.rsplit('_', 1)): f for f in (vall_fons, vall_tema, poble_fons, poble_tema, dins_fons, dins_tema, presa_fons, presa_tema, kessel_fons, kessel_tema, tensio_nota, tensio_pols)}
-SALA = {'vall': (0.6, 5, 3600), 'poble': (0.8, 5, 2400), 'dins': (0.5, 2.5, 3000), 'presa': (0.7, 5, 3000), 'kessel': (0.7, 5, 3200), 'tensio': (0.5, 3.5, 2600)}
+# ─── El pròleg: el vol fins a la vall (src/gris/proleg/musica-vol.ts) ────────
+# Un bucle de 8 compassos amb la segona frase del tema, la que se'n va amunt, en major: tres capes que creixen amb el que passa. I, a part, el piano del
+# paracaigudes, que sona un sol cop. Les dues primeres no diuen si és major o menor: això ho fa el tema, quan es veu la vall.
+
+VOL = ACORDS_MAJOR[4:8]; NV = 8
+
+
+def vol_fons(p, rng):
+    """La nota greu i cordes obertes, sense terceres."""
+    for i, (b, _) in enumerate(VOL):
+        d = 2 * COMPAS + 2.5
+        for n, v, pan in ((b - 12, 0.10, 0), (b, 0.07, -0.2), (b + 7, 0.030, 0.5), (b + 12, 0.022, -0.5), (b + 19, 0.012, 0.3)):
+            p.posa(cordes(midi(n), d, rng) * env(d, 1.6, 2.4), 2 * i * COMPAS, pan=pan, vol=v)
+
+
+def vol_pols(p, rng):
+    """El que empeny: semicorxeres curtes i fosques, agrupades 3-3-3-3-4, i un cor de bombo a sota."""
+    for c in range(NV):
+        b = VOL[c // 2][0]; b += 12 if b < 38 else 0
+        for k in range(16):
+            fort = k in (0, 3, 6, 9, 12); n = b + (0, 12, 7)[k % 3] if fort else b
+            p.posa(band(guitarra(midi(n), 0.34, 0.35), 50, 1500) * env(0.34, 0.002, 0.08, 0.11), quan(c, k / 2), pan=0.35 * (-1 if k % 2 else 1), vol=0.16 if fort else 0.075)
+        for k, v in ((0, 1), (3, 0.55), (4, 0.8)):
+            p.posa(bombo(rng, k == 0), quan(c, k), vol=0.15 * v)
+
+
+def vol_tema(p, rng):
+    """La vall, de cop: la frase a les cordes i al xiulet, i l'acord sencer a sota."""
+    for i, (_, v) in enumerate(VOL):
+        d = 2 * COMPAS + 1.5
+        for j in range(4):
+            p.posa(cordes(midi(v[j]), d, rng) * env(d, 0.8, 1.5), 2 * i * COMPAS, pan=-0.6 + 0.4 * j, vol=0.020)
+    canta(p, lambda f, d: cordes(f, d, rng) * env(d, 0.09, 0.4), 0.075, pan=-0.2, major=True, frases=(1,), eco=0.2)
+    canta(p, xiulet, 0.030, pan=0.3, major=True, frases=(1,), eco=0.35)
+
+
+def vol_cau(p, rng):
+    """El paracaigudes: el començament del tema, en menor i sol. S'atura en una nota que no acaba: el cop ja l'acabarà."""
+    for c, e, n, v in ((0, 0, 64, 0.8), (0, 1, 71, 0.9), (0, 2, 76, 1), (0, 6, 74, 0.7), (0, 7, 71, 0.7), (1, 0, 72, 0.9), (1, 2, 71, 0.7), (1, 4, 67, 0.8), (2, 0, 66, 0.8), (2, 3, 71, 0.6)):
+        p.posa(piano(midi(n), 3.2), quan(c, e), pan=0.15, vol=0.11 * v)
+    for c, ns in ((0, (40, 52, 59)), (1, (36, 48, 55)), (2, (35, 47, 54))):
+        for n in ns:
+            p.posa(piano(midi(n), 4), quan(c, 0), pan=-0.25, vol=0.06); p.posa(cordes(midi(n + 12), COMPAS + 1.5, rng) * env(COMPAS + 1.5, 1.0, 1.4), quan(c, 0), pan=0.4, vol=0.010)
+
+
+DURADES = {'vol_fons': NV * COMPAS, 'vol_pols': NV * COMPAS, 'vol_tema': NV * COMPAS, 'vol_cau': 5 * COMPAS}
+CAPES = {'-'.join(f.__name__.rsplit('_', 1)): f for f in (vall_fons, vall_tema, poble_fons, poble_tema, dins_fons, dins_tema, presa_fons, presa_tema, kessel_fons, kessel_tema, tensio_nota, tensio_pols, vol_fons, vol_pols, vol_tema, vol_cau)}
+SALA = {'vall': (0.6, 5, 3600), 'poble': (0.8, 5, 2400), 'dins': (0.5, 2.5, 3000), 'presa': (0.7, 5, 3000), 'kessel': (0.7, 5, 3200), 'tensio': (0.5, 3.5, 2600), 'vol': (0.45, 3.5, 3600)}
 
 
 def escriu(nom, lr):
