@@ -151,7 +151,7 @@ export class Guio {
       // (1814) a l'acte 2, pel camí de la presa: una altra, lluny, que creua el llac
       if (this.fase === 'antena' || this.fase === 'goma') {
         if (zona !== 'fora' || this.veus.parlant || this.veus.triant.length || this.vista || this.negre || b.x < 90 || b.x > 250 || b.z < -75 || b.z > 20) return;
-        this.vist.add('passada2'); P.travessa(); void espera(7.5).then(() => this.veus.comenta(this.vist.has('pas-vista') ? 'i-pas-lluny2' : 'i-pas-lluny')); return;
+        this.vist.add('passada2'); P.travessa(); void espera(7.5).then(async () => { for (let k = 0; k < 20 && this.veus.parlant; k++) await espera(0.5); void this.veus.comenta(this.vist.has('pas-vista') ? 'i-pas-lluny2' : 'i-pas-lluny'); });      /* (1848) si no, tallava el que deia d'una fita del camí */ return;
       }
       if (this.vist.has('passada')) return;
       const porta = this.l.casa.portaCasa.mesh.position;
