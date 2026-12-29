@@ -33,7 +33,7 @@ if (Q.has('nou')) esborra();
 
 el('estat').textContent = T.ui.proleg.carrega; el('ajuda').style.animation = 'none';      // (1804: la portada torna a ser la imatge de l'Iri amb la Llavor, com a la resta del joc)
 const { renderer, confia } = await creaRenderer(T.ui.grafica); renderer.setClearColor(0x000000, 0); renderer.toneMappingExposure = 1.15;
-const espai = new Espai(), prop = new Prop(); await Promise.all([espai.carrega(), prop.carrega()]);
+const espai = new Espai(Q.get('cel') === 'nou'), prop = new Prop(); await Promise.all([espai.carrega(), prop.carrega()]);
 const veus = new Veus(), so = new So(), musica = new MusicaVol();
 
 // ---- El quadre: el que és lluny, la boira, i a sobre el que és a prop; tot, amb un pèl de resplendor ----
@@ -85,7 +85,7 @@ async function surt(): Promise<void> {
 const diu = (...l: Linia[]) => veus.diu(...l), fins = async (f: () => boolean) => { while (!f() && !e.acabat) await espera(0.05); }, ja = (p: string) => ['fora', 'carlinga', 'prop', 'cau', 'para', 'boira'].indexOf(INICI) >= ['fora', 'carlinga', 'prop', 'cau', 'para', 'boira'].indexOf(p);
 async function escena(): Promise<void> {
   if (!ja('carlinga')) {      // 1 · la Llavor surt de la ruta: passa arran de càmera i se'n va cap a la lluna
-    negre(true, 0.5); await espera(0.7); so.cop(1900, 0.12, 0.12); void musica.comenca().then(() => musica.nivells(1, 0, 0, 0.7)); void diu('pl-ruta'); await espera(0.9); posaPla('fora'); negre(false, 0.7); await fins(() => e.tPla > 3.3); await diu('pl-mica'); await fins(() => e.tPla > 5.4); if (e.acabat) return;
+    negre(true, 0.5); await espera(0.7); so.cop(1900, 0.12, 0.12); void musica.comenca().then(() => musica.nivells(1, 0, 0, 0.7)); void diu('pl-ruta'); await espera(0.9); posaPla('fora'); negre(false, 0.7); await fins(() => e.tPla > 3.9); await diu('pl-mica'); await fins(() => e.tPla > 6.5); if (e.acabat) return;
     negre(true, 0.12); await espera(0.2);
   }
   posaPla('dins'); nau.comenca(ja('prop') ? ARRIBA + 30 : 435); nau.sotrac(1); e.xerra = true; negre(false, 0.25); void musica.comenca();
@@ -156,8 +156,8 @@ function pas(dt: number): void {
     } else pos(AZ - 0.05 + u * 0.0016, EL, (e.pla === 'fora' ? 2850 : 3300) - u * 9, C.position);
     M.lookAt(C.position, mira.copy(espai.vall).add(V(0, para ? (C.position.y - espai.vall.y) * 0.80 : 0, 0)), C.up); C.quaternion.setFromRotationMatrix(M).multiply(capQ.setFromEuler(E.set(para ? 0 : 0.10, para ? -0.42 : e.pla === 'fora' ? -0.13 : 0.37, para ? Math.sin(u * 1.1) * 0.012 : 0))); P.position.set(0, 0, 0);
     // per fora, la càmera se'n va cap a l'esquerra mentre la nau avança: la lluna llisca per davant d'Hèlix, i la nau, que és a tocar, encara més
-    const va = e.pla === 'fora' ? smootherstep(u, -1.5, 7.5) - smootherstep(0, -1.5, 7.5) : 0; if (va) { C.position.add(V(-420 * va, 0, 0).applyQuaternion(C.quaternion)); C.quaternion.multiply(capQ.setFromEuler(E.set(0, 0.045 * va, 0))); }
-    if (e.pla === 'fora') { const k = u / 6.2, z = -4.2 - 62 * k ** 1.7 * 1.6, n = prop.nau; n.position.set(lerp(5.6, -3.2, Math.min(1, k * 1.05)) + 0.9 * va - z * 0.17 * va, lerp(-2.9, -2.2, k), z).applyQuaternion(C.quaternion); n.quaternion.copy(C.quaternion).multiply(capQ.setFromEuler(E.set(0.02, 0.20 - k * 0.14, 0.16 - k * 0.22 + Math.sin(u * 0.7) * 0.02))); prop.motor = 1 - 0.8 * smootherstep(k, 0.25, 0.7); }
+    const va = e.pla === 'fora' ? smootherstep(u, -1.5, 9) - smootherstep(0, -1.5, 9) : 0; if (va) { C.position.add(V(-420 * va, 0, 0).applyQuaternion(C.quaternion)); C.quaternion.multiply(capQ.setFromEuler(E.set(0, 0.045 * va, 0))); }
+    if (e.pla === 'fora') { const k = u / 7.4, z = -4.2 - 62 * k ** 1.7 * 1.6, n = prop.nau; n.position.set(lerp(5.6, -3.2, Math.min(1, k * 1.05)) + 0.9 * va - z * 0.17 * va, lerp(-2.9, -2.2, k), z).applyQuaternion(C.quaternion); n.quaternion.copy(C.quaternion).multiply(capQ.setFromEuler(E.set(0.02, 0.20 - k * 0.14, 0.16 - k * 0.22 + Math.sin(u * 0.7) * 0.02))); prop.motor = 1 - 0.8 * smootherstep(k, 0.25, 0.7); }
     if (para) { const n = prop.nau, o = Math.min(1, u / 0.55), k = o < 1 ? 0.12 + 0.9 * o * o : 1 + 0.12 * Math.exp(-(u - 0.55) * 3) * Math.cos((u - 0.55) * 11); prop.obrePara(k); n.position.set(lerp(-1.5, -4.2, u / BAIXA) + Math.sin(u * 1.3) * 0.5, lerp(-1.8, -5.2, u / BAIXA), -26).applyQuaternion(C.quaternion); n.quaternion.copy(C.quaternion).multiply(capQ.setFromEuler(E.set(-0.95 + Math.sin(u * 1.7) * 0.05, 0.55, Math.sin(u * 1.3) * 0.10))); }
   }
   { const f = e.pla !== 'dins' ? 66 : 66 + (cau ? 7 : nau.gas * 9 - 2); if (Math.abs(C.fov - f) > 0.01) for (const c of [C, P]) { c.fov = e.tPla < 0.1 ? f : damp(c.fov, f, 3.5, dt); c.updateProjectionMatrix(); } }
