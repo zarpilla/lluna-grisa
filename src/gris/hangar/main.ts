@@ -394,8 +394,8 @@ async function surt(): Promise<void> {
   const g = s.guardes[MOLL_IRI];
   // (1706) la gent de la Kessel, de debò, amb el full de la feina a la mà: una que llegeix, una que se'n va i, si la Vet hi va parlar, la dels nivells, que mira amunt
   const model = await dona(), full = () => { const f = new THREE.Group(), p = new THREE.Mesh(new RoundedBoxGeometry(0.21, 0.29, 0.006, 1, 0.003), new THREE.MeshStandardNodeMaterial({ color: '#6d5a41', roughness: 0.8 })), q = new THREE.Mesh(new THREE.PlaneGeometry(0.19, 0.26), new THREE.MeshStandardNodeMaterial({ color: '#d8d2c2', roughness: 0.9 })); q.position.set(0, -0.005, 0.0035); f.add(p, q); p.position.y = q.position.y = -0.1; const e = new THREE.Group(); e.add(f); f.rotation.set(-1.15, 0, 0); return e; };
-  const posaA = (x: number, z: number, rumb: number, o: { alt: number; to: string; guix?: boolean }) => { const p = new Persona(model, { ...o, ma: full() }); p.g.position.set(x, 0, z); p.g.rotation.y = rumb; scene.add(p.g); return p; };
-  const llegeix = posaA(xi + 1.7, 14.5, Math.PI * 0.8, { alt: 0.99, to: '#9aa3a8' }), marxa = posaA(xi - 0.6, 13.6, -Math.PI / 2, { alt: 1.02, to: '#7d8890' }), nivells = OMBRA ? posaA(xi + 3.7, 13.7, Math.PI * 1.12, { alt: 0.95, to: '#ffffff', guix: true }) : null;
+  const posaA = (x: number, z: number, rumb: number, o: { alt: number; to: string; guix?: boolean; altra?: boolean }) => { const p = new Persona(model, { ...o, ma: full() }); p.g.position.set(x, 0, z); p.g.rotation.y = rumb; scene.add(p.g); return p; };
+  const llegeix = posaA(xi + 1.7, 14.5, Math.PI * 0.8, { alt: 0.96, to: '#e2e4e6', altra: true }), marxa = posaA(xi - 0.6, 13.6, -Math.PI / 2, { alt: 0.98, to: '#c4c9cd', altra: true }), nivells = OMBRA ? posaA(xi + 3.7, 13.7, Math.PI * 1.12, { alt: 0.95, to: '#ffffff', guix: true }) : null;
   gent.push({ p: llegeix, vel: 0 }, { p: marxa, vel: 1.05 }); if (nivells) gent.push({ p: nivells, vel: 0 });
   cine = { pos: V(xi + 6.6, 1.5, 15.6), mira: V(xi + 0.5, 2.2, 8.5), fov: 62 }; snap = true;
   await espera(0.3); negre = false; so.to(60, 140, 6, 0.22); await espera(1.2);

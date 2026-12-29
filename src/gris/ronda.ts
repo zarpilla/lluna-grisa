@@ -25,10 +25,11 @@ export class Ronda {
     cos.traverse((x) => { if (x.name.replace(/^Bip01[ _]/, '').replace(' ', '_') === 'R_Finger2') this.ma = x; });
     const bola = new THREE.Mesh(new THREE.SphereGeometry(0.03, 12, 10).scale(1, 1.45, 1), new THREE.MeshBasicNodeMaterial({ color: new THREE.Color(3, 2.1, 1.1) })); bola.position.y = -0.17; this.llanterna.add(bola);
     this.llum = o.llum ? new THREE.PointLight(0xffd08a, 0, 9, 1.5) : null; if (this.llum) { this.llum.position.set(0, -0.17, 0.1); this.llanterna.add(this.llum); }
-    this.g.add(cos, this.llanterna); this.mirada = new AlsUlls(cos); this.g.scale.setScalar(o.alt ?? 1.06);
+    this.g.add(cos, this.llanterna); this.mirada = new AlsUlls(cos); this.g.scale.setScalar(o.alt ?? 1);
     this.mixer = new THREE.AnimationMixer(cos); for (const n of CLIPS) { const a = this.a[n] = this.mixer.clipAction(m.clips.find((c) => c.name === n)!); a.play(); a.setEffectiveWeight(n === 'dreta' ? 1 : 0); } this.mixer.update(Math.random() * 6);
   }
   os(n: string): THREE.Object3D | undefined { let r: THREE.Object3D | undefined; this.g.traverse((o) => { if (!r && o.name.replace(/^Bip01[ _]/, '').replace(' ', '_') === n) r = o; }); return r; }
+  get rumb(): number { return this.g.rotation.y; }
   /** Camina a `vel` cap a `rumb`; amb 0, quieta. */
   mou(dt: number, vel: number, rumb: number, k = 7): void { this.vel = vel; const d = rumb - this.g.rotation.y; this.g.rotation.y += Math.atan2(Math.sin(d), Math.cos(d)) * (1 - Math.exp(-dt * k)); }
   /** Cert cada cop que posa un peu a terra. */

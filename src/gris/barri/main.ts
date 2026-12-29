@@ -30,6 +30,8 @@ import { carregaOmbres } from './ombra';
 import { Ronda, carregaRonda } from '../ronda';
 import { Persona, carregaDona } from './persona';
 import { Dona, veuCap, type FotoDona } from './dona';
+import { llocAtura } from './atura';
+import { carregaVei } from './vei';
 import { C as CEL, CAMI, CENTRE, DARRERE, DOBLE, FINESTRA, PORTA, RESPON, RONDA, RONDA_MIRA, SURT, TRASTOS, buit, cel, cobert, cossos, marca } from './formes';
 
 const Q = new URLSearchParams(location.search), el = (id: string) => document.getElementById(id)!, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), { clamp, damp } = THREE.MathUtils, X = T.barri;
@@ -37,7 +39,7 @@ const espera = (s: number) => new Promise<void>((r) => despres(r, s * 1000)), aP
 const { renderer, confia } = await creaRenderer(T.ui.grafica); await RAPIER.init();
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.1, 900), mon = new RAPIER.World({ x: 0, y: -9.81, z: 0 }); cossos(mon);
 const quadreGrafic = new Quadre(renderer, scene, camera, Q.get('vores')), qualitat = new Resolucio(renderer, quadreGrafic, [scene]);      // (1724) el detall s'adapta a la gràfica
-const GRIS = Q.has('gris'), [peces, vestit] = await Promise.all([carregaOmbres(), carregaRonda()]), model = await carregaDona(), acabat = GRIS ? null : await Acabat.carrega(), carrers = new Carrers(scene, acabat), veus = new Veus(), so = new So(), bruna = new Bruna(mon, 'vet'), pla = new Pla();
+const GRIS = Q.has('gris'), [peces, vestit] = await Promise.all([carregaOmbres(), carregaRonda()]), model = await carregaDona(), vei = await carregaVei(model.escena.getObjectByName('fanalet')!, vestit.mats.fanalet), acabat = GRIS ? null : await Acabat.carrega(), carrers = new Carrers(scene, acabat), veus = new Veus(), so = new So(), bruna = new Bruna(mon, 'vet'), pla = new Pla();
 await bruna.inicia(scene, SURT.clone().setY(0.05)); bruna.rumb = Math.PI / 2;
 const vetReal = new VetReal(); vetReal.posaGrisa(true); await vetReal.inicia(bruna, { solDir: uniform(V(-40, 26, 18).normalize()), solColor: uniform(new THREE.Color(0.6, 0.42, 0.28)), horitzo: uniform(new THREE.Color('#5d564a')), zenit: uniform(new THREE.Color('#39404a')) } as never, renderer); mon.step();
 let careta: THREE.Object3D | null = null; const caretes: THREE.Object3D[] = [];
@@ -55,17 +57,17 @@ function ma(on: THREE.Vector3, dir: THREE.Vector3): void {
 }
 
 // ---- Ella, la ronda i l'altra ombra ----
-const figura = new Persona(model, { guix: true }), guarda = new Ronda(vestit, { alt: 1.08, llum: true }), doble = new Persona(model, { alt: 0.99 }); scene.add(figura.g, guarda.g, doble.g); guarda.g.visible = doble.g.visible = false;
+const figura = new Persona(model, { guix: true }), guarda = new Ronda(vestit, { alt: 1, llum: true }), doble = new Ronda(vei, { alt: 0.95, llum: true }); scene.add(figura.g, guarda.g, doble.g); guarda.g.visible = doble.g.visible = false;
 const got = new THREE.Mesh<THREE.BufferGeometry, THREE.Material>(new THREE.CylinderGeometry(0.045, 0.035, 0.12, 14), new THREE.MeshStandardNodeMaterial({ color: '#bcd6de', roughness: 0.1, transparent: true, opacity: 0.75 })); got.position.copy(FINESTRA).y += 0.06; if (acabat) { got.geometry = acabat.got(); got.position.y = FINESTRA.y; } got.visible = false; scene.add(got);
 const dona = new Dona(mon, (q, on, dir) => {
   if (q === 'cantonada') ma(on, dir);
   else if (q === 'vista') { so.cop(240, 0.2, 0.3); if (dona.vegades <= 4) C(dona.vegades % 2 ? 'ba-vist' : 'ba-vist2'); }
   else if (q === 'got') { despres(() => { got.visible = true; so.cop(2100, 0.05, 0.12); }, 1900); un('got', () => void despres(() => C('ba-got'), 3200)); }
-  else if (q === 'ronda') { ronda.i = 1; ronda.on = true; ronda.t = 0; guarda.g.position.copy(RONDA[0]).lerp(RONDA[1], 0.25); guarda.g.visible = true; un('ronda', () => C('ba-ronda')); }
+  else if (q === 'ronda') { ronda.i = 1; ronda.torna = []; ronda.on = true; ronda.t = 0; guarda.g.position.copy(RONDA[0]).lerp(RONDA[1], 0.25); guarda.g.visible = true; un('ronda', () => C('ba-ronda')); }
   else if (q === 'doble') { creua.on = true; creua.i = 1; doble.g.position.copy(DOBLE[0]); doble.g.visible = true; }
   else if (q === 'fi') { figura.g.visible = false; e.fase = 'pati'; }
 });
-const ronda = { on: false, i: 1, t: 0, vista: 0, calma: 0 }, creua = { on: false, i: 1 };
+const ronda = { on: false, i: 1, t: 0, vista: 0, calma: 0, /** després d'aturar la Vet, per on torna al seu camí */ torna: [] as THREE.Vector3[] }, creua = { on: false, i: 1 };
 /** Fa caminar una ombra per una llista de punts. Cert quan arriba al punt `i`. */
 function camina(o: Ronda | Persona, on: THREE.Vector3, vel: number, dt: number): boolean { const v = on.clone().sub(o.g.position).setY(0), l = v.length(); if (l < vel * dt) { o.g.position.copy(on); return true; } o.mou(dt, vel, Math.atan2(v.x, v.z)); o.g.position.addScaledVector(v.divideScalar(l), vel * dt); return false; }
 /** (1853) On té els ulls: el que mira qui hi parla. */
@@ -85,7 +87,7 @@ function conversen(): void {
 function pasGent(dt: number): void {
   topaGent(); conversen(); marxen(dt); const cap = capVet(), vel = Math.hypot(bruna.vel.x, bruna.vel.z), quiet = e.ocupada || e.negre;
   if (e.fase === 'segueix' && !quiet) {
-    dona.pas(dt, { pos: bruna.pos, cap, vel }); const mou = ['camina', 'afany'].includes(dona.estat); figura.g.position.copy(dona.pos); figura.mou(dt, mou ? (dona.estat === 'afany' ? 3.6 : 1.4) : 0, dona.rumb, 30); figura.fes(dona.estat === 'mira' ? 'mira' : 'dreta'); figura.fanal = cobert(Math.round(dona.pos.x / CEL), Math.round(dona.pos.z / CEL)) ? 0.06 : dona.fanalet;
+    dona.pas(dt, { pos: bruna.pos, cap, vel }); const mou = ['camina', 'afany'].includes(dona.estat); figura.g.position.copy(dona.pos); figura.mou(dt, mou ? dona.vel : 0, dona.rumb, 30); figura.fes(dona.estat === 'mira' ? 'mira' : 'dreta'); figura.fanal = cobert(Math.round(dona.pos.x / CEL), Math.round(dona.pos.z / CEL)) ? 0.06 : dona.fanalet;
     if (dona.estat === 'avisa' && dona.t < dt * 1.5) { so.to(210, 170, 0.35, 0.05); un('gira', () => C('ba-gira')); }
     if (mou && (figura.passa(dt))) { const d = aPla(dona.pos, bruna.pos); if (d < 22) so.cop(170 + Math.random() * 40, 0.05, 0.16 * clamp(1.25 - d / 22, 0.05, 1)); }
     // l'ha perduda de vista?
@@ -93,18 +95,19 @@ function pasGent(dt: number): void {
   }
   // la ronda
   if (ronda.on && !quiet) {
-    ronda.calma -= dt; if (ronda.i - 1 === RONDA_MIRA && ronda.t < 3.6) { ronda.t += dt; guarda.gest = 'mira'; guarda.mou(dt, 0, -Math.PI / 2 + Math.sin(ronda.t * 1.4) * 0.25, 4); }
+    ronda.calma -= dt; if (ronda.torna.length) { if (camina(guarda, ronda.torna[0], 1.7, dt)) ronda.torna.shift(); }
+    else if (ronda.i - 1 === RONDA_MIRA && ronda.t < 3.6) { ronda.t += dt; guarda.gest = 'mira'; guarda.mou(dt, 0, -Math.PI / 2 + Math.sin(ronda.t * 1.4) * 0.25, 4); }
     else if (camina(guarda, RONDA[ronda.i], 1.7, dt)) { ronda.i++; if (ronda.i === 3) dona.surt(); if (ronda.i >= RONDA.length) { ronda.on = false; guarda.g.visible = false; } }
     const v = ronda.calma <= 0 && veuCap(mon, guarda.g.position.clone().setY(1.5), guarda.g.rotation.y, cap, 19, 0.6); ronda.vista = v ? ronda.vista + dt : Math.max(0, ronda.vista - dt); if (ronda.vista > 0.55) void atura();
   }
-  if (creua.on && !quiet) { if (camina(doble, DOBLE[creua.i], 1.4, dt)) { creua.i++; if (creua.i >= DOBLE.length) creua.on = false; } if (aPla(doble.g.position, bruna.pos) < 7.5 && bruna.pos.x < 17 * CEL && bruna.pos.z < 5 * CEL) un('doble', () => C('ba-doble')); }
+  if (creua.on && !quiet) { if (camina(doble, DOBLE[creua.i], 1.25, dt)) { creua.i++; if (creua.i >= DOBLE.length) creua.on = false; } if (aPla(doble.g.position, bruna.pos) < 7.5 && bruna.pos.x < 17 * CEL && bruna.pos.z < 5 * CEL) un('doble', () => C('ba-doble')); }
   else if (doble.g.visible && !creua.on) { if (aPla(doble.g.position, bruna.pos) > 12 && !veuCap(mon, cap, 0, doble.g.position.clone().setY(1.2), 40, -1)) doble.g.visible = false; else doble.mou(dt, 0, doble.g.rotation.y); }
 }
 /** La ronda l'atura: la pregunta de sempre. Si falla, l'acompanyen a la cantonada d'abans. */
 async function atura(): Promise<void> {
-  e.ocupada = true; ronda.vista = 0; guarda.gest = 'dreta'; so.cop(420, 0.1, 0.3); const G = guarda.g.position; bruna.rumb = capA(bruna.pos, G); yaw = bruna.rumb + Math.PI; pitch = -0.05; guarda.g.rotation.y = bruna.rumb + Math.PI;
-  const f = V(Math.sin(bruna.rumb), 0, Math.cos(bruna.rumb)), a = bruna.pos.clone().addScaledVector(f, 2.6); if (aPla(bruna.pos, G) > 3) { const de = G.clone(); for (let k = 0; k < 1; k += 0.04) { G.lerpVectors(de, a, k); guarda.mou(0.03, 2.4, bruna.rumb + Math.PI); await espera(0.03); } guarda.mou(0.03, 0, bruna.rumb + Math.PI); } else guarda.mou(0.03, 0, bruna.rumb + Math.PI);
-  const costat = V(-f.z, 0, f.x), ull = bruna.pos.clone().setY(1.68), o = ull.clone().addScaledVector(costat, lliure(ull, costat, 0.45)), p = o.clone().addScaledVector(f, -lliure(o, f.clone().negate(), 0.95));      // (1818) si té una paret darrere, la càmera s'hi acosta
+  e.ocupada = true; ronda.vista = 0; guarda.gest = 'dreta'; so.cop(420, 0.1, 0.3); const G = guarda.g.position, { on, via, camera: p, f } = llocAtura(mon, bruna.pos, G); ronda.torna = [...(via ? [via] : []), G.clone()]; bruna.rumb = Math.atan2(f.x, f.z); yaw = bruna.rumb + Math.PI; pitch = -0.05;
+  for (const q of via ? [via, on] : [on]) while (!camina(guarda, q, 2.4, 0.03)) await espera(0.03);      // hi va caminant, sense travessar cap cantonada
+  guarda.mou(0.03, 0, bruna.rumb + Math.PI); guarda.g.rotation.y = bruna.rumb + Math.PI;
   pla.posa([p, G.clone().setY(1.45)], [p.clone().addScaledVector(f, 0.2), G.clone().setY(1.48)], 6, 46);
   guarda.mirada.on = ullsDe(bruna); bruna.atenta = ullsDe(guarda); const deixa = () => { guarda.mirada.on = bruna.atenta = null; };
   await veus.diu('cf-ro'); const t = await veus.tria('cf-t-perdut', 'cf-t-mant', 'ba-t-dorm'); ronda.calma = 40;
