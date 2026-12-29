@@ -19,7 +19,7 @@ import { entraFora, passaA } from '../part';
 import { posaControls } from '../pausa';
 import { Resolucio } from '../quadre';
 import { So } from '../so';
-import { BATEC, PAMPALLUGA, POLSOS } from '../so-avaria';
+import { BATEC, PAMPALLUGA, PAMPALLUGA_E, POLSOS } from '../so-avaria';
 import { acabaDeReprendre, despres, tempsJoc } from '../temps';
 import { T, Veus, type Linia } from '../veus';
 import { Espai, SOL } from './espai';
@@ -146,9 +146,9 @@ function pas(dt: number): void {
   if (e.xoc >= 0) {
     e.xoc += dt; const x = e.xoc, q = x - ATURA; pols.value = x < ATURA ? 0.72 * smootherstep(x, 0, 0.22) + 0.25 * smootherstep(x, 0.3, ATURA) : 0.97; fosc.value = smootherstep(q, 0.1, 2.0); prop.tomba = smootherstep(x, 0.02, 0.3) * 0.25 + smootherstep(q, 0, 0.35) * 0.75;
     if (q > 0) {
-      // un batec que encara encén la carlinga; després, a les fosques, només el pilot: dos polsos, una pampalluga i s'apaga
-      const pols1 = (s: number) => (q < s ? 0 : smootherstep(q, s, s + 0.10) * Math.exp(-Math.max(0, q - s - 0.18) * 3.4) * smootherstep(s + 1.1 - q, 0, 0.3)), espurna = PAMPALLUGA.find(([a, b]) => q >= a && q < b);
-      prop.batec = pols1(BATEC); prop.pilot = espurna ? espurna[2] : Math.max(pols1(POLSOS[0]), pols1(POLSOS[1]) * 0.8);
+      // un batec que encara encén la carlinga; després, a les fosques, només els dos pilots: un pols, l'esquerre fa una pampalluga i s'apaga, i el dret, sol, un altre pols i el mateix
+      const pols1 = (s: number) => (q < s ? 0 : smootherstep(q, s, s + 0.10) * Math.exp(-Math.max(0, q - s - 0.18) * 3.4) * smootherstep(s + 1.1 - q, 0, 0.3)), espurna = (l: number[][]) => l.find(([a, b]) => q >= a && q < b)?.[2] ?? 0;
+      prop.batec = pols1(BATEC); prop.pilots[0] = q < PAMPALLUGA_E[0][0] ? pols1(POLSOS[0]) : espurna(PAMPALLUGA_E); prop.pilots[1] = q < PAMPALLUGA[0][0] ? Math.max(pols1(POLSOS[0]), pols1(POLSOS[1]) * 0.85) : espurna(PAMPALLUGA);
     }
   }
 
