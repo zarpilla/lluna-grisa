@@ -9,7 +9,7 @@ R=https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/0943055db6ec57
 mkdir -p cache/anim
 baixa() { [ -s "$2" ] && return; echo "baixa $2"; curl -sfL -o "$2" "$1" || { echo "no s'ha pogut baixar $1"; exit 1; }; }
 baixa "$R/Avatars/Adults/Female_Adult_04/Export/Female_Adult_04.fbx" cache/esquelet.fbx
-for n in f_idle_neutral_01 f_idle_neutral_02 f_idle_neutral_03 f_idle_neutral_04 f_idle_neutral_05 f_idle_look_around_02 f_idle_breathe_01 f_idle_dust_01 f_crouch_in f_work_mid f_work_table f_documents_take f_try_door_outwards f_try_door_inwards f_knock_door; do baixa "$R/Animations/all_animations_max_motextr_static/$n.max.fbx" cache/anim/$n.fbx; done
+for n in f_idle_neutral_01 f_idle_neutral_02 f_idle_neutral_03 f_idle_neutral_04 f_idle_neutral_05 f_idle_look_around_02 f_idle_breathe_01 f_idle_dust_01 f_crouch_in f_work_mid f_work_table f_documents_take f_try_door_outwards f_try_door_inwards f_knock_door f_gestic_talk_neutral_01 f_gestic_listen_neutral_01; do baixa "$R/Animations/all_animations_max_motextr_static/$n.max.fbx" cache/anim/$n.fbx; done
 for n in f_walk_neutral_01 f_walk_neutral f_walk_fast_01 f_walk_self-assured f_run_neutral f_run_fast_01; do baixa "$R/Animations/all_animations_max_motextr_xy/$n.max.fbx" cache/anim/$n.fbx; done
 # la dona dels nivells (models/dona.py): el cos d'una i el cap de l'altra
 mkdir -p cache/dona; for a in Professions/Medical_Female_02:f153:body Professions/Business_Female_01:f014:head Professions/Business_Female_01:f014:opacity; do IFS=: read -r on c t <<< "$a"; n=${on#*/}; p=${c}_; [ $t = body ] && p=

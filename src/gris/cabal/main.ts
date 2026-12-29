@@ -184,9 +184,11 @@ function veu(r: (typeof rondes)[0]): boolean {
 async function atura(r: (typeof rondes)[0]): Promise<void> {
   e.ocupada = true; r.atura = 1e9; so.cop(420, 0.1, 0.3); r.g.rotation.y = Math.atan2(bruna.pos.x - r.g.position.x, bruna.pos.z - r.g.position.z); bruna.rumb = cap_(bruna.pos, r.g.position); yaw = bruna.rumb + Math.PI; pitch = -0.08;
   { const f = V(Math.sin(bruna.rumb), 0, Math.cos(bruna.rumb)), o = bruna.pos.clone().setY(1.68).addScaledVector(V(-f.z, 0, f.x), 0.52), p = o.clone().addScaledVector(f, -lliure(o, f.clone().negate(), 1.15)); pla.posa([p, r.g.position.clone().setY(1.42)], [p.clone().addScaledVector(f, 0.25), r.g.position.clone().setY(1.46)], 6, 46); }
+  // (1853) s'aguanten la mirada
+  const ulls = (o: THREE.Object3D | undefined) => (o?.getWorldPosition(V()) ?? V()).add(V(0, 0.08, 0)); r.ro.mirada.on = ulls(bruna.os('Head')); bruna.atenta = ulls(r.ro.os('Head')); const deixa = () => { r.ro.mirada.on = bruna.atenta = null; };
   await veus.diu('cf-ro'); const t = await veus.tria('cf-t-perdut', 'cf-t-mant', 'cf-t-dip');
-  if (t === 'cf-t-dip') { await veus.diu('cf-ro-ok'); r.atura = 0; r.calma = 45; pla.treu(); e.ocupada = false; return; }
-  await veus.diu('cf-ro-mal'); e.agafada++; e.negre = true; await espera(1.3); pla.treu();
+  if (t === 'cf-t-dip') { await veus.diu('cf-ro-ok'); deixa(); r.atura = 0; r.calma = 45; pla.treu(); e.ocupada = false; return; }
+  await veus.diu('cf-ro-mal'); e.agafada++; e.negre = true; await espera(1.3); deixa(); pla.treu();
   // a la porta més propera (a la tempesta, a la caseta), i el pont més proper, tancat; sempre en queda un d'obert
   const portes = e.fase === 'tempesta' ? [PORTES.caseta] : [PORTES.taller, PORTES.serveisO, PORTES.serveisE, PORTES.cobert], p = [...portes].sort((x, y) => aPla(x.p, bruna.pos) - aPla(y.p, bruna.pos))[0], oberts = (Object.keys(PONTS) as Pont[]).filter((k) => !tancats[k]);
   if (oberts.length > 1) posaPont(oberts.sort((x, y) => aPla(V(PONTS[x].x, 0, PONTS[x].z), bruna.pos) - aPla(V(PONTS[y].x, 0, PONTS[y].z), bruna.pos))[0], true);

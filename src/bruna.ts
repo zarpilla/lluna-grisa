@@ -17,6 +17,7 @@ import RAPIER from '@dimforge/rapier3d-compat';
 import { Trena } from './trena';
 import { Mirada } from './mirada';
 import { carregaGlb } from './gris/glb';
+import { AlsUlls } from './gris/als-ulls';
 import { Boca } from './gris/boca';
 
 export const GRAVETAT = Number(new URLSearchParams(location.search).get('g') ?? 3.4);
@@ -88,7 +89,7 @@ export class Bruna {
   /** Als interiors ni s'enfila ni salta. */
   aDins = false;
   /** (1705) Amb qui parla o què mira: el cap s'hi gira (fins on pot) i els ulls s'hi claven. Null: el que li ve de gust. */
-  atenta: THREE.Vector3 | null = null;
+  atenta: THREE.Vector3 | null = null; private alsUlls: AlsUlls | null = null;
   /** (1809) Una cosa que es mira una estona, sense tocar-la (allarga). */
   private ullada = { t: 0, on: new THREE.Vector3() };
   /** (1701) El cap: cap on el té girat, amb quina velocitat, cap on el vol i quant s'hi està. */
@@ -527,7 +528,7 @@ export class Bruna {
     this.accions.get('aire')!.setEffectiveWeight(this.pesAire);
     this.variaQuieta(dt, pes.get('dreta')! * resta);
     this.fesGesto(dt, hv);
-    this.mescla();
+    this.alsUlls?.desfes(); this.mescla();
     this.grup.position.copy(this.pos).y -= SOLA;
     this.grup.rotation.set(0, this.rumb, 0);
     this.cos.position.set(0, 0, this.lliure ? this.pesParet * 0.12 : 0);
@@ -850,7 +851,8 @@ export class Bruna {
     // (1701, 1705) parada, mira al voltant: s'hi gira, s'hi està una estona i torna; si parla amb algú, el mira. Una molla sense rebot, que no hi hagi cops
     this.ullada.t = Math.hypot(this.vel.x, this.vel.z) > 0.4 ? 0 : Math.max(0, this.ullada.t - dt);
     const c = this.gira, a = this.atenta ?? (this.ullada.t > 0 ? this.ullada.on : null), lliure = this.estat === 'terra' && this.pesParet < 0.01; c.espera -= dt;
-    if (a && lliure) { const dx = a.x - this.pos.x, dz = a.z - this.pos.z, y = Math.atan2(dx, dz) - this.rumb; c.tx = THREE.MathUtils.clamp(Math.atan2(Math.sin(y), Math.cos(y)), -0.95, 0.95); c.ty = THREE.MathUtils.clamp(-Math.atan2(a.y - this.pos.y - 1.55, Math.hypot(dx, dz)), -0.35, 0.35); c.espera = 0.8; }
+    if (this.atenta && lliure) { c.tx = c.ty = 0; c.espera = 0.8; }      // (1853) d'això se n'encarrega als-ulls.ts, que compensa el moviment de repòs
+    else if (a && lliure) { const dx = a.x - this.pos.x, dz = a.z - this.pos.z, y = Math.atan2(dx, dz) - this.rumb; c.tx = THREE.MathUtils.clamp(Math.atan2(Math.sin(y), Math.cos(y)), -0.95, 0.95); c.ty = THREE.MathUtils.clamp(-Math.atan2(a.y - this.pos.y - 1.55, Math.hypot(dx, dz)), -0.35, 0.35); c.espera = 0.8; }
     else if (!lliure || v > 0.3 || this.ajupida || this.agafat || this.gesto || this.quieta.n === ESPOLSA) { c.tx = c.ty = 0; c.espera = Math.max(c.espera, 1.2); }
     else if (c.espera < 0) { const torna = Math.abs(c.tx) > 0.2 && Math.random() < 0.55; c.tx = torna ? (Math.random() - 0.5) * 0.2 : (Math.random() < 0.5 ? -1 : 1) * (0.28 + Math.random() * 0.5); c.ty = torna ? 0 : -0.12 + Math.random() * 0.26; if (this.quietaFixa) { c.tx *= 0.3; c.ty *= 0.4; } c.espera = torna ? 2 + Math.random() * 3.5 : 1.2 + Math.random() * 2.6; }
     const W = a ? 5 : 3.6, h = Math.min(dt, 0.05); c.vx += (W * W * (c.tx - c.x) - 2 * W * c.vx) * h; c.vy += (W * W * (c.ty - c.y) - 2 * W * c.vy) * h; c.x += c.vx * h; c.y += c.vy * h;
@@ -858,6 +860,7 @@ export class Bruna {
       this.grup.updateMatrixWorld(true); this.giraMon('Spine1', Y, c.x * 0.12); this.giraMon('Neck', Y, c.x * 0.36); this.giraMon('Head', Y, c.x * 0.52);
       this.giraMon('Head', DIR2.set(Math.cos(this.rumb + c.x), 0, -Math.sin(this.rumb + c.x)), c.y);
     }
+    if (this.atenta && lliure) (this.alsUlls ??= new AlsUlls(this.grup, false)).on = this.atenta; else if (this.alsUlls) this.alsUlls.on = null; this.alsUlls?.pas(dt, this.rumb);
     const x = this.rellotge, w = Math.min(1, v) * (1 - THREE.MathUtils.smoothstep(v, 2, 3.5)) * (1 - this.pesParet), g = (Math.sin(x * 0.41) * Math.sin(x * 0.17 + 1) * 0.30 + Math.sin(x * 0.93 + 2) * 0.04) * w; if (w < 0.01) return;
     this.grup.updateMatrixWorld(true); this.giraMon('Neck', Y, g * 0.45); this.giraMon('Head', Y, g * 0.55);
     this.giraMon('Head', DIR2.set(Math.cos(this.rumb), 0, -Math.sin(this.rumb)), (0.03 + Math.sin(x * 0.29 + 5) * 0.05) * w);

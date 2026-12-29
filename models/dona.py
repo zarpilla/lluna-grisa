@@ -15,7 +15,7 @@ from mathutils.bvhtree import BVHTree
 AQUI = os.path.dirname(os.path.abspath(__file__)); CACHE = os.path.join(AQUI, 'cache'); PUB = os.path.join(AQUI, '..', 'public'); ARGS = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
 sys.path.insert(0, AQUI); import botes as Botes
 bpy.ops.wm.read_factory_settings(use_empty=True); S = bpy.context.scene; S.render.fps = 30
-ANIMS = {'dreta': 'f_idle_neutral_02', 'mira': 'f_idle_look_around_02', 'camina': 'f_walk_neutral', 'corre': 'f_run_neutral', 'ofereix': 'f_idle_neutral_02'}
+ANIMS = {'dreta': 'f_idle_neutral_02', 'mira': 'f_idle_look_around_02', 'camina': 'f_walk_neutral', 'corre': 'f_run_neutral', 'ofereix': 'f_idle_neutral_02', 'parla': 'f_gestic_talk_neutral_01', 'escolta': 'f_gestic_listen_neutral_01'}
 
 
 # ─── El cos ──────────────────────────────────────────────────────────────────
@@ -237,6 +237,7 @@ def apunta(Q, t0, os_, fill, cap_a, w=1.):
 
 def animacions():
     arm.animation_data_create()
+    DITS = {}
     for pb in arm.pose.bones: pb.rotation_mode = 'QUATERNION'
     for nom, fx in ANIMS.items():
         abans = set(bpy.data.objects); bpy.ops.import_scene.fbx(filepath=f'{CACHE}/anim/{fx}.fbx'); S.render.fps = 30; nous = set(bpy.data.objects) - abans; aa = next(o for o in nous if o.type == 'ARMATURE'); f0, f1 = (int(x) for x in aa.animation_data.action.frame_range)
@@ -249,6 +250,7 @@ def animacions():
                 if Q[b.name] is None: Q[b.name] = (Q[b.parent.name] @ REST[b.parent.name].to_quaternion().inverted() @ REST[b.name].to_quaternion())
             d = pel() - p0 - via * ((fr - f0) / (f1 - f0)); t0 = Vector((d.x, d.y, 0)) + Vector((REST[ARREL].translation.x, REST[ARREL].translation.y, pel().z)); mes.append([(aa.matrix_world @ aa.pose.bones[f'Bip01 {c} Foot'].matrix.translation) for c in 'LR'])
             bal = .06 * math.sin(math.tau * (fr - f0) / (f1 - f0)); apunta(Q, t0, 'Bip01 R UpperArm', 'Bip01 R Forearm', (-.22, -.32 + bal, -.92)); apunta(Q, t0, 'Bip01 R Forearm', 'Bip01 R Hand', (-.02, -.93, .12 + bal * .6)); apunta(Q, t0, 'Bip01 R Hand', 'Bip01 R Finger2', (.05, -.95, -.2))
+            for n in FILLS['Bip01 R Hand']: Q[n] = Q['Bip01 R Hand'] @ DITS.setdefault(n, Q['Bip01 R Hand'].inverted() @ Q[n])      # els dits que porten el fanal, sempre igual (els de qui parla s'obren)
             for k in range(1, 5):                                                    # el puny, al voltant de la nansa
                 for s, g in (('', 55), ('1', 80), ('2', 50)): n = f'Bip01 R Finger{k}{s}'; eix = Q[n] @ Vector((0, 0, 1)); q = Quaternion(eix, math.radians(g) * PUNY); [Q.__setitem__(m, q @ Q[m]) for m in [n] + FILLS[n]]
             if nom == 'ofereix': w = min(1, (fr - f0) / 24); w = w * w * (3 - 2 * w); apunta(Q, t0, 'Bip01 L UpperArm', 'Bip01 L Forearm', (.12, -.5, -.86), w); apunta(Q, t0, 'Bip01 L Forearm', 'Bip01 L Hand', (-.12, -.97, .12), w); apunta(Q, t0, 'Bip01 L Hand', 'Bip01 L Finger2', (-.1, -.98, .05), w)

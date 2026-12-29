@@ -7,6 +7,7 @@
 import * as THREE from 'three/webgpu';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { uniform } from 'three/tsl';
+import { dient } from '../boca';
 import { Bruna, type Entrada } from '../../bruna';
 import { creaRenderer } from '../../motor';
 import { VetReal } from '../vet-real';
@@ -67,12 +68,22 @@ const dona = new Dona(mon, (q, on, dir) => {
 const ronda = { on: false, i: 1, t: 0, vista: 0, calma: 0 }, creua = { on: false, i: 1 };
 /** Fa caminar una ombra per una llista de punts. Cert quan arriba al punt `i`. */
 function camina(o: Ronda | Persona, on: THREE.Vector3, vel: number, dt: number): boolean { const v = on.clone().sub(o.g.position).setY(0), l = v.length(); if (l < vel * dt) { o.g.position.copy(on); return true; } o.mou(dt, vel, Math.atan2(v.x, v.z)); o.g.position.addScaledVector(v.divideScalar(l), vel * dt); return false; }
+/** (1853) On té els ulls: el que mira qui hi parla. */
+const ullsDe = (o: { os(n: string): THREE.Object3D | undefined; pos?: THREE.Vector3 }) => (o.os('Head')?.getWorldPosition(V()) ?? V()).add(V(0, 0.08, 0));
 const capVet = () => { const o = bruna.os('Head'); return o ? o.getWorldPosition(V()) : bruna.pos.clone().setY(1.55); };
 /** (1696) La gent també topa. Cinemàtics: la vista (veuCap) i la càmera no els compten. Mentre la Vet hi és a tocar no s'encenen, que no hi quedi a dins. */
 const cossosGent = [figura, guarda, doble].map((o) => { const cos = mon.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased()); return { o, cos, c: mon.createCollider(RAPIER.ColliderDesc.capsule(0.55, 0.26).setFriction(0), cos) }; });
 function topaGent(): void { for (const { o, cos, c } of cossosGent) { const p = o.g.position, d = aPla(p, bruna.pos); cos.setTranslation({ x: p.x, y: p.y + 0.85, z: p.z }, false); c.setEnabled(o.g.visible && d < 6 && (c.isEnabled() || d > 0.62)); } }
+/** (1853) Al pati: s'aguanten la mirada, i ella té els moviments de qui parla o de qui escolta, en lloc dels d'estar-se dreta. */
+let parlen = false;
+function conversen(): void {
+  const si = e.fase === 'parla' && figura.g.visible; if (!si && !parlen) return; parlen = si;
+  if (!si) { figura.mirada.on = null; bruna.atenta = null; figura.fes('dreta'); return; }
+  figura.mirada.on = ullsDe(bruna); const y = capA(bruna.pos, figura.g.position) - bruna.rumb; bruna.atenta = Math.cos(y) > 0 ? ullsDe(figura) : null;      // (la Vet, quan ja s'hi gira)
+  if (figura.gest !== 'ofereix') figura.fes(dient.ara?.qui === 'dona' ? 'parla' : 'escolta');
+}
 function pasGent(dt: number): void {
-  topaGent(); const cap = capVet(), vel = Math.hypot(bruna.vel.x, bruna.vel.z), quiet = e.ocupada || e.negre;
+  topaGent(); conversen(); const cap = capVet(), vel = Math.hypot(bruna.vel.x, bruna.vel.z), quiet = e.ocupada || e.negre;
   if (e.fase === 'segueix' && !quiet) {
     dona.pas(dt, { pos: bruna.pos, cap, vel }); const mou = ['camina', 'afany'].includes(dona.estat); figura.g.position.copy(dona.pos); figura.mou(dt, mou ? (dona.estat === 'afany' ? 3.6 : 1.4) : 0, dona.rumb, 30); figura.fes(dona.estat === 'mira' ? 'mira' : 'dreta'); figura.fanal = cobert(Math.round(dona.pos.x / CEL), Math.round(dona.pos.z / CEL)) ? 0.06 : dona.fanalet;
     if (dona.estat === 'avisa' && dona.t < dt * 1.5) { so.to(210, 170, 0.35, 0.05); un('gira', () => C('ba-gira')); }
@@ -95,9 +106,10 @@ async function atura(): Promise<void> {
   const f = V(Math.sin(bruna.rumb), 0, Math.cos(bruna.rumb)), a = bruna.pos.clone().addScaledVector(f, 2.6); if (aPla(bruna.pos, G) > 3) { const de = G.clone(); for (let k = 0; k < 1; k += 0.04) { G.lerpVectors(de, a, k); guarda.mou(0.03, 2.4, bruna.rumb + Math.PI); await espera(0.03); } guarda.mou(0.03, 0, bruna.rumb + Math.PI); } else guarda.mou(0.03, 0, bruna.rumb + Math.PI);
   const costat = V(-f.z, 0, f.x), ull = bruna.pos.clone().setY(1.68), o = ull.clone().addScaledVector(costat, lliure(ull, costat, 0.45)), p = o.clone().addScaledVector(f, -lliure(o, f.clone().negate(), 0.95));      // (1818) si té una paret darrere, la càmera s'hi acosta
   pla.posa([p, G.clone().setY(1.45)], [p.clone().addScaledVector(f, 0.2), G.clone().setY(1.48)], 6, 46);
+  guarda.mirada.on = ullsDe(bruna); bruna.atenta = ullsDe(guarda); const deixa = () => { guarda.mirada.on = bruna.atenta = null; };
   await veus.diu('cf-ro'); const t = await veus.tria('cf-t-perdut', 'cf-t-mant', 'ba-t-dorm'); ronda.calma = 40;
-  if (t === 'ba-t-dorm') { await veus.diu('cf-ro-ok'); pla.treu(); e.ocupada = false; return; }
-  e.agafada++; await veus.diu('cf-ro-mal'); e.negre = true; await espera(1.3); pla.treu(); bruna.teletransporta(cel(13, 12, 0.05)); bruna.rumb = Math.PI / 2; yaw = -Math.PI / 2; ronda.on = false; guarda.g.visible = false; dona.surt(); await espera(0.5); e.negre = false; e.ocupada = false; C('ba-perd2');
+  if (t === 'ba-t-dorm') { await veus.diu('cf-ro-ok'); deixa(); pla.treu(); e.ocupada = false; return; }
+  e.agafada++; await veus.diu('cf-ro-mal'); e.negre = true; await espera(1.3); deixa(); pla.treu(); bruna.teletransporta(cel(13, 12, 0.05)); bruna.rumb = Math.PI / 2; yaw = -Math.PI / 2; ronda.on = false; guarda.g.visible = false; dona.surt(); await espera(0.5); e.negre = false; e.ocupada = false; C('ba-perd2');
 }
 
 // ---- El pati ----

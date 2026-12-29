@@ -18,5 +18,13 @@
  "ofereix": {
   "velocitat": 0.0,
   "durada": 1.5
+ },
+ "parla": {
+  "velocitat": 0.0,
+  "durada": 27.333
+ },
+ "escolta": {
+  "velocitat": 0.0,
+  "durada": 21.433
  }
 }
