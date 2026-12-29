@@ -33,7 +33,7 @@ if (Q.has('nou')) esborra();
 
 el('estat').textContent = T.ui.proleg.carrega; el('ajuda').style.animation = 'none';      // (1804: la portada torna a ser la imatge de l'Iri amb la Llavor, com a la resta del joc)
 const { renderer, confia } = await creaRenderer(T.ui.grafica); renderer.setClearColor(0x000000, 0); renderer.toneMappingExposure = 1.15;
-const espai = new Espai(Q.get('cel') === 'nou'), prop = new Prop(); await Promise.all([espai.carrega(), prop.carrega()]);
+const espai = new Espai(), prop = new Prop(); await Promise.all([espai.carrega(), prop.carrega()]);
 const veus = new Veus(), so = new So(), musica = new MusicaVol();
 
 // ---- El quadre: el que és lluny, la boira, i a sobre el que és a prop; tot, amb un pèl de resplendor ----
@@ -42,9 +42,11 @@ const pLluny = pass(espai.scene, espai.camera, { samples: 4 }), pProp = pass(pro
 // la boira: més espessa com més lluny, clara cap al sol i amb núvols que passen
 const cx = screenUV.x.sub(0.5).mul(2), cy = screenUV.y.sub(0.5).mul(-2), cap3 = endavant.add(dreta.mul(cx)).add(amunt.mul(cy)).normalize(), nuvol = mx_noise_float(cap3.mul(3.1).add(vec3(0, time.mul(0.35), 0))).mul(0.6).add(mx_noise_float(cap3.mul(8.5).add(vec3(time.mul(0.1), time.mul(0.9), 0))).mul(0.32));
 const cel = mix(vec3(0.27, 0.32, 0.37), vec3(0.58, 0.64, 0.70), smoothstep(-0.7, 0.5, cap3.y)).mul(nuvol.mul(0.38).add(1)).add(vec3(1, 0.66, 0.42).mul(dot(cap3, uniform(SOL)).max(0).pow(5)).mul(0.65));
+// (un reflex del sol en un sol píxel de la nau pot ser centenars de cops més clar que la resta, i la resplendor en feia un flaix blanc)
+const sostre = uniform(5);
 const zLluny = pLluny.getViewZNode().negate(), boirina = (z: any) => boira.mul(mix(0.52, 1, smoothstep(6, 200, z))).mul(nuvol.mul(0.25).add(1)).clamp(0, 1), dVall = uniform(400);
 // (davant del cel, el raig porta la boira que hi ha fins a la vall, i no la del cel: si no, es tallava a la línia de les muntanyes)
-const fons = pLluny.rgb.mul(boirina(mix(zLluny, dVall, smoothstep(4000, 5000, zLluny))).oneMinus()).add(cel.mul(boirina(zLluny))), junt = convertToTexture(vec4(fons.mul(pProp.a.oneMinus()).add(pProp.rgb), 1));
+const fons = pLluny.rgb.mul(boirina(mix(zLluny, dVall, smoothstep(4000, 5000, zLluny))).oneMinus()).add(cel.mul(boirina(zLluny))), junt = convertToTexture(vec4(fons.mul(pProp.a.oneMinus()).add(pProp.rgb.min(vec3(sostre))), 1));
 const tub = new THREE.RenderPipeline(renderer), vora = screenUV.sub(0.5).length();
 const real = vec4(junt.rgb.add(bloom(junt, 0.42, 0.55, 1.0).rgb).mul(smoothstep(1.05, 0.35, vora).mul(0.35).add(0.65)).add(vec3(1, 0.85, 0.7).mul(llampec)), 1); tub.outputNode = real;
 const grav = new Gravat(renderer, prop.scene, prop.camera, real, fons, zLluny, espai.vall, boira), GRAVAT = Q.get('gravat') ?? 'fre', MOLT = GRAVAT === 'tot' || GRAVAT === 'cop';
@@ -157,7 +159,7 @@ function pas(dt: number): void {
     M.lookAt(C.position, mira.copy(espai.vall).add(V(0, para ? (C.position.y - espai.vall.y) * 0.80 : 0, 0)), C.up); C.quaternion.setFromRotationMatrix(M).multiply(capQ.setFromEuler(E.set(para ? 0 : 0.10, para ? -0.42 : e.pla === 'fora' ? -0.13 : 0.37, para ? Math.sin(u * 1.1) * 0.012 : 0))); P.position.set(0, 0, 0);
     // per fora, la càmera se'n va cap a l'esquerra mentre la nau avança: la lluna llisca per davant d'Hèlix, i la nau, que és a tocar, encara més
     const va = e.pla === 'fora' ? smootherstep(u, -1.5, 9) - smootherstep(0, -1.5, 9) : 0; if (va) { C.position.add(V(-420 * va, 0, 0).applyQuaternion(C.quaternion)); C.quaternion.multiply(capQ.setFromEuler(E.set(0, 0.045 * va, 0))); }
-    if (e.pla === 'fora') { const k = u / 7.4, z = -4.2 - 62 * k ** 1.7 * 1.6, n = prop.nau; n.position.set(lerp(5.6, -3.2, Math.min(1, k * 1.05)) + 0.9 * va - z * 0.17 * va, lerp(-2.9, -2.2, k), z).applyQuaternion(C.quaternion); n.quaternion.copy(C.quaternion).multiply(capQ.setFromEuler(E.set(0.02, 0.20 - k * 0.14, 0.16 - k * 0.22 + Math.sin(u * 0.7) * 0.02))); prop.motor = 1 - 0.8 * smootherstep(k, 0.25, 0.7); }
+    if (e.pla === 'fora') { const k = u / 7.4, z = -4.2 - 62 * k ** 1.7 * 1.6, n = prop.nau; n.position.set(lerp(5.6, -3.2, Math.min(1, k * 1.05)) + 0.9 * va - z * 0.10 * va, lerp(-2.9, -2.4, k) + z * 0.115 * smootherstep(k, 0, 0.9), z).applyQuaternion(C.quaternion); n.quaternion.copy(C.quaternion).multiply(capQ.setFromEuler(E.set(0.02 - 0.10 * smootherstep(k, 0.05, 0.8), 0.20 - k * 0.14, 0.16 - k * 0.22 + Math.sin(u * 0.7) * 0.02))); prop.motor = 1 - 0.8 * smootherstep(k, 0.25, 0.7); }
     if (para) { const n = prop.nau, o = Math.min(1, u / 0.55), k = o < 1 ? 0.12 + 0.9 * o * o : 1 + 0.12 * Math.exp(-(u - 0.55) * 3) * Math.cos((u - 0.55) * 11); prop.obrePara(k); n.position.set(lerp(-1.5, -4.2, u / BAIXA) + Math.sin(u * 1.3) * 0.5, lerp(-1.8, -5.2, u / BAIXA), -26).applyQuaternion(C.quaternion); n.quaternion.copy(C.quaternion).multiply(capQ.setFromEuler(E.set(-0.95 + Math.sin(u * 1.7) * 0.05, 0.55, Math.sin(u * 1.3) * 0.10))); }
   }
   { const f = e.pla !== 'dins' ? 66 : 66 + (cau ? 7 : nau.gas * 9 - 2); if (Math.abs(C.fov - f) > 0.01) for (const c of [C, P]) { c.fov = e.tPla < 0.1 ? f : damp(c.fov, f, 3.5, dt); c.updateProjectionMatrix(); } }
@@ -182,7 +184,7 @@ renderer.setAnimationLoop(() => {
   const ara = performance.now(), ms = acabaDeReprendre() ? 16 : ara - abans; abans = ara; if (++frame === 120) confia();
   qualitat.pas(ms, e.tPla < 0.5 || e.pla === 'portada'); const dt = Math.min(ms / 1000, 1 / 20); pas(dt); if (!pintaGravat(dt)) tub.render();
 });
-if (Q.has('proleg')) (window as any).proleg = { grav, e, nau, prop, espai, tecles, veus, so, musica };
+if (Q.has('proleg')) (window as any).proleg = { grav, e, nau, prop, espai, tecles, veus, so, musica, sostre };
 await entraFora(renderer.domElement, engega);
 // (1804) la imatge es fon cap al negre amb què comença l'escena: a sota ja és tot fosc, i la lluna no es veu fins que toca
 { const p = el('portada'); negre(true, 0); p.style.transition = 'opacity .9s'; p.style.pointerEvents = 'none'; p.style.opacity = '0'; await espera(0.95); p.remove(); }

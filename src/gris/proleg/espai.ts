@@ -28,9 +28,6 @@ export class Espai {
   private h = new Uint16Array(0);
   private lluny = new THREE.Group(); private raig!: THREE.Mesh; private nivell = uniform(0); private detall = uniform(1); private sol!: THREE.Mesh;
 
-  /** `nou` (prova, ?cel=nou): Hèlix més gran, i el raig, més curt, que surt d'una nau que gairebé no es veu. */
-  constructor(private nou = false) {}
-
   async carrega(): Promise<void> {
     this.scene.background = new THREE.Color(0x020306);
     const [lluna, llunaN, tros, trosL, trosN, helix, bin] = await Promise.all([tex('lluna', true, true), tex('lluna_n', false, true), tex('tros', true), tex('tros_l', false), tex('tros_n', false), tex('helix', true, true), fetch('proleg/tros.bin').then((r) => r.arrayBuffer())]);
@@ -81,9 +78,9 @@ export class Espai {
     mRaig.colorNode = Fn(() => {
       const y = uv().y, x = uv().x.sub(0.5).mul(2).div(mix(0.34, 1, y)), nucli = exp(x.mul(x).mul(-26)), halo = exp(x.mul(x).mul(-5)).mul(0.22);
       const bandes = mx_noise_float(vec3(x.mul(1.4), y.mul(9).add(time.mul(0.35)), 0)).mul(0.45).add(0.8), fils = smoothstep(0.1, 0.7, mx_noise_float(vec3(x.mul(9), y.mul(60).add(time.mul(2.4)), 4)));
-      const f = (this.nou ? mix(1, 0.42, smoothstep(0.2, 1, y)) : smoothstep(1, 0.25, y)).mul(smoothstep(0, 0.006, y)).mul(this.forca); return vec4(CORAL.mul(nucli.mul(bandes).mul(2.2).add(halo)).add(vec3(1, 0.93, 0.9).mul(nucli.mul(nucli)).mul(fils.mul(1.6).add(0.5))).mul(f).mul(1.7), 1);
+      const f = mix(1, 0.42, smoothstep(0.2, 1, y)).mul(smoothstep(0, 0.006, y)).mul(this.forca); return vec4(CORAL.mul(nucli.mul(bandes).mul(2.2).add(halo)).add(vec3(1, 0.93, 0.9).mul(nucli.mul(nucli)).mul(fils.mul(1.6).add(0.5))).mul(f).mul(1.7), 1);
     })();
-    const gr = new THREE.PlaneGeometry(1, 1); gr.translate(0, 0.5, 0); this.raig = new THREE.Mesh(gr, mRaig); this.raig.position.copy(this.vall); this.raig.renderOrder = 3; this.raig.frustumCulled = false; this.scene.add(this.raig); if (this.nou) this.feOrigen();
+    const gr = new THREE.PlaneGeometry(1, 1); gr.translate(0, 0.5, 0); this.raig = new THREE.Mesh(gr, mRaig); this.raig.position.copy(this.vall); this.raig.renderOrder = 3; this.raig.frustumCulled = false; this.scene.add(this.raig); this.feOrigen();
 
     // lluny de tot, i sempre al voltant de la càmera: els estels, Vesper i Hèlix
     this.scene.add(this.lluny); this.lluny.add(estels(this.net));
@@ -92,7 +89,7 @@ export class Espai {
     this.sol = new THREE.Mesh(new THREE.PlaneGeometry(7600, 7600), mSol); this.sol.position.copy(SOL).multiplyScalar(11000); this.lluny.add(this.sol);
     const mHelix = new THREE.MeshBasicNodeMaterial(), nw = normalWorldGeometry, cara = dot(nw, cameraPosition.sub(positionWorld).normalize()).clamp(0, 1), dia = smoothstep(-0.12, 0.75, dot(nw, sol));
     mHelix.colorNode = texture(helix, uv()).rgb.mul(dia.mul(1.25).add(0.018)).add(vec3(0.95, 0.33, 0.16).mul(float(1).sub(cara).pow(3.2)).mul(dia).mul(0.9)).mul(this.net);
-    const he = new THREE.Mesh(new THREE.SphereGeometry(this.nou ? 4500 : 2750, 128, 80), mHelix); he.position.copy(this.nou ? HELIX_GRAN : HELIX).multiplyScalar(10500); he.rotation.set(0.35, 1.2, 0.28); this.lluny.add(he);
+    const he = new THREE.Mesh(new THREE.SphereGeometry(4500, 128, 80), mHelix); he.position.copy(HELIX).multiplyScalar(10500); he.rotation.set(0.35, 1.2, 0.28); this.lluny.add(he);
   }
 
   /** D'on surt el raig: una nau llarga i fosca, amb dos llums. Massa petita per saber què és (la Draga no es veu mai sencera). */
@@ -100,7 +97,7 @@ export class Espai {
     const g = new THREE.Group(), sol = uniform(SOL), m = new THREE.MeshBasicNodeMaterial(); m.colorNode = vec3(0.34, 0.31, 0.29).mul(dot(normalWorldGeometry, sol).max(0)).add(vec3(0.020, 0.018, 0.020)).add(vec3(0.5, 0.17, 0.12).mul(normalWorldGeometry.y.negate().max(0).pow(3)).mul(0.35));
     for (const [x, y, z, w, h, d] of [[0, 9, 0, 92, 9, 13], [-34, 17, 0, 18, 9, 9], [27, 15, 0, 30, 4, 18], [0, 3, 0, 16, 7, 16], [48, 9, 0, 9, 4, 24]]) { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); g.add(b); }
     for (const x of [-46, 54]) { const l = new THREE.Mesh(new THREE.SphereGeometry(1.7, 8, 6), new THREE.MeshBasicNodeMaterial()); (l.material as THREE.MeshBasicNodeMaterial).colorNode = vec3(3.2, 0.7, 0.4); l.position.set(x, 11, 0); g.add(l); }
-    g.position.copy(this.vall).add(V(0, ALT_NOU, 0)); g.rotation.set(0.10, 0.45, 0.05); this.scene.add(g);
+    g.position.copy(this.vall).add(V(0, ALT, 0)); g.rotation.set(0.10, 0.45, 0.05); this.scene.add(g);
   }
 
   /** A quina distància del centre de la lluna és el terra, per sota de `p`. Fora del tros amb relleu, llis. */
@@ -112,15 +109,12 @@ export class Espai {
   /** Cada fotograma, amb la càmera ja posada. */
   pas(): void {
     const c = this.camera.position, d = Math.hypot(c.x - this.vall.x, c.y - this.vall.y, c.z - this.vall.z); this.lluny.position.copy(c); this.sol.lookAt(c);
-    this.raig.rotation.y = Math.atan2(c.x - this.vall.x, c.z - this.vall.z); this.raig.scale.set(22 * Math.max(1, d / 420), this.nou ? ALT_NOU : 1150, 1); this.nivell.value = Math.max(0, Math.log2(d * 0.0012 / 1.53)); this.detall.value = THREE.MathUtils.lerp(1, 0.6, THREE.MathUtils.smoothstep(d, 500, 2600));
+    this.raig.rotation.y = Math.atan2(c.x - this.vall.x, c.z - this.vall.z); this.raig.scale.set(22 * Math.max(1, d / 420), ALT, 1); this.nivell.value = Math.max(0, Math.log2(d * 0.0012 / 1.53)); this.detall.value = THREE.MathUtils.lerp(1, 0.6, THREE.MathUtils.smoothstep(d, 500, 2600));
   }
 }
 
-/** Per on es veu Hèlix: darrere de la vall, una mica a la dreta, amb la meitat de sota tapada per la lluna. */
-const HELIX = V(-Math.sin(0.708 - 0.27), Math.sin(-0.20), -Math.cos(0.708 - 0.27)).normalize();
-
-/** La prova: més gran i més a la dreta, que la vora esquerra es quedi on era i el raig tingui el cel fosc al darrere. */
-const HELIX_GRAN = V(-Math.sin(0.708 - 0.47), Math.sin(-0.16), -Math.cos(0.708 - 0.47)).normalize(), ALT_NOU = 640;
+/** Per on es veu Hèlix: darrere de la vall i a la dreta, que el raig tingui el cel fosc al darrere. I a quina alçada hi ha la nau d'on surt el raig. */
+const HELIX = V(-Math.sin(0.708 - 0.47), Math.sin(-0.16), -Math.cos(0.708 - 0.47)).normalize(), ALT = 640;
 
 function estels(net: THREE.UniformNode<"float", number>): THREE.Mesh {
   const N = 5200, pos = new Float32Array(N * 12), uvs = new Float32Array(N * 8), col = new Float32Array(N * 12), idx = new Uint32Array(N * 6), d = V(), a = V(), b = V(), pol = V(0.5, 0.62, -0.6).normalize();
