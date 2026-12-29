@@ -3,6 +3,7 @@ La làmina de siluetes de les finestres il·luminades (src/gris/finestra.ts, 169
 amb moviments de captura, en blanc sobre negre i una mica desenfocada, que és com es veu algú darrere d'un vidre glaçat.
 
     bash models/rocketbox.sh ; blender -b -P models/silueta.py            public/trastos/silueta.webp
+                               blender -b -P models/silueta.py -- --homes --qui=a (o b)   silueta-home-a.webp i -b.webp: els dos homes dels comptadors (1846)
 
 8 columnes i 4 files, d'1 × 2 m cada una (els peus, a 5 cm de la vora de baix): les dues de dalt, quieta i mirant al voltant, de cara; les dues de baix, un pas
 sencer (dues passes) de costat, caminant cap a +x.
@@ -20,20 +21,25 @@ def importa(f):
     abans = set(bpy.data.objects); bpy.ops.import_scene.fbx(filepath=f'{CACHE}/{f}.fbx'); S.render.fps = 30; return [o for o in bpy.data.objects if o not in abans]
 
 
-def persona(n, noms):
-    nous = importa(f'dona/{n}'); a = next(o for o in nous if o.type == 'ARMATURE'); m = next(o for o in nous if o.type == 'MESH'); a.animation_data_clear()
+def persona(n, noms, on='dona'):
+    nous = importa(f'{on}/{n}'); a = next(o for o in nous if o.type == 'ARMATURE'); m = next(o for o in nous if o.type == 'MESH'); a.animation_data_clear()
     bpy.ops.object.select_all(action='DESELECT'); a.select_set(True); m.select_set(True); bpy.context.view_layer.objects.active = a; bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
     import bmesh
     ids = {i for i, x in enumerate(m.data.materials) if any(k in x.name for k in noms)}; bm = bmesh.new(); bm.from_mesh(m.data); bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.material_index not in ids], context='FACES'); bm.to_mesh(m.data); bm.free()
     return a, m
 
 
-arm, cos = persona('Medical_Female_02', ('body',)); arm2, cap = persona('Female_Adult_09', ('head',))
-for m in cap.modifiers:
-    if m.type == 'ARMATURE': m.object = arm
-cap.parent = None; bpy.data.objects.remove(arm2)
+HOMES = '--homes' in sys.argv
+QUI = next((a[6:] for a in sys.argv if a.startswith('--qui=')), 'a')
+if HOMES:                                                    # tot el cos d'un de sol: el cabell curt ja va a la malla del cap
+    arm, cos = persona({'a': 'Male_Adult_04', 'b': 'Male_Adult_08'}[QUI], ('body', 'head'), 'home'); cap = None
+else:
+    arm, cos = persona('Medical_Female_02', ('body',)); arm2, cap = persona('Female_Adult_09', ('head',))
+    for m in cap.modifiers:
+        if m.type == 'ARMATURE': m.object = arm
+    cap.parent = None; bpy.data.objects.remove(arm2)
 blanc = bpy.data.materials.new('b'); blanc.use_nodes = True; T = blanc.node_tree; T.nodes.clear(); e = T.nodes.new('ShaderNodeEmission'); T.links.new(e.outputs[0], T.nodes.new('ShaderNodeOutputMaterial').inputs[0])
-for o in (cos, cap): o.data.materials.clear(); o.data.materials.append(blanc)
+for o in filter(None, (cos, cap)): o.data.materials.clear(); o.data.materials.append(blanc)
 orde = []; [orde.append(b) for b in [r for r in arm.data.bones if r.parent is None]]
 for b in orde: orde.extend(b.children)
 REST = {b.name: b.matrix_local.copy() for b in orde}; ARREL = 'Bip01 Pelvis'
@@ -55,17 +61,20 @@ def serie(fx, fila0, columna0, n, costat, trossos=1):
             pos[b.name] = Matrix.LocRotScale(t, q, None); bs = base.inverted() @ pos[b.name]; pb = arm.pose.bones[b.name]; pb.rotation_quaternion = bs.to_quaternion()
             if b.name == ARREL: pb.location = bs.translation
         # (mira cap a -y: de cara, la càmera és a -y; de costat, a -x, i camina cap a la dreta de la foto)
-        co.location = (-5, 0, .95) if costat else (0, -5, .95); co.rotation_euler = (Vector((0, 0, .95)) - co.location).to_track_quat('-Z', 'Y').to_euler()
+        # (la passa d'ells fa més d'un metre: una mica més lluny, 2,12 m d'alt, i centrada, perquè els peus no surtin de la casella; al joc s'engrandeix igual)
+        y, z = (-.045 if costat else 0, 1.007) if HOMES else (0, .95); c.ortho_scale = 2.12 if HOMES else 2.0
+        co.location = (-5, y, z) if costat else (0, -5, z); co.rotation_euler = (Vector((0, y, z)) - co.location).to_track_quat('-Z', 'Y').to_euler()
         f = f'{TMP}/x.png'; S.render.filepath = f; bpy.ops.render.render(write_still=True); im = bpy.data.images.load(f, check_existing=False); im.colorspace_settings.name = 'Non-Color'; a = np.array(im.pixels[:]).reshape(H, W, -1)[::-1, :, 0]; bpy.data.images.remove(im)
         i = columna0 + k; r, cc = fila0 + i // 8, i % 8; full[r * H:(r + 1) * H, cc * W:(cc + 1) * W] = a
     for o in nous: bpy.data.objects.remove(o, do_unlink=True)
 
 
-serie('f_idle_neutral_02', 0, 0, 8, False); serie('f_idle_look_around_02', 1, 0, 8, False); serie('f_walk_neutral', 2, 0, 16, True)
+if HOMES: serie('m_idle_neutral_02', 0, 0, 16, False); serie('m_walk_neutral_01', 2, 0, 16, True)
+else: serie('f_idle_neutral_02', 0, 0, 8, False); serie('f_idle_look_around_02', 1, 0, 8, False); serie('f_walk_neutral', 2, 0, 16, True)
 g = np.exp(-(np.arange(-7, 8) / 2.6) ** 2 / 2); g /= g.sum()                          # uns 2 cm de desenfocat, dins de cada casella
 for r in range(4):
     for k in range(8):
         a = full[r * H:(r + 1) * H, k * W:(k + 1) * W]
         for eix in (0, 1): a = np.apply_along_axis(lambda v: np.convolve(np.pad(v, 7, mode='edge'), g, 'valid'), eix, a)
         full[r * H:(r + 1) * H, k * W:(k + 1) * W] = a
-im = bpy.data.images.new('s', 8 * W, 4 * H); im.colorspace_settings.name = 'Non-Color'; px = np.ones((4 * H, 8 * W, 4)); px[..., :3] = full[::-1, :, None]; im.pixels.foreach_set(px.astype(np.float32).ravel()); S.render.image_settings.color_mode = 'RGB'; S.render.image_settings.file_format = 'WEBP'; S.render.image_settings.quality = 88; im.file_format = 'WEBP'; im.save_render(f'{FORA}/silueta.webp', scene=S); print('fet')
+im = bpy.data.images.new('s', 8 * W, 4 * H); im.colorspace_settings.name = 'Non-Color'; px = np.ones((4 * H, 8 * W, 4)); px[..., :3] = full[::-1, :, None]; im.pixels.foreach_set(px.astype(np.float32).ravel()); S.render.image_settings.color_mode = 'RGB'; S.render.image_settings.file_format = 'WEBP'; S.render.image_settings.quality = 88; im.file_format = 'WEBP'; im.save_render(f'{FORA}/silueta' + (f'-home-{QUI}' if HOMES else '') + '.webp', scene=S); print('fet')

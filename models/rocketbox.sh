@@ -14,6 +14,8 @@ for n in f_walk_neutral_01 f_walk_neutral f_walk_fast_01 f_walk_self-assured f_r
 # la dona dels nivells (models/dona.py): el cos d'una i el cap de l'altra
 mkdir -p cache/dona; for a in Professions/Medical_Female_02:f153:body Adults/Female_Adult_09:f009:head Adults/Female_Adult_09:f009:opacity; do IFS=: read -r on c t <<< "$a"; n=${on#*/}
   baixa "$R/Avatars/$on/Export/$n.fbx" "cache/dona/$n.fbx"; baixa "$R/Avatars/$on/Textures/${c}_${t}_color.tga" "cache/dona/${t}.tga"; [ $t = opacity ] || baixa "$R/Avatars/$on/Textures/${c}_${t}_normal.tga" "cache/dona/${t}_n.tga"; done
+# els dos homes dels comptadors (models/silueta.py -- --homes)
+mkdir -p cache/home; for n in Male_Adult_04 Male_Adult_08; do baixa "$R/Avatars/Adults/$n/Export/$n.fbx" cache/home/$n.fbx; done
 # la ronda de la Kessel (models/ronda.py): les textures del cos de l'esquelet i els moviments d'home
 mkdir -p cache/ronda; baixa "$R/Avatars/Adults/Female_Adult_04/Textures/f004_body_color.tga" cache/ronda/body.tga; baixa "$R/Avatars/Adults/Female_Adult_04/Textures/f004_body_normal.tga" cache/ronda/body_n.tga
 baixa "$R/Animations/all_animations_max_motextr_xy/m_walk_neutral_01.max.fbx" cache/anim/m_walk_neutral_01.fbx; baixa "$R/Animations/all_animations_max_motextr_static/m_idle_neutral_02.max.fbx" cache/anim/m_idle_neutral_02.fbx

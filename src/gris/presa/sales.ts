@@ -73,8 +73,9 @@ function rotul(scene: THREE.Object3D, text: string, p: THREE.Vector3, w: number,
 }
 
 /** La gent de la Kessel no es veu mai: només una ombra desenfocada. Dreta o asseguda. */
-export function ombra(scene: THREE.Object3D, seu: boolean, esquena = false): THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicNodeMaterial> {
-  if (typeof window !== 'undefined') return seu ? ombraSeu(scene, esquena) : ombraDreta(scene);
+/** `home`: un dels dos homes dels comptadors (1846); si no, la dona de sempre. */
+export function ombra(scene: THREE.Object3D, seu: boolean, esquena = false, home?: 'a' | 'b'): THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicNodeMaterial> {
+  if (typeof window !== 'undefined') return seu ? ombraSeu(scene, esquena) : ombraDreta(scene, home);
   const c = document.createElement('canvas'); c.width = 256; c.height = 384; const g = c.getContext('2d')!; g.filter = 'blur(9px)'; g.fillStyle = '#000';
   g.beginPath(); g.ellipse(128, 74, 34, 43, 0, 0, 7); g.fill(); g.fillRect(114, 100, 28, 40); g.beginPath(); g.roundRect(66, 128, 124, 250, 44); g.fill();
   const m = new THREE.Mesh(new THREE.PlaneGeometry(1.25, 1.88), new THREE.MeshBasicNodeMaterial({ map: new THREE.CanvasTexture(c), transparent: true, opacity: 0.72, depthWrite: false, side: THREE.DoubleSide })); m.renderOrder = 4; scene.add(m); return m;
@@ -108,9 +109,9 @@ function fum(scene: THREE.Object3D, p: THREE.Vector3, llavor: number): THREE.Mes
   o.onBeforeRender = (_r, _s, cam) => { o.rotation.y = Math.atan2(cam.position.x - p.x, cam.position.z - p.z); }; return o;
 }
 /** L'ombra d'algú dret o que passa: la silueta d'una persona de debò (models/silueta.py), que camina quan es mou i mira al voltant quan no (1706). */
-function ombraDreta(scene: THREE.Object3D): THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicNodeMaterial> {
+function ombraDreta(scene: THREE.Object3D, home?: 'a' | 'b'): THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicNodeMaterial> {
   const on = uniform(new THREE.Vector4(0, 0, 0, 1)), mat = new THREE.MeshBasicNodeMaterial({ color: '#000000', transparent: true, opacity: 0.72, depthWrite: false, side: THREE.DoubleSide }), l = vec2(uv().x.sub(0.5).mul(on.w).add(0.5).clamp(0.01, 0.99), uv().y.clamp(0.005, 0.995));
-  const casella = (i: any): any => texture(silueta(), vec2(i.mod(8).add(l.x).div(8), float(3).sub(i.div(8).floor()).add(l.y).div(4))).r; mat.opacityNode = mix(casella(on.x), casella(on.y), on.z).mul(materialOpacity) as any;
+  const casella = (i: any): any => texture(silueta(home), vec2(i.mod(8).add(l.x).div(8), float(3).sub(i.div(8).floor()).add(l.y).div(4))).r; mat.opacityNode = mix(casella(on.x), casella(on.y), on.z).mul(materialOpacity) as any;
   const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 2).translate(0, 0.01, 0), mat), abans = new THREE.Vector3(1e9), ara = new THREE.Vector3(), q = new THREE.Vector3(); let t0 = 0, pas = 0, quieta = 0, anant = 0; m.renderOrder = 4; scene.add(m);
   m.onBeforeRender = () => {
     const t = tempsJoc() / 1000, dt = Math.min(0.1, t - t0); t0 = t; if (dt <= 0) return; m.getWorldPosition(ara); const d = q.copy(ara).sub(abans), v = d.length(); abans.copy(ara);
@@ -236,8 +237,8 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
   const rodaF = roda(scene, V(26.3, 3.46, 2.38)); rodaF.scale.setScalar(0.92);
   const quadrant = new THREE.Group(), fletxa = new THREE.Group(); quadrant.position.set(26.3, 3.74, 1.98); quadrant.rotation.x = -INCLINA; scene.add(quadrant); quadrant.add(fletxa); fletxa.position.z = 0.02;
   { const m = new THREE.MeshStandardNodeMaterial({ color: new THREE.Color('#c9a43a') }), a = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.05, 0.012), m), p = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.12, 4).rotateZ(-Math.PI / 2).scale(1, 1, 0.1), m); a.position.x = -0.03; p.position.x = 0.12; fletxa.add(a, p); }
-  placa(scene, T.retols.entrada, V(19.5, 3.95, 2.15), 0.9, 0.24); placa(scene, T.retols.aFora, V(24.85, 3.62, 0.02), 0.8, 0.24); placa(scene, T.retols.alPes, V(27.5, 3.33, 2.2), 1.5, 0.24); placa(scene, T.retols.bomba, V(30.3, 4.05, 2.3), 0.8, 0.24);
-  cx(32.2, 32.5, 2, 4.2, 0.3, 0.6, '#23211e', false); const nivell = peca(scene, new THREE.BoxGeometry(0.2, 1, 0.06), '#4fb0c8', V(32.0, 3, 1)); nivell.position.set(32.35, 2.1, 0.64); placa(scene, T.retols.diposit, V(32.35, 4.35, 0.6), 0.6, 0.2);
+  placa(scene, T.retols.aFora, V(24.85, 3.62, 0.02), 0.8, 0.24); placa(scene, T.retols.alPes, V(27.5, 3.33, 2.2), 1.5, 0.24);
+  cx(32.2, 32.5, 2, 4.2, 0.3, 0.6, '#23211e', false); const nivell = peca(scene, new THREE.BoxGeometry(0.2, 1, 0.06), '#4fb0c8', V(32.0, 3, 1)); nivell.position.set(32.35, 2.1, 0.64);
   pas(33.3, 34.7, 2, 2.4, 4.4);
 
   // ---- El muntacàrregues: la gàbia, el cable i el dipòsit ----
@@ -278,24 +279,20 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
   rellotge(22, 14.1, 0.5, T.retols.ferrum, 2.5); rellotge(31.6, 14.1, 0.4, T.retols.terra2, 2); for (let i = 0; i < 5; i++) rellotge([23.1, 25.2, 25.2, 27.8, 27.8][i], [14.6, 14.6, 13.4, 14.6, 13.4][i], 0.2, `${T.retols.pou} ${[11, 12, 14, 15, 16][i]}`, 0.4 + i * 0.2);
   // les palanques giren des de l'eix, a la base (abans, pel mig)
   const bancs = [24, 26.5, 29.6].map((x) => palancaBanc(scene, x, 12.5, 0.5, TOCA)), palanques = bancs.map((p) => p.pal), basesPalanca = bancs.map((p) => p.base);
-  placa(scene, T.retols.avis, V(32.97, 14.3, 5.36), 1.5, 0.54, { ry: -Math.PI / 2 });      // (a la paret que mira la càmera; a la del costat quedava de biaix i no es llegia, 1670)
-  // (1578) el preu del litre, a la paret del fons: puja quan s'atura un pou. I a sota, la regla de la casa
+  // (1578) el preu del litre, a la paret del fons: puja quan s'atura un pou.
   const preu = marcador(scene, T.retols.preu, V(32.97, 14.0, 1.25), -Math.PI / 2);
-  placa(scene, T.retols.val, V(32.97, 13.24, 1.25), 1.3, 0.36, { ry: -Math.PI / 2 });
   cx(28, 30.9, 12, 13.8, 4.35, 4.95, '#66707a'); cx(28, 28.55, 12, 13.8, 4.95, FONS, '#66707a');      // (1836) en L: el racó no es veu ni des del menjador ni des de la porta de la gàbia
   const timbre = peca(scene, new THREE.SphereGeometry(0.13), '#6b2a1e', V(20.1, 14.75, 4.9));
-  const portaMenjador = solta(19.75, 19.9, 12, 14.35, 4.05, 5.75, '#a4553f'), ull = vidre(scene, 0.9, 0.8, V(20.02, 13.65, 4.9), Math.PI / 2, 0.95, 0.9), ombraPorta = ombra(scene, false); ombraPorta.position.set(20.04, 13.5, 4.9); ombraPorta.rotation.y = Math.PI / 2; ombraPorta.scale.set(0.5, 0.42, 1);
-  const passen = [ombra(scene, false), ombra(scene, false)]; for (const o of passen) { o.rotation.y = Math.PI; o.scale.setScalar(1.45); o.visible = false; }
+  const portaMenjador = solta(19.75, 19.9, 12, 14.35, 4.05, 5.75, '#a4553f'), ull = vidre(scene, 0.9, 0.8, V(20.02, 13.65, 4.9), Math.PI / 2, 0.95, 0.9), ombraPorta = ombra(scene, false, false, 'a'); ombraPorta.position.set(20.04, 13.5, 4.9); ombraPorta.rotation.y = Math.PI / 2; ombraPorta.scale.set(0.53, 0.445, 1);
+  const passen = [ombra(scene, false, false, 'a'), ombra(scene, false, false, 'b')]; for (const o of passen) { o.rotation.y = Math.PI; o.scale.setScalar(1.54); o.visible = false; }
   pas(18.3, 19.7, 12, 4.1, 5.7, 2.4);
 
   // ---- 5 · El menjador, darrere d'un vidre glaçat ----
   terra(1, 18, 12); sostre(1, 18, 15.4); pX(18, 12, 15.4, 0, FONS, [4.1, 5.7, 2.3], true); pX(0.7, 12, 15.4, 0, FONS, [3.7, 6.2, 2.6], true); pZ(-G, 12, 15.4, 1, 18); pZ(FONS, 12, 15.4, 1, 18);
   for (const [x0, x1] of [[1, 9], [10.4, 18]]) { cx(x0, x1, 12, 12.9, 3.5, 3.6, FERRO); cx(x0, x1, 14.6, 15.4, 3.5, 3.6, FERRO); vidre(scene, x1 - x0, 1.7, V((x0 + x1) / 2, 13.75, 3.55), 0, 0.55, 0.08); const s = solta(x0, x1, 12.9, 14.6, 3.5, 3.6, FERRO); s.mesh.visible = false; }
   cx(9, 10.4, 14.4, 15.4, 3.5, 3.6, FERRO);
-  // el vidre ja no és una placa blanca: perfils i bastiment (cuits amb la sala, models/sales.py; 1718), el nom pintat, i un cartell de la Kessel a dins (1378)
-  rotul(scene, T.retols.menjador, V(14.4, 14.1, 3.6), 1.4, 0.22, 0, '#3b4a52', 0.8); rotul(scene, T.retols.menjador, V(14.4, 14.1, 3.5), 1.4, 0.22, Math.PI, '#3b4a52', 0.8);
+  // el vidre ja no és una placa blanca: perfils i bastiment (cuits amb la sala, models/sales.py; 1718), i un cartell de la Kessel a dins (1378)
   placa(scene, T.retols.nivellDiem, V(13.5, 13.9, FONS - 0.03), 1.1, 0.8, { ry: Math.PI, fons: '#d9cfb3', tinta: '#5a2a1e' });
-  placa(scene, T.retols.torns, V(16.6, 13.7, FONS - 0.03), 0.8, 0.45, { ry: Math.PI });
   cx(1.2, 2.9, 12, 12.9, 0, 0.65, '#d2cdbf');                                                                  // la cuineta del menjador
   // (1838) els mobles nous (models/sales.py, `cantina`): el taulell, la nevera, la tauleta amb les dues cadires i les jaquetes
   for (const [x0, x1, h, z0, z1] of [[12, 14.8, 0.95, 0, 1.2], [17.1, 17.8, 1.4, 0, 0.95], [15.42, 16.08, 0.75, 1.87, 2.53], [15.02, 15.42, 0.9, 2.1, 2.5], [16.3, 16.7, 0.9, 1.68, 2.08], [17.62, 18, 1.8, 1.65, 2.75]]) solta(x0, x1, 12, 12 + h, z0, z1, FUSTA).mesh.visible = false;

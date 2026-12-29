@@ -17,9 +17,11 @@ export interface Finestra {
   viva: boolean;
 }
 
-let lamina: THREE.Texture | undefined;
-/** La làmina de siluetes (models/silueta.py). També la fa servir `ombra`, a presa/sales.ts. */
-export const silueta = (): THREE.Texture => { if (!lamina) { lamina = typeof window === 'undefined' ? new THREE.Texture() : new THREE.TextureLoader().load('trastos/silueta.webp'); lamina.generateMipmaps = false; lamina.minFilter = THREE.LinearFilter; } return lamina; };
+const lamines = new Map<string, THREE.Texture>();
+/** La làmina de siluetes (models/silueta.py): una dona o, amb `home`, un dels dos homes dels comptadors (1846). També la fa servir `ombra`, a presa/sales.ts. */
+export const silueta = (home?: 'a' | 'b'): THREE.Texture => {
+  const n = home ? `silueta-home-${home}` : 'silueta'; let t = lamines.get(n); if (!t) { t = typeof window === 'undefined' ? new THREE.Texture() : new THREE.TextureLoader().load(`trastos/${n}.webp`); t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; lamines.set(n, t); } return t;
+};
 
 /** `p`: el centre, a tocar de la paret; `gir`: cap on mira (0, cap a +z). `peus`: a quina alçada, des del centre, té els peus la figura. `marc`: el model. */
 export function finestraGent(scene: THREE.Object3D, p: THREE.Vector3, w: number, h: number, o: { gir?: number; peus: number; marc: string; alt?: number; terra?: number; recorregut?: number; llum?: number }): Finestra {
