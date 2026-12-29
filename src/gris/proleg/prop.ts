@@ -26,6 +26,8 @@ export class Prop {
   readonly rellotges = [0.5, 0.62, 0.71, 0.83, 0.3];
   /** Si hi ha corrent: els llums del quadre. */
   corrent = 1; alarma = 0; fre = 0; gas = 0; freCrida = 0; motor = 1; plou = 0;
+  /** Al gravat, què es veu vermell (0–1): el fre i l'agulla de l'aigua. */
+  roig(quin: 0 | 1, k: number): void { for (const o of quin ? this.agulles[AIGUA].children : [this.p.fre]) o.userData.roig = k; }
   private agulles: THREE.Object3D[] = []; private llums: THREE.Mesh[] = []; private p!: Record<string, THREE.Mesh>;
   private sol = new THREE.DirectionalLight(0xffdcb0, 4.6); private cel = new THREE.HemisphereLight(0x9fb0c8, 0x6a5a52, 0.32); private quadre = new THREE.PointLight(0xffb060, 0.10, 1.1, 1.6); private vermell = new THREE.PointLight(0xff3a20, 0, 2.2, 1.4); private llumFre = new THREE.PointLight(0xff6a40, 0, 0.8, 1.5);
   private gotes!: THREE.InstancedMesh; private gotaT: number[] = []; private gotaOn: THREE.Vector3[] = []; private quantes = 0;
@@ -52,7 +54,7 @@ export class Prop {
     for (const s of [-1, 1]) {
       const m = new THREE.MeshBasicNodeMaterial({ ...SUMA, side: THREE.DoubleSide }), v = uv().y;
       m.colorNode = vec3(0.30, 0.62, 1).mul(exp(v.oneMinus().mul(-5)).mul(0.42)).add(vec3(1, 0.85, 0.65).mul(exp(v.oneMinus().mul(-15)).mul(0.7))).mul(smoothstep(0, 0.5, v)).mul(dot(normalWorld, cameraPosition.sub(positionWorld).normalize()).abs().pow(1.4)).mul(this.toveres); const g = new THREE.CylinderGeometry(0.06, 0.40, 3.2, 28, 8, true); g.rotateX(Math.PI / 2); const f = new THREE.Mesh(g, m);
-      f.position.set(s * 2.03, 0.07, 3.55); this.nau.add(f); const d = new THREE.Mesh(new THREE.CircleGeometry(0.40, 28), new THREE.MeshBasicNodeMaterial()); (d.material as THREE.MeshBasicNodeMaterial).colorNode = mix(vec3(1.5, 1.35, 1.15), vec3(0.14, 0.34, 0.75), smoothstep(0.1, 1, uv().sub(0.5).mul(2).length())).mul(this.toveres).add(vec3(0.006)); d.position.set(s * 2.03, 0.07, 1.88); this.nau.add(d);
+      f.position.set(s * 2.03, 0.07, 3.55); f.userData.senseLinia = true; this.nau.add(f); const d = new THREE.Mesh(new THREE.CircleGeometry(0.40, 28), new THREE.MeshBasicNodeMaterial()); (d.material as THREE.MeshBasicNodeMaterial).colorNode = mix(vec3(1.5, 1.35, 1.15), vec3(0.14, 0.34, 0.75), smoothstep(0.1, 1, uv().sub(0.5).mul(2).length())).mul(this.toveres).add(vec3(0.006)); d.position.set(s * 2.03, 0.07, 1.88); this.nau.add(d);
     }
     this.fePara(); this.nau.visible = false;
   }
@@ -81,7 +83,7 @@ export class Prop {
   treuGotes(): void { this.quantes = this.gotes.count = 0; }
   private feCristalls(): void {
     const N = 340, m = new THREE.MeshBasicNodeMaterial({ ...SUMA, side: THREE.DoubleSide }), q = uv().sub(0.5).mul(2); m.colorNode = vec3(0.9, 0.95, 1).mul(exp(dot(q, q).mul(-5))).mul(1.1);
-    this.cristalls = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), m, N); this.cristalls.frustumCulled = false; this.cristalls.visible = false; this.scene.add(this.cristalls);
+    this.cristalls = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), m, N); this.cristalls.userData.senseLinia = true; this.cristalls.frustumCulled = false; this.cristalls.visible = false; this.scene.add(this.cristalls);
     for (let i = 0; i < N; i++) this.grans.push(V(Math.random() * 26 - 13, Math.random() * 18 - 9, -Math.random() * 44));
   }
   private fePara(): void {
@@ -90,7 +92,7 @@ export class Prop {
     };
     for (let i = 0; i < n * 4; i++) for (let j = 0; j < m; j++) { const c = C[Math.floor(i / 4) % 2]; for (const [u, v] of [[0, 0], [0, 1], [1, 0], [1, 0], [0, 1], [1, 1]]) { const p = punt(i + u, j + v); pos.push(p.x, p.y, p.z); col.push(c.r, c.g, c.b); } }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.computeVertexNormals();
-    const seda = new THREE.MeshStandardNodeMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.85 }); seda.emissiveNode = color('#5a3a30').mul(0.35); this.seda = new THREE.Mesh(g, seda); this.seda.castShadow = true; this.para.add(this.seda);
+    const seda = new THREE.MeshStandardNodeMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.85 }); seda.emissiveNode = color('#5a3a30').mul(0.35); this.seda = new THREE.Mesh(g, seda); this.seda.castShadow = true; this.seda.userData.roig = 0.85; this.para.add(this.seda);
     const l: number[] = []; for (let i = 0; i < n; i++) { const p = punt(i * 4, m); l.push(p.x, p.y, p.z, 0, -8.2, 0); } const gl = new THREE.BufferGeometry(); gl.setAttribute('position', new THREE.Float32BufferAttribute(l, 3)); this.cordes = new THREE.LineSegments(gl, new THREE.LineBasicMaterial({ color: 0xd9cfb8 })); this.para.add(this.cordes);
     this.para.visible = false; this.nau.add(this.para);
   }
