@@ -1,21 +1,25 @@
 /**
- * La moto de la guàrdia (1844): sense rodes, va a un pam de terra i també per sobre de l'aigua. PROVA EN CAIXES GRISES: el model és provisional.
+ * La moto de la Kessel (1844): sense rodes, va a dos pams de terra i també per sobre de l'aigua. El model és «La Libèl·lula» (models/moto.py).
  * Es porta com la bici: el ratolí diu cap on. Pesa i derrapa una mica (més a l'aigua), i salta quan el terra se'n va de sota. No té cos de Rapier mentre
  * va: uns raigs diuen on és el terra i si hi ha una paret al davant, i l'Iri hi va a sobre (Bruna.posaBici).
  */
 import * as THREE from 'three/webgpu';
 import RAPIER from '@dimforge/rapier3d-compat';
 import type { Bruna, Entrada, Muntada } from '../bruna';
+import { S as suau, avanca, cami, campana, gira, munta, passa, turmells, type Tram } from './munta';
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z), M = THREE.MathUtils;
 const VOLTA = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 const F = RAPIER.QueryFilterFlags.EXCLUDE_KINEMATIC | RAPIER.QueryFilterFlags.EXCLUDE_SENSORS;
 /** A quina alçada va (m), aparcada i en marxa; i les velocitats (m/s): de passeig, a fons (Maj), i el màxim entre cases. */
-const ALT = { quieta: 0.16, va: 0.42 }, VEL = { va: 10, fons: 15, poble: 8.5 }, CAU = 8, BOT = 6;
+const ALT = { quieta: -0.055, aigua: 0.1, va: 0.34 }, VEL = { va: 10, fons: 15, poble: 8.5 }, CAU = 8, BOT = 6;
 /** El que pot pujar de cop (un graó, una pedra) i mitja llargada i mitja amplada. */
-const GRAO = 0.75, LLARG = 1.15, AMPLE = 0.42;
+const GRAO = 0.75, LLARG = 1.25, AMPLE = 0.46;
 /** On va l'Iri: el cul, les mans i els peus (davant, +z). */
-const SEIENT = V(0, 0.93, -0.22), MANS = [V(0.33, 1.06, 0.4), V(-0.33, 1.06, 0.4)], PEUS = [V(0.27, 0.3, 0.02), V(-0.27, 0.3, 0.02)];
+const SEIENT = V(0, 0.97, -0.25), MANS = [V(0.34, 1.05, 0.27), V(-0.34, 1.05, 0.27)], PEUS = [V(0.21, 0.375, 0.1), V(-0.21, 0.375, 0.1)];
+/** Els punts de gir (moto.py): el tub de la direcció, i els eixos de les dues hèlixs. */
+const CAP = V(0, 0.765, 0.507), CAPDIR = V(0, 1, -0.27).normalize(), EIX_D = V(0, 0.36, 0.86), EIX_T = V(0, 0.36, -0.80), Y = V(0, 1, 0);
+export type PecaMoto = 'cos' | 'direccio' | 'helix_d' | 'helix_t' | 'calor_d' | 'calor_t' | 'far' | 'cua';
 
 export class Moto {
   readonly grup = new THREE.Group(); readonly pos = V(0, 0, 0); readonly vel = V(0, 0, 0); rumb = 0;
@@ -26,35 +30,77 @@ export class Moto {
   cop = 0; aterra = 0; /** Quant empeny (0–1). */ motor = 0;
   /** A on pot anar (main.ts): fals, i es queda on era. */
   potAnar: (p: THREE.Vector3) => boolean = () => true;
-  private vy = 0; private gir = 0; private w = 0; private de: THREE.Vector3 | null = null; private deT = 0; private frena = false; private alt = ALT.quieta; private aire = 0; private t = 0;
-  private cap = 0; private roll = 0; private direccio = new THREE.Group(); private cos: RAPIER.RigidBody; private xoc: RAPIER.Collider; private llums: THREE.MeshStandardNodeMaterial;
+  private vy = 0; private gir = 0; private w = 0; private tram: Tram | null = null; private U = munta(); private voltes = 0; private sola: THREE.Vector3 | null = null; private solaT = 0; private frena = false; private alt = ALT.quieta; private aire = 0; private t = 0;
+  private cap = 0; private roll = 0; private dir = 0; private direccio = new THREE.Group(); private hd = new THREE.Group(); private ht = new THREE.Group(); private cos: RAPIER.RigidBody; private xoc: RAPIER.Collider; private brilla: { m: THREE.MeshStandardNodeMaterial; de: number; a: number }[] = [];
   private m: Muntada = { seient: V(0, 0, 0), mans: [V(0, 0, 0), V(0, 0, 0)], pedals: [V(0, 0, 0), V(0, 0, 0)], gir: new THREE.Quaternion(), w: 0, peu: 0, terra: V(0, 0, 0), talo: [0.1, 0.1] };
 
   constructor(private mon: RAPIER.World, private bruna: Bruna, private aigua: (x: number, z: number) => number, escena: THREE.Object3D) {
-    this.cos = mon.createRigidBody(RAPIER.RigidBodyDesc.fixed()); this.xoc = mon.createCollider(RAPIER.ColliderDesc.cuboid(0.3, 0.42, 1.1).setTranslation(0, 0.5, 0), this.cos); this.xoc.setEnabled(false);
-    const gris = new THREE.MeshStandardNodeMaterial({ color: '#8b8f92', roughness: 0.6 }), fosc = new THREE.MeshStandardNodeMaterial({ color: '#3c4043', roughness: 0.7 });
-    this.llums = new THREE.MeshStandardNodeMaterial({ color: '#30383a', emissive: '#ffb066', emissiveIntensity: 0 });
-    const caixa = (pare: THREE.Object3D, w: number, h: number, l: number, x: number, y: number, z: number, m: THREE.Material, rx = 0) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, l), m); o.position.set(x, y, z); o.rotation.x = rx; o.castShadow = true; pare.add(o); };
-    const g = this.grup; caixa(g, 0.44, 0.3, 1.5, 0, 0.42, -0.1, gris); caixa(g, 0.34, 0.24, 0.75, 0, 0.5, 0.85, gris, 0.28); caixa(g, 0.3, 0.16, 0.85, 0, 0.76, -0.32, fosc); caixa(g, 0.34, 0.34, 0.4, 0, 0.74, 0.32, gris, -0.4); caixa(g, 0.26, 0.12, 0.5, 0, 0.78, -0.95, gris, 0.25);
-    for (const s of [1, -1]) { caixa(g, 0.2, 0.12, 0.5, s * 0.3, 0.24, 0.02, fosc); caixa(g, 0.16, 0.16, 0.6, s * 0.34, 0.3, 0.72, fosc); caixa(g, 0.16, 0.16, 0.6, s * 0.34, 0.3, -0.78, fosc); }
-    for (const [x, z] of [[0.34, 0.72], [-0.34, 0.72], [0.34, -0.78], [-0.34, -0.78]]) caixa(g, 0.12, 0.02, 0.5, x, 0.21, z, this.llums);
-    this.direccio.position.set(0, 0.96, 0.42); caixa(this.direccio, 0.78, 0.04, 0.04, 0, 0.1, 0, fosc); caixa(this.direccio, 0.05, 0.22, 0.05, 0, 0, 0.03, fosc); g.add(this.direccio); g.visible = false; escena.add(g);
+    this.cos = mon.createRigidBody(RAPIER.RigidBodyDesc.fixed()); this.xoc = mon.createCollider(RAPIER.ColliderDesc.cuboid(0.42, 0.45, 1.2).setTranslation(0, 0.5, 0), this.cos); this.xoc.setEnabled(false);
+    this.grup.visible = false; escena.add(this.grup);
+  }
+  /** Les peces de moto.py: la forquilla i la carcassa del davant giren amb el manillar, i les pales, dins de cada carcassa. */
+  munta(p: Record<PecaMoto, THREE.Mesh>): void {
+    const llum = (o: THREE.Mesh, c: string, de: number, a: number) => { const m = new THREE.MeshStandardNodeMaterial({ color: '#241c18', roughness: 0.6, emissive: c, emissiveIntensity: 0 }); o.material = m; o.castShadow = false; this.brilla.push({ m, de, a }); };
+    llum(p.calor_d, '#ff7a30', 0.8, 3.2); llum(p.calor_t, '#ff7a30', 0.8, 3.2); llum(p.far, '#ffe2b0', 1.6, 2.2); llum(p.cua, '#ff2a14', 1.2, 1.8);
+    const { direccio, hd, ht } = this; for (const o of [p.direccio, p.calor_d, p.far]) { o.position.sub(CAP); direccio.add(o); } direccio.position.copy(CAP);
+    p.helix_d.position.sub(EIX_D); hd.add(p.helix_d); hd.position.copy(EIX_D).sub(CAP); direccio.add(hd); p.helix_t.position.sub(EIX_T); ht.add(p.helix_t); ht.position.copy(EIX_T);
+    this.grup.add(p.cos, p.calor_t, p.cua, direccio, ht);
   }
 
   get v(): number { return Math.hypot(this.vel.x, this.vel.z); }
-  get enfilant(): boolean { return !!this.de; }
+  get enfilant(): boolean { return !!this.tram; }
 
   /** El que té a sota: el terra (o l'obra) que toca un raig des d'una mica més amunt, o l'aigua. */
   private sota(x: number, z: number, y: number): { y: number; aigua: boolean } {
-    const h = this.mon.castRay(new RAPIER.Ray({ x, y: y + 1.3, z }, { x: 0, y: -1, z: 0 }), 90, true, F, undefined, this.xoc), t = h ? y + 1.3 - h.timeOfImpact : -Infinity, a = this.aigua(x, z);
-    return a > t ? { y: a, aigua: true } : { y: h ? t : y - 90, aigua: false };
+    const raig = (de: number) => { const h = this.mon.castRay(new RAPIER.Ray({ x, y: de, z }, { x: 0, y: -1, z: 0 }), 90, true, F, undefined, this.xoc); return h ? de - h.timeOfImpact : null; }, a = this.aigua(x, z);
+    const t = raig(y + 1.3) ?? raig(y + 80) ?? y;      // (si a sota no hi ha res, és que ha quedat colgada: el terra és amunt)
+    return a > t ? { y: a, aigua: true } : { y: t, aigua: false };
   }
 
   aparca(p: THREE.Vector3, rumb: number): void {
-    this.hiEs = true; this.grup.visible = true; this.rumb = rumb; this.vel.set(0, 0, 0); this.vy = 0; this.gir = this.roll = 0; this.alt = ALT.quieta; this.pos.copy(p); this.pos.y = this.sota(p.x, p.z, p.y).y + this.alt; this.pinta(0); this.fixa();
+    this.hiEs = true; this.grup.visible = true; this.rumb = rumb; this.vel.set(0, 0, 0); this.vy = 0; this.gir = this.roll = 0; this.alt = ALT.quieta; this.pos.copy(p); const s = this.sota(p.x, p.z, p.y); this.aLAigua = s.aigua; this.alt = this.altQuieta(); this.pos.y = s.y + this.alt; this.motor = 0; this.assenta(1); this.pinta(0); this.fixa();
   }
+  private altQuieta(): number { return this.aLAigua ? ALT.aigua : ALT.quieta; }
   private fixa() { this.cos.setTranslation(this.pos, true); this.cos.setRotation(new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), this.rumb), true); this.xoc.setEnabled(true); }
-  puja(): void { if (this.muntada || !this.hiEs) return; this.muntada = true; this.frena = false; this.xoc.setEnabled(false); this.de = this.bruna.pos.clone(); this.deT = 0; this.w = 0; }
+  puja(): void {
+    if (this.muntada || !this.hiEs || this.sola) return; const b = this.bruna; this.muntada = true; this.frena = false; this.xoc.setEnabled(false); this.w = 0; this.gir = 0; this.vel.set(0, 0, 0); this.vy = 0; this.aire = 0;
+    const s = this.bandaDe(b.pos), gira_ = Math.abs(VOLTA(b.rumb - this.rumb)), lluny = b.pos.distanceTo(this.alCostat(s, 0.38, -0.1));
+    this.tram = { baixa: false, P: b.pos.clone(), rumb: b.rumb, peus: b.comencaMunta(), s, t: 0, prep: M.clamp(Math.max(gira_ / 4.5, lluny / 1.6), 0.3, 1.1), dura: 1.05 };
+  }
+  /** Se'n va tota sola cap a `a`, i quan ja és lluny desapareix. */
+  torna(a: THREE.Vector3): void { if (this.muntada || !this.hiEs) return; this.sola = a.clone(); this.solaT = 0; this.frena = false; this.vel.set(0, 0, 0); this.vy = 0; this.aire = 0; this.xoc.setEnabled(false); }
+  get marxant(): boolean { return !!this.sola; }
+  treu(): void { this.hiEs = this.grup.visible = false; this.sola = null; this.motor = 0; this.xoc.setEnabled(false); }
+  private bandaDe(p: THREE.Vector3): 1 | -1 { return (p.x - this.pos.x) * Math.cos(this.rumb) - (p.z - this.pos.z) * Math.sin(this.rumb) >= 0 ? 1 : -1; }
+  private alCostat(s: number, x: number, z: number): THREE.Vector3 {
+    const a = Math.sin(this.rumb), c = Math.cos(this.rumb), p = V(this.pos.x + c * s * x + a * z, this.pos.y, this.pos.z - a * s * x + c * z), h = this.mon.castRay(new RAPIER.Ray({ x: p.x, y: p.y + 1, z: p.z }, { x: 0, y: -1, z: 0 }), 3.5, true, F, undefined, this.xoc);
+    p.y = h ? p.y + 1 - h.timeOfImpact : this.pos.y - this.alt; return p;
+  }
+  /** Aparcada, segueix el pendent del terra (l'aigua és plana). */
+  private assenta(k: number) {
+    const s = Math.sin(this.rumb), c = Math.cos(this.rumb), y = (d: number, l: number) => this.sota(this.pos.x + s * d + c * l, this.pos.z + c * d - s * l, this.pos.y).y;
+    this.cap += (-M.clamp(Math.atan2(y(0.85, 0) - y(-0.8, 0), 1.65), -0.6, 0.6) - this.cap) * k; this.roll += (M.clamp(Math.atan2(y(0, 0.35) - y(0, -0.35), 0.7), -0.4, 0.4) - this.roll) * k;
+  }
+  /**
+   * Pujar-hi, o baixar-ne (el mateix, enrere), com a la bici: s'hi posa al costat, entre les dues carcasses, agafa el manillar, passa la cama de fora per
+   * damunt de la cua i s'asseu; l'altre peu va a l'estrep quan la moto s'engega i s'aixeca.
+   */
+  private pasTram(dt: number, q: Tram): void {
+    const b = this.bruna, { a, v, fet } = avanca(q, dt), U = this.U, s = q.s, g = this.grup;
+    this.w = suau(v, 0.3, 0.85); const enlaira = suau(v, 0.72, 1), so = this.sota(this.pos.x, this.pos.z, this.pos.y); this.aLAigua = so.aigua; this.alt = M.lerp(this.altQuieta(), ALT.va, enlaira); this.pos.y = so.y + this.alt; this.motor = Math.max(0.3 * suau(v, 0.6, 0.9), this.motor * Math.exp(-dt * 3));
+    this.assenta(1 - Math.exp(-dt * 6)); this.pinta(dt);
+    const C = this.alCostat(s, 0.38, -0.1), k = suau(a, 0, 1); b.posaBici(q.P.clone().lerp(C, k).lerp(this.pos, suau(v, 0.12, 0.8)), dt); b.rumb = gira(q.rumb, this.rumb, k);
+    const fora = s > 0 ? 1 : 0, dins = 1 - fora, enTerra = (x: number, z: number) => this.alCostat(s, x, z).add(V(0, b.turmell - 0.03, 0)), quiet = enTerra(0.37, 0.02), surt = enTerra(0.4, -0.22), Fo = U.peus[fora], D = U.peus[dins];
+    const esq = V(Math.cos(this.rumb), 0, -Math.sin(this.rumb)), davant = V(Math.sin(this.rumb), 0, Math.cos(this.rumb)), L = (x: number, y: number, z: number) => g.localToWorld(V(s * x, y, z)), p = M.clamp((v - 0.06) / 0.7, 0, 1);
+    Fo.on.copy(v > 0 ? cami([surt, L(0.5, 0.8, -0.5), L(0.24, 1.12, -0.66), L(-0.12, 1.14, -0.62), L(-0.38, 0.8, -0.28), L(-0.24, 0.47, -0.02)], M.lerp(p, suau(p, 0, 1), 0.6)) : passa(q.peus[fora], surt, M.clamp(a * 2, 0, 1), 0.07));
+    Fo.vola = campana(p, 0, 1); Fo.fi = suau(v, 0.72, 0.9); Fo.pol.copy(davant).multiplyScalar(0.35).addScaledVector(esq, -s * 0.9).add(V(0, 0.25, 0)).normalize();
+    const puja = M.clamp((v - 0.74) / 0.26, 0, 1); D.on.copy(passa(q.peus[dins], quiet, M.clamp(a * 2 - 1, 0, 1), 0.07)).y += Math.sin(Math.PI * puja) * 0.07; D.vola = 0; D.fi = suau(puja, 0, 1);
+    for (const f of U.peus) f.w = q.baixa ? suau(a, 0, 0.3) : 1;
+    U.mans[dins] = suau(a, 0.35, 1); U.mans[fora] = suau(v, 0, 0.25); U.ajup = 0.3 * suau(a, 0.4, 1) * (1 - suau(v, 0.6, 1)) + 0.3 * campana(v, 0, 0.85);
+    this.m.munta = U; this.anima(dt); if (!fet) return;
+    this.tram = null; this.m.munta = null;
+    if (q.baixa) { this.muntada = false; this.w = 0; this.fixa(); b.rumb = this.rumb; b.teletransporta(q.P); }
+  }
   /** On pot baixar: al costat, en terra ferma o amb l'aigua per sota del genoll. Null, si no n'hi ha. */
   baixada(): THREE.Vector3 | null {
     for (const s of [1, -1]) {
@@ -65,9 +111,9 @@ export class Moto {
     }
     return null;
   }
-  baixa(): void { if (this.muntada && !this.de) this.frena = true; }
+  baixa(): void { if (this.muntada && !this.tram) this.frena = true; }
   /** Un salt (Espai): prou per passar l'ampit de la presa o una tanca. */
-  salta(): boolean { if (!this.muntada || this.de || this.aire > 0.15 || this.frena) return false; this.vy = BOT; this.enlaira = 0.12; this.aire = 0.13; return true; }
+  salta(): boolean { if (!this.muntada || this.tram || this.aire > 0.15 || this.frena) return false; this.vy = BOT; this.enlaira = 0.12; this.aire = 0.13; return true; }
   private enlaira = 0;
   /** L'estabilitzador: quant d'espai té al voltant (0, entre cases; 1, camp obert) i a quina velocitat pot anar per no estavellar-se. */
   espai = 1; private limit = Infinity;
@@ -81,14 +127,22 @@ export class Moto {
   }
 
   pas(dt: number, e: Entrada, yaw: number): void {
+    this.cop = this.aterra = 0; if (!this.hiEs) return; let cop = 0, aterra = 0;
+    // un fotograma llarg, a trossos: a 15 m/s, d'un sol pas es menjava un pendent o una paret
+    const n = this.tram ? 1 : Math.max(1, Math.ceil(dt / 0.025)); for (let i = 0; i < n; i++) { this.passet(dt / n, e, yaw); cop = Math.max(cop, this.cop); aterra = Math.max(aterra, this.aterra); }
+    this.cop = cop; this.aterra = aterra;
+  }
+  private passet(dt: number, e: Entrada, yaw: number): void {
     this.t += dt; this.cop = this.aterra = 0; const b = this.bruna; if (!this.hiEs) return;
-    if (!this.muntada) { this.motor *= Math.exp(-dt * 2); this.alt += (ALT.quieta - this.alt) * (1 - Math.exp(-dt * 2)); const s = this.sota(this.pos.x, this.pos.z, this.pos.y); this.aLAigua = s.aigua; this.pos.y += (s.y + this.alt - this.pos.y) * (1 - Math.exp(-dt * 4)); this.pinta(dt); return; }
-    if (this.de) {
-      this.deT = Math.min(1, this.deT + dt / 0.6); const k = M.smoothstep(this.deT, 0, 1); this.w = k; this.alt = M.lerp(ALT.quieta, ALT.va, k); this.pos.y = this.sota(this.pos.x, this.pos.z, this.pos.y).y + this.alt; this.motor = 0.35 * k;
-      this.pinta(dt); b.posaBici(this.de.clone().lerp(this.pos, k), dt); this.anima(dt); if (this.deT >= 1) this.de = null; return;
+    if (this.tram) { this.pasTram(dt, this.tram); return; }
+    if (this.sola) { this.solaT += dt; if (this.solaT > 25 || this.pos.distanceTo(b.pos) > 170 || this.pos.distanceTo(this.sola) < 12) { this.treu(); return; } }
+    else if (!this.muntada) {
+      // aparcada: a terra, amb el motor parat; si l'aigua li arriba, s'engega sola, fluixet, i sura
+      const s = this.sota(this.pos.x, this.pos.z, this.pos.y); this.aLAigua = s.aigua; this.motor += ((s.aigua ? 0.16 : 0) - this.motor) * (1 - Math.exp(-dt * 1.6)); this.alt += (this.altQuieta() - this.alt) * (1 - Math.exp(-dt * 3));
+      const y = this.pos.y; this.pos.y += (s.y + this.alt - y) * (1 - Math.exp(-dt * 5)); this.assenta(1 - Math.exp(-dt * 4)); this.pinta(dt); if (Math.abs(this.cos.translation().y - this.pos.y) > 0.05) this.fixa(); return;
     }
     // ---- Cap on vol anar: el rumb gira cap a la càmera, i la velocitat el segueix amb una mica de derrapada
-    const vol = V(-Math.sin(yaw) * e.z + Math.cos(yaw) * e.x, 0, -Math.cos(yaw) * e.z - Math.sin(yaw) * e.x), vull = vol.lengthSq() > 0.01 && !this.frena, v = this.v;
+    const vol = this.sola ? this.sola.clone().sub(this.pos).setY(0).normalize() : V(-Math.sin(yaw) * e.z + Math.cos(yaw) * e.x, 0, -Math.cos(yaw) * e.z - Math.sin(yaw) * e.x), vull = vol.lengthSq() > 0.01 && !this.frena, v = this.v;
     const dif = vull ? VOLTA(Math.atan2(vol.x, vol.z) - this.rumb) : 0, enrere = Math.abs(dif) > 2.1 && v > 3;
     const wMax = M.lerp(2.6, 1.5, M.clamp(v / VEL.fons, 0, 1)); this.gir += ((vull && !enrere ? M.clamp(dif * 3, -wMax, wMax) : 0) - this.gir) * (1 - Math.exp(-dt * 5)); this.rumb = VOLTA(this.rumb + this.gir * dt);
     const f = V(Math.sin(this.rumb), 0, Math.cos(this.rumb)), c = V(f.z, 0, -f.x), enTerra = this.aire < 0.12;
@@ -126,19 +180,20 @@ export class Moto {
     // ---- La inclinació
     const pend = this.aire > 0.05 ? M.clamp(this.vy * 0.05, -0.3, 0.2) : M.clamp(Math.atan2(Math.max(-1.2, Math.min(1.2, dav.y - dar.y)), LLARG * 2), -0.6, 0.6), tira = vull && !enrere ? M.clamp((sostre - vf) * 0.018, -0.05, 0.12) : this.frena || enrere ? -0.1 : 0;
     this.cap += (-(pend + tira) - this.cap) * (1 - Math.exp(-dt * 8)); this.roll += (M.clamp(-Math.atan(v * this.gir / 9.8) * 0.75, -0.6, 0.6) - this.roll) * (1 - Math.exp(-dt * 6));
-    this.pinta(dt); b.rumb = this.rumb; b.posaBici(this.pos, dt); this.anima(dt);
+    this.pinta(dt); if (this.sola) return; b.rumb = this.rumb; b.posaBici(this.pos, dt); this.anima(dt);
     if (this.frena && this.v < 0.7) {
-      this.vel.set(0, 0, 0); this.frena = false; const p = this.baixada(); if (p) { this.muntada = false; this.w = 0; this.fixa(); b.teletransporta(p); }
+      this.vel.set(0, 0, 0); this.frena = false; this.gir = 0; const P = this.baixada(); if (P) this.tram = { baixa: true, P, rumb: this.rumb, peus: turmells(P, this.rumb, b.turmell - 0.04), s: this.bandaDe(P), t: 0, prep: 0.35, dura: 0.95 };
     }
   }
 
   private pinta(dt: number) {
-    this.grup.position.copy(this.pos).setY(this.pos.y - 0.2 + Math.sin(this.t * 1.7) * 0.012); this.grup.rotation.set(this.cap, this.rumb, this.roll, 'YXZ'); this.direccio.rotation.y += (M.clamp(this.gir * 0.3, -0.4, 0.4) - this.direccio.rotation.y) * (1 - Math.exp(-dt * 10));
-    this.llums.emissiveIntensity = this.motor * 3; this.grup.updateMatrixWorld(true); this.centre.copy(this.pos).setY(this.pos.y + 0.45); this.on.copy(this.pos).setY(this.pos.y + 0.75);
+    this.grup.position.copy(this.pos).setY(this.pos.y - 0.2 + Math.sin(this.t * 1.7) * 0.012 * (this.muntada || this.sola || this.aLAigua ? 1 : 0)); this.grup.rotation.set(this.cap, this.rumb, this.roll, 'YXZ'); this.dir += (M.clamp(this.gir * 0.22, -0.3, 0.3) - this.dir) * (1 - Math.exp(-dt * 10)); this.direccio.quaternion.setFromAxisAngle(CAPDIR, this.dir);
+    this.voltes = (this.voltes + Math.min(1, this.motor * 3) * (7 + this.motor * 17) * dt) % (Math.PI * 2); this.hd.quaternion.setFromAxisAngle(Y, this.voltes); this.ht.quaternion.setFromAxisAngle(Y, -this.voltes);
+    for (const { m, de, a } of this.brilla) m.emissiveIntensity = Math.min(1, this.motor * 4) * (de + (a - de) * this.motor); this.grup.updateMatrixWorld(true); this.centre.copy(this.pos).setY(this.pos.y + 0.45); this.on.copy(this.pos).setY(this.pos.y + 0.75);
   }
   private anima(dt: number) {
     const { m, grup } = this; m.w = this.w; m.gir.copy(grup.quaternion); m.seient.copy(SEIENT).applyMatrix4(grup.matrixWorld); m.terra.copy(this.pos);
-    for (const i of [0, 1] as const) { m.mans[i].copy(MANS[i]).applyMatrix4(grup.matrixWorld); m.pedals[i].copy(PEUS[i]).applyMatrix4(grup.matrixWorld); }
+    for (const i of [0, 1] as const) { m.mans[i].copy(MANS[i]).sub(CAP).applyMatrix4(this.direccio.matrixWorld); m.pedals[i].copy(PEUS[i]).applyMatrix4(grup.matrixWorld); }
     this.bruna.animaBici(dt, m, 1.2 + this.motor * 0.5);
   }
 }

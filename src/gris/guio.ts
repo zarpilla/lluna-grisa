@@ -186,12 +186,25 @@ export class Guio {
   private targeta(k: keyof typeof T.ui.actes): Promise<void> { const [t, s] = T.ui.actes[k]; return targeta(t, s, () => !this.veus.parlant && !this.veus.triant.length); }
   /** (1844) La moto: les accions de pujar-hi i baixar-ne (l'id comença per «bici»: s'hi puja igual, sense acostar-s'hi abans). */
   posaMoto(mo: Moto): void {
-    this.moto = mo; const caixa = { c: mo.centre, m: [0.45, 0.55, 1.1] as Caixa['m'], gir: 0 };
+    this.moto = mo; const D = this.motoDesada; if (D) mo.aparca(new THREE.Vector3(...D.pos), D.rumb); const caixa = { c: mo.centre, m: [0.45, 0.55, 1.1] as Caixa['m'], gir: 0 };
     this.accions.push({ id: 'biciMoto', nom: 'motoPuja', on: mo.on, zona: 'fora', abast: 2.2, caixa, si: () => mo.hiEs && !mo.muntada && this.bruna.estat === 'terra', fes: () => { mo.puja(); if (!this.vist.has('moto')) { this.vist.add('moto'); void this.veus.comenta('i-moto'); } } });
     this.accions.push({ id: 'biciMotoBaixa', nom: 'motoBaixa', on: mo.on, zona: 'fora', abast: 3, caixa, si: () => mo.muntada, fes: () => mo.baixa() });
   }
   /** On és el casc plegat al costat de la nau. */
   private cascOn(): THREE.Vector3 { const c = this.l.nau.casc; c.updateWorldMatrix(true, false); return c.getWorldPosition(new THREE.Vector3()); }
+  /** (1844) A la nau, quan en baixa, la Kessel crida la moto i se'n torna tota sola: dins l'aigua que puja no la vol ningú, i a la nau no hi cap. */
+  private motoT = 0;
+  /** On era la moto a la partida desada (es restaura abans que la moto hi sigui: posaMoto). */
+  private motoDesada: Partida['moto'] | null = null;
+  private cridaMoto(dt: number, aLaNau: boolean) {
+    const m = this.moto; if (!m?.hiEs || m.marxant || this.vist.has('moto-crida') || this.fase !== 'acte4' || !aLaNau || Math.hypot(m.pos.x - NAU.x, m.pos.z - NAU.z) > 45) { this.motoT = 0; return; }
+    this.motoT = m.muntada || this.callada < 0.6 || this.vista || this.bruna.estat !== 'terra' ? 0 : this.motoT + dt; if (this.motoT < 1.6) return;
+    this.vist.add('moto-crida'); void (async () => {
+      await this.avis('k-moto'); if (m.muntada) { this.vist.delete('moto-crida'); return; }
+      m.torna(new THREE.Vector3(POBLE.x, 0, POBLE.z)); await espera(1.4); void this.veus.comenta('i-moto-adeu');
+    })();
+  }
+
   /** Salta al segon acte: el motor va, el dipòsit perd i la nau és a les fosques. */
   private alActe2() { this.fuita = true; this.agafaBona(true); this.sobre.clear(); this.pintaSobre(); }
   get onEs(): string { return this.fase; }
@@ -245,14 +258,15 @@ export class Guio {
   /** El que cal per tornar on era, o null si ara passa alguna cosa (una conversa, una escena, l'escala, la bici): llavors val la foto d'abans. */
   foto(): Partida | null {
     const p3 = this.p3?.foto(); if (this.p3 && !p3) return null;
-    if (this.passada?.activa && !this.passada.lluny || this.intro || this.vista || this.negre || this.ombra || this.fase === 'salt' || this.finalT >= 0 || this.aDins || this.acabat || this.veus.parlant || this.veus.triant.length || this.barca.muntada || this.moto?.muntada || (this.bici.muntada ? this.bici.enfilant : this.bruna.estat !== 'terra') || this.xop > 0) return null;
+    if (this.passada?.activa && !this.passada.lluny || this.intro || this.vista || this.negre || this.ombra || this.fase === 'salt' || this.finalT >= 0 || this.aDins || this.acabat || this.veus.parlant || this.veus.triant.length || this.barca.muntada || (this.moto?.muntada && (this.moto.enfilant || this.moto.aLAigua || !this.moto.baixada())) || (this.bici.muntada ? this.bici.enfilant : !this.moto?.muntada && this.bruna.estat !== 'terra') || this.xop > 0) return null;
     // (1599) en bici també es desa: la bici on és, i l'Iri a peu al seu costat (els trams en bici són llargs, i un F5 els perdia sencers)
-    const iri = this.bici.muntada ? this.bici.costat() : this.bruna.pos;
+    const iri = this.bici.muntada ? this.bici.costat() : this.moto?.muntada ? this.moto.baixada()! : this.bruna.pos;
     const v = (p: THREE.Vector3): [number, number, number] => [p.x, p.y, p.z], E = this.esc, A = this.ant, D = this.des;
     return {
       v: VERSIO_PARTIDA, fase: this.fase, sobre: [...this.sobre], vist: [...this.vist], radio: this.radio, pas: this.pas, aixeta: this.aixeta, pressio: this.pressio,
       trams: { ...this.trams } as Record<string, number>, t: this.t, tTram: this.tTram, converses: this.converses, provaSegona: this.provaSegona, ambCasc: this.ambCasc, fuita: this.fuita,
       iri: { pos: v(iri), rumb: this.bruna.rumb }, bici: { pos: v(this.bici.pos), rumb: this.bici.rumb }, barca: { estat: this.barca.estat, pos: v(this.barca.pos), rumb: this.barca.rumb },
+      moto: this.moto?.hiEs && !this.moto.marxant ? { pos: v(this.moto.pos), rumb: this.moto.rumb } : undefined,
       escola: { aigua: E.aigua, alCarrer: E.alCarrer, alsHorts: E.alsHorts, roda: E.roda, comporta: { ...E.comporta }, oberta: E.oberta, goma: E.goma },
       antena: { entra: A.entra, purga: A.purga, pressio: A.pressio, corrent: A.corrent, voltes: A.voltes },
       desguas: { omple: D.omple, igual: D.igual, obert: D.obert, baixat: D.baixat }, riuada: this.fase === 'acte4' ? this.nivell4 : undefined, p3: p3 ?? undefined,
@@ -288,6 +302,7 @@ export class Guio {
     else this.fase = f;
     if (this.fase === 'acte3' || this.fase === 'porta') this.l.raigForca.value = 0.6;
     if (this.fase === 'acte4') this.l.raigForca.value = RAIG.ple;
+    this.motoDesada = p.moto ?? null;
     this.pintaSobre();
   }
 
@@ -937,6 +952,7 @@ export class Guio {
     if (this.fase === 'nau' && !this.intro && aLaNau && this.t > this.reobre && this.callada > 1.5
       && (this.nauMirada && perDir && !this.prou || this.quieta > (perDir ? QUIETA : QUIETA_RES) && (perDir || !this.converses))) void this.primera();
     if (this.fase === 'poble' && aLaNau && !this.radio && (this.sobre.has('bona') || (this.sobre.has('seca') && !this.provaSegona))) void this.segona();
+    this.cridaMoto(dt, aLaNau);
     if (this.provaSegona && !aLaNau) this.provaSegona = false;      // (si torna amb la del ganxo i prou, la Vet li ho torna a preguntar)
     // les fites del camí (1371): la primera vegada que hi passa, l'Iri en diu alguna cosa; a l'acte 3, quan hi torna, sonen els altaveus
     if (zona === 'fora' && !this.veus.parlant && !this.radio && !this.vista && !this.intro && this.finalT < 0) for (const f of FITES) {

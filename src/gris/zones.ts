@@ -12,6 +12,7 @@ import { CASA, MOLL, NAU, PRESA, SOLC } from './mides';
 import { GIR_PRESA } from './vall';
 import { Antena } from './antena';
 import type { Bici, Peca } from './bici';
+import type { Moto, PecaMoto } from './moto';
 import { Escola, PECES_ESCOLA, GIR_ESCOLA, aEscola, type PecaEscola } from './escola';
 import type { Barca } from './barca';
 import { Mesurador } from './mesurador';
@@ -160,6 +161,11 @@ export class Zones {
 
   async feBici(bici: Bici): Promise<void> {
     const { peça, mats: [m] } = await this.carrega('bici', ['bici']); bici.munta(Object.fromEntries((['quadre', 'direccio', 'roda_d', 'roda_t', 'bieles', 'pedal_e', 'pedal_d', 'peu'] as Peca[]).map((n) => [n, peça(n, m)])) as Record<Peca, THREE.Mesh>); this.fora.add(bici.grup);
+  }
+
+  /** La moto de la Kessel (1844): la calor, el far i la llum de darrere tenen el seu material (moto.ts). */
+  async feMoto(moto: Moto): Promise<void> {
+    const { peça, mats: [m] } = await this.carrega('moto', ['moto']); moto.munta(Object.fromEntries((['cos', 'direccio', 'helix_d', 'helix_t', 'calor_d', 'calor_t', 'far', 'cua'] as PecaMoto[]).map((n) => [n, peça(n, m)])) as Record<PecaMoto, THREE.Mesh>);
   }
 
   actualitza(bo: boolean): void {

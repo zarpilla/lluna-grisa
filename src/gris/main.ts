@@ -193,6 +193,7 @@ async function main() {
   // (1844) la moto de la guàrdia; ?moto, al costat d'on es comenci
   const moto = new Moto(fisica, bruna, (x, z) => (ter.esLlac(x, z) || (guio.riuada && costatLlac(x, z)) ? atm.aigua.value as number : -Infinity), fora); guio.posaMoto(moto);
   moto.potAnar = (p) => Math.hypot(p.x, p.z) < (p.x > 300 && p.z < -330 ? 635 : 555) && zona(p, 'fora') === 'fora' && !zones.escola.dins(p) && Math.hypot(p.x + 338, p.z + 265) > 16 && !(((q) => Math.abs(q.llarg) < 48.5 && q.llac < -5.1 && q.llac > -20 && p.y < 45)(dePresa(p.x, p.z)));      // (dins de les cases, no; ni sota el raig, ni pel darrere de la presa avall)
+  await zones.feMoto(moto);
   if (Q.has('moto')) moto.aparca(on.clone().add(new THREE.Vector3(Math.cos(bruna.rumb) * 1.5, 0, -Math.sin(bruna.rumb) * 1.5)), bruna.rumb);
   // la prova de vol: la guarda surt de davant de la presa, i la ruta passa pel poble, la nau, l'aigua, la presa i el congost (cap a Cabal)
   const superficie = (x: number, z: number) => { const h = ter.alcada(x, z); return ter.esLlac(x, z) || (guio.riuada && costatLlac(x, z)) ? Math.max(h, atm.aigua.value as number) : h; };
@@ -260,7 +261,7 @@ async function main() {
   };
 
   el('ajuda').innerHTML = guio.p3 ? T.ui.ajudaNegada : T.ui.ajuda;                                 // (a la part 3 no hi ha timbre, i cal la L: 1666)
-  posaControls(() => vol ? 'vol' : barca.muntada ? 'barca' : bici.muntada ? 'bici' : guio.p3 ? 'negada' : 'vall');
+  posaControls(() => vol ? 'vol' : barca.muntada ? 'barca' : bici.muntada ? 'bici' : moto.muntada ? 'moto' : guio.p3 ? 'negada' : 'vall');
   const tecles = new Set<string>(); let bloqMaj = false;
   for (const n of ['keydown', 'keyup', 'mousemove'] as const) window.addEventListener(n, (e) => { bloqMaj = e.getModifierState('CapsLock'); });
   window.addEventListener('keydown', (e) => {
@@ -419,7 +420,7 @@ async function main() {
       // si no es toca el ratolí, la càmera es va posant al darrere
       if (bici.v > 1.5 && tempsJoc() - ratoliT > 1500) yaw += Math.atan2(Math.sin(bici.rumb + Math.PI - yaw), Math.cos(bici.rumb + Math.PI - yaw)) * Math.min(1, dt * 0.9);
     } else if (g !== null) bruna.pasGraons(dt, escalaAra, g, !e.camina, escalaAra === GRAONS && lloc.casa.trapa.mesh.rotation.z === 0 ? 1.2 : Infinity); else bruna.pas(dt, e, yawE);
-    if (!moto.muntada) moto.pas(dt, e, yawE);
+    if (!moto.muntada) moto.pas(dt, e, yawE); so.moto(moto.hiEs ? moto.motor : 0, moto.v, moto.pos.distanceTo(camera.position) * (moto.muntada ? 0.3 : 1));
     // no sap nedar: de l'embassament no en passa de la cintura
     // (1542) es mira la fondària del terreny on va i d'on ve, no l'alçada de l'Iri: si el pas la porta a menys fondo, sempre el pot fer (abans, un mil·límetre
     // de baixada a cada pas la tornava enrere i quedava encallada a l'aigua). La bici, al llac, no s'hi fica: es para a la riba

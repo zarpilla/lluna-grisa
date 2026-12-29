@@ -252,6 +252,16 @@
         ["M", "Treure o posar la música"],
         ["Esc P", "Pausa"]
       ],
+      "moto": [
+        ["Ratolí", "Mirar i girar (la roda acosta o allunya)"],
+        ["W A S D", "Accelerar i girar"],
+        ["Maj", "Anar a fons (amb Bloq Maj, sempre)"],
+        ["Espai", "Saltar"],
+        ["E", "Baixar de la moto, si hi ha on"],
+        ["Q", "Una pista"],
+        ["M", "Treure o posar la música"],
+        ["Esc P", "Pausa"]
+      ],
       "barca": [
         ["Ratolí", "Mirar (la roda acosta o allunya)"],
         ["W A S D", "Remar i girar"],
@@ -799,6 +809,8 @@
     "i-trampoli": ["iri", "Tres metres. I a baix, herba."],
     "i-salt": ["iri", "Ho havia de provar."],
     "i-moto": ["iri", "Les claus, posades. Ja sé qui les buscava."],
+    "k-moto": ["kessel", "Vehicle de la Kessel: torni a la caseta. Gràcies."],
+    "i-moto-adeu": ["iri", "Adeu, maca."],
     "i-bici": ["iri", "Només és un préstec. Te la torno."],
     "i-cabina": ["iri", "La cabina, oberta al cel. Seient i palanques, però el contacte no és aquí: la Llavor s'engega des de fora, al costat del morro."],
     "i-baldo": ["iri", "Au. Ara ja puc sortir com una persona."],

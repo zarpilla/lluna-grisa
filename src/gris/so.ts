@@ -7,6 +7,7 @@ import { apuntaSo, despres } from './temps';
 export class So {
   private c: AudioContext | null = null;
   private ventG!: GainNode; private ventF!: BiquadFilterNode; private bombaG!: GainNode; private radioG!: GainNode; private aiguaG!: GainNode; private motorG!: GainNode; private rodaG!: GainNode; private clicT = 0;
+  private motoG!: GainNode; private motoF!: BiquadFilterNode; private motoO: OscillatorNode[] = []; private palesG!: GainNode; private palesF!: BiquadFilterNode;
   private tot!: BiquadFilterNode; private totG!: GainNode;
   private surt!: GainNode;      // (el volum del menú)
   private soroll!: AudioBuffer; private passa = 0;
@@ -26,6 +27,10 @@ export class So {
     [this.ventG, this.ventF] = capa('lowpass', 320, 0.8); [this.radioG] = capa('bandpass', 2100, 1.5); [this.aiguaG] = capa('bandpass', 3200, 0.7); [this.rodaG] = capa('bandpass', 620, 0.6);
     const to = (f: number) => { const o = c.createOscillator(), g = c.createGain(); o.type = 'triangle'; o.frequency.value = f; g.gain.value = 0; o.connect(g).connect(sortida); o.start(); return g; };
     this.bombaG = to(58); this.motorG = to(92);
+    // la moto (1844): el motor, dues dents de serra una mica desafinades i apagades; i les hèlixs, aire
+    this.motoF = c.createBiquadFilter(); this.motoF.type = 'lowpass'; this.motoF.frequency.value = 200; this.motoG = c.createGain(); this.motoG.gain.value = 0; this.motoF.connect(this.motoG).connect(sortida);
+    this.motoO = [1, 1.507, 0.5].map((k) => { const o = c.createOscillator(), g = c.createGain(); o.type = k === 0.5 ? 'triangle' : 'sawtooth'; o.frequency.value = 46 * k; g.gain.value = k === 0.5 ? 0.8 : 0.45; o.connect(g).connect(this.motoF); o.start(); return o; });
+    [this.palesG, this.palesF] = capa('bandpass', 420, 1.1);
   }
   private a(g: GainNode, v: number, t = 0.15): void { if (this.c) g.gain.setTargetAtTime(v, this.c.currentTime, t); }
 
@@ -41,6 +46,12 @@ export class So {
   bici(dt: number, v: number, pedala: boolean): void {
     if (!this.c) return; this.a(this.rodaG, Math.min(1, v / 9) * 0.11); if (v < 0.8) return;
     this.clicT += dt * (pedala ? v * 0.38 : v * 2.6); if (this.clicT > 1) { this.clicT %= 1; if (pedala) this.cop(1500, 0.06, 0.05); else this.cop(4200, 0.012, 0.10); }
+  }
+  /** La moto de la Kessel: `k`, quant empeny (0–1); `v`, la velocitat; `d`, a quants metres és. */
+  moto(k: number, v: number, d: number): void {
+    if (!this.c) return; const t = this.c.currentTime, prop = 1 / (1 + (Math.max(0, d - 2) / 9) ** 1.6), on = Math.min(1, k * 5), f = 44 + k * 26 + v * 2.4;
+    this.a(this.motoG, on * (0.055 + 0.075 * k) * prop, 0.12); this.a(this.palesG, on * (0.05 + 0.09 * k + v * 0.004) * prop, 0.12); if (on < 0.01) return;
+    [1, 1.507, 0.5].forEach((q, i) => this.motoO[i].frequency.setTargetAtTime(f * q, t, 0.18)); this.motoF.frequency.setTargetAtTime(170 + k * 330 + v * 14, t, 0.15); this.palesF.frequency.setTargetAtTime(300 + k * 260 + v * 22, t, 0.2);
   }
   timbre(): void { for (const t of [0, 130]) despres(() => { this.to(2350, 2340, 0.7, 0.13); this.to(3720, 3700, 0.4, 0.06); }, t); }
   /** Quant d'aire hi ha per sentir-hi (1 tot, 0 gens): sense aire només arriba el que vibra pels peus. */
