@@ -1,7 +1,8 @@
 {
-  "_": "La prova de veus (2026-12-29): què es grava i com es diu. L'eina és eines/veus.py. `escenes`: el que es diu seguit es grava junt, com una conversa, i després es talla línia a línia; una línia surt un sol cop. Cada entrada és un id de ca.json (linies, o «t-<id>» per a una tria) i, si cal, el que s'envia de debò, amb etiquetes del v3. El que hi ha darrere d'una «|» es diu però es talla: la ràdio que cau a mitja frase. Les veus són les d'Aigua Verne perquè hi són els mateixos personatges (a Ni un ou i als altres, no: només en comparteixen el nom).",
+  "_": "La prova de veus (2026-12-29): què es grava i com es diu. L'eina és eines/veus.py. `escenes`: el que es diu seguit es grava junt, com una conversa, i després es talla línia a línia; una línia surt un sol cop. Cada entrada és un id de ca.json (linies, o «t-<id>» per a una tria) i, si cal, el que s'envia de debò, amb etiquetes del v3. El que hi ha darrere d'una «|» es diu però es talla: la ràdio que cau a mitja frase. `etiqueta` va davant de cada línia: sense, la mateixa veu barreja accents d'una frase a l'altra. Les veus són les d'Aigua Verne perquè hi són els mateixos personatges (a Ni un ou i als altres, no: només en comparteixen el nom).",
   "model": "eleven_v3",
   "estabilitat": 0.5,
+  "etiqueta": "[central Catalan accent]",
   "jocs": {
     "aigua-verne": { "iri": "evGdJLLzi2ImmjjXtn0d", "vet": "ne2MFeUvOMWHpgPTOMnn" }
   },
