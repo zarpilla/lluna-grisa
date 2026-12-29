@@ -39,7 +39,7 @@ export class Persona {
   /** Cert cada cop que posa un peu a terra. */
   passa(_dt: number): boolean { const a = this.vel > 2.4 ? this.a.corre : this.a.camina, m = Math.floor(a.time / a.getClip().duration * 2 + 0.25); if (m === this.mig) return false; this.mig = m; return true; }
   pinta(dt: number): void {
-    const e = this.g.scale.x, vol: Clip = this.vel > 2.4 ? 'corre' : this.vel > 0.1 ? 'camina' : this.gest, k = 1 - Math.exp(-dt * 8);
+    const e = this.g.scale.x, vol: Clip = this.vel > 2.4 ? 'corre' : this.vel > 0.1 ? 'camina' : this.gest, k = 1 - Math.exp(-dt * (vol === 'dreta' && this.a.ofereix.getEffectiveWeight() > 0.01 ? 4 : 8));      // (el braç que ha ofert, sense pressa)
     for (const n of CLIPS) { const a = this.a[n]; a.setEffectiveWeight(a.getEffectiveWeight() + ((n === vol ? 1 : 0) - a.getEffectiveWeight()) * k); } for (const n of ['camina', 'corre'] as const) if (this.vel > 0.1) this.a[n].timeScale = this.vel / (this.m.info[n].velocitat * e); this.mixer.update(dt);
     if (this.amunt) for (const [n, k] of [['Neck', 0.4], ['Head', 0.6]] as const) this.os(n)?.rotateZ(-this.amunt * k);
     this.g.updateMatrixWorld(true); this.g.worldToLocal(this.ma.getWorldPosition(this.llanterna.position)); this.bal += dt * (this.vel ? 5.1 : 1.3); this.llanterna.rotation.x = Math.sin(this.bal) * (this.vel ? 0.12 : 0.02);

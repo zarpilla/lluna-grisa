@@ -110,6 +110,8 @@ export class Bruna {
   readonly tiba = { w: 0, on: new THREE.Vector3(), enrere: 0 };
   /** Una cosa petita al palmell de les dues mans, una al costat de l'altra (`w`, 0–1), a `on`. On ha quedat el sot de les mans, `sot`. */
   readonly portant = { w: 0, on: new THREE.Vector3(), sot: new THREE.Vector3() };
+  /** (1850) La mà dreta, que agafa una cosa petita que li donen: `on`, on es troben els dits i el polze (al món). La força, `w`, la mou qui ho fa servir. */
+  readonly pinca = { w: 0, on: new THREE.Vector3() };
   rumb = 0;                                  // cap on mira (radians, 0 = +z)
   /** Treure's el casc: de 0 a 1 (null, si no). Les mans hi van, el desenrosca, l'aixeca i el baixa fins a la panxa, i allà el té. */
   casc: number | null = null;
@@ -536,7 +538,7 @@ export class Bruna {
     this.peusATerra(dt, v);
     this.balanceja(dt);
     this.treuCasc();
-    this.estiraCorda(); this.alPalmell();
+    this.estiraCorda(); this.alPalmell(); this.pincaDreta();
     this.gestoMans();
     if (this.gest.t < 1) {
       this.gest.t = Math.min(1, this.gest.t + dt / 0.9);
@@ -660,13 +662,24 @@ export class Bruna {
       const ma = `${c} Hand`, o = this.ossos.get(ma)!, dits = f.clone().multiplyScalar(0.75).addScaledVector(esq, -s * 0.66).addScaledVector(amunt, 0.05).normalize();
       dits.addScaledVector(amunt, -dits.dot(amunt)).normalize();
       this.doblega(`${c} UpperArm`, `${c} Forearm`, ma, on.clone().addScaledVector(esq, s * 0.1).addScaledVector(f, -0.075).addScaledVector(amunt, -0.03), esq.clone().multiplyScalar(s * 0.5).setY(-1), w);
-      // la mà sencera: cap on van els dits i cap on mira el palmell
-      const d = this.eix(ma, `${c} Finger2`), t = this.eix(`${c} Finger4`, `${c} Finger1`), n = d.clone().cross(t).multiplyScalar(s).normalize(), M = (x: THREE.Vector3, y: THREE.Vector3) => new THREE.Matrix4().makeBasis(x, y, x.clone().cross(y));
-      const q = new THREE.Quaternion().setFromRotationMatrix(M(dits, amunt).multiply(M(d, n).invert())); Q2.identity().slerp(q, w); o.getWorldQuaternion(TMP); o.parent!.getWorldQuaternion(PARE).invert(); o.quaternion.copy(PARE.multiply(Q2).multiply(TMP)); o.updateMatrixWorld(true);
+      this.orientaMa(c, s, dits, amunt, w);
       for (const i of [1, 2, 3, 4]) { this.apuntaMon(`${c} Finger${i}`, `${c} Finger${i}1`, DIR.copy(dits).addScaledVector(amunt, 0.35), w); this.apuntaMon(`${c} Finger${i}1`, `${c} Finger${i}2`, DIR.copy(dits).multiplyScalar(0.7).addScaledVector(amunt, 0.9), w); }
       sot.add(o.getWorldPosition(A).lerp(this.ossos.get(`${c} Finger2`)!.getWorldPosition(B), 0.75)).addScaledVector(amunt, 0.022);
     }
     sot.multiplyScalar(0.5);
+  }
+  /** La mà sencera: cap on van els dits i cap on mira el palmell. */
+  private orientaMa(c: 'L' | 'R', s: number, dits: THREE.Vector3, palmell: THREE.Vector3, w: number): void {
+    const ma = `${c} Hand`, o = this.ossos.get(ma)!, d = this.eix(ma, `${c} Finger2`), t = this.eix(`${c} Finger4`, `${c} Finger1`), n = d.clone().cross(t).multiplyScalar(s).normalize(), M = (x: THREE.Vector3, y: THREE.Vector3) => new THREE.Matrix4().makeBasis(x, y, x.clone().cross(y));
+    const q = new THREE.Quaternion().setFromRotationMatrix(M(dits, palmell).multiply(M(d, n).invert())); Q2.identity().slerp(q, w); o.getWorldQuaternion(TMP); o.parent!.getWorldQuaternion(PARE).invert(); o.quaternion.copy(PARE.multiply(Q2).multiply(TMP)); o.updateMatrixWorld(true);
+  }
+  /** (1850) El palmell mira amunt i cap a dins, i els dits hi van per sota. */
+  private pincaDreta(): void {
+    const { w, on } = this.pinca; if (w < 0.01 || this.estat !== 'terra') return;
+    const r = this.rumb, f = new THREE.Vector3(Math.sin(r), 0, Math.cos(r)), esq = new THREE.Vector3(f.z, 0, -f.x); this.grup.updateMatrixWorld(true);
+    const dits = f.clone().addScaledVector(esq, 0.18).normalize(), palmell = new THREE.Vector3(0, 0.85, 0).addScaledVector(esq, 0.5); palmell.addScaledVector(dits, -palmell.dot(dits)).normalize();
+    this.doblega('R UpperArm', 'R Forearm', 'R Hand', on.clone().addScaledVector(dits, -0.145).addScaledVector(palmell, -0.02), esq.clone().multiplyScalar(-0.45).setY(-1), w); this.orientaMa('R', -1, dits, palmell, w);
+    for (const i of [1, 2, 3, 4]) { this.apuntaMon(`R Finger${i}`, `R Finger${i}1`, DIR.copy(dits).addScaledVector(palmell, 0.05 + 0.12 * (i - 1)), w); this.apuntaMon(`R Finger${i}1`, `R Finger${i}2`, DIR.copy(dits).addScaledVector(palmell, 0.3 + 0.3 * (i - 1)), w); }
   }
   /** A la vora: els braços oberts que van i vénen, el cos una mica enrere i el cap mirant avall. */
   private balanceja(dt: number): void {
@@ -735,7 +748,7 @@ export class Bruna {
     const q = this.quieta, I = this.info as Record<string, { durada: number }>, { surt, pausa } = QUIETES[this.qui === 'vet' ? 'vet' : 'iri'];
     const totes = Object.keys(surt).filter((n) => this.accions.has(n)); if (!totes.length) return;
     const quieta = pd > 0.9 && this.estat === 'terra' && (this.casc === null || this.casc >= 1) && !this.quietaFixa, espera = () => pausa[0] + Math.random() * (pausa[1] - pausa[0]);
-    const lliures = !this.mansPlenes && !this.atenta && !this.agafat && !this.gesto && this.casc === null && this.tiba.w < 0.01 && this.portant.w < 0.01;
+    const lliures = !this.mansPlenes && !this.atenta && !this.agafat && !this.gesto && this.casc === null && this.tiba.w < 0.01 && this.portant.w < 0.01 && this.pinca.w < 0.01;
     q.gest += dt;
     // (1701) cada cop que s'atura torna a comptar: abans l'espera era la del compte vell, i després d'una estona caminant podia passar un minut sencer sense moure's
     if (!quieta) { q.t = 0; q.proper = espera(); } else q.t += dt;
