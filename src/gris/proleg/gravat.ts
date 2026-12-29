@@ -49,14 +49,16 @@ export class Gravat {
     const tons = (v: any) => [max(sub(1.1, v.mul(1.9)), this.tinta.mul(1.4).sub(v.mul(0.4))).clamp(0, 1), max(sub(0.75, v.mul(2)), this.tinta.mul(1.5).sub(0.45)).clamp(0, 1)];
 
     const gLluny = Fn(() => {
-      const c = fons.rgb.toVar(), d = zLluny.toVar(), p = this.mon.mul(vec4(vec3(raig.mul(d), d.negate()), 1)).xyz, v = clar(c), [t1, t2] = tons(v);
+      const c = fons.rgb.toVar(), d = zLluny.toVar(), p = this.mon.mul(vec4(vec3(raig.mul(d), d.negate()), 1)).xyz;
       // el raig, tot vermell: els píxels que passen a tocar del seu eix (el mateix ample que a espai.ts). I el que il·lumina a terra; ni Hèlix ni el sol
       const ull = this.mon.mul(vec4(0, 0, 0, 1)).xyz, cap = this.mon.mul(vec4(raig, -1, 0)).xyz.normalize(), ve = peu.sub(ull), costat = vec3(cap.z.negate(), 0, cap.x), lat = dot(ve, costat).abs().div(costat.length()), t = dot(ve.xz, cap.xz).div(dot(cap.xz, cap.xz)), alt = ull.y.add(cap.y.mul(t)).sub(peu.y).div(1150);
-      const ample = max(1, ve.length().div(420)).mul(11).mul(mix(0.34, 1, alt.clamp(0, 1))).mul(0.36).mul(baixa(0.12, 0.85, alt)), feix = baixa(ample.mul(0.8), ample.mul(1.2), lat).mul(smoothstep(-0.004, 0, alt)).mul(smoothstep(0, 0.01, baixa(0.7, 0.85, alt))).mul(baixa(0.82, 0.97, boira));
+      const ample = max(1, ve.length().div(420)).mul(11).mul(mix(0.34, 1, alt.clamp(0, 1))).mul(0.36).mul(baixa(0.12, 0.85, alt)), feix = baixa(ample.mul(0.8), ample.mul(1.2), lat).mul(smoothstep(-0.004, 0, alt)).mul(smoothstep(0, 0.01, baixa(0.7, 0.85, alt))).mul(baixa(0.82, 0.97, boira)).mul(smoothstep(0.96, 0.99, d.mul(vec3(raig, -1).length()).div(max(t, 1)))).mul(smoothstep(0, 1, t));      // (el que tapa el terra no es veu)
+      // el cel del voltant del raig, ben fosc: si no, la seva claror feia dents a les ratlles
+      const v = clar(c).mul(sub(1, baixa(ample.mul(1.2), ample.mul(9), lat).mul(smoothstep(4000, 5000, d)).mul(baixa(0.05, 0.3, boira)))), [t1, t2] = tons(v);
       const verm = max(feix, smoothstep(0.30, 0.50, c.r.sub(c.g).div(max(c.r, 0.01))).mul(smoothstep(0.05, 0.22, c.r)).mul(baixa(5000, 6500, d)));
       // dins la boira ja no s'hi veu cap terra on enganxar les ratlles: són línies de vent, lligades a cap on es mira
-      const vent = cap.add(vec3(0, mx_noise_float(cap.mul(vec3(2.6, 5, 2.6))).mul(0.10), 0)), b1 = max(sub(1.05, v.mul(1.2)), this.tinta.mul(1.4).sub(v.mul(0.4))).clamp(0, 1), dins = smoothstep(0.30, 0.50, boira);
-      const traços = mix(max(ratlles(p, D1, d, 160)(t1), ratlles(p, D2, d, 160)(t2)), ratlles(vent, vec3(0.12, 0.99, 0.05), float(1), 110)(b1), dins);
+      const vent = cap.add(vec3(0, mx_noise_float(cap.mul(vec3(2.6, 5, 2.6))).mul(0.10), 0)), b1 = max(sub(0.86, v.mul(1.1)), this.tinta.mul(1.4).sub(v.mul(0.4))).clamp(0, 1), dins = smoothstep(0.30, 0.50, boira);
+      const traços = mix(max(ratlles(p, D1, d, 160)(t1), ratlles(p, D2, d, 160)(t2)), ratlles(vent, vec3(0.12, 0.99, 0.05), float(1), 170)(b1), max(dins, smoothstep(12000, 13000, d).mul(smoothstep(0.08, 0.2, boira))));
       return mix(mix(paper, VERMELL, verm), TINTA, traços.mul(sub(0.995, verm.mul(0.45))).mul(sub(1, feix.mul(sub(1, this.tinta)))));
     });
     const gProp = Fn(() => {

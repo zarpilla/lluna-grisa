@@ -25,6 +25,7 @@ export class Espai {
   readonly forca = uniform(0.35);
   /** Dins la boira no es veuen ni els estels ni Hèlix. */
   readonly net = uniform(1);
+  private h = new Uint16Array(0);
   private lluny = new THREE.Group(); private raig!: THREE.Mesh; private nivell = uniform(0); private detall = uniform(1); private sol!: THREE.Mesh;
 
   async carrega(): Promise<void> {
@@ -50,7 +51,7 @@ export class Espai {
     }
     for (let j = 0, k = 0; j < N - 1; j++) for (let i = 0; i < N - 1; i++, k += 6) { const a = j * N + i; idx.set([a, a + N, a + 1, a + 1, a + N, a + N + 1], k); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uvs, 2)); g.setIndex(new THREE.BufferAttribute(idx, 1));
-    this.vall.y = RADI * (1 + alt(256, 256));
+    this.vall.y = RADI * (1 + alt(256, 256)); this.h = h;
     const peu = uniform(this.vall), mTros = new THREE.MeshBasicNodeMaterial();
     mTros.colorNode = Fn(() => {
       const n = texture(trosN, uv()).xyz.mul(2).sub(1).normalize(), l = texture(trosL, uv()), p = positionLocal, q = uv().sub(0.5).mul(2);
@@ -89,6 +90,12 @@ export class Espai {
     const mHelix = new THREE.MeshBasicNodeMaterial(), nw = normalWorldGeometry, cara = dot(nw, cameraPosition.sub(positionWorld).normalize()).clamp(0, 1), dia = smoothstep(-0.12, 0.75, dot(nw, sol));
     mHelix.colorNode = texture(helix, uv()).rgb.mul(dia.mul(1.25).add(0.018)).add(vec3(0.95, 0.33, 0.16).mul(float(1).sub(cara).pow(3.2)).mul(dia).mul(0.9)).mul(this.net);
     const he = new THREE.Mesh(new THREE.SphereGeometry(2750, 96, 64), mHelix); he.position.copy(HELIX).multiplyScalar(10500); he.rotation.set(0.35, 1.2, 0.28); this.lluny.add(he);
+  }
+
+  /** A quina distància del centre de la lluna és el terra, per sota de `p`. Fora del tros amb relleu, llis. */
+  terra(p: THREE.Vector3): number {
+    const N = 513, x = (p.x / p.y / TROS + 1) / 2 * (N - 1), z = (p.z / p.y / TROS + 1) / 2 * (N - 1); if (p.y <= 0 || !this.h.length || x < 0 || z < 0 || x >= N - 1 || z >= N - 1) return RADI;
+    const i = Math.floor(x), j = Math.floor(z), u = x - i, v = z - j, a = (m: number, n: number) => this.h[(j + n) * N + i + m] / 65535; return RADI * (0.95 + 0.08 * ((a(0, 0) * (1 - u) + a(1, 0) * u) * (1 - v) + (a(0, 1) * (1 - u) + a(1, 1) * u) * v));
   }
 
   /** Cada fotograma, amb la càmera ja posada. */

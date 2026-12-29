@@ -53,6 +53,18 @@ export class So {
     this.a(this.motoG, on * (0.055 + 0.075 * k) * prop, 0.12); this.a(this.palesG, on * (0.05 + 0.09 * k + v * 0.004) * prop, 0.12); if (on < 0.01) return;
     [1, 1.507, 0.5].forEach((q, i) => this.motoO[i].frequency.setTargetAtTime(f * q, t, 0.18)); this.motoF.frequency.setTargetAtTime(170 + k * 330 + v * 14, t, 0.15); this.palesF.frequency.setTargetAtTime(300 + k * 260 + v * 22, t, 0.2);
   }
+  /** La Llavor per dins (el pròleg), com les naus de Vesper: el retruny del buc, el motor, el xiulet del reactor i, quan n'hi ha, l'aire que la sacseja. */
+  private nauN: { buc: GainNode; motor: GainNode; to: BiquadFilterNode; o: OscillatorNode[]; xiulet: GainNode; xo: OscillatorNode; aire: GainNode } | null = null;
+  nau(gas: number, aire: number, viu: number): void {
+    const c = this.c; if (!c) return; const t = c.currentTime;
+    if (!this.nauN) {
+      if (!viu && !aire) return; const s = c.createBufferSource(); s.buffer = this.soroll; s.loop = true; s.start(); const capa = (tipus: BiquadFilterType, f: number, q: number) => { const b = c.createBiquadFilter(), g = c.createGain(); b.type = tipus; b.frequency.value = f; b.Q.value = q; g.gain.value = 0; s.connect(b).connect(g).connect(this.surt); return g; };
+      const to = c.createBiquadFilter(), motor = c.createGain(), xo = c.createOscillator(), xiulet = c.createGain(); to.type = 'lowpass'; to.frequency.value = 260; motor.gain.value = xiulet.gain.value = 0; to.connect(motor).connect(this.surt); xo.type = 'sine'; xo.frequency.value = 900; xo.connect(xiulet).connect(this.surt); xo.start();
+      const o = [1, 1.012, 0.5].map((k) => { const x = c.createOscillator(), g = c.createGain(); x.type = k === 0.5 ? 'sine' : 'sawtooth'; x.frequency.value = 52 * k; g.gain.value = k === 0.5 ? 0.9 : 0.3; x.connect(g).connect(to); x.start(); return x; });
+      this.nauN = { buc: capa('lowpass', 140, 0.9), motor, to, o, xiulet, xo, aire: capa('lowpass', 520, 0.6) };
+    }
+    const n = this.nauN, a = (p: AudioParam, v: number, k = 0.12) => p.setTargetAtTime(v, t, k); a(n.buc.gain, viu * (0.16 + 0.30 * gas) + aire * 0.30); a(n.motor.gain, viu * (0.05 + 0.08 * gas)); a(n.to.frequency, 200 + 420 * gas); n.o.forEach((x, i) => a(x.frequency, (48 + 34 * gas) * [1, 1.012, 0.5][i], 0.25)); a(n.xiulet.gain, viu * (0.004 + 0.007 * gas)); a(n.xo.frequency, 760 + 620 * gas, 0.3); a(n.aire.gain, aire * (0.34 + 0.22 * Math.sin(t * 5.3) * Math.sin(t * 2.1)));
+  }
   timbre(): void { for (const t of [0, 130]) despres(() => { this.to(2350, 2340, 0.7, 0.13); this.to(3720, 3700, 0.4, 0.06); }, t); }
   /** Quant d'aire hi ha per sentir-hi (1 tot, 0 gens): sense aire només arriba el que vibra pels peus. */
   aire(k: number): void { this.k = k; if (!this.c) return; const t = this.c.currentTime; this.tot.frequency.setTargetAtTime(180 * Math.pow(110, k), t, 0.1); this.totG.gain.setTargetAtTime(0.12 + 0.38 * k, t, 0.1); }

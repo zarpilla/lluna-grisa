@@ -107,12 +107,12 @@ export class Prop {
   boira(k: number): void { this.sol.intensity = lerp(4.6, 1.1, k); this.cel.intensity = lerp(this.nau.visible ? 0.75 : 0.60, 2.1, k); }
 
   private M = new THREE.Matrix4(); private Q = new THREE.Quaternion(); private S = V(); private P = V();
-  pas(dt: number, t: number, o: { nas: THREE.Quaternion; velocitat: number; guinyada: number; capcineig: number }): void {
+  pas(dt: number, t: number, o: { nas: THREE.Quaternion; velocitat: number; guinyada: number; capcineig: number; /** Quant vibra tot (0–1). */ tremolor: number }): void {
     const { p } = this;
     this.sol.target.position.copy(this.nau.visible ? this.nau.position : this.carlinga.position); this.sol.position.copy(SOL).multiplyScalar(14).add(this.sol.target.position);
-    this.agulles.forEach((a, i) => { const v = this.rellotges[i] + Math.sin(t * (3 + i * 1.7)) * 0.004; a.rotation.z += (THREE.MathUtils.degToRad(135 - 270 * v) - a.rotation.z) * (1 - Math.exp(-dt * 9)); });
+    this.agulles.forEach((a, i) => { const v = this.rellotges[i] + Math.sin(t * (3 + i * 1.7)) * 0.004 + (Math.random() - 0.5) * 0.05 * o.tremolor; a.rotation.z += (THREE.MathUtils.degToRad(135 - 270 * v) - a.rotation.z) * (1 - Math.exp(-dt * 9)); });
     p.palanca.rotation.set(-o.capcineig * 0.35, 0, -o.guinyada * 0.5); p.gas.position.z = LLOCS.gas.z - this.gas * 0.12; p.fre.position.y = LLOCS.fre.y - this.fre * 0.11; this.cable.scale.y = Math.max(0.001, this.fre * 0.11 + 0.01);
-    const T = Math.sin(t * 1.3) * 0.012 + Math.sin(t * 17) * 0.004 * o.velocitat; p.planta.rotation.set(T, 0, T * 0.8 - o.guinyada * 0.12);
+    const T = Math.sin(t * 1.3) * 0.012 + (Math.sin(t * 61) + Math.sin(t * 83)) * 0.022 * o.tremolor; p.planta.rotation.set(T, 0, T * 0.8 + o.guinyada * 0.12);
     this.llums.forEach((m, i) => { const viu = this.corrent > 0.5 ? 1 : i === 0 || i === 5 ? (Math.sin(t * 9) > 0 ? this.alarma : 0) : 0; (m.material as THREE.MeshBasicMaterial).color.copy(m.userData.c).multiplyScalar(0.05 + viu * 0.8); if (this.alarma && (i === 0 || i === 5)) (m.material as THREE.MeshBasicMaterial).color.setRGB(0.05 + 2.4 * viu, 0.03 * viu, 0.02 * viu); });
     this.quadre.intensity = 0.17 * this.corrent; this.esferes.value += ((this.corrent > 0.5 ? 1 : 0.12) - this.esferes.value) * Math.min(1, dt * 8); this.vermell.intensity = this.alarma * (Math.sin(t * 9) > 0 ? 0.55 : 0.06); this.llumFre.intensity = this.freCrida * (0.10 + 0.09 * Math.sin(t * 5)); this.toveres.value = this.motor * (0.9 + Math.random() * 0.2);
     // les gotes: s'aixafen contra el vidre i, amb l'aire, llisquen cap amunt i enrere
@@ -124,7 +124,9 @@ export class Prop {
       this.gotes.instanceMatrix.needsUpdate = true;
     }
     if (this.cristalls.visible) {
-      this.grans.forEach((g, i) => { g.z += dt * o.velocitat * 26; if (g.z > 1) { g.set(Math.random() * 26 - 13, Math.random() * 18 - 9, -44); } this.P.copy(g).applyQuaternion(o.nas).add(this.camera.position); const lluny = clamp((g.z + 44) / 12, 0, 1), r = (0.018 + (i % 7) * 0.005) * lluny; this.M.compose(this.P, this.camera.quaternion, this.S.set(r, r, r)); this.cristalls.setMatrixAt(i, this.M); });
+      const ex = V(), ey = V(), ez = V();
+      this.grans.forEach((g, i) => { g.z += dt * o.velocitat * 26; if (g.z > 1) { g.set(Math.random() * 26 - 13, Math.random() * 18 - 9, -44); if (Math.hypot(g.x, g.y) < 1.6) g.x += 3; } this.P.copy(g).applyQuaternion(o.nas).add(this.camera.position); const lluny = clamp((g.z + 44) / 12, 0, 1), r = (0.018 + (i % 7) * 0.005) * lluny; // (de pressa, són ratlles: cada gra s'estira cap a on corre, de cara a l'ull)
+        const ll = Math.max(r, o.velocitat * 0.30 * lluny); ex.set(0, 0, -1).applyQuaternion(o.nas); ey.copy(this.P).sub(this.camera.position).cross(ex).normalize(); ez.crossVectors(ex, ey); this.M.makeBasis(ex.multiplyScalar(ll), ey.multiplyScalar(r), ez); this.M.setPosition(this.P); this.cristalls.setMatrixAt(i, this.M); });
       this.cristalls.instanceMatrix.needsUpdate = true;
     }
   }
