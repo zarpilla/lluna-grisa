@@ -23,6 +23,8 @@ export function posaTextos(): void {
 /** Si s'hi arriba des d'una altra part, la portada passa a ser el títol d'aquesta. Ho crida joc.ts, abans de carregar la part. */
 export function posaTitolPart(): void {
   let p: string | null = null; try { p = sessionStorage.getItem(CLAU); sessionStorage.removeItem(CLAU); } catch { /* res */ }
+  // (index.html ja l'havia posada en negre: si no, es veia un instant la imatge de la portada, abans que arribés aquest codi)
+  document.documentElement.classList.remove('deunapart');
   if (!p || !(p in T.ui.parts)) return;
   document.documentElement.dataset.part = p;      // (1551) les parts ho miren: sense «Partida nova», i de la presa a la vall, sense clic
   const [titol, sub] = T.ui.parts[p as Part], portada = document.getElementById('portada'); if (!portada) return;
