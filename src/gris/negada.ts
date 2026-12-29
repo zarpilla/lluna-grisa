@@ -46,7 +46,9 @@ const N = NIVELL_P3;
 /** La teulada de l'escola (escola.py: H = 4,1, i el terrat a sobre); z, cap a la plaça. */
 export const TEULADA = aEscola(0, 4.12, 0), XEMENEIA = aEscola(-4.6, 4.12, -1.6), GANXO = aEscola(-1.2, 4.12, 3.55), CLARABOIA = aEscola(2.6, 4.2, -1.3);
 /** «La Puntual», encallada contra una teulada a l'altra banda de la plaça, i on queda quan arriba a l'escola. */
-const BARCA0 = aEscola(-1.2, 0, 15.5).setY(N), AMARRA = aEscola(-1.2, 0, 5.15).setY(N);
+const BARCA0 = aEscola(-1.2, 0, 15.5).setY(N), AMARRA = aEscola(-1.2, 0, 6.6).setY(N);      // (la popa, de cara a la façana, z = 4: 2,1 m del mig a la punta i mig d'aire; més lluny, des de la teulada no s'hi arriba d'un salt. Abans, a 5,15, hi entrava un metre: 1856)
+/** D'on surt l'eix del rem fins a la boia (el focus i les ombres hi estan ajustats: no es mou amb l'amarra). */
+const SURT_REM = aEscola(-1.2, 0, 5.15).setY(N);
 /** La boia de recollida, davant de la presa, i on s'hi acobla la guarda (a l'altra banda de la boia que no pas la presa). */
 export const BOIA = aPresa(-8, N, 24), BOIA_R = 1.9, DOC_DIR = aPresa(-8, 0, 30).sub(aPresa(-8, 0, 24)).normalize(), DOC = BOIA.clone().addScaledVector(DOC_DIR, BOIA_R + 3.45).setY(N + 2.5);      // (un metre més lluny: els motors es ficaven dins la boia, 1503)
 /** On l'Iri deixa la barca, lligada a la boia (part 3), i on la troben a la part 5. */
@@ -73,10 +75,10 @@ export const ESCOMBRA = 0.16, CON_F = 0.075;
 /** El tros a rem, d'ombra en ombra (1650, 1657): fins on va el focus a banda i banda del camí, i de quina a quina distància de la presa hi arriba (m). */
 const ESCOMBRA_REM = 0.62, REM_DE = 44, REM_A = 212;
 /** L'eix de l'escombrada: el punt del camí on és la barca, vist des del focus (a prop de la presa, la boia queda molt de costat). */
-const eixRem = (p: THREE.Vector3) => { const u = BOIA.clone().sub(AMARRA).setY(0), k = THREE.MathUtils.clamp(p.clone().sub(AMARRA).setY(0).dot(u) / u.lengthSq(), 0, 1), q = AMARRA.clone().addScaledVector(u, k); return Math.atan2(q.x - FOCUS.x, q.z - FOCUS.z); };
+const eixRem = (p: THREE.Vector3) => { const u = BOIA.clone().sub(SURT_REM).setY(0), k = THREE.MathUtils.clamp(p.clone().sub(SURT_REM).setY(0).dot(u) / u.lengthSq(), 0, 1), q = SURT_REM.clone().addScaledVector(u, k); return Math.atan2(q.x - FOCUS.x, q.z - FOCUS.z); };
 /** La runa que sura: a quants metres de l'escola, quant al costat del camí i quina peça. De l'una a l'altra s'hi arriba entre dues passades de llum. */
 export const OMBRES = ([[70, -4, 'teulada'], [98, 8, 'diposit'], [126, -7, 'moll'], [153, 6, 'teulada'], [180, -7, 'diposit'], [208, 5, 'moll'], [236, -4, 'teulada']] as [number, number, string][]).map(([s, c, nom]) => {
-  const u = BOIA.clone().sub(AMARRA).setY(0).normalize(), p = AMARRA.clone().addScaledVector(u, s).addScaledVector(V(-u.z, 0, u.x), c), x = p.x - FOCUS.x, z = p.z - FOCUS.z;
+  const u = BOIA.clone().sub(SURT_REM).setY(0).normalize(), p = SURT_REM.clone().addScaledVector(u, s).addScaledVector(V(-u.z, 0, u.x), c), x = p.x - FOCUS.x, z = p.z - FOCUS.z;
   const d = Math.hypot(x, z);      // (`fi`: fins on arriba l'ombra; a posta, més curta que la de debò: si no, les ombres es tocaven i es passava sense mirar)
   return { p, nom, d, fi: Math.max(d * 1.13, d + 14), az: Math.atan2(x, z), w: 4.2 };
 });
