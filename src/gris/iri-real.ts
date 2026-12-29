@@ -35,7 +35,7 @@ export class IriReal {
     const dins: any = step(0.75, uv().x).mul(step(0.857, uv().y)), base: any = texture(pell, uv()).rgb.mul(vec3(0.93, 0.80, 0.70)).mul(sub(1, dins)).add(vec3(0.010, 0.003, 0.0025).mul(dins)), gris = dot(base, vec3(0.4, 0.4, 0.2));
     // (1832) el cabell pintat al cap (el que és fosc de la textura): del to dels blens (també quan s'enfosqueixen) i sense brillantor. Si no, sota un focus lluïa més que ells i es veia entremig, com uns punts clars
     const pintat: any = sub(1, smoothstep(0.04, 0.12, gris)).mul(sub(1, dins)); mp.specularIntensityNode = sub(1, pintat.mul(0.85));
-    mp.colorNode = base.mul(mix(float(1), this.fons.mul(1.6), pintat)); mp.roughnessNode = max(dins, mix(float(0.40), float(0.58), smoothstep(0.1, 0.5, gris)).add(smoothstep(0.08, 0.03, gris).mul(0.22)).add(mx_noise_float(uv().mul(900)).mul(0.08)));
+    mp.colorNode = base.mul(mix(float(1), pow(this.fons, 0.53), pintat)); mp.roughnessNode = max(dins, mix(float(0.40), float(0.58), smoothstep(0.1, 0.5, gris)).add(smoothstep(0.08, 0.03, gris).mul(0.22)).add(mx_noise_float(uv().mul(900)).mul(0.08)));
     mp.emissiveNode = Fn(() => { const l = dot(normalWorld, sol); return base.mul(vec3(0.55, 0.12, 0.05)).mul(smoothstep(-0.35, 0.02, l).mul(smoothstep(0.30, 0.02, l))).mul(solC).mul(0.22); })();
 
     // el cabell: poca brillantor, com el de la Vet (sota els llums de la presa es tornava de color de pell, i semblava calba: 1684)
