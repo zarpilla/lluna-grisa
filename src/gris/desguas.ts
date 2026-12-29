@@ -28,7 +28,7 @@ const BAIXA = 150;
 const PLACA = { x: 5.5, y: 0.8, z: 4.0 };
 export const VEURE_PLACA = { a: aPresa(PLACA.x, D + PLACA.y, PLACA.z), des: aPresa(PLACA.x - 1.2, D + 1.65, PLACA.z - 2.2) };
 /** L'escala de la porta (presa.py): puja cap a la presa (-x), 19 graons i el replà; l'eix de pujada, a prop de la barana. */
-export const ESCALA_PORTA: Graons = { peu: aPresa(16.68, 1.55, 7.2), dir: aPresa(-1, 0, 0).sub(aPresa(0, 0, 0)), n: 20, alt: 0.27, fons: 0.42, barana: { cap: aPresa(0, 0, 0.6).sub(aPresa(0, 0, 0)), alt: 1.27, fi: 8 } };
+export const ESCALA_PORTA: Graons = { peu: aPresa(16.68, 1.55, 7.2), dir: aPresa(-1, 0, 0).sub(aPresa(0, 0, 0)), n: 20, alt: 0.27, fons: 0.42, barana: aPresa(0, 0, 0.6).sub(aPresa(0, 0, 0)) };
 /** On s'arriba amb la barca a l'escala de la porta, amb el llac a mitges: el graó que fa d'embarcador, a fora de la barana. */
 export const ESCALA_AIGUA = aPresa(10.2, MITGES + 0.4, 8.6);
 export const TOCA_DESGUAS = { roda: aPresa(L - 1, D + 1.05, K + 0.3), palanca: aPresa(L + 1, D + 1.05, K + 0.4), porta: aPresa(5.5, 8.9, 3.2) };

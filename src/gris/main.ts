@@ -353,7 +353,7 @@ async function main() {
     const g = ESCALA_PORTA, n = Math.hypot(e.x, e.z), hi = bruna.estat === 'graons' && escalaAra === g, d = bruna.llarg(g), L = g.n * g.fons;
     const amunt = n ? ((e.x * Math.cos(yaw) - e.z * Math.sin(yaw)) * g.dir.x - (e.z * Math.cos(yaw) + e.x * Math.sin(yaw)) * g.dir.z) / n : 0;
     if (!hi) {
-      const c = g.barana.cap, costat = ((bruna.pos.x - g.peu.x) * c.x + (bruna.pos.z - g.peu.z) * c.z) / c.length(), y = g.peu.y + g.alt * THREE.MathUtils.clamp(d / g.fons, 0, g.n);
+      const c = g.barana, costat = ((bruna.pos.x - g.peu.x) * c.x + (bruna.pos.z - g.peu.z) * c.z) / c.length(), y = g.peu.y + g.alt * THREE.MathUtils.clamp(d / g.fons, 0, g.n);
       if (costat < -1.4 || costat > 0.45 || d < -0.4 || d > L + 0.2 || Math.abs(bruna.pos.y - y) > 0.7) return null;
       if (d < 0.3 ? amunt < 0.3 : d > L - 0.5 ? amunt > -0.3 : false) return null;
       escalaAra = g;

@@ -83,8 +83,9 @@ La tecla **G** la compara amb les caixes grises, i amb `?dbg`, `[` i `]` hi canv
   La llum es cou amb la trapa i l'armari oberts. **Si es mou la seva càmera (`CAMERES.taller`), s'ha de recuinar.**
 - Baixada: 5,2 MB. Va a 60 fps (límit de la pantalla) amb la RTX 3060 i amb la Iris Xe.
 - **L'escala**: mentre hi és, l'Iri només puja, baixa o s'atura (`graons` a `main.ts`, mides a `GRAONS` de `lloc.ts`). `pasGraons`
-  (`bruna.ts`) la mou per la línia de l'escala i posa cada peu al seu graó i la mà a la barana; aturada, acaba la passa. No és captura
-  de moviment: Rocketbox no en té cap d'escales. A sota hi ha una rampa invisible, per si hi cau. La trapa també s'obre de dins.
+  (`bruna.ts`) la mou per la línia de l'escala i posa cada peu al seu graó, amb els braços lliures i sense agafar-se a la barana (1829);
+  aturada, acaba la passa. `alsGraons` fa la postura: el maluc puja tant com deixa la cama que aguanta, i baixar no és pujar a l'inrevés. No és
+  captura de moviment: Rocketbox no en té cap d'escales, i no se n'ha trobat cap amb una llicència clara. A sota hi ha una rampa invisible, per si hi cau. La trapa també s'obre de dins.
 - La cuina es va coure amb un error: els materials que només són a les peces que es mouen (la porta de fora) hi feien una mica de llum.
   Ja està arreglat a `cuina.py`: si es recou, la llum canviarà una mica.
 
