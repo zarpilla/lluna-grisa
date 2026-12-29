@@ -100,7 +100,7 @@ export class Barca {
   /** Si se li pot pujar: a l'aigua, i l'Iri a prop i a peu. */
   get esPotPujar(): boolean { return this.estat === 'aigua' && !this.muntada; }
   /** Si hi està pujant o n'està baixant. */
-  get enfilant(): boolean { return !!this.tram || !!this.ronda; }
+  get enfilant(): boolean { return !!this.tram || !!this.ronda || !!this.surt?.baixa; }
   /** Des d'on hi puja: el lloc de la vora més a prop d'ella. Null si no n'hi ha cap a la seva altura (llavors, des d'on és). */
   llocPuja(): THREE.Vector3 | null {
     if (this.aLaBoia(this.bruna.pos) && this.pos.distanceTo(this.pas_!.on) < 0.8) return this.pas_!.dalt.clone();
@@ -124,7 +124,21 @@ export class Barca {
   private banda(p: THREE.Vector3): 1 | -1 { return this.grup.worldToLocal(p.clone()).x <= 0 ? 1 : -1; }
   /** On pot baixar: terra ferma al costat, no gaire més amunt que la borda; si cal, mullant-se fins al genoll. Null si no n'hi ha. */
   baixada(): THREE.Vector3 | null {
-    if (!this.muntada || this.enfilant) return null; const p = this.llocs(0.65)[0] ?? null; return p && this.aLaBoia(p) ? this.pas_!.dalt.clone() : p;
+    if (!this.muntada || this.enfilant) return null; const p = this.llocs(0.65)[0] ?? null; this.acosta = null; if (p) { this.riba = null; return this.aLaBoia(p) ? this.pas_!.dalt.clone() : p; }
+    if (this.t - this.ribaT > 0.35 || this.t < this.ribaT) { this.ribaT = this.t; this.riba = this.cercaRiba(); }
+    if (this.riba) this.acosta = this.riba; return this.riba?.p ?? null;
+  }
+  /** (1825) No cal arribar just al lloc: si a prop (uns 3 m) hi ha una riba o un graó on baixar, la barca s'hi arrima sola i llavors en baixa. */
+  private acosta: { a: THREE.Vector3; rumb: number; p: THREE.Vector3 } | null = null; private riba: Barca['acosta'] = null; private ribaT = -1;
+  private cercaRiba(): Barca['acosta'] {
+    const n = this.nivell(), terra = (x: number, z: number) => { const h = this.mon.castRay(new RAPIER.Ray({ x, y: n + 2.2, z }, { x: 0, y: -1, z: 0 }), 2.85, true, F, undefined, this.xoc); return !!h; };
+    let hiHa = false; for (let k = 0; k < 16 && !hiHa; k++) for (const r of [2.6, 4.2]) if (terra(this.pos.x + Math.sin(k * Math.PI / 8) * r, this.pos.z + Math.cos(k * Math.PI / 8) * r)) { hiHa = true; break; }
+    if (!hiHa) return null;
+    for (let r = 0.5; r <= 3.1; r += 0.5) for (let k = 0; k < 16; k++) {
+      const ang = this.rumb + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * Math.PI / 8, a = this.pos.clone().add(V(Math.sin(ang) * r, 0, Math.cos(ang) * r)); if (this.calat(a, this.rumb) < 0.4 || this.topa(this.pos, a, this.rumb)) continue;
+      const p = this.llocs(0.65, 1.5, a)[0]; if (p && !this.aLaBoia(p)) return { a, rumb: this.rumb, p };
+    }
+    return null;
   }
   /** La boia (negada.ts): té barana i només s'hi puja per un pas. On s'amarra la barca, amb quin gir, i on queda dreta l'Iri, a dalt. */
   pas_: { centre: THREE.Vector3; radi: number; on: THREE.Vector3; gir: number; dalt: THREE.Vector3 } | null = null;
@@ -147,10 +161,10 @@ export class Barca {
     if (o.t >= 1) { this.ronda = null; this.fase = 0; this.baixa(b.dalt.clone()); }
   }
   /** Els llocs del voltant on es pot estar dreta, amb l'aigua fins a `fons` com a molt; primer, els més bons. */
-  private llocs(fons: number, alt = 1.5): THREE.Vector3[] {
+  private llocs(fons: number, alt = 1.5, pos = this.pos): THREE.Vector3[] {
     const n = this.nivell(), d = V(Math.sin(this.rumb), 0, Math.cos(this.rumb)), c = V(d.z, 0, -d.x), bons: { p: THREE.Vector3; k: number }[] = [];
     for (const [a, b] of [[1.3, 0], [-1.3, 0], [1.3, 0.9], [-1.3, 0.9], [1.3, -0.9], [-1.3, -0.9], [0.95, MIG - 0.4], [-0.95, MIG - 0.4], [0.95, -MIG + 0.4], [-0.95, -MIG + 0.4], [0, MIG + 0.7], [0, -MIG - 0.7], [1.7, 0], [-1.7, 0]]) {
-      const p = this.pos.clone().addScaledVector(c, a).addScaledVector(d, b), h = this.mon.castRay(new RAPIER.Ray({ x: p.x, y: n + alt + 0.7, z: p.z }, { x: 0, y: -1, z: 0 }), alt + 2.5, true, F, undefined, this.xoc);
+      const p = pos.clone().addScaledVector(c, a).addScaledVector(d, b), h = this.mon.castRay(new RAPIER.Ray({ x: p.x, y: n + alt + 0.7, z: p.z }, { x: 0, y: -1, z: 0 }), alt + 2.5, true, F, undefined, this.xoc);
       if (!h) continue; const y = n + alt + 0.7 - h.timeOfImpact; if (y < n - fons || y > n + alt) continue;
       // que hi càpiga dreta
       if (this.mon.castRay(new RAPIER.Ray({ x: p.x, y: y + 0.1, z: p.z }, { x: 0, y: 1, z: 0 }), 1.7, true, F, undefined, this.xoc)) continue;
@@ -160,7 +174,9 @@ export class Barca {
   }
   /** Baixa al lloc `p` (de baixada()). */
   baixa(p: THREE.Vector3): void {
-    if (this.enfilant || this.aLaBoia(p) && this.atraca()) return; const rumb = Math.atan2(p.x - this.pos.x, p.z - this.pos.z);
+    if (this.enfilant || this.aLaBoia(p) && this.atraca()) return;
+    if (this.acosta && this.acosta.p.distanceTo(p) < 0.01) { const o = this.acosta; this.acosta = null; this.surt = { a: o.a, rumb: o.rumb, de: this.pos.clone(), rumb0: this.rumb, t: 0, baixa: p.clone() }; return; }
+    const rumb = Math.atan2(p.x - this.pos.x, p.z - this.pos.z);
     this.tram = { baixa: true, P: p.clone(), rumb, peus: turmells(p, rumb, this.bruna.turmell - 0.05), s: this.banda(p), t: 0, prep: 0.2, dura: llarga(this.grup.worldToLocal(p.clone())) ? 2.4 : 1.8 };
   }
   /**
@@ -215,7 +231,8 @@ export class Barca {
     this.t += dt; this.cop = null;
     if (this.estat !== 'cavallets') {
       // (la vora és una paret, no un fons: si en toca, no s'hi pot ficar més, però sura igual; si no, a l'amarra de l'escola s'enfonsava, 1582)
-      const c = this.calat(this.pos, this.rumb, false); this.estat = c > 0.22 || this.ronda ? 'aigua' : 'sec';
+      const c = this.calat(this.pos, this.rumb, false), fonda = c <= 0.3 && !this.ronda && this.fons(this.pos.x, this.pos.z, false) > CALAT; this.estat = c > 0.22 || this.ronda || fonda ? 'aigua' : 'sec';
+      if (fonda && !this.tram && !this.surt) this.rellisca(dt, c);
       if (this.ronda) this.pasRonda(dt, this.ronda);
       else if (this.muntada && e && !this.tram) this.rem(dt, e, yaw);
       else { this.v *= Math.exp(-dt * (this.tram ? 6 : 0.6)); if (this.tram) this.rema *= Math.exp(-dt * 6); if (this.v > 0.02) this.avanca(dt); }
@@ -224,9 +241,14 @@ export class Barca {
     else if (this.estat !== 'cavallets') { const t = this.cos.translation(); if (Math.abs(t.x - this.pos.x) + Math.abs(t.y - this.pos.y) + Math.abs(t.z - this.pos.z) > 0.01) { this.cos.setTranslation(this.pos, true); this.cos.setRotation(this.grup.quaternion, true); } }
   }
 
+  /** (1825) L'aigua baixa i una punta del buc toca un graó, amb fondària de sobres sota el mig: no s'hi queda penjada (s'enfonsava fins al fons), en rellisca. */
+  private rellisca(dt: number, c: number): void {
+    const [, ...voltant] = this.punts(this.pos, this.rumb), cap = V(0, 0, 0); for (const q of voltant) if (this.fons(q.x, q.z, false) < 0.35) cap.add(this.pos).sub(q);
+    cap.setY(0); if (cap.lengthSq() < 1e-4) return; const q = this.pos.clone().addScaledVector(cap.normalize(), 0.7 * dt); if (this.calat(q, this.rumb, false) >= c - 0.001 && !this.topa(this.pos, q, this.rumb)) this.pos.copy(q);
+  }
   /** (1597) Si fa estona que rema i no es mou (la vora de l'escola no la deixa girar cap on vol, i de cara no avança), la barca s'aparta sola cap a l'aigua
    *  lliure més propera, millor cap on vol anar: on és l'aigua, cap a on mira la proa, i d'on surt. */
-  private surt: { a: THREE.Vector3; rumb: number; de: THREE.Vector3; rumb0: number; t: number } | null = null;
+  private surt: { a: THREE.Vector3; rumb: number; de: THREE.Vector3; rumb0: number; t: number; baixa?: THREE.Vector3 } | null = null;
   private quiet = 0; private quietDe = new THREE.Vector3();
   private sortida(vol: THREE.Vector3): { a: THREE.Vector3; rumb: number } | null {
     const vull = vol.lengthSq() > 0.01 ? Math.atan2(vol.x, vol.z) : this.rumb; let millor: { a: THREE.Vector3; rumb: number } | null = null, m = Infinity;
@@ -243,7 +265,7 @@ export class Barca {
       const s = this.surt; s.t = Math.min(1, s.t + dt / Math.max(0.8, s.de.distanceTo(s.a) / 1.2)); const k = M.smoothstep(s.t, 0, 1);
       this.pos.lerpVectors(s.de, s.a, k).setY(s.de.y); this.rumb = VOLTA(s.rumb0 + VOLTA(s.rumb - s.rumb0) * k); this.v = 0; this.gir = 0;
       this.fase = (this.fase + dt) % 1; this.rema += (1 - this.rema) * (1 - Math.exp(-dt * 4));
-      if (s.t >= 1) { this.surt = null; this.quiet = 0; this.quietDe.copy(this.pos); } return;
+      if (s.t >= 1) { this.surt = null; this.quiet = 0; this.quietDe.copy(this.pos); if (s.baixa) this.baixa(s.baixa); } return;
     }
     if (!vull || this.pos.distanceTo(this.quietDe) > 0.3) { this.quiet = 0; this.quietDe.copy(this.pos); }
     else if ((this.quiet += dt) > 2.2) { this.quiet = 0; const o = this.sortida(vol); if (o) this.surt = { ...o, de: this.pos.clone(), rumb0: this.rumb, t: 0 }; }
