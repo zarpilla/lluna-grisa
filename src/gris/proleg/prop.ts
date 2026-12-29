@@ -25,7 +25,7 @@ export class Prop {
   /** On és cada agulla, de 0 a 1. */
   readonly rellotges = [0.5, 0.62, 0.71, 0.83, 0.3];
   /** Si hi ha corrent: els llums del quadre. */
-  corrent = 1; alarma = 0; /** El llum d'alarma, a mà (0–1), quan ja no fa pampallugues sol: −1, com sempre. */ batec = -1; /** La planta, de dreta (0) a tombada (1). */ tomba = 0; fre = 0; gas = 0; freCrida = 0; motor = 1; plou = 0;
+  corrent = 1; alarma = 0; /** El llum d'alarma, a mà (0–1), quan ja no fa pampallugues sol: −1, com sempre. */ batec = -1; /** El pilot d'alarma de la dreta, tot sol, a les fosques (0–1). */ pilot = 0; /** La planta, de dreta (0) a tombada (1). */ tomba = 0; fre = 0; gas = 0; freCrida = 0; motor = 1; plou = 0;
   /** Al gravat, què es veu vermell (0–1): el fre i l'agulla de l'aigua. */
   roig(quin: 0 | 1, k: number): void { for (const o of quin ? this.agulles[AIGUA].children : [this.p.fre]) o.userData.roig = k; }
   private agulles: THREE.Object3D[] = []; private llums: THREE.Mesh[] = []; private p!: Record<string, THREE.Mesh>;
@@ -45,6 +45,8 @@ export class Prop {
     for (const [x, y, r, nom] of RELLOTGES) { const eix = new THREE.Group(); eix.position.set(x, y, 0.0075); const f = new THREE.Mesh(new THREE.CircleGeometry(r * 0.965, 48), this.esfera(nom, nom === T.models.caAigua)); f.position.set(x, y, 0.0050); f.receiveShadow = true; q.add(f); const a = p.agulla.clone(); a.castShadow = false; a.scale.set(r / 0.05, r / 0.05, 1); eix.add(a); q.add(eix); this.agulles.push(eix); }
     // els sis llums: verds, i l'últim de cada banda, ambre
     for (let k = 0; k < 6; k++) { const m = new THREE.Mesh(new THREE.CircleGeometry(0.0092, 20), new THREE.MeshBasicMaterial({ color: k === 0 || k === 5 ? 0xffa030 : 0x54e08a })); m.position.set(-0.255 + 0.102 * k, 0.094, 0.0052); m.userData.c = (m.material as THREE.MeshBasicMaterial).color.clone(); q.add(m); this.llums.push(m); }
+    // l'halo del pilot de la dreta, per quan es queda tot sol a les fosques
+    { const m = new THREE.MeshBasicNodeMaterial({ ...SUMA }), r = uv().sub(0.5).mul(2).length(); m.colorNode = vec3(1, 0.05, 0.025).mul(exp(r.mul(-7.5)).mul(0.75).add(exp(r.mul(-3.2)).mul(0.07))).mul(smoothstep(1, 0.5, r)).mul(this.halo); const h = new THREE.Mesh(new THREE.PlaneGeometry(0.26, 0.26), m); h.position.set(0.255, 0.094, 0.012); h.userData.senseLinia = true; q.add(h); }
     this.quadre.position.set(0, -0.31, -0.50); this.vermell.position.set(0, -0.20, -0.30); this.llumFre.position.copy(LLOCS.fre).add(V(-0.03, -0.09, 0.14)); this.carlinga.add(this.quadre, this.vermell, this.llumFre);
     this.cable.position.copy(LLOCS.fre); this.carlinga.add(this.cable); this.feGotes(); this.feCristalls(); this.feEsquerdes();
 
@@ -106,7 +108,7 @@ export class Prop {
   /** La llum de fora quan ja són dins la boira: menys sol i més claror de pertot. */
   boira(k: number, fosc = 0): void { this.sol.intensity = lerp(4.6, 1.1, k) * (1 - fosc); this.cel.intensity = lerp(this.nau.visible ? 0.75 : 0.60, 2.1, k) * (1 - fosc); this.clar.value = 1 - fosc; this.vermellor.value = Math.max(0, this.batec); }
 
-  private vidreTrencat!: THREE.Mesh; private clar = uniform(1); private vermellor = uniform(0); private trossos = 0;
+  private vidreTrencat!: THREE.Mesh; private clar = uniform(1); private vermellor = uniform(0); private halo = uniform(0); private trossos = 0;
   /** Les esquerdes del vidre: surten d'on ha rebut el cop i es ramifiquen. Cada una és una cinta molt prima enganxada al vidre. */
   private feEsquerdes(): void {
     let l = 1809; const r = () => ((l = (l * 16807) % 2147483647) / 2147483647), pos: number[] = [], ull = V(0, 0.02, 0.02);
@@ -134,8 +136,8 @@ export class Prop {
     this.agulles.forEach((a, i) => { const v = this.rellotges[i] + Math.sin(t * (3 + i * 1.7)) * 0.004 + (Math.random() - 0.5) * 0.05 * o.tremolor; a.rotation.z += (THREE.MathUtils.degToRad(135 - 270 * v) - a.rotation.z) * (1 - Math.exp(-dt * 9)); });
     p.palanca.rotation.set(-o.capcineig * 0.35, 0, -o.guinyada * 0.5); p.gas.position.z = LLOCS.gas.z - this.gas * 0.12; p.fre.position.y = LLOCS.fre.y - this.fre * 0.11; this.cable.scale.y = Math.max(0.001, this.fre * 0.11 + 0.01);
     const T = Math.sin(t * 1.3) * 0.012 + (Math.sin(t * 61) + Math.sin(t * 83)) * 0.022 * o.tremolor; p.planta.rotation.set(T - this.tomba * 0.35, 0, T * 0.8 + o.guinyada * 0.12 + this.tomba * 1.25);
-    this.llums.forEach((m, i) => { const viu = this.corrent > 0.5 ? 1 : i === 0 || i === 5 ? (this.batec >= 0 ? this.batec : Math.sin(t * 9) > 0 ? this.alarma : 0) : 0; (m.material as THREE.MeshBasicMaterial).color.copy(m.userData.c).multiplyScalar(this.batec >= 0 ? viu * 0.8 : 0.05 + viu * 0.8); if (this.alarma && (i === 0 || i === 5)) (m.material as THREE.MeshBasicMaterial).color.setRGB((this.batec >= 0 ? 0 : 0.05) + 2.4 * viu, 0.03 * viu, 0.02 * viu); });
-    this.quadre.intensity = 0.17 * this.corrent; this.esferes.value += ((this.corrent > 0.5 ? 1 : this.batec >= 0 ? 0 : 0.12) - this.esferes.value) * Math.min(1, dt * 8); this.vermell.intensity = this.batec >= 0 ? this.batec * 0.6 : this.alarma * (Math.sin(t * 9) > 0 ? 0.55 : 0.06); this.llumFre.intensity = this.freCrida * (0.10 + 0.09 * Math.sin(t * 5)); this.toveres.value = this.motor * (0.9 + Math.random() * 0.2);
+    this.llums.forEach((m, i) => { const viu = this.corrent > 0.5 ? 1 : i === 0 || i === 5 ? (this.batec >= 0 ? Math.max(this.batec, i === 5 ? this.pilot : 0) : Math.sin(t * 9) > 0 ? this.alarma : 0) : 0; (m.material as THREE.MeshBasicMaterial).color.copy(m.userData.c).multiplyScalar(this.batec >= 0 ? viu * 0.8 : 0.05 + viu * 0.8); if (this.alarma && (i === 0 || i === 5)) (m.material as THREE.MeshBasicMaterial).color.setRGB((this.batec >= 0 ? 0 : 0.05) + (this.pilot ? 1.5 : 2.4) * viu, 0.03 * viu, 0.02 * viu); }); this.halo.value = this.pilot;
+    this.quadre.intensity = 0.17 * this.corrent; this.esferes.value += ((this.corrent > 0.5 ? 1 : this.batec >= 0 ? 0 : 0.12) - this.esferes.value) * Math.min(1, dt * 8); this.vermell.intensity = this.batec >= 0 ? this.batec * 0.6 + this.pilot * 0.03 : this.alarma * (Math.sin(t * 9) > 0 ? 0.55 : 0.06); this.llumFre.intensity = this.freCrida * (0.10 + 0.09 * Math.sin(t * 5)); this.toveres.value = this.motor * (0.9 + Math.random() * 0.2);
     // les gotes: s'aixafen contra el vidre i, amb l'aire, llisquen cap amunt i enrere
     if (this.quantes) {
       for (let i = 0; i < this.quantes; i++) {

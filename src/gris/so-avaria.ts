@@ -1,3 +1,6 @@
+/** El final del pròleg, en segons des que la nau s'atura: el batec que encén la carlinga, els dos del pilot tot sol i la pampalluga amb què s'apaga (d'aquí a aquí, i quant brilla). */
+export const BATEC = 0.75, POLSOS = [1.95, 3.05], PAMPALLUGA = [[4.10, 4.17, 1], [4.24, 4.27, 0.5], [4.36, 4.48, 0.9], [4.53, 4.56, 0.35], [4.70, 4.74, 0.6]];
+
 /**
  * La Llavor toca a terra: el cop, greu i amb el vidre que s'esquerda; el fregament de la panxa contra el terra durant `atura` segons; el segon cop, que
  * l'atura; i després, gairebé res: terra que cau, el metall que es refreda i un xiulet a les orelles.
@@ -18,7 +21,8 @@ export function xoc(c: BaseAudioContext, surt: AudioNode, soroll: AudioBuffer, a
   cop(atura, 0.85); vidre(atura + 0.02, 1);
   // després, sense la saturació: terra que plou damunt del buc, el metall que es refreda i el xiulet a les orelles
   n(atura + 0.25, 'highpass', 2600, 4200, 0.6, 1.7, 0.05, 0.1, surt); for (const d of [0.9, 1.35, 2.2, 3.3]) { const f = 1700 + Math.random() * 1300; o(atura + d, 'triangle', f, f * 0.99, 0.10, 0.035, 0.002, surt); }
-  for (const [d, v] of [[0.75, 0.34], [1.95, 0.22], [3.45, 0.12]]) o(atura + d, 'sine', 58, 38, 0.55, v, 0.02, surt);      // (un batec a cada llum d'alarma: main.ts)
+  for (const [d, v] of [[BATEC, 0.34], [POLSOS[0], 0.20], [POLSOS[1], 0.13]]) o(atura + d, 'sine', 58, 38, 0.55, v, 0.02, surt);      // (un batec a cada llum d'alarma: main.ts)
+  for (const [d, , v] of PAMPALLUGA) n(atura + d, 'bandpass', 3400, 2600, 5, 0.03, 0.16 * v, 0.001, surt);      // (i un espetec elèctric, molt fluix, a cada espurna)
   o(atura + 0.1, 'sine', 4180, 4150, 3.6, 0.013, 0.25, surt);
 }
 

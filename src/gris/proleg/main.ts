@@ -19,6 +19,7 @@ import { entraFora, passaA } from '../part';
 import { posaControls } from '../pausa';
 import { Resolucio } from '../quadre';
 import { So } from '../so';
+import { BATEC, PAMPALLUGA, POLSOS } from '../so-avaria';
 import { acabaDeReprendre, despres, tempsJoc } from '../temps';
 import { T, Veus, type Linia } from '../veus';
 import { Espai, SOL } from './espai';
@@ -115,7 +116,7 @@ async function escena(): Promise<void> {
   }
   // 6 · la boira, i a terra
   posaPla('dins'); grav.va(0, 0); grav.alarma.value = 1; prop.roig(0, 0); nau.penja(); so.cop(90, 0.7, 0.7); e.cau = Math.max(e.cau, 20); await espera(1.1); if (MOLT) { grav.centre.value.set(0.5, 0.45); grav.va(1, 1, 1.2); tancaT = 0; } await espera(2.6); if (e.acabat) return;
-  // 7 · toca a terra, s'hi arrossega i s'atura. Silenci, tot es fa fosc, i el llum d'alarma batega cada cop més a poc a poc fins que s'apaga
+  // 7 · toca a terra, s'hi arrossega i s'atura. Silenci, tot es fa fosc, i el pilot d'alarma batega, fa una pampalluga i s'apaga
   musica.talla(); e.xoc = 0; so.xoc(ATURA); nau.xoca(); prop.esquerda(1); await espera(ATURA); if (e.acabat) return; prop.esquerda(2); e.plou = 0; await espera(5.1); if (e.acabat) return; negre(true, 0.3); await espera(0.7); await surt();
 }
 /** Quants segons dura la baixada amb paracaigudes, per fora. */
@@ -144,7 +145,11 @@ function pas(dt: number): void {
   // ---- el xoc ----
   if (e.xoc >= 0) {
     e.xoc += dt; const x = e.xoc, q = x - ATURA; pols.value = x < ATURA ? 0.72 * smootherstep(x, 0, 0.22) + 0.25 * smootherstep(x, 0.3, ATURA) : 0.97; fosc.value = smootherstep(q, 0.1, 2.0); prop.tomba = smootherstep(x, 0.02, 0.3) * 0.25 + smootherstep(q, 0, 0.35) * 0.75;
-    if (q > 0) prop.batec = Math.max(...[[0.75, 1], [1.95, 0.62], [3.45, 0.32]].map(([s, v]) => (q < s ? 0 : v * smootherstep(q, s, s + 0.10) * Math.exp(-Math.max(0, q - s - 0.18) * 3.4))));
+    if (q > 0) {
+      // un batec que encara encén la carlinga; després, a les fosques, només el pilot: dos polsos, una pampalluga i s'apaga
+      const pols1 = (s: number) => (q < s ? 0 : smootherstep(q, s, s + 0.10) * Math.exp(-Math.max(0, q - s - 0.18) * 3.4) * smootherstep(s + 1.1 - q, 0, 0.3)), espurna = PAMPALLUGA.find(([a, b]) => q >= a && q < b);
+      prop.batec = pols1(BATEC); prop.pilot = espurna ? espurna[2] : Math.max(pols1(POLSOS[0]), pols1(POLSOS[1]) * 0.8);
+    }
   }
 
   // ---- la pluja i el fre ----
