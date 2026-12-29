@@ -2,6 +2,7 @@
 import T from './text/ca.json';
 import { cancella, despres, tempsJoc } from './temps';
 import { dient } from './boca';
+import { Locucio } from './locucio';
 
 export type Linia = keyof typeof T.linies;
 export type Tria = keyof typeof T.tries;
@@ -30,13 +31,15 @@ export class Veus {
     this.cua = p; return p;
   }
   private comentari = 0; private comentant = false;
-  private una(id: Linia): Promise<void> {
-    const [qui, text] = T.linies[id] as [keyof typeof T.noms, string];
-    this.dites.push(id); this.onLinia(qui);
+  /** Les veus gravades, i si l'Iri porta el casc (guio.ts): la sentim des de dins. */
+  private readonly locucio = new Locucio(); casc = false;
+  private async una(id: Linia | `t-${Tria}`): Promise<void> {
+    const [qui, text] = (id.startsWith('t-') ? ['iri', T.tries[id.slice(2) as Tria]] : T.linies[id as Linia]) as [keyof typeof T.noms, string];
+    if (!id.startsWith('t-')) this.dites.push(id); this.onLinia(qui); const veu = await this.locucio.diu(id, qui === 'vet' ? 'radio' : this.casc ? 'casc' : 'net');
     el('peu').innerHTML = `<b class="${qui}">${T.noms[qui]}</b> ${text}`; el('peu').classList.add('hi'); this.desde = tempsJoc();
-    const dura = 1500 + text.length * 58; dient.ara = { id, qui, text, t: this.desde, dura: dura / 1000 };
+    const dura = veu ? veu.dura * 1000 + 300 : 1500 + text.length * 58; dient.ara = { id, qui, text, t: this.desde, dura: dura / 1000, ali: veu?.ali };
     return new Promise((r) => {
-      const fi = () => { cancella(t); this.passa = null; dient.ara = null; this.ultima = { html: el('peu').innerHTML, t: tempsJoc() }; el('peu').classList.remove('hi'); despres(r, 160); };
+      const fi = () => { cancella(t); veu?.para(); this.passa = null; dient.ara = null; this.ultima = { html: el('peu').innerHTML, t: tempsJoc() }; el('peu').classList.remove('hi'); despres(r, 160); };
       const t = despres(fi, dura); this.passa = fi;
     });
   }
@@ -60,7 +63,10 @@ export class Veus {
     const peu = tempsJoc() - this.ultima.t < 600 && !this.passa;
     if (peu) { el('peu').innerHTML = this.ultima.html; el('peu').classList.add('hi'); }
     el('tries').innerHTML = ops.map((o, i) => `<li><kbd>${i + 1}</kbd> ${T.tries[o]}</li>`).join(''); el('tries').classList.add('hi');
-    return new Promise((r) => { this.respon = (t) => { this.respon = null; this.opcions = []; el('tries').classList.remove('hi'); if (peu && !this.passa) el('peu').classList.remove('hi'); r(t); }; });
+    const t = await new Promise<Tria | null>((r) => { this.respon = (t) => { this.respon = null; this.opcions = []; el('tries').classList.remove('hi'); if (peu && !this.passa) el('peu').classList.remove('hi'); r(t); }; });
+    // amb veus, el que es tria també es diu: si no, la Vet contesta un silenci
+    if (t && await this.locucio.te(`t-${t}`)) { const p = this.cua.then(() => this.una(`t-${t}`)); this.cua = p; await p; }
+    return t;
   }
   get triant(): Tria[] { return this.opcions; }
   numero(n: number): void { const o = this.opcions[n - 1]; if (o) this.respon?.(o); }

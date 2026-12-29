@@ -56,7 +56,7 @@ export async function entraFora(canvas: HTMLCanvasElement, engega: () => void): 
   estat.textContent = T.ui.clica; await new Promise<void>((r) => addEventListener('pointerdown', () => { engega(); captura(); r(); }, { once: true }));
 }
 /** Els paràmetres de les proves que es conserven en passar de pàgina (amb ?inici no hi ha partida que ho recordi). */
-export const segueixProva = (q: string): string => { const Q = new URLSearchParams(location.search), n = new URLSearchParams(q); for (const k of ['gris', 'sensemusica', 'bot']) if (Q.has(k)) n.set(k, Q.get(k)!); return `${location.pathname}?${n}`; };
+export const segueixProva = (q: string): string => { const Q = new URLSearchParams(location.search), n = new URLSearchParams(q); for (const k of ['gris', 'sensemusica', 'veus', 'bot']) if (Q.has(k)) n.set(k, Q.get(k)!); return `${location.pathname}?${n}`; };
 
 /** La taula del final: tots els trams de totes les parts que s'han jugat, per parts (la presa, dins de la vall, abans de fugir). */
 export function taulaTemps(): string {

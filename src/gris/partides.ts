@@ -43,7 +43,7 @@ function guardaSola(motiu: string): boolean {
 function vesA(c: Copia | null, motiu: string): void {
   try { if (!guardaSola(motiu)) throw new Error(); restaura(c); } catch { obrePartides(false); avisa(T.partides.error); return; }
   try { for (const k of ['lluna-grisa-part', 'lluna-grisa-negada', 'lluna-grisa-de-la-vall', 'lluna-grisa-proleg']) sessionStorage.removeItem(k); } catch { /* res */ }
-  const q = new URLSearchParams(); for (const k of ['gris', 'sensemusica']) if (Q.has(k)) q.set(k, Q.get(k)!);
+  const q = new URLSearchParams(); for (const k of ['gris', 'sensemusica', 'veus']) if (Q.has(k)) q.set(k, Q.get(k)!);
   vesAdreca(location.pathname + (q.size ? `?${q}` : ''));
 }
 export function comencaDeNou(): void { vesA(null, T.partides.abansNova); }

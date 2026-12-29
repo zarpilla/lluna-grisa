@@ -24,8 +24,13 @@ let abans = 1;
 /** La M: treu la música o la torna a posar com estava. */
 export function commutaMusica(): void { if (opcions.musica) { abans = opcions.musica; posa({ musica: 0 }); } else posa({ musica: abans }); }
 
-/** El volum final d'un so: tot el que en surt passa per aquest nus. */
-export function sortida(c: AudioContext, quin: 'so' | 'musica'): GainNode {
-  const g = c.createGain(); g.gain.value = opcions[quin]; g.connect(c.destination);
-  segueix(() => { g.gain.value = opcions[quin]; }); return g;
+/** Mentre parla algú (locucio.ts), la música i els sons baixen una mica. */
+let parlen = 0;
+const baixen = new Set<() => void>(), BAIXA = { so: 0.75, musica: 0.6, veus: 1 };
+export function parla(si: boolean): void { parlen = Math.max(0, parlen + (si ? 1 : -1)); for (const f of baixen) f(); }
+
+/** El volum final d'un so: tot el que en surt passa per aquest nus. Les veus van amb el volum dels sons. */
+export function sortida(c: AudioContext, quin: 'so' | 'musica' | 'veus'): GainNode {
+  const g = c.createGain(), b = c.createGain(); g.connect(b).connect(c.destination);
+  segueix(() => { g.gain.value = opcions[quin === 'veus' ? 'so' : quin]; }); if (quin !== 'veus') baixen.add(() => b.gain.setTargetAtTime(parlen ? BAIXA[quin] : 1, c.currentTime, parlen ? 0.12 : 0.5)); return g;
 }

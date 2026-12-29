@@ -83,7 +83,7 @@ window.addEventListener('resize', mida); function mida(): void { for (const c of
 async function surt(): Promise<void> {
   if (e.acabat) return; e.acabat = true; negre(true, 0.5); so.ambient(0, { vent: 0, dins: true, bomba: 0, radio: 0, aigua: 0, motor: 0, passes: 0 }); musica.talla(0.12); await espera(0.7);
   try { sessionStorage.setItem('lluna-grisa-proleg', 'fet'); } catch { /* res */ }
-  const n = new URLSearchParams(); for (const k of ['gris', 'sensemusica']) if (Q.has(k)) n.set(k, Q.get(k)!); passaA('inici', location.pathname + (n.size ? `?${n}` : ''));
+  const n = new URLSearchParams(); for (const k of ['gris', 'sensemusica', 'veus']) if (Q.has(k)) n.set(k, Q.get(k)!); passaA('inici', location.pathname + (n.size ? `?${n}` : ''));
 }
 
 // ---- L'escena ----
@@ -96,7 +96,7 @@ async function escena(): Promise<void> {
   posaPla('dins'); nau.comenca(ja('prop') ? ARRIBA + 30 : 435); nau.sotrac(1); e.xerra = true; negre(false, 0.25); void musica.comenca();
   if (!ja('prop')) {      // 2 · arran de cràters: es pilota, i el que es diu va pel que s'ha volat, no per rellotge
     e.ajuda = 8; await espera(2.6); if (GRAVAT === 'tot') { desDelRaig(); grav.va(0, 1, 0.9); } await diu('pl-brilla'); await espera(0.3); void diu('pl-nobrilla'); await espera(0.9); desDelRaig(); grav.va(0, 0, 0.8); await fins(() => !veus.parlant);
-    await fins(() => nau.dist < 335); await diu('pl-sembla'); await espera(0.25); await diu('pl-no'); await espera(0.5); e.pressa = true; await diu('pl-mentida'); await espera(0.3); e.plou = 0.5; await diu('pl-nomes'); await fins(() => nau.dist < ARRIBA + 45);
+    await espera(0.6); await fins(() => nau.dist < 335); await diu('pl-sembla'); await espera(0.25); await diu('pl-no'); await espera(0.5); e.pressa = true; await diu('pl-mentida'); await espera(0.3); e.plou = 0.5; await diu('pl-nomes'); await fins(() => nau.dist < ARRIBA + 45);
   }
   if (e.acabat) return;
   if (!ja('cau')) {      // 3 · gotes al vidre, i sotracs: aquí hi ha aire

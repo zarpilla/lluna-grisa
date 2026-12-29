@@ -8,7 +8,7 @@ import type * as THREE from 'three/webgpu';
 import { tempsJoc } from './temps';
 
 /** La línia que es diu ara (veus.ts): qui, què, des de quan (tempsJoc) i quants segons dura a la pantalla. */
-export interface Dita { id: string; qui: string; text: string; t: number; dura: number }
+export interface Dita { id: string; qui: string; text: string; t: number; dura: number; /** amb veu, els temps de la gravació */ ali?: Alineacio }
 export const dient: { ara: Dita | null } = { ara: null };
 
 export type Forma = 'oberta' | 'rodona' | 'estirada' | 'tancada' | 'dents';
@@ -63,7 +63,7 @@ export class Boca {
 
   pas(dt: number): void {
     const d = dient.ara?.qui === this.qui ? dient.ara : null;
-    if (d && d !== this.dita) { this.n = partitura(d.text.replace(/<[^>]*>/g, '')); this.k = Math.max(1, durada(this.n) / Math.max(0.5, d.dura - 0.4)); }      // (les línies llargues, una mica més de pressa: que acabi abans que el rètol)
+    if (d && d !== this.dita) { this.n = partitura(d.text.replace(/<[^>]*>/g, ''), d.ali); this.k = d.ali ? 1 : Math.max(1, durada(this.n) / Math.max(0.5, d.dura - 0.4)); }      // (les línies llargues, una mica més de pressa: que acabi abans que el rètol)
     this.dita = d; const o = this.f; if (d) boca(this.n, ((tempsJoc() - d.t) / 1000) * this.k, o); else for (const x in o) o[x as Forma] *= Math.exp(-dt * 14);
     const vol = d ? GEST[d.id] : undefined, s = 1 - Math.exp(-dt * 7); for (const x in this.g) this.g[x as Gest] += ((vol?.[x as Gest] ?? 0) - this.g[x as Gest]) * s;
     for (const m of this.cares) for (const [x, j] of Object.entries(m.morphTargetDictionary!)) { const v = x in o ? o[x as Forma] * QUANT : this.g[x as Gest] ?? 0; m.morphTargetInfluences![j] = v < 1e-3 ? 0 : v; }

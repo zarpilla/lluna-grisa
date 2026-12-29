@@ -274,6 +274,18 @@ Quatre coses per trobar que no calen per avançar: un pou entre la nau i el pobl
 camí, i un trampolí en una bassa seca. El codi és a `src/gris/racons.ts`, els llocs a `RACONS` (`src/gris/mides.ts`) i el model a
 `models/racons.py` (`npm run racons`, un minut). El pou, la barca i el cartell diuen una altra cosa quan el llac ja ha baixat.
 
+## Les veus (prova)
+
+L'Iri i la Vet, amb ElevenLabs i les veus d'Aigua Verne (els mateixos personatges), des del pròleg fins que s'arriba al poble. La resta surt escrita,
+com sempre, i `?veus=no` les treu totes.
+
+- **Gravar:** `python3 eines/veus.py` (`--prova` diu què costaria; `--escena casc --refes`, una altra presa; `--comprova` transcriu cada línia i avisa de les que no
+  s'assemblen al text). Què es grava i amb quin to, a `eines/veus.json`. Cada conversa es grava sencera, perquè les rèpliques lliguin, i es talla. Si es canvia una
+  frase d'aquest tros a `ca.json`, s'ha de tornar a gravar.
+- **Al joc:** `src/gris/locucio.ts`. Els MP3 són nets; la ràdio de la Vet, els talls i el casc de l'Iri es fan en directe. La música i els sons baixen mentre parla algú
+  (`opcions.ts`), i la boca de l'Iri segueix els temps de la gravació (`boca.ts`).
+- A les tries, l'Iri diu la resposta que s'ha triat.
+
 ## La música
 
 Sintetitzada, amb el tema d'Aigua Verne (el mateix món): `python3 eines/musica.py` fa `public/so/musica/*.ogg` (cal numpy i ffmpeg). Cinc ambients

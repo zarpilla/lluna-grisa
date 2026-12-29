@@ -235,13 +235,13 @@ export class Guio {
   private async obertura() {
     await espera(0);                                   // (main.ts encara ha de dir si hi ha vestit)
     if (!this.vestit) { this.l.nau.vestit.visible = true; this.negre = true; await this.targeta('nau'); this.negre = false; await espera(2.5); await this.veus.diu('i-desperta'); await espera(1.2); await this.veus.diu('i-crida'); return; }
-    this.ambCasc = true; this.intro = 'visera'; this.vestit(true); await espera(3);
+    this.ambCasc = true; this.veus.casc = true; this.intro = 'visera'; this.vestit(true); await espera(3);
     await this.veus.diu('i-desperta'); await espera(1); await this.veus.diu('i-crida'); await espera(1.4); this.radio = true;
     await this.veus.diu('v-hola', 'i-hola', 'v-aterrat', 'i-respira', 'v-respira', 'i-respira2', 'v-casc');
     // es treu el casc: la càmera, de cara
     const b = this.bruna.pos, f = new THREE.Vector3(Math.sin(this.bruna.rumb), 0, Math.cos(this.bruna.rumb)), dr = new THREE.Vector3(-f.z, 0, f.x);
     this.intro = 'casc'; this.vista = { pos: b.clone().addScaledVector(f, 2.3).addScaledVector(dr, 0.7).setY(b.y + 1.0), a: b.clone().setY(b.y + 1.62) };      // de baix: al fons hi ha el cel i les muntanyes, no el llac fosc (1372)
-    this.bruna.casc = 0; const t0 = this.t; while (this.t - t0 < 3.4) { this.bruna.casc = (this.t - t0) / 3.4; await espera(0.02); } this.bruna.casc = 1; this.so.cop(900, 0.15, 0.2);
+    this.bruna.casc = 0; const t0 = this.t; while (this.t - t0 < 3.4) { this.bruna.casc = (this.t - t0) / 3.4; await espera(0.02); } this.bruna.casc = 1; this.veus.casc = false; this.so.cop(900, 0.15, 0.2);
     // (1801) la primera frase, de cara (ara mou els llavis: boca.ts); la conversa per ràdio, mirant la vall amb els seus ulls, del poble al raig
     await espera(1.3); await this.veus.diu('i-olor'); await espera(0.5); { const de = new THREE.Vector3(POBLE.x, this.l.poble.tauler.y + 8, POBLE.z), fins = new THREE.Vector3(-300, 140, -265), ull = b.clone().setY(b.y + 1.6), dDe = de.sub(ull).normalize(), dA = fins.sub(ull).normalize(), a = new THREE.Vector3(), t1 = this.t, parla = this.veus.diu('v-respires', 'i-respiro', 'v-perdre', 'i-perdre'); let dit = false; void parla.then(() => { dit = true; });
       this.intro = 'ulls'; this.vista = { pos: b.clone(), a };

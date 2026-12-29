@@ -1,0 +1,44 @@
+{
+  "_": "La prova de veus (2026-12-29): què es grava i com es diu. L'eina és eines/veus.py. `escenes`: el que es diu seguit es grava junt, com una conversa, i després es talla línia a línia; una línia surt un sol cop. Cada entrada és un id de ca.json (linies, o «t-<id>» per a una tria) i, si cal, el que s'envia de debò, amb etiquetes del v3. El que hi ha darrere d'una «|» es diu però es talla: la ràdio que cau a mitja frase. Les veus són les d'Aigua Verne perquè hi són els mateixos personatges (a Ni un ou i als altres, no: només en comparteixen el nom).",
+  "model": "eleven_v3",
+  "estabilitat": 0.5,
+  "jocs": {
+    "aigua-verne": { "iri": "evGdJLLzi2ImmjjXtn0d", "vet": "ne2MFeUvOMWHpgPTOMnn" }
+  },
+  "escenes": {
+    "proleg-1": [
+      ["pl-ruta", "[dry] Iri. T'has sortit de la ruta."], ["pl-mica", "[playful] Una mica."],
+      ["pl-brilla", "[curious] Hi ha una cosa que brilla."], ["pl-nobrilla", "[flatly] A la Grisa no hi ha res que brilli."],
+      ["pl-sembla", "[suspicious] T'hi estàs acostant?"], ["pl-no", "[innocently] No."],
+      ["pl-mentida", "[deadpan] Soc la teva germana. Et sento mentir amb la ràdio apagada."], ["pl-nomes", "[softly] Només mirar."],
+      ["pl-plou", "[quietly amazed] Vet. Plou."], ["pl-tall", "[worried] Què dius? Iri? No et |sento bé."]
+    ],
+    "proleg-2": [["pl-ara-no", "[alarmed] No, no, no! Llavor! Ara no!"], ["pl-vent", "[breathless] Sento vent. Aquí no n'hi hauria d'haver."], ["pl-fre", "[determined] El fre. Un cop. Només en tinc un."]],
+    "desperta": [["i-desperta", "[groggy] Sencera. Jo, vull dir."], ["i-crida", "[worried] Vet? Vet, em sents?"]],
+    "casc": [
+      ["v-hola", "[relieved] Iri? Iri! Digue'm que ets tu i no la caixa negra."], ["i-hola"], ["v-aterrat", "[dry] D'això en direm aterrar, entesos. El casc, el portes posat?"],
+      ["i-respira"], ["v-respira", "[firmly] A la Lluna Grisa no s'hi respira, Iri."], ["i-respira2", "[amused] Doncs en aquesta vall no els ho han dit."], ["v-casc", "[warning] Iri. Ni se t'acudeixi."]
+    ],
+    "olor": [
+      ["i-olor", "[inhales deeply] Fa olor de pols. I d'aigua."], ["v-respires", "[anxious] Iri? Respires?"], ["i-respiro", "[calm] Respiro. Fa olor de pols, ja t'ho he dit."],
+      ["v-perdre", "[sighs] Ja en parlarem. Passo per sobre i aviat et perdré. Mira què té la nau, i quan torni a passar m'ho dius."], ["i-perdre"], ["i-sola", "[to herself] I ara, fora el vestit. Aquí no em veu ningú."]
+    ],
+    "nau-mira": [["i-engega"], ["i-motor", "[wistful] Fa olor de cremat. Com quan la mare posava les botes a assecar massa a prop de l'estufa."], ["i-agulla"], ["i-diposit"], ["i-cabina"]],
+    "nau-1": [
+      ["v-torna-hi"], ["t-gira"], ["v-gira"], ["v-que-mes"], ["t-cremat"], ["v-cremat"], ["t-goma"], ["v-goma"], ["t-diposit"], ["v-diposit"],
+      ["v-diagnosi", "[confident] Ja ho tinc: la vàlvula d'encebar. Deixa passar l'aigua cap al motor i no la deixa tornar. Treu-la: és sota l'agulla."]
+    ],
+    "nau-2": [["v-torna-hi2", "[hurried] Ja et sento. Digue'm, de pressa."], ["t-agulla"], ["v-agulla", "[teasing] Zero i tremolant vol dir que ho intenta. Com tu, aterrant."], ["v-diposit2"], ["v-acaba"]],
+    "nau-3": [
+      ["v-torna-hi3"], ["t-nose"], ["v-no-se", "[dry] La meva també, i encara volo. Ves-hi, toca coses i digue-m'ho."], ["t-cable"],
+      ["v-cable", "[wincing] Ai. Doncs has de desmuntar tot el quadre elèctric. Són sis hores, amb claus."], ["i-cable", "[sheepish] Ara que hi penso, era goma."]
+    ],
+    "valvula": [
+      ["i-treta"], ["v-membrana"], ["i-xiclet", "[deadpan] Un xiclet de l'any passat."], ["i-poble", "[surprised] A baix hi ha un poble. I un llac."], ["v-llac", "[scoffs] A la Grisa no en queda ni per a una sopa."],
+      ["i-llac", "[amused] Aquí n'hi ha per a la sopa, i per negar-hi la cuinera."], ["v-busca"], ["v-poble", "[urgent] Ves al poble i demana-la bé. I sobretot, abans d'afluixar-la, assegura't que no hi hagi |pressió a dins."]
+    ],
+    "tall": [["i-tall", "Que no hi hagi què? Vet?"], ["i-tall2", "[sighs] Que no hi hagi què, Vet."]],
+    "cami": [["i-cami1", "[quietly] Ni una petjada a l'herba. Fa temps que per aquí no hi passa ningú."], ["rc-valvula-que-i"], ["rc-valvula-on-i"], ["rc-a1-q-i"]],
+    "crida": [["rc-nau-que-v", "[impatient] Iri? Et parlo per l'altaveu de la nau, a tot volum. Que la nau no s'arreglarà mirant el paisatge."], ["rc-nau-on-v"], ["rc-a1-q-v"]]
+  }
+}
