@@ -70,9 +70,12 @@ def taula():
     for k in range(7): w = 2 * math.sqrt(max(.0001, .076 ** 2 - ((k - 3) * .022) ** 2)); caixa((-.15, -.005 + (k - 3) * .022, .014), (w, .007, .004), 'fosc', on, bis=.001)
     fulla(.075, .055, .23, .075, .008, .008, .005, 'acer', on, .002); planxa(-.03, .18, .026, .084, 'esfera', on, .012, .002, .0005)
     for k in range(21): u = -.022 + k * .0097; l = .016 if k % 5 == 0 else .009; planxa(u - .0008, u + .0008, .07 - l, .07, 'tinta', on, .014, .0008, .0001)
-    planxa(.0585, .0615, .03, .08, 'vermell', on, .0145, .001, .0002); lletra('MHz', (.16, .036, .0145), .012, 'tinta', on)
+    planxa(.0585, .0615, .03, .08, 'vermell', DINS.setdefault('agulla', []), .0145, .001, .0002);      # (1842) l'agulla i el botó de sintonitzar, a part: es mouen (presa/radio.ts)
+    lletra('MHz', (.16, .036, .0145), .012, 'tinta', on)
     for u, r, m in ((-.02, .017, 'negre'), (.035, .017, 'negre'), (.17, .026, 'vermell')):
+        on = DINS.setdefault('sintonia', []) if m == 'vermell' else DINS['caseta']
         rev((u, -.045, .008), [(r * 1.15, 0), (r * 1.15, .003), (r, .004), (r * .92, .024), (r * .8, .027), (0, .027)], m, on, 'z', 22); caixa((u, -.045 + r * .5, .035), (.003, r * .8, .002), 'esfera', on, bis=0)
+    on = DINS['caseta']
     for u in (.085, .115): rev((u, -.045, .008), [(.008, 0), (.008, .004), (.003, .006), (.0045, .02), (0, .022)], 'acer', on, 'z', 12)
     for a in (-1, 1):
         for b in (-1, 1): hexa((a * .228, b * .103, .008), .005, .004, 'acer', on)
@@ -99,7 +102,7 @@ def taula():
     tubx([(.5, h + .005, .3), (.545, h + .005, .44)], .0042, 'vermell', on, rodo=.001, n=6); rev((.545, h + .005, .44), [(.0042, 0), (0, .016)], 'fusta', on, (.306, 0, .952), 6)
 
     # la cadira de tub, amb el seient i el respatller de fusta corbada
-    cx, cz = .3, 1.2; s = .46
+    cx, cz = .78, 1.2; s = .46
     for a in (-1, 1):
         q = cx + a * .19; tubx([(q, .015, cz - .19), (q, s - .02, cz - .17), (q, s - .02, cz + .17), (q * 1. + a * .01, .015, cz + .22)], .0125, 'tub', on, rodo=.05, n=10); tubx([(q, s - .02, cz + .1), (q, s - .01, cz + .185), (q, s + .3, cz + .225), (q - a * .03, s + .43, cz + .245)], .0125, 'tub', on, rodo=.05, n=10)
         for z in (cz - .19, cz + .22): rev((q + (a * .01 if z > cz else 0), 0, z), [(.017, 0), (.017, .025), (.0125, .03)], 'goma', on, 'y', 12)

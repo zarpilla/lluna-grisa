@@ -148,8 +148,28 @@ def kessel_tema(p, rng):
     arpegi(p, lambda f, d: band(osc(f, d, 'saw'), 100, 1400) * env(d, 0.004, 0.1, 0.2), 0.02, cada=1, d=0.6, dibuix=(0, 2, 3, 1, 2, 0, 3, 2)); canta(p, theremin, 0.032, octava=-1, pan=-0.2)
 
 
-CAPES = {'-'.join(f.__name__.rsplit('_', 1)): f for f in (vall_fons, vall_tema, poble_fons, poble_tema, dins_fons, dins_tema, presa_fons, presa_tema, kessel_fons, kessel_tema)}
-SALA = {'vall': (0.6, 5, 3600), 'poble': (0.8, 5, 2400), 'dins': (0.5, 2.5, 3000), 'presa': (0.7, 5, 3000), 'kessel': (0.7, 5, 3200)}
+# ─── La tensió dels comptadors de la presa (1837): damunt de la Kessel, amb el mateix bucle ───
+
+def tensio_nota(p, rng):
+    """Una nota greu que no se'n va, amb una altra gairebé igual que hi batega, i de tant en tant un frec agut, molt lluny."""
+    d = DUR + 4
+    for f, pan, v in ((midi(28), 0, 0.09), (midi(28) * 1.012, -0.4, 0.05), (midi(40) * 0.995, 0.4, 0.03), (midi(41), 0.2, 0.012)):
+        p.posa(band(osc(f, d, 'saw'), 30, 260) * env(d, 0.05, 0.05), -2, pan=pan, vol=v)
+    for c, n, pan in ((1, 77, -0.7), (5, 76, 0.6), (9, 77, 0.3), (13, 71, -0.5)):
+        x = cordes(midi(n), 2.2 * COMPAS, rng); p.posa(x * env(len(x) / SR, 3.5, 2.5), quan(c, 0), pan=pan, vol=0.010)
+
+
+def tensio_pols(p, rng):
+    """Un pols lent de dos cops, com un cor, i un tic de màquina que no hi cau mai igual."""
+    for c in range(N):
+        for k, v in ((0, 1), (0.75, 0.6), (4, 0.85), (4.75, 0.5)):
+            p.posa(osc(np.linspace(62, 41, int(SR * 0.32)), 0.32) * env(0.32, 0.006, 0.12, 0.1), quan(c, k), vol=0.17 * v)
+        for k in ((2, 6), (2, 6.5), (3, 6), (2, 7))[c % 4]:
+            p.posa(band(rng.normal(0, 1, int(SR * 0.05)), 1800, 5200) * env(0.05, 0.001, 0.02, 0.012), quan(c, k), pan=0.5 if c % 2 else -0.4, vol=0.016)
+
+
+CAPES = {'-'.join(f.__name__.rsplit('_', 1)): f for f in (vall_fons, vall_tema, poble_fons, poble_tema, dins_fons, dins_tema, presa_fons, presa_tema, kessel_fons, kessel_tema, tensio_nota, tensio_pols)}
+SALA = {'vall': (0.6, 5, 3600), 'poble': (0.8, 5, 2400), 'dins': (0.5, 2.5, 3000), 'presa': (0.7, 5, 3000), 'kessel': (0.7, 5, 3200), 'tensio': (0.5, 3.5, 2600)}
 
 
 def escriu(nom, lr):

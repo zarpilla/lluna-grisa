@@ -17,6 +17,8 @@ export class Musica {
   /** Quan torna a entrar el tema (segons de rellotge de l'àudio), i fins quan sona. */
   private proper = 0; private finsA = 0;
   volum = 1;
+  /** (1837) Les dues capes de tensió, amb el mateix bucle que la Kessel: una nota greu i un pols. Només es carreguen quan calen. */
+  private tensa: { nota: GainNode; pols: GainNode; fonts: AudioBufferSourceNode[] } | null = null; private nivells = [0, 0, 1];
 
   repren(): void { void this.c?.resume(); }
   engega(): void {
@@ -47,6 +49,19 @@ export class Musica {
       for (const [b, g] of [[bf, fons], [bt, tema]] as const) { const f = c.createBufferSource(); f.buffer = b; f.loop = true; f.connect(g); f.start(ini); s.fonts.push(f); }
       s.inici = ini; fons.gain.setTargetAtTime(FONS, ini, FON / 3);
     });
+  }
+
+  /** (1837) Puja o baixa la tensió: la nota greu, el pols, quant queda de la música de sota i en quants segons s'hi arriba. */
+  tensio(nota: number, pols: number, fons = 1, segons = 1.6): void {
+    const c = this.c; if (!c || nota === this.nivells[0] && pols === this.nivells[1] && fons === this.nivells[2]) return; if (!this.tensa && !nota && !pols) return;
+    const s = this.ara && this.sona.get(this.ara);
+    if (!this.tensa) {
+      if (this.ara !== 'kessel' || !s?.inici) return; const inici = s.inici, tt = this.tensa = { nota: c.createGain(), pols: c.createGain(), fonts: [] as AudioBufferSourceNode[] }; for (const g of [tt.nota, tt.pols]) { g.gain.value = 0; g.connect(this.sortida); }
+      void Promise.all([this.carrega('tensio-nota'), this.carrega('tensio-pols')]).then((bs) => { if (this.tensa !== tt) return; bs.forEach((b, i) => { if (!b) return; const f = c.createBufferSource(); f.buffer = b; f.loop = true; f.connect(i ? tt.pols : tt.nota); const q = c.currentTime + 0.05; f.start(q, (q - inici) % b.duration); tt.fonts.push(f); }); });
+    }
+    const t = c.currentTime, tt = this.tensa, acaba = !nota && !pols, v = acaba ? 3.5 : segons; this.nivells = [nota, pols, fons];
+    tt.nota.gain.setTargetAtTime(nota, t, v); tt.pols.gain.setTargetAtTime(pols, t, pols < 0.01 ? v * 0.5 : v); if (this.ara === 'kessel' && s) s.fons.gain.setTargetAtTime(FONS * fons, t, v);
+    if (acaba) { this.tensa = null; despres(() => { for (const f of tt.fonts) f.stop(); tt.nota.disconnect(); tt.pols.disconnect(); }, 22000); }
   }
 
   /** (1644) Que el tema de l'ambient d'ara entri d'aquí a `s` segons, sense esperar l'estona de sempre: el pròleg. */

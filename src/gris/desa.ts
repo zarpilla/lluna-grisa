@@ -35,7 +35,7 @@ export function ombraVista(): boolean { try { return localStorage.getItem(CLAU_O
  *   passada        la guarda que passa pel poble la va veure (part 1, passada.ts): a la part 3, el focus va més de pressa
  */
 const CLAU_DECISIONS = 'lluna-grisa-decisions';
-export type Decisio = 'coixa' | 'aqua-aturada' | 'horts' | 'carrer' | 'vista' | 'llibreta' | 'bomba-rodet' | 'bomba-filtre' | 'motiu-arreglo' | 'motiu-cap' | 'desvia' | 'pintor-si' | 'pintor-no' | 'cosa-cullera' | 'cosa-sabata' | 'cosa-pissarra' | 'marques' | 'esquerda' | 'semafor' | 'passada';
+export type Decisio = 'coixa' | 'aqua-aturada' | 'radio-nivells' | 'horts' | 'carrer' | 'vista' | 'llibreta' | 'bomba-rodet' | 'bomba-filtre' | 'motiu-arreglo' | 'motiu-cap' | 'desvia' | 'pintor-si' | 'pintor-no' | 'cosa-cullera' | 'cosa-sabata' | 'cosa-pissarra' | 'marques' | 'esquerda' | 'semafor' | 'passada';
 const decisions = (): Set<Decisio> => { try { return new Set(JSON.parse(localStorage.getItem(CLAU_DECISIONS) ?? '[]')); } catch { return new Set(); } };
 export function decideix(d: Decisio, si = true): void {
   const s = decisions(); if (si) s.add(d); else s.delete(d);

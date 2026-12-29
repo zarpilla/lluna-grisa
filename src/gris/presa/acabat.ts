@@ -85,7 +85,7 @@ export class AcabatSales {
       for (const o of amaga) if (o instanceof THREE.Mesh) { if (o.material === this.caixes.material) o.material = (this.caixes.material as THREE.Material).clone(); grisa(o); }
     };
     for (const k of ['portaFora', 'portaDins', 'portaMenjador', 'portaDalt', 'portaCaseta'] as const) penja(k, s[k].mesh);
-    for (const k of ['rodaA', 'rodaE', 'volant', 'politja'] as const) penja(k, s[k]);
+    for (const k of ['rodaA', 'rodaE', 'rodaF', 'volant', 'politja'] as const) penja(k, s[k]);
     s.palanques.forEach((p, i) => penja('palanca' + i, p, p.children)); s.basesPalanca.forEach((p, i) => penja('palancaBase' + i, p, p.children));   // (1594) giren des de la base
     penja('fletxa', s.fletxa, s.fletxa.children);
     penja('gabia', s.gabia, s.gabia.children.filter((o) => o instanceof THREE.Mesh && (o.material as THREE.MeshStandardNodeMaterial).color?.getHexString() === '7b8087'));
