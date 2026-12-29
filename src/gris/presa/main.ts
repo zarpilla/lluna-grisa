@@ -22,6 +22,7 @@ import { T, Veus } from '../veus';
 import { esperaTitol, partSeguent, vesA } from '../part';
 import { ESCALES, MESTRA_ON, feSales } from './sales';
 import { AcabatSales } from './acabat';
+import { LlumFalla, Ventilador } from './viu';
 import { decideix, desa, desaPresa, desaTemps, esborraPresa, llegeix, llegeixPresa, posaZona } from '../desa';
 import { statsTram } from '../estadistiques';
 import { Mirada } from '../mirada';
@@ -44,7 +45,7 @@ const engega = () => { so.engega(); if (!new URLSearchParams(location.search).ha
 // ---- La llum: un focus al sostre que la segueix, i una mica d'ambient ----
 const ambient = new THREE.HemisphereLight(0xdfe4ea, 0x5a5148, 0.85), focus = new THREE.SpotLight(0xffe6c4, 60, 16, 1.05, 0.85, 1.6), omple = new THREE.PointLight(0xc9dcf0, 14, 18, 1.5);
 // ---- L'acabat definitiu (models/sales.py); ?gris, les caixes; la tecla G canvia ----
-const art = new AcabatSales(scene, caixes); if (!Q.has('gris')) await art.inicia(renderer, s);
+const art = new AcabatSales(scene, caixes), llumFalla = new LlumFalla(); art.zones = llumFalla.zones; art.zonesDif = llumFalla.zonesDif; art.factor = (x) => llumFalla.factor(x); if (!Q.has('gris')) await art.inicia(renderer, s);
 focus.castShadow = true; focus.shadow.mapSize.set(1024, 1024); focus.shadow.bias = -0.0006; focus.shadow.normalBias = 0.02; focus.shadow.camera.near = 0.3; scene.add(ambient, focus, focus.target, omple);
 
 const VET = Q.get('qui') === 'vet', bruna = new Bruna(mon, VET ? 'vet' : 'iri-real');
@@ -72,7 +73,10 @@ if (PARTIDA) { Object.assign(e, PARTIDA.e, { gentT: 0 }); if (e.planol) Object.a
 const fet = new Set<string>(PARTIDA?.fet ?? []), un = (id: string, f: () => void) => { if (!fet.has(id)) { fet.add(id); f(); } }, L = (...ids: Parameters<Veus['diu']>) => void veus.diu(...ids), C = (...ids: Parameters<Veus['diu']>) => void veus.comenta(...ids);
 const quieta = () => e.desti === null, aGabia = (p = bruna.pos) => p.x > 35.15 && p.x < 37.55 && Math.abs(p.y - e.y) < 0.6, aprop = (a: number, b: number) => Math.abs(a - b) < 0.01;
 
-const radio = new Radio(scene, e.radio); let radioParla = false; const espera = (t: number) => new Promise<void>((r) => despres(r, t * 1000));
+const radio = new Radio(scene, e.radio), ventilador = new Ventilador(scene); let radioParla = false, radioDiu = false; const espera = (t: number) => new Promise<void>((r) => despres(r, t * 1000));
+/** (1842) El que es diu per la ràdio: mentre dura (també als silencis), no s'hi pot parlar a sobre. */
+const parlen = (f: () => Promise<void>): void => { radioDiu = true; void f().finally(() => { radioDiu = false; }); };
+const MICRO = V(-19.8, 24, 0.58), clic = () => so.cop(2400, 0.018, 0.22);
 const accions: Accio[] = [
   { id: 'penjadors', nom: () => 'prPenjadors', on: V(9.8, 8.6, 1.6), abast: 1.5, si: () => true, fes: () => L('pr-penjadors', 'pr-penjadors2', 'pr-penjadors3') },
   { id: 'portaFora', nom: () => (e.foraObj ? 'prObre' : 'prTanca'), on: V(8.9, 8.2, 5.9), abast: 1.3, si: () => e.dins < 0.5, fes: () => { e.foraObj = 1 - e.foraObj; void s.palancaB.estira(bruna, e.foraObj); so.cop(180, 0.9, 0.4); if (e.foraObj) C('pr-tancada'); } },
@@ -105,10 +109,19 @@ const accions: Accio[] = [
   } })),
   { id: 'portaDalt', nom: () => 'prPuja', on: V(-6.2, 17.4, 1.3), abast: 1.3, si: () => e.dalt < 0.5, fes: () => { if (e.planol) { e.dalt = 1; so.cop(700, 0.2, 0.3); } else C('pr-encara'); } },
   // (1842) la ràdio de la guàrdia: la Kessel, i si es mou el dial, algú que diu el nivell de debò
-  { id: 'radio', nom: () => (!e.radio ? 'prRadio' : e.radio === 1 && !fet.has('radio-veu') ? 'prDial' : 'prRadioTreu'), on: radio.on, abast: 1.3, si: () => !radio.busca, fes: () => {
-    if (!e.radio) { e.radio = fet.has('radio-veu') ? 2 : 1; so.cop(3000, 0.02, 0.25); if (e.radio === 1) un('radio', () => void espera(1.4).then(() => veus.diu('pr-ra-k')).then(() => espera(2.6)).then(() => veus.diu('pr-ra-k2')).then(() => espera(0.7)).then(() => veus.diu('pr-ra-iri'))); }
-    else if (e.radio === 1 && !fet.has('radio-veu')) { e.radio = 2; fet.add('radio-veu'); if (DESA) decideix('radio-nivells'); so.to(1900, 420, 1.1, 0.02); void espera(0.9).then(() => so.to(500, 1300, 0.7, 0.012)).then(() => espera(1.9)).then(() => veus.diu('pr-ra-n', 'pr-ra-n2')).then(() => espera(0.6)).then(() => veus.diu('pr-ra-iri2', 'pr-ra-vet', 'pr-ra-iri3')); }
+  { id: 'radio', nom: () => (!e.radio ? 'prRadio' : e.radio === 1 && !fet.has('radio-veu') ? 'prDial' : 'prRadioTreu'), on: radio.on, abast: 1.3, si: () => !radio.busca && !radioDiu, fes: () => {
+    if (!e.radio) { e.radio = fet.has('radio-veu') ? 2 : 1; so.cop(3000, 0.02, 0.25); if (e.radio === 1) un('radio', () => parlen(async () => { await espera(1.4); await veus.diu('pr-ra-k'); await espera(2.6); await veus.diu('pr-ra-k2'); await espera(0.7); await veus.diu('pr-ra-iri'); })); }
+    else if (e.radio === 1 && !fet.has('radio-veu')) { e.radio = 2; fet.add('radio-veu'); if (DESA) decideix('radio-nivells'); so.to(1900, 420, 1.1, 0.02); parlen(async () => { await espera(0.9); so.to(500, 1300, 0.7, 0.012); await espera(1.9); await veus.diu('pr-ra-n', 'pr-ra-n2'); await espera(0.6); await veus.diu('pr-ra-iri2', 'pr-ra-vet', 'pr-ra-iri3'); }); }
     else { e.radio = 0; so.cop(2600, 0.02, 0.25); }
+  } },
+  // (1847) i s'hi pot parlar, un cop a cada emissora: la Kessel no escolta; la dona dels nivells contesta amb dos clics, i a Cabal se'n recorda (barri/main.ts)
+  { id: 'micro', nom: () => 'prMicro', on: MICRO, abast: 1.3, si: () => !!e.radio && !radio.busca && !radioDiu && !fet.has('micro' + e.radio), fes: () => {
+    const k = e.radio; fet.add('micro' + k); if (k === 2 && DESA) decideix('radio-resposta');
+    parlen(async () => {
+      await espera(0.5); clic(); await espera(0.3); await veus.diu(k === 2 ? 'pr-mi-n' : 'pr-mi-k'); clic(); await espera(k === 2 ? 2.4 : 1.3);
+      if (k === 1) { await veus.diu('pr-mi-k2'); await espera(0.5); await veus.diu('pr-mi-vet', 'pr-mi-iri'); }
+      else { clic(); await espera(0.45); clic(); await espera(1.4); await veus.diu('pr-mi-n2', 'pr-mi-vet2', 'pr-mi-n3'); }
+    });
   } },
   { id: 'baldo', nom: () => 'prBaldo', on: V(-20.7, 24.2, 3.2), abast: 1.3, si: () => e.final < 0, fes: () => { e.final = 0; so.cop(1400, 0.1, 0.4); } },
 ];
@@ -252,7 +265,7 @@ const propGabia = () => clamp(1.15 - Math.hypot(bruna.pos.x - 36.3, bruna.pos.y 
 function mou(dt: number): void {
   // la resclosa
   e.fora = damp(e.fora, e.foraObj, 1.6, dt); s.portaFora.mesh.position.y = 8.85 + (1 - e.fora) * 3.55; s.portaFora.solida(e.foraObj > 0);
-  s.palancaB.actualitza(dt, e.foraObj); goteja(dt); radio.emissora = e.radio; radio.actualitza(dt, ara); radioParla = veus.parlant;
+  s.palancaB.actualitza(dt, e.foraObj); goteja(dt); llumFalla.actualitza(dt, bruna.pos.x, zonaAra === 'tunel', (v) => so.cop(2700, 0.012, 0.13 * v)); if (bruna.pos.x < -14) ventilador.actualitza(dt, ara); radio.emissora = e.radio; radio.actualitza(dt, ara); radioParla = veus.parlant;
   s.portaDins.solida(e.dins < 0.5); s.portaDins.mesh.rotation.y = damp(s.portaDins.mesh.rotation.y, -e.dins * 1.55, 2, dt);
   // les bombes
   const passa = e.entrada && e.bomba, alPes = passa && e.fletxa && e.y < 2.1 && !e.buida;
@@ -341,7 +354,7 @@ function desaAra(): void {
   const b = bruna.pos; desaPresa({ v: 1, e: { ...e, pou: [...e.pou], vidres: [...e.vidres] }, fet: [...fet], iri: { pos: [b.x, b.y, b.z], rumb: bruna.rumb } });
 }
 addEventListener('pagehide', desaAra); document.addEventListener('visibilitychange', () => { if (document.hidden) desaAra(); });
-(window as any).__presa = { e, bruna, veus, toca, prova, camera, scene, s, caixes, accions, zona: () => zonaAra, fi: () => acabat };
+(window as any).__presa = { llumFalla, e, bruna, veus, toca, prova, camera, scene, s, caixes, accions, zona: () => zonaAra, fi: () => acabat };
 el('ajuda').innerHTML = T.ui.ajudaPresa;
 // si s'hi arriba des de la vall, entra de dret; si s'obre el joc i la partida era aquí, primer la portada (1368)
 let deLaVall = Q.has('inici'); try { deLaVall ||= sessionStorage.getItem('lluna-grisa-de-la-vall') === '1'; sessionStorage.removeItem('lluna-grisa-de-la-vall'); } catch { /* res */ }
@@ -378,7 +391,7 @@ await renderer.setAnimationLoop(() => {
   const p = bruna.pos, alt = p.x > 39 ? 2.6 : z === 'pas' ? 2.2 : z === 'bombes' && p.x > 15.5 ? 5.5 : 3.1; focus.position.lerp(V(p.x + (p.x > 39 ? 0.6 : 1.1), p.y + alt, clamp(p.z - 0.5, 1, 5)), frame < 3 ? 1 : 1 - Math.exp(-dt * 4)); focus.target.position.set(p.x - 0.3, p.y, clamp(p.z - 0.4, 0.8, 5)); focus.intensity = alt > 4 ? 130 : 52; omple.position.copy(camera.position);
 
   if (DESA && ara - desatT > 2) { desatT = ara; desaAra(); }
-  { const fx = p.x + Math.sin(bruna.rumb) * 0.55, fz = p.z + Math.cos(bruna.rumb) * 0.55; accio = accions.filter(potTocar).sort((a, b) => Math.hypot(a.on.x - fx, a.on.z - fz) - Math.hypot(b.on.x - fx, b.on.z - fz))[0] ?? null; }      // (1563) el que té al davant, no el que té més a prop
+  { const fx = p.x + Math.sin(bruna.rumb) * 0.55, fz = p.z + Math.cos(bruna.rumb) * 0.55, d = (a: Accio) => Math.hypot(a.on.x - fx, a.on.z - fz) - (a.id === 'micro' ? 0.3 : 0); accio = accions.filter(potTocar).sort((a, b) => d(a) - d(b))[0] ?? null; }      // (el micròfon és a un pam del dial: davant de tots dos, primer parlar-hi; un pas a l'esquerra, el dial)      // (1563) el que té al davant, no el que té més a prop
   el('accio').classList.toggle('hi', !!accio); if (accio) el('accio').innerHTML = `<kbd>E</kbd> ${T.accions[accio.nom()]}`; if (e.final > 0.6) pistaFi = 0; el('pista').classList.toggle('hi', tempsJoc() < pistaFi);
   so.ambient(dt, { vent: e.final > 0 ? 0.5 : 0, dins: true, bomba: p.x < 34 && p.y < 10 ? (e.bomba ? 1.4 : 0.25) : 0, radio: p.x < -14 ? radio.soroll(radioParla) * clamp(1.4 - p.distanceTo(radio.on) / 6, 0.25, 1) : 0, aigua: (e.entrada && e.bomba ? 0.5 : 0) + (e.buida ? 0.8 : 0), motor: quieta() ? 0 : 0.8, passes: Math.hypot(bruna.vel.x, bruna.vel.z) });
   qualitat.pinta(frame < 60);

@@ -16,7 +16,7 @@ const PER_FAMILIA: Record<Exclude<Familia, 'cap' | 'resta'>, string[]> = {
   aixeta: ['clauTanca', 'clauObre', 'aixetaObre', 'aixetaTanca', 'purgaTanca', 'purgaObre', 'bombaTreu'],
   palanca: ['palanca', 'desObre', 'prTanca', 'prObre', 'prFre', 'prCadena', 'haBombar'],
   boto: ['engega', 'prBomba', 'prBombaT', 'prPouA', 'prPouB', 'prPouAe', 'prPouBe', 'prAqua', 'prRadio', 'prRadioTreu'],
-  agafa: ['treu', 'ganxoAgafa', 'gomaAula', 'pou'],
+  agafa: ['treu', 'ganxoAgafa', 'gomaAula', 'pou', 'prMicro'],
   munta: ['munta', 'tapa'],
   pica: ['diposit', 'mesurador'],
   vidre: ['prVidreA', 'prVidreB', 'prVidreC'],

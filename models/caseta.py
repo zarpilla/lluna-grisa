@@ -92,6 +92,15 @@ def taula():
     cam = lambda t: a * (1 - t) ** 2 + V((.0, h + .01, .72)) * 2 * t * (1 - t) + b_ * t * t
     tubx([cam(k / n) + V((.008 * math.cos(k * 1.05), .01 + .008 * math.sin(k * 1.05), 0)) for k in range(n + 1)], .0028, 'goma', on, rodo=.0005, n=5)
 
+    # (1830) el ventilador de sobretaula: el peu, el motor i la gàbia; les aspes, a part (presa/viu.ts), i el fil, que cau per darrere
+    vx, vz, vy = .34, .25, h + .21; rev((vx, h, vz), [(.072, 0), (.075, .006), (.066, .016), (.03, .026), (.016, .036)], 'verd', on, 'y', 32); tubx([(vx, h + .03, vz), (vx, vy - .02, vz - .03)], .011, 'acer', on, rodo=.001, n=12)
+    eix = T(vx, vy, vz) @ R(.36, 'y'); en(eix); rev((0, 0, -.1), [(0, 0), (.028, .004), (.04, .02), (.042, .06), (.034, .074), (0, .078)], 'verd', on, 'z', 26); rev((0, 0, -.03), [(.007, 0), (.007, .03)], 'acer', on, 'z', 10)
+    for z, r in ((-.024, .062), (-.024, .108), (.034, .108), (.04, .062)): tubx([(r * math.cos(k * math.tau / 36), r * math.sin(k * math.tau / 36), z) for k in range(37)], .0022, 'acer', on, rodo=.001, n=6)
+    for k in range(14): a = k * math.tau / 14; c, s_ = math.cos(a), math.sin(a); tubx([(.022 * c, .022 * s_, .042), (.062 * c, .062 * s_, .04), (.108 * c, .108 * s_, .034), (.114 * c, .114 * s_, .005), (.108 * c, .108 * s_, -.024), (.038 * c, .038 * s_, -.026)], .0014, 'acer', on, rodo=.004, n=5)
+    disc((0, 0, .04), .023, .005, 'vermell', on, n=22); ap = DINS.setdefault('aspes', []); rev((0, 0, -.006), [(0, 0), (.021, 0), (.021, .018), (.014, .026), (0, .028)], 'acer', ap, 'z', 20)
+    for k in range(3): en(eix @ R(k * math.tau / 3, 'z') @ T(0, .056, .004) @ R(.5, 'y')); fulla(0, 0, .072, .084, .03, 0, .0022, 'blau', ap, .0005)
+    en(None); tubx([(vx, h + .012, vz - .06), (vx + .02, h + .006, vz - .16), (vx + .03, h + .004, .1), (vx + .03, h - .03, .055), (vx + .03, .4, .05)], .003, 'goma', on, rodo=.02, n=6)
+
     # la tassa d'esmalt, amb el cul de cafè i la nansa; una taca de la mateixa mida al costat
     tx, tz = .6, .55; rev((tx, h, tz), [(.036, 0), (.041, .006), (.044, .092), (.046, .096), (.043, .096), (.041, .09), (.038, .03), (0, .03)], 'esmalt', on, 'y', 28); anell((tx, h + .0925, tz), .042, .0468, .005, 'blau', on, 'y', 28); disc((tx, h + .03, tz), .037, .002, 'cafe', on, 'y', 24)
     tubx([(tx + .042, h + .078, tz), (tx + .072, h + .076, tz), (tx + .074, h + .04, tz), (tx + .043, h + .022, tz)], .0055, 'esmalt', on, rodo=.014, n=8); anell((.47, h + .0002, .62), .035, .038, .0004, 'cafe', on, 'y', 30)
@@ -164,7 +173,7 @@ def porta(w=.96, h=2.1):
 def main():
     mats(); taula(); focus(); porta(); llocs = aparta(FORA, 4.)
     if '--render' in Z.ARGS:
-        v = {'taula': (DINS, (1.5, 1.75, 2.1), (.1, .6, .5), 46), 'radio': (DINS, (.25, 1.25, 1.1), (0, .85, .35), 46), 'focus': (FORA, (1.6, .6, -1.9), (0, -.25, 0), 42), 'peu': (FORA, (5.4, .5, 1.6), (4, -.4, 0), 46), 'porta': (FORA, (9.4, 1.5, 2.6), (8.5, 1.05, 0), 56), 'marc': (FORA, (13.6, 1.5, 2.6), (12.5, 1.1, 0), 56)}
+        v = {'ventilador': (DINS, (.75, 1.3, 1.05), (.38, .88, .35), 40), 'taula': (DINS, (1.5, 1.75, 2.1), (.1, .6, .5), 46), 'radio': (DINS, (.25, 1.25, 1.1), (0, .85, .35), 46), 'focus': (FORA, (1.6, .6, -1.9), (0, -.25, 0), 42), 'peu': (FORA, (5.4, .5, 1.6), (4, -.4, 0), 46), 'porta': (FORA, (9.4, 1.5, 2.6), (8.5, 1.05, 0), 56), 'marc': (FORA, (13.6, 1.5, 2.6), (12.5, 1.1, 0), 56)}
         for k, (g, *q) in v.items():
             if '--nomes' in Z.ARGS and k not in Z.ARGS[Z.ARGS.index('--nomes') + 1].split(','): continue
             for h in (DINS, FORA):

@@ -35,6 +35,8 @@ export class AcabatSales {
   zones?: THREE.Node<"float">;
   /** El mateix, per als difusors dels llums. */
   zonesDif?: THREE.Node<"float">;
+  /** (1830) El mateix, per als llums que il·luminen les peces que es mouen i l'Iri: quant fa el que és a `x` (1, tot). */
+  factor?: (x: number) => number;
   private bo = true;
 
   /** `carpeta` i `atles`: els de la presa (models/sales.py) o els de la cisterna (models/cisterna.py, a cisterna/). `tons`: el color de la llum d'un atles, si no és el de LLUM. */
@@ -130,7 +132,7 @@ export class AcabatSales {
   segueix(p: THREE.Vector3): void {
     if (!this.llums.length) return;
     const a = this.fonts.map((f) => [(f[0] - p.x) ** 2 + (f[1] - p.y) ** 2 + (f[2] - p.z) ** 2, f] as const).sort((x, y) => x[0] - y[0]);
-    this.llums.forEach((l, i) => { const f = a[i]?.[1]; if (!f || a[i][0] > 400) { l.intensity = 0; return; } l.position.set(f[0], f[1] - 0.3, f[2]); l.intensity = this.bo ? f[5] * 0.05 * this.forca.value : 0; });
+    this.llums.forEach((l, i) => { const f = a[i]?.[1]; if (!f || a[i][0] > 400) { l.intensity = 0; return; } l.position.set(f[0], f[1] - 0.3, f[2]); l.intensity = this.bo ? f[5] * 0.05 * this.forca.value * (this.factor?.(f[0]) ?? 1) : 0; });
   }
 
   /** L'acabat (true) o les caixes grises (false). */
