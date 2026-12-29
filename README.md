@@ -280,7 +280,7 @@ L'Iri i la Vet, amb ElevenLabs i les veus d'Aigua Verne (els mateixos personatge
 com sempre, i `?veus=no` les treu totes.
 
 - **Gravar:** `python3 eines/veus.py` (`--prova` diu què costaria; `--escena casc --refes`, una altra presa; `--comprova` transcriu cada línia i avisa de les que no
-  s'assemblen al text). Què es grava i amb quin to, a `eines/veus.json`. Cada conversa es grava sencera, perquè les rèpliques lliguin, i es talla. Si es canvia una
+  s'assemblen al text). Què es grava i amb quin to, a `eines/veus.json`. El model és l'Eleven v4: el v3 barrejava accents entre frases. Cada conversa es grava sencera, perquè les rèpliques lliguin, i es talla. Si es canvia una
   frase d'aquest tros a `ca.json`, s'ha de tornar a gravar.
 - **Al joc:** `src/gris/locucio.ts`. Els MP3 són nets; la ràdio de la Vet, els talls i el casc de l'Iri es fan en directe. La música i els sons baixen mentre parla algú
   (`opcions.ts`), i la boca de l'Iri segueix els temps de la gravació (`boca.ts`).

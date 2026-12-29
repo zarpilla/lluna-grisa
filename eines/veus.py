@@ -44,7 +44,7 @@ def formulari(url, so, **camps):
 def grava(joc, escena, refes):
     veus = CFG['jocs'][joc]; ent = []
     for l in CFG['escenes'][escena]:
-        q, t = linia(l[0]); ent.append({'id': l[0], 'qui': q, 'envia': f"{CFG['etiqueta']} {l[1] if len(l) > 1 else t}"})
+        q, t = linia(l[0]); ent.append({'id': l[0], 'qui': q, 'envia': l[1] if len(l) > 1 else t})
     emp = hashlib.sha1(json.dumps([veus, ent, CFG['model'], CFG['estabilitat']], ensure_ascii=False).encode()).hexdigest()
     d = PRESES / joc; d.mkdir(parents=True, exist_ok=True); fj, fa = d / f'{escena}.json', d / f'{escena}.mp3'
     if not refes and fj.exists() and json.loads(fj.read_text())['empremta'] == emp: return json.loads(fj.read_text()), fa
