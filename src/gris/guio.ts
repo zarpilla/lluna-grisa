@@ -29,6 +29,7 @@ import { aEscola as aEsc } from './escola';
 import { TOCA, type Antena } from './antena';
 import { fita } from './fites';
 import type { Bici } from './bici';
+import type { Moto } from './moto';
 import type { Barca } from './barca';
 import { ES, GIR_ESCOLA, type Escola } from './escola';
 import type { Lloc, Zona } from './lloc';
@@ -108,6 +109,8 @@ export class Guio {
   foscor = 1;
   /** L'escena i la física, per a la part 3: les posa main.ts. */
   escena: THREE.Scene | null = null; mon: RAPIER.World | null = null;
+  /** La moto de la guàrdia (1844): la posa main.ts, i a l'acte 4 surt aparcada a la caseta. */
+  moto: Moto | null = null;
 
   constructor(private l: Lloc, private veus: Veus, private so: So, private atm: Atmosfera, private bruna: Bruna, private ant: Antena, private bici: Bici, private barca: Barca, private esc: Escola, private rac: Racons, private des: Desguas, private bt: Buidatge, inici: string | null, partida: Partida | null = null) {
     this.feAccions();
@@ -181,6 +184,12 @@ export class Guio {
   }
   /** (2026-12-24) La targeta de l'acte que comença (targeta.ts), amb la pantalla ja en negre: quan no parla ningú. */
   private targeta(k: keyof typeof T.ui.actes): Promise<void> { const [t, s] = T.ui.actes[k]; return targeta(t, s, () => !this.veus.parlant && !this.veus.triant.length); }
+  /** (1844) La moto: les accions de pujar-hi i baixar-ne (l'id comença per «bici»: s'hi puja igual, sense acostar-s'hi abans). */
+  posaMoto(mo: Moto): void {
+    this.moto = mo; const caixa = { c: mo.centre, m: [0.45, 0.55, 1.1] as Caixa['m'], gir: 0 };
+    this.accions.push({ id: 'biciMoto', nom: 'motoPuja', on: mo.on, zona: 'fora', abast: 2.2, caixa, si: () => mo.hiEs && !mo.muntada && this.bruna.estat === 'terra', fes: () => { mo.puja(); if (!this.vist.has('moto')) { this.vist.add('moto'); void this.veus.comenta('i-moto'); } } });
+    this.accions.push({ id: 'biciMotoBaixa', nom: 'motoBaixa', on: mo.on, zona: 'fora', abast: 3, caixa, si: () => mo.muntada, fes: () => mo.baixa() });
+  }
   /** On és el casc plegat al costat de la nau. */
   private cascOn(): THREE.Vector3 { const c = this.l.nau.casc; c.updateWorldMatrix(true, false); return c.getWorldPosition(new THREE.Vector3()); }
   /** Salta al segon acte: el motor va, el dipòsit perd i la nau és a les fosques. */
@@ -236,7 +245,7 @@ export class Guio {
   /** El que cal per tornar on era, o null si ara passa alguna cosa (una conversa, una escena, l'escala, la bici): llavors val la foto d'abans. */
   foto(): Partida | null {
     const p3 = this.p3?.foto(); if (this.p3 && !p3) return null;
-    if (this.passada?.activa && !this.passada.lluny || this.intro || this.vista || this.negre || this.ombra || this.fase === 'salt' || this.finalT >= 0 || this.aDins || this.acabat || this.veus.parlant || this.veus.triant.length || this.barca.muntada || (this.bici.muntada ? this.bici.enfilant : this.bruna.estat !== 'terra') || this.xop > 0) return null;
+    if (this.passada?.activa && !this.passada.lluny || this.intro || this.vista || this.negre || this.ombra || this.fase === 'salt' || this.finalT >= 0 || this.aDins || this.acabat || this.veus.parlant || this.veus.triant.length || this.barca.muntada || this.moto?.muntada || (this.bici.muntada ? this.bici.enfilant : this.bruna.estat !== 'terra') || this.xop > 0) return null;
     // (1599) en bici també es desa: la bici on és, i l'Iri a peu al seu costat (els trams en bici són llargs, i un F5 els perdia sencers)
     const iri = this.bici.muntada ? this.bici.costat() : this.bruna.pos;
     const v = (p: THREE.Vector3): [number, number, number] => [p.x, p.y, p.z], E = this.esc, A = this.ant, D = this.des;
@@ -482,6 +491,7 @@ export class Guio {
   private async acte4() {
     this.fase = 'acte4'; this.des.tanca(); this.nivell4 = RIUADA.de; this.l.raigForca.value = RAIG.ple; this.radio = true;
     this.negre = true; await this.targeta('fugida'); this.negre = false;      // (2026-12-24) acaba d'arribar de la presa, a negre
+    this.moto?.aparca(aPresa(-25.6, this.bruna.pos.y, 1.2), GIR_PRESA - Math.PI / 2);
     // (1481) acaba de sortir de la presa: des del llac, l'aigua tapa la porta per on havia entrat; i després, l'Iri surt de la caseta
     const iri = this.bruna.pos.clone();
     // (1586) l'aigua tapa les fulles de la porta (presa.py: del llindar, a 7, fins a 11,1) abans que l'Iri digui que ja no hi és
@@ -504,6 +514,8 @@ export class Guio {
       const tope = this.passatPoble ? RIUADA.fi : RIUADA.cami;
       let n = this.nivell4 + dt * (RIUADA.fi - RIUADA.de) / (RIUADA.segons * (this.vist.has('aqua-aturada') ? 0.75 : 1)); if (n > sostre) n = Math.max(this.nivell4, sostre); this.nivell4 = Math.max(Math.min(this.nivell4, RIUADA.fi), Math.min(n, tope));
     }
+    // (1844) en moto s'arriba al poble abans que l'aigua: puja segons per on va, i la plaça sempre es nega mentre hi passa
+    if (this.fase === 'acte4' && this.moto?.muntada && !this.vista) { const d = Math.hypot(b.x - POBLE.x, b.z - POBLE.z), vol = THREE.MathUtils.lerp(15.3, 12.6, THREE.MathUtils.smoothstep(d, 45, 290)); if (vol > this.nivell4) this.nivell4 = Math.min(vol, this.nivell4 + dt * 0.3); }
     if (this.pressa > this.nivell4) this.nivell4 = Math.min(this.pressa, this.nivell4 + dt * 1.5); else this.pressa = 0;
     this.atm.nivell = this.nivell4; this.atm.aigua.value = this.nivell4;
     if (this.fase !== 'acte4' || this.veus.parlant || this.vista) return;
@@ -511,7 +523,7 @@ export class Guio {
     if (this.nivell4 >= 12.1 && !this.vist.has('k-nivell')) { this.vist.add('k-nivell'); void this.avis('k-nivell'); }      // (si l'aigua hi passa durant el pla de la porta, 1586, el diu després)
     if (passa(16.95)) void this.avis('k-a4-previst');
     if (this.nivell4 > 15.05 && !this.vist.has('a4-placa') && prop(POBLE, 70)) { this.vist.add('a4-placa'); void this.veus.comenta('i-a4-placa'); }
-    if (this.nivell4 > 15.3 && !this.vist.has('a4-escola') && prop(ES.centre, 30)) { this.vist.add('a4-escola'); void this.veus.comenta('i-a4-escola'); }
+    else if (this.nivell4 > 15.3 && !this.vist.has('a4-escola') && prop(ES.centre, 30)) { this.vist.add('a4-escola'); void this.veus.comenta('i-a4-escola'); }
   }
   /** Els trajectes llargs (nau–poble, poble–presa): una frase a mig camí, un sol cop cada una (1474). */
   /**
@@ -965,7 +977,7 @@ export class Guio {
     const A = this.ant, dA = aPresa(39, 24, -3.7).distanceTo(b), prop = zona === 'fora' ? Math.max(0, 1 - dA / 18) : 0, plat = A.corrent && this.fase === 'antena' ? prop * (1 - A.falten * 0.1) : 0;
     this.pasPassada(dt, b, zona); A.actualitza(dt); const D = this.des; D.actualitza(dt, A.corrent); this.bt.actualitza(dt); if (this.fase === 'porta') this.mentreBaixa(zona); this.sotaPorta(); this.pelCami(b, zona); if (this.fase === 'acte4' || this.fase === 'salt') this.puja(dt, zona); const propD = zona !== 'fora' ? 0 : this.vista ? 1 : Math.max(D.omple && !D.equilibrat ? Math.max(0, 0.6 - TOCA_DESGUAS.roda.distanceTo(b) / 20) : 0, D.obert ? Math.max(0, 1 - aPresa(0, 4, -10).distanceTo(b) / 60) : 0);
     this.giraCaixes(); this.so.bici(dt, this.bici.muntada ? this.bici.v : 0, this.bici.pedala);
-    this.so.ambient(dt, { vent: this.atm.vent.value as number, dins: zona !== 'fora', bomba: zona !== 'fora' && this.pas ? 1 : 0, radio: Math.max(this.radio ? 1 : 0, plat * 1.6), aigua: (this.aixeta && this.pressio > 0 && zona !== 'fora') || this.xop > 0 ? 1 : Math.max(A.raja ? prop : 0, propE, propD, zona === 'fora' ? ((this.l.raigForca.value as number) - RAIG.sempre) * 0.8 : 0), motor: Math.max(this.passada?.so(b) ?? 0, this.motor * (this.fase === 'final' || aLaNau ? 1 : 0), A.corrent ? prop * 0.7 : 0),
+    this.so.ambient(dt, { vent: this.atm.vent.value as number, dins: zona !== 'fora', bomba: zona !== 'fora' && this.pas ? 1 : 0, radio: Math.max(this.radio ? 1 : 0, plat * 1.6), aigua: (this.aixeta && this.pressio > 0 && zona !== 'fora') || this.xop > 0 ? 1 : Math.max(A.raja ? prop : 0, propE, propD, zona === 'fora' ? ((this.l.raigForca.value as number) - RAIG.sempre) * 0.8 : 0), motor: Math.max((this.moto?.motor ?? 0) * (zona === 'fora' ? 1.6 : 0), this.passada?.so(b) ?? 0, this.motor * (this.fase === 'final' || aLaNau ? 1 : 0), A.corrent ? prop * 0.7 : 0),
       passes: this.bruna.estat === 'graons' ? Math.abs(this.bruna.vel.y) * 2.4 : this.bruna.estat === 'terra' ? Math.hypot(this.bruna.vel.x, this.bruna.vel.z) : 0 });
   }
   /** L'esquitx de la bomba: quant (0–1) tapa la pantalla. */
@@ -975,6 +987,7 @@ export class Guio {
   tria(zona: Zona): Accio | null {
     if (this.finalT >= 0 || this.vista || this.negre || this.intro) return null;
     if (this.bici.enfilant || this.barca.enfilant) return null;
+    if (this.moto?.muntada) return this.moto.enfilant || !this.moto.baixada() ? null : this.accions.find((a) => a.id === 'biciMotoBaixa')!;
     if (this.bici.muntada) return this.accions.find((a) => a.id === 'biciBaixa')!;
     const p = this.bruna.pos, r = this.bruna.rumb; let millor: Accio | null = null, m = Infinity;
     // (1601) el que diu la pista (Q) passa una mica al davant: a la roda de l'escola, des del canal, la portella dels horts (més a prop) se la quedava
