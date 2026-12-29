@@ -191,6 +191,8 @@ export class Barca {
       if (!h) continue; const y = n + alt + 0.7 - h.timeOfImpact; if (y < n - fons || y > n + alt) continue;
       // que hi càpiga dreta
       if (this.mon.castRay(new RAPIER.Ray({ x: p.x, y: y + 0.1, z: p.z }, { x: 0, y: 1, z: 0 }), 1.7, true, F, undefined, this.xoc)) continue;
+      // i que els peus hi tinguin lloc: una barana (la del replà de la presa, amb el llac encara alt) no és terra
+      if ([[0.2, 0], [-0.2, 0], [0, 0.2], [0, -0.2]].filter(([x, z]) => this.mon.castRay(new RAPIER.Ray({ x: p.x + x, y: y + 0.45, z: p.z + z }, { x: 0, y: -1, z: 0 }), 0.9, true, F, undefined, this.xoc)).length < 3) continue;
       bons.push({ p: p.setY(y + 0.05), k: Math.abs(a) + Math.abs(b) - (y > n - 0.1 ? 0.5 : 0) + Math.max(0, n - 0.35 - y) * 2 });
     }
     return bons.sort((a, b) => a.k - b.k).map((q) => q.p);

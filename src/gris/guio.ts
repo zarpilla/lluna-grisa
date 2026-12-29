@@ -151,7 +151,7 @@ export class Guio {
       // (1814) a l'acte 2, pel camí de la presa: una altra, lluny, que creua el llac
       if (this.fase === 'antena' || this.fase === 'goma') {
         if (zona !== 'fora' || this.veus.parlant || this.veus.triant.length || this.vista || this.negre || b.x < 90 || b.x > 250 || b.z < -75 || b.z > 20) return;
-        this.vist.add('passada2'); P.travessa(); void espera(7.5).then(async () => { for (let k = 0; k < 20 && this.veus.parlant; k++) await espera(0.5); void this.veus.comenta(this.vist.has('pas-vista') ? 'i-pas-lluny2' : 'i-pas-lluny'); });      /* (1848) si no, tallava el que deia d'una fita del camí */ return;
+        this.vist.add('passada2'); P.travessa(); void espera(7.5).then(async () => { while (this.veus.parlant && P.lluny) await espera(0.3); if (P.lluny) void this.veus.comenta(this.vist.has('pas-vista') ? 'i-pas-lluny2' : 'i-pas-lluny'); });      /* (1848) si no, tallava el que deia d'una fita del camí; i si quan calla ja ha passat, no diu res */ return;
       }
       if (this.vist.has('passada')) return;
       const porta = this.l.casa.portaCasa.mesh.position;
@@ -460,7 +460,7 @@ export class Guio {
     if (!D.obert || this.vist.has('des-fet') && this.vist.has('ombra')) return;
     if (D.baixat > 0.4 && !this.vist.has('ombra') && !this.ombra && lliure) { void this.ombraCaseta(); return; }
     if (lliure && !this.vist.has('cami') && n < B.surtCami && Math.hypot(b.x - PRESA_C.x, b.z - PRESA_C.z) < 130) { this.vist.add('cami'); void this.veus.comenta('i-cami'); return; }
-    if (lliure && !this.ombra && !this.barca.muntada && D.baixat > 0.97 && !this.vist.has('des-fet')) void this.queHasFet();
+    if (lliure && !this.ombra && !this.barca.muntada && D.baixat > 0.86 && !this.vist.has('des-fet')) void this.queHasFet();
   }
   /** «El desguàs no s'obre sol»: s'encén la caseta i algú mira per la finestra. Si l'Iri és a la vista, l'ombra s'atura fins que s'amaga. */
   private async ombraCaseta() {
@@ -810,7 +810,7 @@ export class Guio {
   private penja(): void { this.radio = false; this.fase = 'nau'; this.reobre = this.t + 14; }
   private async primera() {
     this.fase = 'conversa'; this.radio = true; this.converses++;
-    if (this.converses === 1 && !this.ambCasc) await this.veus.diu('v-hola', 'i-hola', 'v-aterrat', 'i-respira', 'v-respira', 'i-respira2', 'v-que-fa'); else await this.veus.diu((['v-torna-hi', 'v-torna-hi2', 'v-torna-hi3'] as const)[(this.converses - 2 + 3) % 3]);      // (que no soni a bucle: 1473)
+    if (this.converses === 1 && !this.ambCasc) await this.veus.diu('v-hola', 'i-hola', 'v-aterrat', 'i-respira', 'v-respira', 'i-respira2', 'v-que-fa'); else await this.veus.diu((['v-torna-hi', 'v-torna-hi2', 'v-torna-hi3'] as const)[(this.converses - (this.ambCasc ? 1 : 2) + 3) % 3]);      // (que no soni a bucle: 1473)
     const dit = new Set<string>();
     while (!(this.vist.has('dit-gira') && this.vist.has('dit-goma'))) {
       const ops = (['gira', 'cremat', 'diposit', 'agulla'] as const).filter((o) => this.vist.has(o) && !dit.has(o) && !this.vist.has('dit-' + (o === 'cremat' ? 'goma' : o)));

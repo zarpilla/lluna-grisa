@@ -235,7 +235,7 @@ async function main() {
   };
   /** Cada fotograma: el que es pot tocar ara i on cau l'objectiu a la pantalla (si no s'hi veu, una fletxa a la vora). */
   const pintaPista = () => {
-    if (!pista) return; if (guio.finalT >= 0 || tempsJoc() > pista.fi) { void tancaPista(); return; }
+    if (!pista) return; if (guio.finalT >= 0 || guio.negre || guio.aDins || tempsJoc() > pista.fi) { void tancaPista(); return; }
     pista.p = guio.pista(zonaAra) ?? pista.p; const { text, on, tub } = pista.p;
     dibuix.pistaTub.value = tub ? 1 : 0; dibuix.marca(guio.accions.filter((a) => a.zona === zonaAra && a.si()).map((a) => a.caixa), bruna.pos);
     const t = el('pista'); if (t.dataset.s !== text) { t.dataset.s = text; t.textContent = T.pistes[text]; } t.classList.add('hi');
@@ -257,7 +257,7 @@ async function main() {
     // (1556) mai a sobre del requadre de la pista: si hi cau, just a sota (la fletxa apunta on apuntava)
     const angle = Math.atan2(y, x); { const r = t.getBoundingClientRect(), sx = W / 2 + x, sy = H / 2 + y; if (r.width && sx > r.left - 50 && sx < r.right + 50 && sy < r.bottom + 50 && sy > r.top - 50) y = r.bottom + 52 - H / 2; }
     ONS.classList.toggle('fora', fora); ONS.style.transform = `translate(${W / 2 + x}px, ${H / 2 + y}px)`; (ONS.querySelector('.fletxa') as SVGElement).style.transform = `rotate(${angle}rad)`;
-    const m = on.distanceTo(bruna.pos); ONS.querySelector('span')!.textContent = tapat ? T.ui.altraBanda : tapaIri ? T.ui.darrere : m > 12 ? `${Math.round(m / 5) * 5} m` : '';
+    const m = on.distanceTo(bruna.pos); ONS.querySelector('span')!.textContent = tapat ? T.ui.altraBanda : tapaIri && m <= 12 ? T.ui.darrere : m > 12 ? `${Math.round(m / 5) * 5} m` : '';
   };
 
   el('ajuda').innerHTML = guio.p3 ? T.ui.ajudaNegada : T.ui.ajuda;                                 // (a la part 3 no hi ha timbre, i cal la L: 1666)
@@ -338,7 +338,7 @@ async function main() {
     if (!hi) {
       if (u < 3.4 || u > 4.75 || d < -0.6 || d > 3.6) return null;
       const peu = h < 0.2 && nord > (oest ? 0.85 : 0.3),      // (cap a la dreta no hi ha res més que l'escala)
-         mig = h > (oest && nord < 0.85 ? 0.45 : 0.2) && h < 3.1 && d < 2.95, dalt = h > 3.1 && n > 0 && lloc.casa.trapa.mesh.rotation.z !== 0;      // (damunt del forat, cap on sigui: baixa, 1461)
+         mig = h > (oest && nord < 0.85 ? 0.45 : 0.2) && h < 3.1 && d < 2.95, dalt = h > 3.1 && n > 0 && (d < 3.05 || nord < -0.3) && lloc.casa.trapa.mesh.rotation.z !== 0;      // (damunt del forat, cap on sigui: baixa, 1461; a l'últim graó, que ja és el terrat, només si hi va: pujant amb la tecla premuda, tornava a baixar)
       if (!peu && !mig && !dalt) return null;
     }
     // mentre no canvia de tecles, continua cap al mateix lloc, encara que a mitja escala canviï la càmera
