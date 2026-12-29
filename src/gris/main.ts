@@ -320,6 +320,12 @@ async function main() {
     const G = guio.p3?.guardaOn; if (G && !vol && o.distanceTo(G) < max + CAM_G) { const v = o.clone().sub(G), b = v.dot(d), q = b * b - v.lengthSq() + CAM_G * CAM_G, k = -b - Math.sqrt(Math.max(0, q)); if (q > 0 && k > 0 && k < max && (t === null || k < t)) t = k; }
     return t;
   };
+  /** (1826) Quant es pot allunyar la càmera: una bola, i no un sol raig, perquè el pla proper no es fiqui dins d'una paret que li passa de costat. */
+  const bola = new RAPIER.Ball(0.18), dret = { x: 0, y: 0, z: 0, w: 1 };
+  const espaiCam = (o: THREE.Vector3, d: THREE.Vector3, max: number): number => {
+    const h = fisica.castShape(o, dret, d, bola, 0, max, false, RAPIER.QueryFilterFlags.EXCLUDE_KINEMATIC | RAPIER.QueryFilterFlags.EXCLUDE_SENSORS), t = rajCam(o, d, max + 0.3);
+    return Math.max(0.12, Math.min(max, h ? h.time_of_impact - 0.02 : Infinity, t !== null ? t - 0.2 : Infinity));
+  };
   const posaFov = (f: number) => { if (Math.abs(camera.fov - f) > 0.01) { camera.fov = f; camera.near = f < 40 ? THREE.MathUtils.mapLinear(f, 40, 5, 0.1, 3) : 0.1; camera.updateProjectionMatrix(); } };
 
   const boira = atm.boiraFar.value as number; let llarg = false, eraMuntada = false, giraCam: number | null = null, anant = 0, aula = INICI === 'aula' ? 1 : 0, solBase = atm.sol.intensity, nit = false; const celBase = [new THREE.Color(), new THREE.Color()];
@@ -501,21 +507,15 @@ async function main() {
       anant += ((bici.muntada || barca.muntada || moto.muntada ? 1 : 0) - anant) * (1 - Math.exp(-dt * 2.5)); const distA = dist + anant * 1.1;
       posaFov(60 + anant * (moto.muntada ? 15 * THREE.MathUtils.smoothstep(moto.v, 4, 15) : 8 * THREE.MathUtils.smoothstep(bici.v, 5, 12))); if (llarg) { llarg = false; atm.boiraFar.value = boira; }
       mira.lerp(new THREE.Vector3(bruna.pos.x, bruna.pos.y + 1.45, bruna.pos.z), 1 - Math.exp(-dt * 14));
-      // si alguna cosa la deixaria massa a prop (enganxada a la nau o a una paret), puja i mira des de dalt
-      let millor = { p: pitch, d: -1 };
-      // (només mira des de dalt de tot si no hi ha cap altra manera: sota una canonada o una biga, millor acostar-s'hi, 1463)
-      for (const p of [pitch, pitch - 0.35, pitch - 0.7, -1.25]) {
-        if (p === -1.25 && millor.d >= 1.1) break;
-        const q = Math.max(-1.25, p), r = dirCam(yaw, q), toi = rajCam(mira, r, distA + 0.3);
-        const d = toi !== null ? Math.max(0.8, toi - 0.3) : distA;
-        if (d > millor.d + 0.2) millor = { p: q, d }; if (d > (aula > 0.5 ? 1.5 : 1.6)) break;
-      }
+      // si alguna cosa la deixaria massa a prop (enganxada a la nau o a una paret), puja una mica; i si tampoc no hi cap, s'hi acosta tant com calgui
+      // (1826: abans mirava des de dalt de tot, i a tocar d'una paret saltava amunt o es ficava a dins)
+      let millor = { p: pitch, d: espaiCam(mira, dirCam(yaw, pitch), distA) };
+      if (millor.d < (aula > 0.5 ? 1.5 : 1.6)) for (const p of [pitch - 0.3, pitch - 0.55]) { const q = Math.max(-1.25, p), d = espaiCam(mira, dirCam(yaw, q), distA); if (d > millor.d + 0.45) millor = { p: q, d }; if (d > 1.6) break; }
       pitchCam += (millor.p - pitchCam) * (millor.p === pitch ? 1 - Math.exp(-dt * 12) : 1 - Math.exp(-dt * 7));
       if (Math.abs(pitchCam - pitch) < 0.02) pitchCam = pitch;
-      const dir = dirCam(yaw, pitchCam), toiC = rajCam(mira, dir, distA + 0.3);
-      const volguda = toiC !== null ? Math.max(0.8, toiC - 0.3) : distA;
+      const dir = dirCam(yaw, pitchCam), volguda = espaiCam(mira, dir, distA);
       distCam = volguda < distCam ? volguda : distCam + (volguda - distCam) * (1 - Math.exp(-dt * 5));
-      camera.position.copy(mira).addScaledVector(dir, distCam);
+      camera.position.copy(mira).addScaledVector(dir, distCam); bruna.grup.visible = distCam > 0.75;      // (tan a tocar, la càmera seria dins del cap)
       const h = ter.alcada(camera.position.x, camera.position.z); if (!Number.isNaN(h)) camera.position.y = Math.max(camera.position.y, h + 0.4);
       // (1589) damunt d'una obra (la coronació de la presa), sense terreny a sota que l'aguanti, mirant amunt la càmera anava arran de terra: no baixa
       // de les espatlles, i llavors mira cap on volia mirar (el llac, la presa) en lloc de mirar l'Iri des dels turmells
