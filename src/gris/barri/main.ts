@@ -113,11 +113,11 @@ async function alPati(): Promise<void> {
   const prop = () => pla.posa([D.clone().add(V(-2.3, 1.5, 0.75)), D.clone().setY(1.2)], [D.clone().add(V(-2.1, 1.49, 0.68)), D.clone().setY(1.22)], 12, 36);     // de cintura en amunt (1850); la màscara no se la treu mai: aquí fora no s'hi respira
   ella(); for (;;) { const t = await veus.tria('ba-t-41', 'ba-t-perdut', 'ba-t-germana'); if (t === 'ba-t-germana') break; await veus.diu('ba-d-no'); }
   vet(); await veus.diu('ba-v1'); ella(); await espera(0.6); await veus.diu(dona.vegades >= 3 ? 'ba-d2b' : 'ba-d2'); vet(); await veus.diu('ba-v2'); prop(); await veus.diu('ba-d3', 'ba-d4', 'ba-d5'); if (decidit('radio-nivells')) { vet(); await veus.diu('ba-radio'); const clics = decidit('radio-resposta'); if (clics) await veus.diu('ba-radio-c'); prop(); await espera(0.5); await veus.diu('ba-radio2'); if (clics) { await espera(0.7); await veus.diu('ba-radio-c2'); } } vet(); await veus.diu('ba-v3'); prop(); await veus.diu('ba-d6');
-  pla.posa([B.clone().add(V(1.1, 1.75, 2.3)), B.clone().add(V(1.1, 1.15, 0))], [B.clone().add(V(1.1, 1.6, 2)), B.clone().add(V(1.1, 1.15, 0))], 7, 42); for (let i = 0; i < 90 && !camina(figura, B.clone().add(V(1.0, 0, 0)), 1.2, 0.03); i++) await espera(0.03); figura.mou(0.03, 0, -Math.PI / 2); cara.position.copy(B).add(V(0.7, 2.1, 2.2)); cara.intensity = 7; await donaTargeta(); await veus.diu('ba-v4', 'ba-d8');
-  cara.intensity = 0; pla.treu(); yaw = Math.PI; pitch = -0.08; e.fase = 'surt'; e.ocupada = false; C('ba-v5');
+  pla.posa([B.clone().add(V(1.1, 1.75, 2.3)), B.clone().add(V(1.1, 1.15, 0))], [B.clone().add(V(1.1, 1.6, 2)), B.clone().add(V(1.1, 1.15, 0))], 7, 42); for (let i = 0; i < 90 && !camina(figura, B.clone().add(V(1.0, 0, 0)), 1.2, 0.03); i++) await espera(0.03); figura.mou(0.03, 0, -Math.PI / 2); cara.position.copy(B).add(V(0.7, 2.1, 2.2)); cara.intensity = 7; const desaTargeta = await donaTargeta(); await veus.diu('ba-v4', 'ba-d8');
+  cara.intensity = 0; desaTargeta(); pla.treu(); yaw = Math.PI; pitch = -0.08; e.fase = 'surt'; e.ocupada = false; C('ba-v5');
 }
-/** (1850) La targeta, de mà a mà: l'hi ofereix i ho diu; la Vet hi posa la mà mentre ella encara l'aguanta; i quan ja la té, l'altra la deixa anar i se la guarda. */
-async function donaTargeta(): Promise<void> {
+/** (1850) La targeta, de mà a mà: l'hi ofereix i ho diu; la Vet hi posa la mà mentre ella encara l'aguanta; i quan ja la té, l'altra la deixa anar. Se la queda a la mà fins que talla el pla: el que torna la hi treu. */
+async function donaTargeta(): Promise<() => void> {
   const t = feTargeta(), dits = figura.os('L_Finger2')!, P = bruna.pinca, r = bruna.rumb, f = V(Math.sin(r), 0, Math.cos(r)), dreta = V(-f.z, 0, f.x), suau = (k: number) => k * k * (3 - 2 * k), W = V();
   t.scale.setScalar(0.56); t.rotation.set(0, Math.PI / 2, -0.25, 'ZYX'); figura.g.add(t); figura.fes('ofereix'); let seva = true;
   const pas = async (s: number, fes: (k: number) => void) => { const t0 = performance.now(); for (let k = 0; k < 1;) { k = Math.min(1, (performance.now() - t0) / 1000 / s); if (seva) { figura.g.worldToLocal(dits.getWorldPosition(t.position)); t.position.z += 0.085; t.position.y += 0.012; } fes(k); await espera(0.016); } };
@@ -125,8 +125,8 @@ async function donaTargeta(): Promise<void> {
   await pas(1.1, () => {}); let dit = false; void veus.diu('ba-d7').then(() => { dit = true; }); while (!dit) await pas(0.1, () => {});
   await pas(0.75, (k) => { P.on.copy(vora()); P.w = suau(k); }); so.cop(900, 0.05, 0.2); await pas(0.4, () => P.on.copy(vora()));
   seva = false; const ma = bruna.os('R_Hand') ?? bruna.os('R Hand'); ma?.attach(t); const de = P.on.clone(), a = bruna.pos.clone().addScaledVector(f, 0.3).addScaledVector(dreta, 0.12); a.y += 1.08;
-  await pas(0.7, (k) => { P.on.lerpVectors(de, a, suau(k)); if (k > 0.45) figura.fes('dreta'); }); await espera(0.5);
-  const butxaca = bruna.pos.clone().addScaledVector(f, 0.12).addScaledVector(dreta, 0.24); butxaca.y += 0.92; await pas(0.5, (k) => P.on.lerpVectors(a, butxaca, suau(k))); t.removeFromParent(); e.targeta = true; void pas(0.45, (k) => { P.w = 1 - suau(k); });
+  await pas(0.7, (k) => { P.on.lerpVectors(de, a, suau(k)); if (k > 0.45) figura.fes('dreta'); }); e.targeta = true;
+  return () => { t.removeFromParent(); P.w = 0; };
 }
 /** A la partida: la porta dona a la tempesta. La terminal queda desada amb la targeta i al lloc on s'entrarà després, el canal cobert. */
 let fora = false;
@@ -204,7 +204,7 @@ function pinta(dt: number): void {
 /** Per a les proves: començar en un punt del camí. */
 function salta(tros: string): void {
   const k = { got: [11, 11, 12], ronda: [15, 14, 9], doble: [17, 18, 6.5], fosc: [21, 23, 2.6], pati: [23, 23, 11.6] }[tros]; if (!k) return; const [i, c, f] = k; dona.i = i; dona.pos.copy(CAMI[i - 1].p); figura.g.position.copy(dona.pos); bruna.teletransporta(cel(c, f, 0.05)); }
-(window as any).__barri = { careta: () => careta, caretes, e, dona, bruna, veus, ronda, creua, figura, guarda, doble, prova, pla, toca, fet, mans, camera, scene, renderer, mon, cel, TRASTOS, RONDA, CEL, buit, veuCap, mira: (y: number, p = -0.08) => { yaw = y; pitch = p; }, info: () => ({ fase: e.fase, t: +e.t.toFixed(1), vet: bruna.pos.toArray().map((x) => +(x / CEL).toFixed(2)), ella: dona.pos.toArray().map((x) => +(x / CEL).toFixed(2)), estat: dona.estat, i: dona.i, vegades: dona.vegades, girs: dona.girs, agafada: e.agafada, perduda: e.perduda, d: +aPla(dona.pos, bruna.pos).toFixed(1), triant: veus.triant, ocupada: e.ocupada }) };
+(window as any).__barri = { donaTargeta, careta: () => careta, caretes, e, dona, bruna, veus, ronda, creua, figura, guarda, doble, prova, pla, toca, fet, mans, camera, scene, renderer, mon, cel, TRASTOS, RONDA, CEL, buit, veuCap, mira: (y: number, p = -0.08) => { yaw = y; pitch = p; }, info: () => ({ fase: e.fase, t: +e.t.toFixed(1), vet: bruna.pos.toArray().map((x) => +(x / CEL).toFixed(2)), ella: dona.pos.toArray().map((x) => +(x / CEL).toFixed(2)), estat: dona.estat, i: dona.i, vegades: dona.vegades, girs: dona.girs, agafada: e.agafada, perduda: e.perduda, d: +aPla(dona.pos, bruna.pos).toFixed(1), triant: veus.triant, ocupada: e.ocupada }) };
 
 salta(Q.get('tros') ?? '');
 if (PARTIDA?.on) {
