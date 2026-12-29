@@ -501,6 +501,8 @@ export class Guio {
   passeig: THREE.Vector3 | null = null;
   /** Fins on puja l'aigua de pressa, al pla de fora de l'acte 4 (1481). */
   private pressa = 0;
+  /** (1843) Mentre es veu la porta de fora estant, l'aigua no passa d'aquí: si no, amb frases llargues, arribava a la càmera. */
+  private topePla = Infinity;
   /** L'Iri ja és més enllà del poble, terra amunt, a l'acte 4: l'aigua ja pot pujar fins al final (1549). */
   private passatPoble = false;
   private async acte4() {
@@ -510,9 +512,9 @@ export class Guio {
     // (1481) acaba de sortir de la presa: des del llac, l'aigua tapa la porta per on havia entrat; i després, l'Iri surt de la caseta
     const iri = this.bruna.pos.clone();
     // (1586) l'aigua tapa les fulles de la porta (presa.py: del llindar, a 7, fins a 11,1) abans que l'Iri digui que ja no hi és
-    this.amagada = true; this.vista = { pos: aPresa(-9, 12.5, 38), a: aPresa(4.5, 9.2, 3), fov: 42 }; this.pressa = 11.6;
+    this.amagada = true; this.vista = { pos: aPresa(-9, 12.5, 38), a: aPresa(4.5, 9.2, 3), fov: 42 }; this.pressa = this.topePla = 11.6;
     const t0 = tempsJoc(); await espera(0.8); while (this.nivell4 < 11.5 && tempsJoc() - t0 < 8000) await espera(0.1);
-    await this.veus.diu('pr-final', 'pr-final2'); await espera(0.4); await this.veus.diu('pr-final3');
+    await this.veus.diu('pr-final', 'pr-final2'); await espera(0.4); await this.veus.diu('pr-final3'); this.topePla = Infinity;
     // (la porta de la caseta és a la cara de ponent, al costat de la finestra: lloc.ts) surt per la porta i s'allunya un parell de passes
     this.bruna.teletransporta(aPresa(-21.15, iri.y, 1.5)); this.bruna.rumb = GIR_PRESA - Math.PI / 2; this.amagada = false; this.passeig = aPresa(-23.6, iri.y, 2.6);
     this.vista = { pos: aPresa(-28, iri.y + 2.1, 4.6), a: aPresa(-21, iri.y + 1.1, 1.0), fov: 45 }; await espera(3.4); this.vista = null; this.passeig = null;
@@ -532,6 +534,7 @@ export class Guio {
     // (1844) en moto s'arriba al poble abans que l'aigua: puja segons per on va, i la plaça sempre es nega mentre hi passa
     if (this.fase === 'acte4' && this.moto?.muntada && !this.vista) { const d = Math.hypot(b.x - POBLE.x, b.z - POBLE.z), vol = THREE.MathUtils.lerp(15.3, 12.6, THREE.MathUtils.smoothstep(d, 45, 290)); if (vol > this.nivell4) this.nivell4 = Math.min(vol, this.nivell4 + dt * 0.3); }
     if (this.pressa > this.nivell4) this.nivell4 = Math.min(this.pressa, this.nivell4 + dt * 1.5); else this.pressa = 0;
+    this.nivell4 = Math.min(this.nivell4, this.topePla);
     this.atm.nivell = this.nivell4; this.atm.aigua.value = this.nivell4;
     if (this.fase !== 'acte4' || this.veus.parlant || this.vista) return;
     const passa = (h: number) => abans < h && this.nivell4 >= h, prop = (p: { x: number; z: number }, r: number) => Math.hypot(b.x - p.x, b.z - p.z) < r;

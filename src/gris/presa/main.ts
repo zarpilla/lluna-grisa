@@ -56,7 +56,7 @@ await bruna.inicia(scene, PARTIDA ? V(...PARTIDA.iri.pos).add(V(0, 0.05, 0)) : V
 
 // ---- L'estat ----
 const e = {
-  fora: ja('bombes') ? 1 : 0, foraObj: ja('bombes') ? 1 : 0, aigua: ja('bombes') ? 0 : 0.45, desguas: ja('bombes'), dins: ja('bombes') ? 1 : 0,            // la resclosa: 1, la porta de fora tancada
+  fora: ja('bombes') ? 1 : 0, foraObj: ja('bombes') ? 1 : 0, dins: ja('bombes') ? 1 : 0,            // la resclosa: 1, la porta de fora tancada
   entrada: !ja('gabia'), fletxa: ja('gabia'), bomba: false, ple: ja('gabia') ? 1 : 0,                                                                  // les bombes
   y: ja('caseta') ? 12 : ja('menjador') ? 2 : ja('comptadors') ? 12 : INICI === 'tunel' ? 7 : 2, desti: null as number | null, buida: false,                                                             // la gàbia
   pou: [false, false], preu: 1, preuObj: 1, gent: (ja('menjador') ? 'fora' : 'sopen') as 'sopen' | 'avisats' | 'passen' | 'fora', gentT: 0, porta: ja('menjador') ? 1 : 0,
@@ -71,8 +71,8 @@ const quieta = () => e.desti === null, aGabia = (p = bruna.pos) => p.x > 35.15 &
 
 const accions: Accio[] = [
   { id: 'penjadors', nom: () => 'prPenjadors', on: V(9.8, 8.6, 1.6), abast: 1.5, si: () => true, fes: () => L('pr-penjadors', 'pr-penjadors2', 'pr-penjadors3') },
-  { id: 'portaFora', nom: () => (e.foraObj ? 'prObre' : 'prTanca'), on: V(8.9, 8.2, 5.9), abast: 1.3, si: () => e.dins < 0.5, fes: () => { e.foraObj = 1 - e.foraObj; void s.palancaB.estira(bruna, e.foraObj); so.cop(180, 0.9, 0.4); if (e.foraObj && e.aigua > 0) C('pr-tancada'); } },          // seca, ja ho diu «pr-seca» (1386)
-  { id: 'portaDins', nom: () => 'prPorta', on: V(10, 8, 4.1), abast: 1.2, si: () => e.dins < 0.5, fes: () => C(e.aigua > 0 ? 'pr-dins' : 'pr-dins2') },
+  { id: 'portaFora', nom: () => (e.foraObj ? 'prObre' : 'prTanca'), on: V(8.9, 8.2, 5.9), abast: 1.3, si: () => e.dins < 0.5, fes: () => { e.foraObj = 1 - e.foraObj; void s.palancaB.estira(bruna, e.foraObj); so.cop(180, 0.9, 0.4); if (e.foraObj) C('pr-tancada'); } },
+  { id: 'portaDins', nom: () => 'prPorta', on: V(10, 8, 4.1), abast: 1.2, si: () => e.dins < 0.5, fes: () => { if (!e.foraObj) return C('pr-dins'); e.dins = 1; so.cop(260, 0.6, 0.4); } },      // (1827) amb la de fora oberta, no vol: que no es noti
 
   // (gir del 2026-12-23) la bomba ja va i l'entrada és oberta: només cal girar la fletxa cap al muntacàrregues
   { id: 'fletxa', nom: () => 'prFletxa', on: V(26.3, 3.35, 2.25), abast: 1.4, si: () => true, fes: () => { e.fletxa = !e.fletxa; e.entrada = true; if (e.ple < 0.95) e.bomba = true; C(e.fletxa ? 'pr-fletxa-pes' : 'pr-fletxa-riu'); } },
@@ -107,7 +107,7 @@ const accions: Accio[] = [
 function pista(): keyof typeof T.pistes | null {
   const p = bruna.pos;
   // (1590) a la resclosa, la primera només posa en camí; després, el pas que toca ara (no tota la solució d'una vegada)
-  if (e.dins < 0.5) return !e.foraObj ? 'pr-resclosa-fora' : e.aigua > 0 ? 'pr-resclosa-buida' : 'pr-resclosa-dins';
+  if (e.dins < 0.5) return !e.foraObj ? 'pr-resclosa-fora' : 'pr-resclosa-dins';
   if (e.planol) return 'pr-surt';
   if (p.x < 1.2 && p.y > 13 || p.y > 16) return 'pr-oficines';
   if (e.gent === 'fora') return p.x < 18 ? 'pr-puja' : 'pr-menjador';
@@ -216,15 +216,18 @@ function graons(n: Entrada, yaw: number): -1 | 0 | 1 | null {
 
 // ---- El món, a cada fotograma ----
 const color = (m: THREE.Mesh, c: string) => (m.material as THREE.MeshStandardNodeMaterial).color.set(c), SEC = '#5b626a', AMB = '#3f93aa';
+/** (1830) A la resclosa, de tant en tant, una gota cau del marc de la porta de fora al bassal. Mai a compàs. */
+let gotaEspera = 3;
+function goteja(dt: number): void {
+  (s.gotaT.value as number) += dt; const g = s.gota, prop = 1 - bruna.pos.distanceTo(g.position) / 13; if (bruna.pos.x > 11 || bruna.pos.y > 9) { g.visible = false; return; }
+  if (!g.visible) { gotaEspera -= dt; if (gotaEspera <= 0) { g.visible = true; g.position.y = 10.6; g.userData.v = 0; } return; }
+  g.userData.v += 7 * dt; g.position.y -= g.userData.v * dt; if (g.position.y > 7.04) return;
+  g.visible = false; s.gotaT.value = 0; so.gota(Math.max(0, prop) * 0.55); gotaEspera = Math.random() < 0.2 ? 0.5 + Math.random() * 0.6 : 2.4 + Math.random() * 6;
+}
 function mou(dt: number): void {
   // la resclosa
-  e.fora = damp(e.fora, e.foraObj, 1.6, dt); const tancada = e.fora > 0.97; s.portaFora.mesh.position.y = 8.85 + (1 - e.fora) * 3.55; s.portaFora.solida(e.foraObj > 0);
-  if (tancada && !e.desguas && e.aigua > 0) { e.desguas = true; C('pr-resclosa-sola'); }      // (gir del 2026-12-23) tancada la de fora, la resclosa es buida sola
-  if (e.desguas) e.aigua = Math.max(0, e.aigua - dt * 0.045);      // (1483: a 0,085 es buidava en un parell de segons)
-  // el terra queda moll i s'asseca en uns quaranta segons (els bassals, els últims)
-  s.moll.value = e.aigua > 0.005 ? 1 : Math.max(0, (s.moll.value as number) - dt / 40); s.terraMoll.visible = (s.moll.value as number) > 0.01 && e.aigua < 0.02;
-  if (tancada && !e.aigua && !e.dins) { e.dins = 1; so.cop(260, 0.6, 0.4); L('pr-seca'); }
-  s.aigua1.position.y = 7 + e.aigua; s.aigua1.visible = e.aigua > 0.005; s.rodaA.rotation.z = damp(s.rodaA.rotation.z, e.desguas ? 4 : 0, 3, dt); s.palancaB.actualitza(dt, e.foraObj);
+  e.fora = damp(e.fora, e.foraObj, 1.6, dt); s.portaFora.mesh.position.y = 8.85 + (1 - e.fora) * 3.55; s.portaFora.solida(e.foraObj > 0);
+  s.palancaB.actualitza(dt, e.foraObj); goteja(dt);
   s.portaDins.solida(e.dins < 0.5); s.portaDins.mesh.rotation.y = damp(s.portaDins.mesh.rotation.y, -e.dins * 1.55, 2, dt);
   // les bombes
   const passa = e.entrada && e.bomba, alPes = passa && e.fletxa && e.y < 2.1 && !e.buida;
@@ -235,7 +238,7 @@ function mou(dt: number): void {
   s.nivell.scale.y = Math.max(0.01, e.ple * 2); s.nivell.position.y = 2.1 + e.ple;
   // la gàbia i el contrapès: l'una puja el que l'altre baixa
   if (e.desti !== null) { const d = e.desti - e.y, v = clamp(Math.abs(d) * 1.6, 0.12, 1.5); if (Math.abs(d) <= v * dt) { e.y = e.desti; e.desti = null; so.cop(160, 0.4, 0.5); } else e.y += Math.sign(d) * v * dt; }
-  s.gabia.position.y = e.y; s.dip.position.y = 14 - e.y; s.terraGabia.mesh.position.y = e.y - 0.1; cosGabia.setTranslation({ x: 36.35, y: e.y - 0.1, z: 3.1 });
+  s.gabia.position.y = e.y; s.dip.position.y = 14 - e.y; s.terraGabia.mesh.position.y = e.y - 0.1; cosGabia.setTranslation({ x: 36.3, y: e.y - 0.1, z: 3.1 });
   s.dipAigua.visible = e.ple > 0.01; s.dipAigua.scale.y = Math.max(0.01, e.ple * 1.85); s.dipAigua.position.y = 0.05 + e.ple * 0.92;
   for (const [c, y] of [[s.cables[0], e.y + 2.7], [s.cables[1], 16 - e.y]] as const) { c.scale.y = Math.max(0.1, 17.2 - y); c.position.y = (17.2 + y) / 2; } s.politja.rotation.z = -e.y / 0.95;
   s.reixes.forEach((r, i) => r.posa(!(quieta() && aprop(e.y, [2, 7, 12][i]))));
@@ -293,7 +296,8 @@ function arriba(z: Zona): void {
 }
 
 // la gàbia es mou: el seu terra també (la resta de caixes estan quietes)
-s.terraGabia.solida(false); const cosGabia = mon.createCollider(RAPIER.ColliderDesc.cuboid(1.3, 0.1, 2.25).setTranslation(36.35, e.y - 0.1, 3.1));
+// (1833) el terra de la gàbia, físic, arriba 5 cm sota el del passadís: amb una ranura al mig, l'Iri s'hi aturava com a la vora d'un forat
+s.terraGabia.solida(false); const cosGabia = mon.createCollider(RAPIER.ColliderDesc.cuboid(1.35, 0.1, 2.25).setTranslation(36.3, e.y - 0.1, 3.1));
 
 const cap = new THREE.Vector3(), mirada = new Mirada(renderer.domElement);
 let ara = 0, frame = 0, zonaAra: Zona = zona(bruna.pos), yawFix = 0, yaw = 0, acabat = false, fov = 0; const rellotge = new THREE.Timer(), prova = { va: null as THREE.Vector3 | null, corre: true };
@@ -323,7 +327,7 @@ await renderer.setAnimationLoop(() => {
   if (puja || e.gent === 'passen' || e.final >= 0) n = { x: 0, z: 0, esprint: false, camina: true };
   if (!n.x && !n.z) yaw = yawFix;
   let y = yaw; if (prova.va && !puja && e.gent !== 'passen' && e.final < 0) { const d = prova.va.clone().sub(bruna.pos).setY(0); if (d.length() > 0.12) { y = Math.atan2(-d.x, -d.z); n = { x: 0, z: 1, esprint: false, camina: !prova.corre }; } }
-  n.maxim = zonaAra === 'tunel' ? 4.2 : 2.6; if (bruna.pos.y < 7.5 && bruna.pos.x < 10) n.terra = 1 - e.aigua;
+  n.maxim = zonaAra === 'tunel' ? 4.2 : 2.6;
   bruna.quietaFixa = veus.parlant || veus.triant.length > 0;
   const g = graons(n, y); if (g !== null && escalaAra) bruna.pasGraons(dt, escalaAra, g, !n.camina); else { if (puja) bruna.teletransporta(bruna.pos.clone().setY(e.y + 0.03)); bruna.pas(dt, n, y); }
   mon.timestep = Math.max(dt, 1e-3); mon.step();
@@ -343,7 +347,7 @@ await renderer.setAnimationLoop(() => {
   if (DESA && ara - desatT > 2) { desatT = ara; desaAra(); }
   { const fx = p.x + Math.sin(bruna.rumb) * 0.55, fz = p.z + Math.cos(bruna.rumb) * 0.55; accio = accions.filter(potTocar).sort((a, b) => Math.hypot(a.on.x - fx, a.on.z - fz) - Math.hypot(b.on.x - fx, b.on.z - fz))[0] ?? null; }      // (1563) el que té al davant, no el que té més a prop
   el('accio').classList.toggle('hi', !!accio); if (accio) el('accio').innerHTML = `<kbd>E</kbd> ${T.accions[accio.nom()]}`; if (e.final > 0.6) pistaFi = 0; el('pista').classList.toggle('hi', tempsJoc() < pistaFi);
-  so.ambient(dt, { vent: e.final > 0 ? 0.5 : 0, dins: true, bomba: p.x < 34 && p.y < 10 ? (e.bomba ? 1.4 : 0.25) : 0, radio: 0, aigua: (e.desguas && e.aigua > 0 ? 0.9 : 0) + (e.entrada && e.bomba ? 0.5 : 0) + (e.buida ? 0.8 : 0), motor: quieta() ? 0 : 0.8, passes: Math.hypot(bruna.vel.x, bruna.vel.z) });
+  so.ambient(dt, { vent: e.final > 0 ? 0.5 : 0, dins: true, bomba: p.x < 34 && p.y < 10 ? (e.bomba ? 1.4 : 0.25) : 0, radio: 0, aigua: (e.entrada && e.bomba ? 0.5 : 0) + (e.buida ? 0.8 : 0), motor: quieta() ? 0 : 0.8, passes: Math.hypot(bruna.vel.x, bruna.vel.z) });
   qualitat.pinta(frame < 60);
 });
 

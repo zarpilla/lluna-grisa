@@ -13,12 +13,18 @@ export interface AiguaDins {
   /** El color de l'aigua fonda. */ to?: THREE.Node<any>;
   /** Quanta llum hi ha a la sala. */ claror?: number;
   /** Costats sense paret: no hi ha vora mullada. */ obert?: ('x0' | 'x1' | 'z0' | 'z1')[];
+  /** Quant s'hi mouen les ones (1, com sempre; un bassal, gairebé gens). */ calma?: number;
+  /** Una gota que hi cau: on, i quants segons fa (1830). */ gota?: { x: number; z: number; t: THREE.Node<any> };
 }
+/** Els cercles que fa una gota: `t`, els segons des que ha caigut. */
+const cercles = (q: any, g: NonNullable<AiguaDins['gota']>): any => { const d: any = length(q.sub(vec2(g.x, g.z))), r: any = d.sub((g.t as any).mul(0.34)); return r.mul(70).sin().mul(exp(abs(r).mul(-15))).mul(exp((g.t as any).mul(-1.3))).mul(1.3); };
+
 export function aiguaDins(o: AiguaDins): THREE.MeshBasicNodeMaterial {
+  const calma = o.calma ?? 1;
   const m = new THREE.MeshBasicNodeMaterial(), w: any = positionWorld, claror = o.claror ?? 1, corre = o.corre ?? 0;
   const p: any = vec2(w.x.sub(time.mul(corre)), w.z);
   // les ones: dues mides; amb corrent, estirades al llarg de l'aigua
-  const alt = (q: any): any => mx_noise_float(vec3(q.x.mul(corre ? 1.1 : 1.5), q.y.mul(1.9), time.mul(0.35))).add(mx_noise_float(vec3(q.x.mul(corre ? 3.4 : 5), q.y.mul(6.2), time.mul(0.7))).mul(0.32)).add(mx_noise_float(vec3(q.mul(15), time)).mul(0.07));
+  const alt = (q: any): any => mx_noise_float(vec3(q.x.mul(corre ? 1.1 : 1.5), q.y.mul(1.9), time.mul(0.35))).add(mx_noise_float(vec3(q.x.mul(corre ? 3.4 : 5), q.y.mul(6.2), time.mul(0.7))).mul(0.32)).add(mx_noise_float(vec3(q.mul(15), time)).mul(0.07)).mul(calma).add(o.gota ? cercles(q, o.gota) : 0);
   const e = 0.03, h0: any = alt(p), n: any = normalize(vec3(alt(p.add(vec2(e, 0))).sub(h0).mul(-0.055 / e), 1, alt(p.add(vec2(0, e))).sub(h0).mul(-0.055 / e)));
   const v: any = normalize(w.sub(cameraPosition)), c: any = max(dot(v.negate(), n), 0.02), f: any = float(1).sub(c).pow(5).mul(0.97).add(0.03);
   // a través: la mirada es doblega i arriba al fons (o a la paret, si hi és abans)
@@ -28,7 +34,7 @@ export function aiguaDins(o: AiguaDins): THREE.MeshBasicNodeMaterial {
   let fons: any = mix(vec3(0.13, 0.125, 0.09), vec3(0.055, 0.065, 0.04), taques).mul(gra.mul(0.5).add(0.72)).mul(float(1).sub(junta.mul(0.45)));
   fons = mix(fons, vec3(0.1, 0.105, 0.085).mul(gra.mul(0.3).add(0.8)), paret);
   // les càustiques: la llum del sostre, trencada per les ones, balla al fons
-  const ca: any = abs(mx_noise_float(vec3(dins.x.sub(time.mul(corre * 0.6)).mul(2.6), dins.y.mul(2.6), time.mul(0.55)))); fons = fons.mul(smoothstep(0.22, 0, ca).mul(0.2).add(0.92));
+  const ca: any = abs(mx_noise_float(vec3(dins.x.sub(time.mul(corre * 0.6)).mul(2.6), dins.y.mul(2.6), time.mul(0.55)))); fons = fons.mul(smoothstep(0.22, 0, ca).mul(0.2 * calma).add(0.92));
   const to: any = o.to ?? vec3(0.035, 0.065, 0.055), opac: any = exp(llarg.mul(-1.35)); let sota: any = mix(to.mul(h0.mul(0.12).add(1)), fons, opac);
   // el reflex: el sostre amb els llums, o la paret
   const r: any = reflect(v, n), ry: any = max(r.y, 0.05), dalt: any = w.xz.add(r.xz.mul(float(o.sostre).sub(w.y).div(ry)));
