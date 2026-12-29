@@ -405,9 +405,9 @@ function planol(i: number): THREE.CanvasTexture {
   }
   if (i === 2) {
     const cota = (x0: number, y0: number, x1: number, y1: number) => { const v = x0 === x1; l(x0, y0, x1, y1); for (const [x, y] of [[x0, y0], [x1, y1]]) l(x - 13, y + (v ? 7 : 13), x + 13, y - (v ? 7 : 13)); };
-    g.textAlign = 'center'; g.lineWidth = 5; cota(X(261), 74, X(-268), 74); g.fillText('512 m', 1020, 58); g.textBaseline = 'middle';
+    g.textAlign = 'center'; g.lineWidth = 5; cota(X(261), 74, X(-268), 74); g.fillText('529 m', 1020, 58); g.textBaseline = 'middle';
     fi(() => { l(X(261), 60, X(261), 280); l(X(-268), 60, X(-268), 430); cota(1800, Y(118), 1800, Y(-39.9)); l(X(-179), Y(118), 1816, Y(118)); l(X(-100), Y(-39.9), 1816, Y(-39.9)); cota(276, Y(78), 276, Y(-78)); l(262, Y(78), X(261), Y(78)); l(262, Y(-78), X(261), Y(-78)); }, 4, 0.7);
-    g.font = '600 34px ui-monospace, monospace'; g.save(); g.translate(1836, 390); g.rotate(-Math.PI / 2); g.fillText('152 m', 0, 0); g.restore(); g.save(); g.translate(240, 500); g.rotate(-Math.PI / 2); g.fillText('151 m', 0, 0); g.restore();
+    g.font = '600 34px ui-monospace, monospace'; g.save(); g.translate(1836, 390); g.rotate(-Math.PI / 2); g.fillText('158 m', 0, 0); g.restore(); g.save(); g.translate(240, 500); g.rotate(-Math.PI / 2); g.fillText('156 m', 0, 0); g.restore();
     g.font = '700 46px ui-monospace, monospace'; 'ABCD'.split('').forEach((k, n) => g.fillText(k, X(DIP[n]) - 14, Y(56) - 8)); g.font = '600 27px ui-monospace, monospace'; DIP.forEach((a) => g.fillText('×2', X(a) + 20, Y(56) - 4));
     g.font = '800 84px ui-monospace, monospace'; g.fillText(T.retols.draga, 590, 205);
     // el caixetí
