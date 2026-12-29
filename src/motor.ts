@@ -35,6 +35,8 @@ function webgpuHaFallat(motiu: string) {
   else { q.delete('intent'); q.set('webgl', ''); q.set('sensewebgpu', ''); }
   try { sessionStorage.setItem(RECORDA, q.has('webgl') ? 'webgl' : String(INTENT + 1)); } catch { /* res */ }
   try { sessionStorage.setItem('lluna-grisa-webgpu', `${PREFS[INTENT]}: ${motiu}`); } catch { /* res */ }      // (es perd amb la recàrrega: per saber-ho després)
+  // si es venia d'una altra part, que en tornar a carregar encara ho sàpiga (gris/part.ts): si no, sortia la portada i calia un clic
+  const part = document.documentElement.dataset.part; if (part) try { sessionStorage.setItem('lluna-grisa-part', part); } catch { /* res */ }
   console.warn(`Lluna Grisa: WebGPU ha fallat amb ${PREFS[INTENT]} (${motiu}); torno a provar amb ${q.has('webgl') ? 'WebGL2' : PREFS[INTENT + 1]}`);
   location.replace(location.pathname + '?' + q.toString().replace(/=(&|$)/g, '$1') + location.hash);
 }
