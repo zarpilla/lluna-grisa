@@ -340,14 +340,14 @@ async function trobada(): Promise<void> {
   // 2 · A fora: les mans, el casc, i les cares
   negre = true; await espera(0.9);
   marc.visible = false; llumCasc = 'cares'; iri.grup.visible = true; if (g3) g3.visible = true;
-  iri.teletransporta(IRI_T); vet.teletransporta(VET_T); iri.rumb = 1.07; vet.rumb = -1.07; esMiren(true);
+  iri.teletransporta(IRI_T); vet.teletransporta(VET_T); iri.rumb = 1.07; vet.rumb = -1.07; esMiren(true); banderolaMa.visible = true;      // (1857: la porta a la mà des que surt; abans apareixia de cop en acabar-se de treure el casc)
   cine = dues(); snap = true;
   await espera(0.3); negre = false; musica.posaVolum(1);
   vet.allarga(V(xi + 0.04, 2.9, 10.42)); iri.allarga(V(xi - 0.04, 2.9, 10.42)); await espera(2.0);
   iri.rumb = 1.07; vet.rumb = -1.07;
   // l'Iri es treu el casc (com a l'obertura): ara la Vet li veu la cara
   iri.casc = 0; { const t0 = tempsJoc(); while (tempsJoc() - t0 < 3400) { iri.casc = (tempsJoc() - t0) / 3400; await espera(0.02); } } iri.casc = 1; so.cop(900, 0.15, 0.2);
-  banderolaMa.visible = true; await espera(0.8);
+  await espera(0.8);
   // la banderola, molla i rebregada: la Vet se la mira, i després la mira a ella
   vet.atenta = V(xi - 0.05, 2.75, 10.6); await espera(1.4); esMiren(true);
   if (e.tard >= 2) { cine = sobre(vet, iri); snap = true; await espera(0.4); await L('ha-tt1'); cine = sobre(iri, vet); snap = true; await espera(0.6); await L('ha-tt2'); await espera(0.6); }
@@ -582,7 +582,10 @@ await renderer.setAnimationLoop(() => {
     const c = iri.os('R Hand'), d = iri.os('R Finger2') ?? c;
     if (c && d) { const a = c.getWorldPosition(new THREE.Vector3()).lerp(d.getWorldPosition(new THREE.Vector3()), 0.6), r = iri.rumb, f = V(Math.sin(r), 0, Math.cos(r)), fora = V(-Math.cos(r), 0, Math.sin(r)); a.addScaledVector(fora, 0.045).y += 0.02;
       // (1744) la corda, passada per sobre de la mà que aguanta el casc, amb una punta a cada banda
-      const p = (x: number, y: number) => a.clone().addScaledVector(f, x).addScaledVector(fora, y < 0 ? 0.03 : 0).setY(a.y + y); banderolaMaR.posa([p(0.13, -0.36), p(0.07, -0.12), p(0.03, 0), p(-0.03, 0), p(-0.06, -0.1), p(-0.08, -0.26)], 0.03, f); }
+      const p = (x: number, y: number) => a.clone().addScaledVector(f, x).addScaledVector(fora, y < 0 ? 0.03 : 0).setY(a.y + y); 
+      // (1857) mentre es treu el casc, amb les mans a l'altura del cap, la punta llarga cau enrere, damunt del braç, i no li tapa la cara
+      const t = iri.casc ?? 0, k = clamp(t / 0.2, 0, 1) * (1 - clamp((t - 0.68) / 0.2, 0, 1)), x = (n: number, m: number) => n + (m - n) * k * k * (3 - 2 * k);
+      banderolaMaR.posa([p(x(0.13, -0.17), -0.36), p(x(0.07, -0.08), -0.12), p(0.03, 0), p(-0.03, 0), p(x(-0.06, -0.1), -0.1), p(x(-0.08, -0.2), -0.26)], 0.03, f); }
   }
   if (llumCasc === 'escotilla') {
     // el primer pla des de dins: a la penombra de l'hangar, la llum del casc de l'Iri (al costat de la càmera, i es mou amb ella) a la cara de la Vet
