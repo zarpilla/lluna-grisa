@@ -6,6 +6,7 @@
 import * as THREE from 'three/webgpu';
 import RAPIER from '@dimforge/rapier3d-compat';
 import type { Bruna, Entrada, Muntada } from '../bruna';
+import { S, avanca, cami, campana, gira, munta, passa, turmells, type Tram } from './munta';
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 /** Mides de bici.py: radi de roda, eixos (z), pedaler, i per on gira la direcció. */
@@ -23,7 +24,7 @@ export class Bici {
   readonly pos = new THREE.Vector3(); rumb = 0; v = 0;
   /** Per a l'acció de pujar-hi (es mou amb ella). */
   readonly on = new THREE.Vector3(); readonly centre = new THREE.Vector3();
-  muntada = false; pedala = false; private frena = false; private w = 0; private de: THREE.Vector3 | null = null; private deT = 0;
+  muntada = false; pedala = false; private frena = false; private w = 0; /** Mentre hi puja o en baixa. */ private tram: Tram | null = null; private U = munta();
   private gir = 0; private pendent = 0; private roll = 0; private y = 0; private volta = 0; private rodat = 0; private peu = 1; private dir = 0; private plega = 0;
   private G = { dir: new THREE.Group(), rd: new THREE.Group(), rt: new THREE.Group(), bi: new THREE.Group(), pe: new THREE.Group(), pd: new THREE.Group(), cv: new THREE.Group() };
   private xoc: RAPIER.Collider; private cos: RAPIER.RigidBody;
@@ -54,30 +55,60 @@ export class Bici {
     this.cos.setTranslation({ x: p.x, y: this.y, z: p.z }, true); const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(-this.pendent, rumb, 0, 'YXZ')); this.cos.setRotation(q, true); this.xoc.setEnabled(true);
   }
 
+  /** On es posa l'Iri per pujar-hi: al costat d'on és, a l'altura del selló. */
+  lloc(): THREE.Vector3 { return this.alCostat(this.bandaDe(this.bruna.pos), 0.45, -0.12); }
+  private bandaDe(p: THREE.Vector3): 1 | -1 { return (p.x - this.pos.x) * Math.cos(this.rumb) - (p.z - this.pos.z) * Math.sin(this.rumb) >= 0 ? 1 : -1; }
+  private alCostat(s: number, x: number, z: number): THREE.Vector3 {
+    const a = Math.sin(this.rumb), c = Math.cos(this.rumb), p = V(this.pos.x + c * s * x + a * z, this.pos.y, this.pos.z - a * s * x + c * z); p.y = this.terra(p.x, p.z, this.pos.y); return p;
+  }
   puja(): void {
-    if (this.muntada) return; this.muntada = true; this.frena = false; this.xoc.setEnabled(false); this.de = this.bruna.pos.clone(); this.deT = 0; this.w = 0; this.peu = 1; this.v = 0; this.y = this.pos.y;
+    if (this.muntada) return; const b = this.bruna; this.muntada = true; this.frena = false; this.xoc.setEnabled(false); this.w = 0; this.peu = 1; this.v = 0; this.y = this.pos.y;
+    const s = this.bandaDe(b.pos), gir = Math.abs(VOLTA(b.rumb - this.rumb)), lluny = b.pos.distanceTo(this.alCostat(s, 0.3, -0.12));
+    this.tram = { baixa: false, P: b.pos.clone(), rumb: b.rumb, peus: b.comencaMunta(), s, t: 0, prep: THREE.MathUtils.clamp(Math.max(gir / 4.5, lluny / 1.6), 0.3, 0.9), dura: 1.0 };
   }
   /** Frena i, quan gairebé està aturada, en baixa. */
-  baixa(): void { if (this.muntada && !this.de) this.frena = true; }
+  baixa(): void { if (this.muntada && !this.tram) this.frena = true; }
   /** On es queda l'Iri quan en baixa: al costat lliure (l'esquerre, si pot). */
   costat(): THREE.Vector3 {
     const esq = V(Math.cos(this.rumb), 0, -Math.sin(this.rumb)), lliure = (s: number) => !this.mon.castRay(new RAPIER.Ray({ x: this.pos.x, y: this.pos.y + 0.8, z: this.pos.z }, esq.clone().multiplyScalar(s)), 1, true, RAPIER.QueryFilterFlags.EXCLUDE_KINEMATIC);
     const s = lliure(1) || !lliure(-1) ? 1 : -1, p = this.pos.clone().addScaledVector(esq, s * 0.62); p.y = this.terra(p.x, p.z, this.pos.y) + 0.04; return p;
   }
-  /** Si s'hi està enfilant (encara no hi va). */
-  get enfilant(): boolean { return !!this.de; }
+  /** Si hi està pujant o n'està baixant (no hi va). */
+  get enfilant(): boolean { return !!this.tram; }
   private desmunta() {
-    const p = this.costat();
-    this.muntada = this.frena = false; this.w = 0; this.aparca(this.pos.clone().setY(this.y), this.rumb); this.bruna.rumb = this.rumb; this.bruna.teletransporta(p);
+    const P = this.costat(); this.v = 0; this.tram = { baixa: true, P, rumb: this.rumb, peus: turmells(P, this.rumb, this.bruna.turmell - 0.04), s: this.bandaDe(P), t: 0, prep: 0.35, dura: 0.95 };
+  }
+  /**
+   * Pujar-hi, o baixar-ne (el mateix, enrere). S'hi posa al costat, de cara endavant, i agafa el manillar; la cama de fora passa per darrere de la caixa mentre
+   * el cos es posa damunt del selló; i plega el cavallet. Per l'esquerra, la cama que passa és la dreta i va al pedal; per la dreta, l'esquerra, i acaba a terra.
+   */
+  private pasTram(dt: number, q: Tram): void {
+    const M = THREE.MathUtils, b = this.bruna, { a, v, fet } = avanca(q, dt), U = this.U, s = q.s, g = this.grup;
+    this.w = S(v, 0.32, 0.88); this.roll = M.lerp(0.11, -0.10, S(v, 0.35, 0.95)); this.dir = 0.28 * (1 - S(v, 0, 0.6)); this.plega = S(v, 0.78, 1); this.peu = 1; this.pinta();
+    const C = this.alCostat(s, 0.3, -0.12), k = S(a, 0, 1), dalt = S(v, 0.12, 0.8);
+    b.posaBici(q.P.clone().lerp(C, k).lerp(this.pos.clone().setY(this.y), dalt), dt); b.rumb = gira(q.rumb, this.rumb, k);
+    // els peus: a la preparació, una passa cada un; després, el de fora per sobre, i l'altre aguanta
+    const fora = s > 0 ? 1 : 0, dins = 1 - fora, alt = b.turmell - 0.03, enTerra = (x: number, z: number) => this.alCostat(s, x, z).add(V(0, alt, 0)), quiet = enTerra(0.3, -0.02), surt = enTerra(0.2, -0.26);
+    const F = U.peus[fora], D = U.peus[dins], esq = V(Math.cos(this.rumb), 0, -Math.sin(this.rumb)), davant = V(Math.sin(this.rumb), 0, Math.cos(this.rumb));
+    const p = M.clamp((v - 0.06) / 0.7, 0, 1), final = (fora ? this.m.pedals[1] : enTerra(-0.3, -0.02)).clone(); if (fora) final.addScaledVector(davant, -0.12).y += 0.1;
+    const L = (x: number, y: number, z: number) => g.localToWorld(V(s * x, y, z));
+    F.on.copy(v > 0 ? cami([surt, L(0.40, 0.55, -0.72), L(0.20, 1.10, -0.93), L(-0.14, 1.12, -0.90), L(-0.36, 0.72, -0.45), final], M.lerp(p, S(p, 0, 1), 0.6)) : passa(q.peus[fora], surt, M.clamp(a * 2, 0, 1), 0.07));
+    F.vola = campana(p, 0, 1); F.fi = S(v, 0.72, 0.9); F.pol.copy(davant).multiplyScalar(0.35).addScaledVector(esq, -s * 0.9).add(V(0, 0.25, 0)).normalize();
+    const puja = dins ? M.clamp((v - 0.78) / 0.22, 0, 1) : 0; D.on.copy(passa(q.peus[dins], quiet, M.clamp(a * 2 - 1, 0, 1), 0.07)).y += Math.sin(Math.PI * puja) * 0.06; D.vola = 0; D.fi = dins ? S(puja, 0, 1) : S(v, 0.8, 1);
+    for (const f of U.peus) f.w = q.baixa ? S(a, 0, 0.3) : 1;
+    // les mans: la del costat, de seguida; l'altra, quan ja s'ajup
+    U.mans[dins] = S(a, 0.35, 1); U.mans[fora] = S(v, 0, 0.25); U.ajup = 0.12 * S(a, 0.4, 1) * (1 - S(v, 0.7, 1)) + 0.38 * campana(v, 0, 0.85);
+    this.m.munta = U; this.anima(dt);
+    if (!fet) return;
+    this.tram = null; this.m.munta = null;
+    if (q.baixa) { this.muntada = this.frena = false; this.w = 0; this.aparca(this.pos.clone().setY(this.y), this.rumb); b.rumb = this.rumb; b.teletransporta(q.P); }
+    else b.posaBici(this.pos.clone().setY(this.y + 0.05), dt);
   }
 
   /** Cada fotograma, mentre hi va. `yaw`: cap on mira la càmera. */
   pas(dt: number, e: Entrada, yaw: number): void {
     const b = this.bruna, M = THREE.MathUtils;
-    if (this.de) {                                                   // s'hi enfila
-      this.deT = Math.min(1, this.deT + dt / 0.55); const k = M.smoothstep(this.deT, 0, 1); this.w = k; this.roll = M.lerp(0.11, -0.10, k); this.dir = 0.28 * (1 - k); this.plega = M.smoothstep(this.deT, 0.35, 0.8); this.pinta();
-      b.posaBici(this.de.clone().lerp(this.pos, k).setY(M.lerp(this.de.y, this.y, k)), dt); this.anima(dt); if (this.deT >= 1) { this.de = null; b.posaBici(this.pos.clone().setY(this.y + 0.05), dt); } return;
-    }
+    if (this.tram) { this.pasTram(dt, this.tram); return; }
     const vol = V(-Math.sin(yaw) * e.z + Math.cos(yaw) * e.x, 0, -Math.cos(yaw) * e.z - Math.sin(yaw) * e.x), vull = vol.lengthSq() > 0.01 && !this.frena;
     const dif = vull ? VOLTA(Math.atan2(vol.x, vol.z) - this.rumb) : 0, enrere = Math.abs(dif) > 2.1 && this.v > 2.2;
     // el gir: com més corre, més a poc a poc; parada, gairebé no gira
@@ -105,11 +136,11 @@ export class Bici {
     this.roll += (M.lerp(M.clamp(-Math.atan(this.v * this.gir / 9.8), -0.42, 0.42), -0.10, this.peu) - this.roll) * (1 - Math.exp(-dt * 9));
     this.dir += (M.clamp(Math.atan2(this.gir * BATALLA, Math.max(this.v, 1.4)), -0.65, 0.65) - this.dir) * (1 - Math.exp(-dt * 12));
     this.pinta(); b.rumb = this.rumb; this.anima(dt);
-    if (this.frena && this.v < 0.6) this.desmunta();
+    if (this.frena && this.v < 0.05 && this.peu > 0.85) this.desmunta();      // (aturada i amb el peu a terra)
   }
 
   private pinta() {
-    const { dir, rd, rt, bi, pe, pd, cv } = this.G, g = this.grup; if (this.muntada && !this.de) this.plega = 1; g.position.set(this.pos.x, this.y, this.pos.z); g.rotation.set(-this.pendent, this.rumb, this.roll, 'YXZ');
+    const { dir, rd, rt, bi, pe, pd, cv } = this.G, g = this.grup; if (this.muntada && !this.tram) this.plega = 1; g.position.set(this.pos.x, this.y, this.pos.z); g.rotation.set(-this.pendent, this.rumb, this.roll, 'YXZ');
     dir.quaternion.setFromAxisAngle(CAPDIR, this.dir); rd.quaternion.setFromAxisAngle(X, this.rodat); rt.quaternion.copy(rd.quaternion); bi.quaternion.setFromAxisAngle(X, this.volta); pe.quaternion.setFromAxisAngle(X, -this.volta); pd.quaternion.copy(pe.quaternion); cv.quaternion.slerpQuaternions(DRET, PLEGAT, this.plega);
     g.updateMatrixWorld(true); this.centre.copy(this.pos).setY(this.y + 0.55); this.on.copy(this.pos).setY(this.y + 0.9);
   }

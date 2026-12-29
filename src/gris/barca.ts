@@ -1,12 +1,13 @@
 /**
  * «La Puntual» (models/racons.py), la barca dels racons, amb rems (1395). Comença dalt dels seus cavallets, lluny de l'aigua: «Avarar» la porta a l'aigua
- * (la pantalla en negre un moment, guio.ts) i l'Iri ja hi és asseguda, als rems. Es rema d'esquena a proa, com de debò: la barca gira cap on van les
+ * (la pantalla en negre un moment, guio.ts) i l'Iri hi puja des de la vora (pasTram). Es rema d'esquena a proa, com de debò: la barca gira cap on van les
  * tecles i avança a estrebades. Flota on la deixen; si el llac baixa i la deixa en sec, s'hi torna a avarar. Se'n baixa allà on hi ha terra a prop de
  * l'aigua (una riba, l'escala de la porta de la presa). No té física pròpia: un raig per costat diu si topa, i l'alçada del terreny, si encalla.
  */
 import * as THREE from 'three/webgpu';
 import RAPIER from '@dimforge/rapier3d-compat';
 import type { Bruna, Entrada, Muntada } from '../bruna';
+import { S, avanca, cami, campana, corba, gira, munta, turmells, type Tram } from './munta';
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z), Y = V(0, 1, 0);
 /** Del model (racons.py, barca): proa a +z. El banc del mig, l'escàlem, on fan força els peus, la quilla i fins on s'enfonsa, i la mida del buc. */
@@ -23,6 +24,10 @@ const GENOLL = V(0.2, 1.06, -0.02);
 const TIBA = 0.42;
 const VOLTA = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 const F = RAPIER.QueryFilterFlags.EXCLUDE_KINEMATIC | RAPIER.QueryFilterFlags.EXCLUDE_SENSORS;
+/** Si, des d'aquest punt (de la barca), hi ha massa tros fins al banc del mig per a una sola gambada. */
+const llarga = (p: THREE.Vector3) => Math.abs(p.z) > 1.2;
+/** A partir de quina alçada (des de la quilla) no hi passa la cama: s'hi salta. */
+const SALT = 1.4;
 export type Estat = 'cavallets' | 'aigua' | 'sec';
 
 export class Barca {
@@ -34,7 +39,9 @@ export class Barca {
   readonly on = new THREE.Vector3();
   /** Un cop de mà del corrent (la vall negada, a rem: 1657): quant multiplica la velocitat. */
   corrent = 1;
-  muntada = false; private de: THREE.Vector3 | null = null; private deT = 0; private w = 0;
+  muntada = false; /** Mentre hi puja o en baixa. */ private tram: Tram | null = null; private w = 0;
+  /** Mentre hi puja: quant van els rems a lloc, quant els té agafats, la mà que va a la borda i quant s'inclina la barca. */
+  private alRem = 1; private agafa = 1; private borda = { i: 0, w: 0, on: V(0, 0, 0) }; private tomba = 0;
   /** L'estrebada: on és (0–1), si rema, i quant pesa la pose de remar. */
   private fase = 0; private rema = 0; private gir = 0; private t = 0; private balanc = new THREE.Euler();
   private rems: THREE.Group[] = []; private xoc!: RAPIER.Collider; private cos!: RAPIER.RigidBody;
@@ -76,7 +83,7 @@ export class Barca {
     return false;
   }
 
-  /** «Avarar»: la treu dels cavallets (o d'on s'ha quedat en sec) i la deixa a l'aigua més propera, amb la proa cap a fora i l'Iri asseguda. Fals si no troba aigua. */
+  /** «Avarar»: la treu dels cavallets (o d'on s'ha quedat en sec) i la deixa a l'aigua més propera, amb la proa cap a fora i l'Iri que hi puja. Fals si no troba aigua. */
   avara(): boolean {
     const o = this.pos.clone(); let millor: THREE.Vector3 | null = null;
     for (let r = 2; r < 220 && !millor; r += 1.5) for (let k = 0; k < 48; k++) {
@@ -84,51 +91,136 @@ export class Barca {
       if (this.calat(p, rumb) > 0.45 && this.fons(p.x + Math.sin(a) * 4, p.z + Math.cos(a) * 4) > 0.45) { millor = p; this.rumb = rumb; break; }
     }
     if (!millor) return false;
-    this.estat = 'aigua'; this.pos.copy(millor); this.v = 0; this.gir = 0; this.muntada = true; this.de = null; this.w = 1; this.rema = 0; this.pinta(0); this.xoc.setEnabled(false);
+    this.estat = 'aigua'; this.pos.copy(millor); this.v = 0; this.gir = 0; this.muntada = true; this.tram = null; this.w = 1; this.rema = 0; this.pinta(0); this.xoc.setEnabled(false);
+    // si al costat s'hi toca de peus, l'Iri hi és dreta, amb l'aigua fins a la cuixa, i hi puja (quan la pantalla torna); si no, ja hi seu
+    const P = this.llocs(0.85)[0]; if (P) { this.bruna.rumb = Math.atan2(this.pos.x - P.x, this.pos.z - P.z); this.bruna.teletransporta(P); this.enfila(P, this.bruna.rumb, 0.6); return true; }
     this.bruna.posaBici(this.on.clone(), 1 / 60, 'barca'); this.anima(0);
     return true;
   }
   /** Si se li pot pujar: a l'aigua, i l'Iri a prop i a peu. */
   get esPotPujar(): boolean { return this.estat === 'aigua' && !this.muntada; }
-  puja(): void { if (this.muntada) return; this.muntada = true; this.xoc.setEnabled(false); this.de = this.bruna.pos.clone(); this.deT = 0; this.w = 0; this.v = 0; }
-  /** On pot baixar: terra ferma al costat, no gaire més amunt que la borda ni sota l'aigua. Null si no n'hi ha. */
+  /** Si hi està pujant o n'està baixant. */
+  get enfilant(): boolean { return !!this.tram || !!this.ronda; }
+  /** Des d'on hi puja: el lloc de la vora més a prop d'ella. Null si no n'hi ha cap a la seva altura (llavors, des d'on és). */
+  llocPuja(): THREE.Vector3 | null {
+    if (this.aLaBoia(this.bruna.pos) && this.pos.distanceTo(this.pas_!.on) < 0.8) return this.pas_!.dalt.clone();
+    const p = this.bruna.pos, d = (q: THREE.Vector3) => Math.hypot(q.x - p.x, q.z - p.z); return this.llocs(0.85, 2.4).map((q) => this.aLaVora(q)).filter((q) => Math.abs(q.y - p.y) < 0.6 && d(q) < 2.2).sort((a, b) => d(a) - d(b))[0] ?? null;
+  }
+  /** Si `q` és dalt d'una teulada (s'hi ha de saltar), el mateix però arran del ràfec: el primer lloc, anant de la barca cap allà, que ja és a aquella alçada. */
+  private aLaVora(q: THREE.Vector3): THREE.Vector3 {
+    if (q.y < this.pos.y + SALT) return q; const d = q.clone().sub(this.pos).setY(0), l = d.length(); d.divideScalar(l);
+    for (let r = 0.3; r < l; r += 0.1) {
+      const p = this.pos.clone().addScaledVector(d, r), h = this.mon.castRay(new RAPIER.Ray({ x: p.x, y: q.y + 0.5, z: p.z }, { x: 0, y: -1, z: 0 }), 0.8, true, F, undefined, this.xoc);
+      if (h) return p.addScaledVector(d, 0.3).setY(q.y);
+    }
+    return q;
+  }
+  puja(): void { if (!this.muntada) this.enfila(this.bruna.pos.clone(), this.bruna.rumb, 0); }
+  private enfila(P: THREE.Vector3, rumb: number, espera: number): void {
+    this.muntada = true; this.xoc.setEnabled(false); this.w = 0; this.v = 0; this.gir = 0; this.rema = 0; this.fase = 0;
+    this.tram = { baixa: false, P, rumb, peus: espera ? turmells(P, rumb, this.bruna.turmell) : this.bruna.comencaMunta(), s: this.banda(P), t: -espera, prep: 0.2, dura: llarga(this.grup.worldToLocal(P.clone())) ? 2.4 : 1.8 };
+  }
+  /** De quin costat (de qui hi seu, d'esquena a proa) és un punt: 1, a la seva esquerra. */
+  private banda(p: THREE.Vector3): 1 | -1 { return this.grup.worldToLocal(p.clone()).x <= 0 ? 1 : -1; }
+  /** On pot baixar: terra ferma al costat, no gaire més amunt que la borda; si cal, mullant-se fins al genoll. Null si no n'hi ha. */
   baixada(): THREE.Vector3 | null {
-    if (!this.muntada || this.de) return null;
-    const n = this.nivell(), d = V(Math.sin(this.rumb), 0, Math.cos(this.rumb)), c = V(d.z, 0, -d.x); let millor: THREE.Vector3 | null = null, dm = Infinity;
-    for (const [a, b] of [[1.3, 0], [-1.3, 0], [1.3, 0.9], [-1.3, 0.9], [1.3, -0.9], [-1.3, -0.9], [0, MIG + 0.7], [0, -MIG - 0.7], [1.7, 0], [-1.7, 0]]) {
-      const p = this.pos.clone().addScaledVector(c, a).addScaledVector(d, b), h = this.mon.castRay(new RAPIER.Ray({ x: p.x, y: n + 2.2, z: p.z }, { x: 0, y: -1, z: 0 }), 4, true, F, undefined, this.xoc);
-      if (!h) continue; const y = n + 2.2 - h.timeOfImpact; if (y < n - 0.5 || y > n + 1.5) continue;
+    if (!this.muntada || this.enfilant) return null; const p = this.llocs(0.65)[0] ?? null; return p && this.aLaBoia(p) ? this.pas_!.dalt.clone() : p;
+  }
+  /** La boia (negada.ts): té barana i només s'hi puja per un pas. On s'amarra la barca, amb quin gir, i on queda dreta l'Iri, a dalt. */
+  pas_: { centre: THREE.Vector3; radi: number; on: THREE.Vector3; gir: number; dalt: THREE.Vector3 } | null = null;
+  private aLaBoia(p: THREE.Vector3): boolean { const b = this.pas_; return !!b && Math.hypot(p.x - b.centre.x, p.z - b.centre.z) < b.radi + 0.2; }
+  /** Baixant a la boia des d'un altre costat, la barca hi fa la volta tota sola, de costat, fins al pas; llavors, en baixa. */
+  private ronda: { a0: number; da: number; r0: number; r1: number; d0: number; cap: number; t: number; dura: number } | null = null;
+  private atraca(): boolean {
+    const b = this.pas_!, x = this.pos.x - b.centre.x, z = this.pos.z - b.centre.z, X = b.on.x - b.centre.x, Z = b.on.z - b.centre.z, a0 = Math.atan2(x, z), da = VOLTA(Math.atan2(X, Z) - a0), r0 = Math.hypot(x, z), r1 = Math.hypot(X, Z);
+    if (Math.abs(da) * r1 < 0.25 && Math.abs(r0 - r1) < 0.25 && Math.abs(Math.sin(this.rumb - b.gir)) < 0.15) return false;
+    // de cara cap on va; si és a tocar, com quedi més a prop de com està
+    const tang = (s: number) => a0 + s * Math.PI / 2, cap = Math.abs(da) * r1 > 1.5 ? Math.sign(da) : Math.abs(VOLTA(this.rumb - tang(1))) < Math.PI / 2 ? 1 : -1, d0 = VOLTA(this.rumb - tang(cap));
+    this.ronda = { a0, da, r0, r1, d0, cap, t: 0, dura: Math.max(0.8, Math.abs(da) * r1 / 1.7, Math.abs(d0) / 1.1, Math.abs(r0 - r1) / 1.2) }; return true;
+  }
+  private pasRonda(dt: number, o: NonNullable<Barca['ronda']>): void {
+    const b = this.pas_!; o.t = Math.min(1, o.t + dt / o.dura); const k = S(o.t, 0, 1), a = o.a0 + o.da * k, gir = o.d0 * (1 - S(o.t, 0, 0.6));
+    // primer es posa de costat, i després s'hi arrima; mentre gira, prou lluny perquè ni la proa ni la popa no es fiquin a la boia
+    const lliure = b.radi + 0.35 + MIG * Math.abs(Math.sin(gir)), r = Math.max(o.r0 + (o.r1 - o.r0) * S(o.t, 0.35, 1), o.r0 + (lliure - o.r0) * S(o.t, 0, 0.12));
+    this.pos.set(b.centre.x + Math.sin(a) * r, this.pos.y, b.centre.z + Math.cos(a) * r); this.rumb = VOLTA(a + o.cap * Math.PI / 2 + gir); this.v = this.gir = 0;
+    const abans = this.fase; this.fase = (this.fase + dt) % 1; this.rema += ((o.t < 0.85 ? 1 : 0) - this.rema) * (1 - Math.exp(-dt * 4)); this.cop = abans < 0.02 && this.fase >= 0.02 ? 'entra' : abans < TIBA && this.fase >= TIBA ? 'surt' : null;
+    if (o.t >= 1) { this.ronda = null; this.fase = 0; this.baixa(b.dalt.clone()); }
+  }
+  /** Els llocs del voltant on es pot estar dreta, amb l'aigua fins a `fons` com a molt; primer, els més bons. */
+  private llocs(fons: number, alt = 1.5): THREE.Vector3[] {
+    const n = this.nivell(), d = V(Math.sin(this.rumb), 0, Math.cos(this.rumb)), c = V(d.z, 0, -d.x), bons: { p: THREE.Vector3; k: number }[] = [];
+    for (const [a, b] of [[1.3, 0], [-1.3, 0], [1.3, 0.9], [-1.3, 0.9], [1.3, -0.9], [-1.3, -0.9], [0.95, MIG - 0.4], [-0.95, MIG - 0.4], [0.95, -MIG + 0.4], [-0.95, -MIG + 0.4], [0, MIG + 0.7], [0, -MIG - 0.7], [1.7, 0], [-1.7, 0]]) {
+      const p = this.pos.clone().addScaledVector(c, a).addScaledVector(d, b), h = this.mon.castRay(new RAPIER.Ray({ x: p.x, y: n + alt + 0.7, z: p.z }, { x: 0, y: -1, z: 0 }), alt + 2.5, true, F, undefined, this.xoc);
+      if (!h) continue; const y = n + alt + 0.7 - h.timeOfImpact; if (y < n - fons || y > n + alt) continue;
       // que hi càpiga dreta
       if (this.mon.castRay(new RAPIER.Ray({ x: p.x, y: y + 0.1, z: p.z }, { x: 0, y: 1, z: 0 }), 1.7, true, F, undefined, this.xoc)) continue;
-      const k = Math.abs(a) + Math.abs(b) - (y > n - 0.1 ? 0.5 : 0); if (k < dm) { dm = k; millor = p.setY(y + 0.05); }
+      bons.push({ p: p.setY(y + 0.05), k: Math.abs(a) + Math.abs(b) - (y > n - 0.1 ? 0.5 : 0) + Math.max(0, n - 0.35 - y) * 2 });
     }
-    return millor;
+    return bons.sort((a, b) => a.k - b.k).map((q) => q.p);
   }
   /** Baixa al lloc `p` (de baixada()). */
   baixa(p: THREE.Vector3): void {
-    this.muntada = false; this.w = 0; this.rema = 0; this.v = 0; for (const g of this.rems) g.children[0].children[0].rotation.x = 0; this.posaRems(DESATS.a, DESATS.b);
-    this.bruna.rumb = Math.atan2(p.x - this.pos.x, p.z - this.pos.z); this.bruna.teletransporta(p); this.xoc.setEnabled(true); this.pinta(0);
+    if (this.enfilant || this.aLaBoia(p) && this.atraca()) return; const rumb = Math.atan2(p.x - this.pos.x, p.z - this.pos.z);
+    this.tram = { baixa: true, P: p.clone(), rumb, peus: turmells(p, rumb, this.bruna.turmell - 0.05), s: this.banda(p), t: 0, prep: 0.2, dura: llarga(this.grup.worldToLocal(p.clone())) ? 2.4 : 1.8 };
+  }
+  /**
+   * Pujar-hi, o baixar-ne (el mateix, enrere): una mà a la borda, una cama a dins i després l'altra, mentre es gira d'esquena a proa; dreta al mig, s'asseu i agafa
+   * els rems. La barca s'inclina cap a on la trepitja.
+   */
+  private U = munta();
+  private pasTram(dt: number, q: Tram): void {
+    const M = THREE.MathUtils, b = this.bruna, abans = q.t, { v, fet } = avanca(q, dt), U = this.U, g = this.grup, L = (x: number, y: number, z: number) => g.localToWorld(V(x, y, z));
+    const p = g.worldToLocal(q.P.clone()), sx = Math.sign(p.x) || 1, punta = Math.abs(p.x) < 0.6 && Math.abs(p.z) > MIG, zc = M.clamp(p.z, punta ? -2.05 : -1.7, punta ? 2.05 : 1.7);      // (per la punta, pel costat del pal)
+    const ample = punta ? 0.2 : 0.74 * (1 - Math.abs(zc / 2.1) ** 2.6) ** 0.6, borda = 1.04 + 0.22 * (zc / 2.1) ** 2, final = VOLTA(this.rumb + Math.PI);
+    // des de la proa o la popa, el banc del mig és massa lluny per a una sola gambada: una passa entremig
+    const mig = llarga(p) && p.y < SALT ? V(0, 0.52, p.z > 0 ? 0.8 : -1.3) : null, llis = (x: number, z: number) => L(x, PEUS[0].y + b.turmell - 0.01, z);
+    this.w = S(v, mig ? 0.7 : 0.6, 0.94);
+    const cos = [p, V(sx * ample, Math.max(p.y, 0.5), mig ? zc : M.lerp(zc, -0.05, 0.25)), ...(mig ? [mig] : []), V(0, 0.52, -0.05), V(0, 0.5, SEIENT.z)].map((x) => g.localToWorld(x.clone()));
+    const k = mig ? S(v, 0.04, 0.4) / 2 + S(v, 0.4, 0.7) / 4 + S(v, 0.7, 0.94) / 4 : S(v, 0.06, 0.6) * 2 / 3 + S(v, 0.6, 0.94) / 3;
+    // des d'una teulada o un moll alt, un salt: s'ajup, va enfora i cau a peu junt a la barca (si baixés en línia recta, travessaria la paret)
+    const cau = mig ?? V(0, 0.52, -0.05), fi = mig ? 0.4 : 0.6, salt = p.y >= SALT ? M.clamp((v - 0.12) / (fi - 0.12), 0, 1) : -1, vola = salt >= 0 && salt < 1, entre = (u: number, y: number) => p.clone().lerp(cau, u).setY(y);
+    const J = vola ? g.localToWorld(cami([p, entre(Math.min(0.7, 0.65 / Math.hypot(p.x - cau.x, p.z - cau.z)), p.y + 0.28), entre(0.97, p.y - 0.35), cau], salt * (0.75 + 0.25 * salt))) : null, ajup = salt < 0 ? 0 : 0.17 * campana(v, 0.02, 0.16) + 0.22 * campana(v, fi - 0.04, fi + 0.12);
+    const on = J ?? corba(cos, k); on.y -= ajup; b.posaBici(on, dt, 'barca'); b.rumb = gira(q.rumb, final, mig ? S(v, 0.36, 0.7) : S(v, 0.08, 0.6));
+    // el peu que entra primer és el de més enllà; per sobre de la borda i del rem que hi reposa
+    const primer = q.s > 0 ? 1 : 0, esq = V(Math.cos(b.rumb), 0, -Math.sin(b.rumb)), davant = V(Math.sin(b.rumb), 0, Math.cos(b.rumb)), cara = Math.cos(q.rumb - this.rumb) >= 0 ? 1 : -1;
+    for (const i of [0, 1] as const) {
+      const f = U.peus[i], un = i === primer, x = i ? 0.15 : -0.15, seu = M.clamp((v - (un ? 0.72 : 0.78)) / 0.2, 0, 1), P = llis(x, -0.1), W = mig ? llis((i ? -0.1 : 0.1) * cara, mig.z) : null;
+      const vol = (de: number, a: number) => M.clamp((v - de) / (a - de), 0, 1), t = W ? (un ? vol(0.02, 0.24) : vol(0.2, 0.42)) : un ? vol(0.02, 0.36) : vol(0.32, 0.66), t2 = W ? (un ? vol(0.42, 0.57) : vol(0.54, 0.7)) : 0;
+      if (vola) { const a = q.peus[i].clone().sub(q.P), z = (W ?? P).clone().sub(g.localToWorld(cau.clone())); f.on.copy(J!).add(a.lerp(z, salt)).y += Math.sin(Math.PI * salt) * (i ? 0.16 : 0.08); }
+      else if (salt >= 1 && t2 <= 0) f.on.copy(W ?? P);
+      else if (t2 > 0) f.on.copy(cami([W!, L(x * 0.5, 1.08, (mig!.z - 0.1) / 2 + (mig!.z > 0 ? 0.1 : -0.25)), P], M.lerp(t2, S(t2, 0, 1), 0.5)));      // (per sobre del banc)
+      else if (t > 0) { const z = mig ? mig.z : -0.1; f.on.copy(cami([q.peus[i], L(sx * (ample + (punta ? 0 : 0.12)), borda + 0.24, M.lerp(zc, z, punta ? 0 : 0.3)), L(sx * Math.max(0.1, ample - 0.25), borda + 0.18, M.lerp(zc, z, punta ? 0.3 : 0.55)), W ?? P], M.lerp(t, S(t, 0, 1), 0.5))); }
+      else f.on.copy(q.peus[i]);
+      f.on.y += Math.sin(Math.PI * seu) * 0.05; f.fi = S(seu, 0, 1); f.vola = vola ? 0.5 * campana(salt, 0, 1) : Math.max(salt < 0 ? campana(t, 0, 1) : 0, campana(t2, 0, 1)); f.w = q.baixa ? S(v, 0, 0.06) : 1; f.pol.copy(davant).addScaledVector(esq, i ? -0.35 : 0.35).add(V(0, 0.7, 0)).normalize();
+    }
+    // les mans: la del costat de la vora, a la borda; després, totes dues als rems
+    this.alRem = S(v, 0.76, 1); this.agafa = S(v, 0.64, 0.82); U.mans[0] = U.mans[1] = this.agafa; const m = 1 - primer; this.borda.i = m; this.borda.on.copy(mig ? L(sx * 0.62, 1.12, zc * 0.72) : L(sx * ample, borda + 0.05, zc * 0.5 - 0.25)); this.borda.w = salt >= 0 ? 0 : mig ? S(v, 0.08, 0.2) * (1 - S(v, 0.36, 0.5)) : S(v, 0.1, 0.25) * (1 - S(v, 0.55, 0.72)); U.mans[m] = Math.max(this.agafa, this.borda.w);
+    U.ajup = 0.4 * campana(v, 0.05, 0.62) + 0.3 * campana(v, 0.55, 0.98); this.tomba = -sx * 0.075 * campana(v, 0.05, 0.75);
+    // un esquitx quan un peu surt de l'aigua o hi entra
+    { const tot = q.prep + q.dura, quan = [0.02, mig ? 0.2 : 0.32].map((x) => q.prep + x * q.dura).map((x) => (q.baixa ? tot - x : x)); if (q.P.y < this.nivell() - 0.1 && quan.some((x) => abans < x && q.t >= x)) this.cop = q.baixa ? 'entra' : 'surt'; }
+    this.m.munta = U; this.anima(dt);
+    if (!fet) return;
+    this.tram = null; this.m.munta = null; this.tomba = 0; this.alRem = 1; this.borda.w = 0; if (!q.baixa) return;
+    this.muntada = false; this.w = 0; this.rema = 0; this.v = 0; for (const r of this.rems) r.children[0].children[0].rotation.x = 0; this.posaRems(DESATS.a, DESATS.b);
+    b.rumb = q.rumb; b.teletransporta(q.P); this.xoc.setEnabled(true); this.pinta(0);
   }
   /** Per tornar-la a posar on era (la partida desada). */
   posa(estat: Estat, p: THREE.Vector3, rumb: number): void { this.surt = null; this.estat = estat; this.pos.copy(p); this.rumb = rumb; this.xoc.setEnabled(estat !== 'cavallets'); this.pinta(0); }
 
   /** El corrent se l'endú, amb l'Iri a dins, a un altre lloc (quan el focus l'enxampa, 1657). */
-  arrossega(p: THREE.Vector3, rumb: number): void { this.surt = null; this.pos.copy(p); this.rumb = rumb; this.v = this.gir = this.fase = this.quiet = 0; this.quietDe.copy(p); }
+  arrossega(p: THREE.Vector3, rumb: number): void { this.surt = this.ronda = null; if (this.tram) { this.tram = null; this.m.munta = null; this.w = this.alRem = this.agafa = 1; this.tomba = this.borda.w = 0; } this.pos.copy(p); this.rumb = rumb; this.v = this.gir = this.fase = this.quiet = 0; this.quietDe.copy(p); }
 
   /** Cada fotograma: flota, encalla o es queda on és. Si l'Iri hi va, `e` i `yaw` són les tecles i la càmera. */
   pas(dt: number, e: Entrada | null, yaw: number): void {
-    this.t += dt; const M = THREE.MathUtils;
+    this.t += dt; this.cop = null;
     if (this.estat !== 'cavallets') {
       // (la vora és una paret, no un fons: si en toca, no s'hi pot ficar més, però sura igual; si no, a l'amarra de l'escola s'enfonsava, 1582)
-      const c = this.calat(this.pos, this.rumb, false); this.estat = c > 0.22 ? 'aigua' : 'sec';
-      if (this.muntada && e && !this.de) this.rem(dt, e, yaw);
-      else { this.v *= Math.exp(-dt * 0.6); if (this.v > 0.02) this.avanca(dt); }
+      const c = this.calat(this.pos, this.rumb, false); this.estat = c > 0.22 || this.ronda ? 'aigua' : 'sec';
+      if (this.ronda) this.pasRonda(dt, this.ronda);
+      else if (this.muntada && e && !this.tram) this.rem(dt, e, yaw);
+      else { this.v *= Math.exp(-dt * (this.tram ? 6 : 0.6)); if (this.tram) this.rema *= Math.exp(-dt * 6); if (this.v > 0.02) this.avanca(dt); }
     }
-    if (this.de) {                                                       // s'hi asseu
-      this.deT = Math.min(1, this.deT + dt / 0.7); const k = M.smoothstep(this.deT, 0, 1); this.w = k;
-      this.bruna.posaBici(this.de.clone().lerp(this.on, k), dt, 'barca'); if (this.deT >= 1) this.de = null;
-    }
-    this.pinta(dt); if (this.muntada) { if (!this.de) this.bruna.posaBici(this.on.clone(), dt, 'barca'); this.anima(dt); }
+    this.pinta(dt); if (this.tram) this.pasTram(dt, this.tram); else if (this.muntada) { this.bruna.posaBici(this.on.clone(), dt, 'barca'); this.anima(dt); }
     else if (this.estat !== 'cavallets') { const t = this.cos.translation(); if (Math.abs(t.x - this.pos.x) + Math.abs(t.y - this.pos.y) + Math.abs(t.z - this.pos.z) > 0.01) { this.cos.setTranslation(this.pos, true); this.cos.setRotation(this.grup.quaternion, true); } }
   }
 
@@ -205,7 +297,7 @@ export class Barca {
       this.pos.y = this.pos.y ? this.pos.y + (y - this.pos.y) * Math.min(1, dt * 3 || 1) : y;
       // es gronxa una mica a l'aigua, i quan rema, cabeceja a cada estrebada
       const ona = sec ? 0 : 1, tiba = this.muntada && this.fase < TIBA ? Math.sin(Math.PI * this.fase / TIBA) * this.rema : 0;
-      this.balanc.set((Math.sin(this.t * 1.3) * 0.012 + Math.sin(this.t * 2.1 + 2) * 0.007 - tiba * 0.02 - Math.min(this.v, 3) * 0.006) * ona, this.rumb, (Math.sin(this.t * 0.9 + 1) * 0.02 + Math.sin(this.t * 1.7) * 0.012 + this.gir * this.v * 0.02) * ona + (sec ? 0.05 : 0), 'YXZ');
+      this.balanc.set((Math.sin(this.t * 1.3) * 0.012 + Math.sin(this.t * 2.1 + 2) * 0.007 - tiba * 0.02 - Math.min(this.v, 3) * 0.006) * ona, this.rumb, (Math.sin(this.t * 0.9 + 1) * 0.02 + Math.sin(this.t * 1.7) * 0.012 + this.gir * this.v * 0.02) * ona + (sec ? 0.05 : this.tomba), 'YXZ');
       g.position.copy(this.pos).setY(this.pos.y + (Math.sin(this.t * 1.1) * 0.018 + Math.sin(this.t * 1.9 + 1) * 0.008) * ona); g.quaternion.setFromEuler(this.balanc);
     }
     g.updateMatrixWorld(true); this.on.copy(V(0, 0.5, SEIENT.z)).applyMatrix4(g.matrixWorld);
@@ -220,11 +312,11 @@ export class Barca {
     // tornant endavant, fora de l'aigua, la pala va plana (talla l'aire i no pica les ones)
     const plana = tiba ? 0 : M.smoothstep(f, TIBA + 0.04, TIBA + 0.16) * (1 - M.smoothstep(f, 0.84, 0.97)) * r;
     for (const g of this.rems) g.children[0].children[0].rotation.x = plana * 1.25;
-    this.plega(dt); this.posaRems(a, b, this.plec); this.grup.updateMatrixWorld(true);
+    this.plega(dt); const des = this.tram ? this.plec.map((x) => Math.max(x, 1 - this.alRem)) : this.plec; this.posaRems(a, b, des); this.grup.updateMatrixWorld(true);
     const m = this.m; m.w = this.w; m.peu = 0; m.talo = [0, 0]; m.gir.copy(this.grup.quaternion).multiply(new THREE.Quaternion().setFromAxisAngle(Y, Math.PI));
     m.seient.copy(SEIENT).applyMatrix4(this.grup.matrixWorld); m.terra.copy(this.on);
     // (va d'esquena a proa: la seva mà i el seu peu esquerres són al costat -x de la barca, el del segon rem)
-    for (const i of [0, 1] as const) { m.mans[1 - i].set(-PUNY, 0, 0).applyMatrix4(this.rems[i].children[0].matrixWorld).lerp(GENOLL.clone().setX(i ? -GENOLL.x : GENOLL.x).applyMatrix4(this.grup.matrixWorld), M.smoothstep(this.plec[i], 0, 1)); m.pedals[i].copy(PEUS[1 - i]).applyMatrix4(this.grup.matrixWorld); }
+    for (const i of [0, 1] as const) { m.mans[1 - i].set(-PUNY, 0, 0).applyMatrix4(this.rems[i].children[0].matrixWorld).lerp(GENOLL.clone().setX(i ? -GENOLL.x : GENOLL.x).applyMatrix4(this.grup.matrixWorld), M.smoothstep(this.plec[i], 0, 1)); if (this.tram && this.borda.w > 0 && this.borda.i === 1 - i) m.mans[1 - i].lerp(this.borda.on, 1 - this.agafa); m.pedals[i].copy(PEUS[1 - i]).applyMatrix4(this.grup.matrixWorld); }
     this.bruna.animaBici(dt, m, M.lerp(1.2, M.lerp(2.6, -1.6, k), r));
   }
 }

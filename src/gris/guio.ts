@@ -43,7 +43,7 @@ import { targeta } from './targeta';
 import { statsTram } from './estadistiques';
 import { despres, tempsJoc } from './temps';
 
-export interface Accio { id: string; nom: keyof typeof T.accions; on: THREE.Vector3; abast: number; zona: Zona; si: () => boolean; fes: () => void; caixa: Caixa }
+export interface Accio { id: string; nom: keyof typeof T.accions; on: THREE.Vector3; abast: number; zona: Zona; si: () => boolean; fes: () => void; caixa: Caixa; /** Des d'on es fa: primer hi camina. */ lloc?: () => THREE.Vector3 | null }
 /** (1798) Quants segons quieta, a la nau, perquè truqui la Vet: si té alguna cosa per dir-li, i si encara no ha tocat res. */
 const QUIETA = 12, QUIETA_RES = 30;
 /** El que s'ha de tornar vermell quan es demana una pista: centre, mitges mides i gir. */
@@ -317,12 +317,12 @@ export class Guio {
     a('pintada', 'pintada', poble.pintada.centre, 'fora', () => this.fase !== 'negada', () => this.veu('pintada', 'i-pintada', ...(this.vist.has('connectada') && this.radio ? ['v-pintada' as const] : [])), 3, [1.3, 0.55, 0.08], poble.girs.botiga);
     a('gota', 'gota', poble.aixeta, 'fora', () => !this.sobre.has('bona'), () => this.veu('gota', 'i-gota'), 2, [0.25, 0.3, 0.4]);
     this.fePresa(a); this.feDesguas(a); this.feAntena(a); this.feRacons(a);
-    const bi = this.bici; a('bici', 'bici', bi.on, 'fora', () => !bi.muntada && this.bruna.estat === 'terra', () => { bi.puja(); if (!this.vist.has('bici')) { this.vist.add('bici'); if (!this.veus.parlant) void this.veus.comenta('i-bici'); } }, 2.0, [0.3, 0.55, 0.95], 0, bi.centre); this.caixaBici = this.accions.at(-1)!.caixa;      // (abast 2: aparcada en un pendent, l'Iri, més avall, en queda més lluny; 1584)
+    const bi = this.bici; a('bici', 'bici', bi.on, 'fora', () => !bi.muntada && this.bruna.estat === 'terra', () => { bi.puja(); if (!this.vist.has('bici')) { this.vist.add('bici'); if (!this.veus.parlant) void this.veus.comenta('i-bici'); } }, 2.0, [0.3, 0.55, 0.95], 0, bi.centre); this.caixaBici = this.accions.at(-1)!.caixa; this.accions.at(-1)!.lloc = () => bi.lloc();      // (abast 2: aparcada en un pendent, l'Iri, més avall, en queda més lluny; 1584)
     a('biciBaixa', 'biciBaixa', bi.on, 'fora', () => bi.muntada, () => bi.baixa(), 3);
     // «La Puntual» (barca.ts, 1395): s'avara (dels cavallets, o si l'aigua l'ha deixada en sec), s'hi puja i se'n baixa on hi ha terra a tocar
     const ba = this.barca, marcaBarca = () => { this.accions.at(-1)!.caixa = this.caixaBarca; };
     a('barcaAvara', 'barcaAvara', ba.on, 'fora', () => !ba.muntada && ba.estat !== 'aigua' && this.bruna.estat === 'terra' && !this.negre, () => void this.avara(), 2.8); marcaBarca();
-    a('barcaPuja', 'barcaPuja', ba.on, 'fora', () => ba.esPotPujar && this.bruna.estat === 'terra', () => ba.puja(), 2.6); marcaBarca();
+    a('barcaPuja', 'barcaPuja', ba.on, 'fora', () => ba.esPotPujar && this.bruna.estat === 'terra', () => ba.puja(), 2.6); marcaBarca(); this.accions.at(-1)!.lloc = () => ba.llocPuja();
     a('barcaBaixa', 'barcaBaixa', ba.on, 'fora', () => !!(this.baixada = ba.baixada()), () => { if (this.baixada) ba.baixa(this.baixada); }, 3); marcaBarca();
 
     const p = casa.portaCasa.mesh.position.clone().add(new THREE.Vector3(0.55, 0, 0));
@@ -974,6 +974,7 @@ export class Guio {
   /** El que es pot tocar ara: el més a prop de davant. */
   tria(zona: Zona): Accio | null {
     if (this.finalT >= 0 || this.vista || this.negre || this.intro) return null;
+    if (this.bici.enfilant || this.barca.enfilant) return null;
     if (this.bici.muntada) return this.accions.find((a) => a.id === 'biciBaixa')!;
     const p = this.bruna.pos, r = this.bruna.rumb; let millor: Accio | null = null, m = Infinity;
     // (1601) el que diu la pista (Q) passa una mica al davant: a la roda de l'escola, des del canal, la portella dels horts (més a prop) se la quedava
@@ -997,7 +998,8 @@ export class Guio {
   // (1390) les accions de prop (no la bici ni la barca, ni les d'abast llarg, que es fan des de dalt o des de lluny) es fan sobre l'element: l'Iri s'hi acosta
   toca(a: Accio): void {
     this.bruna.ajupida = false; this.amagT = 0;      // (arraulida no podria anar fins a l'element)
-    if (a.id.startsWith('bici') || a.id.startsWith('barca') || a.abast > 2.0) { if (!a.id.startsWith('bici')) this.bruna.allarga(a.on, familia(a.nom)); this.so.accio(familia(a.nom), a.id.startsWith('bici') ? 0 : MA); a.fes(); return; }
+    const lloc = a.lloc?.(); if (lloc) { this.bruna.vesI(lloc, () => { if (!a.si()) return; this.so.accio(familia(a.nom), 0); a.fes(); }); return; }
+    if (a.id.startsWith('bici') || a.id.startsWith('barca') || a.abast > 2.0) { if (!a.id.startsWith('bici') && a.id !== 'barcaBaixa') this.bruna.allarga(a.on, familia(a.nom)); this.so.accio(familia(a.nom), a.id.startsWith('bici') ? 0 : MA); a.fes(); return; }
     this.bruna.acosta(a.on, () => { if (!a.si()) return; this.so.accio(familia(a.nom), MA); a.fes(); }, Math.min(0.75, a.abast * 0.5), familia(a.nom));
   }
 

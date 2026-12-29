@@ -316,7 +316,7 @@ async function main() {
   };
   const posaFov = (f: number) => { if (Math.abs(camera.fov - f) > 0.01) { camera.fov = f; camera.near = f < 40 ? THREE.MathUtils.mapLinear(f, 40, 5, 0.1, 3) : 0.1; camera.updateProjectionMatrix(); } };
 
-  const boira = atm.boiraFar.value as number; let llarg = false, eraMuntada = false, anant = 0, aula = INICI === 'aula' ? 1 : 0, solBase = atm.sol.intensity, nit = false; const celBase = [new THREE.Color(), new THREE.Color()];
+  const boira = atm.boiraFar.value as number; let llarg = false, eraMuntada = false, giraCam: number | null = null, anant = 0, aula = INICI === 'aula' ? 1 : 0, solBase = atm.sol.intensity, nit = false; const celBase = [new THREE.Color(), new THREE.Color()];
   const premuda: { tecla: string; sentit: -1 | 0 | 1 } = { tecla: '', sentit: 0 };
   /** A l'escala del taller només es puja o es baixa: cap on va (1 amunt, -1 avall, 0 quieta), o null si no hi és. */
   const graons = (e: Entrada, yaw: number): -1 | 0 | 1 | null => {
@@ -398,8 +398,9 @@ async function main() {
     // (1617) pujant-hi a tocar de l'escola, la càmera sempre al cantó del llac, mirant la barca i la paret: si l'Iri ja era dins de la barca el primer
     // fotograma, la càmera es quedava on era, damunt de la teulada, i la teulada tapava la barca
     const ce = aEscola(0, 0, 0), vora = Math.hypot(barca.pos.x - ce.x, barca.pos.z - ce.z) < 14;
+    if (!barca.enfilant) giraCam = null; else if (giraCam !== null && tempsJoc() - ratoliT > 400) yaw += Math.atan2(Math.sin(giraCam - yaw), Math.cos(giraCam - yaw)) * (1 - Math.exp(-dt * 3));
     if (barca.muntada && !eraMuntada && vora) { yaw = Math.atan2(barca.pos.x - ce.x, barca.pos.z - ce.z); pitch = -0.22; }
-    else if (barca.muntada && !eraMuntada && Math.hypot(barca.pos.x - bruna.pos.x, barca.pos.z - bruna.pos.z) > 0.3) { yaw = Math.atan2(barca.pos.x - bruna.pos.x, barca.pos.z - bruna.pos.z); pitch = -0.22; }
+    else if (barca.muntada && !eraMuntada && Math.hypot(barca.pos.x - bruna.pos.x, barca.pos.z - bruna.pos.z) > 0.3) { giraCam = Math.atan2(barca.pos.x - bruna.pos.x, barca.pos.z - bruna.pos.z); pitch = -0.22; if (guio.negre) yaw = giraCam; }      // (a peu, hi gira a poc a poc: es veu com hi puja)
     eraMuntada = barca.muntada;
     barca.pas(dt, barca.muntada ? e : null, yawE); if (barca.cop) so.rem(barca.cop);
     if (barca.muntada) {

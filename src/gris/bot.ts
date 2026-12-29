@@ -28,7 +28,7 @@ export class Bot {
       ? [C(2.0, -0.6), { toca: 'ganxo' }, { toca: 'ganxoAgafa' }, C(0.8, 0.9, 0.2), C(-1.1, -1.9), { toca: 'bomba' }, { toca: 'bombaTreu' }, C(0.8, 0.9, 0.2), C(2.6, -0.9), { toca: 'armari' }, { toca: 'clauTanca' }, C(0.8, 0.9, 0.2), C(-1.1, -1.9), { toca: 'bombaTreu' }, C(-2.9, -2.0), { toca: 'aixetaObre' }]
       : [C(2.0, -1.8), { toca: 'capsa' }, C(2.6, -0.9), { toca: 'armari' }, { toca: 'clauTanca' }, C(0.8, 0.9, 0.2), C(-1.1, -1.9), { toca: 'bomba' }, C(-2.9, -2.0), { toca: 'aixetaObre' }];
     const P = (l: number, k: number, r = 0.4): Pas => { const p = aPresa(l, 0, k); return { ves: [p.x, p.z], r }; };
-    const puja: Pas[] = [{ aBici: true }, { toca: 'bici' }, { espera: 0.8 }], baixa: Pas[] = [{ toca: 'biciBaixa' }, { si: () => b.estat === 'terra' }];
+    const puja: Pas[] = [{ aBici: true }, { toca: 'bici' }, { si: () => b.estat === 'bici' }, { espera: 1.5 }], baixa: Pas[] = [{ toca: 'biciBaixa' }, { si: () => b.estat === 'terra' }];
     const cami: Pas[] = CAMINS[0].filter((_, i) => i >= 12 && i % 5 === 0).map(([x, z]) => ({ ves: [x, z], r: 2.5 }));      // (el camí, des de la sortida del poble)
     const antena: Pas[] = [...puja, { ves: [40, 60], r: 4 }, ...cami, P(98, 0, 4), P(88, 0, 2), P(74, 0, 2), P(62, 0, 2), P(50, 0, 2.5), ...baixa, P(42.4, -1.6),
       ...(perdut ? [{ toca: 'maneta' }, P(40.6, -2.1), { toca: 'palanca' }, P(36.6, -2.1), { toca: 'rodaObre' }, { espera: 3 }] as Pas[] : []), P(37.7, -2.1), { toca: 'purgaTanca' }, ...(perdut ? [] : [P(36.6, -2.1), { toca: 'rodaObre' }] as Pas[]), P(40.6, -2.1), { si: () => g.pistaId === 'palanca' }, { toca: 'palanca' }, P(42.4, -1.8),

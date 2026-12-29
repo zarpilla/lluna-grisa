@@ -6,7 +6,8 @@ barana, l'escala per pujar-hi de la barca, l'acoblament de la mànega de la guar
     blender -b -P models/boia.py                                                 public/boia: boia.glb i les textures
 
 Coordenades (les del joc, girades): l'origen és BOIA (negada.ts) arran d'aigua, y amunt, i +z cap a la guarda (DOC_DIR). L'acoblament és a
-z = BOIA_R - 0,4, la vàlvula a z = BOIA_R - 0,95 i el rètol (de three) a z = -BOIA_R + 0,3, com a negada.ts.
+z = BOIA_R - 0,4, la vàlvula a z = BOIA_R - 0,95, com a negada.ts. A -z, on s'amarra la barca, la barana té un pas
+(entre dos candeleros, a dalt de l'escala); el rètol (de three) és al tram del costat, cap a +x.
 """
 import math, os, sys
 from mathutils import Matrix
@@ -60,20 +61,20 @@ def boia():
     for k in range(10):
         a = k * math.tau / 10; hexa((.35 + .31 * math.cos(a), .42, .2 + .31 * math.sin(a)), .016, .014, 'galva', on, 'y')
     caixa((.35, .435, .2), (.18, .02, .04), 'galva', on, bis=.004)
-    # la barana: dues baranes i dotze candeleros, amb les bases cargolades
+    # la barana: dues baranes i dotze candeleros, amb les bases cargolades; oberta entre els dos de -z, que és per on s'hi puja
     for k in range(12):
         a = k * math.tau / 12 + math.pi / 12; x, z = (r - .12) * math.cos(a), (r - .12) * math.sin(a)
         rev((x, .37, z), [(.06, 0), (.06, .015), (.03, .02), (.026, .06)], 'galva', on, 'y', 12, False)
         tubx([(x, .4, z), (x, 1.37, z)], .022, 'galva', on, rodo=.01, n=10)
     for y in (.9, 1.37):
-        tubx([((r - .12) * math.cos(k * math.tau / 72), y, (r - .12) * math.sin(k * math.tau / 72)) for k in range(73)], .024 if y > 1 else .017, 'galva', on, rodo=.001, n=10)
+        tubx([((r - .12) * math.cos(a), y, (r - .12) * math.sin(a)) for a in [-math.pi * 5 / 12 + k * math.tau * 11 / 12 / 66 for k in range(67)]], .024 if y > 1 else .017, 'galva', on, rodo=.001, n=10)
     # l'escala per pujar-hi de la barca (a -z, on s'amarra) i les dues bites per lligar-la
-    ea = -math.pi / 2 + .32
+    ea = -math.pi / 2
     for s in (-1, 1):
-        a = ea + s * .1; x, z = (r + .1) * math.cos(a), (r + .1) * math.sin(a)
-        tubx([(x, -.45, z), (x, .3, z), (x * (r - .02) / (r + .1), .5, z * (r - .02) / (r + .1)), (x * (r - .12) / (r + .1), .9, z * (r - .12) / (r + .1))], .02, 'galva', on, rodo=.08, n=10)
+        a = ea + s * .13; x, z = (r + .1) * math.cos(a), (r + .1) * math.sin(a)
+        tubx([(x, -.45, z), (x, .3, z), (x * (r - .02) / (r + .1), .44, z * (r - .02) / (r + .1)), (x * (r - .16) / (r + .1), .37, z * (r - .16) / (r + .1))], .02, 'galva', on, rodo=.08, n=10)
     for k in range(5):
-        y = -.35 + k * .17; p0, p1 = [((r + .1) * math.cos(ea + s * .1), y, (r + .1) * math.sin(ea + s * .1)) for s in (-1, 1)]
+        y = -.35 + k * .17; p0, p1 = [((r + .1) * math.cos(ea + s * .13), y, (r + .1) * math.sin(ea + s * .13)) for s in (-1, 1)]
         tubx([p0, p1], .014, 'galva', on, rodo=.01, n=8)
     for a in (-math.pi / 2 - .5, -math.pi / 2 + 1.0):
         x, z = (r - .35) * math.cos(a), (r - .35) * math.sin(a)

@@ -252,6 +252,15 @@ timbre, i es queda on es deixa. Va amb la mateixa càpsula de quan va a peu (`Br
 pendent, i `Bruna.animaBici` posa els peus als pedals i les mans al manillar. A pas normal fa 7 m/s, corrent 10,5, i a les baixades fins a 13; a
 les pujades en perd. `?inici=bici` comença al costat, i `?bici` la posa allà on es comenci (amb `?inici=` que sigui).
 
+Pujar-hi i baixar-ne (la bici i «La Puntual») és una sola animació per programa per a cada una, que es fa del dret per pujar i del revés per baixar
+(`src/gris/munta.ts`, i `pasTram` a `bici.ts` i a `barca.ts`): primer l'Iri camina fins al lloc (`Bruna.vesI`), i després el cos i els turmells
+passen per uns punts. A la bici, la cama passa per darrere de la caixa; a la barca, per sobre de la borda (de costat, o per la punta amb una passa
+més), i des d'una teulada hi salta. En avarar-la, l'Iri queda dreta al costat, amb l'aigua fins a la cuixa, i hi puja. Per mirar-ho a poc a poc, des
+de la consola: `__gris.bici.tram.dura = 20` just després de la E.
+
+La boia de la part 3 té la barana oberta davant de l'escala (`models/boia.py`), i s'hi baixa per allà: si «La Puntual» és en una altra banda, la E
+la porta tota sola fins al pas, arran de la boia (`ronda`, a `barca.ts`; el lloc, `barca.pas_`, a `negada.ts`), i llavors l'Iri en surt.
+
 ## El camí
 
 Del poble a la presa, per la riba (430 m), amb un trencall a l'embarcador. El traçat és a `src/gris/cami.ts`: el forn (`npm run gris`) hi aplana el

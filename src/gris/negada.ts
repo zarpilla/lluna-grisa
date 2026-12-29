@@ -53,6 +53,8 @@ export const BOIA = aPresa(-8, N, 24), BOIA_R = 1.9, DOC_DIR = aPresa(-8, 0, 30)
 export const BARCA_BOIA = BOIA.clone().addScaledVector(DOC_DIR, -BOIA_R - 1.2);
 /** De costat a la boia (de punta, la proa travessava la barana). */
 export const GIR_BARCA_BOIA = Math.atan2(DOC_DIR.x, DOC_DIR.z) + Math.PI / 2;
+/** El rètol de la boia: al tram de barana del costat del pas (l'obertura de la barana, a dalt de l'escala, és just on s'amarra la barca). */
+const RETOL_BOIA = BOIA.clone().addScaledVector(DOC_DIR.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), -Math.PI / 6), -BOIA_R + 0.3).setY(N + 0.95), GIR_RETOL_BOIA = Math.atan2(DOC_DIR.x, DOC_DIR.z) - Math.PI / 6;
 /** La mànega quan la guarda beu: on s'acobla a la boia, i d'on surt i cap on, amb la guarda a `p`. */
 export const ACOBLA = BOIA.clone().addScaledVector(DOC_DIR, BOIA_R - 0.4).setY(N + 0.8);
 export const surtManega = (p: THREE.Vector3) => p.clone().addScaledVector(DOC_DIR, -1.7).setY(p.y - 1.3);
@@ -120,6 +122,7 @@ export class Negada {
     // (1564) la barca no es fica sota el ràfec de l'escola (parets a ±6,9 i ±3,9; un metre de marge), i (1567) topa amb la boia en lloc de travessar-la
     l.poble.pintada.neta();      // (1576) l'aigua se n'ha endut el gris de la Kessel
     const o = aEscola(0, 0, 0), Y = V(0, 1, 0);
+    barca.pas_ = { centre: BOIA, radi: BOIA_R, on: BARCA_BOIA, gir: GIR_BARCA_BOIA, dalt: BOIA.clone().addScaledVector(DOC_DIR, -1.4).setY(N + 0.4) };
     barca.vora = (x, z) => {
       const l = V(x - o.x, 0, z - o.z).applyAxisAngle(Y, -GIR_ESCOLA), px = 8.0 - Math.abs(l.x), pz = 5.0 - Math.abs(l.z);
       return Math.max(px > 0 && pz > 0 ? Math.min(px, pz) : 0, BOIA_R + 0.3 - Math.hypot(x - BOIA.x, z - BOIA.z));
@@ -199,7 +202,7 @@ export class Negada {
       { const p = BOIA.clone().addScaledVector(DOC_DIR, BOIA_R - 0.95).setY(N + 0.4); peca(new THREE.CylinderGeometry(0.06, 0.06, 0.4, 8), FERRO, p.clone().setY(p.y + 0.2));
         roda(0.18, GROC, p.clone().setY(p.y + 0.42), S).rotation.x = -Math.PI / 2; }                                                                              // la vàlvula (la roda)
     }
-    placa(S, T.retols.boia, BOIA.clone().addScaledVector(DOC_DIR, -BOIA_R + 0.3).setY(N + 0.95), 0.9, 0.5, { ry: Math.atan2(DOC_DIR.x, DOC_DIR.z), fons: '#ece6d6', tinta: '#2a2c2e' });     // el rètol
+    placa(S, T.retols.boia, RETOL_BOIA, 0.9, 0.5, { ry: GIR_RETOL_BOIA, fons: '#ece6d6', tinta: '#2a2c2e' });     // el rètol
     // la marca de nivell nova, pintada de fresc a la cara de la presa
     caixa(3.2, 0.12, 0.05, '#f2efe4', MARCA, GIR_PRESA); placa(S, '17,9', MARCA.clone().setY(MARCA.y + 0.32), 0.9, 0.42, { ry: GIR_PRESA, fons: '#f2efe4', tinta: '#2a2c2e' });
     // la guarda: el model de Vesper (models/guarda.glb), l'escotilla de la cambra de bombes, la mànega i la llanterna
@@ -277,7 +280,7 @@ export class Negada {
     { const on = this.l.poble.aixeta.clone().setY(N + 0.05), m = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.03, 0.22), new THREE.MeshStandardNodeMaterial({ color: new THREE.Color('#d9cfb8'), roughness: 0.9 }));
       m.position.copy(on); m.visible = !decidit('llibreta'); this.escena.add(m); this.llibreta = m;
       a('n-llibreta', 'nLlibreta', on, () => this.pas === 'rem' && m.visible && lliure(), () => { m.visible = false; this.so.cop(900, 0.1, 0.15); if (!PROVA_BOT) decideix('llibreta'); void this.veus.comenta('n-i-llibreta', 'n-i-llibreta2'); }, 2.4); }
-    a('n-retol', 'nRetol', BOIA.clone().addScaledVector(DOC_DIR, -BOIA_R + 0.3).setY(N + 0.95), () => this.pas === 'rem' && !this.barca.muntada, () => void this.veus.comenta('n-retol'), 2.0, [0.45, 0.25, 0.05]);
+    a('n-retol', 'nRetol', RETOL_BOIA.clone(), () => this.pas === 'rem' && !this.barca.muntada, () => void this.veus.comenta('n-retol'), 2.0, [0.45, 0.25, 0.05], GIR_RETOL_BOIA);
     a('n-valvula', 'nValvula', BOIA.clone().addScaledVector(DOC_DIR, BOIA_R - 0.95).setY(N + 0.75), () => this.pas === 'rem' && !this.barca.muntada && lliure() && this.purga !== 'oberta', () => this.giraValvula(), 1.6);      // (1605) amb l'escotilla oberta, la E és per entrar
     a('n-entra', 'nEntra', ESCOTILLA.clone(), () => this.pas === 'rem' && this.purga === 'oberta' && !this.barca.muntada && !this.ocupat, () => void this.entra(), 3.4, [0.55, 0.6, 0.1]);
     // a dins de la cambra de bombes: el que hi ha (són les peces de la part 5)
