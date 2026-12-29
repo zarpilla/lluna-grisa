@@ -14,7 +14,7 @@ const atzar = (i: number, k: number) => { const s = Math.sin(i * 127.1 + k * 311
 const soroll = (t: number, k: number) => { const i = Math.floor(t), f = t - i, u = f * f * (3 - 2 * f); return lerp(atzar(i, k), atzar(i + 1, k), u); };
 
 /** De creuer i a fons (unitats de lluna per segon), i el més a prop de la vall que hi va abans que falli tot. */
-const CREUER = 17, FONS = 32; export const ARRIBA = 140;
+const CREUER = 17, FONS = 32; export const ARRIBA = 140; /** Quants segons s'arrossega per terra. */ export const ATURA = 1.7;
 
 export class Vol {
   readonly pos = V(); readonly nas = new THREE.Quaternion(); vel = CREUER;
@@ -58,7 +58,17 @@ export class Vol {
   peta(): void { this.cau = 0; this.capcineig = this.capcineig * 0.55 - 0.13; this.vT += 2.6; this.vC += 0.35; this.sotrac(2.6); }
   /** Dins la boira i dins la vall, penjada del paracaigudes: falta ben poc per tocar a terra. */
   penja(): void { const a = 0.0155; this.pos.set(Math.sin(a) * Math.sin(this.az), Math.cos(a), Math.sin(a) * Math.cos(this.az)); this.pos.multiplyScalar(this.espai.terra(this.pos) + 6.5); this.vel = 0.9; this.rumb = 0.42; this.vR = 0; this.cau = 100; this.tomb = 0.15; this.vT = 0; this.capcineig = -0.35; this.sotrac(1.6); }
+  /** Toca a terra: s'hi arrossega ATURA segons i un segon cop l'atura. */
+  xoca(): void { this.cau = 200; this.vel = 2.2; this.capcineig = -0.16; this.vC = 0.9; this.vT = 1.1; this.sotrac(3); this.vUll.z -= 1.3; this.vUlls.x -= 1.1; }
+  private arrossega(dt: number): void {
+    const c = this.cau - 200, va = c < ATURA, k = clamp(1 - c / ATURA, 0, 1);
+    if (!va && this.vel) { this.vel = 0; this.sotrac(2.6); this.vUll.z -= 1.5; this.vUlls.x -= 1.4; }
+    if (va) { this.vel = 2.2 * k; this.mou(dt, 0); this.sotrega(dt, 9, 0.9 + 0.7 * k); }
+    // queda de tort, amb el morro una mica avall
+    this.vT = damp(this.vT, (0.15 - this.tomb + (va ? soroll(this.t * 3, 51) * 0.10 : 0)) * 6, 6, dt); this.tomb += this.vT * dt; this.vC = damp(this.vC, (-0.05 - this.capcineig + (va ? soroll(this.t * 4, 52) * 0.05 : 0)) * 7, 6, dt); this.capcineig += this.vC * dt; this.tremolor = damp(this.tremolor, va ? 1.5 : 0, va ? 12 : 7, dt);
+  }
   cauS(dt: number): void {
+    if (this.cau >= 200) { this.cau += dt; this.arrossega(dt); this.cap(dt, 0); this.actitud(); return; }
     this.cau += dt; const c = this.cau, p = this.palanca, penjada = c >= 100, k = penjada ? 0 : smoothstep(c, 0, 5);
     if (penjada) { this.vT = damp(this.vT, (Math.sin(this.t * 1.9) * 0.22 - this.tomb) * 3, 3, dt); this.tomb += this.vT * dt; this.capcineig = damp(this.capcineig, -0.3 + Math.sin(this.t * 1.4) * 0.07, 2, dt); this.tremolor = damp(this.tremolor, 0.7, 4, dt); this.sotrega(dt, 1.8, 0.8); this.mou(dt, 0); this.pos.addScaledVector(this.pos.clone().normalize(), -Math.min(1.25 * dt, Math.max(0, this.alt - 1.4))); }
     else {
@@ -84,7 +94,7 @@ export class Vol {
   private cap(dt: number, empenta: number): void {
     this.t += dt; const n = Math.max(1, Math.ceil(dt / 0.008)), h = dt / n, on = V(this.vR * 0.030, -Math.abs(this.vR) * 0.008, clamp(empenta * 0.0045, -0.03, 0.05)), gir = V(clamp(empenta * 0.0016, -0.01, 0.02), 0, -this.vR * 0.05);
     for (let i = 0; i < n; i++) { this.vUll.addScaledVector(this.ull.clone().sub(on), -170 * h).multiplyScalar(Math.exp(-11 * h)); this.ull.addScaledVector(this.vUll, h); const g = V(this.ulls.x, this.ulls.y, this.ulls.z); this.vUlls.addScaledVector(g.clone().sub(gir), -150 * h).multiplyScalar(Math.exp(-10 * h)); g.addScaledVector(this.vUlls, h); this.ulls.set(g.x, g.y, g.z); }
-    this.ull.clampLength(0, 0.07);
+    this.ull.clampLength(0, this.cau >= 200 ? 0.13 : 0.07);
   }
   /** La vibració d'ara, de −1 a 1 per la seva força: ràpida i sense ritme (dues capes de soroll). `k` tria l'eix. */
   vibra(k: number): number { return (soroll(this.t * 23, k) * 0.65 + soroll(this.t * 11, k + 9) * 0.5) * this.tremolor; }

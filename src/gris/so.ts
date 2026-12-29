@@ -1,5 +1,5 @@
 import type { Familia } from './sons-accions';
-import { avaria } from './so-avaria';
+import { avaria, xoc } from './so-avaria';
 import { sortida as sortidaSo } from './opcions';
 import { apuntaSo, despres } from './temps';
 
@@ -72,6 +72,8 @@ export class So {
   private k = 1;
   /** La vàlvula de la Llavor, que peta (el pròleg). */
   avaria(): void { if (this.c) avaria(this.c, this.surt, this.soroll); }
+  /** La Llavor que toca a terra i s'hi arrossega `atura` segons (el pròleg). */
+  xoc(atura: number): void { if (this.c) xoc(this.c, this.surt, this.soroll, atura); }
   /** Una finestra que peta i l'aire que se'n va. */
   finestra(): void {
     const c = this.c; if (!c) return; for (let i = 0; i < 9; i++) despres(() => this.cop(2600 + Math.random() * 4200, 0.12 + Math.random() * 0.25, 0.5 - i * 0.04), i * 28 + Math.random() * 30);

@@ -1,4 +1,28 @@
 /**
+ * La Llavor toca a terra: el cop, greu i amb el vidre que s'esquerda; el fregament de la panxa contra el terra durant `atura` segons; el segon cop, que
+ * l'atura; i després, gairebé res: terra que cau, el metall que es refreda i un xiulet a les orelles.
+ */
+export function xoc(c: BaseAudioContext, surt: AudioNode, soroll: AudioBuffer, atura: number): void {
+  const t = c.currentTime + 0.01, bus = c.createGain(), sat = c.createWaveShaper(), comp = c.createDynamicsCompressor(), fi = c.createGain(), corba = new Float32Array(1025);
+  for (let i = 0; i < corba.length; i++) corba[i] = Math.tanh((i / 512 - 1) * 2.4); sat.curve = corba; sat.oversample = '2x'; comp.threshold.value = -9; comp.ratio.value = 6; comp.attack.value = 0.002; comp.release.value = 0.16; fi.gain.value = 0.8; bus.connect(sat).connect(comp).connect(fi).connect(surt);
+  // (el que frega dura: no s'apaga de cop com els cops, sinó en línia recta)
+  let frega = false; const sobre = (g: AudioParam, dt: number, atac: number, v: number, dur: number) => { g.setValueAtTime(0.0001, t + dt); g.exponentialRampToValueAtTime(v, t + dt + atac); if (frega) g.linearRampToValueAtTime(v * 0.25, t + dt + atac + dur); else g.exponentialRampToValueAtTime(0.0001, t + dt + atac + dur); };
+  const n = (dt: number, tipus: BiquadFilterType, f0: number, f1: number, q: number, dur: number, v: number, atac = 0.002, on: AudioNode = bus) => { const s = c.createBufferSource(), b = c.createBiquadFilter(), g = c.createGain(); s.buffer = soroll; s.loop = true; b.type = tipus; b.Q.value = q; b.frequency.setValueAtTime(f0, t + dt); b.frequency.exponentialRampToValueAtTime(f1, t + dt + atac + dur); sobre(g.gain, dt, atac, v, dur); s.connect(b).connect(g).connect(on); s.start(t + dt, Math.random() * 2); s.stop(t + dt + atac + dur + 0.02); };
+  const o = (dt: number, forma: OscillatorType, f0: number, f1: number, dur: number, v: number, atac = 0.003, on: AudioNode = bus) => { const s = c.createOscillator(), g = c.createGain(); s.type = forma; s.frequency.setValueAtTime(f0, t + dt); s.frequency.exponentialRampToValueAtTime(f1, t + dt + atac + dur); sobre(g.gain, dt, atac, v, dur); s.connect(g).connect(on); s.start(t + dt); s.stop(t + dt + atac + dur + 0.02); };
+  const cop = (dt: number, k: number) => { o(dt, 'sine', 105, 24, 1.1, 1.5 * k); n(dt, 'lowpass', 2600, 110, 0.7, 0.7, 1.5 * k); n(dt, 'bandpass', 900, 420, 1.1, 0.35, 0.8 * k); for (const [f, v] of [[312, 0.20], [467, 0.16], [731, 0.12], [1190, 0.07]]) o(dt + 0.01, 'triangle', f, f * 0.93, 0.9, v * k); };
+  const vidre = (dt: number, k: number) => { n(dt, 'highpass', 5200, 3800, 0.8, 0.16, 0.7 * k); for (let i = 0; i < 9; i++) n(dt + 0.03 + Math.random() * 0.45, 'bandpass', 3200 + Math.random() * 4200, 3000 + Math.random() * 2500, 9, 0.05, 0.4 * k); };
+  cop(0, 1); vidre(0.02, 0.7);
+  // la panxa que grata: soroll greu, la grava que pica a sota i el ferro que es queixa
+  frega = true; n(0.08, 'lowpass', 900, 170, 0.8, atura, 0.75, 0.08); n(0.1, 'bandpass', 1500, 520, 0.8, atura - 0.1, 0.34, 0.1); o(0.25, 'sawtooth', 236, 128, atura - 0.4, 0.07, 0.15); o(0.3, 'sawtooth', 331, 171, atura - 0.45, 0.045, 0.2); frega = false;
+  for (let d = 0.15; d < atura; d += 0.06 + Math.random() * 0.13) n(d, 'bandpass', 300 + Math.random() * 1300, 260, 3, 0.09, 0.3 + Math.random() * 0.45);
+  cop(atura, 0.85); vidre(atura + 0.02, 1);
+  // després, sense la saturació: terra que plou damunt del buc, el metall que es refreda i el xiulet a les orelles
+  n(atura + 0.25, 'highpass', 2600, 4200, 0.6, 1.7, 0.05, 0.1, surt); for (const d of [0.9, 1.35, 2.2, 3.3]) { const f = 1700 + Math.random() * 1300; o(atura + d, 'triangle', f, f * 0.99, 0.10, 0.035, 0.002, surt); }
+  for (const [d, v] of [[0.75, 0.34], [1.95, 0.22], [3.45, 0.12]]) o(atura + d, 'sine', 58, 38, 0.55, v, 0.02, surt);      // (un batec a cada llum d'alarma: main.ts)
+  o(atura + 0.1, 'sine', 4180, 4150, 3.6, 0.013, 0.25, surt);
+}
+
+/**
  * La vàlvula que peta al pròleg (1800): un espetec sec, el cop greu, la xapa que s'esquinça, el vapor que s'escapa, trossos que reboten i el motor que
  * mor, amb una alarma a sobre. Tot sintetitzat, com la resta de sons (so.ts). A part, perquè també es pugui pintar amb un OfflineAudioContext i mesurar-lo.
  * Torna quants segons dura.
