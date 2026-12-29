@@ -3,6 +3,7 @@
  * a la cisterna, a la terminal i a l'hangar. Cada carpeta de public/ té un <carpeta>.glb i un joc de textures per atles.
  */
 import * as THREE from 'three/webgpu';
+import { dot, max, mix, smoothstep, texture, uv, vec3 } from 'three/tsl';
 import { carregaGlb } from './glb';
 import { tancaImatge } from './textures';
 
@@ -22,10 +23,12 @@ function mapa(url: string, srgb: boolean, costat?: number): Promise<THREE.Textur
   mapes.set(clau, m); return m;
 }
 
-/** Les peces d'un atles, per nom. `costat`: les textures, reduïdes a aquesta mida (si només es veu de lluny). */
-export async function carregaPeces(carpeta: string, atles: string, noms: string[], o: { costat?: number; metall?: number } = {}): Promise<Record<string, THREE.Mesh>> {
+/** Les peces d'un atles, per nom. `costat`: les textures, reduïdes a aquesta mida (si només es veu de lluny). `marro`: quant de marró i de rovell es queda (0–1). */
+export async function carregaPeces(carpeta: string, atles: string, noms: string[], o: { costat?: number; metall?: number; marro?: number } = {}): Promise<Record<string, THREE.Mesh>> {
   const tex = (n: string, srgb = false) => mapa(`${carpeta}/${atles}${n}.webp`, srgb, o.costat);
   const [escena, map, normalMap, roughnessMap, aoMap] = await Promise.all([model(carpeta), tex('', true), tex('_n'), tex('_r'), tex('_o')]);
   const m = new THREE.MeshStandardNodeMaterial({ map, normalMap, roughnessMap, aoMap, metalness: o.metall ?? 0.12 });
+  if (o.marro !== undefined) { // (1851) només els colors càlids tornen cap al gris: els verds i els blaus es queden
+    const c = texture(map, uv()).rgb, l = dot(c, vec3(0.3, 0.59, 0.11)), calid = smoothstep(0.2, 0.55, c.r.sub(c.b).div(max(c.r, 0.02))); m.colorNode = mix(c, vec3(l.mul(0.97), l, l.mul(1.04)), calid.mul(1 - o.marro)); }
   return Object.fromEntries(noms.map((n) => { const p = escena.getObjectByName(n)!.clone() as THREE.Mesh; p.material = m; p.castShadow = p.receiveShadow = true; return [n, p]; }));
 }
