@@ -83,7 +83,7 @@ function conversen(): void {
   if (figura.gest !== 'ofereix') figura.fes(dient.ara?.qui === 'dona' ? 'parla' : 'escolta');
 }
 function pasGent(dt: number): void {
-  topaGent(); conversen(); const cap = capVet(), vel = Math.hypot(bruna.vel.x, bruna.vel.z), quiet = e.ocupada || e.negre;
+  topaGent(); conversen(); marxen(dt); const cap = capVet(), vel = Math.hypot(bruna.vel.x, bruna.vel.z), quiet = e.ocupada || e.negre;
   if (e.fase === 'segueix' && !quiet) {
     dona.pas(dt, { pos: bruna.pos, cap, vel }); const mou = ['camina', 'afany'].includes(dona.estat); figura.g.position.copy(dona.pos); figura.mou(dt, mou ? (dona.estat === 'afany' ? 3.6 : 1.4) : 0, dona.rumb, 30); figura.fes(dona.estat === 'mira' ? 'mira' : 'dreta'); figura.fanal = cobert(Math.round(dona.pos.x / CEL), Math.round(dona.pos.z / CEL)) ? 0.06 : dona.fanalet;
     if (dona.estat === 'avisa' && dona.t < dt * 1.5) { so.to(210, 170, 0.35, 0.05); un('gira', () => C('ba-gira')); }
@@ -126,7 +126,19 @@ async function alPati(): Promise<void> {
   ella(); for (;;) { const t = await veus.tria('ba-t-41', 'ba-t-perdut', 'ba-t-germana'); if (t === 'ba-t-germana') break; await veus.diu('ba-d-no'); }
   vet(); await veus.diu('ba-v1'); ella(); await espera(0.6); await veus.diu(dona.vegades >= 3 ? 'ba-d2b' : 'ba-d2'); vet(); await veus.diu('ba-v2'); prop(); await veus.diu('ba-d3', 'ba-d4', 'ba-d5'); if (decidit('radio-nivells')) { vet(); await veus.diu('ba-radio'); const clics = decidit('radio-resposta'); if (clics) await veus.diu('ba-radio-c'); prop(); await espera(0.5); await veus.diu('ba-radio2'); if (clics) { await espera(0.7); await veus.diu('ba-radio-c2'); } } vet(); await veus.diu('ba-v3'); prop(); await veus.diu('ba-d6');
   pla.posa([B.clone().add(V(1.1, 1.75, 2.3)), B.clone().add(V(1.1, 1.15, 0))], [B.clone().add(V(1.1, 1.6, 2)), B.clone().add(V(1.1, 1.15, 0))], 7, 42); for (let i = 0; i < 90 && !camina(figura, B.clone().add(V(1.0, 0, 0)), 1.2, 0.03); i++) await espera(0.03); figura.mou(0.03, 0, -Math.PI / 2); cara.position.copy(B).add(V(0.7, 2.1, 2.2)); cara.intensity = 7; const desaTargeta = await donaTargeta(); await veus.diu('ba-v4', 'ba-d8');
-  cara.intensity = 0; desaTargeta(); pla.treu(); yaw = Math.PI; pitch = -0.08; e.fase = 'surt'; e.ocupada = false; C('ba-v5');
+  marxa.i = 0; e.fase = 'surt'; await espera(2.4);      // ella fa mitja volta i se'n va; la Vet se la mira
+  cara.intensity = 0; desaTargeta(); bruna.atenta = null; pla.treu(); yaw = Math.PI; pitch = -0.08; e.ocupada = false;
+}
+/** (1855) Amb la targeta donada, ella se'n torna pel carreró d'on venia. I la Vet no avisa l'Iri fins que és lluny d'ella (o a la porta). */
+const MARXA = [cel(23, 12), cel(23, 2), cel(18, 2)], marxa = { i: MARXA.length }, avisaIri = () => un('avisa-iri', () => C('ba-v5'));
+function marxen(dt: number): void {
+  if (e.fase !== 'surt') return; const g = figura.g, on = MARXA[marxa.i], lluny = aPla(g.position, bruna.pos);
+  if (!on) g.visible = false;
+  else {      // (mentre es gira, gairebé no avança: si no, faria el primer pas d'esquena)
+    const v = on.clone().sub(g.position).setY(0), l = v.length(), cap = Math.atan2(v.x, v.z), vel = 1.4 * Math.max(0, Math.cos(cap - g.rotation.y)); figura.fanal = 1; figura.mou(dt, 1.4, cap, 4); g.position.addScaledVector(v.divideScalar(l), Math.min(l, vel * dt)); if (l < 0.1) marxa.i++;
+    if (figura.passa(dt) && lluny < 22) so.cop(170 + Math.random() * 40, 0.05, 0.16 * clamp(1.25 - lluny / 22, 0.05, 1)); if (e.ocupada) bruna.atenta = ullsDe(figura);
+  }
+  if (!e.ocupada && (!g.visible || lluny > 6.5)) avisaIri();
 }
 /** (1850) La targeta, de mà a mà: l'hi ofereix i ho diu; la Vet hi posa la mà mentre ella encara l'aguanta; i quan ja la té, l'altra la deixa anar. Se la queda a la mà fins que talla el pla: el que torna la hi treu. */
 async function donaTargeta(): Promise<() => void> {
@@ -161,7 +173,7 @@ async function acaba(): Promise<void> { if (PART) return surtACabal(); e.fase = 
 // ---- El que es toca ----
 interface Accio { id: string; nom: keyof typeof T.accions; on: THREE.Vector3; abast: number; si: () => boolean; fes: () => void }
 const accions: Accio[] = [
-  { id: 'porta', nom: 'baSurt', on: PORTA.clone().setY(1), abast: 1.9, si: () => e.fase === 'surt', fes: () => void acaba() },
+  { id: 'porta', nom: 'baSurt', on: PORTA.clone().setY(1), abast: 1.9, si: () => e.fase === 'surt', fes: () => { avisaIri(); void acaba(); } },
   { id: 'enrere', nom: 'baPorta', on: SURT.clone().add(V(-1.2, 1, 0)), abast: 1.5, si: () => e.fase === 'segueix' && e.t > 6, fes: () => C('ba-enrere') },
   { id: 'got', nom: 'baGot', on: got.position.clone(), abast: 1.5, si: () => got.visible, fes: () => C('ba-got2') },
   { id: 'respon', nom: 'baPica', on: RESPON, abast: 1.7, si: () => e.fase === 'segueix' && !picant && !fet.has('respon2') && !ronda.on && dona.estat !== 'ninxol', fes: () => void pica() },
