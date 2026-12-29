@@ -52,7 +52,7 @@ export class Prop {
     const vid = new THREE.MeshStandardNodeMaterial({ transparent: true, roughness: 0.08, metalness: 0, depthWrite: false }), cara = dot(normalWorld, cameraPosition.sub(positionWorld).normalize()).abs(); vid.colorNode = color('#20343a'); vid.opacityNode = float(1).sub(cara).pow(2).mul(0.6).add(0.28); n.vidre.material = vid;
     // la flama de cada tovera
     for (const s of [-1, 1]) {
-      const m = new THREE.MeshBasicNodeMaterial({ ...SUMA, side: THREE.DoubleSide }), v = uv().y;
+      const m = new THREE.MeshBasicNodeMaterial({ ...SUMA, side: THREE.DoubleSide }), v = uv().y.oneMinus();      // (1 a la tovera, 0 a la punta)
       m.colorNode = vec3(0.30, 0.62, 1).mul(exp(v.oneMinus().mul(-5)).mul(0.42)).add(vec3(1, 0.85, 0.65).mul(exp(v.oneMinus().mul(-15)).mul(0.7))).mul(smoothstep(0, 0.5, v)).mul(dot(normalWorld, cameraPosition.sub(positionWorld).normalize()).abs().pow(1.4)).mul(this.toveres); const g = new THREE.CylinderGeometry(0.06, 0.40, 3.2, 28, 8, true); g.rotateX(Math.PI / 2); const f = new THREE.Mesh(g, m);
       f.position.set(s * 2.03, 0.07, 3.55); f.userData.senseLinia = true; this.nau.add(f); const d = new THREE.Mesh(new THREE.CircleGeometry(0.40, 28), new THREE.MeshBasicNodeMaterial()); (d.material as THREE.MeshBasicNodeMaterial).colorNode = mix(vec3(1.5, 1.35, 1.15), vec3(0.14, 0.34, 0.75), smoothstep(0.1, 1, uv().sub(0.5).mul(2).length())).mul(this.toveres).add(vec3(0.006)); d.position.set(s * 2.03, 0.07, 1.88); this.nau.add(d);
     }
