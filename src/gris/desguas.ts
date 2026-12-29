@@ -64,7 +64,6 @@ export class Desguas {
     posa(new THREE.BoxGeometry(0.34, 1.1, 0.3), verd, L + 1, 0.65, K); this.palanca = new Palanca(this.grup, new THREE.Vector3(L + 1, 1.02, K + 0.158));
     // la tapa, la junta de la portella i els cargols: no una caixa llisa (1727)
     posa(new THREE.BoxGeometry(0.4, 0.035, 0.36), fosc, L + 1, 1.217, K); posa(new THREE.BoxGeometry(0.3, 1.0, 0.006), fosc, L + 1, 0.66, K + 0.151); posa(new THREE.BoxGeometry(0.285, 0.985, 0.008), verd, L + 1, 0.66, K + 0.154); for (const sx of [-1, 1]) for (const y of [0.2, 1.12]) posa(cil(0.011, 0.012).rotateX(Math.PI / 2), llauto, L + 1 + sx * 0.122, y, K + 0.162);
-    this.grup.add(text(T.retols.comporta, L + 1, 0.62, K + 0.16, 0.26, 0.08));
     // a la barana del costat del llac, just a sobre de la porta: és com l'Iri sap que n'hi ha una, sota l'aigua
     { const pl = text(T.retols.galeria, PLACA.x, PLACA.y, PLACA.z, 0.62, 0.26); pl.rotation.y = Math.PI; this.grup.add(pl); posa(new THREE.BoxGeometry(0.66, 0.3, 0.02), fosc, PLACA.x, PLACA.y, PLACA.z + 0.012); }
     this.pilot = new THREE.Mesh(new THREE.SphereGeometry(0.035, 12, 8), new THREE.MeshBasicNodeMaterial({ color: '#3a1512' })); this.pilot.position.set(L, 1.56, K + 0.22); this.grup.add(this.pilot);

@@ -377,7 +377,7 @@ ALTRES = [(1, -26, 9, 3.4, 7, 'corall', 'p_crem', 'porticons'), (47, -52, 14, 4.
 def fes():
     mats(); bomba(); placa(); gir = lambda x, z: math.atan2(20 - x, -40 - z)
     casa(-2 - 20, -50 + 62, gir(-2, -50), 8, 3.1, 7, 'ocrefac', 'p_blau', 'plats', on=PROP)
-    f = casa(13.3, -.2, 0, 8, 3.5, 7, 'blaufac', 'p_coral', 'caigut', on=PROP); f.b(.0, 2.42, 3.56, 2.3, .5, .05, 'p_crem', .01); f.text(text('forn'), 0, 2.67, 3.59, .42, 'lletrafosca')
+    f = casa(13.3, -.2, 0, 8, 3.5, 7, 'blaufac', 'p_coral', 'caigut', on=PROP);
     for x, z, w, h, d, m, p, q in ALTRES: casa(x - 20, z + 62, gir(x, z), w, h, d, m, p, q, on=TAPA if x == 47 else FONS)      # (l'escola és a part, escola.py: aquí només hi fa ombra)
     u0, u1, v0, v1 = PLA_T; pla((u0, Y0 + .012, v0), (u1, Y0 + .012, v0), (u1, Y0 + .012, v1), (u0, Y0 + .012, v1), 'terrapla', TERRA)
     if TERRA[-1].data.polygons[0].normal.z < 0: TERRA[-1].data.flip_normals()
