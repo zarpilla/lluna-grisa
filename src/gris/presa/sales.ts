@@ -252,7 +252,6 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
     for (const y of [0.5, 1]) { t(2.4, 0.04, 0.04, 36.35, y, 1); t(2.4, 0.04, 0.04, 36.35, y, 5.2); t(0.04, 0.04, 2.4, 37.52, y, 2.2); } }
   const fre = new Palanca(gabia, V(37.49, 1.05, 1.7), -Math.PI / 2), cadena = peca(gabia, cil(0.02, 1.2, 'y'), TOCA, V(36.2, 1.9, 1.1)), bola = peca(gabia, new THREE.SphereGeometry(0.07), TOCA, V(36.2, 1.3, 1.1));
   vesteix('petites', [{ nom: 'tirador', pare: cadena, grisos: [cadena, bola] }], 'petites');      // (models/petites.py, 1634)
-  placa(gabia, T.retols.fre, V(37.46, 1.7, 1.7), 0.4, 0.18, { ry: -Math.PI / 2 });
   // (1553) el que penja del sostre de la gàbia: el travesser d'una banda a l'altra i la politja de ganxo (galtes, gola i cargols), que tapa el dau del model
   vesteix('metall', [{ nom: 'travesser', pare: gabia, pos: V(36.35, 2.71, 2.1), grisos: [] }], 'trastos');      // (models/trastos.py, 1697)
   // (1553) el pou del contrapès, amb la seva reixa: el dipòsit corre darrere, i no pel costat de la gàbia

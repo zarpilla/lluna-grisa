@@ -11,6 +11,7 @@ import { Caixes, type Solta } from '../caixes';
 import { aiguaDins } from '../aigua-dins';
 import { ombra, peca, placa } from '../presa/sales';
 import { PLANTA, llancadora } from '../llancadora';
+import { placaSortida } from '../sortida';
 import { vesteix, type Vestit } from '../portes';
 import { finestraGent } from '../finestra';
 import { T } from '../veus';
@@ -140,7 +141,7 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
   cx(32.4, 36.6, 0.9, 2.2, 0.02, 0.18, FERRO, false); R(T.retols.terminal.sirenes, V(34.5, 2.42, 0.03), 1.6, 0.3);
   const SIRENES = [-1, 0, 1, 2, 3, 4].map((k, i) => V(32.8 + i * 0.68, 1.45, 0.25));
   const botons = SIRENES.map((p, i) => { const m = peca(scene, new THREE.CylinderGeometry(0.09, 0.09, 0.08, 14), i ? TOCA : '#7c8085', p); m.rotation.x = Math.PI / 2; return m; });
-  SIRENES.forEach((p, i) => placa(scene, i ? T.retols.terminal.moll.replace('{n}', numMoll(i - 1)) : T.retols.terminal.taller, p.clone().add(V(0, -0.33, -0.045)), 0.5, 0.14, { fons: '#e8e4da', tinta: '#2a2c2e' }));
+  SIRENES.forEach((p, i) => i && placa(scene, T.retols.terminal.moll.replace('{n}', numMoll(i - 1)), p.clone().add(V(0, -0.33, -0.045)), 0.5, 0.14, { fons: '#e8e4da', tinta: '#2a2c2e' }));
   vesteix('sirenes', [{ nom: 'sirenes', pare: scene, pos: V(34.5, 1.55, 0.18), grisos: [] }, ...botons.map((m, i) => ({ nom: i ? 'polsadorV' : 'polsadorG', pare: scene, pos: V(SIRENES[i].x, 1.45, 0.25), grisos: [m] }))], 'quadres');      // (1753, models/trastos.py)
   const RETOLS = { salut: V(12.15, 2.05, 0.03), revisa: V(38, 2.2, 0.03), precinte: V(46, 3.22, 0.03), aigua: V(66, 2.1, 0.03), corre: V(62.6, 2.1, 0.03) };
   R(T.retols.terminal.salut, RETOLS.salut, 1.5, 0.5); R(T.retols.terminal.revisa, RETOLS.revisa, 1.9, 0.5);
@@ -158,7 +159,7 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
     return agullaEsfera(scene, V(x, 1.8, 0.16), 0.6);
   });
   // la taula de Manteniment, amb el registre de precintes
-  cx(49.6, 52, 0, 0.8, 0.3, 1.2, FUSTA); placa(scene, T.retols.terminal.manteniment, V(50.8, 0.6, 1.21), 1.1, 0.2); const registre = peca(scene, new THREE.BoxGeometry(0.5, 0.04, 0.35), '#e6dfcd', V(50.8, 0.82, 0.75));
+  cx(49.6, 52, 0, 0.8, 0.3, 1.2, FUSTA); const registre = peca(scene, new THREE.BoxGeometry(0.5, 0.04, 0.35), '#e6dfcd', V(50.8, 0.82, 0.75));
   const REGISTRE = V(50.8, 1, 1.6);
   // el quadre de torns, i el vidre del cap de torn
   cx(53, 56, 1.0, 2.4, 0.02, 0.12, '#e6dfcd', false); const quadre = placa(scene, T.retols.terminal.torns, V(54.5, 1.7, 0.13), 2.8, 1.2);
@@ -176,7 +177,7 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
   R(T.retols.terminal.aigua, RETOLS.aigua, 1.9, 0.5); R(T.retols.terminal.corre, RETOLS.corre, 1.4, 0.5);
   /** Una comporta: la roda a la barana i, a l'aigua, la fulla que puja i baixa; la de la sortida, igual. (El model, a portes.ts.) */
   const vestits: Vestit[] = [];
-  const comporta = (x: number, nom: string) => {
+  const comporta = (x: number, nom?: string) => {
     const r = peca(scene, new THREE.TorusGeometry(0.24, 0.03, 8, 28), x === SORTIDA ? GROC : TOCA, V(x, 1.12, PASSERA + 0.12));
     for (const a of [0, Math.PI / 3, -Math.PI / 3]) { const radi = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.03, 0.03), r.material); radi.rotation.z = a; r.add(radi); }
     const boto = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.08, 12), r.material); boto.rotation.x = Math.PI / 2; r.add(boto);
@@ -188,10 +189,10 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
     // les guies a banda i banda, fins dalt
     for (const dx of [-0.14, 0.14]) fixes.push(peca(scene, new THREE.BoxGeometry(0.06, 2.0, 0.1), FERRO, V(x + dx, 0.9, 0.08)));
     vestits.push({ nom: x === SORTIDA ? 'rodaS' : 'roda', pare: r, grisos: [r] }, { nom: 'fulla', pare: p, grisos: [...p.children] }, { nom: 'peu', pare: scene, pos: V(x, 0, 0), grisos: fixes });
-    placa(scene, nom, V(x, 1.55, PASSERA - 0.122), 0.8, 0.2, { fons: '#e8e4da', tinta: '#2a2c2e' }); return { roda: r, porta: p };
+    if (nom) placa(scene, nom, V(x, 1.55, PASSERA - 0.122), 0.8, 0.2, { fons: '#e8e4da', tinta: '#2a2c2e' }); else placaSortida(scene, V(x, 1.55, PASSERA - 0.122), 0.44, 0.22); return { roda: r, porta: p };
   };
   const comportes = COMPORTES.map((x, i) => comporta(x, T.retols.terminal.moll.replace('{n}', numMoll(i))));
-  const sortida = comporta(SORTIDA, T.retols.terminal.sortida);
+  const sortida = comporta(SORTIDA);
   // (1696) les rodes surten de la barana: un cos amb els costats en rampa, perquè corrent a tocar de la barana hi llisqui i no s'hi aturi
   for (const x of [...COMPORTES, SORTIDA]) b.prisma([[-0.7, 0], [-0.25, 0.42], [0.25, 0.42], [0.7, 0]], x, 0, PASSERA - 0.12, 1.4);
   const corrent = { color: toAigua.value as THREE.Color };

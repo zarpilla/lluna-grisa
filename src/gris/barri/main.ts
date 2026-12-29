@@ -7,6 +7,7 @@
 import * as THREE from 'three/webgpu';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { uniform } from 'three/tsl';
+import { dient } from '../boca';
 import { Bruna, type Entrada } from '../../bruna';
 import { creaRenderer } from '../../motor';
 import { VetReal } from '../vet-real';
@@ -67,12 +68,22 @@ const dona = new Dona(mon, (q, on, dir) => {
 const ronda = { on: false, i: 1, t: 0, vista: 0, calma: 0 }, creua = { on: false, i: 1 };
 /** Fa caminar una ombra per una llista de punts. Cert quan arriba al punt `i`. */
 function camina(o: Ronda | Persona, on: THREE.Vector3, vel: number, dt: number): boolean { const v = on.clone().sub(o.g.position).setY(0), l = v.length(); if (l < vel * dt) { o.g.position.copy(on); return true; } o.mou(dt, vel, Math.atan2(v.x, v.z)); o.g.position.addScaledVector(v.divideScalar(l), vel * dt); return false; }
+/** (1853) On té els ulls: el que mira qui hi parla. */
+const ullsDe = (o: { os(n: string): THREE.Object3D | undefined; pos?: THREE.Vector3 }) => (o.os('Head')?.getWorldPosition(V()) ?? V()).add(V(0, 0.08, 0));
 const capVet = () => { const o = bruna.os('Head'); return o ? o.getWorldPosition(V()) : bruna.pos.clone().setY(1.55); };
 /** (1696) La gent també topa. Cinemàtics: la vista (veuCap) i la càmera no els compten. Mentre la Vet hi és a tocar no s'encenen, que no hi quedi a dins. */
 const cossosGent = [figura, guarda, doble].map((o) => { const cos = mon.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased()); return { o, cos, c: mon.createCollider(RAPIER.ColliderDesc.capsule(0.55, 0.26).setFriction(0), cos) }; });
 function topaGent(): void { for (const { o, cos, c } of cossosGent) { const p = o.g.position, d = aPla(p, bruna.pos); cos.setTranslation({ x: p.x, y: p.y + 0.85, z: p.z }, false); c.setEnabled(o.g.visible && d < 6 && (c.isEnabled() || d > 0.62)); } }
+/** (1853) Al pati: s'aguanten la mirada, i ella té els moviments de qui parla o de qui escolta, en lloc dels d'estar-se dreta. */
+let parlen = false;
+function conversen(): void {
+  const si = e.fase === 'parla' && figura.g.visible; if (!si && !parlen) return; parlen = si;
+  if (!si) { figura.mirada.on = null; bruna.atenta = null; figura.fes('dreta'); return; }
+  figura.mirada.on = ullsDe(bruna); const y = capA(bruna.pos, figura.g.position) - bruna.rumb; bruna.atenta = Math.cos(y) > 0 ? ullsDe(figura) : null;      // (la Vet, quan ja s'hi gira)
+  if (figura.gest !== 'ofereix') figura.fes(dient.ara?.qui === 'dona' ? 'parla' : 'escolta');
+}
 function pasGent(dt: number): void {
-  topaGent(); const cap = capVet(), vel = Math.hypot(bruna.vel.x, bruna.vel.z), quiet = e.ocupada || e.negre;
+  topaGent(); conversen(); const cap = capVet(), vel = Math.hypot(bruna.vel.x, bruna.vel.z), quiet = e.ocupada || e.negre;
   if (e.fase === 'segueix' && !quiet) {
     dona.pas(dt, { pos: bruna.pos, cap, vel }); const mou = ['camina', 'afany'].includes(dona.estat); figura.g.position.copy(dona.pos); figura.mou(dt, mou ? (dona.estat === 'afany' ? 3.6 : 1.4) : 0, dona.rumb, 30); figura.fes(dona.estat === 'mira' ? 'mira' : 'dreta'); figura.fanal = cobert(Math.round(dona.pos.x / CEL), Math.round(dona.pos.z / CEL)) ? 0.06 : dona.fanalet;
     if (dona.estat === 'avisa' && dona.t < dt * 1.5) { so.to(210, 170, 0.35, 0.05); un('gira', () => C('ba-gira')); }
@@ -95,9 +106,10 @@ async function atura(): Promise<void> {
   const f = V(Math.sin(bruna.rumb), 0, Math.cos(bruna.rumb)), a = bruna.pos.clone().addScaledVector(f, 2.6); if (aPla(bruna.pos, G) > 3) { const de = G.clone(); for (let k = 0; k < 1; k += 0.04) { G.lerpVectors(de, a, k); guarda.mou(0.03, 2.4, bruna.rumb + Math.PI); await espera(0.03); } guarda.mou(0.03, 0, bruna.rumb + Math.PI); } else guarda.mou(0.03, 0, bruna.rumb + Math.PI);
   const costat = V(-f.z, 0, f.x), ull = bruna.pos.clone().setY(1.68), o = ull.clone().addScaledVector(costat, lliure(ull, costat, 0.45)), p = o.clone().addScaledVector(f, -lliure(o, f.clone().negate(), 0.95));      // (1818) si té una paret darrere, la càmera s'hi acosta
   pla.posa([p, G.clone().setY(1.45)], [p.clone().addScaledVector(f, 0.2), G.clone().setY(1.48)], 6, 46);
+  guarda.mirada.on = ullsDe(bruna); bruna.atenta = ullsDe(guarda); const deixa = () => { guarda.mirada.on = bruna.atenta = null; };
   await veus.diu('cf-ro'); const t = await veus.tria('cf-t-perdut', 'cf-t-mant', 'ba-t-dorm'); ronda.calma = 40;
-  if (t === 'ba-t-dorm') { await veus.diu('cf-ro-ok'); pla.treu(); e.ocupada = false; return; }
-  e.agafada++; await veus.diu('cf-ro-mal'); e.negre = true; await espera(1.3); pla.treu(); bruna.teletransporta(cel(13, 12, 0.05)); bruna.rumb = Math.PI / 2; yaw = -Math.PI / 2; ronda.on = false; guarda.g.visible = false; dona.surt(); await espera(0.5); e.negre = false; e.ocupada = false; C('ba-perd2');
+  if (t === 'ba-t-dorm') { await veus.diu('cf-ro-ok'); deixa(); pla.treu(); e.ocupada = false; return; }
+  e.agafada++; await veus.diu('cf-ro-mal'); e.negre = true; await espera(1.3); deixa(); pla.treu(); bruna.teletransporta(cel(13, 12, 0.05)); bruna.rumb = Math.PI / 2; yaw = -Math.PI / 2; ronda.on = false; guarda.g.visible = false; dona.surt(); await espera(0.5); e.negre = false; e.ocupada = false; C('ba-perd2');
 }
 
 // ---- El pati ----
@@ -110,11 +122,23 @@ async function alPati(): Promise<void> {
   const k = (x: number, y: number, z: number) => CENTRE.clone().add(V(x, y, z)); pla.posa([k(-1.55, 1.5, 0.62), k(0.4, 1.5, 0)], [k(-1.35, 1.5, 0.56), k(0.4, 1.5, 0)], 6, 42); void veus.diu('ba-d1'); so.cop(190, 0.06, 0.2); for (let i = 0; i < 90 && !camina(figura, D, 1.3, 0.03); i++) await espera(0.03); figura.mou(0.03, 0, -Math.PI / 2);
   while (veus.parlant) await espera(0.05); for (let i = 0; i <= 20; i++) { bruna.rumb = -Math.PI / 2 - Math.PI * i / 20; await espera(0.03); } const B = bruna.pos.clone();
   const ella = () => pla.posa([B.clone().add(V(-0.75, 1.66, 0.6)), D.clone().setY(1.42)], [B.clone().add(V(-0.45, 1.64, 0.55)), D.clone().setY(1.46)], 8, 38), vet = () => pla.posa([B.clone().add(V(1.95, 1.58, -0.55)), B.clone().setY(1.47)], [B.clone().add(V(1.8, 1.57, -0.5)), B.clone().setY(1.48)], 8, 36); cara.position.copy(B).add(V(1.5, 2.2, -1.1)); cara.intensity = 5;
-  const prop = () => pla.posa([D.clone().add(V(-1.25, 1.5, 0.5)), D.clone().setY(1.44)], [D.clone().add(V(-1.1, 1.49, 0.42)), D.clone().setY(1.45)], 12, 34);     // sense la màscara només tres frases: aquí fora no s'hi respira
+  const prop = () => pla.posa([D.clone().add(V(-2.3, 1.5, 0.75)), D.clone().setY(1.2)], [D.clone().add(V(-2.1, 1.49, 0.68)), D.clone().setY(1.22)], 12, 36);     // de cintura en amunt (1850); la màscara no se la treu mai: aquí fora no s'hi respira
   ella(); for (;;) { const t = await veus.tria('ba-t-41', 'ba-t-perdut', 'ba-t-germana'); if (t === 'ba-t-germana') break; await veus.diu('ba-d-no'); }
-  vet(); await veus.diu('ba-v1'); ella(); await espera(0.6); await veus.diu(dona.vegades >= 3 ? 'ba-d2b' : 'ba-d2'); vet(); await veus.diu('ba-v2', 'ba-cara'); caretes[0].visible = false; so.cop(700, 0.06, 0.2); prop(); await veus.diu('ba-d3', 'ba-d4', 'ba-d5'); if (decidit('radio-nivells')) { vet(); await veus.diu('ba-radio'); const clics = decidit('radio-resposta'); if (clics) await veus.diu('ba-radio-c'); prop(); await espera(0.5); await veus.diu('ba-radio2'); if (clics) { await espera(0.7); await veus.diu('ba-radio-c2'); } } vet(); await veus.diu('ba-v3'); caretes[0].visible = true; so.cop(620, 0.06, 0.2); prop(); await veus.diu('ba-d6');
-  pla.posa([B.clone().add(V(1.1, 1.75, 2.3)), B.clone().add(V(1.1, 1.15, 0))], [B.clone().add(V(1.1, 1.6, 2)), B.clone().add(V(1.1, 1.15, 0))], 7, 42); for (let i = 0; i < 90 && !camina(figura, B.clone().add(V(1.0, 0, 0)), 1.2, 0.03); i++) await espera(0.03); figura.mou(0.03, 0, -Math.PI / 2); cara.position.copy(B).add(V(0.7, 2.1, 2.2)); cara.intensity = 7; figura.fes('ofereix'); const t = feTargeta(); t.scale.setScalar(0.56); t.rotation.set(0, Math.PI / 2, -0.65, 'ZYX'); figura.g.add(t); figura.g.updateMatrixWorld(true); const maE = figura.os('L_Finger2')!; for (let i = 0; i < 26; i++) { figura.g.worldToLocal(maE.getWorldPosition(t.position)); t.position.z += 0.06; t.position.y += 0.015; await espera(0.03); } bruna.allarga(t.getWorldPosition(V())); await espera(0.46); so.cop(900, 0.05, 0.2); { const m = bruna.os('R_Hand') ?? bruna.os('R Hand'); if (m) m.attach(t); } await espera(0.36); t.removeFromParent(); figura.fes('dreta'); e.targeta = true; await veus.diu('ba-d7', 'ba-v4', 'ba-d8');
-  cara.intensity = 0; pla.treu(); yaw = Math.PI; pitch = -0.08; e.fase = 'surt'; e.ocupada = false; C('ba-v5');
+  vet(); await veus.diu('ba-v1'); ella(); await espera(0.6); await veus.diu(dona.vegades >= 3 ? 'ba-d2b' : 'ba-d2'); vet(); await veus.diu('ba-v2'); prop(); await veus.diu('ba-d3', 'ba-d4', 'ba-d5'); if (decidit('radio-nivells')) { vet(); await veus.diu('ba-radio'); const clics = decidit('radio-resposta'); if (clics) await veus.diu('ba-radio-c'); prop(); await espera(0.5); await veus.diu('ba-radio2'); if (clics) { await espera(0.7); await veus.diu('ba-radio-c2'); } } vet(); await veus.diu('ba-v3'); prop(); await veus.diu('ba-d6');
+  pla.posa([B.clone().add(V(1.1, 1.75, 2.3)), B.clone().add(V(1.1, 1.15, 0))], [B.clone().add(V(1.1, 1.6, 2)), B.clone().add(V(1.1, 1.15, 0))], 7, 42); for (let i = 0; i < 90 && !camina(figura, B.clone().add(V(1.0, 0, 0)), 1.2, 0.03); i++) await espera(0.03); figura.mou(0.03, 0, -Math.PI / 2); cara.position.copy(B).add(V(0.7, 2.1, 2.2)); cara.intensity = 7; const desaTargeta = await donaTargeta(); await veus.diu('ba-v4', 'ba-d8');
+  cara.intensity = 0; desaTargeta(); pla.treu(); yaw = Math.PI; pitch = -0.08; e.fase = 'surt'; e.ocupada = false; C('ba-v5');
+}
+/** (1850) La targeta, de mà a mà: l'hi ofereix i ho diu; la Vet hi posa la mà mentre ella encara l'aguanta; i quan ja la té, l'altra la deixa anar. Se la queda a la mà fins que talla el pla: el que torna la hi treu. */
+async function donaTargeta(): Promise<() => void> {
+  const t = feTargeta(), dits = figura.os('L_Finger2')!, P = bruna.pinca, r = bruna.rumb, f = V(Math.sin(r), 0, Math.cos(r)), dreta = V(-f.z, 0, f.x), suau = (k: number) => k * k * (3 - 2 * k), W = V();
+  t.scale.setScalar(0.56); t.rotation.set(0, Math.PI / 2, -0.25, 'ZYX'); figura.g.add(t); figura.fes('ofereix'); let seva = true;
+  const pas = async (s: number, fes: (k: number) => void) => { const t0 = performance.now(); for (let k = 0; k < 1;) { k = Math.min(1, (performance.now() - t0) / 1000 / s); if (seva) { figura.g.worldToLocal(dits.getWorldPosition(t.position)); t.position.z += 0.085; t.position.y += 0.012; } fes(k); await espera(0.016); } };
+  const vora = () => figura.g.localToWorld(W.copy(t.position).add(V(0, 0, 0.03)));      // per on l'agafa la Vet: l'altra punta
+  await pas(1.1, () => {}); let dit = false; void veus.diu('ba-d7').then(() => { dit = true; }); while (!dit) await pas(0.1, () => {});
+  await pas(0.75, (k) => { P.on.copy(vora()); P.w = suau(k); }); so.cop(900, 0.05, 0.2); await pas(0.4, () => P.on.copy(vora()));
+  seva = false; const ma = bruna.os('R_Hand') ?? bruna.os('R Hand'); ma?.attach(t); const de = P.on.clone(), a = bruna.pos.clone().addScaledVector(f, 0.3).addScaledVector(dreta, 0.12); a.y += 1.08;
+  await pas(0.7, (k) => { P.on.lerpVectors(de, a, suau(k)); if (k > 0.45) figura.fes('dreta'); }); e.targeta = true;
+  return () => { t.removeFromParent(); P.w = 0; };
 }
 /** A la partida: la porta dona a la tempesta. La terminal queda desada amb la targeta i al lloc on s'entrarà després, el canal cobert. */
 let fora = false;
@@ -192,7 +216,7 @@ function pinta(dt: number): void {
 /** Per a les proves: començar en un punt del camí. */
 function salta(tros: string): void {
   const k = { got: [11, 11, 12], ronda: [15, 14, 9], doble: [17, 18, 6.5], fosc: [21, 23, 2.6], pati: [23, 23, 11.6] }[tros]; if (!k) return; const [i, c, f] = k; dona.i = i; dona.pos.copy(CAMI[i - 1].p); figura.g.position.copy(dona.pos); bruna.teletransporta(cel(c, f, 0.05)); }
-(window as any).__barri = { careta: () => careta, caretes, e, dona, bruna, veus, ronda, creua, figura, guarda, doble, prova, pla, toca, fet, mans, camera, scene, renderer, mon, cel, TRASTOS, RONDA, CEL, buit, veuCap, mira: (y: number, p = -0.08) => { yaw = y; pitch = p; }, info: () => ({ fase: e.fase, t: +e.t.toFixed(1), vet: bruna.pos.toArray().map((x) => +(x / CEL).toFixed(2)), ella: dona.pos.toArray().map((x) => +(x / CEL).toFixed(2)), estat: dona.estat, i: dona.i, vegades: dona.vegades, girs: dona.girs, agafada: e.agafada, perduda: e.perduda, d: +aPla(dona.pos, bruna.pos).toFixed(1), triant: veus.triant, ocupada: e.ocupada }) };
+(window as any).__barri = { donaTargeta, careta: () => careta, caretes, e, dona, bruna, veus, ronda, creua, figura, guarda, doble, prova, pla, toca, fet, mans, camera, scene, renderer, mon, cel, TRASTOS, RONDA, CEL, buit, veuCap, mira: (y: number, p = -0.08) => { yaw = y; pitch = p; }, info: () => ({ fase: e.fase, t: +e.t.toFixed(1), vet: bruna.pos.toArray().map((x) => +(x / CEL).toFixed(2)), ella: dona.pos.toArray().map((x) => +(x / CEL).toFixed(2)), estat: dona.estat, i: dona.i, vegades: dona.vegades, girs: dona.girs, agafada: e.agafada, perduda: e.perduda, d: +aPla(dona.pos, bruna.pos).toFixed(1), triant: veus.triant, ocupada: e.ocupada }) };
 
 salta(Q.get('tros') ?? '');
 if (PARTIDA?.on) {
@@ -200,7 +224,8 @@ if (PARTIDA?.on) {
   bruna.teletransporta(V(...PARTIDA.on.pos)); bruna.rumb = PARTIDA.on.rumb; yaw = Math.atan2(-Math.sin(bruna.rumb), -Math.cos(bruna.rumb)); if (fet.has('got')) got.visible = true; if (e.fase !== 'segueix') figura.g.visible = false;
   for (let k = 1; k < dona.i && k + 1 < dona.cami.length; k++) { const [a, b, c] = [dona.cami[k - 1].p, dona.cami[k].p, dona.cami[k + 1].p], u = b.clone().sub(a).normalize(), v = c.clone().sub(b).normalize(); if (Math.abs(u.dot(v)) < 0.5) ma(b, v); }      // les mans de guix que ja hi havia
 }
-figura.g.position.copy(dona.pos); bruna.pas(0.02, { x: 0, z: 0, esprint: false, camina: true }, 0); careta = peces.mascareta(bruna, scene); { const v = guarda.g.visible; guarda.g.visible = true; guarda.pinta(0.02); guarda.g.visible = v; } for (const o of [figura, doble]) { const v = o.g.visible; o.g.visible = true; o.pinta(0.02); caretes.push(peces.mascareta(o, scene)); o.g.visible = v; } mouCamera(1); await escalfa(renderer, scene, () => quadreGrafic.prepara(), () => quadreGrafic.pinta());
+figura.g.position.copy(dona.pos); bruna.pas(0.02, { x: 0, z: 0, esprint: false, camina: true }, 0); careta = peces.mascareta(bruna, scene); { const v = guarda.g.visible; guarda.g.visible = true; guarda.pinta(0.02); guarda.g.visible = v; } for (const o of [figura, doble]) { const v = o.g.visible; o.g.visible = true; o.pinta(0.02); caretes.push(peces.mascareta(o, scene, 0.085, 0.008, 1.12));      // (1850) que li tapi el nas
+   o.g.visible = v; } mouCamera(1); await escalfa(renderer, scene, () => quadreGrafic.prepara(), () => quadreGrafic.pinta());
 if (DESA || PART && document.documentElement.dataset.part) await entraFora(renderer.domElement, () => { so.engega(); so.repren(); });
 else { el('estat').textContent = X.clica; await new Promise<void>((r) => addEventListener('pointerdown', () => { so.engega(); void renderer.domElement.requestPointerLock()?.catch?.(() => {}); r(); }, { once: true })); }
 if (e.t > 0) mostraAjuda = 0;

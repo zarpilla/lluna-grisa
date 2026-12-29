@@ -16,7 +16,7 @@ import zona as Z
 import cuina as C
 from peces_cisterna import caixa, rev, anell, disc, hexa, tubx, en, lletra, R, V, GB, ESPAI
 from cuina import G, M, S, obj
-from metall import planxa, rebló, fulla, contorn, cou_oclusio, _rodo, T
+from metall import planxa, rebló, fulla, contorn, cou_oclusio, icona_sortida, _rodo, T
 from textos import text as txt
 
 C.LLEU = True
@@ -59,7 +59,7 @@ def mats():
     simple('vidre', '#10191e', '#16232a', .06, .1, esc=2, pols=.06, brut=.2)
     simple('llum', '#d9d4c2', '#ece7d6', .15, esc=3, pols=0, brut=.3)
     simple('vermell', '#a02a20', '#b83a2c', .3, esc=5, pols=0)
-    simple('blanc', '#ddd8ca', '#e9e4d7', .5)
+    simple('blanc', '#ddd8ca', '#e9e4d7', .5); simple('verd', '#28603f', '#317250', .5)
     g = G('cremat'); n = g.soroll(3, 6); x = g.xyz()[0]; c = g.mes(g.rampa(n, .3, .7), '#4b4744', '#6b6660'); c = g.mes(g.rampa(g.op('ADD', x, g.op('MULTIPLY', n, .3)), 2.72, 2.95), c, '#3a3440'); c = g.mes(g.rampa(g.op('ADD', x, g.op('MULTIPLY', n, .2)), 2.98, 3.08), c, '#6a4a32')
     M['cremat'] = g.fi(c, .4, g.soroll(20, 4), .0006, .4, pols=0, brut=.6)
 
@@ -173,7 +173,7 @@ def porta():
     for y in (-.5, .5):
         caixa((-.47, y, .055), (.2, .075, .02), 'ferro', on, bis=.004); tubx([(-.535, y - .07, .055), (-.535, y + .07, .055)], .024, 'ferro', on, rodo=.001, n=12)
         for x in (-.44, -.39): hexa((x, y, .065), .011, .008, 'acer', on)
-    lletra(txt('sortida'), (0, -.52, .0515), .07, 'negre', on); en(None)
+    icona_sortida(0, -.5, .0505, .3, on); en(None)
     # l'estrep, amb la planxa foradada, i les dues baranes
     for x in (.3, .9): tubx([(x, .66, 1.45), (x, .5, 1.66), (x, .42, 1.72)], .018, 'ferro', on, rodo=.04, n=8)
     caixa((.6, .42, 1.7), (.7, .03, .2), 'ferro', on, bis=.006)

@@ -3,6 +3,7 @@
  * (cabal/main.ts) i al barri (barri/main.ts).
  */
 import * as THREE from 'three/webgpu';
+import { AlsUlls } from './als-ulls';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import { carregaGlb } from './glb';
 import { textures } from './textures';
@@ -16,7 +17,7 @@ export async function carregaRonda(): Promise<ModelRonda> {
   return { escena: g.scene, clips: g.animations, info, mats: { roba: M({ map, normalMap, roughness: 0.92 }), cuir: M({ roughness: 0.62 }), metall: M({ roughness: 0.42, metalness: 0.8 }), vidre: M({ roughness: 0.12 }), fanalet: new THREE.MeshStandardNodeMaterial({ color: '#4d5a50', roughness: 0.55, metalness: 0.4 }) } };
 }
 export class Ronda {
-  readonly g = new THREE.Group(); /** quanta llum fa el fanal */ fanal = 1; /** què fa quan està quieta */ gest: Clip = 'dreta'; readonly llanterna: THREE.Object3D;
+  readonly g = new THREE.Group(); mirada!: AlsUlls; /** quanta llum fa el fanal */ fanal = 1; /** què fa quan està quieta */ gest: Clip = 'dreta'; readonly llanterna: THREE.Object3D;
   private mixer: THREE.AnimationMixer; private a = {} as Record<Clip, THREE.AnimationAction>; private vel = 0; private ma!: THREE.Object3D; private llum: THREE.PointLight | null; private bal = Math.random() * 6; private mig = 0;
   constructor(private m: ModelRonda, o: { alt?: number; /** fa llum al voltant (si no, només es veu encès) */ llum?: boolean } = {}) {
     const cos = clone(m.escena); this.llanterna = cos.getObjectByName('fanalet')!; this.llanterna.removeFromParent(); this.llanterna.scale.setScalar(1.12);
@@ -24,9 +25,10 @@ export class Ronda {
     cos.traverse((x) => { if (x.name.replace(/^Bip01[ _]/, '').replace(' ', '_') === 'R_Finger2') this.ma = x; });
     const bola = new THREE.Mesh(new THREE.SphereGeometry(0.03, 12, 10).scale(1, 1.45, 1), new THREE.MeshBasicNodeMaterial({ color: new THREE.Color(3, 2.1, 1.1) })); bola.position.y = -0.17; this.llanterna.add(bola);
     this.llum = o.llum ? new THREE.PointLight(0xffd08a, 0, 9, 1.5) : null; if (this.llum) { this.llum.position.set(0, -0.17, 0.1); this.llanterna.add(this.llum); }
-    this.g.add(cos, this.llanterna); this.g.scale.setScalar(o.alt ?? 1.06);
+    this.g.add(cos, this.llanterna); this.mirada = new AlsUlls(cos); this.g.scale.setScalar(o.alt ?? 1.06);
     this.mixer = new THREE.AnimationMixer(cos); for (const n of CLIPS) { const a = this.a[n] = this.mixer.clipAction(m.clips.find((c) => c.name === n)!); a.play(); a.setEffectiveWeight(n === 'dreta' ? 1 : 0); } this.mixer.update(Math.random() * 6);
   }
+  os(n: string): THREE.Object3D | undefined { let r: THREE.Object3D | undefined; this.g.traverse((o) => { if (!r && o.name.replace(/^Bip01[ _]/, '').replace(' ', '_') === n) r = o; }); return r; }
   /** Camina a `vel` cap a `rumb`; amb 0, quieta. */
   mou(dt: number, vel: number, rumb: number, k = 7): void { this.vel = vel; const d = rumb - this.g.rotation.y; this.g.rotation.y += Math.atan2(Math.sin(d), Math.cos(d)) * (1 - Math.exp(-dt * k)); }
   /** Cert cada cop que posa un peu a terra. */
@@ -34,7 +36,7 @@ export class Ronda {
   pinta(dt: number): void {
     if (this.llum) this.llum.intensity = this.g.visible ? 4.5 * this.fanal : 0; if (!this.g.visible) return;
     const vol: Clip = this.vel > 0.1 ? 'camina' : this.gest, k = 1 - Math.exp(-dt * 8); for (const n of CLIPS) { const a = this.a[n]; a.setEffectiveWeight(a.getEffectiveWeight() + ((n === vol ? 1 : 0) - a.getEffectiveWeight()) * k); }
-    if (this.vel > 0.1) this.a.camina.timeScale = this.vel / (this.m.info.camina.velocitat * this.g.scale.x); this.mixer.update(dt);
+    if (this.vel > 0.1) this.a.camina.timeScale = this.vel / (this.m.info.camina.velocitat * this.g.scale.x); this.mirada.desfes(); this.mixer.update(dt); this.g.updateMatrixWorld(true); this.mirada.pas(dt, this.g.rotation.y);
     this.g.updateMatrixWorld(true); this.g.worldToLocal(this.ma.getWorldPosition(this.llanterna.position)); this.bal += dt * (this.vel ? 5.1 : 1.3); this.llanterna.rotation.x = Math.sin(this.bal) * (this.vel ? 0.12 : 0.02);
   }
 }

@@ -17,7 +17,7 @@ const Y = new THREE.Vector3(0, 1, 0);
 export class Acabat implements Munta {
   private llocs = new Map<string, THREE.Matrix4[]>();
   private constructor(private p: Record<string, THREE.Mesh>) {}
-  static async carrega(): Promise<Acabat> { const [a, b] = await Promise.all([carregaPeces('barri', 'parets', PARETS_), carregaPeces('barri', 'coses', COSES)]), p = { ...a, ...b }; for (const m of Object.values(p)) m.position.set(0, 0, 0); return new Acabat(p); }
+  static async carrega(): Promise<Acabat> { const [a, b] = await Promise.all([carregaPeces('barri', 'parets', PARETS_, { marro: 0.25 }), carregaPeces('barri', 'coses', COSES, { marro: 0.4 })]), p = { ...a, ...b }; for (const m of Object.values(p)) m.position.set(0, 0, 0); return new Acabat(p); }
   got(): THREE.BufferGeometry { return this.p.got.geometry; }
 
   private posa(nom: string, x: number, y: number, z: number, gir = 0, sx = 1, sy = 1, sz = 1): void {

@@ -25,6 +25,17 @@ def planxa(u0, u1, y0, y1, mat, on, z=0., gr=.014, bis=.004):
     bm.transform(GB @ ESPAI[0] @ T((u0 + u1) / 2, (y0 + y1) / 2, z + gr / 2)); return obj('p', bm, mat, on=on)
 
 
+def icona_sortida(u, y, z, w, on, fons='verd', tinta='blanc'):
+    """(1849) El rètol de sortida, sense lletres: el mateix dibuix que src/gris/sortida.ts."""
+    h = w / 2; s = h * .8; X, Y = lambda x: u + (x - .3) * s, lambda q: y - h * .4 + q * s; planxa(u - w / 2, u + w / 2, y - h / 2, y + h / 2, fons, on, z, .002, .0006); z += .002
+    def taca(pts, k): bm = bmesh.new(); bm.faces.new([bm.verts.new((*p, z + .0004 + k * .00004)) for p in pts]); bm.transform(GB @ ESPAI[0]); obj('i', bm, tinta, on=on)
+    cercle = lambda x, q, r, a0=0., a1=math.tau, n=24: [(x + math.cos(a0 + (a1 - a0) * i / n) * r, q + math.sin(a0 + (a1 - a0) * i / n) * r) for i in range(n + (a1 - a0 < 6))]
+    taca([(X(.47), Y(.03)), (X(.93), Y(.03)), (X(.93), Y(.97)), (X(.47), Y(.97))], 0); taca(cercle(X(.1), Y(.87), .085 * s), 1); k = 2
+    for gr, *q in ((.17, .05, .66, -.02, .44), (.075, .08, .69, .22, .56, .35, .64), (.075, .03, .7, -.15, .68, -.23, .53), (.095, 0, .42, .18, .31, .15, .08), (.095, -.03, .42, -.1, .22, -.32, .17)):
+        P = [(X(a), Y(b)) for a, b in zip(q[::2], q[1::2])]
+        for a, b in zip(P, P[1:]): g = math.atan2(b[1] - a[1], b[0] - a[0]); taca(cercle(*b, gr * s / 2, g - math.pi / 2, g + math.pi / 2, 10) + cercle(*a, gr * s / 2, g + math.pi / 2, g + 1.5 * math.pi, 10), k); k += 1
+
+
 def rebló(u, y, z, on, mat, r=.0085): rev((u, y, z), [(r, 0), (r * .75, r * .55), (0, r * .8)], mat, on, 'z', 8, base=False)
 
 
