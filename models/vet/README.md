@@ -17,9 +17,10 @@ Ordre (`bash run.sh <script> …`):
 5. `node models/vet/botes.mjs`: els baixos de la granota, dins de les botes.
 6. `node models/vet/camal.mjs`: cus la falca de tela que falta per fora del camal dret (1716) i posa al dia `ulleres.json`.
 7. `coll.py` i després `node models/vet/coll.mjs`: el coll i les espatlles de la granota original, en lloc dels que l'alleugeriment de
-   v5 deixava trencats (1854); també aprima la pell que hi queda a sota.
+   v5 deixava trencats, i les butxaques del pit, noves (1854). També aprima la pell que hi queda a sota i treu triangles mal pintats.
 8. `v7.py` i després `python3 v8.py`: la pell (amb el fons del cabell i les celles pintats) i els webp. `CLAR=<exponent>` aclareix la
    pell (per defecte .4; 1, el to de MakeHuman).
+9. `python3 models/vet/relleu.py`, un sol cop després de v8: treu del relleu les taques negres i hi pinta la tela de les butxaques.
 
 `cabell.py` fa el cabell, els monyos i les ulleres; `vista.py` fa vistes d'un `.blend` qualsevol. La textura de la granota, sense les
 etiquetes de marca, és `granota.png` a la carpeta de treball (l'original és `overallstexture1.png`, amb dos rectangles pintats del blau de fons).
