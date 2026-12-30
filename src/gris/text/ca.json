@@ -335,7 +335,7 @@
       "# So", "El vent, l'aigua, les passes, la ràdio i les màquines,", "sintetitzats mentre es juga", "",
       "# Persones", "Models propis i de MakeHuman", "Esquelet i moviments: Microsoft Rocketbox (MIT)", "",
       "# Roba", "La granota de la Vet: Elvaerwyn (CC BY)", "Les botes de la Vet: punkduck (CC BY 3.0)", "Els pantalons i les botes de l'Iri: Mindfront (CC BY 4.0)", "",
-      "# El món", "La vall, el poble, la presa, Cabal i la Cantimplora,", "fets per programa i amb Blender", "Three.js · Rapier", "",
+      "# El món", "La vall, el poble, la presa, Nimbus, Cabal i la Cantimplora,", "fets per programa i amb Blender", "Three.js · Rapier", "",
       "", "Gràcies per jugar."],
     "continuaVall": "La vall",
     "proleg": { "carrega": "Acostant la lluna…", "ajuda": "Ratolí: pilotar · <b>W</b>: gas", "salta": "<kbd>Retorn</kbd> Saltar" },
