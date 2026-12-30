@@ -19,6 +19,7 @@ import { Mirada } from './mirada';
 import { carregaGlb } from './gris/glb';
 import { AlsUlls } from './gris/als-ulls';
 import { Boca } from './gris/boca';
+import { fitxer } from './fitxers';
 
 export const GRAVETAT = Number(new URLSearchParams(location.search).get('g') ?? 3.4);
 const ALCADA = 1.62, RADI = 0.3, MIG = ALCADA / 2 - RADI;          // càpsula: 1,62 m
@@ -141,7 +142,7 @@ export class Bruna {
   get mida(): number { return FAN[this.qui] / MODEL; }
 
   async inicia(scene: THREE.Scene, on: THREE.Vector3): Promise<void> {
-    const [gltf, info] = await Promise.all([carregaGlb.loadAsync(`models/${this.qui}.glb`), fetch(`models/${this.qui}.json`).then((r) => r.json())]);
+    const [gltf, info] = await Promise.all([carregaGlb.loadAsync(`models/${this.qui}.glb`), fetch(fitxer(`models/${this.qui}.json`)).then((r) => r.json())]);
     const g = gltf.scene, mida = this.mida; this.info = Object.fromEntries(Object.entries(info as Info).map(([n, x]) => [n, { ...x, velocitat: x.velocitat * mida }]));      // (la cama més llarga fa la passa més llarga)
     this.cos.scale.setScalar(mida); this.cos.add(g); this.grup.add(this.cos); scene.add(this.grup);
     g.traverse((o) => {

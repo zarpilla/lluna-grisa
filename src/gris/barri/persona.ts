@@ -9,11 +9,12 @@ import { carregaGlb } from '../glb';
 import { AlsUlls } from '../als-ulls';
 import { Parpelles } from '../parpelles';
 import { textures } from '../textures';
+import { fitxer } from '../../fitxers';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), CLIPS = ['dreta', 'mira', 'camina', 'corre', 'ofereix', 'parla', 'escolta'] as const; type Clip = typeof CLIPS[number];
 export interface Model { escena: THREE.Object3D; clips: THREE.AnimationClip[]; info: Record<Clip, { velocitat: number; durada: number }>; tex: Record<string, THREE.Texture> }
 export async function carregaDona(): Promise<Model> {
-  const noms = ['cos', 'cos_n', 'cap', 'cap_n', 'cabell'], [g, info, ...t] = await Promise.all([carregaGlb.loadAsync('models/dona.glb'), fetch('models/dona.json').then((r) => r.json()), ...noms.map((n) => textures.carrega(`dona/${n}.webp`, !n.endsWith('_n')))]);
+  const noms = ['cos', 'cos_n', 'cap', 'cap_n', 'cabell'], [g, info, ...t] = await Promise.all([carregaGlb.loadAsync('models/dona.glb'), fetch(fitxer('models/dona.json')).then((r) => r.json()), ...noms.map((n) => textures.carrega(`dona/${n}.webp`, !n.endsWith('_n')))]);
   for (const x of t) { x.anisotropy = 8; x.wrapS = x.wrapT = THREE.RepeatWrapping; } return { escena: g.scene, clips: g.animations, info, tex: Object.fromEntries(noms.map((n, i) => [n, t[i]])) };
 }
 /** El cos sense la motxilla: comparteix la textura amb els pantalons, i se sap quina és perquè penja de l'esquena i no de les cames. */

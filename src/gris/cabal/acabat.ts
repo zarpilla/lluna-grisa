@@ -5,6 +5,7 @@ import { carregaGlb } from '../glb';
 import { texture, uv } from 'three/tsl';
 import type { Camp } from './camp';
 import { CANAL, CANONADES, DIPOSITS, EDIFICIS, LIMIT, LLOCS, PALS, PONTS, PORTES, REIXA, R_DIP, SIRENES, TRASTOS, mursBarana, trams, type Barri, type Pont } from './formes';
+import { fitxer } from '../../fitxers';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), UN = V(1, 1, 1), Y = V(0, 1, 0);
 /** A (x, y, z), girat al voltant de la vertical i estirat. */
@@ -25,7 +26,7 @@ export class Acabat {
 
   async carrega(): Promise<void> {
     const tex = async (n: string, srgb = false) => {
-      const b = await fetch(`cabal/${n}.webp`).then((r) => { if (!r.ok) throw new Error(`cabal/${n}: ${r.status}`); return r.blob(); }), t = new THREE.Texture(await createImageBitmap(b, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }));
+      const b = await fetch(fitxer(`cabal/${n}.webp`)).then((r) => { if (!r.ok) throw new Error(`cabal/${n}: ${r.status}`); return r.blob(); }), t = new THREE.Texture(await createImageBitmap(b, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }));
       t.flipY = false; t.anisotropy = 8; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.needsUpdate = true; tancaImatge(t); return t;
     };
     const gl = carregaGlb, glb = await gl.loadAsync('cabal/cabal.glb'); this.guarda = (await gl.loadAsync('models/guarda.glb')).scene;

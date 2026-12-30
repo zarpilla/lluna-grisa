@@ -14,6 +14,7 @@ import { cameraPosition, float, length, mx_noise_float, positionWorld, smoothste
 import type { Caixes } from '../caixes';
 import type { Sales } from './sales';
 import { textures } from '../textures';
+import { fitxer } from '../../fitxers';
 
 const ATLES = ['baix', 'mig', 'dalt', 'pista'];
 /** (1698, 1707) De prop, els atles no tenen prou píxels: els materials es desfan en taques. El gra hi torna el detall que falta (porus, esquitxos i ratllades
@@ -58,7 +59,7 @@ export class AcabatSales {
     const aniso = Math.min(8, renderer.getMaxAnisotropy());
     const tex = async (n: string, srgb: boolean) => { const t = await textures.carrega(`${this.carpeta}/${n}.webp`, srgb); t.anisotropy = aniso; return t; };
     this.tex = tex;
-    const [glb, info, ...ts] = await Promise.all([carregaGlb.loadAsync(`${this.carpeta}/sales.glb`), fetch(`${this.carpeta}/llum.json`).then((r) => r.json()), ...this.atles.flatMap((n) => [tex(n, true), tex(n + '_l', false)])]);
+    const [glb, info, ...ts] = await Promise.all([carregaGlb.loadAsync(`${this.carpeta}/sales.glb`), fetch(fitxer(`${this.carpeta}/llum.json`)).then((r) => r.json()), ...this.atles.flatMap((n) => [tex(n, true), tex(n + '_l', false)])]);
     const nodes = new Map(glb.scene.children.map((o) => [o.name, o as THREE.Mesh]));
     if (s) await this.peces(s, tex);
     this.fonts = info.llums ?? []; this.guany = info.guany;

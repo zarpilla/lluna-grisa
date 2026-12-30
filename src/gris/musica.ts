@@ -5,6 +5,7 @@
  */
 import { sortida } from './opcions';
 import { apuntaSo, despres } from './temps';
+import { fitxer } from '../fitxers';
 export type Ambient = 'vall' | 'poble' | 'dins' | 'presa' | 'kessel';
 
 const FONS = 0.32, TEMA = 0.42, FON = 4;              // volums i segons per fondre
@@ -29,7 +30,7 @@ export class Musica {
   private carrega(nom: string): Promise<AudioBuffer | null> {
     let b = this.bufs.get(nom);
     if (!b) {
-      b = fetch(`so/musica/${nom}.ogg`).then((r) => r.arrayBuffer()).then((a) => this.c!.decodeAudioData(a)).catch(() => null);
+      b = fetch(fitxer(`so/musica/${nom}.ogg`)).then((r) => r.arrayBuffer()).then((a) => this.c!.decodeAudioData(a)).catch(() => null);
       this.bufs.set(nom, b);
     }
     return b;

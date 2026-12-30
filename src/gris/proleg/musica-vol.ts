@@ -4,8 +4,9 @@
  */
 import { sortida } from '../opcions';
 import { apuntaSo } from '../temps';
+import { fitxer } from '../../fitxers';
 
-const CAPES = ['fons', 'pols', 'tema'] as const, dades = new Map(['fons', 'pols', 'tema', 'cau'].map((n) => [n, fetch(`so/musica/vol-${n}.ogg`).then((r) => r.arrayBuffer()).catch(() => null)]));
+const CAPES = ['fons', 'pols', 'tema'] as const, dades = new Map(['fons', 'pols', 'tema', 'cau'].map((n) => [n, fetch(fitxer(`so/musica/vol-${n}.ogg`)).then((r) => r.arrayBuffer()).catch(() => null)]));
 
 export class MusicaVol {
   private c: AudioContext | null = null; private surt!: GainNode; private g: GainNode[] = []; private bufs = new Map<string, Promise<AudioBuffer | null>>(); private fonts: AudioBufferSourceNode[] = []; private viu = false;

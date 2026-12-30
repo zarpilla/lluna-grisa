@@ -16,6 +16,7 @@
 import * as THREE from 'three/webgpu';
 import { TEXTURES_LLEUGERES } from '../detall';
 import { CASA, MOLL, NAU, POBLE, PRESA } from './mides';
+import { fitxer } from '../fitxers';
 
 /** `petita`: quantes vegades més petita és la còpia de lluny (PETITA, si no es diu). */
 interface Lloc { x: number; z: number; r: number; petita?: number }
@@ -49,7 +50,7 @@ class Textures {
 
   /** Com `TextureLoader.loadAsync`, amb flipY = false (les UV de Blender) i l'espai de color. `costat`: com a molt, d'aquesta mida. */
   async carrega(url: string, srgb: boolean, costat = Infinity): Promise<THREE.Texture> {
-    const blob = await fetch(url).then((r) => { if (!r.ok) throw new Error(`${url}: ${r.status}`); return r.blob(); });
+    const blob = await fetch(fitxer(url)).then((r) => { if (!r.ok) throw new Error(`${url}: ${r.status}`); return r.blob(); });
     const t = new THREE.Texture(); t.name = url; t.flipY = false; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
     const [carpeta, nom] = url.split('/'), atles = nom.replace(/\.webp$/, '').replace(/_[a-z0-9]+$/, '');
     const lloc = LLOCS[`${carpeta}/${atles}`] ?? LLOCS[carpeta];

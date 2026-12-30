@@ -10,6 +10,7 @@ import { Discard, Fn, If, cameraPosition, float, max, mix, modelWorldMatrixInver
 import { carregaPeces } from '../peces';
 import { T } from '../veus';
 import { LLOCS, MATES, PAL, RADI, TUB, aRoda, enfora, HANGAR_G } from './formes';
+import { fitxer } from '../../fitxers';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), Y = V(0, 1, 0), rad = THREE.MathUtils.degToRad;
 const M4 = (p: THREE.Vector3, q = new THREE.Quaternion(), s = 1) => new THREE.Matrix4().compose(p, q, V(s, s, s)), base = (x: THREE.Vector3, y: THREE.Vector3, z: THREE.Vector3, p: THREE.Vector3) => new THREE.Matrix4().makeBasis(x, y, z).setPosition(p);
@@ -38,7 +39,7 @@ export class Acabat {
 
   async carrega(): Promise<void> {
     const tex = async (n: string, srgb = false) => {
-      const b = await fetch(`nimbus/${n}.webp`).then((r) => { if (!r.ok) throw new Error(`nimbus/${n}: ${r.status}`); return r.blob(); }), t = new THREE.Texture(await createImageBitmap(b, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }));
+      const b = await fetch(fitxer(`nimbus/${n}.webp`)).then((r) => { if (!r.ok) throw new Error(`nimbus/${n}: ${r.status}`); return r.blob(); }), t = new THREE.Texture(await createImageBitmap(b, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }));
       t.flipY = false; t.anisotropy = 8; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.needsUpdate = true; tancaImatge(t); return t;
     };
     const glb = await carregaGlb.loadAsync('nimbus/nimbus.glb');

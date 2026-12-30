@@ -3,6 +3,7 @@
 import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { posaRetols } from './retols';
+import '../fitxers';
 
 class Carregador extends GLTFLoader {
   override async loadAsync(url: string, ...a: any[]): Promise<GLTF> { const g = await super.loadAsync(url, ...a); await posaRetols(url.replace(/\.glb$/, ''), g.scene); return g; }

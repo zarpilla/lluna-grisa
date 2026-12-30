@@ -7,11 +7,12 @@ import { AlsUlls } from './als-ulls';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import { carregaGlb } from './glb';
 import { textures } from './textures';
+import { fitxer } from '../fitxers';
 
 const CLIPS = ['dreta', 'mira', 'camina'] as const; type Clip = typeof CLIPS[number];
 export interface ModelRonda { escena: THREE.Object3D; clips: THREE.AnimationClip[]; info: Record<Clip, { velocitat: number; durada: number }>; mats: Record<string, THREE.Material> }
 export async function carregaRonda(): Promise<ModelRonda> {
-  const [g, info, map, normalMap] = await Promise.all([carregaGlb.loadAsync('models/ronda.glb'), fetch('models/ronda.json').then((r) => r.json()), textures.carrega('ronda/cos.webp', true), textures.carrega('ronda/cos_n.webp', false)]);
+  const [g, info, map, normalMap] = await Promise.all([carregaGlb.loadAsync('models/ronda.glb'), fetch(fitxer('models/ronda.json')).then((r) => r.json()), textures.carrega('ronda/cos.webp', true), textures.carrega('ronda/cos_n.webp', false)]);
   for (const x of [map, normalMap]) { x.anisotropy = 8; x.wrapS = x.wrapT = THREE.RepeatWrapping; }
   const M = (o: THREE.MeshStandardNodeMaterialParameters) => new THREE.MeshStandardNodeMaterial({ vertexColors: true, ...o });
   return { escena: g.scene, clips: g.animations, info, mats: { roba: M({ map, normalMap, roughness: 0.92 }), cuir: M({ roughness: 0.62 }), metall: M({ roughness: 0.42, metalness: 0.8 }), vidre: M({ roughness: 0.12 }), fanalet: new THREE.MeshStandardNodeMaterial({ color: '#4d5a50', roughness: 0.55, metalness: 0.4 }) } };

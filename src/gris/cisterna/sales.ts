@@ -18,6 +18,7 @@ import { ombra, peca, placa } from '../presa/sales';
 import { pintaLluna } from '../lluna';
 import { finestraGent } from '../finestra';
 import { tempsJoc } from '../temps';
+import { fitxer } from '../../fitxers';
 
 export const FONS = 6.2, HANGAR = 18;
 /** (2026-12-26) L'hangar de Nimbus: 37 × 18 m i 9 d'alt. La 1 i la 2, de biaix i encarades a la porta (a l'est, amb el carril lliure al davant); la 6, arraconada
@@ -225,7 +226,7 @@ export type Pla = 'hangar' | 'raig' | 'vall' | 'cabal';
 function vistaFinal(scene: THREE.Scene, p: THREE.Vector3) {
   const c = document.createElement('canvas'); c.width = 1024; c.height = 512; const g = c.getContext('2d')!, t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
   const m = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 1.7), new THREE.MeshBasicNodeMaterial({ map: t })); m.position.copy(p); scene.add(m);
-  const imatges = Object.fromEntries((['hangar', 'raig', 'vall', 'cabal'] as Pla[]).map((k) => { const i = new Image(); i.src = `cisterna/vista-${k}.webp`; return [k, i]; })) as Record<Pla, HTMLImageElement>;
+  const imatges = Object.fromEntries((['hangar', 'raig', 'vall', 'cabal'] as Pla[]).map((k) => { const i = new Image(); i.src = fitxer(`cisterna/vista-${k}.webp`); return [k, i]; })) as Record<Pla, HTMLImageElement>;
   // cap on es mou cada pla (de quin zoom a quin, i cap on llisca): l'hangar, quiet; el raig s'apropa; la vall passa per sota; Cabal s'allunya
   const MOU: Record<Pla, [number, number, number, number]> = { hangar: [1.02, 1.05, 0, 0], raig: [1.0, 1.12, 0.05, 0], vall: [1.06, 1.16, -0.08, 0.06], cabal: [1.12, 1.0, 0, -0.04] };
   let ara: Pla = 'hangar', t0 = 0;

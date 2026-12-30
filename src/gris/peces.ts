@@ -6,6 +6,7 @@ import * as THREE from 'three/webgpu';
 import { dot, max, mix, smoothstep, texture, uv, vec3 } from 'three/tsl';
 import { carregaGlb } from './glb';
 import { tancaImatge } from './textures';
+import { fitxer } from '../fitxers';
 
 /** Els models, un sol cop cadascun (n'hi ha amb més d'un atles). Van comprimits: eines/comprimeix.mjs. */
 const models = new Map<string, Promise<THREE.Group>>();
@@ -16,7 +17,7 @@ const mapes = new Map<string, Promise<THREE.Texture>>();
 function mapa(url: string, srgb: boolean, costat?: number): Promise<THREE.Texture> {
   const clau = `${url}·${costat ?? ''}`; let m = mapes.get(clau); if (m) return m;
   m = (async () => {
-    const blob = await fetch(url).then((r) => { if (!r.ok) throw new Error(`${url}: ${r.status}`); return r.blob(); });
+    const blob = await fetch(fitxer(url)).then((r) => { if (!r.ok) throw new Error(`${url}: ${r.status}`); return r.blob(); });
     const im = await createImageBitmap(blob, { premultiplyAlpha: 'none', colorSpaceConversion: 'none', ...(costat ? { resizeWidth: costat, resizeHeight: costat, resizeQuality: 'high' as const } : {}) });
     const t = new THREE.Texture(im); t.name = url; t.flipY = false; t.anisotropy = 8; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.needsUpdate = true; tancaImatge(t); return t;
   })();

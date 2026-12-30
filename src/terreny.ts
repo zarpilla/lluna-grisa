@@ -11,6 +11,7 @@ import type { Atmosfera } from './atmosfera';
 import type { Peticio, Resposta } from './tros-worker';
 import { cs, baixa, prat, contacte, pedretes, relleu, rocaArran } from './tsl';
 import { detall } from './detall';
+import { fitxer } from './fitxers';
 
 export interface InfoMon { /** Els trossos de fora del quadrat («i_j», amb j negativa). */ mes?: string[]; mida: number; tros: number; n: number; mostres: number; base: number; escala: number; lluny: { mida: number; n: number }; llac: { x: number; z: number; rx: number; rz: number; fons: number }; /** Si n'hi ha, l'aigua surt d'aigua.bin i no d'una el·lipse. */ aigua?: { n: number; mida: number } }
 
@@ -46,10 +47,10 @@ export class Terreny {
   }
 
   async inicia(): Promise<void> {
-    this.info = await (await fetch(`${this.dir}/mon.json`)).json();
+    this.info = await (await fetch(fitxer(`${this.dir}/mon.json`))).json();
     const { n, tros, mostres } = this.info;
     if (this.info.aigua) {
-      const k = this.info.aigua.n, c = this.aiguaDades = new Uint16Array(await (await fetch(`${this.dir}/aigua.bin`)).arrayBuffer()), h = new Uint16Array(k * k * 4), H = THREE.DataUtils.toHalfFloat;
+      const k = this.info.aigua.n, c = this.aiguaDades = new Uint16Array(await (await fetch(fitxer(`${this.dir}/aigua.bin`))).arrayBuffer()), h = new Uint16Array(k * k * 4), H = THREE.DataUtils.toHalfFloat;
       for (let i = 0; i < k * k; i++) { h[i * 4] = H(c[i * 3] / 1000); h[i * 4 + 1] = H(c[i * 3 + 1] / 1000); h[i * 4 + 2] = H(c[i * 3 + 2] / 1000 - 20); h[i * 4 + 3] = H(1); }
       const t = this.aiguaTex = new THREE.DataTexture(h, k, k, THREE.RGBAFormat, THREE.HalfFloatType); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true;
     }
@@ -217,7 +218,7 @@ export class Terreny {
 
   private async feLluny(): Promise<void> {
     const { lluny, base, escala } = this.info;
-    const crus = new Uint16Array(await (await fetch(`${this.dir}/lluny.bin`)).arrayBuffer());
+    const crus = new Uint16Array(await (await fetch(fitxer(`${this.dir}/lluny.bin`))).arrayBuffer());
     const g = new THREE.PlaneGeometry(lluny.mida, lluny.mida, lluny.n - 1, lluny.n - 1);
     g.rotateX(-Math.PI / 2);
     const pos = g.attributes.position as THREE.BufferAttribute;
@@ -283,7 +284,7 @@ export class Terreny {
   private demana(i: number, j: number): void {
     const k = `${i}_${j}`; this.enMarxa.add(k);
     const { mostres, base, escala } = this.info;
-    const p: Peticio = { i, j, url: new URL(`${this.dir}/t/${k}.bin`, location.href).href, m: mostres, base, escala, lods: LODS };
+    const p: Peticio = { i, j, url: new URL(fitxer(`${this.dir}/t/${k}.bin`), location.href).href, m: mostres, base, escala, lods: LODS };
     this.t0.set(k, performance.now());
     this.workers[this.torn++ % this.workers.length].postMessage(p);
   }
