@@ -123,25 +123,27 @@ async function gravacio(): Promise<void> {
 a('moll', () => 'ciMoll', V(-41.2, 1.2, 0.8), () => e.gravacio && !e.moll, () => { ocupada = true; void veus.diu('ci-m1', 'ci-m2', 'ci-m3', 'ci-m4', 'ci-m5', 'ci-m6', 'ci-m7', 'ci-m8', 'ci-m9').then(() => { e.moll = true; ocupada = false; }); }, 1.6);
 a('ruta', () => 'ciRuta', V(-35.5, 1.2, 0.8), () => e.fase === 'cantimplora' && !e.ruta, () => { ocupada = true; void veus.diu('ci-r1', 'ci-r2', 'ci-r3', 'ci-r4').then(() => { e.ruta = true; ocupada = false; }); }, 1.6);
 a('tornada', () => 'ciTornada', V(-35.5, 1.2, 0.8), () => e.ruta && !e.tornada, () => { ocupada = true; void veus.diu('ci-t1', 'ci-t2', 'ci-t3').then(() => { e.tornada = true; ocupada = false; }); }, 1.6);
-a('bodega', () => 'ciBodega', V(-18, 1, 3.3), () => true, () => C('ci-bodega'), 2.5);
+a('bodega', () => 'ciBodega', V(-18, 1, 3.3), () => e.fase !== 'proleg', () => C('ci-bodega'), 2.5);
 a('placa', () => 'ciPlaca', V(-8.4, 1.4, 0.3), () => true, () => C('ci-placa'), 1.4);
 for (const k of ['acoblament', 'rodet', 'filtre'] as const) {
   const noms = { acoblament: ['ciAcoblament', 'ciAcoblamentP'], rodet: ['ciRodet', 'ciRodetP'], filtre: ['ciFiltre', 'ciFiltreP'] } as const;
-  a('bomba-' + k, () => noms[k][e.bomba[k] ? 0 : 1], s.PECES_BOMBA[k], () => e.fase === 'cantimplora', () => {
+  a('bomba-' + k, () => noms[k][e.bomba[k] ? 0 : 1], s.PECES_BOMBA[k], () => e.fase === 'cantimplora' && e.ruta, () => {      // (1874) espatllar-la, quan ja sap que necessita hores
     e.bomba[k] = !e.bomba[k]; s.peces[k].visible = e.bomba[k]; so.cop(420, 0.15, 0.3);
     if (!e.bomba.acoblament) C('ci-b-acob'); else if (!e.bomba.rodet && !e.bomba.filtre) C('ci-b-tots');
     else if (bombaBona()) { const q = e.bomba.rodet ? 'ci-b-filtre' : 'ci-b-fet'; if (fet.has('bomba')) C(q); else { fet.add('bomba'); C(q, 'ci-b-fet2'); } } else if (e.bomba.rodet && e.bomba.acoblament && e.bomba.filtre) C('ci-b-ple');
   }, k === 'acoblament' ? 1.5 : 1.2);      // (1595) l'acoblament és entre el motor i el reductor, més endins
 }
 a('trapa', () => 'ciTrapa', V(-0.6, 1, 3.2), () => e.fase === 'cantimplora', () => {
-  if (!e.moll) C('ci-trapa-iri'); else if (!bombaBona() || !e.tornada) C('ci-trapa-no'); else void aLaManega();
+  // (1874) només el que falta, i del pla, res fins que en té un
+  if (!e.gravacio) C('ci-trapa-iri'); else if (!e.moll) C('ci-trapa-moll'); else if (!e.ruta) C('ci-trapa-ruta');
+  else if (!bombaBona()) C(e.tornada ? 'ci-trapa-bomba' : 'ci-trapa-no'); else if (!e.tornada) C('ci-trapa-torna'); else void aLaManega();
 }, 1.6);
 async function aLaManega(): Promise<void> {
   ocupada = true; so.cop(200, 0.8, 0.4); acabaTram('cantimplora'); negre = true; await espera(0.8);
   if (DESA) { decideix('bomba-rodet', !e.bomba.rodet); decideix('bomba-filtre', !e.bomba.filtre); }      // (l'epíleg ho recorda: el Moll 7)
   await veus.diu('ci-acob'); so.cop(90, 1.4, 0.5); await espera(0.6); await veus.diu('ci-acob2');
   e.fase = 'manega'; bruna.teletransporta(V(ENTRADA, 0.05, 3)); bruna.rumb = -Math.PI / 2; e.resguard = ENTRADA; await espera(0.4); negre = false; ocupada = false;
-  L('ci-mg1', 'ci-mg2');
+  L('ci-mg1', e.bomba.filtre ? 'ci-mg2' : 'ci-mg2b');
 }
 
 // ================= Acte 2 · La mànega =================
@@ -174,7 +176,7 @@ a('caixa', () => 'ciCaixa', s.caixa.position, () => !e.caixa, () => { e.caixa = 
 a('armari', () => (amagada ? 'ciArmariSurt' : 'ciArmari'), V(101, 1, 1.5), () => e.fase === 'nimbus', () => { amagada = !amagada; bruna.grup.visible = !amagada; armariObert = ara + 0.8; so.cop(260, 0.3, 0.3); if (amagada && sup.t >= 0) C('ci-sup-armari'); }, 1.3);
 // la porta del passadís: el primer interfon
 a('interfon1', () => 'ciInterfon', V(106.6, 1.3, 4.6), () => !e.porta1 && sup.t < 0 && ara > sup.calma, () => {
-  if (!e.granota || !e.caixa) { C('ci-d-no'); return; }
+  if (!e.granota || !e.caixa) { C(e.granota ? 'ci-d-no2' : 'ci-d-no'); return; }
   void (async () => { ocupada = true; const ok = await pregunta('ci-d1', ['ci-t-bon', 'ci-t-toca', 'ci-t-41'], 'ci-t-41'); ocupada = false;
     if (ok) { await veus.diu('ci-d-ok'); e.porta1 = true; so.cop(700, 0.2, 0.3); } else supervisor(); })();
 }, 1.2);
@@ -191,8 +193,8 @@ async function surtFora(f: 'anada' | 'gel'): Promise<void> {
   desaFora('nimbus', { v: 1, e: { fase: f }, fet: f === 'gel' ? e.fora : [] }); posaZona('nimbus'); passaA(f === 'anada' ? 'nimbusFora' : 'surt', location.pathname);
 }
 const calVestidors = () => e.valvula === 'no' && fet.has('vella'), calGel = () => e.valvula !== 'no' && !e.aiguaFet && fet.has('panell');
-a('resclosaV', () => 'ciResclosa', V(RESCLOSES.vestidors, 1, 0.5), () => e.fase === 'nimbus' && e.granota && sup.t < 0, () => { if (calVestidors()) void surtFora('anada'); else C('ci-rs-no'); }, 1.5);
-a('resclosaM', () => 'ciResclosa', V(RESCLOSES.magatzem, 1, 0.5), () => e.fase === 'nimbus' && sup.t < 0, () => { if (calGel()) void surtFora('gel'); else C('ci-rs-no'); }, 1.5);
+a('resclosaV', () => 'ciResclosa', V(RESCLOSES.vestidors, 1, 0.5), () => e.fase === 'nimbus' && e.granota && sup.t < 0, () => { if (calVestidors()) void surtFora('anada'); else C(calGel() ? 'ci-rs-mag' : 'ci-rs-no'); }, 1.5);
+a('resclosaM', () => 'ciResclosa', V(RESCLOSES.magatzem, 1, 0.5), () => e.fase === 'nimbus' && sup.t < 0, () => { if (calGel()) void surtFora('gel'); else C(calVestidors() ? 'ci-rs-ves' : 'ci-rs-no'); }, 1.5);
 a('etiqueta4', () => 'ciEtiqueta4', V(120.5, 1, 0.7), () => e.valvula === 'vella' || e.valvula === 'adaptada', () => C('ci-mz-e4'), 1.0);
 a('etiqueta6', () => 'ciEtiqueta6', V(119.6, 1, 0.7), () => e.valvula === 'vella' || e.valvula === 'adaptada', () => C('ci-mz-e6'), 1.2);
 const nomsCables = ['ciSlotA', 'ciSlotB', 'ciSlotC'] as const;
@@ -280,7 +282,7 @@ function pista(): keyof typeof T.pistes | null {
     case 'cantimplora': return !e.gravacio ? (fet.has('filtre') ? 'ci-filtre2' : 'ci-filtre') : !e.moll ? 'ci-moll' : !e.ruta ? 'ci-ruta' : !e.tornada ? 'ci-tornada' : !bombaBona() ? 'ci-bomba' : 'ci-trapa';
     case 'manega': return bruna.pos.x > MANEGA.x1 - 3 ? 'ci-ombra' : 'ci-manega';
     case 'nimbus':
-      if (!e.granota) return 'ci-uniforme'; if (!e.caixa) return 'ci-caixa'; if (!e.porta1) return 'ci-porta';
+      if (!e.granota) return fet.has('vestidors') || bruna.pos.x > 90 ? 'ci-uniforme' : 'ci-uniforme0'; if (!e.caixa) return 'ci-caixa'; if (!e.porta1) return 'ci-porta';
       if (!la6()) return bruna.pos.x > 134 ? 'ci-hangar2' : 'ci-hangar';
       if (llesta()) return 'ci-control';
       if (e.valvula === 'vella') return 'ci-adaptador'; if (e.valvula === 'adaptada') return e.aiguaFet ? 'ci-posa-tot' : 'ci-posa';
@@ -346,7 +348,7 @@ const CAMERES: Record<Exclude<Zona, Gran>, (p: THREE.Vector3) => Cam> = {
 
 /** Els comentaris en arribar a cada lloc, i la primera trobada amb el cap de torn (a comptadors). */
 function arriba(z: Zona): void {
-  if (z === 'bodega') un('bodega', () => C('ci-bodega0'));
+  if (z === 'bodega' && e.fase !== 'proleg') un('bodega', () => C('ci-bodega0'));
   if (z === 'vestidors') un('vestidors', () => C('ci-v1'));
   if (z === 'magatzem') un(la6() ? 'magatzem6' : 'magatzem', () => C(la6() ? 'ci-mz1' : 'ci-mz0'));
   if (z === 'hangar') un('hangar', () => C('ci-h1'));
@@ -369,8 +371,8 @@ function capDeTorn(): void {
 // (1622) els recordatoris (recordatori.ts): si fa estona que no avança i és lluny del que diu la Q, la Vet es recorda el pla en veu alta
 const PANELL = V(129, 1.2, 0.4);
 const ON_PISTA: Partial<Record<keyof typeof T.pistes, () => THREE.Vector3>> = {
-  'ci-filtre': () => s.PECES_BOMBA.filtre, 'ci-filtre2': () => s.PECES_BOMBA.filtre, 'ci-bomba': () => s.PECES_BOMBA.rodet, 'ci-moll': () => V(-41.2, 1.2, 0.8), 'ci-ruta': () => V(-35.5, 1.2, 0.8), 'ci-tornada': () => V(-35.5, 1.2, 0.8),
-  'ci-trapa': () => V(-0.6, 1, 3.2), 'ci-manega': () => V(MANEGA.x1 - 0.8, 1, 3), 'ci-ombra': () => V(MANEGA.x1 - 0.8, 1, 3), 'ci-uniforme': () => V(92.8, 1.1, 0.6), 'ci-caixa': () => s.caixa.position,
+  'ci-filtre': () => s.filtre[0].position, 'ci-filtre2': () => s.filtre[0].position, 'ci-bomba': () => s.PECES_BOMBA.rodet, 'ci-moll': () => V(-41.2, 1.2, 0.8), 'ci-ruta': () => V(-35.5, 1.2, 0.8), 'ci-tornada': () => V(-35.5, 1.2, 0.8),
+  'ci-trapa': () => V(-0.6, 1, 3.2), 'ci-manega': () => V(MANEGA.x1 - 0.8, 1, 3), 'ci-ombra': () => V(MANEGA.x1 - 0.8, 1, 3), 'ci-uniforme': () => V(92.8, 1.1, 0.6), 'ci-uniforme0': () => V(92.8, 1.1, 0.6), 'ci-caixa': () => s.caixa.position,
   'ci-porta': () => V(106.6, 1.3, 4.6), 'ci-hangar': () => V(165.5, 1, 5.7), 'ci-hangar2': () => V(165.5, 1, 5.7), 'ci-tres': () => s.vella.position, 'ci-falta-va': () => s.vella.position, 'ci-falta-vp': () => s.vella.position, 'ci-falta-v': () => s.vella.position,
   'ci-falta-ap': () => PANELL, 'ci-falta-a': () => PANELL, 'ci-falta-p': () => V(124.5, 1.3, 0.4), 'ci-adaptador': () => V(121.35, 1, 0.9), 'ci-posa': () => V(162.7, 1, 3.4), 'ci-posa-tot': () => V(162.7, 1, 3.4), 'ci-aigua': () => PANELL, 'ci-resclosa': () => V(RESCLOSES.vestidors, 1, 0.5), 'ci-gel': () => V(RESCLOSES.magatzem, 1, 0.5),
   'ci-escolta': () => V(124.5, 1.3, 0.4), 'ci-quadre': () => V(124.5, 1.3, 0.4), 'ci-control': () => V(166.5, 1.2, 0.8),

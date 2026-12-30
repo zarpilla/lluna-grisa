@@ -28,9 +28,9 @@ const GRUPS: Record<string, string[]> = {
   nbarca: ['n-ganxo', 'n-estira', 'n-puja'],
   nrem: ['n-rema', 'n-baixa', 'n-entra', 'n-llanterna', 'n-valvula'],
   // (1622) les parts de la Vet i l'hangar: cada grup hi fa d'acte (tres com a molt cadascun), amb el seu «-q-»
-  ccant: ['ci-filtre', 'ci-filtre2', 'ci-moll', 'ci-ruta', 'ci-bomba', 'ci-tornada', 'ci-trapa'],
+  cfiltre: ['ci-filtre', 'ci-filtre2'], cmoll: ['ci-moll', 'ci-ruta'], ccant: ['ci-bomba', 'ci-tornada', 'ci-trapa'],      // (1874: que se'n va, només quan ja ho ha decidit)
   cmanega: ['ci-manega', 'ci-ombra'],
-  cvesteix: ['ci-uniforme', 'ci-caixa', 'ci-porta'],
+  cvesteix: ['ci-uniforme0', 'ci-uniforme', 'ci-caixa', 'ci-porta'],
   cnimbus: ['ci-hangar', 'ci-hangar2', 'ci-tres', 'ci-falta-va', 'ci-falta-vp', 'ci-falta-ap', 'ci-falta-v', 'ci-falta-a', 'ci-falta-p', 'ci-adaptador', 'ci-posa', 'ci-posa-tot', 'ci-aigua', 'ci-resclosa', 'ci-gel', 'ci-escolta', 'ci-quadre', 'ci-control'],
   tserveis: ['te-interfon', 'te-surt', 'te-lavabo'],
   tescolta: ['te-sirena', 'te-registre', 'te-quadre'],
@@ -89,4 +89,4 @@ export class Recordatori {
 }
 /** Els grups de cada acte, per comptar-ne els recordatoris (tres com a molt per acte). */
 const GRUPS_ACTE: Record<string, string[]> = { a1: ['nau', 'valvula', 'torna'], a2: ['antena', 'escola', 'tapa'], a3: ['desguas', 'porta'], a4: ['fuig'], p3: ['nbarca', 'nrem'],
-  ...Object.fromEntries(['ccant', 'cmanega', 'cvesteix', 'cnimbus', 'tserveis', 'tescolta', 'tmoll', 'hpurga', 'hcursa', 'hfinal'].map((g) => [g, [g]])) };
+  ...Object.fromEntries(['cfiltre', 'cmoll', 'ccant', 'cmanega', 'cvesteix', 'cnimbus', 'tserveis', 'tescolta', 'tmoll', 'hpurga', 'hcursa', 'hfinal'].map((g) => [g, [g]])) };
