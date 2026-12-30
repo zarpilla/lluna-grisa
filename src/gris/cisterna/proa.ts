@@ -1,7 +1,7 @@
 /**
  * La cabina de la Cantimplora, a la proa: una sala ovalada amb finestres tot al voltant i la consola en ferradura. El que es veu és de Blender
  * (models/proa.py: la mateixa planta i les mateixes mides); aquí hi ha el que topa, les peces que es toquen, el que es veu a fora i el que és viu de la
- * consola: els botons que s'encenen i s'apaguen i les pantalletes. On va cada un ho escriu proa.py a public/cisterna/llumets.json.
+ * consola (i del quadre de la sala de la bomba, models/buc.py): els botons que s'encenen i s'apaguen i les pantalletes. On va cada un ho escriu proa.py a public/cisterna/llumets.json.
  */
 import * as THREE from 'three/webgpu';
 import { Fn, abs, atan, attribute, exp, float, floor, fract, length, max, mix, normalWorld, select, sin, smoothstep, step, time, uniform, uv, vec2, vec3 } from 'three/tsl';

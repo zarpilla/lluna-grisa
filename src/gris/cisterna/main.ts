@@ -350,8 +350,8 @@ const CAMERES: Record<Exclude<Zona, Gran>, (p: THREE.Vector3) => Cam> = {
   maquines: (p) => {
     const porta = tall === 'maquines-porta' ? p.x < -6.1 && p.z > 3.2 && p.z < 4.6 : p.x < -6.5 && p.z > 3.35 && p.z < 4.5;
     if (porta) { const z = clamp(p.z, 3.4, 4.3); return { pos: V(p.x - 3, 2.2, z), mira: V(p.x + 1.5, 1, z), q: 0.5, fov: 66, tall: 'maquines-porta' }; }
-    const cz = FONS - 0.35;
-    return { pos: V(deCostat(p, clamp(p.x - 3, -9.6, -0.4), cz, 2.0, -9.6, -0.4), 2.8, cz), mira: V(p.x + 0.8, 0.8, Math.min(p.z, 2.5)), q: 0.3, fov: 66, tall: 'maquines' };
+    const cz = FONS - 0.55;      // (per sota de la corba del sostre)
+    return { pos: V(deCostat(p, clamp(p.x - 3, -9.6, -0.9), cz, 2.0, -9.6, -0.9), 2.55, cz), mira: V(p.x + 0.8, 0.8, Math.min(p.z, 2.5)), q: 0.3, fov: 66, tall: 'maquines' };
   },
   // el túnel: darrere seu; si torna enrere, la càmera passa a l'altra banda: sempre mirant cap on va (1558)
   // davant d'una porta tancada, quieta: si reculava un pas, la càmera passava a l'altra banda de la porta
@@ -532,7 +532,7 @@ await renderer.setAnimationLoop(() => {
   // la llum: el focus la segueix; al túnel, més baix; al pròleg, gairebé res
   const p = bruna.pos, alt = z === 'manega' ? 2.2 : z === 'hangar' ? 4.8 : 2.9, fosc = e.fase === 'proleg';
   focus.position.lerp(V(p.x + 1.1, p.y + alt, clamp(p.z - 0.5, 1, z === 'hangar' ? HANGAR - 1 : 5)), frame < 3 ? 1 : 1 - Math.exp(-dt * 4)); focus.target.position.set(p.x - 0.3, p.y, clamp(p.z - 0.4, 0.8, z === 'hangar' ? HANGAR : 5));
-  focus.intensity = fosc ? 4 : alt > 4 ? 130 : z === 'manega' ? 30 : 52; ambient.intensity = fosc ? 0.08 : z === 'hangar' ? 0.6 : 0.85; for (const l of focusNaus) l.intensity = z === 'hangar' ? 170 : 0; art.forca.value = fosc ? 0.12 : z === 'manega' ? 1.25 : 1; art.consola.value = fosc ? 1.8 : 1; art.tubs.value = fosc ? 0.12 : 1; s.proa.fora.visible = s.proa.viu.visible = z === 'cabina' || z === 'passadis'; tunel.fora.visible = z === 'manega'; s.proa.pas(art.forca.value);
+  focus.intensity = fosc ? 4 : alt > 4 ? 130 : z === 'manega' ? 30 : 52; ambient.intensity = fosc ? 0.08 : z === 'hangar' ? 0.6 : 0.85; for (const l of focusNaus) l.intensity = z === 'hangar' ? 170 : 0; art.forca.value = fosc ? 0.12 : z === 'manega' ? 1.25 : 1; art.consola.value = fosc ? 1.8 : 1; art.tubs.value = fosc ? 0.12 : 1; s.proa.fora.visible = z === 'cabina' || z === 'passadis'; s.proa.viu.visible = p.x < 3; tunel.fora.visible = z === 'manega'; s.proa.pas(art.forca.value);
   art.peus.value.copy(p); omple.intensity = fosc ? 0 : 14 * lliure.llum; omple.position.copy(camera.position);
   // (1672) a l'acoblament i els vestidors, la llum ve del llum de sostre més pròxim, i entremig n'hi ha menys
   if (FONDARIA && !fosc && (z === 'acoblament' || z === 'vestidors')) { const l = llumProper(p); focus.position.lerp(V(l.x, 3.4, 3.1), 1 - Math.exp(-dt * 6)); focus.intensity = 62 * l.k; omple.intensity = 7; ambient.intensity = 0.6; }

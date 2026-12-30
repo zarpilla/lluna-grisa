@@ -51,7 +51,7 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
 
   // ================= La Cantimplora =================
   sala(-44, -32, ALT, VERD, VERD_T, SOSTRE_V); sala(-26, 0, ALT, VERD, VERD_T, SOSTRE_V);
-  // el passadís: estret
+  // el passadís: estret. El que es veu del passadís, la bodega i la sala de la bomba (les parets corbades, les costelles i els tubs) és de models/buc.py
   cx(-32, -26, -G, 0, 2, 4, VERD_T); cx(-32, -26, 2.4, 2.4 + G, 2, 4, SOSTRE_V); cx(-32, -26, 0, 2.4, 1.7, 2, VERD); cx(-32, -26, 0, 2.4, 4, 4.3, VERD);
   trav(-44, ALT, VERD); trav(0, ALT, VERD); trav(-32, ALT, VERD, [2, 4, 2.3]); trav(-26, ALT, VERD, [2, 4, 2.3]); trav(-10, ALT, VERD, [2.4, 4.6, 2.4]);
   // la cabina, a la proa: ovalada, amb la consola en ferradura (proa.ts). Aquestes caixes en són el terra, el sostre i les parets que topen
@@ -72,6 +72,8 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
   cx(-2.4, -1.6, 1.4, 2.2, 0, 0.12, '#e6dfcd', false);
   const agullaBomba = peca(scene, new THREE.BoxGeometry(0.025, 0.32, 0.01), '#23211e', V(-2, 1.5, 0.16)); agullaBomba.geometry.translate(0, 0.16, 0);
   const trapa = feTrapa(scene, V(-0.15, 0, 3.2));
+  // el fons és rodó (models/buc.py): als cantons, el que topa segueix la corba, sense veure's
+  for (const [x, z0, z1] of [[-0.6, 0, 0.35], [-0.4, 0.35, 0.8], [-0.4, 5.4, 5.85], [-0.6, 5.85, 6.2]]) solta(x, 0, 0, 3, z0, z1, VERD).mesh.visible = false;
 
   // ================= El túnel d'acoblament (tunel.ts) =================
   const tunel = feTunel(scene, b, peca, TOCA);

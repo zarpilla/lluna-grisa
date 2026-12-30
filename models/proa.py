@@ -309,7 +309,9 @@ def l_m(a): m = a.max(2); return m[m > 0].mean()
 
 
 def fes():
-    mats(); M['closca_p'] = M['nau']; closca(); llums(); consola(); aparell(); butaques()
-    if '--retols' not in C.ARGS:
+    M['closca_p'] = M['nau']; closca(); llums(); consola(); aparell(); butaques()
+def desa_llumets():
+    """Els botons i les pantalles que ha de moure el joc: els de la cabina i els del quadre de la bomba (buc.py)."""
+    if '--retols' not in C.ARGS and '--render' not in C.ARGS:
         with open(os.path.join(Sa.OUT, 'llumets.json'), 'w') as f: f.write('{\n"botons": [\n' + ',\n'.join(json.dumps(b) for b in LLUMETS) + '\n],\n"pantalles": [\n' + ',\n'.join(json.dumps(p) for p in PANTALLES) + '\n]\n}\n')
     print('proa', len(LLUMETS), 'botons', len(PANTALLES), 'pantalles; closca', round(ST, 3), flush=True)
