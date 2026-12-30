@@ -116,7 +116,13 @@ export class Bruna {
   readonly portant = { w: 0, on: new THREE.Vector3(), sot: new THREE.Vector3() };
   /** (1850) La mà dreta, que agafa una cosa petita que li donen: `on`, on es troben els dits i el polze (al món). La força, `w`, la mou qui ho fa servir. */
   readonly pinca = { w: 0, on: new THREE.Vector3() };
-  rumb = 0;                                  // cap on mira (radians, 0 = +z)
+  /** Cap on mira (radians, 0 = +z). Posar-lo és de cop, i atura el que estigués girant: a la vista, millor `giraCap`. */
+  get rumb(): number { return this.rumb_; } set rumb(r: number) { this.rumb_ = r; this.girA = null; }
+  private rumb_ = 0; private girA: { r: number; v: number } | null = null;
+  /** (1883, 1888) Es gira cap a `r` a poc a poc, com a molt a `v` rad/s, mentre no camini (caminar mana). */
+  giraCap(r: number, v = 4): void { this.girA = { r, v }; }
+  /** Com `giraCap`, cap a un punt. */
+  giraCapA(p: { x: number; z: number }, v = 4): void { if (Math.hypot(p.x - this.pos.x, p.z - this.pos.z) > 0.15) this.giraCap(Math.atan2(p.x - this.pos.x, p.z - this.pos.z), v); }
   /** Treure's el casc: de 0 a 1 (null, si no). Les mans hi van, el desenrosca, l'aixeca i el baixa fins a la panxa, i allà el té. */
   casc: number | null = null;
   private cascRepos: { p: THREE.Vector3; q: THREE.Quaternion; /** com està girat al món, amb el model en repòs i mirant cap a +z */ m: THREE.Quaternion } | null = null;
@@ -182,35 +188,45 @@ export class Bruna {
   os(nom: string): THREE.Bone | undefined { return this.ossos.get(nom); }
 
   /** Es gira cap a `p` i hi allarga la mà. Amb la família de l'acció (sons-accions.ts), un gest de mocap segons què és i a quina alçada
-   *  (1390); sense (les escenes), el braç amb IK. */
-  allarga(p: THREE.Vector3, fam?: string): void {
-    if (this.estat === 'terra') this.rumb = Math.atan2(p.x - this.pos.x, p.z - this.pos.z);
-    if (this.agafat) return;
+   *  (1390); sense (les escenes), el braç amb IK. Torna si hi va la mà (si només s'ho mira o hi parla, no). */
+  allarga(p: THREE.Vector3, fam?: string): boolean {
+    if (fam === 'res') return false;
+    if (this.estat === 'terra') this.giraCapA(p, 9);
+    if (this.agafat) return false;
     const n = fam ? this.triaGesto(p, fam) : null;
-    if (n === MIRA) { this.ullada.t = 1.8; this.ullada.on.copy(p); return; }
-    if (!n) { this.gest.t = 0; this.gest.on.copy(p); return; }
+    if (n === MIRA) { this.ullada.t = 1.8; this.ullada.on.copy(p); return false; }
+    if (!n) { this.gest.t = 0; this.gest.on.copy(p); return true; }
     if (this.gesto && this.gesto.n !== n) this.accions.get(this.gesto.n)!.setEffectiveWeight(0);
     const G = GESTOS[n], dur = this.info[n].durada;
     this.gest.t = 1; this.gesto = { n, u: 0, fase: 0, t: 0, w: this.gesto?.n === n ? this.gesto.w : 0, v: THREE.MathUtils.clamp((G.toca * dur) / TOCA, 0.8, 2.4), on: p.clone(), talla: false };
+    return true;
   }
   /** Quin gest fa per tocar `p`: ajupida si és a terra, enfilant la mà si és alt; entremig, segons què és (rodes i aixetes amb les dues mans,
    *  palanques i baldes estirant, portes empenyent, la resta amb una mà). */
   private triaGesto(p: THREE.Vector3, fam: string): string | null {
-    if (this.estat !== 'terra' || fam === 'cap' || fam === 'escala' || fam === 'munta') return null;
-    const dy = p.y - this.pos.y;
-    // (1809) una porta s'obre dreta, encara que el punt sigui a la frontissa, arran de terra; i per mirar una cadira no cal ajupir-s'hi ni tocar-la
-    const obre = fam === 'porta' || fam === 'baldo'; if (fam === 'mira' && dy >= 0.3 && dy < 0.6) return MIRA;
+    const dy = p.y - this.pos.y; if (fam === 'mira') return MIRA;      // (1809, 1884) mirar no és tocar, sigui a l'alçada que sigui
+    if (this.estat !== 'terra' || fam === 'cap' || fam === 'escala' || (fam === 'munta' && dy >= 0.6)) return null;
+    // (1809) una porta s'obre dreta, encara que el punt sigui a la frontissa, arran de terra; els baldons d'una cosa que és a terra (la maleta), ajupida
+    const obre = fam === 'porta' || (fam === 'baldo' && dy >= 0.35);
     const n = dy < 0.6 && !obre ? 'g_ajup' : dy > 1.75 ? 'g_alt'
       : fam === 'palanca' || fam === 'baldo' ? 'g_estira' : fam === 'porta' || fam === 'trapa' ? 'g_empeny'
       : fam === 'roda' || fam === 'aixeta' ? (dy < 1.15 ? 'g_taula' : 'g_pit') : dy < 1.2 ? 'g_agafa' : 'g_alt';
     return this.accions.has(n) && this.info[n] ? n : null;
   }
   /** (1390) Una acció sobre un element: si és a més de `d`, primer hi camina (fins a `d`, o fins on la deixin passar), s'hi gira i llavors la fa i hi
-   *  allarga la mà (amb el gest de la família `fam`). Qualsevol tecla de moure's ho atura (i l'acció no es fa). */
+   *  allarga la mà (amb el gest de la família `fam`). Qualsevol tecla de moure's ho atura (i l'acció no es fa). (1882) `fes` es crida quan la mà hi
+   *  arriba, no en començar el gest: res no passa abans de tocar-ho. Si només és mirar o parlar, de seguida i des d'on és. */
   acosta(on: THREE.Vector3, fes: () => void, d = 0.7, fam?: string): void {
-    if (this.estat !== 'terra' || Math.hypot(on.x - this.pos.x, on.z - this.pos.z) <= d + 0.15) { this.anar = null; this.allarga(on, fam); fes(); return; }
+    if (this.pendent) return;
+    if (this.estat !== 'terra' || fam === 'mira' || fam === 'res' || Math.hypot(on.x - this.pos.x, on.z - this.pos.z) <= d + 0.15) { this.anar = null; this.enTocar(on, fes, fam); return; }
     this.anar = { on: on.clone(), d, fes, t: 0, quiet: 0, de: this.pos.clone(), fam };
   }
+  /** El gest, i `fes` quan la mà hi és (TOCA). Mentrestant no camina: si no, el gest es talla i la cosa passaria sense la mà. */
+  private enTocar(on: THREE.Vector3, fes: () => void, fam?: string): void {
+    if (fam === 'escala' || !this.allarga(on, fam) || this.estat !== 'terra') { fes(); return; }
+    this.vel.x = this.vel.z = 0; this.pendent = { t: 0, fes };
+  }
+  private pendent: { t: number; fes: () => void } | null = null;
   /** Camina fins a `on` i llavors fa `fes`, sense allargar la mà i sense que les tecles ho aturin (per pujar a la bici o a la barca). */
   vesI(on: THREE.Vector3, fes: () => void): void {
     if (this.estat !== 'terra' || Math.hypot(on.x - this.pos.x, on.z - this.pos.z) < 0.25) { this.anar = null; fes(); return; }
@@ -221,8 +237,8 @@ export class Bruna {
     return [0.35, 0.7].some((y) => { const h = this.mon.castRayAndGetNormal(new RAPIER.Ray({ x: this.pos.x, y: this.pos.y + y, z: this.pos.z }, { x, y: 0, z }), RADI + 0.08, true, RAPIER.QueryFilterFlags.EXCLUDE_SENSORS, undefined, this.col);
       return !!h && Math.abs(h.normal.y) < 0.5 && h.normal.x * x + h.normal.z * z < -0.7; });
   }
-  /** Si va cap a fer una acció (acosta). */
-  get anant(): boolean { return !!this.anar; }
+  /** Si va cap a fer una acció, o la mà encara no hi ha arribat (acosta). */
+  get anant(): boolean { return !!this.anar || !!this.pendent; }
   private anar: { on: THREE.Vector3; d: number; fes: () => void; t: number; quiet: number; de: THREE.Vector3; fam?: string; tossut?: boolean } | null = null;
 
   /** Puja o baixa una escala de mà, tota sola. */
@@ -282,6 +298,7 @@ export class Bruna {
 
   /** `yaw`: cap on mira la càmera, per fer les tecles relatives a la càmera. */
   pas(dt: number, e: Entrada, yaw: number): void {
+    if (this.pendent) { const p = this.pendent; p.t += dt; if (p.t >= TOCA) { this.pendent = null; p.fes(); } }
     if (this.estat === 'escala') { this.pasEscala(dt); this.anima(dt); return; }
     const salta = this.lliure && !!e.salta && !this.saltAbans && !this.aDins; this.saltAbans = !!e.salta;
     if (this.estat !== 'terra') this.terraT = 0;
@@ -289,7 +306,7 @@ export class Bruna {
     const fw = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw)), dr = new THREE.Vector3(-fw.z, 0, fw.x);
     const vol = fw.multiplyScalar(e.z).add(dr.multiplyScalar(e.x));
     if (vol.lengthSq() > 1) vol.normalize();
-    if (this.ajupida) this.anar = null;
+    if (this.ajupida) this.anar = null; if (this.pendent) vol.set(0, 0, 0);
     if (this.anar) {                                                  // (1390) cap a l'element d'una acció: camina fins a tocar-lo i la fa
       const a = this.anar; a.t += dt;
       if (vol.lengthSq() > 0.01 && !a.tossut || this.estat !== 'terra') this.anar = null;
@@ -298,7 +315,7 @@ export class Bruna {
         // (1808) si una taula o una paret no l'hi deixa acostar més, fa l'acció d'on és. Compta el que s'hi acosta, no el que es mou: de cara a la taula hi
         // lliscava uns mil·límetres, no comptava com a quieta i caminava sense moure's de lloc fins a 2,5 s. I si ja hi toca, ni una passa
         const guanya = Math.hypot(a.on.x - a.de.x, a.on.z - a.de.z) - h; a.quiet = a.t > 0.2 && guanya < 0.35 * dt ? a.quiet + dt : 0; a.de.copy(this.pos);
-        if (h <= a.d || a.t > 2.5 || a.quiet > 0.08 || (h < 1.6 && this.topaDavant(dx / h, dz / h))) { this.anar = null; this.vel.x = this.vel.z = 0; if (!a.tossut) this.allarga(a.on, a.fam); a.fes(); if ((this.estat as Estat) !== 'terra') { this.anima(dt); return; } }      // (1704) pujar una escala de mà ja és un altre estat: si continués caminant, tornaria a «terra»
+        if (h <= a.d || a.t > 2.5 || a.quiet > 0.08 || (h < 1.6 && this.topaDavant(dx / h, dz / h))) { this.anar = null; this.vel.x = this.vel.z = 0; if (a.tossut) a.fes(); else this.enTocar(a.on, a.fes, a.fam); if ((this.estat as Estat) !== 'terra') { this.anima(dt); return; } }      // (1704) pujar una escala de mà ja és un altre estat: si continués caminant, tornaria a «terra»
         else { vol.set(dx / h, 0, dz / h); e = { ...e, camina: true, esprint: false }; }
       }
     }
@@ -536,6 +553,7 @@ export class Bruna {
     this.fesGesto(dt, hv);
     this.alsUlls?.desfes(); this.mescla();
     this.grup.position.copy(this.pos).y -= SOLA;
+    if (this.girA) { const G = this.girA, f = Math.atan2(Math.sin(G.r - this.rumb_), Math.cos(G.r - this.rumb_)), k = dt * Math.min(G.v, Math.max(0.6, Math.abs(f) * 8)); if (Math.abs(f) <= k) { this.rumb_ = G.r; this.girA = null; } else this.rumb_ += Math.sign(f) * k; }
     this.grup.rotation.set(0, this.rumb, 0);
     this.cos.position.set(0, 0, this.lliure ? this.pesParet * 0.12 : 0);
     this.cos.rotation.x = 0;

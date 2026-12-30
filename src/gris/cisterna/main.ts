@@ -133,7 +133,7 @@ const llum = { apagat: false, fosc: 0, quieta: false };
 a('llum', () => 'ciLlum', LLOCS.llum, () => e.fase !== 'proleg', () => { void apagaLlum(); }, 1.3);
 async function apagaLlum(): Promise<void> {
   // (la mà ja hi va, des de `toca`: la llum no canvia fins que és a la tecla, tant en apagar com en encendre)
-  const arriba = MA + 0.05; ocupada = llum.quieta = true; await espera(arriba);
+  const arriba = MA + 0.05; ocupada = llum.quieta = true;
   llum.apagat = true; so.cop(900, 0.05, 0.2); so.cop(120, 0.5, 0.25); await espera(4.5);
   await veus.diu('ci-llum'); bruna.allarga(LLOCS.maLlum, 'boto'); await espera(arriba);
   // els tubs, en encendre's, fan una pampalluga
@@ -427,8 +427,8 @@ const MANS: Record<string, THREE.Vector3> = {
   ...Object.fromEntries(NAUS.slice(0, 2).map(([x, z, n]) => ['llanc' + n, V(x - 1.02, 1, z + 1.29)])),
 };
 const toca = (id?: string): boolean => {      // (1390) amb la E, la Vet primer s'acosta a l'element (Bruna.acosta); les proves (amb `id`), de seguida
-  const x = id ? accions.find((k) => k.id === id && potTocar(k)) : accio; if (!x) return false; const fes = () => { veus.tocat = x.id + ':' + x.nom(); so.accio(familia(x.nom()), MA); x.fes(); };
-  if (id) { bruna.allarga(MANS[x.id] ?? x.on, familia(x.nom())); fes(); } else bruna.acosta(MANS[x.id] ?? x.on, () => { if (potTocar(x)) fes(); }, Math.min(0.7, x.abast * 0.5), familia(x.nom())); return true;
+  const x = id ? accions.find((k) => k.id === id && potTocar(k)) : accio; if (!x) return false; const f = familia(x.nom()), fes = () => { if (!potTocar(x)) return; so.accio(f); x.fes(); }; veus.tocat = x.id + ':' + x.nom();
+  bruna.acosta(MANS[x.id] ?? x.on, fes, id ? 9 : Math.min(0.7, x.abast * 0.5), f); return true;      // (1882) `fes`, quan la mà hi arriba
 };
 for (const n of ['keydown', 'keyup', 'mousemove'] as const) window.addEventListener(n, (v) => { bloqMaj = v.getModifierState('CapsLock'); });
 window.addEventListener('keydown', (v) => {

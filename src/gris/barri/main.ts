@@ -198,7 +198,8 @@ async function pica(): Promise<void> {
 }
 const aEllaV = accions[accions.length - 1].on;
 const potTocar = (x: Accio) => x.si() && !e.ocupada && !bruna.ajupida && aPla(x.on, bruna.pos) < x.abast; let accio: Accio | null = null;
-const toca = (id?: string): boolean => { const x = id ? accions.find((k) => k.id === id && potTocar(k)) : accio; if (!x) return false; if (x.id !== 'dona') { bruna.allarga(x.on, familia(x.nom)); so.accio(familia(x.nom), MA); } veus.tocat = x.id; x.fes(); return true; };
+const toca = (id?: string): boolean => { const x = id ? accions.find((k) => k.id === id && potTocar(k)) : accio; if (!x) return false; veus.tocat = x.id; if (x.id === 'dona') { x.fes(); return true; }
+  const f = familia(x.nom); bruna.acosta(x.on, () => { if (!potTocar(x)) return; so.accio(f); x.fes(); }, id ? 9 : Math.min(0.7, x.abast * 0.5), f); return true; };
 
 // ---- Tecles, ratolí, pistes i càmera ----
 let yaw = -Math.PI / 2, pitch = -0.08, engegat = false, pistaFins = 0, mostraAjuda = 22, bloqMaj = false; const tecles = new Set<string>(), prova = { va: null as THREE.Vector3 | null, corre: false, ajup: false, cam: null as [THREE.Vector3, THREE.Vector3] | null };

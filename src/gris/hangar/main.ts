@@ -172,8 +172,8 @@ const MANS: Record<string, THREE.Vector3> = {
   quadre: V(QUADRE.x, 1.35, 11.62), precinte: s.ESCOTILLA.clone().setZ(9.63),
 };
 const toca = (id?: string): boolean => {      // (1390) amb la E, primer s'acosta a l'element (Bruna.acosta); les proves (amb `id`), de seguida
-  const x = id ? accions.find((k) => k.id === id && potTocar(k)) : accio; if (!x) return false; const fes = () => { veus.tocat = x.id + ':' + x.nom(); so.accio(familia(x.nom()), MA); x.fes(); };
-  if (id) { actiu().allarga(MANS[x.id] ?? x.on, familia(x.nom())); fes(); } else actiu().acosta(MANS[x.id] ?? x.on, () => { if (potTocar(x)) fes(); }, Math.min(0.7, x.abast * 0.5), familia(x.nom())); return true;
+  const x = id ? accions.find((k) => k.id === id && potTocar(k)) : accio; if (!x) return false; const f = familia(x.nom()), fes = () => { if (!potTocar(x)) return; so.accio(f); x.fes(); }; veus.tocat = x.id + ':' + x.nom();
+  actiu().acosta(MANS[x.id] ?? x.on, fes, id ? 9 : Math.min(0.7, x.abast * 0.5), f); return true;      // (1882) `fes`, quan la mà hi arriba
 };
 for (const n of ['keydown', 'keyup', 'mousemove'] as const) window.addEventListener(n, (v) => { bloqMaj = v.getModifierState('CapsLock'); });
 window.addEventListener('keydown', (v) => {

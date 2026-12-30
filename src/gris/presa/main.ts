@@ -88,7 +88,7 @@ const accions: Accio[] = [
   { id: 'portaDins', nom: () => 'prPorta', on: V(10, 8, 4.1), abast: 1.2, si: () => e.dins < 0.5, fes: () => { if (!e.foraObj) return C('pr-dins'); e.dins = 1; so.cop(260, 0.6, 0.4); } },      // (1827) amb la de fora oberta, no vol: que no es noti
 
   // (gir del 2026-12-23) la bomba ja va i l'entrada és oberta: només cal girar la fletxa cap al muntacàrregues
-  { id: 'fletxa', nom: () => 'prFletxa', on: V(26.3, 3.46, 2.38), abast: 1.4, si: () => valvula.t === (e.fletxa ? 0 : 1), fes: () => { e.fletxa = !e.fletxa; valvula.espera = MA; e.entrada = true; if (e.ple < 0.95) e.bomba = true; valvula.diu = true; } },
+  { id: 'fletxa', nom: () => 'prFletxa', on: V(26.3, 3.46, 2.38), abast: 1.4, si: () => valvula.t === (e.fletxa ? 0 : 1), fes: () => { e.fletxa = !e.fletxa; e.entrada = true; if (e.ple < 0.95) e.bomba = true; valvula.diu = true; } },
 
   { id: 'fre', nom: () => 'prFre', on: V(37.3, 0, 1.7), abast: 1.5, palanca: s.fre, si: () => aGabia() && quieta() && !s.fre.agafada, fes: () => {
     const puja = e.ple > 0.95, baixa = e.ple < 0.05, va = puja ? !aprop(e.y, 12) : baixa && !aprop(e.y, 2); const tirat = s.fre.estira(bruna, va ? 1 : 0.16, va ? 0.75 : 0.5); so.cop(500, 0.15, 0.4);
@@ -211,9 +211,9 @@ const CAMERES: Record<Zona, (p: THREE.Vector3) => { pos: THREE.Vector3; mira: TH
 const tecles = new Set<string>(); let bloqMaj = false, accio: Accio | null = null, pistaFi = 0;
 // (1390) amb la E, l'Iri primer s'acosta a l'element (Bruna.acosta); les proves (amb `id`), de seguida
 const toca = (id?: string): boolean => {
-  const a = id ? accions.find((x) => x.id === id && potTocar(x)) : accio; if (!a) return false; const on = a.on.y ? a.on : V(a.on.x, e.y + 1.2, a.on.z), fes = () => { veus.tocat = a.id + ':' + a.nom(); so.accio(familia(a.nom()), MA); a.fes(); };
-  if (a.palanca) { if (id) fes(); else bruna.vesI(a.palanca.lloc(), () => { if (potTocar(a)) fes(); }); return true; }
-  if (id) { bruna.allarga(on, familia(a.nom())); fes(); } else bruna.acosta(on, () => { if (potTocar(a)) fes(); }, Math.min(0.7, a.abast * 0.5), familia(a.nom())); return true;
+  const a = id ? accions.find((x) => x.id === id && potTocar(x)) : accio; if (!a) return false; const on = a.on.y ? a.on : V(a.on.x, e.y + 1.2, a.on.z), f = familia(a.nom()), fes = () => { if (!potTocar(a)) return; so.accio(f, a.palanca ? MA : 0); a.fes(); }; veus.tocat = a.id + ':' + a.nom();
+  if (a.palanca) { if (id) fes(); else bruna.vesI(a.palanca.lloc(), fes); return true; }
+  bruna.acosta(on, fes, id ? 9 : Math.min(0.7, a.abast * 0.5), f); return true;      // (1882) `fes`, quan la mà hi arriba
 };
 const potTocar = (a: Accio) => a.si() && !(veus.parlant && !veus.comentant_) && e.final < 0      /* (1621) durant una conversa, la E passa el text: sense rètol, que no sembli que la porta respon */ && e.gent !== 'passen' && quieta() && Math.hypot(a.on.x - bruna.pos.x, a.on.z - bruna.pos.z) < a.abast && (!a.on.y || Math.abs(a.on.y - bruna.pos.y - 1) < 1.6);
 for (const n of ['keydown', 'keyup', 'mousemove'] as const) window.addEventListener(n, (v) => { bloqMaj = v.getModifierState('CapsLock'); });
@@ -256,9 +256,9 @@ function goteja(dt: number): void {
   g.visible = false; s.gotaT.value = 0; so.gota(Math.max(0, prop) * 0.55); gotaEspera = Math.random() < 0.2 ? 0.5 + Math.random() * 0.6 : 2.4 + Math.random() * 6;
 }
 /** (1831) La vàlvula de tres vies: 0, cap al muntacàrregues; 1, cap enfora. La roda i la fletxa van juntes, a poc a poc, quan les mans ja hi són. */
-const valvula = { t: e.fletxa ? 0 : 1, espera: 0, diu: false };
+const valvula = { t: e.fletxa ? 0 : 1, diu: false };
 function giraValvula(dt: number): void {
-  const v = e.fletxa ? 0 : 1; if (valvula.espera > 0) valvula.espera -= dt; else if (valvula.t !== v) valvula.t = clamp(valvula.t + Math.sign(v - valvula.t) * dt / 1.3, 0, 1);
+  const v = e.fletxa ? 0 : 1; if (valvula.t !== v) valvula.t = clamp(valvula.t + Math.sign(v - valvula.t) * dt / 1.3, 0, 1);
   else if (valvula.diu) { valvula.diu = false; C(!e.fletxa ? 'pr-fletxa-riu' : fet.has('gabia') ? 'pr-fletxa-pes' : 'pr-fletxa-pes0'); }      // (1873) quan la fletxa ja hi és
   const k = ss(valvula.t, 0, 1); s.fletxa.rotation.z = k * Math.PI / 2; s.rodaF.rotation.z = -k * Math.PI * 1.5;
 }

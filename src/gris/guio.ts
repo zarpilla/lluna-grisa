@@ -49,7 +49,7 @@ import { targeta } from './targeta';
 import { statsTram } from './estadistiques';
 import { despres, tempsJoc } from './temps';
 
-export interface Accio { id: string; nom: keyof typeof T.accions; on: THREE.Vector3; abast: number; zona: Zona; si: () => boolean; fes: () => void; caixa: Caixa; /** Des d'on es fa: primer hi camina. */ lloc?: () => THREE.Vector3 | null }
+export interface Accio { id: string; nom: keyof typeof T.accions; on: THREE.Vector3; abast: number; zona: Zona; si: () => boolean; fes: () => void; caixa: Caixa; /** Des d'on es fa: primer hi camina. */ lloc?: () => THREE.Vector3 | null; /** On va la mà, si no és a `on` (que és on s'ha de ser per fer-la). */ ma?: THREE.Vector3; /** El gest ja el fa ella (la manovella de l'antena): de seguida. */ ja?: boolean }
 /** (1798) Quants segons quieta, a la nau, perquè truqui la Vet: si té alguna cosa per dir-li, i si encara no ha tocat res. */
 const QUIETA = 12, QUIETA_RES = 30;
 /** El que s'ha de tornar vermell quan es demana una pista: centre, mitges mides i gir. */
@@ -772,7 +772,7 @@ export class Guio {
       if (!A.plena) { this.so.cop(400, 0.1, 0.4); void this.veus.comenta(A.entra && !A.purga ? 'i-palanca-aviat' : 'i-palanca-no'); return; }
       A.corrent = true; this.so.cop(250, 0.25, 0.6); this.so.to(48, 96, 1.6, 0.2); void this.veus.comenta('i-corrent'); if (!A.falten) void this.connecta();
     }, 1.7, [0.17, 0.26, 0.2], G);
-    a('maneta', 'maneta', P('maneta'), 'fora', ara, () => this.giraPlat(), 1.8, [0.2, 0.4, 0.2], G);
+    a('maneta', 'maneta', P('maneta'), 'fora', ara, () => this.giraPlat(), 1.8, [0.2, 0.4, 0.2], G); this.accions.at(-1)!.ja = true;
   }
   /** L'escola. Es pot trobar i buidar quan es vulgui; la goma només s'arrenca quan se sap que cal (el dipòsit perd). */
   private feEscola(a: (id: string, nom: Accio['nom'], on: THREE.Vector3, zona: Zona, si: () => boolean, fes: () => void, abast: number, m: Caixa['m'], gir: number, c?: THREE.Vector3) => unknown) {
@@ -1183,8 +1183,9 @@ export class Guio {
   toca(a: Accio): void {
     this.bruna.ajupida = false; this.amagT = 0;      // (arraulida no podria anar fins a l'element)
     const lloc = a.lloc?.(); if (lloc) { this.bruna.vesI(lloc, () => { if (!a.si()) return; const f = familia(a.nom); this.so.accio(f, f === 'palanca' ? MA : 0); a.fes(); }); return; }
-    if (a.id.startsWith('bici') || a.id.startsWith('barca') || a.abast > 2.0) { if (!a.id.startsWith('bici') && a.id !== 'barcaBaixa') this.bruna.allarga(a.on, familia(a.nom)); this.so.accio(familia(a.nom), a.id.startsWith('bici') ? 0 : MA); a.fes(); return; }
-    this.bruna.acosta(a.on, () => { if (!a.si()) return; this.so.accio(familia(a.nom), MA); a.fes(); }, Math.min(0.75, a.abast * 0.5), familia(a.nom));
+    if (a.id.startsWith('bici') || a.id.startsWith('barca') || a.ja) { if (a.id === 'barcaAvara' || a.id === 'barcaPuja') this.bruna.allarga(a.on, familia(a.nom)); this.so.accio(familia(a.nom), a.id.startsWith('bici') ? 0 : MA); a.fes(); return; }
+    // (1882) `fes` és quan la mà hi arriba, i (1883) també s'acosta a les d'abast llarg (la nau, la trapa, la porta de la presa)
+    this.bruna.acosta(a.ma ?? a.on, () => { if (!a.si()) return; this.so.accio(familia(a.nom)); a.fes(); }, Math.min(0.75, a.abast * 0.5), familia(a.nom));
   }
 
   private pintaSobre() { document.getElementById('sobre')!.innerHTML = [...this.sobre].map((s) => `<span>${T.coses[s]}</span>`).join(''); }

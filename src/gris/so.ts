@@ -103,7 +103,7 @@ export class So {
 
   /** El so de la mà a l'element, segons quina mena d'acció és (sons-accions.ts), d'aquí a `retard` segons: quan la mà hi arriba. Cada vegada una mica diferent. */
   accio(f: Familia, retard = 0): void {
-    const c = this.c; if (!c || f === 'cap') return;
+    const c = this.c; if (!c || f === 'cap' || f === 'res') return;
     const t = c.currentTime + retard, v = () => 0.9 + Math.random() * 0.2, n = (f0: number, q: number, dt: number, dur: number, vol: number, f1 = f0, atac = 0.004) => this.sorollA(t + dt, f0 * v(), f1 * v(), q, dur, vol * v(), atac);
     const o = (f0: number, f1: number, dt: number, dur: number, vol: number, forma: OscillatorType = 'sine', atac = 0.004) => this.toA(t + dt, f0 * v(), f1 * v(), dur, vol * v(), forma, atac);
     switch (f) {
@@ -115,6 +115,7 @@ export class So {
       case 'roda': for (let i = 0; i < 5; i++) n(2300 + i * 70, 6, i * 0.11, 0.03, 0.13); o(95, 80, 0, 0.6, 0.06, 'triangle', 0.08); break;   // el trinquet i el ferro que fa força
       case 'aixeta': n(1700, 5, 0, 0.03, 0.15); o(1350, 1650, 0.03, 0.22, 0.025, 'sine', 0.03); break;                              // la maneta, i el grinyol del metall
       case 'palanca': n(1100, 3, 0, 0.04, 0.2); n(420, 2.5, 0.16, 0.18, 0.4); o(170, 115, 0.16, 0.2, 0.08, 'triangle'); break;      // l'agafa, i el cop quan arriba
+      case 'dial': for (let i = 0; i < 4; i++) n(3100 + i * 60, 7, i * 0.12, 0.012, 0.12); break;
       case 'boto': n(3400, 6, 0, 0.012, 0.3); n(2300, 6, 0.06, 0.015, 0.22); break;
       case 'agafa': n(2000, 0.8, 0, 0.14, 0.05, 1500, 0.03); n(1600, 4, 0.1, 0.03, 0.12); break;                                    // la mà que s'hi tanca
       case 'munta': for (let i = 0; i < 3; i++) n(2900, 7, i * 0.13, 0.02, 0.12); n(1200, 4, 0.42, 0.05, 0.22); break;              // el rosca i queda
