@@ -64,6 +64,10 @@ const PRESA_C = aPresa(0, 0, 0);
 const SALT_A = new THREE.Vector3(30, 0, -54);
 /** La teulada de l'escola, on acaba l'Iri: el carener i cap on mira (a la plaça). */
 const TEULADA = () => aEsc(0, 4.12, 0);      // (escola.py: H = 4,1, i el terrat a sobre)
+/** La porta de la presa, de cara i centrada, des del llac: mentre surt de l'aigua, i quan ja és tota fora, amb l'escala. */
+const PLA_PORTA = { surt: { pos: aPresa(5.5, 13.6, 21), a: aPresa(5.5, 13.7, 4), fov: 42 }, fora: { pos: aPresa(5.5, 10.6, 25), a: aPresa(5.5, 8.7, 4), fov: 42 } };
+/** Quant ha baixat el llac (0–1) quan s'acaba el pla de la porta que surt. */
+const SURT_PORTA = 0.55;
 const D0 = (d: Desguas) => { d.omple = true; d.igual = 1; d.obre(); d.baixat = 0.02; };
 
 /** Les fites del camí: el que hi diu l'Iri i, a l'acte 3, els altaveus. */
@@ -493,14 +497,17 @@ export class Guio {
   private async buida() {
     this.fase = 'porta'; const D = this.des; await D.palanca.estira(this.bruna, 1); D.obre(); this.so.to(60, 110, 2.5, 0.25); this.so.cop(120, 1.6, 0.5); await espera(0.9);
     this.vista = { pos: aPresa(-17, 9.5, -33), a: aPresa(0, 2.6, -9), llum: 2.4 }; await espera(4.5);
-    this.vista = { pos: aPresa(-30, 18, 48), a: aPresa(8, 7, 3) }; await this.avis('k-perd', 'k-baixi'); await espera(0.6); this.vista = null;
+    // de cara a la porta: el llac baixa de pressa mentre dura el pla, i surten els dos llums, el rètol i mitja porta. Així ja se sap on s'ha d'anar
+    this.vista = PLA_PORTA.surt; D.depressa = { fins: SURT_PORTA, segons: 12 }; await this.avis('k-perd', 'k-baixi');
+    while (D.baixat < SURT_PORTA) await espera(0.1);
+    await this.veus.diu('i-des-surt'); await espera(0.8); D.depressa = null; this.vista = null;
   }
   /** Mentre el llac baixa: el camí que surt del fang, l'ombra de la caseta a mig buidar, i quan és gairebé buit, la Vet. */
   private ombra = false; private ombraT = -99;
   private mentreBaixa(zona: Zona) {
     const D = this.des, B = this.bt, b = this.bruna.pos, n = this.atm.aigua.value as number, lliure = !this.veus.parlant && !this.vista && !this.negre && !this.intro && zona === 'fora';
     if (!D.obert || this.vist.has('des-fet') && this.vist.has('ombra')) return;
-    if (D.baixat > 0.4 && !this.vist.has('ombra') && !this.ombra && lliure) { void this.ombraCaseta(); return; }
+    if (D.baixat > SURT_PORTA + 0.1 && !this.vist.has('ombra') && !this.ombra && lliure) { void this.ombraCaseta(); return; }
     if (lliure && !this.vist.has('cami') && n < B.surtCami && Math.hypot(b.x - PRESA_C.x, b.z - PRESA_C.z) < 130) { this.vist.add('cami'); void this.veus.comenta('i-cami'); return; }
     if (lliure && !this.ombra && this.t - this.ombraT > 6 && !this.barca.muntada && D.baixat > 0.86 && !this.vist.has('des-fet')) void this.queHasFet();
   }
@@ -527,7 +534,7 @@ export class Guio {
     await this.veus.diu('v-des', 'i-des', 'v-des2', 'i-des2');
     if (aLaPorta()) await this.veus.diu('i-des-porta');
     else {
-      const pla = !this.vista && !this.negre && !this.barca.muntada ? { pos: aPresa(13, 14.5, 25), a: aPresa(5.5, 8.6, 4) } : null; if (pla) this.vista = pla;
+      const pla = !this.vista && !this.negre && !this.barca.muntada ? PLA_PORTA.fora : null; if (pla) this.vista = pla;
       await this.veus.diu('i-des3', 'i-des4'); if (pla && this.vista === pla) this.vista = null;
     }
     this.vist.add('des-fet'); this.preguntant = false;
@@ -1043,7 +1050,7 @@ export class Guio {
     const propE = zona === 'fora' && E.corre ? Math.max(0, 1 - ES.volant.distanceTo(b) / 16) : 0;
     // l'antena
     const A = this.ant, dA = aPresa(39, 24, -3.7).distanceTo(b), prop = zona === 'fora' ? Math.max(0, 1 - dA / 18) : 0, plat = A.corrent && this.fase === 'antena' ? prop * (1 - A.falten * 0.1) : 0;
-    this.pasPassada(dt, b, zona); A.actualitza(dt); const D = this.des; D.actualitza(dt, A.corrent); this.bt.actualitza(dt); if (this.fase === 'porta') this.mentreBaixa(zona); this.sotaPorta(); this.pelCami(b, zona); if (this.fase === 'acte4' || this.fase === 'salt') this.puja(dt, zona); const propD = zona !== 'fora' ? 0 : this.vista ? 1 : Math.max(D.omple && !D.equilibrat ? Math.max(0, 0.6 - TOCA_DESGUAS.roda.distanceTo(b) / 20) : 0, D.obert ? Math.max(0, 1 - aPresa(0, 4, -10).distanceTo(b) / 60) : 0);
+    this.pasPassada(dt, b, zona); A.actualitza(dt); const D = this.des; D.actualitza(dt, A.corrent); if (this.vista === PLA_PORTA.surt) { const n = this.atm.aigua.value as number; PLA_PORTA.surt.pos.y = Math.max(10.6, n + 1.3); PLA_PORTA.surt.a.y = n + 1.4; }      /* (la càmera baixa amb l'aigua) */ this.bt.actualitza(dt); if (this.fase === 'porta') this.mentreBaixa(zona); this.sotaPorta(); this.pelCami(b, zona); if (this.fase === 'acte4' || this.fase === 'salt') this.puja(dt, zona); const propD = zona !== 'fora' ? 0 : this.vista ? 1 : Math.max(D.omple && !D.equilibrat ? Math.max(0, 0.6 - TOCA_DESGUAS.roda.distanceTo(b) / 20) : 0, D.obert ? Math.max(0, 1 - aPresa(0, 4, -10).distanceTo(b) / 60) : 0);
     this.giraCaixes(); this.so.bici(dt, this.bici.muntada ? this.bici.v : 0, this.bici.pedala);
     this.so.ambient(dt, { vent: this.atm.vent.value as number, dins: zona !== 'fora', bomba: zona !== 'fora' && this.pas ? 1 : 0, radio: Math.max(this.radio ? 1 : 0, plat * 1.6), aigua: (this.aixeta && this.pressio > 0 && zona !== 'fora') || this.xop > 0 ? 1 : Math.max(A.raja ? prop : 0, propE, propD, zona === 'fora' ? ((this.l.raigForca.value as number) - RAIG.sempre) * 0.8 : 0), motor: Math.max((this.moto?.motor ?? 0) * (zona === 'fora' ? 1.6 : 0), this.passada?.so(b) ?? 0, this.motor * (this.fase === 'final' || aLaNau ? 1 : 0), A.corrent ? prop * 0.7 : 0),
       passes: this.bruna.estat === 'graons' ? Math.abs(this.bruna.vel.y) * 2.4 : this.bruna.estat === 'terra' ? Math.hypot(this.bruna.vel.x, this.bruna.vel.z) : 0 });
