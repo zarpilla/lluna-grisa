@@ -6,9 +6,7 @@
  *   ?dbg                        mesures en pantalla, i [ i ] canvien l'aire
  *   tecla Q                     una pista: uns segons en gravat, amb el que es pot tocar en vermell i un cercle on s'ha d'anar (guio.pista)
  *   tecla G                     la cuina i el carrer acabats, o les caixes grises
- *   tecla V, ?estil=refugi, tinta o gravat   els estils de dibuix (dibuix.ts); Maj+V, enrere
- *   tecla T                     trenca la finestra de la cuina i l'aire s'escapa (cuina-dibuix.ts); una altra T, la torna a posar
- *   tecla H, ?casc              l'Iri realista amb el vestit i el casc, o amb la caçadora; ?iri=vella, el model d'abans (als estils de dibuix, sempre)
+ *   tecla H, ?casc              l'Iri realista amb el vestit i el casc, o amb la caçadora; ?iri=vella, el model d'abans
  *   ?inici=negada, negada-barca, negada-rem, negada-boia, negada-dins   la part 3, la vall negada (negada.ts)
  *   tecla L                     a la part 3, el llum del casc
  *   ?vol, ?inici=vol            prova de vol: es pilota la Guarda 3 per les balises, amb l'estabilitzador (vol.ts)
@@ -58,10 +56,10 @@ import { VetReal } from './vet-real';
 import { ProvaVol, type Balisa } from './vol';
 import { INICI_VOLTA, RUTA_VOLTA, Volta } from './volta';
 import { Congost, SURT_CABAL } from './congost';
-import { Dibuix, ESTILS, type Estil } from './dibuix';
+import { Dibuix } from './dibuix';
 import { textures } from './textures';
 import { Recordatori } from './recordatori';
-import { acabaDeReprendre, cancella, despres, tempsJoc } from './temps';
+import { acabaDeReprendre, despres, tempsJoc } from './temps';
 import { opcions } from './opcions';
 import { escalfa } from './escalfa';
 import { pecesLlestes } from './peces';
@@ -129,7 +127,7 @@ async function main() {
   if (!PARTIDA) on.y = INICI && INICI in DALT ? DALT[INICI] : INICI === 'cuina' ? CASA.y + 0.02 : ter.alcada(on.x, on.z) + 0.3;
   const lloc = await feLloc(scene, fisica, (x, z) => ter.alcada(x, z));
   feEscala(fora);
-  const vet = Q.get('qui') === 'vet', real = !Q.has('estil') && Q.get('iri') !== 'vella', bruna = new Bruna(fisica, vet ? 'vet' : real ? 'iri-real' : 'iri'); await bruna.inicia(scene, on); bruna.rumb = PARTIDA ? PARTIDA.iri.rumb : Math.PI + (zonaIni?.[2] ?? 0);
+  const vet = Q.get('qui') === 'vet', real = Q.get('iri') !== 'vella', bruna = new Bruna(fisica, vet ? 'vet' : real ? 'iri-real' : 'iri'); await bruna.inicia(scene, on); bruna.rumb = PARTIDA ? PARTIDA.iri.rumb : Math.PI + (zonaIni?.[2] ?? 0);
   const iri = real && !vet ? new IriReal() : null; if (iri) { iri.casc = Q.has('casc'); await iri.inicia(bruna, atm, renderer); } else if (vet) await new VetReal().inicia(bruna, atm, renderer);
   if (iri?.matVestit) void lloc.posaVestit(iri.matVestit);
   roques.actualitza(bruna.pos); fisica.step();
@@ -154,8 +152,7 @@ async function main() {
   const buidatge = new Buidatge(fora, ter.alcada.bind(ter));
   const riuada = feAigua(ter, atm, { x: 0, z: 0, mida: ter.info.aigua?.mida ?? 1536, mascara: mascaraRiuada }, estela); riuada.visible = false; fora.add(riuada);      // l'acte 4: l'aigua surt del llac
   estela.malla = feAigua(ter, atm, { x: 0, z: 0, mida: 0, mascara: mascaraRiuada }, estela, true); estela.malla.visible = false; fora.add(estela.malla); estela.posa(barca, () => atm.aigua.value as number, fora);      // l'aigua de prop de la barca, amb ones
-  const dibuix = new Dibuix(renderer, scene, camera, fora, atm, ter, carrer, cuina, zones); const estil = Q.get('estil'); if (estil) { if (estil in ESTILS) dibuix.estil = estil as Estil; await dibuix.posa(true); }
-  const cartell = document.createElement('div'); cartell.style.cssText = 'position:fixed;top:16px;left:50%;transform:translateX(-50%);padding:6px 16px;background:#1b1a1ecc;color:#fff;font:600 18px system-ui;border-radius:6px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:9'; document.body.append(cartell); let cartellFi = 0;
+  const dibuix = new Dibuix(renderer, scene, camera, fora, atm, ter, carrer, cuina, zones);
   const senyal = document.createElement('div'); senyal.style.cssText = 'position:fixed;left:50%;top:69%;transform:translateX(-50%);padding:4px 12px;background:#0b0d10a0;color:#cfe7ff;font:600 16px system-ui;letter-spacing:.08em;border-radius:6px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:9'; document.body.append(senyal);      // la ràdio del plat (1545)
   let congost: Congost | null = null; if (VOLTA) { const c = congost = new Congost(fora, fisica); await c.carrega(); if (Q.get('congost') !== 'caixes') await c.acaba(ter.material); }      // (abans de compilar, que si no fa una estrebada quan surt cada peça)
   el('estat').textContent = T.ui.compilant;
@@ -163,8 +160,8 @@ async function main() {
   // també el que ara és amagat (els llums de la nau, la bici muntada, l'escala...): si no, es compila el primer cop que surt i fa una estrebada (1467)
   { const amagats: THREE.Object3D[] = []; scene.traverse((o) => { if (!o.visible) { amagats.push(o); o.visible = true; } });
     try { await renderer.compileAsync(scene, camera); } finally { for (const o of amagats) o.visible = false; } }
-  if (!estil) await dibuix.prepara();
-  const quadre = new Quadre(renderer, scene, camera, Q.get('vores')); if (!estil) await escalfa(renderer, scene, ...(['cuina', 'taller', 'fora'] as const).map((z) => () => { cuina.actualitza(z); carrer.actualitza(cuina.acabat); zones.actualitza(cuina.acabat); quadre.pinta(); }), () => quadre.prepara(), () => quadre.pinta());      // (1635) la roba de l'Iri té un material a cada lloc
+  await dibuix.prepara();
+  const quadre = new Quadre(renderer, scene, camera, Q.get('vores')); await escalfa(renderer, scene, ...(['cuina', 'taller', 'fora'] as const).map((z) => () => { cuina.actualitza(z); carrer.actualitza(cuina.acabat); zones.actualitza(cuina.acabat); quadre.pinta(); }), () => quadre.prepara(), () => quadre.pinta());      // (1635) la roba de l'Iri té un material a cada lloc
 
   const veus = new Veus(), so = new So();
   // ---- Comença amb un clic: cal per al ratolí i per al so ----
@@ -221,18 +218,18 @@ async function main() {
   }, veus, DESA) : null;
 
   // ---- Les pistes ----
-  const ONS = el('on'), PISTA = 9; let pista: { p: Pista; fi: number; abans: { actiu: boolean; estil: Estil } } | null = null, canviant = false;
-  /** El canvi d'estil, tapat amb un full de paper que entra i surt fos (si fos de cop, faria pampallugues). */
+  const ONS = el('on'), PISTA = 9; let pista: { p: Pista; fi: number } | null = null, canviant = false;
+  /** El pas al gravat i la tornada, tapat amb un full de paper que entra i surt fos (si fos de cop, faria pampallugues). */
   const paper = async (fes: () => Promise<void>) => { const p = el('paper'); p.classList.add('hi'); await new Promise((r) => setTimeout(r, 150)); await fes(); requestAnimationFrame(() => requestAnimationFrame(() => p.classList.remove('hi'))); };
   const tancaPista = async () => {
-    if (!pista || canviant) return; canviant = true; const { abans } = pista; pista = null; el('pista').classList.remove('hi'); ONS.classList.remove('hi');
-    await paper(async () => { dibuix.pista.value = 0; dibuix.estil = abans.estil; await dibuix.posa(abans.actiu); }); canviant = false;
+    if (!pista || canviant) return; canviant = true; pista = null; el('pista').classList.remove('hi'); ONS.classList.remove('hi');
+    await paper(() => dibuix.posa(false)); canviant = false;
   };
   const demanaPista = async () => {
     if (pista) return tancaPista();
     const p = guio.pista(zonaAra); if (!p || canviant) return; canviant = true; recorda?.activitat();
-    const abans = { actiu: dibuix.actiu, estil: dibuix.estil }; await paper(async () => { dibuix.estil = 'gravat'; await dibuix.posa(true); dibuix.pista.value = 1; });
-    pista = { p, fi: tempsJoc() + PISTA * 1000, abans }; canviant = false;
+    await paper(() => dibuix.posa(true));
+    pista = { p, fi: tempsJoc() + PISTA * 1000 }; canviant = false;
   };
   /** Cada fotograma: el que es pot tocar ara i on cau l'objectiu a la pantalla (si no s'hi veu, una fletxa a la vora). */
   const pintaPista = () => {
@@ -273,11 +270,9 @@ async function main() {
     if (e.code === 'Space' && bici.muntada) so.timbre(); if (e.code === 'Space' && moto.salta()) so.to(110, 260, 0.25, 0.2);
     if (e.code === 'KeyQ') { if (volta) volta.demanaPista(); else void demanaPista(); }
     if (e.code === 'KeyL') guio.p3?.tecla();                                     // la part 3: el llum del casc
-    if (e.code === 'Escape' && pista) void tancaPista();                          // Esc surt de la pista i torna a l'estil d'abans (el realista)
+    if (e.code === 'Escape' && pista) void tancaPista();                          // Esc surt de la pista
     if (e.code === 'KeyG') cuina.acabat = !cuina.acabat;                        // compara l'acabat amb les caixes grises
-    if (e.code === 'KeyV' && !pista && !canviant) void dibuix.seguent(e.shiftKey ? -1 : 1).then((n) => { cartell.textContent = n; cartell.style.opacity = '1'; cancella(cartellFi); cartellFi = despres(() => (cartell.style.opacity = '0'), 1800); });      // l'estil següent
     if (e.code === 'KeyH' && iri) iri.posa(!iri.casc);                           // l'Iri realista: la caçadora, o el vestit amb casc
-    if (e.code === 'KeyT' && !pista && !canviant) void (async () => { if (!dibuix.actiu || dibuix.estil === 'gravat') { dibuix.estil = 'refugi'; await dibuix.posa(true); } const si = !dibuix.cuina.trencada; dibuix.cuina.trenca(si); if (si) so.finestra(); })();      // trenca la finestra de la cuina, o la torna a posar
     if (e.code === 'Enter') veus.avanca();
     if (volta && (e.code === 'KeyE' || e.code === 'Space' || e.code === 'Enter')) volta.credits.rapid = true;      // els crèdits, més de pressa
   });
@@ -366,8 +361,8 @@ async function main() {
     return premuda.sentit;
   };
 
-  await pecesLlestes(); if (!estil) await dibuix.prepara();      // (altre cop, amb el que és només de la part 3: la primera pista hi feia una estrebada de 2 s)
-  if (!estil) await escalfa(renderer, scene, () => quadre.prepara(), () => quadre.pinta());      // (el que s'ha afegit després del clic: la guarda del vol, la barca… Per a totes dues vores: si no, estrebada quan la qualitat s'adapta)
+  await pecesLlestes(); await dibuix.prepara();      // (altre cop, amb el que és només de la part 3: la primera pista hi feia una estrebada de 2 s)
+  await escalfa(renderer, scene, () => quadre.prepara(), () => quadre.pinta());      // (el que s'ha afegit després del clic: la guarda del vol, la barca… Per a totes dues vores: si no, estrebada quan la qualitat s'adapta)
   if (iri) iri.posa(iri.casc);                                                                     // (escalfa torna a deixar-ho tot com era abans; si el guió li ha posat el vestit mentrestant, el desfeia: 1655)
   el('portada').remove(); let bons = 0; const obrim = performance.now() + 3000; surt = tempsJoc() + 5400; rellotge.update();
   renderer.setAnimationLoop(() => {
@@ -544,10 +539,9 @@ async function main() {
     herba?.actualitza(camera); atm.segueix(bruna.pos, camera);
     // la música: on és i què passa (la Kessel, quan ella hi toca); el tema no entra mentre es parla o hi ha una escena
     if (frame % 15 === 0) musica.posa(triaMusica(guio, z, bruna.pos)); musica.actualitza(!!(guio.intro || guio.vista || guio.radio));
-    so.aire(dins && dibuix.actiu ? 1 - THREE.MathUtils.smoothstep(dibuix.cuina.radi.value as number, 1, 6.5) : 1);
     pintaPista();
     resolucio.pas(dtReal * 1000, frame < 180 || ter.pendents > 0 || canviant);
-    if (!dibuix.pinta(dins, dt)) quadre.pinta();
+    if (!dibuix.pinta(dins)) quadre.pinta();
 
     // ---- El que es llegeix ----
     accio = vol ? null : guio.tria(z);

@@ -52,7 +52,7 @@ export interface Caixa { c: THREE.Vector3; m: [number, number, number]; gir: num
 /** On s'ha d'anar ara i què en pensa l'Iri. Sense `on`, no cal anar enlloc. */
 export interface Pista { text: keyof typeof T.pistes; on: THREE.Vector3 | null; tub?: boolean }
 export type Tram = keyof typeof T.ui.trams;
-/** `sense`: només per a l'estil «refugi» i la finestra trencada (dibuix.ts). */
+/** `sense`: l'aire amb què a la cuina ja no hi sura gens de pols (cuina.ts); de moment només s'hi arriba amb ?dbg i la tecla [. */
 export const AIRE = { inici: 0.85, sense: 0.4 };
 /** Quant es veu el raig: sempre en baixa una mica, i quan descarrega, de ple. */
 const RAIG = { sempre: 0.35, ple: 0.95 };

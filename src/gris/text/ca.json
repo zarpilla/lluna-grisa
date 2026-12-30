@@ -314,7 +314,7 @@
     }
   },
   "ui": {
-    "araHiHa": "ara hi ha", "estils": { "refugi": "Gravat a fora, tinta a dins", "tinta": "Tinta", "gravat": "Gravat" }, "estilRealista": "Realista",
+    "araHiHa": "ara hi ha",
     "carregant": "Carregant…", "preparant": "Preparant la vall…", "compilant": "Enfocant la vall…", "clica": "Clica per començar", "senyal": "Senyal de la Vet", "altraBanda": "per l'altra banda", "darrere": "al darrere", "continua": "Continua", "nova": "Partida nova", "clicaPresa": "Clica per continuar", "error": "Error: ", "grafica": { "perduda": "La targeta gràfica s'ha quedat sense memòria i el joc s'ha aturat. La partida està desada: torna a carregar la pàgina. Si torna a passar, tanca les altres pestanyes que facin servir la targeta gràfica.", "sense": "El navegador no deixa fer servir la targeta gràfica. Tanca el navegador del tot i torna-hi, o prova amb un altre navegador.", "torna": "Torna a carregar" },
     "ajuda": "Ratolí: mirar · <b>WASD</b>: moure's · <b>Maj</b>: córrer (<b>Bloq Maj</b>: sempre)<br><b>E</b>: tocar i passar el text · <b>1–5</b>: triar què dir · <b>Q</b>: una pista · <b>Espai</b>: el timbre · <b>Esc</b>: pausa i controls",
     "ajudaNegada": "Ratolí: mirar · <b>WASD</b>: moure's · <b>Maj</b>: córrer (<b>Bloq Maj</b>: sempre)<br><b>L</b>: el llum del casc · <b>E</b>: tocar i passar el text · <b>1–5</b>: triar què dir · <b>Q</b>: una pista · <b>Esc</b>: pausa i controls",

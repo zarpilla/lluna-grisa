@@ -74,12 +74,6 @@ export class So {
   avaria(): void { if (this.c) avaria(this.c, this.surt, this.soroll); }
   /** La Llavor que toca a terra i s'hi arrossega `atura` segons (el pròleg). */
   xoc(atura: number): void { if (this.c) xoc(this.c, this.surt, this.soroll, atura); }
-  /** Una finestra que peta i l'aire que se'n va. */
-  finestra(): void {
-    const c = this.c; if (!c) return; for (let i = 0; i < 9; i++) despres(() => this.cop(2600 + Math.random() * 4200, 0.12 + Math.random() * 0.25, 0.5 - i * 0.04), i * 28 + Math.random() * 30);
-    const s = c.createBufferSource(); s.buffer = this.soroll; s.loop = true; const b = c.createBiquadFilter(); b.type = 'bandpass'; b.Q.value = 0.9; b.frequency.setValueAtTime(1500, c.currentTime); b.frequency.exponentialRampToValueAtTime(160, c.currentTime + 7);
-    const g = c.createGain(); g.gain.setValueAtTime(0.001, c.currentTime); g.gain.linearRampToValueAtTime(1.1, c.currentTime + 0.25); g.gain.exponentialRampToValueAtTime(0.001, c.currentTime + 7.5); s.connect(b).connect(g).connect(this.surt); s.start(); s.stop(c.currentTime + 7.6);
-  }
   /** Un cop de soroll curt (passa, clic, porta). */
   cop(f = 900, durada = 0.08, vol = 0.3): void {
     const c = this.c; if (!c) return;
