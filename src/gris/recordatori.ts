@@ -29,7 +29,7 @@ const GRUPS: Record<string, string[]> = {
   nrem: ['n-rema', 'n-baixa', 'n-entra', 'n-llanterna', 'n-retol', 'n-valvula'],
   // (1622) les parts de la Vet i l'hangar: cada grup hi fa d'acte (tres com a molt cadascun), amb el seu «-q-»
   cfiltre: ['ci-filtre', 'ci-filtre2'], cmoll: ['ci-moll', 'ci-ruta'], ccant: ['ci-bomba', 'ci-tornada', 'ci-trapa'],      // (1874: que se'n va, només quan ja ho ha decidit)
-  cmanega: ['ci-manega', 'ci-ombra'],
+  cmanega: ['ci-manega', 'ci-racord', 'ci-motiu', 'ci-firma', 'ci-ombra'],
   cvesteix: ['ci-uniforme0', 'ci-uniforme', 'ci-caixa', 'ci-porta'],
   cnimbus: ['ci-hangar', 'ci-hangar2', 'ci-tres', 'ci-falta-va', 'ci-falta-vp', 'ci-falta-ap', 'ci-falta-v', 'ci-falta-a', 'ci-falta-p', 'ci-adaptador', 'ci-posa', 'ci-posa-tot', 'ci-aigua', 'ci-resclosa', 'ci-gel', 'ci-escolta', 'ci-quadre', 'ci-control'],
   tserveis: ['te-interfon', 'te-surt', 'te-lavabo'],

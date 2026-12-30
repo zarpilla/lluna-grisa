@@ -913,6 +913,9 @@ def desplega(o, marge=.0008):
     uv = o.data.uv_layers.new(name='bake'); o.data.uv_layers.active = uv; uv.active_render = True
     bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT')
     bpy.ops.uv.smart_project(angle_limit=math.radians(60), island_margin=0, area_weight=0, correct_aspect=True, scale_to_bounds=False)
+    if 'parm' in o.data.uv_layers:      # (tunel.py) el que porta el seu desplegat, en metres: smart_project el tallava a trossets i la llum hi feia pedaços
+        bpy.ops.object.mode_set(mode='OBJECT'); d = o.data; n = len(d.loops); a, z = np.empty(2 * n, np.float32), np.empty(2 * n, np.float32); d.uv_layers['parm'].data.foreach_get('uv', a); d.uv_layers['bake'].data.foreach_get('uv', z)
+        a, z = a.reshape(n, 2), z.reshape(n, 2); te = a[:, 0] > 0; z[te] = a[te]; d.uv_layers['bake'].data.foreach_set('uv', z.ravel()); d.uv_layers.active = d.uv_layers['bake']; bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT')
     bpy.ops.uv.select_all(action='SELECT'); bpy.ops.uv.average_islands_scale(); bpy.ops.object.mode_set(mode='OBJECT')
     d, uvd = o.data, o.data.uv_layers['bake'].data; nm = [q.material.name for q in o.material_slots]
     for p_ in d.polygons:

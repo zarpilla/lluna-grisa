@@ -1,6 +1,6 @@
 /**
  * La part 5, l'epíleg «Setze» (_esbossos/lluna-grisa/guio-hangar.md): una escena, sense res a fer, a la Cantimplora de la part 2 (cisterna/sales.ts, amb
- * l'acabat de models/cisterna.py). Totes dues entren per la mànega; la Kessel fa l'última broma; la Vet torna a posar el rodet; el Moll 7; la banderola
+ * l'acabat de models/cisterna.py). Totes dues entren pel túnel d'acoblament; la Kessel fa l'última broma; la Vet torna a posar el rodet; el Moll 7; la banderola
  * a la cabina (la de la plaça, banderola.ts); les cares, a la finestra; una pausa amb música.
  * Després, sense targeta ni clic, la vall (volta.ts, &tros=epileg): la barca a la teulada, el raig, els crèdits per sobre i «Fi» (1572).
  * La carrega joc.ts amb ?inici=epileg, o sola en acabar el vol (volta.ts, des del 2026-12-24 sense cartell entremig).
@@ -47,11 +47,12 @@ window.addEventListener('resize', () => { camera.aspect = innerWidth / innerHeig
 const ambient = new THREE.HemisphereLight(0xdfe4ea, 0x5a5148, 0.85), focus = new THREE.SpotLight(0xffe6c4, 52, 16, 1.05, 0.85, 1.6), omple = new THREE.PointLight(0xc9dcf0, 12, 18, 1.5);
 focus.castShadow = true; focus.shadow.mapSize.set(1024, 1024); focus.shadow.bias = -0.0006; focus.shadow.normalBias = 0.02; scene.add(ambient, focus, focus.target, omple);
 const art = new AcabatSales(scene, caixes, 'cisterna', ['proa', 'cantimplora', 'manega', 'nimbus'], { nimbus: new THREE.Color(0.92, 0.95, 1) }); if (!Q.has('gris')) { await art.inicia(renderer); await acabatPeces(art, s); }
+s.tunel.posa({ unio: 2, porta2: true, porta3: true, porta0: true, dins: 0 });      // (per on va marxar la Vet, tot obert)
 
 // ---- Les dues: la Vet, i l'Iri, ja sense el casc ----
 const atm = { solDir: uniform(V(0.2, 0.9, 0.4).normalize()), solColor: uniform(new THREE.Color(1, 0.9, 0.75)), horitzo: uniform(new THREE.Color('#8d98a0')), zenit: uniform(new THREE.Color('#3c4248')) } as never;
 const vet = new Bruna(mon, 'vet'), iri = new Bruna(mon, 'iri-real');
-await vet.inicia(scene, V(66, 0.05, 2.75)); await iri.inicia(scene, V(67.4, 0.05, 3.25)); vet.aDins = iri.aDins = true; vet.rumb = iri.rumb = Math.PI / 2;
+await vet.inicia(scene, V(66, 0.05, 2.75)); await iri.inicia(scene, V(67.4, 0.05, 3.25)); vet.aDins = iri.aDins = true; vet.rumb = iri.rumb = -Math.PI / 2;
 await new VetReal().inicia(vet, atm, renderer); await new IriReal().inicia(iri, atm, renderer);
 // la banderola de la plaça (la de la corda i de la reixa): a la mà de l'Iri, molla, fins que la penja a la cabina, de costella a costella, per davant de dues finestres
 const banderolaR = new Banderola(9), banderola = banderolaR.mesh; scene.add(banderola); banderolaR.aire.value = 0.2;
@@ -83,7 +84,7 @@ if (cosa) {
 }
 
 // ---- La càmera: un pla quiet que es mou a poc a poc cap a un altre ----
-let pla = { pos: V(44, 1.6, 3), mira: V(62, 0.95, 3) }, negre = true, snap = true; const cap = new THREE.Vector3();
+let pla = { pos: V(44.6, 1.6, 3.1), mira: V(62, 0.95, 3.1) }, negre = true, snap = true; const cap = new THREE.Vector3();
 const posa = (pos: THREE.Vector3, mira: THREE.Vector3) => { pla = { pos, mira }; snap = true; focus.intensity = 52; };
 /** Sense tall: la càmera hi va a poc a poc. */
 const mouCamera = (pos: THREE.Vector3, mira: THREE.Vector3) => { pla = { pos, mira }; };
@@ -114,7 +115,7 @@ const cara = (b: Bruna) => { const x = b === vet ? 0.55 : -0.6; posa(V(b.pos.x +
 
 async function escena(): Promise<void> {
   const t0 = tempsJoc(); await espera(0.8);
-  // 1 · La mànega: per entre les dues pells, per on la Vet va marxar, ara n'entren dues
+  // 1 · El túnel: per on la Vet va marxar, ara n'entren dues
   negre = false; void camina(vet, V(52, 0.05, 2.75)); const vaIri = camina(iri, V(53.4, 0.05, 3.25));
   await espera(2.5); await veus.diu('ep-g1'); await vaIri; await espera(0.8);
   // 2 · La Kessel, l'última broma (a negre)

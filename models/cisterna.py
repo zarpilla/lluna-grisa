@@ -7,7 +7,7 @@ llums i el que vesteix les sales de la cisterna.
     blender -b -P models/cisterna.py -- --render carpeta [--rapid]     imatges de control amb Cycles
 
 Per refer cisterna.json (si canvien les caixes de cisterna/sales.ts): `npx tsx models/caixes-cisterna.mts`, sense navegador.
-Cinc atles: la proa de la Cantimplora (la cabina, proa.py), la resta de la Cantimplora (verds, de la Confraria), la mànega (lona i costelles), Nimbus (grisos nets i blanc, de la Kessel) i el seu hangar.
+Cinc atles: la proa de la Cantimplora (la cabina, proa.py), la resta de la Cantimplora (verds, de la Confraria), el túnel d'acoblament (`manega`: lona i cèrcols, tunel.py), Nimbus (grisos nets i blanc, de la Kessel) i el seu hangar.
 """
 import math, os, sys, json
 import bpy
@@ -15,6 +15,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import sales as Sa
 import peces_cisterna as MC
 import proa
+import tunel
 import cuina as C
 from cuina import G, M, P, S, b, tub
 
@@ -23,19 +24,17 @@ Sa.OUT = os.path.join(AQUI, '..', 'public', 'cisterna')
 Sa.CAIXES = json.load(open(os.path.join(AQUI, 'cisterna.json')))
 # (1595) el manòmetre de les màquines i el banc de l'adaptador són models (peces_cisterna.py), no caixes; i la cabina sencera, menys la paret de la porta (proa.py)
 FETES = [(-2, 1.4, .06), (120.5, 0, .7), (166.5, 0, .185)]
-Sa.CAIXES = [c for c in Sa.CAIXES if not any(abs(c[0] - x) < .01 and abs(c[1] - y) < .01 and abs(c[2] - z) < .01 for x, y, z in FETES) and c[0] > -32.1]
+Sa.CAIXES = [c for c in Sa.CAIXES if not any(abs(c[0] - x) < .01 and abs(c[1] - y) < .01 and abs(c[2] - z) < .01 for x, y, z in FETES) and c[0] > -32.1 and c[6] != '#6e6a5e']      # (i el túnel: tunel.py)
 Sa.ATLES = ATLES = {'proa': [], 'cantimplora': [], 'manega': [], 'nimbus': [], 'hangar': []}
 Sa.EXTRA = {'proa': proa.cou_consola}
-Sa.MIDES = {'proa': 4096, 'cantimplora': 4096, 'manega': 2048, 'nimbus': 4096, 'hangar': 4096}
+Sa.MIDES = {'proa': 4096, 'cantimplora': 4096, 'manega': 3072, 'nimbus': 4096, 'hangar': 4096}
 Sa.MODEL = set()
 Sa.graó = lambda *a: False
-Sa.atles_de = lambda x, y, z, grup: 'cantimplora' if x < 5 else 'manega' if x < 76 else 'hangar' if 133.9 < x < 172 else 'nimbus'
+Sa.atles_de = lambda x, y, z, grup: 'cantimplora' if x < 5 else 'manega' if x < 79.8 else 'hangar' if 133.9 < x < 172 else 'nimbus'
 Sa.TONS = {
     # la Cantimplora
     '#7d8a78': 'nau', '#5f6a5c': 'xapa_v', '#8f9a88': 'nau_s', '#9a8463': 'fusta', '#5b626a': 'ferro', '#7a8590': 'contenidor', '#86929c': 'contenidor2',
     '#23211e': 'negre', '#e6dfcd': 'paper',
-    # la mànega
-    '#6e6a5e': 'lona', '#5e5a50': 'lona', '#8d8673': 'costella',
     # Nimbus
     '#a4a8ac': 'nimbus', '#7c8085': 'nimbus_t', '#c9ccce': 'nimbus_s', '#8d9297': 'tela', '#9aa0a5': 'tela2', '#6c7278': 'ferro', '#6d6a62': 'ferro',
     '#5e6368': 'armari', '#3a3c3f': 'negre', '#2a2c2e': 'negre', '#b9bdc0': 'casc', '#a9adb0': 'casc', '#8f9396': 'casc2', '#9c9a92': 'casc3', '#8e8c85': 'casc3',
@@ -70,13 +69,6 @@ def mats():
     bump = g.op('MULTIPLY', g.rampa(r1, .55, .9), g.rampa(r2, .55, .9)); n = g.soroll(6, 8, .7); col = g.mes(g.rampa(n, .3, .7), '#48514b', '#4d5750')
     gast = g.rampa(g.op('ADD', g.op('MULTIPLY', bump, .35), g.soroll(9, 9, .75)), .62, .8); col = g.mes(g.op('MULTIPLY', gast, .4), col, '#74766e')      # (1707) gastat a les puntes de l'estriat, i no a taques: semblava roba de camuflatge
     col = g.mes(g.op('MULTIPLY', bump, .3), col, '#7d8079'); M['xapa_v'] = g.fi(col, .55, bump, .0015, .3, pols=.05, brut=.15)
-    # la mànega: lona encerada sobre costelles, molla a baix
-    g = G('lona'); x, y, z = g.xyz(); n1, n2 = g.soroll(.8, 6), g.soroll(9, 6, .7)
-    tr = g.op('MULTIPLY', g.op('SINE', g.op('MULTIPLY', g.op('ADD', x, y), 260.)), g.op('SINE', g.op('MULTIPLY', z, 260.)))
-    col = g.mes(g.rampa(n1, .3, .7), '#4f4b41', '#625d50'); col = g.mes(g.op('MULTIPLY', g.rampa(tr, .4, .9), .12), col, '#3a372f')
-    mo = g.op('MULTIPLY', g.rampa(g.op('ADD', z, g.op('MULTIPLY', g.soroll(1.4, 5), .5)), .75, .1), .8); col = g.mes(mo, col, '#2b2a24')
-    M['lona'] = g.fi(col, g.rampa(mo, 0, 1, .75, .25), g.op('ADD', g.op('MULTIPLY', n2, .4), g.op('MULTIPLY', tr, .2)), .002, brut=.7, pols=.15)
-    pintat('costella', '#8a6a3c', '#9a7a48', '#4a3020', q=.6, rug=.5, met=.2)
     # Nimbus: la Kessel, panells nets, grisos freds i blanc, sense pols
     pintat('nimbus', '#a2a7ab', '#acb1b5', '#7e8388', gasta=None, q=.08, rug=.4, pols=0, brut=.35, panells=(1.5, 2.4))
     pintat('nimbus_s', '#c3c7ca', '#ccd0d2', '#9a9ea2', gasta=None, q=.05, rug=.5, pols=0, brut=.25, panells=(.6, .6))
@@ -98,8 +90,6 @@ def llums():
     L(-29, 2.4, 3, .6, .2, 35, 'cantimplora')
     for x in (-25.1, -20.6, -16.1, -11.6): L(x, 3.2, 4.6, 1.2, .22, 80, 'cantimplora')      # (1692) sobre el pas: a 3,1 quedaven darrere les portes dels contenidors, que eren negres
     for x in (-7, -2.5): L(x, 3.2, 3, 1.2, .22, 95, 'cantimplora')
-    # la mànega: un llum petit, i esmorteït, a cada cambra
-    for i in range(10): L(10 + 3 + i * 6, 2.05, 3.5, .5, .14, 34, 'manega')
     # Nimbus: molta llum i igual a tot arreu, la de la Kessel
     for x in (83, 87.5, 93, 96.5, 100, 105, 109.5, 115, 119.5, 125, 129, 132.5): L(x, 3.2, 3.1, 1.4, .25, 75, 'nimbus')
     # l'hangar, al contrari: quatre llums al fons de tot, que no arriben, i un focus a sobre de cada cosa que importa
@@ -200,10 +190,6 @@ def vesteix():
         Sa.tubs(x0, x1, 3.2, .35, at)
         b((x0 + x1) / 2, 0, .04, x1 - x0, .12, .04, 'ferro', bisell=.004, on=ATLES[at])
     for x in range(-24, -9, 3): b(x, 0, 5.9, .08, 3.2, .1, 'ferro', bisell=.004, on=ATLES[at])          # les quadernes de la bodega, a la paret de la càmera
-    # la mànega: dues cordes de llum i un tub per terra
-    at = 'manega'
-    tub([(10.2, .12, 2.35), (69.8, .12, 2.35)], .05, 'goma', on=ATLES[at])
-    for k, dz in enumerate((0, .05)): tub([(10.2, 1.95, 2.3 + dz), (69.8, 1.95, 2.3 + dz)], .014, 'negre', on=ATLES[at])
     # Nimbus: el sòcol, un tub blanc al sostre i el canal de l'aigua, arran de terra
     at = 'nimbus'
     for x0, x1, alt in ((80, 134, 3.2),):
@@ -213,7 +199,7 @@ def vesteix():
 
 
 def main():
-    mats(); Sa.caixes(); llums(); vesteix(); Sa.neteja(); naus(); MC.fes(); proa.fes()
+    mats(); Sa.caixes(); llums(); vesteix(); Sa.neteja(); naus(); MC.fes(); proa.fes(); tunel.fes()
     print('peces', {k: len(v) for k, v in ATLES.items()}, flush=True)
     if '--render' in C.ARGS: return imatges()
     # --nomes cantimplora,…: només aquests atles es tornen a coure (els altres no canvien: mateixa geometria, mateixos UV); les peces, sempre
@@ -229,9 +215,9 @@ def imatges():
     c = bpy.data.cameras.new('c'); c.sensor_fit = 'VERTICAL'; c.clip_start = .05; o = bpy.data.objects.new('c', c); S.collection.objects.link(o); S.camera = o
     S.render.resolution_x, S.render.resolution_y = (640, 360) if C.RAPID else (1280, 720)
     VISTES = {'maquines': ((-5.2, 1.75, 3.9), (-5.2, .7, .8), 50), 'radio': ((-36.4, 1.6, 2.7), (-36.4, 1.35, .3), 50), 'proa': ((-35.9, 2.3, 5.5), (-39.1, 1.1, 1.6), 60), 'proa2': ((-39.6, 1.6, .9), (-37.5, 1.5, 4.5), 60), 'butaca': ((-39.9, 1.5, 3.2), (-41.8, .8, 2.3), 45),
-              'trapa': ((-2.6, 1.5, 4.6), (-.2, 1., 3.2), 55), 'valvula': ((35.1, 1.3, 3.6), (35.1, 1.0, 2.2), 55), 'boca': ((83.2, 1.6, 5.6), (80.6, .8, 3.1), 55),
+              'trapa': ((-2.6, 1.5, 4.6), (-.2, 1., 3.2), 55),
               'vestidors': ((95.5, 1.7, 5.4), (95.5, 1.0, .6), 60), 'magatzem': ((117, 1.6, 4.2), (117, 1.2, 0), 60), 'purga': ((129, 1.6, 3.2), (129, 1.3, 0), 55),
-              'carro': ((151.5, 1.5, 9.5), (151, .5, 6.3), 50), 'manometre': ((-2.6, 1.6, 2.6), (-2, 1.3, 0), 50), 'banc': ((120.5, 1.7, 3.6), (120.5, .7, .7), 55), 'bodega': ((-22, 1.8, 5.6), (-17, 1.2, 2.6), 66), 'manega': ((40, 1.2, 3.6), (30, 1, 3), 60),
+              'carro': ((151.5, 1.5, 9.5), (151, .5, 6.3), 50), 'manometre': ((-2.6, 1.6, 2.6), (-2, 1.3, 0), 50), 'banc': ((120.5, 1.7, 3.6), (120.5, .7, .7), 55), 'bodega': ((-22, 1.8, 5.6), (-17, 1.2, 2.6), 66), **tunel.VISTES,
               'nimbus': ((96, 1.8, 5.8), (96, 1.3, 0), 60), 'hangar': ((150, 4.7, 17), (152, 2.6, 5), 66), 'hangar2': ((136.5, 1.8, 15.5), (160, 3, 6), 66), 'armari': ((167.3, 1.5, 1.75), (166.4, .42, .2), 88), 'hangar3': ((160, 4.7, 17), (163, 2.4, 6), 66),
               'cabina6': ((200.42, 1.68, 2.8), (202.3, 1.15, .2), 55), 'cabina6b': ((202, 1.35, 2.6), (202, 1.0, 0), 55),
               'granotes': ((91.5, 1.5, 2.4), (91.6, 1.25, .35), 52), 'adaptador': ((120.0, 1.75, 2.2), (120.65, .98, 1.0), 48)}

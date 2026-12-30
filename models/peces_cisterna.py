@@ -1,11 +1,10 @@
 """
-Els objectes de la cisterna de debò (1595), que eren models de three (cisterna/peces.ts i mobles.ts): la bomba de la mànega, la cabina de la 6 (el final), la trapa, els contenidors de la bodega, les vàlvules de la mànega, la boca de l'acoblament, els vestidors (granotes, rentadora,
+Els objectes de la cisterna de debò (1595), que eren models de three (cisterna/peces.ts i mobles.ts): la bomba de la mànega, la cabina de la 6 (el final), la trapa, els contenidors de la bodega, els vestidors (granotes, rentadora,
 cistell, banc), l'armari, els prestatges del magatzem, el carro de recanvis i el panell de la purga. Els fa cisterna.py, i van a un atles propi d'alta
 resolució (public/cisterna/peces.glb, peces.webp i peces_l.webp, amb la llum cuita), no al de les sales, perquè tenen molt de detall petit.
 
 Fixes: les de FIXES (el joc les posa i prou). Les que es mouen (PECES), cadascuna amb el nom de la peça de three que les porta (cisterna/sales.ts):
-`acoblament`, `rodet` i `filtre` (la bomba), `filtre0..2` (els tres selectors de la ràdio, que giren) i `agulla` (la del soroll), que fa proa.py, `valvula0..4`
-(els volants), `armariPorta`, `caixaEines`, `purgaA` i `purgaB`. Totes en coordenades del món i en repòs.
+`acoblament`, `rodet` i `filtre` (la bomba), `filtre0..2` (els tres selectors de la ràdio, que giren) i `agulla` (la del soroll), que fa proa.py, `armariPorta`, `caixaEines`, `purgaA` i `purgaB`; i les del túnel, que hi posa tunel.py. Totes en coordenades del món i en repòs.
 
 La bomba: una bomba peristàltica (de mànega): el motor, l'acoblament de mordasses, el reductor i el capçal obert, amb la mànega fent la volta i el
 rotor amb els dos rodets; a la sortida, el filtre. El que es toca va pintat de taronja de taller (l'aranya de l'acoblament, el tap del rodet i el
@@ -23,9 +22,8 @@ from textos import text as txt
 GB = Matrix(((1, 0, 0, 0), (0, 0, -1, 0), (0, 1, 0, 0), (0, 0, 0, 1)))      # del joc (x, y amunt, z cap a la càmera) a Blender
 V = Vector
 EIX = {'x': (1, 0, 0), 'y': (0, 1, 0), 'z': (0, 0, 1)}
-FIXES = {k: [] for k in ('bomba', 'radio', 'butaques', 'manometre', 'trapa', 'valvules', 'contenidors', 'boca', 'vestidors', 'armari', 'magatzem', 'carro', 'purga', 'cabina6')}
-PECES = {k: [] for k in ('acoblament', 'rodet', 'filtre', 'filtre0', 'filtre1', 'filtre2', 'agulla', 'agullaBomba', 'valvula0', 'valvula1', 'valvula2', 'valvula3', 'valvula4',
-                         'armariPorta', 'caixaEines', 'purgaA', 'purgaB')}
+FIXES = {k: [] for k in ('bomba', 'radio', 'butaques', 'manometre', 'trapa', 'contenidors', 'vestidors', 'armari', 'magatzem', 'carro', 'purga', 'cabina6')}
+PECES = {k: [] for k in ('acoblament', 'rodet', 'filtre', 'filtre0', 'filtre1', 'filtre2', 'agulla', 'agullaBomba',                         'armariPorta', 'caixaEines', 'purgaA', 'purgaB')}
 
 
 def R(a, eix='z'): return Matrix.Rotation(a, 4, V(EIX[eix]))
@@ -305,24 +303,6 @@ def trapa():
     en(None)
 
 
-def valvules():
-    """Les cinc vàlvules de la mànega (a la paret z 2,2, entre tram i tram): el tub que puja, el cos, el bonet, la tija i el volant (una peça)."""
-    on = FIXES['valvules']
-    for i in range(5):
-        x, y, z = 10 + i * 12 + 1.1, 1.05, 2.2; enc = i in (1, 3)
-        tubx([(x - .34, 0, z + .07), (x - .34, y, z + .07), (x - .13, y, z + .07)], .045, 'ferro', on, rodo=.1, n=14)
-        tubx([(x + .13, y, z + .07), (x + .34, y, z + .07), (x + .34, 2.05, z + .07)], .045, 'ferro', on, rodo=.1, n=14)
-        for xx, yy in ((x - .34, .45), (x - .34, .8), (x + .34, 1.65)): caixa((xx, yy, z + .03), (.13, .03, .08), 'ferro', on); anell((xx, yy - .03, z + .07), .045, .06, .06, 'ferro', on, 'y', 16)
-        for s_ in (-1, 1):
-            rev((x + s_ * .13, y, z + .07), [(0, 0), (.075, 0), (.075, .022), (0, .022)], 'ferro', on, (s_, 0, 0), 20)
-            for k in range(4): a = k * math.pi / 2 + math.pi / 4; hexa((x + s_ * .152, y + .06 * math.cos(a), z + .07 + .06 * math.sin(a)), .011, .01, 'acer', on, (s_, 0, 0))
-        rev((x - .11, y, z + .07), [(0, 0), (.05, 0), (.085, .05), (.085, .17), (.05, .22), (0, .22)], 'ferro', on, 'x', 28)      # el cos
-        rev((x, y, z + .1), [(0, 0), (.06, 0), (.06, .025), (.045, .03), (.035, .06), (0, .06)], 'ferro', on, 'z', 24)               # el bonet
-        rev((x, y, z + .155), [(0, 0), (.014, 0), (.014, .05), (0, .05)], 'acer' if not enc else 'rovell', on, 'z', 12)
-        en(None); L = PECES['valvula' + str(i)]
-        roda_maniobra((x, y, z + .18), .13, 'rovell' if enc else 'vermell', L, 3)
-
-
 def contenidors():
     """La cara de les portes dels vuit contenidors de davant (la bodega, z 3,25): pals, cantoneres, les dues fulles amb nervis, les barres i les frontisses."""
     on = FIXES['contenidors']; h, z = 2.1, 3.25
@@ -345,24 +325,6 @@ def contenidors():
             caixa((cx + dx + .03 * (1 if dx > 0 else -1), .8, z + .075), (.035, .3, .03), 'ferro', on, bis=.008)
             caixa((cx + dx, .97, z + .07), (.05, .04, .035), 'ferro', on, bis=.008)
         caixa((cx, 1.06, z + .02), (.012, 1.86, .012), 'negre', on, bis=0)
-
-
-def boca():
-    """La boca de l'acoblament a Nimbus (c = (80, 0,75, 3,1), al llarg de x): el tub, la brida amb cargols, el forat, els peus, la placa i la tapa oberta."""
-    on = FIXES['boca']; c = V((80, .75, 3.1)); en(Matrix.Translation(c))
-    rev((0, 0, 0), [(.55, 0), (.62, 0), (.62, .87), (.75, .87), (.75, .97), (.55, .97), (.55, 0)], 'nimbus', on, 'x', 64, False, False)
-    rev((-.4, 0, 0), [(0, 0), (.56, 0), (.56, .02), (0, .02)], 'negre', on, 'x', 48)
-    for k in range(16): a = k * math.tau / 16; hexa((.97, .68 * math.cos(a), .68 * math.sin(a)), .028, .022, 'acer', on, 'x')
-    for z in (-.45, .45): caixa((.45, -.64, z), (.16, .22, .1), 'nimbus_t', on, bis=.012)
-    caixa((1.6, -.744, 0), (1.4, .012, 1.9), 'franja', on, bis=0)
-    rev((1.0, -.2, -.78), [(0, 0), (.06, 0), (.06, .4), (0, .4)], 'acer', on, 'y', 14)
-    en(Matrix.Translation(c + V((1.0, 0, -.78))) @ R(1.9, 'y'))
-    rev((0, 0, .75), [(0, 0), (.72, 0), (.72, .12), (0, .12)], 'nimbus', on, 'x', 64)
-    rev((.12, 0, .75), [(0, 0), (.5, 0), (.5, .1), (0, .1)], 'nimbus_t', on, 'x', 48)
-    for k in range(16): a = k * math.tau / 16; hexa((.0, .64 * math.cos(a), .75 + .64 * math.sin(a)), .025, .03, 'acer', on, (-1, 0, 0))
-    en(Matrix.Translation(c + V((1.0, 0, -.78))) @ R(1.9, 'y') @ Matrix.Translation(V((.24, 0, .75))) @ R(math.pi / 2, 'y'))
-    roda_maniobra((0, 0, 0), .26, 'acer', on, 4)
-    en(None)
 
 
 def roba(files, mat, on, tapa=None):
@@ -733,7 +695,7 @@ def cabina6():
 
 def fes():
     mats(); bomba(); manometre(); banc_adaptador(); cabina6()
-    trapa(); valvules(); contenidors(); boca(); granotes(); vestidors(); armari(); magatzem(); carro(); purga()
+    trapa(); contenidors(); granotes(); vestidors(); armari(); magatzem(); carro(); purga()
     print('cantimplora', {k: len(v) for k, v in {**FIXES, **PECES}.items()}, flush=True)
 
 

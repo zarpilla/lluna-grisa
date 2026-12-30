@@ -345,8 +345,8 @@ agafar la barca), plaça, teulada de l'escola i raig. `&tros=porta` comença amb
 
 ## La part 5, l'epíleg «Setze» (`?inici=epileg`)
 
-Una escena sense res a fer, a `src/gris/epileg/main.ts`, a la Cantimplora de la part 2 (`cisterna/sales.ts`, amb el seu acabat): totes dues entren per la
-mànega, la Kessel fa l'última broma (a negre), la Vet torna a posar el rodet, el Moll 7 a la ràdio, l'Iri penja la banderola a la cabina, de costella a costella per davant de dues finestres, i els
+Una escena sense res a fer, a `src/gris/epileg/main.ts`, a la Cantimplora de la part 2 (`cisterna/sales.ts`, amb el seu acabat): totes dues entren pel
+túnel d'acoblament, la Kessel fa l'última broma (a negre), la Vet torna a posar el rodet, el Moll 7 a la ràdio, l'Iri penja la banderola a la cabina, de costella a costella per davant de dues finestres, i els
 crèdits (`ui.credits` a `ca.json`; hi ha d'haver els autors CC-BY de la roba). El botó «La vall» porta al pla final, `?inici=negada-vol&tros=epileg`:
 la barca a la teulada de l'escola, la corda de les banderoles i el raig, i «Fi».
 
@@ -383,9 +383,13 @@ les preguntes d'interfon). S'hi arriba amb el botó «Continua amb la Vet» del 
 (`lluna-grisa-cisterna`, a `desa.ts`).
 
 - **La Cantimplora:** el filtre de la ràdio (tres peces; l'agulla diu quantes en són bones), el Moll 7, la ruta, la bomba (cal treure un rodet,
-  no l'acoblament: ho diu la placa) i la tornada. La trapa de la mànega no s'obre fins que tot és fet.
-- **La mànega:** cinc trams de 12 m. Cada tram fa una purga cada 11 s (3 s de llum vermella i 3 d'aigua). La vàlvula del tram l'atura, però la 2a
-  i la 4a són encallades: aquells trams s'han de passar entre purga i purga. Si l'agafa, torna a la cambra de vàlvula d'abans.
+  no l'acoblament: ho diu la placa) i la tornada. La trapa del túnel no s'obre fins que tot és fet.
+- **El túnel d'acoblament** (2026-12-30, tasca 1879; abans, una mànega amb vàlvules i purgues): `src/gris/cisterna/tunel.ts`, de x 40 a 80, rodó, amb la mànega de l'aigua
+  a la paret del fons i tres portes. A la unió (x 60) es gira la roda i es connecta la mànega; la Kessel diu que no surtin i, després, que hi vagi algú a signar el retard, i
+  obre la porta. A la de Nimbus es tria el motiu (el curt). A dins, la porta es tanca i compta una visita, i la dels vestidors no s'obre mentre n'hi ha: se signa a la
+  finestreta i, quan l'ombra es gira, s'obre i es tanca la porta sense passar-hi. `e.unio`, `e.crida`, `e.motiu`, `e.entrat` i `e.signat` diuen on és.
+  `models/tunel.py` (el crida `cisterna.py`) en fa el model, amb les mateixes mides: el tub, a l'atles `manega`; el que es mou, a `peces.glb`, en repòs (portes tancades
+  i mànega connectada).
 - **Nimbus:** la granota del cistell de les brutes i la caixa d'eines, la porta del passadís (interfon), l'adaptador del magatzem (tres cables:
   les potes de la vella, en l'ordre de la placa de la 6), el cap de torn (pregunta en entrar a comptadors i diu «disset» quan contesta una porta),
   el quadre de torns, les vàlvules A i B de la purga (cada 14 s), i la revisió del control a l'hangar. Una resposta dolenta fa venir el
@@ -399,8 +403,7 @@ les preguntes d'interfon). S'hi arriba amb el botó «Continua amb la Vet» del 
   mateixa planta i les mateixes mides (si es toca una, també l'altra), el que topa, el que es veu a fora, i els botons i les pantalletes que es mouen; on va
   cada un ho escriu `proa.py` a `public/cisterna/llumets.json`. L'epíleg hi col·loca les escenes amb `marc(s)` i `davant(s, d, y)`.
 - **L'acabat** (tasca 1411): `models/cisterna.py` fa servir `models/sales.py` (el de la presa) amb els seus materials i llums, i cou
-  `public/cisterna/` (`npm run cisterna`; només uns atles, `-- --nomes proa,cantimplora`): la cabina, a part (a dalt), la Cantimplora (verd de vaixell i llum càlida), la mànega (lona i llums
-  petits) i Nimbus (panells nets i llum freda). Les caixes surten de `models/cisterna.json`, que fa `npx tsx models/caixes-cisterna.mts`
+  `public/cisterna/` (`npm run cisterna`; només uns atles, `-- --nomes proa,cantimplora`): la cabina, a part (a dalt), la Cantimplora (verd de vaixell i llum càlida), el túnel (lona i cèrcols) i Nimbus (panells nets i llum freda). Les caixes surten de `models/cisterna.json`, que fa `npx tsx models/caixes-cisterna.mts`
   sense navegador: s'ha de refer si canvien les caixes fixes de `cisterna/sales.ts`. Al joc el posa `AcabatSales` (`presa/acabat.ts`, amb la
   carpeta `cisterna`). La tecla **G** el compara amb les caixes grises, `?gris` les deixa grises, i al pròleg la llum cuita baixa.
 
