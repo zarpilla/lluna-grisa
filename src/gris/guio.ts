@@ -185,9 +185,24 @@ export class Guio {
     if (!this.vist.has('passada') && !this.vist.has('ron-1a')) { this.vist.add('ron-1a'); void this.veus.comenta('i-pas1'); return; }      // (1872) en bici, el primer motor que sent no és «un altre cop»
     const l = (['i-ron1', 'i-ron2', 'i-ron3'] as const).find((x) => !this.vist.has(x)); if (l) { this.vist.add(l); void this.veus.comenta(l); }
   }
+  /** Un avís ben visible (T.ui.avisos, #avis): se'n va lluny, i el que li falta és allà d'on ve. Hi pot anar igualment; el rètol surt en allunyar-se,
+   *  un altre cop si continua, i es torna a armar quan hi torna. */
+  avis_: keyof typeof T.ui.avisos | null = null; private avisFins = 0; private readonly avisN: Partial<Record<keyof typeof T.ui.avisos, number>> = {};
+  private pasAvis(b: THREE.Vector3): void {
+    const f = this.fase, dN = Math.hypot(b.x - NAU.x, b.z - NAU.z), dP = Math.hypot(b.x - POBLE.x, b.z - POBLE.z), n = this.avisN;
+    if (dN < 25) n.nau = n.munta = 0; if (dP < 45) n.valvula = n.goma = 0;
+    const nau = f === 'munta' || f === 'engega' ? 'munta' as const : this.aviat ? 'nau' as const : null;
+    const cas = nau ?? (f === 'poble' && !this.sobre.has('bona') && !this.sobre.has('seca') && n.valvula !== undefined ? 'valvula' as const : f === 'goma' && this.fuita && this.esc.goma && dN < 200 ? 'goma' as const : null);
+    const nivell = !cas ? 0 : nau ? (dN > 150 ? 2 : dN > 60 ? 1 : 0) : dP > 75 ? 1 : 0;
+    if (this.avis_ && (this.avis_ !== cas || !nivell || this.t > this.avisFins)) this.avis_ = null;
+    if (!cas || nivell <= (n[cas] ?? 0) || this.intro || this.vista || this.negre || this.veus.triant.length) return;
+    n[cas] = nivell; this.avis_ = cas; this.avisFins = this.t + 9; this.so.to(520, 390, 0.35, 0.12);
+    if (nau && nivell === 1) void this.veus.comenta(!this.converses ? 'i-lluny' : nau === 'munta' ? 'v-lluny-munta' : 'v-lluny');      // la Vet, per l'altaveu de la nau; si encara no han parlat, l'Iri mateixa
+  }
   /** (1872) Un recordatori que ara no seria cert, o que parlaria del que encara no ha vist: un altre en lloc seu, o cap (null). */
   recordatori(id: string): string | null {
     const v = this.vist, E = this.esc, sap = v.has('portaAula') || v.has('escola') || E.roda || E.oberta;
+    if (!this.converses && this.fase === 'nau' && id.endsWith('-v')) return null;      // (la Vet encara no sap que hi és)
     if (id === 'rc-nbarca-on-i') return this.p3?.vist.has('frega') ? id : null;
     if (id === 'rc-valvula-on-i') return v.has('gota') ? id : 'rc-valvula-on0-i';
     if (id === 'rc-escola-on-i') return sap ? id : null;
@@ -1034,6 +1049,7 @@ export class Guio {
     if (this.fase === 'poble' && aLaNau && !this.radio && (this.sobre.has('bona') || (this.sobre.has('seca') && !this.provaSegona))) void this.segona();
     this.cridaMoto(dt, aLaNau);
     if (this.provaSegona && !aLaNau) this.provaSegona = false;      // (si torna amb la del ganxo i prou, la Vet li ho torna a preguntar)
+    this.pasAvis(b);
     // les fites del camí (1371): la primera vegada que hi passa, l'Iri en diu alguna cosa; a l'acte 3, quan hi torna, sonen els altaveus
     if (zona === 'fora' && !this.veus.parlant && !this.vista && !this.intro && !this.ombra && this.finalT < 0) for (const f of FITES) {
       const kessel = f.k && (this.fase === 'acte3' || this.fase === 'porta'), id = kessel ? 'k-' + f.id : f.id; if (this.radio && !kessel) continue;      // (1872: els altaveus, encara que la Vet la senti; des de l'antena la ràdio sempre hi és i no sonaven mai)

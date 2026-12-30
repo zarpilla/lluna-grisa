@@ -343,6 +343,12 @@
     "actes": { "nau": ["La nau i el poble", "l'Iri"], "antena": ["L'antena i l'escola", "l'Iri"], "desguas": ["El desguàs", "l'Iri"], "fugida": ["La fugida", "l'Iri"] },
     "temps": { "titol": "El temps de cada tros", "parts": { "vall": "La vall", "cisterna": "La cisterna", "negada": "La vall negada", "terminal": "La terminal", "hangar": "L'hangar", "vol": "El vol", "epileg": "La Cantimplora" }, "presa": "Dins de la presa", "vol": "De Cabal fins al raig", "epileg": "De la mànega a la finestra" },
     "recordaQ": "una pista",
+    "avisos": {
+      "nau": ["No marxis encara", "Primer has de saber què li falta, a la nau. El poble és lluny, i sense saber-ho hauries de tornar."],
+      "munta": ["No marxis encara", "Ja tens la vàlvula. Munta-la i engega la nau."],
+      "valvula": ["Encara no tens cap vàlvula", "La nau és lluny, i sense la vàlvula hauries de tornar al poble."],
+      "goma": ["Encara et falta la goma", "Sense la goma no pots tapar el dipòsit de la nau. És al poble."]
+    },
     "tramsHangar": {"buidar": "Buidar", "cursa": "La cursa", "paper": "El paper"},
     "ajudaHangar": "Ratolí: mirar · <b>WASD</b>: moure's · <b>Maj</b>: córrer (<b>Bloq Maj</b>: sempre)<br><b>E</b>: tocar i passar el text · <b>1–4</b>: triar què dir · <b>Q</b>: una pista · <b>Esc</b>: pausa i controls<br>El joc canvia sol entre l'Iri i la Vet."
   },
@@ -767,6 +773,9 @@
     "v-que-fa": ["vet", "Ja en parlarem. Passo per sobre i aviat et perdré. Què fa, la nau?"],
     "v-que-mes": ["vet", "I què més?"],
     "v-acaba": ["vet", "Ja és alguna cosa. Acaba de mirar-te-la amb calma i m'ho dius tot."],
+    "v-lluny": ["vet", "Iri! On vas? Primer mira't bé la nau. És molt important que em diguis què li falta."],
+    "v-lluny-munta": ["vet", "Iri, torna! Tens la vàlvula a la mà. Munta-la, i després ja passejaràs."],
+    "i-lluny": ["iri", "No hauria de marxar encara. Primer he de saber què li falta, a la nau."],
     "v-torna-hi": ["vet", "Torno a ser-hi, però per poc. Què fa?"],
     "v-torna-hi2": ["vet", "Ja et sento. Digue'm, de pressa."],
     "v-torna-hi3": ["vet", "Altra vegada aquí. Què has vist?"],
