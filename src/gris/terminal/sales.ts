@@ -209,7 +209,7 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
   for (const x of MOLLS) { solta(x + 2.95, x + 3.65, 0, 4, 0, 0.7, FERRO).mesh.visible = false; solta(x + 5.65, x + 6.35, 0, 4, 0, 0.5, FERRO).mesh.visible = false; }
   // els molls: una plataforma i el número a terra; les guardes (models/guarda.glb), dretes, i el 4 buit
   const guardes: (THREE.Object3D | null)[] = MOLLS.map(() => null);
-  MOLLS.forEach((x, i) => { cx(x - 4.5, x + 4.5, 0, 0.15, 3, 12.5, '#61666a');      /* (s'hi puja: si no, la Vet hi caminava amb les botes enfonsades) */ placa(scene, numMoll(i), V(x, 0.012, 13.5), 1.2, 1.2, { px: 420, rx: -Math.PI / 2, fons: '#c9a43a', tinta: '#23211e' }); });
+  MOLLS.forEach((x, i) => { cx(x - 4.5, x + 4.5, 0, 0.15, 3, 12.5, '#61666a');      /* (s'hi puja: si no, la Vet hi caminava amb les botes enfonsades) */ solta(x - 4.5, x + 4.5, 0, 0.15, 12.5, 12.8, FERRO).mesh.visible = false;      /* (la vora de fora, que surt 0,3) */ placa(scene, numMoll(i), V(x, 0.012, 13.5), 1.2, 1.2, { px: 420, rx: -Math.PI / 2, fons: '#c9a43a', tinta: '#23211e' }); });
   // (1692) la vora de les plataformes: a l'acabat és negra (la càmera d'abans no la veia)
   { const v: { nom: string; pare: THREE.Object3D; grisos: [] }[] = [], vora = (nom: string, x: number, z: number, gir: number) => { const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = gir; scene.add(g); v.push({ nom, pare: g, grisos: [] }); };
     for (const x of MOLLS) { vora('voraF', x, 3, Math.PI); vora('voraF', x, 12.8, 0);      /* (amb la franja de perill, que surt 0,3 enfora) */ for (const s of [-1, 1]) vora('voraL', x + s * 4.5, 7.75, s * Math.PI / 2); }
