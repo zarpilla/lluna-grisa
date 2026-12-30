@@ -1319,7 +1319,7 @@
     "rc-hcursa-on-i": ["iri", "La reixa és aquí, als meus peus. Alguna cosa d'aquesta cambra la deu poder tapar."],
     "rc-hcursa-q-i": ["iri", "Iri, respira. Mira-t'ho a poc a poc, encara que hi hagi pressa."],
     "rc-hfinal-que-v": ["vet", "Ja hi som, Iri. L'últim pas, i fora d'aquí."],
-    "rc-hfinal-on-v": ["vet", "L'escotilla del moll 4, i el rètol de la barana. Tot és aquí."],
+    "rc-hfinal-on-v": ["vet", "El moll 4. Tot és aquí, no cal anar més lluny."],
     "rc-hfinal-q-v": ["vet", "Vet, l'Iri t'espera. Torna-t'ho a mirar, que és aquí mateix."],
     "te-p1": ["taller", "Llançadora 6. Prova de vol després de reparació. Al taller. Gràcies."],
     "te-p2": ["vet", "Al taller. On, si no?"],
@@ -1455,6 +1455,8 @@
     "ha-baixa": ["iri", "Baixa. Ja no em mullo els peus."],
     "ha-pg0": ["iri", "Aquí dins també hi ha un quadre. Nivell zero, pressió sí, i en petit: «la purga es demana des de dins»."],
     "ha-quadre0": ["retol", "NIVELL 0 · PRESSIÓ: SÍ · NO OBRIR. LA PURGA ES DEMANA DES DE DINS."],
+    "ha-quadre1": ["retol", "NIVELL 0 · PRESSIÓ: NO · NO OBRIR."],
+    "ha-quadre1-v": ["vet", "Zero, diu. I l'Iri, amb l'aigua cames amunt."],
     "ha-pg1": ["vet", "Diu que ho has de fer tu. Des de dins."],
     "ha-pg2": ["iri", "A dins no hi ha ningú, se suposa."],
     "ha-pg3": ["vet", "Doncs demana-ho fluixet."],
@@ -1754,6 +1756,7 @@
     "ha-volta": "La porta està tancada. Hi puc passar pel costat, per la passera de dalt.",
     "ha-roda": "La roda. Fins que no giri més.",
     "ha-final": "Nivell que diem: zero. El precinte.",
+    "ha-final0": "L'Iri ja ha buidat la cambra. Al moll 4, a veure què diu ara el quadre.",
     "ha-paper": "Una guarda revisada… El rètol ho diu."
   },
   "tries": {

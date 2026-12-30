@@ -37,7 +37,7 @@ const GRUPS: Record<string, string[]> = {
   tmoll: ['te-targeta', 'te-existencies', 'te-existencies0', 'te-canal', 'te-moll3'],
   hpurga: ['ha-quadre', 'ha-comporta', 'ha-tornaq', 'ha-buida', 'ha-embus', 'ha-purga'],
   hcursa: ['ha-precinte', 'ha-reixa', 'ha-cursa', 'ha-volta', 'ha-roda', 'ha-bomba'],
-  hfinal: ['ha-final', 'ha-paper'],
+  hfinal: ['ha-final0', 'ha-final', 'ha-paper'],
 };
 /** (1622) A la cisterna, la terminal i l'hangar, l'«acte» és el grup de la pista d'ara: el nom que han de donar com a `acte()`. */
 export const grupDe = (pista: string | null): string | null => (pista ? Object.keys(GRUPS).find((g) => GRUPS[g].includes(pista)) ?? null : null);

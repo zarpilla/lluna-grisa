@@ -159,7 +159,7 @@ async function canvi(q: Qui): Promise<void> {
 const ON_PISTA: Partial<Record<keyof typeof T.pistes, () => THREE.Vector3>> = {
   'ha-quadre': () => QUADRE, 'ha-buida': () => QUADRE, 'ha-tornaq': () => QUADRE, 'ha-embus': () => REIXA, 'ha-bomba': () => BOMBA, 'ha-comporta': () => s.comportes[MOLL_IRI].roda.position, 'ha-purga': () => PURGA,
   'ha-precinte': () => s.ESCOTILLA, 'ha-reixa': () => REIXA, 'ha-cursa': () => s.comportes[MOLL_IRI].roda.position, 'ha-volta': () => s.LECTOR.clone().setX(92.6),
-  'ha-roda': () => s.comportes[MOLL_IRI].roda.position, 'ha-final': () => s.ESCOTILLA, 'ha-paper': () => RETOL,
+  'ha-roda': () => s.comportes[MOLL_IRI].roda.position, 'ha-final': () => s.ESCOTILLA, 'ha-final0': () => QUADRE, 'ha-paper': () => RETOL,
 };
 const recorda = Q.has('bot') ? null : new Recordatori({
   acte: () => (e.fase === 'final' || e.fase === 'surt' ? null : grupDe(pista())), fita: () => `${e.fase}|${e.qui}|${pista()}|${fet.size}`, pos: () => actiu().pos, vet: () => e.qui === 'vet',
@@ -204,6 +204,7 @@ a('quadre', 'vet', () => 'haQuadre', QUADRE, () => true, () => {
   if (e.fase === 'purgaV') { void purgaV(); return; }
   if (e.fase === 'nivell') { fet.add('q3'); C('ha-quadre3', 'ha-quadre3-v'); return; }
   if (e.fase === 'paper') { void motiu(); return; }
+  if (['tapa', 'cursa', 'roda', 'bomba'].includes(e.fase)) { C('ha-quadre1', 'ha-quadre1-v'); return; }      // (1878) després de la purga, la placa diu que no hi ha pressió
   C(e.nivell > 0 ? 'ha-quadre' : e.fase === 'precinte' ? 'ha-pg5' : 'ha-quadre0');
 }, 1.5);
 a('precinte', 'vet', () => 'haPrecinte', s.ESCOTILLA, () => e.fase !== 'paper', () => {
@@ -433,7 +434,7 @@ function pista(): keyof typeof T.pistes | null {
     case 'tapa': return e.qui === 'iri' ? 'ha-reixa' : null;
     case 'cursa': return baixa(e.porta) && actiu().pos.x > 92 ? 'ha-volta' : 'ha-cursa';
     case 'roda': return 'ha-roda';
-    case 'nivell': return 'ha-final';
+    case 'nivell': return fet.has('q3') ? 'ha-final' : 'ha-final0';
     case 'paper': return 'ha-paper';
     default: return null;
   }
@@ -471,7 +472,7 @@ function mou(dt: number): void {
   if (entra) {
     const cop = 0.5 + 0.5 * Math.sin(e.t * 4);                                                                // entra a cops
     e.h = Math.min(1.25, e.h + dt * (e.tapada ? 0.025 : 0.1 * cop));
-    if (e.fase === 'cursa' || e.fase === 'roda') { const n = e.h > 1.1 ? 4 : e.h > 0.75 ? 3 : e.h > 0.42 ? 2 : 1; if (n > e.compta && !veus.parlant) { e.compta = n; C(('ha-n' + n) as Linia); }
+    if (e.fase === 'cursa' || e.fase === 'roda') { const n = e.h > 1.1 ? 4 : e.h > 0.75 ? 3 : e.h > 0.42 ? 2 : 1; if (n > e.compta && !veus.parlant) { e.compta++; C(('ha-n' + e.compta) as Linia); }      // (1878: un tram darrere l'altre, que si no podia començar per «quinze»)
       // (1782) si la Vet triga: el llum del casc falla, l'Iri perd el compte, i al final no contesta. No es perd res, però la trobada ho recorda
       if (e.compta >= 4 && e.tard < 3 && !veus.parlant && (e.tardT += dt) > [9, 21, 34][e.tard]) C((['ha-n5', 'ha-n6', 'ha-n7'] as const)[e.tard++]); }
   }
