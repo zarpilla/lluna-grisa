@@ -350,7 +350,7 @@ export class Guio {
     a('barcaBaixa', 'barcaBaixa', ba.on, 'fora', () => !!(this.baixada = ba.baixada()), () => { if (this.baixada) ba.baixa(this.baixada); }, 3); marcaBarca();
 
     const p = casa.portaCasa.mesh.position.clone().add(new THREE.Vector3(0.55, 0, 0));
-    a('portaFora', 'portaFora', p.clone().add(new THREE.Vector3(0, 0, 0.9)), 'fora', () => !this.vist.has('portaOberta'), () => { this.so.cop(200, 0.15, 0.4); this.veu('porta', 'i-porta', 'i-porta2'); }, 2.6, [0.6, 1.1, 0.2], 0, p.clone().setY(CASA.y + 1.05));
+    a('portaFora', 'portaFora', p.clone().setY(CASA.y + 1.05), 'fora', () => !this.vist.has('portaOberta'), () => { this.so.cop(200, 0.15, 0.4); this.veu('porta', 'i-porta', 'i-porta2'); }, 2.0, [0.6, 1.1, 0.2]);      // (1868: el punt era 0,9 m davant de la porta; des del graó, l'Iri el tenia a l'esquena i s'hi girava)
     a('portaDins', 'portaDins', p, 'cuina', () => !this.vist.has('portaOberta'), () => {
       casa.portaCasa.mesh.rotation.y = -1.9; casa.portaCasa.solida(false);
       this.so.cop(300, 0.7, 0.4); this.veu('portaOberta', 'i-baldo');
