@@ -91,11 +91,11 @@ const sabTot = () => e.sirena && e.aigua && e.registre;
 // ---- Les tecles ----
 // (1622) els recordatoris (recordatori.ts): si fa estona que no avança i és lluny del que diu la Q, la Vet es recorda el pla (la ràdio, només als racons)
 const ON_PISTA: Partial<Record<keyof typeof T.pistes, () => THREE.Vector3>> = {
-  'te-interfon': () => s.INTERFON_T, 'te-surt': () => V(23, 1, 3), 'te-lavabo': () => V(26, 1, 3), 'te-sirena': () => V(59.4, 1, 5.05), 'te-canal': () => V(59.4, 1, 5.05), 'te-registre': () => s.REGISTRE,
-  'te-quadre': () => V(54.5, 1.3, 0.5), 'te-targeta': () => V(49.9, 1, 1.6), 'te-existencies': () => V(59.4, 1, 5.05), 'te-moll3': () => V(MOLLS[MOLL_IRI], 0, 11.5),
+  'te-interfon': () => s.INTERFON_T, 'te-surt': () => V(23, 1, 3), 'te-lavabo': () => V(26, 1, 3), 'te-sirena': () => V(59.4, 1, 5.05), 'te-sirena0': () => V(34.5, 1.45, 0.25), 'te-canal': () => V(59.4, 1, 5.05), 'te-registre': () => s.REGISTRE,
+  'te-quadre': () => V(54.5, 1.3, 0.5), 'te-targeta': () => V(49.9, 1, 1.6), 'te-existencies': () => V(59.4, 1, 5.05), 'te-existencies0': () => V(59.4, 1, 5.05), 'te-moll3': () => V(MOLLS[MOLL_IRI], 0, 11.5),
 };
 const recorda = Q.has('bot') ? null : new Recordatori({
-  acte: () => (e.fase === 'final' ? null : grupDe(pista())), fita: () => `${e.fase}|${pista()}|${fet.size}`, pos: () => bruna.pos, vet: () => true,
+  acte: () => (e.fase === 'final' ? null : grupDe(pista())), fita: () => `${e.fase}|${pista()}|${fet.size}`, pos: () => bruna.pos, vet: () => true, versio: (id) => (id !== 'rc-tmoll-on-v' ? id : e.targeta ? 'rc-tmoll-on3-v' : e.pinca ? 'rc-tmoll-on2-v' : id),
   objectiu: () => { const p = pista(); return p ? { text: p, on: ON_PISTA[p]?.() ?? null } : null; },
   ocupat: () => ocupada || negre || acabat || sup.t >= 0 || tempsJoc() < pistaFi || document.body.classList.contains('targeta'),
 }, veus, DESA);
@@ -202,7 +202,7 @@ async function primeraRadio(): Promise<void> {
 const XERRA: Linia[][] = [['te-i-bomba'], ['te-i-fred'], ['te-i-gana']];      // (1772, 1778) el poble i l'aigua que puja ja no són aquí: es diuen sempre, al lavabo i en tornar de fora
 a('radio', () => 'teRadio', bruna.pos, () => e.radio && RACONS.includes(zonaAra), () => void parla(), 0.5);
 async function parla(): Promise<void> {
-  ocupada = true; if (e.xerra < XERRA.length) await veus.diu(...XERRA[e.xerra++]); else await veus.diu('te-r-res'); ocupada = false;
+  ocupada = true; if (e.xerra < XERRA.length) await veus.diu(...XERRA[e.xerra++]); else await veus.diu(fet.has('dos') ? 'te-r-res2' : 'te-r-res'); ocupada = false;
 }
 
 /**
@@ -225,8 +225,8 @@ a('foraC', () => 'teFora', V(59.4, 1, 5.05), () => zonaAra === 'comptadors' && (
 
 // ================= Acte 2 · Escoltar =================
 // (2026-12-24) les sirenes i les comportes es manen des de fora (cabal/main.ts): aquí només hi queda el rètol
-let tocades = 0; const deFora = () => C((['te-fora', 'te-fora2', 'te-fora3'] as const)[Math.min(tocades++, 2)]);      // (1768) el rètol sencer, només el primer cop
-a('sirenes', () => 'teSirena', V(34.5, 1.45, 0.25), () => e.radio, () => C('te-fora'), 1.6);
+const deFora = () => C('te-fora2');      // (1877) no diu que s'obrin des de fora: a l'hangar les obre a mà
+a('sirenes', () => 'teSirena', V(34.5, 1.45, 0.25), () => e.radio, () => { fet.add('fora-r'); C('te-fora'); }, 1.6);
 s.comportes.forEach((c, i) => a('comporta' + i, () => 'teComporta', c.roda.position, () => true, () => deFora(), 0.9));
 a('sortida', () => 'teComporta', s.sortida.roda.position, () => true, () => deFora(), 0.9);
 // comptadors: el registre, l'ombra dels nivells i el quadre de torns
@@ -239,7 +239,7 @@ a('registre', () => 'teRegistre', s.REGISTRE, () => e.radio, () => {
 }, 1.3);
 a('nivells', () => 'teOmbra', s.NIVELLS, () => e.radio && !e.nivells && !e.revisio, () => { e.nivells = true; void (async () => { ocupada = true; await veus.diu(DECISIO('marques') ? 'te-o-paper' : 'te-o-paper2'); await espera(0.5); await veus.diu('te-o1', 'te-o2', 'te-o3', 'te-o4'); ocupada = false; })(); }, 1.4);
 a('quadre', () => 'teQuadre', V(54.5, 1.3, 0.5), () => e.radio && !e.revisio, () => {
-  if (!sabTot()) { C('te-q-no'); return; }
+  if (!sabTot()) { C(e.sirena && e.aigua ? 'te-q-no2' : 'te-q-no'); return; }
   if (sup.t >= 0 || ara < sup.calma) return;
   void (async () => { ocupada = true;
     // (1790) si la cisterna carregava brut (part 2), Manteniment és a Nimbus i no li pregunten res; si anava a raig fluix, abans ha passat el supervisor
@@ -280,8 +280,8 @@ function pista(): keyof typeof T.pistes | null {
   switch (e.fase) {
     case 'taller': return 'te-interfon';
     case 'serveis': return zonaAra === 'taller' ? 'te-surt' : 'te-lavabo';
-    case 'escolta': return !(e.sirena && e.aigua) ? 'te-sirena' : !e.registre ? 'te-registre' : 'te-quadre';
-    case 'revisio': return e.pinca ? 'te-existencies' : 'te-targeta';
+    case 'escolta': return !(e.sirena && e.aigua) ? (e.sirena || e.aigua || fet.has('fora-r') ? 'te-sirena' : 'te-sirena0') : !e.registre ? 'te-registre' : 'te-quadre';
+    case 'revisio': return e.pinca ? (e.nivells ? 'te-existencies' : 'te-existencies0') : 'te-targeta';
     case 'moll': return bruna.pos.x < 60 ? 'te-canal' : 'te-moll3';
     default: return null;
   }
@@ -300,13 +300,13 @@ const CAMERES: Record<Exclude<Zona, 'hangar'>, (p: THREE.Vector3) => { pos: THRE
 let saltaCam = false;
 /** Els comentaris en arribar a cada lloc, i la primera ràdio (al passadís, el soroll; al lavabo, la conversa). */
 function arriba(z: Zona): void {
-  if (e.fase === 'serveis' && z === 'passadis') un('soroll', () => { crida(); C('te-mg1', 'te-mg1-v', 'te-soroll'); });      // (1792) la busquen: aquí, amb vent, a comptadors, al barri, a la tempesta i al moll
+  if (e.fase === 'serveis' && z === 'passadis') un('soroll', () => { crida(); void veus.comenta('te-mg1', 'te-mg1-v').then(() => { if (zonaAra === 'passadis' && !ocupada) C('te-soroll'); }); });      // (1792) la busquen: aquí, amb vent, a comptadors, al barri, a la tempesta i al moll
   if (e.fase === 'serveis' && z === 'lavabo' && !ocupada) un('primera', () => void primeraRadio());
   if (z === 'canal' && e.radio) un('canal', () => C('te-c1', 'te-c-raco'));
-  if (z === 'comptadors' && e.sirena && e.aigua && !e.revisio && !ocupada && sup.t < 0 && !veus.parlant) un('dos', () => void (async () => { ocupada = true; await veus.diu('te-dos', 'te-i-puja', 'te-v-puja'); if (DECISIO('bomba-rodet') && llanterna) { await veus.diu('te-b-rodet', 'te-b-rodet-v'); ocupada = false; supervisor(); } ocupada = false; })());      // (1778) l'aigua que puja, abans que la Vet tingui pressa
+  if (z === 'comptadors' && e.sirena && e.aigua && !e.revisio && !ocupada && sup.t < 0 && !veus.parlant) un('dos', () => void (async () => { ocupada = true; await veus.diu('te-dos', 'te-i-puja', e.registre ? 'te-v-puja' : 'te-v-puja0'); if (DECISIO('bomba-rodet') && llanterna) { await veus.diu('te-b-rodet', 'te-b-rodet-v'); ocupada = false; supervisor(); } ocupada = false; })());      // (1778) l'aigua que puja, abans que la Vet tingui pressa
   if (z === 'taller' && e.taller && !ocupada && !veus.parlant && !fet.has('roda') && bruna.pos.x > 18.2) void miraRoda();
   if (z === 'comptadors' && llanterna && e.radio && !e.revisio && bruna.pos.x > 43.5 && !ocupada && sup.t < 0 && !veus.parlant) un('amaga', () => C('te-amaga'));      // (1674) abans que li faci falta
-  if (z === 'hangar') un('hangar', () => C('te-h1'));
+  if (z === 'hangar' && e.porta && bruna.pos.x > 92.6) un('hangar', () => C('te-h1'));
 }
 
 let supVe = false;
