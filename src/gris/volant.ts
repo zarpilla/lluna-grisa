@@ -35,13 +35,13 @@ export class Volant {
     const s = this.g; if (!s) return; s.t += dt; const { qui } = s, tros = (s.a - s.de) / s.n, i = Math.min(s.n - 1, Math.floor(s.t / CICLE)), u = s.t / CICLE - i, q = THREE.MathUtils.smoothstep(u, 0.26, 0.78);
     this.posa(s.de + tros * (i + q)); this.malla.updateWorldMatrix(true, false);
     const c = this.malla.localToWorld(this.pivot.position.clone()), n = this.o.eix.clone().transformDirection(this.malla.matrixWorld), cap = V(qui.pos.x - c.x, 0, qui.pos.z - c.z), lluny = cap.length(), ajaguda = Math.abs(n.y) > 0.7;
-    if (!s.sola && (qui.estat !== 'terra' || lluny > this.o.radi + 1.1)) { s.sola = true; qui.agafat = null; }
+    if (!s.sola && (qui.estat !== 'terra' || lluny > this.o.radi + 1.1)) { s.sola = true; qui.agafat = null; qui.agafaBaix = false; }
     if (!s.sola) {
       // la llanta, per on l'agafa: ajaguda, per la banda d'ella; dreta, per dalt
       const amunt = ajaguda ? cap.clone().normalize() : V(0, 1, 0), costat = n.clone().cross(amunt), g = tros * (q - 0.5);
-      qui.agafat = u < 0.8 ? c.clone().addScaledVector(amunt, this.o.radi * Math.cos(g)).addScaledVector(costat, this.o.radi * Math.sin(g)) : null;
+      qui.agafaBaix = c.y - qui.pos.y < 0.7; qui.agafat = u < 0.8 ? c.clone().addScaledVector(amunt, this.o.radi * Math.cos(g)).addScaledVector(costat, this.o.radi * Math.sin(g)) : null;
       const prou = ajaguda ? this.o.radi + 0.42 : 0.5; if (lluny > prou + 0.04) qui.arrossega(c.clone().addScaledVector(cap.normalize(), prou), dt); qui.giraCapA(c, 6);
     }
-    if (s.t >= s.n * CICLE) { if (!s.sola) qui.agafat = null; this.posa(s.a); this.g = null; s.fet(); }
+    if (s.t >= s.n * CICLE) { if (!s.sola) { qui.agafat = null; qui.agafaBaix = false; } this.posa(s.a); this.g = null; s.fet(); }
   }
 }

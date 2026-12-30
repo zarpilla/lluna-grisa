@@ -411,8 +411,8 @@ async function main() {
     const abans = bruna.pos.clone();
     bruna.quietaFixa = veus.parlant || veus.triant.length > 0;   // durant les converses, sense variants de quieta
     const aPeu = !bici.muntada && !barca.muntada && !moto.muntada;
-    let g = guio.finalT < 0 && aPeu ? graonsPorta(e, yawE) : null;
-    if (g === null && guio.finalT < 0 && aPeu) { g = graons(e, yawE); if (g !== null) escalaAra = GRAONS; }
+    let g = guio.finalT < 0 && aPeu && !bruna.anant ? graonsPorta(e, yawE) : null;
+    if (g === null && guio.finalT < 0 && aPeu && !bruna.anant) {      /* (si ja va cap a una cosa, l'escala no l'atura a mig camí) */ g = graons(e, yawE); if (g !== null) escalaAra = GRAONS; }
     // (1537) en pujar a la barca, la càmera va a l'aigua, a l'altra banda de la barca: des d'on era l'Iri (una teulada, un moll) quedava darrere la vora
     // (1617) pujant-hi a tocar de l'escola, la càmera sempre al cantó del llac, mirant la barca i la paret: si l'Iri ja era dins de la barca el primer
     // fotograma, la càmera es quedava on era, damunt de la teulada, i la teulada tapava la barca
@@ -556,7 +556,7 @@ async function main() {
     // ---- El que es llegeix ----
     accio = vol ? null : guio.tria(z);
     const A = el('accio'), diuL = !volta && !!guio.p3?.demanaLlum; if (diuL) { accio = null; if (A.dataset.s !== 'L') { A.dataset.s = 'L'; A.innerHTML = `<kbd>L</kbd> ${T.accions.nLlum}`; } }
-    if (!volta) A.classList.toggle('hi', (diuL || !!accio) && !(bici.muntada && bici.v > 2.5) && !(moto.muntada && moto.v > 2.5 && !moto.crida) && !pista && !veus.tapaAccio && !veus.triant.length && tempsJoc() > surt); /* mentre parlen, la E passa el text (1381) */ if (accio) {      /* amb la pista, el gravat parla sol (1379) */ const s = T.accions[accio.nom]; if (A.dataset.s !== s) { A.dataset.s = s; A.innerHTML = `<kbd>E</kbd> ${s}`; } }
+    if (!volta) A.classList.toggle('hi', (diuL || !!accio) && (!bruna.agafat || !!accio?.ja) && !(bici.muntada && bici.v > 2.5) && !(moto.muntada && moto.v > 2.5 && !moto.crida) && !pista && !veus.tapaAccio && !veus.triant.length && tempsJoc() > surt); /* mentre parlen, la E passa el text (1381) */ if (accio) {      /* amb la pista, el gravat parla sol (1379) */ const s = T.accions[accio.nom]; if (A.dataset.s !== s) { A.dataset.s = s; A.innerHTML = `<kbd>E</kbd> ${s}`; } }
     { const sp = guio.senyalPlat; senyal.style.opacity = sp === null ? '0' : '1'; if (sp !== null) { const n = Math.round(sp * 8), s = `${T.ui.senyal} ${'▮'.repeat(n)}${'▯'.repeat(8 - n)}`; if (senyal.textContent !== s) senyal.textContent = s; } }
     el('visera').classList.toggle('hi', guio.intro === 'visera'); if (guio.intro === 'visera' && frame % 6 === 0) pintaVisera(el('visera'), ara());
     { const a = guio.avis_, A = el('avis'); if (a && A.dataset.s !== a) { A.dataset.s = a; const [t, d] = T.ui.avisos[a]; A.innerHTML = `<b>${t}</b>${d}`; } A.classList.toggle('hi', !!a && !pista); }

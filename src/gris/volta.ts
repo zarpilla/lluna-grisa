@@ -92,6 +92,7 @@ export class Volta {
     // la Llavor, enfonsada a la plaça, amb la cua amunt
     const nau = l.nau.obj; nau.visible = true; nau.parent!.updateWorldMatrix(true, false); nau.position.copy(nau.parent!.worldToLocal(V(POBLE.x + 14, N - 2.1, POBLE.z + 2))); nau.rotation.x += 0.45;
     const G = vol.guarda;
+    if (tros === null) this.infraccions = 0;      // (el congost torna a començar: els semàfors, també)
     if (tros === 'vall') vol.salta(B.vall);
     else if (tros === 'porta') { vol.salta(B.vora); this.fase = 'porta'; G.sobra = SOBRA; this.lliureT = 6; G.pos.copy(BOIA).setY(N + 14); this.barcaP.copy(G.pos).setY(G.pos.y - PENJA); }
     else if (tros === 'amaga') { G.pos.copy(TEULADA).setY(TEULADA.y + 14); this.barcaP.copy(LLIT); this.barcaR = GIR_LLIT; this.comencaAmaga(); }
@@ -277,7 +278,7 @@ export class Volta {
     if (this.fase === 'va' && this.vol.branca !== 2 && this.vol.seguent >= FORCA - 1 && this.vol.seguent < FORCA + 3) return this.vol.branca ? 'vo-semafor' : 'vo-forca';
     if (this.fase === 'va') return this.vol.seguent < B.vall ? 'vo-congost' : 'vo-boia';
     if (this.fase === 'beu' || this.fase === 'agafa') return 'vo-barca';
-    if (this.fase === 'amaga') return this.on === AMAGATALLS.length - 1 ? (this.respostes ? 'vo-amaga4' : 'vo-amaga3') : this.vol.guarda.apagada ? 'vo-amaga2' : 'vo-amaga';
+    if (this.fase === 'amaga') return this.on === AMAGATALLS.length - 1 ? (this.veus.triant.length ? 'vo-amaga3' : this.respostes ? 'vo-amaga4' : 'vo-amaga5') : this.vol.guarda.apagada ? 'vo-amaga2' : 'vo-amaga';
     return this.fase === 'porta' || this.fase === 'deixa' ? (this.vol.seguent === B.vora ? 'vo-vora' : this.vol.seguent === B.placa ? (this.enxampades >= 2 ? 'vo-focus2' : 'vo-focus') : 'vo-teulada') : 'vo-raig';
   }
 

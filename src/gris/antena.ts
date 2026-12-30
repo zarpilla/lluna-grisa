@@ -59,6 +59,8 @@ export class Antena {
   get girant(): boolean { return this.fetes !== this.voltes; }
   /** Empeny la palanca del corrent: fins a dalt o, sense pressió (`cedeix`), una mica, i torna. S'acaba quan hi arriba. */
   empeny(cedeix: boolean): Promise<void> { return new Promise((fet) => { this.empenta = { fins: cedeix ? 0.28 : 1, fet }; }); }
+  /** On s'ha de posar per girar la manovella. */
+  get davant(): THREE.Vector3 { return this.grup.localToWorld(DAVANT.clone()); }
   get empenyent(): boolean { return !!this.empenta; }
   /** Una peça, per posar-hi les mans (guio.ts, posaMans). */
   peca(k: Moguda): THREE.Object3D { return this.malles[k]; }

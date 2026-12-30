@@ -415,7 +415,7 @@ export class Guio {
     if (this.vist.has('portaOberta')) { casa.portaCasa.mesh.rotation.y = -1.9; casa.portaCasa.solida(false); }
     if (this.vist.has('trapa')) { casa.trapa.mesh.rotation.z = -1.75; casa.trapa.solida(false); }
     if (this.vist.has('armari')) { casa.armari.mesh.rotation.y = -1.7; casa.clau.posa(true); }
-    if (this.vist.has('seca')) casa.ganxo.posa(false);
+    if (this.vist.has('seca')) casa.ganxo.posa(false); if (this.vist.has('maleta')) this.vist.add('maleta-dins');
     if (this.vist.has('valvula')) { casa.valvula.posa(false); this.l.poble.gota.visible = false; }
     casa.aixeta.mesh.rotation.y = this.aixeta ? 1.4 : 0; casa.clau.mesh.rotation.x = this.pas ? 0 : 2.4;
     // l'escola, l'antena i el desguàs
@@ -426,13 +426,13 @@ export class Guio {
     const f = p.fase as typeof this.fase;
     if (f === 'conversa') { this.fase = 'nau'; this.radio = false; }
     else if (f === 'tornada') { this.fase = 'poble'; this.radio = false; }
-    else if (f === 'final') { this.fase = this.sobre.has('bona') ? 'munta' : 'engega'; this.radio = false; }
+    else if (f === 'final') { this.fase = this.sobre.has('bona') || this.sobre.has('seca') ? 'munta' : 'engega'; this.radio = false; }
     else if (f === 'acte2') void this.acte2();
     else if (f === 'connecta') void this.connecta();
     else if (f === 'fiActe2') void this.fiActe2();
     else if ((p.fase as string) === 'acte4-inici') void this.acte4();                                  // acaba de sortir de la presa (presa/main.ts)
     else if (f === 'acte4' || f === 'salt') { this.fase = 'acte4'; this.des.tanca(); this.nivell4 = Math.min(p.riuada ?? RIUADA.de, RIUADA.cami); this.radio = true; }      // (si ja havia passat el poble, l'aigua torna a pujar de seguida: 1549)
-    else this.fase = f;
+    else this.fase = f === 'porta' && !p.desguas.obert ? 'acte3' : f;      // (una partida desada mentre estirava la palanca: encara l'ha d'obrir)
     if (this.fase === 'acte3' || this.fase === 'porta') this.l.raigForca.value = 0.6;
     if (this.fase === 'acte4') this.l.raigForca.value = RAIG.ple;
     this.motoDesada = p.moto ?? null;
@@ -549,11 +549,11 @@ export class Guio {
   }
   /** (1884) Cull una pedra al costat del pou, i la hi tira. Des de la barca, ja la porta a la mà. Fals si se'n va abans de tirar-la. */
   private async tiraPedra(c: THREE.Vector3): Promise<boolean> {
-    this.pedra = true; const b = this.bruna; if (b.estat !== 'terra') return true;
-    const d = c.clone().sub(b.pos).setY(0).normalize(); b.allarga(b.pos.clone().add(new THREE.Vector3(-d.z * 0.5, 0.04, d.x * 0.5)), 'agafa'); await espera(MA);
+    this.pedra = true; const b = this.bruna, aBarca = b.estat !== 'terra';
+    const d = c.clone().sub(b.pos).setY(0).normalize(); b.allarga(b.pos.clone().add(new THREE.Vector3(-d.z * 0.5, 0.04, d.x * 0.5)), 'agafa'); if (!aBarca) await espera(MA);
     const m = new THREE.Mesh(new THREE.IcosahedronGeometry(0.03, 0), new THREE.MeshStandardNodeMaterial({ color: '#7d786c', roughness: 0.95 })); m.castShadow = true; this.escena!.add(m); const P = this.pedreta = { m, v: null as THREE.Vector3 | null, fons: c.y - 1 };
-    await espera(1); const hiEs = Math.hypot(b.pos.x - c.x, b.pos.z - c.z) < 1.9 && b.estat === 'terra';
-    if (hiEs) { b.allarga(c.clone().setY(b.pos.y + 1.15), 'agafa'); await espera(MA); }
+    await espera(aBarca ? 0.4 : 1); const hiEs = aBarca || Math.hypot(b.pos.x - c.x, b.pos.z - c.z) < 1.9 && b.estat === 'terra';
+    if (hiEs && !aBarca) { b.allarga(c.clone().setY(b.pos.y + 1.15), 'agafa'); await espera(MA); }
     P.v = hiEs ? c.clone().sub(b.pos).setY(0).setLength(1.7).setY(0.9) : new THREE.Vector3(); return hiEs;      // (si se n'ha anat, li cau de la mà)
   }
   private pedreta: { m: THREE.Mesh; v: THREE.Vector3 | null; fons: number } | null = null;
@@ -605,7 +605,7 @@ export class Guio {
   }
   /** S'obre el desguàs: es veu com raja pel darrere i sonen els altaveus. Després el llac triga a baixar, i mentrestant es juga (1394, mentreBaixa). */
   private async buida() {
-    this.fase = 'porta'; const D = this.des; await D.palanca.estira(this.bruna, 1); D.obre(); this.so.to(60, 110, 2.5, 0.25); this.so.cop(120, 1.6, 0.5); await espera(0.9);
+    const D = this.des; await D.palanca.estira(this.bruna, 1); this.fase = 'porta'; D.obre(); this.so.to(60, 110, 2.5, 0.25); this.so.cop(120, 1.6, 0.5); await espera(0.9);
     this.vista = { pos: aPresa(-17, 9.5, -33), a: aPresa(0, 2.6, -9), llum: 2.4 }; await espera(4.5);
     // de cara a la porta: el llac baixa de pressa mentre dura el pla, i surten els dos llums, el rètol i mitja porta. Així ja se sap on s'ha d'anar
     this.vista = PLA_PORTA.surt; D.depressa = { fins: SURT_PORTA, segons: 12 }; await this.avis('k-perd', 'k-baixi');
@@ -803,7 +803,7 @@ export class Guio {
         A.corrent = true; this.so.cop(250, 0.25, 0.6); this.so.to(48, 96, 1.6, 0.2); void this.veus.comenta('i-corrent'); if (!A.falten) void this.connecta();
       });
     }, 1.7, [0.17, 0.26, 0.2], G);
-    a('maneta', 'maneta', P('maneta'), 'fora', () => ara() && !A.girant, () => this.giraPlat(), 1.8, [0.2, 0.4, 0.2], G); this.accions.at(-1)!.ja = true;
+    a('maneta', 'maneta', P('maneta'), 'fora', () => ara() && !A.girant, () => this.giraPlat(), 1.8, [0.2, 0.4, 0.2], G); Object.assign(this.accions.at(-1)!, { ja: true, lloc: () => A.davant });
   }
   /** L'escola. Es pot trobar i buidar quan es vulgui; la goma només s'arrenca quan se sap que cal (el dipòsit perd). */
   private feEscola(a: (id: string, nom: Accio['nom'], on: THREE.Vector3, zona: Zona, si: () => boolean, fes: () => void, abast: number, m: Caixa['m'], gir: number, c?: THREE.Vector3) => unknown) {
@@ -861,7 +861,7 @@ export class Guio {
     const passa = new THREE.Vector3(CASA.x + 0.8, CASA.y + 1.2, CASA.z + 0.9), porta = casa.portaCasa.mesh.position.clone().add(new THREE.Vector3(0.55, 1.1, 0));
     const a = (z: Zona, on: THREE.Vector3) => (zona === z || zona === 'fora' ? on : passa), surt = () => (zona === 'taller' ? passa : porta);
     if (this.veus.triant.length && !(this.fase === 'conversa' && this.veus.triant[0] === 'nose')) return { text: 'respon', on: null };
-    if (this.passada?.deRonda) return { text: 'ronda', on: null };
+    if (this.passada?.deRonda && this.rondaDita && zona === 'fora' && this.passada.grup.position.distanceTo(this.bruna.pos) < 165) return { text: 'ronda', on: null };
     switch (this.fase) {
       case 'nau': case 'conversa': {
         const que = ([['gira', nau.engega], ['cremat', nau.motor], ['agulla', nau.agulla], ['diposit', nau.diposit]] as const).find(([k]) => !v.has(k));

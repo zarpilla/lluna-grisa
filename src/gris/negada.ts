@@ -295,7 +295,7 @@ export class Negada {
     // a dins de la cambra de bombes: el que hi ha (són les peces de la part 5)
     const s = (x: number, y: number, z: number) => SALA.clone().add(V(x, y, z)), dins = () => this.pas === 'dins' && lliure();
     a('n-placa', 'nPlaca', s(0.2, 1.5, -SALA_M.z + 0.1), dins, () => { this.vist.add('d-placa'); void this.veus.comenta('n-i-placa'); }, 1.6, [0.45, 0.3, 0.03]);
-    a('n-purga', 'nPurga', s(SALA_M.x - 0.1, 1.2, -0.5), dins, () => { this.vist.add('d-purga'); this.so.cop(700, 0.1, 0.2); void this.veus.comenta('n-i-purga'); }, 1.5);
+    a('n-purga', 'nPurga', s(SALA_M.x - 0.1, 1.2, -0.5), dins, () => { this.vist.add('d-purga'); void this.veus.comenta('n-i-purga'); }, 1.5);
     a('n-reixa', 'nReixa', s(0.4, 0.1, 0.1), dins, () => { this.vist.add('d-reixa'); void this.veus.comenta('n-i-reixa'); }, 1.4, [0.6, 0.05, 0.45]);
     a('n-escotilla', 'nEscotilla', s(SALA_M.x - 0.1, 0.9, 0.55), dins, () => { this.vist.add('d-escotilla'); this.so.cop(200, 0.3, 0.4); void this.veus.comenta('n-i-escotilla'); }, 1.5, [0.05, 0.75, 0.5]);
   }
@@ -306,7 +306,7 @@ export class Negada {
     // (1606) d'esquena a la xemeneia, a un metre: estirant, el cos va enrere i abans quedava mig ficada a dins. (1891) Hi va caminant, i si és a l'altra banda la volta
     this.ocupat = true; const b = this.bruna, u = (this.ganxo ? GANXO : this.barca.pos).clone().sub(XEMENEIA).setY(0).normalize(), lloc = XEMENEIA.clone().addScaledVector(u, 1.0).setY(b.pos.y);
     { const c = V(u.z, 0, -u.x), d = b.pos.clone().sub(XEMENEIA), s = Math.sign(d.dot(c)) || 1, per = [lloc]; if (d.dot(u) < 0.45) per.unshift(XEMENEIA.clone().addScaledVector(c, s * 1.35).addScaledVector(u, 0.5)); if (d.dot(u) < -0.3) per.unshift(XEMENEIA.clone().addScaledVector(c, s * 1.35).addScaledVector(u, -0.7));
-      for (const p of per) for (let k = 0; k < 2 && Math.hypot(p.x - b.pos.x, p.z - b.pos.z) > 0.3; k++) await new Promise<void>((r) => b.vesI(p, r)); }
+      for (const p of per) for (let k = 0; k < 2 && Math.hypot(p.x - b.pos.x, p.z - b.pos.z) > 0.3; k++) await Promise.race([new Promise<void>((r) => b.vesI(p, r)), espera(4)]); }
     const cap = (this.ganxo ? GANXO : this.barca.pos).clone().sub(b.pos).setY(0).normalize(); b.giraCap(Math.atan2(cap.x, cap.z), 5); await espera(0.45);
     const c0 = XEMENEIA.clone().setY(XEMENEIA.y + 1.0), c1 = this.ganxo ? GANXO.clone().setY(GANXO.y + 0.15) : this.barca.on.clone().setY(N + 0.4), dirC = c1.clone().sub(c0).normalize();
     const mans = (k: number) => { const pit = b.pos.clone().setY(b.pos.y + 1.05), t = Math.max(0.3, pit.clone().sub(c0).dot(dirC)); return c0.clone().addScaledVector(dirC, t + 0.12 + k * 0.38); };      // k 1: braços estirats; 0: a tocar del pit
@@ -595,7 +595,7 @@ export class Negada {
       case 'rem': {
         if (this.alFocus) return { text: 'n-amaga', on: null };
         if (this.barca.muntada) return { text: Math.hypot(b.x - BOIA.x, b.z - BOIA.z) < 8 ? 'n-baixa' : this.vist.has('bondia') ? 'n-rema' : 'n-rema0', on: BOIA.clone().setY(N + 1) };      // (1895) fins que no l'ha vist, del focus no en diu res
-        if (b.distanceTo(BOIA) > 4) return { text: 'n-rema', on: BOIA.clone().setY(N + 1) };
+        if (b.distanceTo(BOIA) > 4) return { text: this.vist.has('bondia') ? 'n-rema' : 'n-rema0', on: BOIA.clone().setY(N + 1) };
         if (this.purga === 'oberta') return { text: this.llanternaHiMira ? 'n-llanterna' : 'n-entra', on: ESCOTILLA };
         if (this.valvula === 2 && !this.vist.has('suspesa')) return { text: 'n-espera-guarda', on: null };
         if (this.valvula === 2) return { text: 'n-tancada', on: BOIA.clone().addScaledVector(DOC_DIR, BOIA_R - 0.95).setY(N + 0.75) };      // (1605) tancada del tot, la guarda no hi beu
