@@ -41,8 +41,8 @@ export interface Graons { peu: THREE.Vector3; dir: THREE.Vector3; n: number; alt
 /** Dalt de la bicicleta (gris/bici.ts): on han d'anar el cul, les mans i els pedals (esquerra i dreta, al món), com està inclinada, quant hi és ja (w, 0–1) i quant té el peu esquerre a terra. */
 /** Un peu mentre hi puja o en baixa: on és el turmell (al món), quant hi va (`w`), quant va ja cap al pedal o el reposapeus (`fi`) i si és enlaire (`vola`, amb el genoll cap a `pol` i la punta `punta` radians avall). */
 export interface PeuMunta { on: THREE.Vector3; w: number; fi: number; vola: number; pol: THREE.Vector3; punta?: number }
-/** Mentre hi puja o en baixa (munta.ts): el pes de cada mà, cada peu (l'esquerre primer), quant s'ajup endavant i quant decanta els malucs (radians; negatiu, cap a la seva esquerra); `colzes`: quant els té enrere, arran del cos, en lloc d'oberts (0–1). */
-export interface Munta { mans: [number, number]; peus: [PeuMunta, PeuMunta]; ajup: number; tomba?: number; colzes?: number }
+/** Mentre hi puja o en baixa (munta.ts): el pes de cada mà, cada peu (l'esquerre primer), quant s'ajup endavant i quant decanta els malucs (radians; negatiu, cap a la seva esquerra); `colzes`: quant els té enrere, arran del cos, en lloc d'oberts (0–1); `malucs`: quant es doblega endavant des dels malucs (radians). */
+export interface Munta { mans: [number, number]; peus: [PeuMunta, PeuMunta]; ajup: number; tomba?: number; colzes?: number; malucs?: number }
 export interface Muntada { seient: THREE.Vector3; mans: [THREE.Vector3, THREE.Vector3]; pedals: [THREE.Vector3, THREE.Vector3]; gir: THREE.Quaternion; w: number; peu: number; terra: THREE.Vector3; talo: [number, number]; munta?: Munta | null }
 const RECOLZA = 0.58;                                                // quina part de la passa té el peu al graó
 const GRAO = 0.36, PUJA = 0.85;                                      // dels graons a l'eix del cos; m/s a l'escala
@@ -813,6 +813,7 @@ export class Bruna {
     const esq = new THREE.Vector3(1, 0, 0).applyQuaternion(this.grup.quaternion), davant = new THREE.Vector3(0, 0, 1).applyQuaternion(this.grup.quaternion), amunt = new THREE.Vector3(0, 1, 0).applyQuaternion(this.grup.quaternion), T = new THREE.Vector3(), P = new THREE.Vector3();
     const k = inclina * w; this.giraMon('Pelvis', esq, 0.14 * k); this.giraMon('Spine', esq, 0.10 * k); this.giraMon('Spine1', esq, 0.08 * k); this.giraMon('Neck', esq, -0.16 * k); this.giraMon('Head', esq, -0.12 * k); this.relaxa(1);
     const U = m.munta; if (U && U.ajup) { this.giraMon('Spine', esq, U.ajup * 0.6); this.giraMon('Spine1', esq, U.ajup * 0.4); this.giraMon('Head', esq, -U.ajup * 0.5); }
+    if (U?.malucs) { this.giraMon('Pelvis', esq, U.malucs); this.giraMon('Neck', esq, -U.malucs * 0.3); this.giraMon('Head', esq, -U.malucs * 0.35); }
     if (U?.tomba) { this.giraMon('Pelvis', davant, U.tomba); this.giraMon('Spine', davant, -U.tomba * 0.5); this.giraMon('Head', davant, -U.tomba * 0.4); }
     for (const [c, s, i] of [['L', 1, 0], ['R', -1, 1]] as const) {
       // la part davantera del peu, al pedal; parada, l'esquerre a terra
