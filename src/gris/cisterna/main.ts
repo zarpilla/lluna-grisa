@@ -250,6 +250,7 @@ async function baixar(): Promise<void> {
   const r = await veus.tria('ci-t-baixa', 'ci-t-segueix');
   if (DESA) decideix('desvia', r === 'ci-t-baixa');
   if (r === 'ci-t-baixa') { so.to(190, 90, 1.6, 0.25); await pla('vall', 0.6); await veus.diu('ci-f-desvia', 'ci-f-desvia2'); so.to(90, 190, 1.6, 0.2); }
+  else await veus.diu('ci-f-desvia2');
   await veus.diu('ci-f-pla'); await pla('cabal', 1); await veus.diu('ci-f5'); await espera(1.5);
   acabaTram('baixar'); negre = true; await espera(1); acabat = true; mostraFi();
 }
@@ -279,7 +280,7 @@ function pista(): keyof typeof T.pistes | null {
     case 'nimbus':
       if (!e.granota) return 'ci-uniforme'; if (!e.caixa) return 'ci-caixa'; if (!e.porta1) return 'ci-porta';
       if (llesta()) return 'ci-control';
-      if (e.valvula === 'vella') return 'ci-adaptador'; if (e.valvula === 'adaptada') return 'ci-posa';
+      if (e.valvula === 'vella') return 'ci-adaptador'; if (e.valvula === 'adaptada') return e.aiguaFet ? 'ci-posa-tot' : 'ci-posa';
       if (calVestidors()) return 'ci-resclosa'; if (calGel() && (e.quadre || bruna.pos.x < 122)) return 'ci-gel';
       if (e.cap && !e.disset && bruna.pos.x > 122 && bruna.pos.x < 134) return 'ci-escolta';
       if (e.disset && !e.quadre) return 'ci-quadre';
@@ -368,7 +369,7 @@ const ON_PISTA: Partial<Record<keyof typeof T.pistes, () => THREE.Vector3>> = {
   'ci-filtre': () => s.PECES_BOMBA.filtre, 'ci-filtre2': () => s.PECES_BOMBA.filtre, 'ci-bomba': () => s.PECES_BOMBA.rodet, 'ci-moll': () => V(-41.2, 1.2, 0.8), 'ci-ruta': () => V(-35.5, 1.2, 0.8), 'ci-tornada': () => V(-35.5, 1.2, 0.8),
   'ci-trapa': () => V(-0.6, 1, 3.2), 'ci-manega': () => V(MANEGA.x1 - 0.8, 1, 3), 'ci-ombra': () => V(MANEGA.x1 - 0.8, 1, 3), 'ci-uniforme': () => V(92.8, 1.1, 0.6), 'ci-caixa': () => s.caixa.position,
   'ci-porta': () => V(106.6, 1.3, 4.6), 'ci-tres': () => s.vella.position, 'ci-falta-va': () => s.vella.position, 'ci-falta-vp': () => s.vella.position, 'ci-falta-v': () => s.vella.position,
-  'ci-falta-ap': () => PANELL, 'ci-falta-a': () => PANELL, 'ci-falta-p': () => V(124.5, 1.3, 0.4), 'ci-adaptador': () => V(121.35, 1, 0.9), 'ci-posa': () => V(162.7, 1, 3.4), 'ci-aigua': () => PANELL, 'ci-resclosa': () => V(RESCLOSES.vestidors, 1, 0.5), 'ci-gel': () => V(RESCLOSES.magatzem, 1, 0.5),
+  'ci-falta-ap': () => PANELL, 'ci-falta-a': () => PANELL, 'ci-falta-p': () => V(124.5, 1.3, 0.4), 'ci-adaptador': () => V(121.35, 1, 0.9), 'ci-posa': () => V(162.7, 1, 3.4), 'ci-posa-tot': () => V(162.7, 1, 3.4), 'ci-aigua': () => PANELL, 'ci-resclosa': () => V(RESCLOSES.vestidors, 1, 0.5), 'ci-gel': () => V(RESCLOSES.magatzem, 1, 0.5),
   'ci-escolta': () => V(124.5, 1.3, 0.4), 'ci-quadre': () => V(124.5, 1.3, 0.4), 'ci-control': () => V(166.5, 1.2, 0.8),
 };
 const recorda = Q.has('bot') ? null : new Recordatori({

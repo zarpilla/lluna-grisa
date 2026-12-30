@@ -547,7 +547,7 @@ export class Guio {
     const passa = (h: number) => abans < h && this.nivell4 >= h, prop = (p: { x: number; z: number }, r: number) => Math.hypot(b.x - p.x, b.z - p.z) < r;
     if (this.nivell4 >= 12.1 && !this.vist.has('k-nivell')) { this.vist.add('k-nivell'); void this.avis('k-nivell'); }      // (si l'aigua hi passa durant el pla de la porta, 1586, el diu després)
     if (passa(16.95)) void this.avis('k-a4-previst');
-    if (this.nivell4 > 15.05 && !this.vist.has('a4-placa') && prop(POBLE, 70)) { this.vist.add('a4-placa'); void this.veus.comenta('i-a4-placa'); }
+    if (this.nivell4 > 15.05 && !this.vist.has('a4-placa') && prop(POBLE, 70)) { this.vist.add('a4-placa'); void this.veus.comenta(this.vist.has('aqua-aturada') ? 'i-a4-placa-aqua' : 'i-a4-placa'); }
     else if (this.nivell4 > 15.3 && !this.vist.has('a4-escola') && prop(ES.centre, 30)) { this.vist.add('a4-escola'); void this.veus.comenta('i-a4-escola'); }
   }
   /** Els trajectes llargs (nau–poble, poble–presa): una frase a mig camí, un sol cop cada una (1474). */
@@ -938,7 +938,7 @@ export class Guio {
     if (aLaNau) await this.veus.diu('i-tapat');
     await this.veus.diu('v-que-falta', 'i-dit', 'v-salt'); await this.avis('k-previst', 'k-queixes');
     if (aLaNau) this.finalT = 0; else this.l.raigForca.value = RAIG.ple;
-    await this.veus.diu('i-don', 'v-iri', 'i-soroll', 'v-no', 'i-nomes'); while (aLaNau && this.finalT < 15) await espera(0.2);
+    await this.veus.diu('i-don', 'v-iri', 'i-soroll', 'v-no', 'i-fora', 'i-nomes'); while (aLaNau && this.finalT < 15) await espera(0.2);
     await espera(1.5);
     this.acabaTram('tapar'); this.negre = true; await espera(1.2); this.finalT = -1; this.l.raigForca.value = 0.6; this.fase = 'acte3'; await espera(0.4); await this.targeta('desguas'); this.negre = false;
     await espera(1.2); await this.veus.diu('v-sota', 'i-sota', 'v-sota2', 'i-sota2');

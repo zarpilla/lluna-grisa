@@ -369,7 +369,7 @@ async function paper(): Promise<void> {
   if (!seguit) { iri.teletransporta(IRI_T); vet.teletransporta(VET_T); snap = true; }
   iri.rumb = 1.07; vet.rumb = -1.07; esMiren(true); cine = dues();
   pintaQ(RH.motiu);
-  await espera(seguit ? 0.6 : 0.3); negre = false; ocupada = true; await L('ha-pa1', 'ha-pa2'); iri.rumb = 1.07 + 0.25; await L('ha-pa3'); await espera(0.6);
+  await espera(seguit ? 0.6 : 0.3); negre = false; ocupada = true; await L('ha-pa1', 'ha-pa2'); iri.rumb = 1.07 + 0.25; await L('ha-pa3', 'ha-pa4', 'ha-pa5'); await espera(0.6);
   negre = true; await espera(0.7);
   esMiren(false); cine = null; llumCasc = null; snap = true;
   iri.teletransporta(V(xi - 0.7, PIS + 0.05, 10.2)); iri.rumb = Math.PI * 0.85; vet.teletransporta(V(xi + 0.9, PIS + 0.05, 10.5)); vet.rumb = Math.PI * 0.75;
@@ -381,7 +381,7 @@ async function motiu(): Promise<void> {
   cine = { pos: V(xi + 1.6, 2.8, 15.6), mira: V(xi + 1.9, 1.6, 11.2), fov: 64 }; snap = true;
   await L('ha-m-k'); const r = await veus.tria('ha-t-tomb', 'ha-t-gracies', 'ha-t-prova');
   if (r !== 'ha-t-prova') { await L(r === 'ha-t-tomb' ? 'ha-m-mal' : 'ha-m-mal2'); cine = null; snap = true; ocupada = false; return; }
-  await L('ha-m1', 'ha-m2', 'ha-m3', 'ha-m4', 'ha-m5'); acabaTram('paper'); pintaQ(RH.prova);
+  await L('ha-m1', 'ha-m2', 'ha-m3', 'ha-m4', 'ha-m4b', 'ha-m4c', 'ha-m5'); acabaTram('paper'); pintaQ(RH.prova);
   // (1787) el quadre ja diu que sí, i es fa enrere: el cap de torn ho ha entès, i tria deixar-les passar
   await espera(1.3); pintaQ(RH.motiu); so.to(330, 180, 0.7, 0.16); await espera(1.1); await L('ha-m6'); await espera(1.2); await L('ha-m7'); await espera(1.6); await L('ha-m8'); so.to(700, 880, 0.4, 0.12); pintaQ(RH.prova); await espera(0.8);
   await L('ha-m-i'); await surt();

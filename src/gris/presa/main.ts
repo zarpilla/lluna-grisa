@@ -105,7 +105,7 @@ const accions: Accio[] = [
     e.vidres[i] = 0; so.cop(2600, 0.12, 0.14); un('vidres', () => C('pr-vidres'));      // (gir del 2026-12-23: cada vidre va al seu lloc d'un toc; el que compta és què s'hi veu)
     if (e.vidres.every((v) => v === 0)) { e.planol = true;      // (només encaixa al mig, damunt la taula: 1480)
     // (1660) el dibuix, de prop: sencer, i quan l'Iri en parla, la vàlvula mestra, que s'encén
-    despres(() => void (async () => { cine = 'taula'; await veus.diu('pr-planol', 'pr-planol-v'); cine = 'mestra'; ensenyada = true; await veus.diu('pr-planol-mestra'); cine = 'taula'; await veus.diu('pr-planol2', 'pr-planol3'); cine = null; await veus.diu('pr-planol4', 'pr-planol5'); })().then(() => { e.y = 2; e.ple = 1; e.desti = 12; return veus.diu('pr-cables', 'pr-cables2'); }), 900); }
+    despres(() => void (async () => { cine = 'taula'; await veus.diu('pr-planol', 'pr-planol-v', 'pr-planol-v2'); cine = 'mestra'; ensenyada = true; await veus.diu('pr-planol-mestra'); cine = 'taula'; await veus.diu('pr-planol2', 'pr-planol3'); cine = null; await veus.diu('pr-planol4', 'pr-planol5'); })().then(() => { e.y = 2; e.ple = 1; e.desti = 12; return veus.diu('pr-cables', 'pr-cables2'); }), 900); }
   } })),
   { id: 'portaDalt', nom: () => 'prPuja', on: V(-6.2, 17.4, 1.3), abast: 1.3, si: () => e.dalt < 0.5, fes: () => { if (e.planol) { e.dalt = 1; so.cop(700, 0.2, 0.3); } else C('pr-encara'); } },
   // (1842) la ràdio de la guàrdia: la Kessel, i si es mou el dial, algú que diu el nivell de debò

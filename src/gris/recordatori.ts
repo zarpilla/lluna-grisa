@@ -31,7 +31,7 @@ const GRUPS: Record<string, string[]> = {
   ccant: ['ci-filtre', 'ci-filtre2', 'ci-moll', 'ci-ruta', 'ci-bomba', 'ci-tornada', 'ci-trapa'],
   cmanega: ['ci-manega', 'ci-ombra'],
   cvesteix: ['ci-uniforme', 'ci-caixa', 'ci-porta'],
-  cnimbus: ['ci-tres', 'ci-falta-va', 'ci-falta-vp', 'ci-falta-ap', 'ci-falta-v', 'ci-falta-a', 'ci-falta-p', 'ci-adaptador', 'ci-posa', 'ci-aigua', 'ci-resclosa', 'ci-gel', 'ci-escolta', 'ci-quadre', 'ci-control'],
+  cnimbus: ['ci-tres', 'ci-falta-va', 'ci-falta-vp', 'ci-falta-ap', 'ci-falta-v', 'ci-falta-a', 'ci-falta-p', 'ci-adaptador', 'ci-posa', 'ci-posa-tot', 'ci-aigua', 'ci-resclosa', 'ci-gel', 'ci-escolta', 'ci-quadre', 'ci-control'],
   tserveis: ['te-interfon', 'te-surt', 'te-lavabo'],
   tescolta: ['te-sirena', 'te-registre', 'te-quadre'],
   tmoll: ['te-targeta', 'te-existencies', 'te-canal', 'te-moll3'],

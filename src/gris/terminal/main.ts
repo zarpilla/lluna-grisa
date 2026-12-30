@@ -193,7 +193,7 @@ async function primeraRadio(): Promise<void> {
   await plans('te-r10', 'te-r10b', 'te-r11', 'te-r12', 'te-r13', 'te-poble-v', 'te-poble-i', 'te-poble-v2', 'te-poble-i2', 'te-r14', 'te-r15'); cine = null; saltaCam = true; llumI.intensity = vermella.intensity = 0; ambient.intensity = 0.85; e.radio = true; e.fase = 'escolta'; ocupada = false;
 }
 /** Als racons: la Vet pregunta i l'Iri diu el que ha sentit des de l'última vegada (o el que li passa pel cap). */
-const XERRA: Linia[][] = [['te-i-fred'], ['te-i-gana'], ['te-i-bomba']];      // (1772, 1778) el poble i l'aigua que puja ja no són aquí: es diuen sempre, al lavabo i en tornar de fora
+const XERRA: Linia[][] = [['te-i-bomba'], ['te-i-fred'], ['te-i-gana']];      // (1772, 1778) el poble i l'aigua que puja ja no són aquí: es diuen sempre, al lavabo i en tornar de fora
 a('radio', () => 'teRadio', bruna.pos, () => e.radio && RACONS.includes(zonaAra), () => void parla(), 0.5);
 async function parla(): Promise<void> {
   ocupada = true; if (e.xerra < XERRA.length) await veus.diu(...XERRA[e.xerra++]); else await veus.diu('te-r-res'); ocupada = false;
@@ -244,7 +244,7 @@ a('quadre', () => 'teQuadre', V(54.5, 1.3, 0.5), () => e.radio && !e.revisio, ()
       if (m !== `te-t-moll${numMoll(MOLL_IRI)}`) { e.errades++; await veus.diu('te-q1-mal'); ocupada = false; supervisor(); return; } e.moll = true; }
     const ok = brut || await pregunta('te-q2', ['te-t-toca', 'te-t-perdo2', 'te-t-precinte'], 'te-t-precinte');
     ocupada = false; if (!ok) { supervisor(); return; }
-    ocupada = true; await veus.diu('te-q-ok', 'te-q-ok2', 'te-q-ok3'); e.revisio = true; e.fase = 'revisio'; acabaTram('escolta'); pintaQuadre(); s.pinca.visible = true; plega();
+    ocupada = true; await veus.diu('te-q-ok', 'te-q-ok2', 'te-q-ok3', 'te-q-ok4'); e.revisio = true; e.fase = 'revisio'; acabaTram('escolta'); pintaQuadre(); s.pinca.visible = true; plega();
     crida(); await veus.diu('te-mg3', 'te-mg3-v'); ocupada = false; supervisor(true); })();      // (1792) la megafonia que busca la 41 ja és a la sala
 }, 1.8);
 /** (1691) Mentre la Vet signava, la dona dels nivells ha plegat: al banc ja no hi ha ningú. */
@@ -262,7 +262,7 @@ async function final(): Promise<void> {
   ocupada = true; e.fase = 'final'; if (DESA) esborraTerminal();
   for (let i = 0; i < 3; i++) { bruna.allarga(s.ESCOTILLA); await espera(0.25); so.cop(260, 0.15, 0.45); await espera(0.45); } await espera(1.6);      // tres cops, amb la mà (1513)
   for (let i = 0; i < 3; i++) { so.cop(230, 0.15, 0.25); await espera(0.45); } await espera(0.8);
-  await veus.diu('te-f1', 'te-f2', 'te-f3', 'te-f4'); await espera(0.6); crida(); await veus.diu('te-mg6', 'te-mg6-i', 'te-mg6-v'); await espera(0.6);
+  await veus.diu('te-f1', 'te-f2', 'te-f3', 'te-f4'); await espera(0.6); crida(); await veus.diu('te-mg6', 'te-mg6-i', 'te-mg6-v', 'te-mg6-i2'); await espera(0.6);
   void veus.diu('te-f-recollida'); so.to(60, 160, 4, 0.2); const g = s.guardes[1]; const t0 = ara; while (ara - t0 < 4) { if (g) g.position.y = GUARDA_Y + (ara - t0) * 0.15; await espera(0.03); }
   while (veus.parlant) await espera(0.1); await veus.diu('te-f5', 'te-f6'); await espera(1.2);
   acabaTram('moll'); negre = true; await espera(1); acabat = true; mostraFi();
@@ -316,7 +316,7 @@ function mou(dt: number): void {
     if (zonaAra !== sup.zona && sup.t > 1.5) { sup.t = -1; sup.calma = ara + 15; llanterna?.para(); C('te-sup-lluny'); }
     else if (llanterna && sup.t > 4.5 && !supVe) { supVe = true; llanterna.comenca(); }
     else if (llanterna && supVe && !llanterna.activa) { sup.t = -1; sup.calma = ara + 3; C('te-sup-passa', 'te-sup-buf'); }
-    else if (llanterna ? llanterna.enxampa(dt, mon, cosVet()) : sup.t > 11) { sup.t = -1; sup.calma = ara + 15; llanterna?.para(); void (async () => { ocupada = true; negre = true; await espera(1); bruna.teletransporta(V(26, 0.05, 4.6)); await espera(0.5); negre = false; ocupada = false; const cop1 = !!llanterna && !fet.has('agafada'); fet.add('agafada'); if (cop1) C('te-sup-agafa', 'te-sup-agafa2'); else C('te-sup-agafa'); })(); }
+    else if (llanterna ? llanterna.enxampa(dt, mon, cosVet()) : sup.t > 11) { sup.t = -1; sup.calma = ara + 15; llanterna?.para(); void (async () => { ocupada = true; negre = true; await espera(1); bruna.teletransporta(V(26, 0.05, 4.6)); await espera(0.5); negre = false; ocupada = false; const cop1 = !fet.has('agafada'); fet.add('agafada'); if (!cop1) C('te-sup-agafa3'); else if (llanterna) C('te-sup-agafa', 'te-sup-agafa2'); else C('te-sup-agafa'); })(); }
   } else supVe = false;
 }
 /** El final de la part 4: sense cartell (2026-12-24), es desen els temps per a la taula del final del joc i es passa sola a l'hangar. */

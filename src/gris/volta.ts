@@ -183,10 +183,10 @@ export class Volta {
   // ---- La Guarda 2 (1688) ----
   /** Surt una altra guarda a buscar la 3. Es passa d'amagatall en amagatall: a l'aigua i amb els motors apagats, el seu llum no hi veu res més que un objecte que sura;
    *  volant, si l'enxampa, les fa tornar a l'últim amagatall. */
-  private aviat = false;
+  private aviat = false; private dit: Promise<unknown> = Promise.resolve();
   private comencaAmaga() {
     const G = this.vol.guarda; G.fixa = G.pos.clone(); G.sobra = 0; this.fase = 'amaga'; this.vol.salta(B.amaga); if (this.desa) desaVol('amaga');
-    this.so.to(520, 390, 0.5, 0.2); void (this.aviat ? this.veus.diu('vo-h3', 'vo-h4') : this.g.p3!.avis(this.perEsquerda ? 'vo-h1e' : this.infraccions ? 'vo-h1s' : 'vo-h1').then(() => this.veus.diu('vo-h2', 'vo-h3', 'vo-h4'))).then(() => { G.fixa = null; });
+    this.so.to(520, 390, 0.5, 0.2); void (this.aviat ? this.dit.then(() => this.veus.diu('vo-h2d', 'vo-h3', 'vo-h4')) : this.g.p3!.avis(this.perEsquerda ? 'vo-h1e' : this.infraccions ? 'vo-h1s' : 'vo-h1').then(() => this.veus.diu('vo-h2', 'vo-h3', 'vo-h4'))).then(() => { G.fixa = null; });
   }
   /** Una conversa sencera: fins que no s'acaba, la E només passa el text (si no, entre línia i línia engegava els motors). */
   private async parlen(...ids: Linia[]) { this.xerren++; await this.veus.diu(...ids); this.xerren--; }
@@ -296,7 +296,7 @@ export class Volta {
     if (this.fase === 'va' && this.vol.seguent >= B.vall && !this.vist.has('vall')) { this.vist.add('vall'); if (this.desa) desaVol('vall'); }
     if (this.fase === 'porta' && this.vol.seguent > B.placa && !this.vist.has('placa')) { this.vist.add('placa'); void this.veus.diu('vo-k-nau', 'vo-p1'); }
     // (1791) qui va passar en vermell: la Guarda 2 ja surt mentre encara porten la barca, i no quan l'han deixada
-    if (this.fase === 'porta' && this.infraccions && !this.aviat && this.vist.has('placa') && this.vol.seguent === B.escola && !this.veus.parlant) { this.aviat = true; this.cerca.mode = 'ronda'; this.so.to(520, 390, 0.5, 0.2); void this.g.p3!.avis('vo-h1s').then(() => this.veus.diu('vo-h2b', 'vo-h2c')); }
+    if (this.fase === 'porta' && this.infraccions && !this.aviat && this.vist.has('placa') && this.vol.seguent === B.escola && !this.veus.parlant) { this.aviat = true; this.cerca.mode = 'ronda'; this.so.to(520, 390, 0.5, 0.2); this.dit = this.g.p3!.avis('vo-h1s').then(() => (this.fase === 'porta' ? this.veus.diu('vo-h2b', 'vo-h2c') : undefined)); }
     // el focus va i ve sobre el mig del llac: per la vora no hi arriba mai, i recte sempre l’enxampa un cop o dos (48 fases calculades); si la troba amb la barca, la guarda s’atura fins que passa.
     // El primer cop, només s'atura (i la Vet avisa); des del segon, la Kessel la fa tornar 40 m enrere, cap a la boia: anar pel mig ja no surt a compte (1524)
     const veu = this.g.p3!.escombraVol(dt, this.fase === 'porta' ? this.barcaP : null) && (this.vol.seguent === B.vora || this.vol.seguent === B.placa) && this.t > this.lliureT && Math.hypot(this.barcaP.x - POBLE.x, this.barcaP.z - POBLE.z) > 110;      // (entre les teulades ja no l'enxampa)

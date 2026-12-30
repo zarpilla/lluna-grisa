@@ -328,7 +328,7 @@ export class Negada {
   // ---- El pròleg ----
   private async nit() {
     this.ocupat = true; this.g.foscor = 0.1; this.bruna.teletransporta(aEscola(-0.5, 4.35, 0.5)); this.bruna.rumb = GIR_ESCOLA;
-    await espera(3); await this.veus.diu('n-i-nit'); await espera(2.2); await this.veus.diu('n-i-ja'); await espera(1.5);
+    await espera(3); await this.veus.diu('n-i-nit'); await espera(2.2); await this.veus.diu('n-i-ja'); await espera(0.8); await this.veus.diu('n-i-ja2'); await espera(1.5);
     // la decisió de l'escola (part 1): cap on va deixar anar l'aigua de l'aula
     if (decidit('horts')) { await this.veus.diu('n-i-horts'); await espera(1); } else if (decidit('carrer')) { await this.veus.diu('n-i-carrer'); await espera(1); }
     if (!this.casc) await this.veus.diu('n-i-fosc');
@@ -391,7 +391,9 @@ export class Negada {
     await espera(1.5); this.g.negre = true; this.acaba('cabal'); await espera(1); this.pas = 'fi'; this.g.acabat = true;
   }
 
-  async avis(...l: Linia[]) { this.avisos.push(l[0] as string); for (const f of [660, 550, 440]) { this.so.to(f, f, 0.5, 0.2); await espera(0.32); } await espera(0.4); await this.veus.diu(...l); }
+  private recollides = 0;
+  private async tons() { for (const f of [660, 550, 440]) { this.so.to(f, f, 0.5, 0.2); await espera(0.32); } }
+  async avis(...l: Linia[]) { this.avisos.push(l[0] as string); await this.tons(); await espera(0.4); await this.veus.diu(...l); }
   private acaba(nom: string) { if (this.trams[nom] === undefined) { statsTram('negada', nom); this.trams[nom] = this.t - this.tram; this.tram = this.t; } }
   get tramsFets(): Record<string, number> { return this.trams; }
 
@@ -418,7 +420,7 @@ export class Negada {
       if (this.pas !== 'rem') return;
       // si l'Iri ja és a prop de la boia, no la fa esperar gaire
       if (this.bruna.pos.distanceTo(BOIA) < 40 && this.esperaFora - this.estatT > 12) this.esperaFora = this.estatT + 12;
-      if (this.estatT > this.esperaFora && !this.ocupat) { this.estat = 'surt'; this.estatT = 0; void this.avis('n-k-recollida'); }
+      if (this.estatT > this.esperaFora && !this.ocupat) { this.estat = 'surt'; this.estatT = 0; if (this.recollides++ % 3 === 0) void this.avis('n-k-recollida'); else void this.tons(); }      // (la frase, un cop de cada tres; els tons, sempre)
       return;
     }
     G.visible = true; G.rotation.set(0, gir, 0); this.motors?.pas(dt, this.estat === 'beu' ? 0 : 0.6);
