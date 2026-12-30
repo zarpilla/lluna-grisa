@@ -386,7 +386,7 @@ async function main() {
 
     const t = (...c: string[]) => (c.some((x) => tecles.has(x)) ? 1 : 0);
     let e: Entrada = { z: t('KeyW', 'ArrowUp') - t('KeyS', 'ArrowDown'), x: t('KeyD', 'ArrowRight') - t('KeyA', 'ArrowLeft'), esprint: false, camina: bloqMaj === !!t('ShiftLeft', 'ShiftRight') };   // camina; amb Maj, corre. Amb BloqMaj, al revés
-    if (guio.finalT >= 0 || guio.vista || guio.aDins || guio.intro || guio.negre && guio.p3) e = { x: 0, z: 0, esprint: false, camina: true };
+    if (guio.finalT >= 0 || guio.vista || guio.parada || guio.aDins || guio.intro || guio.negre && guio.p3) e = { x: 0, z: 0, esprint: false, camina: true };
     if (guio.camaNau) { guio.camaNau = false; yaw = Math.atan2(bruna.pos.x - NAU.x, bruna.pos.z - NAU.z); pitch = -0.3; }
     if (guio.camaA) { yaw = Math.atan2(bruna.pos.x - guio.camaA.x, bruna.pos.z - guio.camaA.z); pitch = 0.02; guio.camaA = null; }
     if (guio.camFixa) { const k = guio.camFixa; yaw = Math.atan2(k.pos.x - k.a.x, k.pos.z - k.a.z); }      // (la cambra de bombes: les tecles van com la càmera)

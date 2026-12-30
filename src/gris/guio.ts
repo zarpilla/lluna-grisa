@@ -118,6 +118,8 @@ export class Guio {
   p3: Negada | null = null;
   /** Una càmera fixa que deixa caminar (la cambra de bombes de la part 3): d'on i cap on mira. */
   camFixa: { pos: THREE.Vector3; a: THREE.Vector3 } | null = null;
+  /** No camina: té les mans en una cosa, o és a punt de canviar de lloc o de pla. */
+  parada = false;
   /** Quanta llum hi ha (la nit de la part 3): multiplica l'exposició. */
   foscor = 1;
   /** L'escena i la física, per a la part 3: les posa main.ts. */
@@ -409,6 +411,7 @@ export class Guio {
   private restaura(p: Partida) {
     const { casa } = this.l, E = this.esc, D = this.des;
     for (const s of p.sobre) this.sobre.add(s as keyof typeof T.coses); for (const s of p.vist) this.vist.add(s);
+    if (!this.vist.has('pe-fet')) this.vist.delete('pe-inici');      // (la persecució, si es va tancar a mitges, torna a sortir)
     Object.assign(this, { pas: p.pas, aixeta: p.aixeta, pressio: p.pressio, trams: { ...p.trams }, t: p.t, tTram: p.tTram, converses: p.converses, provaSegona: p.provaSegona, ambCasc: p.ambCasc, fuita: p.fuita, radio: p.radio });
     this.reobre = this.t + 14;
     // la casa
@@ -550,7 +553,7 @@ export class Guio {
   /** (1884) Cull una pedra al costat del pou, i la hi tira. Des de la barca, ja la porta a la mà. Fals si se'n va abans de tirar-la. */
   private async tiraPedra(c: THREE.Vector3): Promise<boolean> {
     this.pedra = true; const b = this.bruna, aBarca = b.estat !== 'terra';
-    const d = c.clone().sub(b.pos).setY(0).normalize(); b.allarga(b.pos.clone().add(new THREE.Vector3(-d.z * 0.5, 0.04, d.x * 0.5)), 'agafa'); if (!aBarca) await espera(MA);
+    const d = c.clone().sub(b.pos).setY(0).normalize(); if (!aBarca) { b.allarga(b.pos.clone().add(new THREE.Vector3(-d.z * 0.5, 0.04, d.x * 0.5)), 'agafa'); await espera(MA); }
     const m = new THREE.Mesh(new THREE.IcosahedronGeometry(0.03, 0), new THREE.MeshStandardNodeMaterial({ color: '#7d786c', roughness: 0.95 })); m.castShadow = true; this.escena!.add(m); const P = this.pedreta = { m, v: null as THREE.Vector3 | null, fons: c.y - 1 };
     await espera(aBarca ? 0.4 : 1); const hiEs = aBarca || Math.hypot(b.pos.x - c.x, b.pos.z - c.z) < 1.9 && b.estat === 'terra';
     if (hiEs && !aBarca) { b.allarga(c.clone().setY(b.pos.y + 1.15), 'agafa'); await espera(MA); }
@@ -870,7 +873,7 @@ export class Guio {
       case 'treu': return { text: 'treu', on: nau.agulla };
       case 'munta': return { text: 'munta', on: nau.agulla };
       case 'engega': return { text: 'engega', on: nau.engega };
-      case 'poble': if (this.passada?.activa && !this.passada.lluny) { const obert = v.has('portaOberta'); return { text: zona !== 'fora' || obert ? 'passada' : 'passada0', on: zona === 'fora' && obert ? porta : null }; } break;      // (1895: amb el baldó posat, a dins no hi pot entrar)
+      case 'poble': if (this.passada?.activa && !this.passada.lluny && !this.passada.deRonda) { const obert = v.has('portaOberta'); return { text: zona !== 'fora' || obert ? 'passada' : 'passada0', on: zona === 'fora' && obert ? porta : null }; } break;      // (1895: amb el baldó posat, a dins no hi pot entrar)
       case 'goma': return this.pistaGoma(p, nau.diposit);
       case 'antena': {
         if (this.sobre.has('goma') && aLaNau) return { text: 'tapa', on: nau.diposit };
@@ -1027,10 +1030,10 @@ export class Guio {
     await this.veus.diu('i-cuina', 'v-gent', 'i-gent', 'v-serveixi'); this.fase = 'munta';
   }
   private async munta() {
-    this.fase = 'final'; let r: Tria | null;
+    this.fase = 'final'; this.parada = true; let r: Tria | null;
     const posa = async () => { const b = this.bruna, on = this.l.nau.agulla; if (b.estat === 'terra' && Math.hypot(b.pos.x - on.x, b.pos.z - on.z) < 2.5) { b.allarga(on, 'munta'); await espera(MA); } };      // (1882) es munta quan la mà hi torna, no en triar-ho
     do { r = await this.veus.tria('diposit-f', 'motor-f'); if (r === 'diposit-f') { await posa(); this.so.cop(180, 0.5, 0.5); await this.veus.diu('i-enreres', 'v-reves', 'i-reves', 'v-cap-on'); } } while (r !== 'motor-f');
-    await posa(); this.sobre.clear(); this.pintaSobre(); this.so.cop(800, 0.2, 0.3);
+    await posa(); this.parada = false; this.sobre.clear(); this.pintaSobre(); this.so.cop(800, 0.2, 0.3);
     await this.veus.diu('v-engega'); this.fase = 'engega';
   }
   private async final() {
@@ -1088,13 +1091,13 @@ export class Guio {
     return { prop, espatlla, lluny };
   }
   private async connecta() {
-    this.fase = 'connecta'; await espera(1.1); this.radio = true;
+    this.fase = 'connecta'; this.parada = true; await espera(1.1); this.radio = true;
     this.vist.add('connectada');
     await this.veus.diu('v-clara', 'i-clara');
     // la conversa és llarga: canvia de pla i l'Iri es gira cap al llac, s'hi repenja amb la mirada i torna a la ràdio (1377)
     const b = this.bruna.pos.clone(), llac = new THREE.Vector3(Math.sin(GIR_PRESA - 0.35), 0, Math.cos(GIR_PRESA - 0.35)), dr = new THREE.Vector3(-llac.z, 0, llac.x), caixa = aPresa(41.4, 24.2, -3.1), radio = Math.atan2(caixa.x - b.x, caixa.z - b.z);
     const { prop, espatlla, lluny } = this.plansAntena(b, llac, dr);
-    this.vista = prop; void this.gira(Math.atan2(llac.x, llac.z), 1.4); await this.veus.diu('v-seva', 'i-seva', 'v-que-hi-ha');
+    this.vista = prop; this.parada = false; void this.gira(Math.atan2(llac.x, llac.z), 1.4); await this.veus.diu('v-seva', 'i-seva', 'v-que-hi-ha');
     // el full de la caseta, només si l'ha mirat; i la porta, perquè la placa de la barana es veu (no la porta, que és sota l'aigua)
     this.vista = espatlla; if (this.vist.has('caseta')) await this.veus.diu('i-full', 'v-full', 'i-full2', 'v-preu'); else await this.veus.diu(this.barca.estat === 'cavallets' ? 'i-ple-dalt' : 'i-ple-dalt2');
     this.vista = lluny; await this.veus.diu('i-quanta', 'v-silenci');

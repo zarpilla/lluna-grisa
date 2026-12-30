@@ -349,7 +349,8 @@ export class Negada {
 
   // ---- El pròleg ----
   private async nit() {
-    this.ocupat = true; this.g.foscor = 0.1; this.bruna.teletransporta(aEscola(-0.5, 4.35, 0.5)); this.bruna.rumb = GIR_ESCOLA;
+    this.ocupat = true; this.posaBarca(); this.g.foscor = 0.1; this.bruna.teletransporta(aEscola(-0.5, 4.35, 0.5));      // (la barca, a lloc des del principi: la corda de les banderoles hi va)
+    this.bruna.rumb = GIR_ESCOLA;
     await espera(3); await this.veus.diu('n-i-nit'); await espera(2.2); await this.veus.diu('n-i-ja'); await espera(0.8); await this.veus.diu('n-i-ja2'); await espera(1.5);
     // la decisió de l'escola (part 1): cap on va deixar anar l'aigua de l'aula
     if (decidit('horts')) { await this.veus.diu(decidit('planta') ? 'n-i-horts' : 'n-i-horts0'); await espera(1); } else if (decidit('carrer')) { await this.veus.diu('n-i-carrer'); await espera(1); }
@@ -382,8 +383,8 @@ export class Negada {
   // ---- Acte 4: a dins ----
   private async entra() {
     this.ocupat = true; this.bruna.giraCapA(ESCOTILLA, 5); const amarrada = this.barca.pos.distanceTo(BOIA) < 6;
-    if (amarrada) await this.veus.diu('n-i-puntual');
-    this.g.negre = true; await espera(0.8); this.acaba('guarda'); this.estat = 'marxa'; this.estatT = 0; this.purga = 'no'; void this.dins(true);
+    this.g.parada = true; if (amarrada) await this.veus.diu('n-i-puntual');
+    this.g.negre = true; await espera(0.8); this.g.parada = false; this.acaba('guarda'); this.estat = 'marxa'; this.estatT = 0; this.purga = 'no'; void this.dins(true);
   }
   /** La llum de la cambra (1730): la mateixa penombra que a la part 5, una claror neutra i el vermell del llum d'emergència, només d'accent (que es vegi la cambra, no només el disc del casc: 1506). */
   private encenSala() {
@@ -588,7 +589,7 @@ export class Negada {
   pista(): Pista | null {
     const b = this.bruna.pos;
     switch (this.pas) {
-      case 'nit': return this.casc || this.g.foscor >= 0.7 ? { text: 'n-espera', on: null } : { text: 'n-llum', on: null };
+      case 'nit': return this.casc || this.g.foscor >= 0.7 ? { text: this.g.foscor < 0.3 ? 'n-espera0' : 'n-espera', on: null } : { text: 'n-llum', on: null };
       case 'barca':
         if (this.estirades >= 3) return { text: 'n-puja', on: this.barca.on };
         return this.ganxo ? { text: 'n-estira', on: XEMENEIA.clone().setY(XEMENEIA.y + 0.9) } : this.vist.has('frega') ? { text: 'n-ganxo', on: GANXO } : { text: 'n-corda', on: XEMENEIA.clone().setY(XEMENEIA.y + 0.9) };
