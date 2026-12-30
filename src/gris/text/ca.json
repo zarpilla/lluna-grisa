@@ -169,7 +169,7 @@
   "partides": {
     "titol": "Partides desades",
     "guarda": "Desa", "carrega": "Carrega", "canvia": "Canvia el nom", "sobreescriu": "Desa-hi a sobre", "esborra": "Esborra", "segur": "Segur?",
-    "nova": "Comença de nou", "tanca": "Torna", "nom": "Nom de la partida", "desa": "Desa el nom",
+    "nova": "Comença de nou", "segurNova": "Segur que vols començar de nou? La partida tornarà al principi.", "segurPortada": "Segur que vols començar de nou? La partida d'ara es desarà sola a «Partides desades».", "siNova": "Sí, comença de nou", "noNova": "No, torna", "tanca": "Torna", "nom": "Nom de la partida", "desa": "Desa el nom",
     "buit": "Encara no n'hi ha cap.",
     "copia": "En carregar una partida o començar de nou, la d'ara es desa sola.",
     "abansCarregar": "Abans de carregar", "abansNova": "Abans de començar de nou",
@@ -338,7 +338,7 @@
       "# El món", "La vall, el poble, la presa, Nimbus, Cabal i la Cantimplora,", "fets per programa i amb Blender", "Three.js · Rapier", "",
       "", "Gràcies per jugar."],
     "continuaVall": "La vall",
-    "proleg": { "carrega": "Acostant la lluna…", "ajuda": "Ratolí: pilotar · <b>W</b>: gas", "salta": "<kbd>Retorn</kbd> Saltar" },
+    "proleg": { "carrega": "Acostant la lluna…", "ajuda": "Ratolí: pilotar · <b>W</b>: gas", "salta": "<kbd>Retorn</kbd>Saltar el pròleg", "saltaMenu": "Salta el pròleg" },
     "parts": { "inici": ["Lluna Grisa", "Una història de Vesper"], "cisterna": ["La cisterna", "la Vet"], "nimbusFora": ["Nimbus, per fora", "la Vet"], "negada": ["La vall negada", "l'Iri"], "terminal": ["La terminal", "la Vet"], "cabal": ["El camp de dipòsits", "la Vet"], "barri": ["El barri del personal", "la Vet"], "hangar": ["L'hangar", "totes dues"], "vol": ["El vol", "totes dues"], "epileg": ["La Cantimplora", "totes dues"], "vall": ["La vall", ""], "presa": ["La presa", "l'Iri"], "surt": ["", ""] },
     "actes": { "nau": ["La nau i el poble", "l'Iri"], "antena": ["L'antena i l'escola", "l'Iri"], "desguas": ["El desguàs", "l'Iri"], "fugida": ["La fugida", "l'Iri"] },
     "temps": { "titol": "El temps de cada tros", "parts": { "vall": "La vall", "cisterna": "La cisterna", "negada": "La vall negada", "terminal": "La terminal", "hangar": "L'hangar", "vol": "El vol", "epileg": "La Cantimplora" }, "presa": "Dins de la presa", "vol": "De Cabal fins al raig", "epileg": "De la mànega a la finestra" },

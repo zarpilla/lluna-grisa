@@ -168,14 +168,20 @@ async function main() {
   // ---- Comença amb un clic: cal per al ratolí i per al so ----
   const ambBot = Q.has('bot');
   // la portada (1368): amb partida desada, «Continua» i «Partida nova»; un clic a qualsevol altre lloc també continua
+  // «Partida nova» pregunta abans (només hi és si ja n'hi ha una de començada); mentre pregunta, un clic a fora no fa continuar. El «No», a la dreta: un doble clic no ho confirma
+  const portadaTria = (pregunta = false): void => {
+    const P = T.partides, estat = el('estat'), b = (text: string, fes?: () => void, classe = '') => { const x = document.createElement('button'); x.type = 'button'; x.textContent = text; x.className = classe; if (fes) { x.addEventListener('pointerdown', (ev) => ev.stopPropagation()); x.addEventListener('click', fes); } return x; };
+    el('portada').onpointerdown = pregunta ? (ev) => ev.stopPropagation() : null;
+    if (!pregunta) { estat.replaceChildren(b(T.ui.continua), b(T.ui.nova, () => portadaTria(true), 'secundari')); return; }
+    const p = document.createElement('p'), no = b(P.noNova, () => portadaTria()); p.textContent = P.segurPortada; estat.replaceChildren(p, b(P.siNova, comencaDeNou, 'secundari'), no); no.focus();
+  };
   // (1551) si ve d'una altra part, la targeta d'aquella part, sense «Partida nova»; i de la presa, sense clic: continua sola
   const PART = document.documentElement.dataset.part, sola = !!PART;      // (1619) d'una altra part, sempre sense clic (també de l'epíleg al pla final de la vall: 1572)
   if (PART) { el('estat').textContent = ''; await esperaTitol(); }
   else if (PARTIDA) {
-    el('estat').innerHTML = `<button>${T.ui.continua}</button><button class="secundari" id="nova">${T.ui.nova}</button>`;
-    el('nova').addEventListener('pointerdown', (ev) => { ev.stopPropagation(); comencaDeNou(); });
+    portadaTria();
   } else el('estat').textContent = T.ui.clica;
-  const deNou = (ev: KeyboardEvent) => { if (ev.code === 'KeyN' && PARTIDA) comencaDeNou(); }; window.addEventListener('keydown', deNou);
+  const deNou = (ev: KeyboardEvent) => { if (!PARTIDA || PART || ev.repeat) return; if (ev.code === 'KeyN') portadaTria(true); else if (ev.code === 'Escape' && el('estat').querySelector('p')) portadaTria(); }; window.addEventListener('keydown', deNou);
   if (!ambBot && !Q.has('auto') && !sola) await new Promise<void>((r) => window.addEventListener('pointerdown', () => r(), { once: true }));
   const musica = new Musica(); if (!Q.has('sensemusica')) musica.engega();
   so.engega(); if (!ambBot && !Q.has('auto') && !sola) void renderer.domElement.requestPointerLock();

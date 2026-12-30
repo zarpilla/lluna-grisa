@@ -16,7 +16,7 @@ import { creaRenderer } from '../../motor';
 import { esborra } from '../desa';
 import { opcions } from '../opcions';
 import { entraFora, passaA } from '../part';
-import { posaControls } from '../pausa';
+import { posaControls, posaSalta } from '../pausa';
 import { Resolucio } from '../quadre';
 import { So } from '../so';
 import { BATEC, PAMPALLUGA, PAMPALLUGA_E, POLSOS } from '../so-avaria';
@@ -90,11 +90,15 @@ async function surt(): Promise<void> {
   const n = new URLSearchParams(); for (const k of ['gris', 'sensemusica']) if (Q.has(k)) n.set(k, Q.get(k)!); passaA('inici', location.pathname + (n.size ? `?${n}` : ''));
 }
 
+// (l'avís de la Retorn, sempre a la vista: abans sortia uns segons i els subtítols l'amagaven; i el mateix, al menú de pausa)
+const salta = document.createElement('button'); salta.id = 'salta'; salta.type = 'button'; salta.tabIndex = -1; salta.className = 'hud'; salta.innerHTML = T.ui.proleg.salta; document.body.append(salta);
+salta.addEventListener('click', () => void surt()); posaSalta(T.ui.proleg.saltaMenu, () => void surt());
+
 // ---- L'escena ----
 const diu = (...l: Linia[]) => veus.diu(...l), fins = async (f: () => boolean) => { while (!f() && !e.acabat) await espera(0.05); }, ja = (p: string) => ['fora', 'carlinga', 'prop', 'cau', 'para', 'boira'].indexOf(INICI) >= ['fora', 'carlinga', 'prop', 'cau', 'para', 'boira'].indexOf(p);
 async function escena(): Promise<void> {
   if (!ja('carlinga')) {      // 1 · la Llavor surt de la ruta: passa arran de càmera i se'n va cap a la lluna
-    negre(true, 0.5); await espera(0.7); so.cop(1900, 0.12, 0.12); void musica.comenca().then(() => musica.nivells(1, 0, 0, 0.7)); void diu('pl-ruta'); await espera(0.9); posaPla('fora'); negre(false, 0.7); await fins(() => e.tPla > 3.9); await diu('pl-mica'); await fins(() => e.tPla > 6.5); if (e.acabat) return;
+    negre(true, 0.5); await espera(0.7); so.cop(1900, 0.12, 0.12); void musica.comenca().then(() => musica.nivells(1, 0, 0, 0.7)); void diu('pl-ruta'); await espera(0.9); if (e.acabat) return; posaPla('fora'); negre(false, 0.7); await fins(() => e.tPla > 3.9); await diu('pl-mica'); await fins(() => e.tPla > 6.5); if (e.acabat) return;
     negre(true, 0.12); await espera(0.2);
   }
   posaPla('dins'); nau.comenca(ja('prop') ? ARRIBA + 30 : 435); nau.sotrac(1); e.xerra = true; negre(false, 0.25); void musica.comenca();
@@ -190,7 +194,8 @@ function pas(dt: number): void {
   const dins = e.pla === 'dins', callat = e.pla === 'portada' || e.acabat; if (!callat) so.ambient(dt, { vent: e.xoc >= 0 ? 0 : cau ? Math.min(1.6, 0.25 + e.cau * 0.12) * (dins ? 7 : 1) : 0, dins, bomba: 0, radio: radio + (veus.parlant ? 0.12 : 0), aigua: e.plou && dins ? (cau ? 0.7 : 0.15) : 0, motor: 0, passes: 0 }); so.nau(dins ? nau.gas : 0.8 * Math.max(0, 1 - e.tPla / 5), callat || e.xoc >= 0 ? 0 : cau ? (dins ? 1 : 0.35) : dins ? nau.tremolor * 0.5 : 0, callat || cau ? 0 : dins ? 1 : e.pla === 'fora' ? Math.max(0, 1 - e.tPla / 5) : 0);
   // la música: el pols empeny amb el gas i amb l'acostament, i el tema entra quan apareix la vall
   if (dins && !cau && !e.acabat) { const a = 1 - smootherstep(nau.dist, ARRIBA, 400); musica.nivells(1, 0.42 + 0.30 * nau.gas + 0.35 * a, smootherstep(ARRIBA + 95 - nau.dist, 0, 55), 0.6); }
-  e.ajuda -= dt; const aj = dins && e.ajuda > 0 ? T.ui.proleg.ajuda : e.pla === 'fora' && e.tPla > 1.5 && e.tPla < 8 ? T.ui.proleg.salta : ''; if (el('ajuda').innerHTML !== aj) el('ajuda').innerHTML = aj;
+  e.ajuda -= dt; const aj = dins && e.ajuda > 0 ? T.ui.proleg.ajuda : ''; if (el('ajuda').innerHTML !== aj) el('ajuda').innerHTML = aj;
+  salta.classList.toggle('hi', !el('portada') && !e.acabat && e.xoc < 0);      // (a les fosques del final, no)
   el('accio').classList.toggle('hi', e.potFre && !e.freFet && !e.acabat); if (e.potFre) el('accio').innerHTML = `<kbd>E</kbd> ${T.accions.plFre}`;
 }
 

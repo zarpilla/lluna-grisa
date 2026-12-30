@@ -3,7 +3,7 @@
  * escala ni bicicleta): si es recarrega a mitges d'una cosa, es torna just abans i es pot tornar a fer. El joc no té atzucacs, i amb això n'hi ha prou.
  * La vall i la presa es desen a part: entrar a la presa des de la vall la comença de zero, i acabar-la n'esborra la partida.
  * `zona` diu on és el jugador, per tornar-hi en obrir el joc (joc.ts).
- * Amb ?inici= o ?bot no es llegeix ni es desa (són proves); ?nou l'esborra i comença de zero, i a la pantalla de començar, la tecla N també.
+ * Amb ?inici= o ?bot no es llegeix ni es desa (són proves); ?nou l'esborra i comença de zero, i a la pantalla de començar, la tecla N també (pregunta abans).
  * Les partides guardades amb nom (partides.ts) són còpies de tot això, i no s'esborren mai soles.
  */
 import { statsFeta } from './estadistiques';

@@ -18,6 +18,11 @@ const Q = new URLSearchParams(location.search), id = (i: string) => document.get
 
 /** Quins controls s'han d'ensenyar (ho diu la vall: a peu, en bici, amb la barca, la nit negada o el vol). */
 export function posaControls(f: () => Controls): void { controls = f; }
+/** Un botó més al menú, per saltar-se l'escena d'ara (el pròleg): tanca el menú, sense tornar a demanar el ratolí, i ho fa. */
+export function posaSalta(text: string, fes: () => void): void {
+  if (!menu) return; const b = document.createElement('button'); b.type = 'button'; b.className = 'secundari salta'; b.textContent = text; menu.querySelector('button')!.after(b);
+  b.addEventListener('click', () => { if (!enPausa()) return; menu.classList.remove('hi'); b.blur(); repren(); fes(); });
+}
 /** El joc deixa anar el ratolí perquè s'ha acabat la part: no és cap pausa. */
 export function alliberaRatoli(): void { alliberat = true; document.exitPointerLock?.(); }
 
