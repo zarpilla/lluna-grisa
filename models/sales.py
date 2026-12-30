@@ -640,7 +640,6 @@ def objectes():
     pupitre()
     C.torn(22.5, 12, 3.4, [(0, 0), (.16, 0), (.12, .02), (.1, .6), (.17, .62), (.17, .66), (0, .66)], 'ferro', 16, None, ATLES[M_])
     for k in range(5): b(24.6 + k * .42, 13.3 + (k % 2) * .05, 6.17, .3, .42, .005, 'paper', gir=(k - 2) * .03, on=ATLES[M_])
-    C.torn(32.2, 12, 5.6, [(0, 0), (.17, 0), (.2, .45), (0, .45)], 'armari', 16, None, ATLES[M_])                              # la paperera
     # les oficines: la prestatgeria dels arxivadors, el cubell dels plànols enrotllats, piles de papers als escriptoris i el rellotge
     for xx in (1.3, 4.9): b(xx, 16.4, 5.95, .05, 2.0, .4, 'ferro', bisell=.004, on=ATLES[D])
     for y in (16.45, 17.1, 17.75, 18.35): b(3.1, y, 5.95, 3.6, .03, .4, 'ferro', bisell=.004, on=ATLES[D])
