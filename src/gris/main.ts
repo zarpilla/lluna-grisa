@@ -64,6 +64,7 @@ import { Recordatori } from './recordatori';
 import { acabaDeReprendre, cancella, despres, tempsJoc } from './temps';
 import { opcions } from './opcions';
 import { escalfa } from './escalfa';
+import { pecesLlestes } from './peces';
 import { alliberaRatoli, posaControls } from './pausa';
 import { Mirada } from './mirada';
 import { comencaDeNou } from './partides';
@@ -329,6 +330,8 @@ async function main() {
   const posaFov = (f: number) => { if (Math.abs(camera.fov - f) > 0.01) { camera.fov = f; camera.near = f < 40 ? THREE.MathUtils.mapLinear(f, 40, 5, 0.1, 3) : 0.1; camera.updateProjectionMatrix(); } };
 
   const boira = atm.boiraFar.value as number; let llarg = false, eraMuntada = false, giraCam: number | null = null, anant = 0, aula = INICI === 'aula' ? 1 : 0, solBase = atm.sol.intensity, nit = false; const celBase = [new THREE.Color(), new THREE.Color()];
+  /** De l'aigua a un lloc sec, amb un fos: si no, l'Iri desapareixia d'un lloc i sortia a l'altre de cop. */
+  const rescata = (on: THREE.Vector3) => { if (guio.negre) return; guio.negre = true; despres(() => { bruna.teletransporta(on); molles.length = 0; despres(() => { guio.negre = false; }, 250); }, 500); };
   const premuda: { tecla: string; sentit: -1 | 0 | 1 } = { tecla: '', sentit: 0 };
   /** A l'escala del taller només es puja o es baixa: cap on va (1 amunt, -1 avall, 0 quieta), o null si no hi és. */
   const graons = (e: Entrada, yaw: number): -1 | 0 | 1 | null => {
@@ -363,6 +366,7 @@ async function main() {
     return premuda.sentit;
   };
 
+  await pecesLlestes(); if (!estil) await dibuix.prepara();      // (altre cop, amb el que és només de la part 3: la primera pista hi feia una estrebada de 2 s)
   if (!estil) await escalfa(renderer, scene, () => quadre.prepara(), () => quadre.pinta());      // (el que s'ha afegit després del clic: la guarda del vol, la barca… Per a totes dues vores: si no, estrebada quan la qualitat s'adapta)
   if (iri) iri.posa(iri.casc);                                                                     // (escalfa torna a deixar-ho tot com era abans; si el guió li ha posat el vestit mentrestant, el desfeia: 1655)
   el('portada').remove(); let bons = 0; const obrim = performance.now() + 3000; surt = tempsJoc() + 5400; rellotge.update();
@@ -440,12 +444,12 @@ async function main() {
     }
     // si tot i així l'aigua la cobreix (un forat, una roca), torna on era seca (1466)
     if (!dins && !barca.muntada && !moto.muntada && !guio.amagada && !guio.vista && guio.finalT < 0) { const aig = (ter.esLlac(bruna.pos.x, bruna.pos.z) || (guio.riuada && costatLlac(bruna.pos.x, bruna.pos.z))) && bruna.pos.y < (atm.aigua.value as number) - 1.1;
-      if (!aig) { submergida = 0; if (bruna.pos.y > (atm.aigua.value as number) + 0.3 || !ter.esLlac(bruna.pos.x, bruna.pos.z)) secaOn.copy(bruna.pos); } else if ((submergida += dt) > 2 && secaOn.lengthSq() > 0) { submergida = 0; bruna.teletransporta(secaOn.clone().setY(Math.max(secaOn.y, superficie(secaOn.x, secaOn.z)) + 0.2)); } }
+      if (!aig) { submergida = 0; if (bruna.pos.y > (atm.aigua.value as number) + 0.3 || !ter.esLlac(bruna.pos.x, bruna.pos.z)) secaOn.copy(bruna.pos); } else if ((submergida += dt) > 2 && secaOn.lengthSq() > 0) { submergida = 0; rescata(secaOn.clone().setY(Math.max(secaOn.y, superficie(secaOn.x, secaOn.z)) + 0.2)); } }
     // (1654) la vall negada: si cau de la teulada de l'escola o de la boia, l'aigua no la cobreix prou per a la regla de dalt i quedava clavada; torna a dalt.
     // També val per a una partida desada a l'aigua
     { const p3 = guio.p3, b = bruna.pos; if (!p3 || dins || barca.muntada || moto.muntada || guio.vista || guio.negre || b.y > aiguaAra - 0.4 || aiguaAra - ter.alcada(b.x, b.z) < 1.2) caiguda = 0;
       else if ((caiguda += dt) > 1.2) { caiguda = 0; const { TEULADA: t, BOIA: o } = p3.punts, on = b.distanceTo(t) < b.distanceTo(o) ? t.clone().setY(t.y + 0.23) : o.clone().setY(aiguaAra + 0.45);
-        if (Math.hypot(b.x - on.x, b.z - on.z) < 40) { bruna.teletransporta(on); abans.copy(on); molles.length = 0; } } }
+        if (Math.hypot(b.x - on.x, b.z - on.z) < 40) rescata(on); } }
     if (!dins && !barca.muntada && !moto.muntada && !guio.vista && guio.finalT < 0 && (bruna.estat === 'terra' || bici.muntada) && !bruna.anant) {
       if (!molles.length || bruna.pos.distanceTo(molles[molles.length - 1]) > 2) { molles.push(bruna.pos.clone()); if (molles.length > 8) molles.shift(); }
       if (e.x || e.z) {
@@ -523,7 +527,7 @@ async function main() {
       if (sobre && camera.position.y < espatlles) { camera.position.y = espatlles; camera.lookAt(camera.position.clone().sub(dir)); } else camera.lookAt(mira);
     }
     mirada.aplica(camera, dt, new THREE.Vector3(bruna.pos.x, bruna.pos.y + 1.1, bruna.pos.z), gira);      // (1693)
-    lloc.casa.llums.cuina.intensity = dins ? 9 : 0; lloc.casa.llums.taller.intensity = dins ? 9 : 0;
+    if (guio.p3?.pas !== 'dins') lloc.casa.llums.cuina.intensity = lloc.casa.llums.taller.intensity = dins ? 9 : 0;      // (a la cambra de la guarda, els fa servir negada.ts)
     if (DBG && guio.finalT < 0) { if (tecles.has('BracketLeft')) atm.posa(atm.densitat - dt * 0.2); if (tecles.has('BracketRight')) atm.posa(atm.densitat + dt * 0.2); }
     cuina.actualitza(z);
     // a l'aula hi arriba menys cel que a fora, i els ulls s'hi acostumen

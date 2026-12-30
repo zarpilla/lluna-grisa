@@ -256,8 +256,8 @@ export class Negada {
     { const p = placaGuarda(); p.position.set(0.2, 1.5, -M.z + 0.03); this.sala.add(p); }     // la placa, amb el dibuix (1660)
     roda(0.16, GROC, V(M.x - 0.08, 1.2, -0.5), s, Math.PI / 2);                                                                     // la vàlvula de purga
     caixa(0.05, 1.5, 1.0, '#2d3136', V(M.x - 0.03, 0.85, 0.55), 0, s);                                                          // l'escotilla, per dins
-    { const clar = new THREE.PointLight(0xc8d4d0, 0.9, 6, 1.4); clar.position.set(0.3, M.h - 0.25, 0.4); this.sala.add(clar);      // (1730) la mateixa penombra que a la part 5: una claror neutra, i el vermell només d'accent
-      const ll = new THREE.PointLight(0xff4a2a, 1.5, 9, 1.2); ll.position.set(-M.x + 0.2, M.h - 0.2, M.z - 0.2); this.sala.add(ll); peca(new THREE.SphereGeometry(0.042, 14, 10), new THREE.MeshBasicNodeMaterial({ color: new THREE.Color('#ff5a38') }), V(-M.x + 0.12, M.h - 0.08, M.z - 0.12), this.sala).castShadow = false; }      // el llum d'emergència      // (més llum vermella: que es vegi la cambra, no només el disc del casc, 1506)
+    // (els dos llums són els de la cuina i el taller, que aquí no fan falta: si la cambra en tingués de propis, en entrar-hi es recompilava tot, 4 s aturat; encenSala)
+    peca(new THREE.SphereGeometry(0.042, 14, 10), new THREE.MeshBasicNodeMaterial({ color: new THREE.Color('#ff5a38') }), V(-M.x + 0.12, M.h - 0.08, M.z - 0.12), this.sala).castShadow = false;
   }
   /** Un con de llum (només es veu), amb la punta a l'origen i mirant cap a -z. */
   private con(angle: number, llarg: number, color: string, forca = 0.1, corba = 1.6): THREE.Mesh {
@@ -363,8 +363,13 @@ export class Negada {
     if (amarrada) await this.veus.diu('n-i-puntual');
     this.g.negre = true; await espera(0.8); this.acaba('guarda'); this.estat = 'marxa'; this.estatT = 0; this.purga = 'no'; void this.dins(true);
   }
+  /** La llum de la cambra (1730): la mateixa penombra que a la part 5, una claror neutra i el vermell del llum d'emergència, només d'accent (que es vegi la cambra, no només el disc del casc: 1506). */
+  private encenSala() {
+    const { cuina, taller } = this.l.casa.llums, M = SALA_M, posa = (l: THREE.PointLight, c: number, i: number, d: number, k: number, p: THREE.Vector3) => { l.color.set(c); l.intensity = i; l.distance = d; l.decay = k; l.position.copy(SALA).add(p); };
+    posa(cuina, 0xc8d4d0, 0.9, 6, 1.4, V(0.3, M.h - 0.25, 0.4)); posa(taller, 0xff4a2a, 1.5, 9, 1.2, V(-M.x + 0.2, M.h - 0.2, M.z - 0.2));
+  }
   private async dins(acabaDentrar = false) {
-    this.pas = 'dins'; this.ocupat = true; this.casc = true; this.sala.visible = true; this.g.foscor = 0.35; this.purga = 'feta'; this.escotilla.visible = false;
+    this.pas = 'dins'; this.ocupat = true; this.casc = true; this.sala.visible = true; this.encenSala(); this.g.foscor = 0.35; this.purga = 'feta'; this.escotilla.visible = false;
     this.bruna.teletransporta(SALA.clone().add(V(0.6, 0.05, 0.3))); this.bruna.rumb = -Math.PI / 2;
     this.g.camFixa = { pos: SALA.clone().add(V(SALA_M.x - 0.25, SALA_M.h - 0.25, SALA_M.z - 0.2)), a: SALA.clone().add(V(-0.5, 0.6, -0.4)) };
     await espera(0.4); this.g.negre = false;
@@ -444,7 +449,7 @@ export class Negada {
     const on = this.pas === 'rem' && this.vist.has('bondia'); this.focus.intensity = on ? FOCUS_CD : 0; this.conF.visible = this.vidreFocus.visible = this.franja.visible = on; this.barca.corrent = on ? 2.3 : 1; if (!on) return;
     // (1657) va i ve a banda i banda del camí de l'escola a la boia, sempre al mateix pas: la franja de llum es veu venir, i darrere de la runa no hi arriba
     const b = this.bruna.pos, l = Math.hypot(b.x - FOCUS.x, b.z - FOCUS.z);
-    this.focusAngle += dt * Math.PI * 2 / (VISTA ? 17 : 20); this.focusAz = eixRem(b) + Math.asin(Math.sin(this.focusAngle) * 0.97) / Math.asin(0.97) * ESCOMBRA_REM;
+    this.focusAngle += dt * Math.PI * 2 / ((VISTA ? 17 : 20) * (1 + 0.2 * THREE.MathUtils.clamp(this.seguides - 2, 0, 4))); this.focusAz = eixRem(b) + Math.asin(Math.sin(this.focusAngle) * 0.97) / Math.asin(0.97) * ESCOMBRA_REM;
     const d = THREE.MathUtils.clamp(l, REM_DE, REM_A), t = V(FOCUS.x + Math.sin(this.focusAz) * d, N, FOCUS.z + Math.cos(this.focusAz) * d); this.focus.target.position.copy(t); this.miraFocus(t); this.franjaAz.value = this.focusAz;
     const az = Math.atan2(b.x - FOCUS.x, b.z - FOCUS.z), dif = Math.atan2(Math.sin(az - this.focusAz), Math.cos(az - this.focusAz)), ombra = OMBRES.findIndex((o) => aOmbra(o, l, az));
     const dins = this.barca.muntada && !this.ocupat && ombra < 0 && l > REM_DE && l < REM_A && Math.abs(dif) < CON_F && costatLlac(b.x, b.z);
@@ -454,9 +459,11 @@ export class Negada {
     if (dins && this.enxampada > 0.15 && !this.avisat) { this.avisat = true; this.so.to(880, 660, 0.3, 0.2); } if (!dins && this.enxampada <= 0) this.avisat = false;
     if (this.enxampada > 0.95) void this.tornaOmbra();
   }
+  /** Quantes vegades seguides l'ha vist sortint de la mateixa ombra: a partir de la tercera, el focus va més a poc a poc (que ningú no s'hi quedi encallat). */
+  private seguides = 0; private refugiVist = -2;
   /** El focus l'ha vist: l'altaveu, el corrent, i altre cop a l'última ombra (o a l'amarra de l'escola), amb la llum tot just passada. */
   private async tornaOmbra() {
-    this.ocupat = true; this.enxampada = 0; const k = ++this.vegades; this.so.cop(140, 0.5, 0.6); this.g.negre = true; await espera(0.6);
+    this.ocupat = true; this.enxampada = 0; const k = ++this.vegades; this.seguides = this.refugi === this.refugiVist ? this.seguides + 1 : 1; this.refugiVist = this.refugi; this.so.cop(140, 0.5, 0.6); this.g.negre = true; await espera(0.6);
     const o = this.refugi >= 0 ? OMBRES[this.refugi] : null, p = o ? o.p.clone().add(V(o.p.x - FOCUS.x, 0, o.p.z - FOCUS.z).setLength(6.5)) : AMARRA.clone();
     this.barca.arrossega(p, Math.atan2(BOIA.x - p.x, BOIA.z - p.z)); this.focusAngle = 0.22; await espera(0.5); this.g.negre = false; this.ocupat = false;
     if (k > 4) return; const n = k === 1 ? '' : String(k);      // (les frases, una vegada cadascuna)

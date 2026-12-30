@@ -18,6 +18,7 @@ import { CODI, CuinaDibuix, marca } from './cuina-dibuix';
 import { CASA } from './mides';
 import { AIRE, type Caixa } from './guio';
 import { POBLE } from './mides';
+import { mostraTot } from './escalfa';
 import { textures } from './textures';
 import { TEXTURES_LLEUGERES } from '../detall';
 import { T } from './veus';
@@ -74,9 +75,9 @@ export class Dibuix {
     if (this.actiu) return;
     const e = this.estil; this.estil = 'gravat'; await this.posa(true);
     // tot a la vista un fotograma: si no, cada cosa es compilaria el primer cop que es mira
-    const com: [THREE.Object3D, boolean, boolean][] = []; this.scene.traverse((o) => { com.push([o, o.visible, o.frustumCulled]); o.visible = true; o.frustumCulled = false; });
+    const torna = mostraTot(this.scene);
     this.pinta(false, 0); this.tubs.cuina.render();
-    for (const [o, v, f] of com) { o.visible = v; o.frustumCulled = f; }
+    torna();
     await this.posa(false); this.estil = e;
   }
 

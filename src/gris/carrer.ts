@@ -69,7 +69,7 @@ export class Carrer {
     const m = this.acabat.vidre();
     const gp = Math.atan2(22, 10);                                         // la casa dels plats (lloc.ts): de cara a la plaça
     for (const [x, y, z, w, gir] of [[-2.7, 1.5, 3.412, 1.4, 0], [-4.912, 1.5, 0, 1.4, -Math.PI / 2], [-2.9, 1.7, -3.412, 1.4, Math.PI], [-22 + 1.76 * Math.cos(gp) + 3.385 * Math.sin(gp), 1.4, 12 - 1.76 * Math.sin(gp) + 3.385 * Math.cos(gp), 1.4, gp]]) {
-      const o = new THREE.Mesh(new THREE.PlaneGeometry(w, 1), m); o.position.set(x, y, z); o.rotation.y = gir; o.renderOrder = 2; this.grup.add(o);
+      const o = new THREE.Mesh(new THREE.PlaneGeometry(w, 1), m); o.position.set(x, y, z); o.rotation.y = gir; o.renderOrder = 1; this.grup.add(o);
     }
   }
 

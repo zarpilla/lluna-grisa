@@ -55,7 +55,7 @@ export class Pintada {
     this.c.width = 1024; this.c.height = Math.round(1024 * h / w); dibuixa(this.c, true);
     this.tex = new THREE.CanvasTexture(this.c); this.tex.colorSpace = THREE.SRGBColorSpace; this.tex.anisotropy = 8;
     const m = new THREE.MeshStandardNodeMaterial({ map: this.tex, transparent: true, roughness: 0.95, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
-    this.mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m); this.mesh.position.copy(centre); this.mesh.rotation.y = gir; this.mesh.receiveShadow = true; this.mesh.renderOrder = 2;
+    this.mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m); this.mesh.position.copy(centre); this.mesh.rotation.y = gir; this.mesh.receiveShadow = true; this.mesh.renderOrder = 1;      // (abans que l'aigua, que és el 2: si no, amb el poble negat, hi surava per sobre)
     scene.add(this.mesh);
   }
   /** A la part 3, l'aigua se n'ha endut el gris. */
