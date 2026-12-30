@@ -231,6 +231,8 @@ export class Bruna {
     this.vel.x = this.vel.z = 0; this.pendent = { t: 0, fes };
   }
   private pendent: { t: number; fes: () => void } | null = null;
+  /** Just mentre es crida el `fes` d'un gest: la mà acaba d'arribar. Qui hi mira si es pot fer no ha de tornar a comptar si algú parla. */
+  tocant = false;
   /** Camina fins a `on` i llavors fa `fes`, sense allargar la mà i sense que les tecles ho aturin (per pujar a la bici o a la barca). */
   vesI(on: THREE.Vector3, fes: () => void): void {
     if (this.estat !== 'terra' || Math.hypot(on.x - this.pos.x, on.z - this.pos.z) < 0.25) { this.anar = null; fes(); return; }
@@ -302,7 +304,7 @@ export class Bruna {
 
   /** `yaw`: cap on mira la càmera, per fer les tecles relatives a la càmera. */
   pas(dt: number, e: Entrada, yaw: number): void {
-    if (this.pendent) { const p = this.pendent; p.t += dt; if (p.t >= TOCA) { this.pendent = null; p.fes(); } }
+    if (this.pendent) { const p = this.pendent; p.t += dt; if (p.t >= TOCA) { this.pendent = null; this.tocant = true; p.fes(); this.tocant = false; } }
     if (this.estat === 'escala') { this.pasEscala(dt); this.anima(dt); return; }
     const salta = this.lliure && !!e.salta && !this.saltAbans && !this.aDins; this.saltAbans = !!e.salta;
     if (this.estat !== 'terra') this.terraT = 0;

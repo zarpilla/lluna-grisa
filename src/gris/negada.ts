@@ -281,7 +281,7 @@ export class Negada {
   private feAccions() {
     const a = (id: string, nom: Accio['nom'], on: THREE.Vector3, si: () => boolean, fes: () => void, abast = 1.7, m: Caixa['m'] = [0.25, 0.25, 0.25], gir = 0, lloc?: Accio['lloc']) => this.g.accions.push({ id, nom, on, zona: 'fora', si, fes, abast, caixa: { c: on, m, gir }, lloc });
     const aqui = () => this.bruna.pos.clone();      // (des d'on és: el gest ja el fa l'escena)
-    const enBarca = () => this.pas === 'barca' && !this.barca.muntada, lliure = () => !this.ocupat && !this.veus.parlant;
+    const enBarca = () => this.pas === 'barca' && !this.barca.muntada, lliure = () => !this.ocupat && (!this.veus.parlant || this.bruna.tocant);      // (una frase que comença amb la mà ja a punt no li treu l'acció)
     a('n-ganxo', 'nGanxo', GANXO.clone().setY(GANXO.y + 0.2), () => enBarca() && !this.ganxo && this.estirades < 3, () => { this.ganxo = true; this.so.cop(500, 0.1, 0.2); void this.veus.comenta('n-i-ganxo'); }, 1.6);
     a('n-estira', 'nEstira', XEMENEIA.clone().setY(XEMENEIA.y + 0.9), () => enBarca() && this.estirades < 3 && lliure(), () => void this.estira(), 1.7, [0.4, 0.7, 0.4], GIR_ESCOLA, aqui);
     a('n-claraboia', 'nClaraboia', CLARABOIA.clone().setY(CLARABOIA.y + 0.35), () => (this.pas === 'barca' || this.pas === 'rem') && !this.barca.muntada && lliure() && !this.g.vista && this.bruna.pos.y > TEULADA.y - 0.3, () => void this.culpaPla('c-aula', ES.centre.clone()), 1.8, [0.65, 0.2, 0.5], GIR_ESCOLA);

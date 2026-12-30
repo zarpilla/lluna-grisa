@@ -232,7 +232,7 @@ function pasRondes(dt: number): void {
   for (const r of rondes) {
     if (aPla(r.g.position, bruna.pos) < 70) r.ro.pinta(dt); r.calma -= dt; if (r.atura > 0) { r.atura -= dt; r.ro.gest = e.ocupada ? 'dreta' : 'mira'; r.ro.mou(dt, 0, r.g.rotation.y); continue; } const [x, z] = r.cami[r.i], dx = x - r.g.position.x, dz = z - r.g.position.z, d = Math.hypot(dx, dz); if (d < 0.6) { r.i = (r.i + 1) % r.cami.length; r.atura = 1.4; continue; }
     r.g.position.x += dx / d * 1.15 * dt; r.g.position.z += dz / d * 1.15 * dt; r.ro.mou(dt, 1.15, Math.atan2(dx, dz), 4);
-    if (!e.ocupada && r.calma <= 0 && e.masc && e.fase !== 'fi' && !veus.parlant && veu(r)) void atura(r);
+    if (!e.ocupada && r.calma <= 0 && e.masc && e.fase !== 'fi' && !veus.parlant && !bruna.anant && !bruna.agafat && veu(r)) void atura(r);      // (si té la mà a punt de tocar una cosa, primer l'acaba)
   }
 }
 

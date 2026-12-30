@@ -72,8 +72,8 @@ const cuaMans: { on: THREE.Vector3; dir: THREE.Vector3; p: THREE.Vector3 }[] = [
 function posaMans(totes = false): void { while (cuaMans.length && (totes || aPla(cuaMans[0].p, dona.pos) < 1.65)) { const k = cuaMans.shift()!; ma(k.on, k.dir); } }
 /** (1892) El got: el porta a la mà fins a la finestra i l'hi deixa. Si surt corrents abans, no. */
 function deixaGot(): void {
-  if (fet.has('got')) return; const t = dona.t; if (dona.estat !== 'got') { got.visible = false; return; }
-  const k = THREE.MathUtils.smoothstep(t, 2.1, 2.55), dits = figura.os('L_Finger2')!.getWorldPosition(V()).addScaledVector(dona.dirCara, 0.06); dits.y -= 0.06;
+  if (fet.has('got')) return; const t = dona.t; const seu = dona.estat === 'got'; if (!seu && (!got.visible || !veuA(dona.pos))) { got.visible = false; return; }      // (si fuig amb el got, se l'endú a la mà)
+  const k = seu ? THREE.MathUtils.smoothstep(t, 2.1, 2.55) : 0, dits = figura.os('L_Finger2')!.getWorldPosition(V()).addScaledVector(dona.dirCara, 0.06); dits.y -= 0.06;
   got.visible = true; got.position.lerpVectors(dits, GOT_ON, k); if (k < 1) return; so.cop(2100, 0.05, 0.12);
   un('got', () => void despres(() => { if (veuA(dona.pos)) un('got-dit', () => C('ba-got')); }, 1200));      // (1875) si no la veu deixar-lo, ho dirà quan trobi el got
 }

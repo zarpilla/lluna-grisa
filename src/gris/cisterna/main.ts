@@ -218,7 +218,7 @@ a('porta3', () => 'ciObreTanca', LLOCS_T.porta3, () => e.fase === 'manega' && e.
 // els vestidors
 a('granotes', () => 'ciGranotes', V(92.8, 1.1, 0.6), () => !e.granota, () => C('ci-v-compta'), 1.5);
 a('bruta', () => 'ciBruta', V(98.95, 0.8, 0.7), () => !e.granota, () => { void (async () => { ocupada = true; negre = true; so.cop(500, 0.3, 0.2); await espera(1.0); e.granota = true; negre = false; await veus.diu('ci-v-bruta', 'ci-v-granota'); ocupada = false; })(); }, 1.3);
-a('caixa', () => 'ciCaixa', s.caixa.position, () => !e.caixa, () => { e.caixa = true; C('ci-v-caixa'); }, 1.3);
+a('caixa', () => 'ciCaixa', s.caixa.position, () => !e.caixa, () => { e.caixa = true; caixaT = 0; C('ci-v-caixa'); }, 1.3);
 a('armari', () => (amagada ? 'ciArmariSurt' : 'ciArmari'), V(101, 1, 1.5), () => e.fase === 'nimbus', () => void ambArmari(), 1.3);
 /** (1890) Primer s'obre la porta; llavors hi entra o en surt, i es torna a tancar. */
 async function ambArmari(): Promise<void> {
@@ -491,6 +491,13 @@ function duu(d: Duita, lloc: string, on: THREE.Vector3, gir: number, dt: number)
   if (d.lloc !== lloc) { if (d.lloc) { d.de.copy(d.o.position); d.gir = d.o.rotation.y; d.t = 0; } d.lloc = lloc; }
   d.t = Math.min(1, d.t + dt / 0.45); const k = d.t * d.t * (3 - 2 * d.t), g = d.gir - gir; d.o.position.lerpVectors(d.de, on, k); d.o.rotation.y = gir + Math.atan2(Math.sin(g), Math.cos(g)) * (1 - k);
 }
+/** La caixa: l'agafa amb la dreta i se la passa a l'esquerra per davant, amb les dues mans. `caixaT`, quant fa. */
+let caixaT = 1e9, bones = e.filtre.filter((f, k) => f === FILTRE[k]).length; const PASSA = { de: 0.75, a: 1.5 };
+function onCaixa(dt: number): THREE.Vector3 {
+  caixaT += dt; const k = THREE.MathUtils.smoothstep(caixaT, PASSA.de, PASSA.a), t = bruna.tiba; if (caixaT > PASSA.a + 0.3) return puny('L', 0.2);
+  const p = puny('R', 0.2).lerp(puny('L', 0.2), k).add(V(Math.sin(bruna.rumb), 0.2, Math.cos(bruna.rumb)).multiplyScalar(Math.sin(k * Math.PI) * 0.38));
+  t.enrere = 0; t.w = Math.sin(k * Math.PI) ** 0.5; t.on.copy(p).setY(p.y + 0.2); if (k === 1) t.w = 0; return p;
+}
 /** On és una cosa que penja del puny per la nansa, que li queda `nansa` metres per sobre. */
 function puny(c: 'L' | 'R', nansa: number): THREE.Vector3 {
   const ma = bruna.os(`${c} Hand`), dit = bruna.os(`${c} Finger2`) ?? ma, r = bruna.rumb, k = c === 'L' ? 0.045 : -0.045; if (!ma || !dit) return bruna.pos.clone();
@@ -498,7 +505,7 @@ function puny(c: 'L' | 'R', nansa: number): THREE.Vector3 {
 }
 function porta(dt: number): void {
   const r = bruna.rumb - Math.PI / 2, esVeu = bruna.grup.visible && !asseguda, v = e.valvula, lloc = v === 'muntada' ? 'la6' : v === 'vella' && fet.has('al-banc') ? 'banc' : 'ma';
-  duu(caixaD, e.caixa ? 'ma' : 'banc', e.caixa ? puny('L', 0.2) : CAIXA, e.caixa ? r : 0, dt); s.caixa.visible = !e.caixa || esVeu;
+  duu(caixaD, e.caixa ? 'ma' : 'banc', e.caixa ? onCaixa(dt) : CAIXA, e.caixa ? r : 0, dt); s.caixa.visible = !e.caixa || esVeu;
   if (v !== 'no') duu(vellaD, lloc, lloc === 'ma' ? puny('R', 0.215) : lloc === 'banc' ? BANC : s.la6.valvula, lloc === 'ma' ? r : lloc === 'banc' ? 0 : -Math.PI / 2, dt);
   s.vella.visible = v !== 'no' && (lloc !== 'ma' || esVeu); bruna.mansPlenes = e.caixa || v !== 'no' && lloc === 'ma';
 }
@@ -512,7 +519,7 @@ function mou(dt: number): void {
   s.llumRadio.intensity = 0.8 + llum.fosc * (2.2 + Math.sin(ara * 7) * 0.6);
   s.proa.tecla.rotation.x = damp(s.proa.tecla.rotation.x, llum.apagat ? 0.16 : -0.16, 25, dt); llum.fosc = damp(llum.fosc, llum.apagat ? 1 : 0, llum.apagat ? 14 : 9, dt);
   if (!mans.venen) s.filtre.forEach((m, i) => { m.rotation.z = damp(m.rotation.z, e.filtre[i] * (Math.PI * 2 / 3), 10, dt); });
-  const bones = e.filtre.filter((f, k) => f === FILTRE[k]).length; s.agullaSoroll.rotation.z = damp(s.agullaSoroll.rotation.z, -1.1 + (e.gravacio ? 3 : bones) * 0.75 + (e.gravacio ? 0 : Math.sin(ara * 23) * 0.06), 6, dt);
+  if (!mans.venen) bones = e.filtre.filter((f, k) => f === FILTRE[k]).length; s.agullaSoroll.rotation.z = damp(s.agullaSoroll.rotation.z, -1.1 + (e.gravacio ? 3 : bones) * 0.75 + (e.gravacio ? 0 : Math.sin(ara * 23) * 0.06), 6, dt);
   const cb = e.fase === 'cantimplora' || e.fase === 'proleg' ? cabal() : 0.5; s.agullaBomba.rotation.z = damp(s.agullaBomba.rotation.z, 1.1 - cb * 2.2, 4, dt);
   // el túnel: la unió, les dues portes i la finestreta
   tunel.pas(dt); mans.actualitza(dt);
