@@ -1,6 +1,6 @@
 /**
  * (1526, 1535) En passar d'una part a la següent, la pàgina es torna a carregar i cal un clic (so i ratolí).
- * En lloc de la portada del joc, un cartell negre amb el lloc i qui hi juga («La cisterna · la Vet»), sense números: qui passa de part ho apunta
+ * En lloc de la portada del joc, un cartell negre amb el lloc i qui hi juga («La Cantimplora · la Vet»), sense números: qui passa de part ho apunta
  * aquí i joc.ts ho llegeix en carregar. Des del 2026-12-24 el pas és sol (passaA): sense cartell de «Fi de la … part» ni taula de temps entre
  * parts; els temps es desen (desa.ts, desaTemps) i la taula sencera surt al final del joc (taulaTemps, a volta.ts).
  */

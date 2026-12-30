@@ -132,8 +132,10 @@ a('tornada', () => 'ciTornada', LLOCS.ruta, () => e.ruta && !e.tornada, () => { 
 const llum = { apagat: false, fosc: 0, quieta: false };
 a('llum', () => 'ciLlum', LLOCS.llum, () => e.fase !== 'proleg', () => { void apagaLlum(); }, 1.3);
 async function apagaLlum(): Promise<void> {
-  ocupada = llum.quieta = true; llum.apagat = true; so.cop(900, 0.05, 0.2); so.cop(120, 0.5, 0.25); await espera(4.5);
-  await veus.diu('ci-llum'); bruna.allarga(LLOCS.maLlum, 'boto'); await espera(MA);
+  // (la mà ja hi va, des de `toca`: la llum no canvia fins que és a la tecla, tant en apagar com en encendre)
+  const arriba = MA + 0.05; ocupada = llum.quieta = true; await espera(arriba);
+  llum.apagat = true; so.cop(900, 0.05, 0.2); so.cop(120, 0.5, 0.25); await espera(4.5);
+  await veus.diu('ci-llum'); bruna.allarga(LLOCS.maLlum, 'boto'); await espera(arriba);
   // els tubs, en encendre's, fan una pampalluga
   so.cop(900, 0.05, 0.2); for (const [on, t] of [[1, 0.07], [0, 0.16], [1, 0.05], [0, 0.1]]) { llum.apagat = !on; llum.fosc = on ? 0.35 : 1; so.cop(2100, 0.03, 0.05); await espera(t); }
   llum.apagat = false; ocupada = llum.quieta = false;
