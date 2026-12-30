@@ -496,43 +496,41 @@ export class Guio {
     this.vista = { pos: aPresa(-30, 18, 48), a: aPresa(8, 7, 3) }; await this.avis('k-perd', 'k-baixi'); await espera(0.6); this.vista = null;
   }
   /** Mentre el llac baixa: el camí que surt del fang, l'ombra de la caseta a mig buidar, i quan és gairebé buit, la Vet. */
-  private ombra = false;
+  private ombra = false; private ombraT = -99;
   private mentreBaixa(zona: Zona) {
     const D = this.des, B = this.bt, b = this.bruna.pos, n = this.atm.aigua.value as number, lliure = !this.veus.parlant && !this.vista && !this.negre && !this.intro && zona === 'fora';
     if (!D.obert || this.vist.has('des-fet') && this.vist.has('ombra')) return;
     if (D.baixat > 0.4 && !this.vist.has('ombra') && !this.ombra && lliure) { void this.ombraCaseta(); return; }
     if (lliure && !this.vist.has('cami') && n < B.surtCami && Math.hypot(b.x - PRESA_C.x, b.z - PRESA_C.z) < 130) { this.vist.add('cami'); void this.veus.comenta('i-cami'); return; }
-    if (lliure && !this.ombra && !this.barca.muntada && D.baixat > 0.86 && !this.vist.has('des-fet')) void this.queHasFet();
+    if (lliure && !this.ombra && this.t - this.ombraT > 6 && !this.barca.muntada && D.baixat > 0.86 && !this.vist.has('des-fet')) void this.queHasFet();
   }
   /** «El desguàs no s'obre sol»: s'encén la caseta i algú mira per la finestra. Si l'Iri és a la vista, l'ombra s'atura fins que s'amaga. */
   private async ombraCaseta() {
     const B = this.bt; this.ombra = true; await this.avis('k-mant'); B.encen(true); await espera(1.2);
     let avisat = false, quieta = 0;
     for (const z of [0.2, -0.5, 0.45, 2]) {
-      B.ombraA(z); while (!B.ombraArribada) await espera(0.1);
+      B.fixa = false; B.ombraA(z); while (!B.ombraArribada) await espera(0.1);
       // a cada lloc mira una estona; si veu l'Iri, no se'n va fins que s'amaga
       for (let t = 0; t < (z > 1 ? 0 : 1.6) || (z < 1 && B.veu(this.bruna.pos)); t += 0.1) {
-        if (B.veu(this.bruna.pos)) { quieta += 0.1; if (quieta > 1.5 && !avisat) { avisat = true; void this.veus.comenta('i-ajup', 'v-ajup'); } } await espera(0.1);
+        B.fixa = B.veu(this.bruna.pos); if (B.fixa) { quieta += 0.1; if (quieta > 1.5 && !avisat) { avisat = true; void this.veus.comenta('i-ajup', 'v-ajup'); } } await espera(0.1);
       }
     }
     await espera(1.5); B.encen(false); await espera(1); await this.avis('k-avaria'); if (avisat) { void this.veus.comenta('i-perpoc'); if (this.desa) decideix('vista'); }      // (si l'ha vista, a la part 3 el focus la busca més)
-    this.vist.add('ombra'); this.ombra = false;
+    this.vist.add('ombra'); this.ombra = false; this.ombraT = this.t;
   }
-  /** El «Què has fet?»: l'Iri sencera, d'esquena, a la barana, i el llac a mitges al davant (1385). Si era lluny de la presa (a l'escala de la porta, a la
-   *  riba amb la barca), després hi torna: d'allà dalt no podria tornar a la barca (1395). Si ja ha arribat a la porta, es queda on és (1728). */
-  private aLaPorta = false;
+  /** El «Què has fet?»: per la ràdio, allà on sigui l'Iri, sense moure-la (abans se l'enduia a la barana, i semblava que el joc s'hagués recarregat:
+   *  2026-12-30). Quan parla de la porta, la càmera l'ensenya des del llac i torna. Si ja hi és (1728), no cal. */
+  private preguntant = false;
   private async queHasFet() {
-    if (this.bruna.pos.distanceTo(TOCA_DESGUAS.porta) < 9) {
-      if (this.aLaPorta) return;
-      this.aLaPorta = true; await this.veus.diu('v-des', 'i-des', 'v-des2', 'i-des2', 'i-des-porta'); this.vist.add('des-fet'); return;
+    if (this.preguntant) return; this.preguntant = true;
+    const aLaPorta = () => this.bruna.pos.distanceTo(TOCA_DESGUAS.porta) < 9;
+    await this.veus.diu('v-des', 'i-des', 'v-des2', 'i-des2');
+    if (aLaPorta()) await this.veus.diu('i-des-porta');
+    else {
+      const pla = !this.vista && !this.negre && !this.barca.muntada ? { pos: aPresa(13, 14.5, 25), a: aPresa(5.5, 8.6, 4) } : null; if (pla) this.vista = pla;
+      await this.veus.diu('i-des3', 'i-des4'); if (pla && this.vista === pla) this.vista = null;
     }
-    this.vist.add('des-fet'); this.negre = true; await espera(0.8);
-    const abans = this.bruna.pos.clone(), rumb = this.bruna.rumb, dalt = aPresa(5.5, DALT + 0.1, 3), torna = abans.y < DALT - 3 || abans.distanceTo(dalt) > 40;
-    this.bruna.teletransporta(dalt); this.bruna.rumb = GIR_PRESA;
-    this.vista = { pos: aPresa(3.4, DALT + 3, -1.8), a: aPresa(6.5, DALT - 4, 22) }; await espera(0.3); this.negre = false;
-    await this.veus.diu('v-des', 'i-des', 'v-des2', 'i-des2', 'i-des3', 'i-des4');
-    if (torna) { this.negre = true; await espera(0.6); this.bruna.teletransporta(abans.setY(abans.y + 0.05)); this.bruna.rumb = rumb; this.vista = null; await espera(0.3); this.negre = false; }
-    this.vista = null;
+    this.vist.add('des-fet'); this.preguntant = false;
   }
   // ---- Acte 4: fugir (guio.md). L'aigua torna a pujar, entra al poble, i la Llavor salta al llac a omplir-se, que és el que deia la Vet a
   // l'acte 2. Però la descàrrega cau més que mai, i la Llavor s'enfonsa. L'Iri se'n surt per la teulada de l'escola. Fi de la primera part. ----

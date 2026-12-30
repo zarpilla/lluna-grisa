@@ -4,6 +4,7 @@ amb moviments de captura, en blanc sobre negre i una mica desenfocada, que és c
 
     bash models/rocketbox.sh ; blender -b -P models/silueta.py            public/trastos/silueta.webp
                                blender -b -P models/silueta.py -- --homes --qui=a (o b)   silueta-home-a.webp i -b.webp: els dos homes dels comptadors (1846)
+                               blender -b -P models/silueta.py -- --homes --mira   silueta-home-mira.webp: el de la caseta de la presa, que gira el cap
 
 8 columnes i 4 files, d'1 × 2 m cada una (els peus, a 5 cm de la vora de baix): les dues de dalt, quieta i mirant al voltant, de cara; les dues de baix, un pas
 sencer (dues passes) de costat, caminant cap a +x.
@@ -29,7 +30,7 @@ def persona(n, noms, on='dona'):
     return a, m
 
 
-HOMES = '--homes' in sys.argv
+HOMES = '--homes' in sys.argv; MIRA = '--mira' in sys.argv
 QUI = next((a[6:] for a in sys.argv if a.startswith('--qui=')), 'a')
 if HOMES:                                                    # tot el cos d'un de sol: el cabell curt ja va a la malla del cap
     arm, cos = persona({'a': 'Male_Adult_04', 'b': 'Male_Adult_08'}[QUI], ('body', 'head'), 'home'); cap = None
@@ -69,7 +70,8 @@ def serie(fx, fila0, columna0, n, costat, trossos=1):
     for o in nous: bpy.data.objects.remove(o, do_unlink=True)
 
 
-if HOMES: serie('m_idle_neutral_02', 0, 0, 16, False); serie('m_walk_neutral_01', 2, 0, 16, True)
+if MIRA: serie('m_idle_neutral_02', 0, 0, 8, False); serie('m_idle_look_around_01', 1, 0, 8, False); serie('m_walk_neutral_01', 2, 0, 16, True)
+elif HOMES: serie('m_idle_neutral_02', 0, 0, 16, False); serie('m_walk_neutral_01', 2, 0, 16, True)
 else: serie('f_idle_neutral_02', 0, 0, 8, False); serie('f_idle_look_around_02', 1, 0, 8, False); serie('f_walk_neutral', 2, 0, 16, True)
 g = np.exp(-(np.arange(-7, 8) / 2.6) ** 2 / 2); g /= g.sum()                          # uns 2 cm de desenfocat, dins de cada casella
 for r in range(4):
@@ -77,4 +79,4 @@ for r in range(4):
         a = full[r * H:(r + 1) * H, k * W:(k + 1) * W]
         for eix in (0, 1): a = np.apply_along_axis(lambda v: np.convolve(np.pad(v, 7, mode='edge'), g, 'valid'), eix, a)
         full[r * H:(r + 1) * H, k * W:(k + 1) * W] = a
-im = bpy.data.images.new('s', 8 * W, 4 * H); im.colorspace_settings.name = 'Non-Color'; px = np.ones((4 * H, 8 * W, 4)); px[..., :3] = full[::-1, :, None]; im.pixels.foreach_set(px.astype(np.float32).ravel()); S.render.image_settings.color_mode = 'RGB'; S.render.image_settings.file_format = 'WEBP'; S.render.image_settings.quality = 88; im.file_format = 'WEBP'; im.save_render(f'{FORA}/silueta' + (f'-home-{QUI}' if HOMES else '') + '.webp', scene=S); print('fet')
+im = bpy.data.images.new('s', 8 * W, 4 * H); im.colorspace_settings.name = 'Non-Color'; px = np.ones((4 * H, 8 * W, 4)); px[..., :3] = full[::-1, :, None]; im.pixels.foreach_set(px.astype(np.float32).ravel()); S.render.image_settings.color_mode = 'RGB'; S.render.image_settings.file_format = 'WEBP'; S.render.image_settings.quality = 88; im.file_format = 'WEBP'; im.save_render(f'{FORA}/silueta' + (f'-home-{"mira" if MIRA else QUI}' if HOMES else '') + '.webp', scene=S); print('fet')
