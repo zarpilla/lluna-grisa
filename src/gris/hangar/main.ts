@@ -182,7 +182,7 @@ window.addEventListener('keydown', (v) => {
   if (v.code === 'KeyE' && !(veus.retoca(accio ? accio.id + ':' + accio.nom() : null) && toca()) && !veus.avanca()) toca();      /* (1563) durant un comentari, la E torna a tocar */ if (v.code === 'Enter') veus.avanca();
   const n = /^(?:Digit|Numpad)([1-9])$/.exec(v.code); if (n) veus.numero(Number(n[1]));
   if (v.code === 'Escape') pistaFi = 0;
-  if (v.code === 'KeyG') { art.canvia(); posaCambra(!cambraBona?.sala.visible); }
+  if (v.code === 'KeyG' && Q.has('dbg')) { art.canvia(); posaCambra(!cambraBona?.sala.visible); }
   if (v.code === 'KeyQ') { recorda?.activitat(); const p = pista(); if (tempsJoc() < pistaFi) pistaFi = 0; else if (p) { el('pista').textContent = T.pistes[p]; pistaFi = tempsJoc() + 7000; } }
 });
 window.addEventListener('keyup', (v) => tecles.delete(v.code)); window.addEventListener('blur', () => tecles.clear());

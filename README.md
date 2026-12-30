@@ -62,7 +62,8 @@ passes iguals; el cap mira una mica cap als costats i els dits van mig plegats (
     npm run iri          # l'Iri d'abans, la dels estils de dibuix (models/bruna.py)
     npm run dev          # http://localhost:5210/?inici=cuina
 
-La tecla **G** la compara amb les caixes grises, i amb `?dbg`, `[` i `]` hi canvien l'aire.
+Amb `?dbg`, la tecla **G** la compara amb les caixes grises, i `[` i `]` hi canvien l'aire. (La G, a totes les parts, i la H, el casc de l'Iri, només
+responen amb `?dbg` a l'adreça: són de proves.)
 
 - **L'habitació** (`models/cuina.py`): tota per programa, sense cap textura de fora. Els materials són procedurals i es cuinen en un sol
   atles (color 4096, normals 2048, rugositat 1024). Les cares que la càmera fixa no veu mai no s'exporten.

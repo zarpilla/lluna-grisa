@@ -240,11 +240,11 @@ export class Negada {
       for (const s of [-1, 1]) peca(new THREE.CircleGeometry(0.34, 20), new THREE.MeshBasicNodeMaterial({ color: new THREE.Color('#ffd2a0') }), V(s * 0.7, -0.15, -2.7), L, new THREE.Euler(0, Math.PI, 0)).castShadow = false;
       L.visible = false; S.add(L); }
     // la cambra de bombes (acte 4): terra amb la reixa, la bomba, la placa amb el plànol, la vàlvula de purga i l'escotilla
-    // (és un model, models/cambra.py; les caixes grises de sota són les que topen, i es veuen amb la G)
+    // (és un model, models/cambra.py; les caixes grises de sota són les que topen, i es veuen amb ?dbg i la G)
     const M = SALA_M, s = new THREE.Group(); this.sala.position.copy(SALA); this.sala.add(s); S.add(this.sala); this.sala.visible = false;
     void carregaPeces('cambra', 'negada', ['negada', 'roda3']).then(({ negada: sala, roda3: r }) => {
       const bo = new THREE.Group(); r.position.set(M.x - 0.1, 1.2, -0.5); r.rotation.y = -Math.PI / 2; bo.add(sala, r); this.sala.add(bo); s.visible = false; this.aigua.position.y = -0.09;
-      window.addEventListener('keydown', (v) => { if (v.code === 'KeyG') { bo.visible = !bo.visible; s.visible = !bo.visible; } });
+      if (new URLSearchParams(location.search).has('dbg')) window.addEventListener('keydown', (v) => { if (v.code === 'KeyG') { bo.visible = !bo.visible; s.visible = !bo.visible; } });
     });
     for (const [w, h, d, x, y, z] of [[M.x * 2, 0.1, M.z * 2, 0, -0.05, 0], [M.x * 2, 0.1, M.z * 2, 0, M.h + 0.05, 0], [0.1, M.h, M.z * 2, -M.x - 0.05, M.h / 2, 0], [0.1, M.h, M.z * 2, M.x + 0.05, M.h / 2, 0], [M.x * 2, M.h, 0.1, 0, M.h / 2, -M.z - 0.05], [M.x * 2, M.h, 0.1, 0, M.h / 2, M.z + 0.05]] as const) {
       (caixa(w, h, d, '#5b626a', V(x, y, z), 0, s).material as THREE.MeshStandardNodeMaterial).color.set(y < 0 ? '#4f544e' : y > M.h ? '#6f6c66' : '#625f58'); this.g.solid?.(SALA.clone().add(V(x, y, z)), [w / 2, h / 2, d / 2], 0);

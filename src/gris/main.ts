@@ -3,10 +3,10 @@
  *   ?inici=poble|casa|cuina|tornada   comença més endavant; entrada|escola|hort|presa|moll|congost, a cada zona, i final, al pla final; acte2 antena i goma (l'escola), al segon acte (INICIS); aula, a dins de l'escola buida
  *   ?inici=bici, ?bici          al costat de la bicicleta, o amb la bicicleta allà on es comenci
  *   ?bot, ?bot=perdut           la juga sola (bot.ts)
- *   ?dbg                        mesures en pantalla, i [ i ] canvien l'aire
+ *   ?dbg                        mesures en pantalla, [ i ] canvien l'aire, i les tecles G i H
  *   tecla Q                     una pista: uns segons en gravat, amb el que es pot tocar en vermell i un cercle on s'ha d'anar (guio.pista)
- *   tecla G                     la cuina i el carrer acabats, o les caixes grises
- *   tecla H, ?casc              l'Iri realista amb el vestit i el casc, o amb la caçadora; ?iri=vella, el model d'abans
+ *   tecla G (amb ?dbg)          la cuina i el carrer acabats, o les caixes grises
+ *   tecla H (amb ?dbg), ?casc   l'Iri realista amb el vestit i el casc, o amb la caçadora; ?iri=vella, el model d'abans
  *   ?inici=negada, negada-barca, negada-rem, negada-boia, negada-dins   la part 3, la vall negada (negada.ts)
  *   tecla L                     a la part 3, el llum del casc
  *   ?vol, ?inici=vol            prova de vol: es pilota la Guarda 3 per les balises, amb l'estabilitzador (vol.ts)
@@ -271,8 +271,8 @@ async function main() {
     if (e.code === 'KeyQ') { if (volta) volta.demanaPista(); else void demanaPista(); }
     if (e.code === 'KeyL') guio.p3?.tecla();                                     // la part 3: el llum del casc
     if (e.code === 'Escape' && pista) void tancaPista();                          // Esc surt de la pista
-    if (e.code === 'KeyG') cuina.acabat = !cuina.acabat;                        // compara l'acabat amb les caixes grises
-    if (e.code === 'KeyH' && iri) iri.posa(!iri.casc);                           // l'Iri realista: la caçadora, o el vestit amb casc
+    if (DBG && e.code === 'KeyG') cuina.acabat = !cuina.acabat;                        // compara l'acabat amb les caixes grises
+    if (DBG && e.code === 'KeyH' && iri) iri.posa(!iri.casc);                           // l'Iri realista: la caçadora, o el vestit amb casc
     if (e.code === 'Enter') veus.avanca();
     if (volta && (e.code === 'KeyE' || e.code === 'Space' || e.code === 'Enter')) volta.credits.rapid = true;      // els crèdits, més de pressa
   });

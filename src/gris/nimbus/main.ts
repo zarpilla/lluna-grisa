@@ -1,7 +1,7 @@
 /**
  * El vol per fora de Nimbus, amb el vestit de la Kessel (el guió: _esbossos/lluna-grisa/guio-exteriors.md): les dues sortides de la part 2. S'hi entra des de
  * la cisterna (cisterna/main.ts, surtFora) i cada una hi torna; es desa a part (../desa.ts, PartidaFora). Com a prova solta, amb ?vestit, les dues seguides i
- * sense desar res; =nit comença a la segona, i amb &part, també torna a la cisterna. ?gris, sense l'acabat (i la tecla G el treu i el posa).
+ * sense desar res; =nit comença a la segona, i amb &part, també torna a la cisterna. ?gris, sense l'acabat (i amb ?dbg, la tecla G el treu i el posa).
  * Primera sortida: la vàlvula de la 4 i tornar a entrar pel magatzem. Segona, de nit: atrapar un bloc de gel i portar-lo a la boca de la 6.
  */
 import * as THREE from 'three/webgpu';
@@ -193,7 +193,7 @@ function toca(): void {      // la E i el clic, en prémer
 
 // ---- Les tecles i el ratolí ----
 let clic = false; posaControls(() => 'vestit');
-window.addEventListener('keydown', (k) => { tecles.add(k.code); if (k.repeat || !engegat) return; if (k.code === 'KeyE') { if (pla.hi) veus.avanca(); else toca(); } if (k.code === 'KeyQ') demanaPista(); if (k.code === 'Enter') veus.avanca(); const num = /^(?:Digit|Numpad)([1-9])$/.exec(k.code); if (num) veus.numero(Number(num[1])); if (k.code === 'KeyN' && !PART) posaNit(!e.nit); if (k.code === 'KeyG' && art) est.ensenya(!art.grup.visible); if (k.code === 'KeyR' && e.fase === 'fi') location.reload(); if (k.code === 'Space') k.preventDefault(); });
+window.addEventListener('keydown', (k) => { tecles.add(k.code); if (k.repeat || !engegat) return; if (k.code === 'KeyE') { if (pla.hi) veus.avanca(); else toca(); } if (k.code === 'KeyQ') demanaPista(); if (k.code === 'Enter') veus.avanca(); const num = /^(?:Digit|Numpad)([1-9])$/.exec(k.code); if (num) veus.numero(Number(num[1])); if (k.code === 'KeyN' && !PART) posaNit(!e.nit); if (k.code === 'KeyG' && art && Q.has('dbg')) est.ensenya(!art.grup.visible); if (k.code === 'KeyR' && e.fase === 'fi') location.reload(); if (k.code === 'Space') k.preventDefault(); });
 window.addEventListener('keyup', (k) => tecles.delete(k.code)); addEventListener('blur', () => { tecles.clear(); clic = false; }); window.addEventListener('mouseup', () => { clic = false; });
 renderer.domElement.addEventListener('mousedown', () => { if (!engegat) return; if (document.pointerLockElement) { if (pla.hi) veus.avanca(); else { clic = true; toca(); } } else void renderer.domElement.requestPointerLock()?.catch?.(() => {}); });
 window.addEventListener('mousemove', (m) => { if (document.pointerLockElement !== renderer.domElement) return; yaw -= m.movementX * 0.0023 * opcions.ratoli; pitch = clamp(pitch - m.movementY * 0.0021 * opcions.ratoli, -1.4, 1.4); });

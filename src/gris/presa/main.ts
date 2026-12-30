@@ -211,7 +211,7 @@ const potTocar = (a: Accio) => a.si() && !(veus.parlant && !veus.comentant_) && 
 for (const n of ['keydown', 'keyup', 'mousemove'] as const) window.addEventListener(n, (v) => { bloqMaj = v.getModifierState('CapsLock'); });
 window.addEventListener('keydown', (v) => {
   engega(); tecles.add(v.code); if (v.repeat) return;
-  if (v.code === 'KeyG') art.canvia();
+  if (v.code === 'KeyG' && Q.has('dbg')) art.canvia();
   if (v.code === 'KeyE' && !(veus.retoca(accio ? accio.id + ':' + accio.nom() : null) && toca()) && !veus.avanca()) toca();      /* (1563) durant un comentari, la E torna a tocar */ if (v.code === 'Enter') veus.avanca();      // (si algú parla, la E passa el text i prou, com a la vall: 1477)
   if (v.code === 'Escape') pistaFi = 0;
   if (v.code === 'KeyQ') { const p = pista(); if (tempsJoc() < pistaFi) pistaFi = 0; else if (p) { el('pista').textContent = T.pistes[p]; pistaFi = tempsJoc() + 7000; } }

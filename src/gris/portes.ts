@@ -1,6 +1,6 @@
 /**
  * L'acabat dels objectes solts de les sales. A Nimbus i a Cabal (models/portes.py): les portes corredisses, la comporta de l'hangar, el pal de nivell de la 6 i les
- * comportes i rodes del canal (1626, 1631). El joc continua movent els objectes de three; el model hi penja, i la G ensenya les formes grises.
+ * comportes i rodes del canal (1626, 1631). El joc continua movent els objectes de three; el model hi penja, i la G, amb ?dbg, ensenya les formes grises.
  */
 import * as THREE from 'three/webgpu';
 import { carregaPeces } from './peces';
@@ -14,7 +14,7 @@ const NAVEGADOR = typeof window !== 'undefined';      // (models/caixes-*.mts ll
 let bo = !NAVEGADOR || !new URLSearchParams(location.search).has('gris');
 // (les grises no s'amaguen amb `visible`, que és el que fa servir el joc per treure una porta: se'ls canvia el material)
 const posa = (): void => { for (const o of bones) o.visible = bo; for (const [m, mat] of grises) m.material = bo ? res : mat; };
-if (NAVEGADOR) window.addEventListener('keydown', (v) => { if (v.code === 'KeyG' && !v.repeat) { bo = !bo; posa(); } });
+if (NAVEGADOR && new URLSearchParams(location.search).has('dbg')) window.addEventListener('keydown', (v) => { if (v.code === 'KeyG' && !v.repeat) { bo = !bo; posa(); } });
 
 /** `atles`, d'una carpeta de public/ (models/portes.py si no es diu). */
 export function vesteix(atles: string, llista: Vestit[], carpeta = 'portes'): void {

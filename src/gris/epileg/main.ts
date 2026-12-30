@@ -39,7 +39,7 @@ const mon = new RAPIER.World({ x: 0, y: -9.81, z: 0 }), caixes = new Caixes(scen
 let ambientM: 'dins' | 'vall' = 'dins', temaAra = false;
 const posaMusica = () => { musica.posa(ambientM); if (temaAra) (musica as unknown as { proper: number }).proper = 0; };      // (el tema, ara: si no, entra al cap de 25–45 s)
 const engega = () => { so.engega(); if (!Q.has('sensemusica')) { musica.engega(); posaMusica(); } };
-window.addEventListener('keydown', (v) => { engega(); if (v.code === 'KeyE' || v.code === 'Enter' || v.code === 'Space') veus.avanca(); if (v.code === 'KeyG') art.canvia(); });
+window.addEventListener('keydown', (v) => { engega(); if (v.code === 'KeyE' || v.code === 'Enter' || v.code === 'Space') veus.avanca(); if (v.code === 'KeyG' && Q.has('dbg')) art.canvia(); });
 renderer.domElement.addEventListener('mousedown', () => { engega(); veus.avanca(); });
 window.addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
 
