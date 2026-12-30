@@ -10,7 +10,7 @@
  * Són dues escenes: el que és lluny (espai.ts, en unitats de lluna) i el que és a prop (prop.ts, en metres), amb la càmera girada igual.
  */
 import * as THREE from 'three/webgpu';
-import { convertToTexture, dot, mix, mx_noise_float, pass, screenUV, smoothstep, time, uniform, vec3, vec4 } from 'three/tsl';
+import { convertToTexture, dot, float, mix, mx_noise_float, pass, screenUV, smoothstep, time, uniform, vec2, vec3, vec4 } from 'three/tsl';
 import { bloom } from 'three/addons/tsl/display/BloomNode.js';
 import { creaRenderer } from '../../motor';
 import { esborra } from '../desa';
@@ -51,7 +51,11 @@ const zLluny = pLluny.getViewZNode().negate(), boirina = (z: any) => boira.mul(m
 const pols = uniform(0), fosc = uniform(0), terra = vec3(0.34, 0.29, 0.245).mul(mx_noise_float(cap3.mul(5).add(vec3(0, time.mul(1.6), time.mul(3)))).mul(0.55).add(mx_noise_float(cap3.mul(17).add(vec3(time.mul(2), time.mul(5), 0))).mul(0.3)).add(0.8));
 const fons = mix(pLluny.rgb.mul(boirina(mix(zLluny, dVall, smoothstep(4000, 5000, zLluny))).oneMinus()).add(cel.mul(boirina(zLluny))), terra, pols).mul(fosc.oneMinus()), junt = convertToTexture(vec4(fons.mul(pProp.a.oneMinus()).add(pProp.rgb.min(vec3(sostre))), 1));
 const tub = new THREE.RenderPipeline(renderer), vora = screenUV.sub(0.5).length();
-const real = vec4(junt.rgb.add(bloom(junt, 0.42, 0.55, 1.0).rgb).mul(smoothstep(1.05, 0.35, vora).mul(0.35).add(0.65)).add(vec3(1, 0.85, 0.7).mul(llampec)), 1); tub.outputNode = real;
+// el cop al cap, que el vidre no es trenca: l'Iri hi veu doble i desenfocat (cada imatge, quatre mostres), i les parpelles se li tanquen un instant
+const doble = uniform(new THREE.Vector2()), borros = uniform(0), parpella = uniform(0), mostra = (s: number, x: number, y: number) => (junt as any).sample(screenUV.add(doble.mul(s)).add(vec2(x, y).mul(borros)).clamp(0.001, 0.999)).rgb;
+const vist = [-1, 1].flatMap((s) => [mostra(s, 0.0025, 0.0015), mostra(s, -0.0011, 0.0044), mostra(s, -0.0025, -0.0015), mostra(s, 0.0011, -0.0044)]).reduce((a, b) => a.add(b)).mul(1 / 8);
+const obert = float(1).sub(parpella).mul(0.95), ull = smoothstep(obert, obert.sub(0.34), screenUV.y.sub(0.5).abs().mul(2).add(screenUV.x.sub(0.5).pow(2).mul(0.5))), ulls = mix(float(1), ull, smoothstep(0, 0.12, parpella));
+const real = vec4(vist.add(bloom(junt, 0.42, 0.55, 1.0).rgb).mul(smoothstep(1.05, 0.35, vora).mul(0.35).add(0.65)).add(vec3(1, 0.85, 0.7).mul(llampec)).mul(ulls), 1); tub.outputNode = real;
 const grav = new Gravat(renderer, prop.scene, prop.camera, real, fons, zLluny, espai.vall, boira), GRAVAT = Q.get('gravat') ?? 'no', MOLT = GRAVAT === 'tot' || GRAVAT === 'cop';
 const qualitat = new Resolucio(renderer, { vores: 'mostres' }, [espai.scene, prop.scene]);
 
@@ -117,7 +121,7 @@ async function escena(): Promise<void> {
   // 6 · la boira, i a terra
   posaPla('dins'); grav.va(0, 0); grav.alarma.value = 1; prop.roig(0, 0); nau.penja(); so.cop(90, 0.7, 0.7); e.cau = Math.max(e.cau, 20); await espera(1.1); if (MOLT) { grav.centre.value.set(0.5, 0.45); grav.va(1, 1, 1.2); tancaT = 0; } await espera(2.6); if (e.acabat) return;
   // 7 · toca a terra, s'hi arrossega i s'atura. Silenci, tot es fa fosc, i el pilot d'alarma batega, fa una pampalluga i s'apaga
-  musica.talla(); e.xoc = 0; so.xoc(ATURA); nau.xoca(); prop.esquerda(1); await espera(ATURA); if (e.acabat) return; prop.esquerda(2); e.plou = 0; await espera(5.1); if (e.acabat) return; negre(true, 0.3); await espera(0.7); await surt();
+  musica.talla(); e.xoc = 0; so.xoc(ATURA); nau.xoca(); await espera(ATURA); if (e.acabat) return; e.plou = 0; await espera(5.1); if (e.acabat) return; negre(true, 0.3); await espera(0.7); await surt();
 }
 /** Quants segons dura la baixada amb paracaigudes, per fora. */
 const BAIXA = 7.6;
@@ -145,6 +149,9 @@ function pas(dt: number): void {
   // ---- el xoc ----
   if (e.xoc >= 0) {
     e.xoc += dt; const x = e.xoc, q = x - ATURA; pols.value = x < ATURA ? 0.72 * smootherstep(x, 0, 0.22) + 0.25 * smootherstep(x, 0.3, ATURA) : 0.97; fosc.value = smootherstep(q, 0.1, 2.0); prop.tomba = smootherstep(x, 0.02, 0.3) * 0.25 + smootherstep(q, 0, 0.35) * 0.75;
+    // els ulls: es tanquen de cop a cada topada i es tornen a obrir; amb la segona, més a poc a poc, i hi veu doble fins just abans dels dos pilots
+    const tanca = (s: number, dura: number, obre: number) => (s < 0 ? 0 : 1 - smootherstep(s, dura, dura + obre)), k1 = Math.exp(-x * 2.6), k2 = q < 0 ? 0 : Math.exp(-q * 1.3) * (1 - smootherstep(q, 1.2, 1.9));
+    parpella.value = Math.max(tanca(x, 0.05, 0.22), tanca(q, 0.13, 0.55)); borros.value = k1 * 1.3 + k2 * 1.9; const d = k1 * 0.016 + k2 * 0.030; doble.value.set(d * (1 + 0.25 * Math.sin(x * 7)), d * 0.35 * Math.sin(x * 4.3 + 1));
     if (q > 0) {
       // un batec que encara encén la carlinga; després, a les fosques, només els dos pilots: un pols, l'esquerre fa una pampalluga i s'apaga, i el dret, sol, un altre pols i el mateix
       const pols1 = (s: number) => (q < s ? 0 : smootherstep(q, s, s + 0.10) * Math.exp(-Math.max(0, q - s - 0.18) * 3.4) * smootherstep(s + 1.1 - q, 0, 0.3)), espurna = (l: number[][]) => l.find(([a, b]) => q >= a && q < b)?.[2] ?? 0;
@@ -190,8 +197,8 @@ function pas(dt: number): void {
 const pintaGravat = (dt: number) => grav.pinta(dt, prop.nau.visible ? prop.nau : prop.carlinga, espai.camera.matrixWorld);
 
 // ---- Tot a punt darrere la portada: cada pla, pintat un cop, que el primer fotograma no faci cap estrebada ----
-for (const p of ['dins', 'para', 'fora', 'portada'] as Pla[]) { posaPla(p); prop.neva = true; prop.gota(); prop.esquerda(2); prop.obrePara(1); pas(1 / 60); tub.render(); if (GRAVAT !== 'no') for (const k of [0.5, 1]) { grav.va(k, k); pintaGravat(0); } await new Promise((r) => requestAnimationFrame(r)); }
-grav.va(0, 0); prop.obrePara(0); prop.esquerda(0); prop.treuGotes(); boira.value = 0; let abans = performance.now(), frame = 0;
+for (const p of ['dins', 'para', 'fora', 'portada'] as Pla[]) { posaPla(p); prop.neva = true; prop.gota(); prop.obrePara(1); pas(1 / 60); tub.render(); if (GRAVAT !== 'no') for (const k of [0.5, 1]) { grav.va(k, k); pintaGravat(0); } await new Promise((r) => requestAnimationFrame(r)); }
+grav.va(0, 0); prop.obrePara(0); prop.treuGotes(); boira.value = 0; let abans = performance.now(), frame = 0;
 el('foscor').style.transition = 'opacity 1.6s'; el('foscor').classList.add('fora');
 renderer.setAnimationLoop(() => {
   const ara = performance.now(), ms = acabaDeReprendre() ? 16 : ara - abans; abans = ara; if (++frame === 120) confia();

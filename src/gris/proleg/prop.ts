@@ -48,7 +48,7 @@ export class Prop {
     // l'halo dels dos pilots d'alarma, per quan ja és tot fosc
     for (const k of [0, 1]) { const m = new THREE.MeshBasicNodeMaterial({ ...SUMA }), r = uv().sub(0.5).mul(2).length(); m.colorNode = vec3(1, 0.05, 0.025).mul(exp(r.mul(-7.5)).mul(0.75).add(exp(r.mul(-3.2)).mul(0.07))).mul(smoothstep(1, 0.5, r)).mul(this.halos[k]); const h = new THREE.Mesh(new THREE.PlaneGeometry(0.26, 0.26), m); h.position.set(k ? 0.255 : -0.255, 0.094, 0.012); h.userData.senseLinia = true; q.add(h); }
     this.quadre.position.set(0, -0.31, -0.50); this.vermell.position.set(0, -0.20, -0.30); this.llumFre.position.copy(LLOCS.fre).add(V(-0.03, -0.09, 0.14)); this.carlinga.add(this.quadre, this.vermell, this.llumFre);
-    this.cable.position.copy(LLOCS.fre); this.carlinga.add(this.cable); this.feGotes(); this.feCristalls(); this.feEsquerdes();
+    this.cable.position.copy(LLOCS.fre); this.carlinga.add(this.cable); this.feGotes(); this.feCristalls();
 
     this.nau.add(n.llavor, n.vidre); n.vidre.castShadow = false;
     const vid = new THREE.MeshStandardNodeMaterial({ transparent: true, roughness: 0.08, metalness: 0, depthWrite: false }), cara = dot(normalWorld, cameraPosition.sub(positionWorld).normalize()).abs(); vid.colorNode = color('#20343a'); vid.opacityNode = float(1).sub(cara).pow(2).mul(0.6).add(0.28); n.vidre.material = vid;
@@ -106,28 +106,9 @@ export class Prop {
     this.carlinga.visible = que === 'dins'; this.nau.visible = que === 'fora'; const s = que === 'fora' ? 12 : 1.5, c = this.sol.shadow.camera; Object.assign(c, { left: -s, right: s, top: s, bottom: -s }); c.updateProjectionMatrix(); this.sol.intensity = que === 'fora' ? 3.6 : 4.6; if (que === 'res') this.cristalls.visible = false;
   }
   /** La llum de fora quan ja són dins la boira: menys sol i més claror de pertot. */
-  boira(k: number, fosc = 0): void { this.sol.intensity = lerp(4.6, 1.1, k) * (1 - fosc); this.cel.intensity = lerp(this.nau.visible ? 0.75 : 0.60, 2.1, k) * (1 - fosc); this.clar.value = 1 - fosc; this.vermellor.value = Math.max(0, this.batec); }
+  boira(k: number, fosc = 0): void { this.sol.intensity = lerp(4.6, 1.1, k) * (1 - fosc); this.cel.intensity = lerp(this.nau.visible ? 0.75 : 0.60, 2.1, k) * (1 - fosc); this.clar.value = 1 - fosc; }
 
-  private vidreTrencat!: THREE.Mesh; private clar = uniform(1); private vermellor = uniform(0); private halos = [uniform(0), uniform(0)]; private trossos = 0;
-  /** Les esquerdes del vidre: surten d'on ha rebut el cop i es ramifiquen. Cada una és una cinta molt prima enganxada al vidre. */
-  private feEsquerdes(): void {
-    let l = 1809; const r = () => ((l = (l * 16807) % 2147483647) / 2147483647), pos: number[] = [], ull = V(0, 0.02, 0.02);
-    const cinta = (a: [number, number], b: [number, number], g0: number, g1: number) => { const A = this.vidre(...a), B = this.vidre(...b), n = V().subVectors(ull, A).normalize(); A.addScaledVector(n, 0.004); B.addScaledVector(n, 0.004); const c = V().subVectors(B, A).cross(n).normalize(), p = [A.clone().addScaledVector(c, g0), A.clone().addScaledVector(c, -g0), B.clone().addScaledVector(c, g1), B.clone().addScaledVector(c, -g1)]; for (const i of [0, 1, 2, 2, 1, 3]) pos.push(p[i].x, p[i].y, p[i].z); };
-    const estrella = (s0: number, t0: number, n: number, llarg: number) => {
-      const puntes: [number, number][][] = [];
-      for (let i = 0; i < n; i++) {
-        let a = (i + r() * 0.85) / n * Math.PI * 2, p: [number, number] = [s0, t0]; const cami = [p], passos = 3 + Math.floor(r() * 4), L = llarg * (0.45 + r() * 0.9);
-        for (let k = 0; k < passos; k++) { a += (r() - 0.5) * 0.34; const q: [number, number] = [clamp(p[0] + Math.cos(a) * L / passos, -0.98, 0.98), clamp(p[1] + Math.sin(a) * L / passos * 1.1, 0.02, 0.97)], g = 0.0011 * (1 - k / passos) + 0.00025; cinta(p, q, g, g * 0.8); if (r() < 0.3) { const b = a + (r() < 0.5 ? 0.8 : -0.8), z = L / passos * (0.6 + r()); cinta(q, [clamp(q[0] + Math.cos(b) * z, -0.98, 0.98), clamp(q[1] + Math.sin(b) * z, 0.02, 0.97)], g * 0.6, 0.0002); } p = q; cami.push(p); }
-        puntes.push(cami);
-      }
-      for (const k of [1, 2]) for (let i = 0; i < n; i++) if (r() < 0.75) cinta(puntes[i][k], puntes[(i + 1) % n][k], 0.0005, 0.0004);      // (els anells del voltant)
-    };
-    estrella(-0.42, 0.40, 11, 0.62); this.trossos = pos.length / 3; estrella(0.30, 0.62, 13, 0.85); estrella(-0.75, 0.75, 7, 0.4);
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide }); m.colorNode = vec3(0.80, 0.86, 0.90).mul(this.clar).add(vec3(0.75, 0.07, 0.04).mul(this.vermellor)); m.opacityNode = float(0.75);
-    this.vidreTrencat = new THREE.Mesh(g, m); this.vidreTrencat.frustumCulled = false; this.vidreTrencat.renderOrder = 4; this.vidreTrencat.visible = false; this.carlinga.add(this.vidreTrencat);
-  }
-  /** 0, sencer; 1, el primer cop; 2, el segon. */
-  esquerda(n: 0 | 1 | 2): void { this.vidreTrencat.visible = n > 0; this.vidreTrencat.geometry.setDrawRange(0, n === 1 ? this.trossos : Infinity); }
+  private clar = uniform(1); private halos = [uniform(0), uniform(0)];
 
   private M = new THREE.Matrix4(); private Q = new THREE.Quaternion(); private S = V(); private P = V();
   pas(dt: number, t: number, o: { nas: THREE.Quaternion; velocitat: number; guinyada: number; capcineig: number; /** Quant vibra tot (0–1). */ tremolor: number }): void {
