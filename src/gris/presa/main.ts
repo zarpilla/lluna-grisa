@@ -13,6 +13,7 @@ import { uniform } from 'three/tsl';
 import { Bruna, type Entrada, type Graons } from '../../bruna';
 import { creaRenderer } from '../../motor';
 import { Caixes } from '../caixes';
+import type { Palanca } from '../palanca';
 import { IriReal } from '../iri-real';
 import { VetReal } from '../vet-real';
 import { So } from '../so';
@@ -32,7 +33,7 @@ import { Quadre, Resolucio } from '../quadre';
 
 const Q = new URLSearchParams(location.search), el = (id: string) => document.getElementById(id)!, V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const { clamp, lerp, damp, smoothstep: ss } = THREE.MathUtils;
-interface Accio { id: string; nom: () => keyof typeof T.accions; on: THREE.Vector3; abast: number; si: () => boolean; fes: () => void }
+interface Accio { id: string; nom: () => keyof typeof T.accions; on: THREE.Vector3; abast: number; si: () => boolean; fes: () => void; /** Una palanca: primer camina fins al davant, i l'agafa ella (sense el gest genèric). */ palanca?: Palanca }
 type Zona = 'resclosa' | 'bombes' | 'pas' | 'gabia' | 'tunel' | 'vidre' | 'comptadors' | 'amagada' | 'menjador' | 'sopa' | 'sopa2' | 'escala' | 'replà' | 'oficines' | 'taula' | 'escala2' | 'caseta';
 
 const { renderer, confia } = await creaRenderer(T.ui.grafica);
@@ -79,13 +80,14 @@ const parlen = (f: () => Promise<void>): void => { radioDiu = true; void f().fin
 const MICRO = V(-19.8, 24, 0.58), clic = () => so.cop(2400, 0.018, 0.22);
 const accions: Accio[] = [
   { id: 'penjadors', nom: () => 'prPenjadors', on: V(9.8, 8.6, 1.6), abast: 1.5, si: () => true, fes: () => L('pr-penjadors', 'pr-penjadors2', 'pr-penjadors3') },
-  { id: 'portaFora', nom: () => (e.foraObj ? 'prObre' : 'prTanca'), on: V(8.9, 8.2, 5.9), abast: 1.3, si: () => e.dins < 0.5, fes: () => { e.foraObj = 1 - e.foraObj; void s.palancaB.estira(bruna, e.foraObj); so.cop(180, 0.9, 0.4); if (e.foraObj) C('pr-tancada'); } },
+  { id: 'portaFora', nom: () => (e.foraObj ? 'prObre' : 'prTanca'), on: V(8.9, 8.2, 5.9), abast: 1.3, palanca: s.palancaB, si: () => e.dins < 0.5 && !s.palancaB.agafada,
+    fes: () => { const a = 1 - e.foraObj; void s.palancaB.estira(bruna, a).then(() => { e.foraObj = a; so.cop(180, 0.9, 0.4); if (a) C('pr-tancada'); }); } },      // la porta es mou quan la palanca ja ha fet tot el recorregut
   { id: 'portaDins', nom: () => 'prPorta', on: V(10, 8, 4.1), abast: 1.2, si: () => e.dins < 0.5, fes: () => { if (!e.foraObj) return C('pr-dins'); e.dins = 1; so.cop(260, 0.6, 0.4); } },      // (1827) amb la de fora oberta, no vol: que no es noti
 
   // (gir del 2026-12-23) la bomba ja va i l'entrada és oberta: només cal girar la fletxa cap al muntacàrregues
   { id: 'fletxa', nom: () => 'prFletxa', on: V(26.3, 3.46, 2.38), abast: 1.4, si: () => valvula.t === (e.fletxa ? 0 : 1), fes: () => { e.fletxa = !e.fletxa; valvula.espera = MA; e.entrada = true; if (e.ple < 0.95) e.bomba = true; C(e.fletxa ? 'pr-fletxa-pes' : 'pr-fletxa-riu'); } },
 
-  { id: 'fre', nom: () => 'prFre', on: V(37.3, 0, 1.7), abast: 1.5, si: () => aGabia() && quieta() && !s.fre.agafada, fes: () => {
+  { id: 'fre', nom: () => 'prFre', on: V(37.3, 0, 1.7), abast: 1.5, palanca: s.fre, si: () => aGabia() && quieta() && !s.fre.agafada, fes: () => {
     const puja = e.ple > 0.95, baixa = e.ple < 0.05, va = puja ? !aprop(e.y, 12) : baixa && !aprop(e.y, 2); const tirat = s.fre.estira(bruna, va ? 1 : 0.16, va ? 0.75 : 0.5); so.cop(500, 0.15, 0.4);
     if (!puja && !baixa || baixa && aprop(e.y, 2)) C('pr-fre-no'); else if (puja && aprop(e.y, 12)) C('pr-fre-dalt');
     else void tirat.then(() => { if (aGabia() && quieta()) e.desti = puja ? (e.y < 6.9 ? 7 : 12) : e.y > 7.1 ? 7 : 2; });      // (1727) arrenca quan la palanca ja és avall
@@ -205,6 +207,7 @@ const tecles = new Set<string>(); let bloqMaj = false, accio: Accio | null = nul
 // (1390) amb la E, l'Iri primer s'acosta a l'element (Bruna.acosta); les proves (amb `id`), de seguida
 const toca = (id?: string): boolean => {
   const a = id ? accions.find((x) => x.id === id && potTocar(x)) : accio; if (!a) return false; const on = a.on.y ? a.on : V(a.on.x, e.y + 1.2, a.on.z), fes = () => { veus.tocat = a.id + ':' + a.nom(); so.accio(familia(a.nom()), MA); a.fes(); };
+  if (a.palanca) { if (id) fes(); else bruna.vesI(a.palanca.lloc(), () => { if (potTocar(a)) fes(); }); return true; }
   if (id) { bruna.allarga(on, familia(a.nom())); fes(); } else bruna.acosta(on, () => { if (potTocar(a)) fes(); }, Math.min(0.7, a.abast * 0.5), familia(a.nom())); return true;
 };
 const potTocar = (a: Accio) => a.si() && !(veus.parlant && !veus.comentant_) && e.final < 0      /* (1621) durant una conversa, la E passa el text: sense rètol, que no sembli que la porta respon */ && e.gent !== 'passen' && quieta() && Math.hypot(a.on.x - bruna.pos.x, a.on.z - bruna.pos.z) < a.abast && (!a.on.y || Math.abs(a.on.y - bruna.pos.y - 1) < 1.6);

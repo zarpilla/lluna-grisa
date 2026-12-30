@@ -10,7 +10,7 @@ import { vesteix } from './portes';
 /** De l'eix a la paret on va cargolat el suport. */
 export const FONS_PALANCA = 0.162;
 /** La barra, amunt (0) i avall (1). */
-const AMUNT = -0.8, AVALL = 0.5, MANEC = new THREE.Vector3(0, 0, 0.49), LLUNY = 0.92;
+const AMUNT = -0.8, AVALL = 0.5, MANEC = new THREE.Vector3(0, 0, 0.49), LLUNY = 0.85;
 const suau = (k: number) => k * k * (3 - 2 * k);
 
 export class Palanca {
@@ -23,6 +23,8 @@ export class Palanca {
     this.barra.rotation.x = AMUNT; this.grup.add(this.barra);
     vesteix('metall', [{ nom: 'palancaBase', pare: this.grup, grisos: [] }, { nom: 'palanca', pare: this.barra, grisos: [] }], 'trastos');
   }
+  /** On s'ha de posar qui l'acciona: hi camina (Bruna.vesI) abans d'estirar-la. Si l'estira d'on sigui, de costat no hi arriba i estira l'aire. */
+  lloc(): THREE.Vector3 { this.grup.updateWorldMatrix(true, false); return this.grup.localToWorld(new THREE.Vector3(0, 0, LLUNY)); }
   /** Algú l'agafa i la porta fins a `a` (0 amunt, 1 avall; entremig, una estrebada que no arriba). S'acaba quan hi arriba. */
   estira(qui: Bruna, a: number, dura = 0.75): Promise<void> {
     this.deixa(); return new Promise((fet) => { this.tiba = { qui, t: 0, de: this.k, a, fase: 0, dura, fet }; });
@@ -35,11 +37,12 @@ export class Palanca {
     const s = this.tiba;
     if (!s) { const d = vol - this.k; this.k += Math.sign(d) * Math.min(Math.abs(d), dt * 3); }
     else {
-      s.t += dt; this.grup.updateWorldMatrix(true, false); const lloc = this.grup.localToWorld(new THREE.Vector3(0, 0, LLUNY)), eix = this.grup.getWorldPosition(new THREE.Vector3());
+      s.t += dt; const lloc = this.lloc(), eix = this.grup.getWorldPosition(new THREE.Vector3());
       const lluny = Math.hypot(lloc.x - s.qui.pos.x, lloc.z - s.qui.pos.z);
-      if (s.fase < 2) { s.qui.arrossega(lloc, dt); s.qui.rumb = Math.atan2(eix.x - lloc.x, eix.z - lloc.z); }
-      // les mans hi van quan ja hi és a prop, i no estira fins que l'han agafada
-      if (s.fase === 0) { if (lluny < 0.15 || s.t > 1.2) { s.fase = 1; s.t = -0.3; } }
+      const r = Math.atan2(eix.x - lloc.x, eix.z - lloc.z) - s.qui.rumb, falta = Math.atan2(Math.sin(r), Math.cos(r));
+      if (s.fase < 2) { s.qui.arrossega(lloc, dt); s.qui.rumb += Math.sign(falta) * Math.min(Math.abs(falta), dt * 8); }
+      // les mans hi van quan ja hi és a prop i de cara, i no estira fins que l'han agafada
+      if (s.fase === 0) { if (lluny < 0.15 && Math.abs(falta) < 0.2 || s.t > 1.2) { s.fase = 1; s.t = -0.3; } }
       else if (s.fase === 1) { this.k = THREE.MathUtils.lerp(s.de, s.a, suau(THREE.MathUtils.clamp(s.t / s.dura, 0, 1))); if (s.t >= s.dura) { s.fase = 2; s.t = 0; s.fet(); } }
       this.barra.rotation.x = THREE.MathUtils.lerp(AMUNT, AVALL, this.k); this.barra.updateWorldMatrix(true, false);
       s.qui.agafat = s.fase > 0 && lluny < 0.45 ? this.barra.localToWorld(MANEC.clone()) : null;

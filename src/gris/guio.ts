@@ -482,7 +482,7 @@ export class Guio {
       if (this.fase !== 'acte3') { this.veu('desAviat', 'i-des-aviat'); return; }
       if (D.equilibrat) { void this.buida(); return; }
       void D.palanca.estira(this.bruna, 0.16, 0.5); this.so.to(70, 52, 0.9, 0.25); this.veu('desGruny', 'i-des-gruny', D.omple ? 'i-des-espera' : 'i-des-gruny2');
-    }, 1.7, [0.2, 0.5, 0.2], GIR_PRESA);
+    }, 1.7, [0.2, 0.5, 0.2], GIR_PRESA); this.accions.at(-1)!.lloc = () => D.palanca.lloc();
     // mentre baixa (1394): les marques de la paret, des de la barana, i el rètol del camí, al fang
     const nivell = () => this.atm.aigua.value as number;
     a('marques', 'marques', aPresa(-2.1, DALT + 1.05, 4.7), 'fora', () => this.fase === 'porta' && nivell() < 10.5, () => void (async () => {
@@ -1086,7 +1086,7 @@ export class Guio {
   // (1390) les accions de prop (no la bici ni la barca, ni les d'abast llarg, que es fan des de dalt o des de lluny) es fan sobre l'element: l'Iri s'hi acosta
   toca(a: Accio): void {
     this.bruna.ajupida = false; this.amagT = 0;      // (arraulida no podria anar fins a l'element)
-    const lloc = a.lloc?.(); if (lloc) { this.bruna.vesI(lloc, () => { if (!a.si()) return; this.so.accio(familia(a.nom), 0); a.fes(); }); return; }
+    const lloc = a.lloc?.(); if (lloc) { this.bruna.vesI(lloc, () => { if (!a.si()) return; const f = familia(a.nom); this.so.accio(f, f === 'palanca' ? MA : 0); a.fes(); }); return; }
     if (a.id.startsWith('bici') || a.id.startsWith('barca') || a.abast > 2.0) { if (!a.id.startsWith('bici') && a.id !== 'barcaBaixa') this.bruna.allarga(a.on, familia(a.nom)); this.so.accio(familia(a.nom), a.id.startsWith('bici') ? 0 : MA); a.fes(); return; }
     this.bruna.acosta(a.on, () => { if (!a.si()) return; this.so.accio(familia(a.nom), MA); a.fes(); }, Math.min(0.75, a.abast * 0.5), familia(a.nom));
   }
