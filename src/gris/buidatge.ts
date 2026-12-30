@@ -66,6 +66,7 @@ export class Buidatge {
   }
 
   /** El llum de la caseta, encès o apagat. */
+  get encesa(): boolean { return this.llumA > 0; }
   encen(si: boolean): void { this.llumA = si ? 1 : 0; }
   /** On és l'ombra a la finestra (-1 i 1, les vores; fora d'aquí, no hi és). */
   ombraA(z: number): void { this.ombraFi = z; }

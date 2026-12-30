@@ -17,13 +17,13 @@ import { tempsJoc } from './temps';
 /** Els grups d'objectius: el text de la pista (guio.pista) que hi va. 'bici' depèn de l'acte. */
 const GRUPS: Record<string, string[]> = {
   nau: ['nau', 'toca', 'toca-gira', 'toca-cremat', 'toca-agulla', 'toca-diposit', 'treu', 'munta', 'engega'],
-  valvula: ['poble', 'gota', 'casa', 'escala', 'trapa', 'bomba', 'bombaQuieta', 'bombaQuieta0', 'tub', 'clau', 'aixeta', 'afluixa'],
+  valvula: ['poble', 'gota', 'casa', 'escala', 'trapa', 'bomba', 'bombaQuieta', 'bombaQuieta0', 'provaBomba', 'tub', 'clau', 'aixeta', 'afluixa'],
   torna: ['surt', 'torna', 'biciTorna'],
   antena: ['antena', 'entra', 'purga', 'palanca', 'plat'],
-  escola: ['escola', 'biciEscola', 'portaAula', 'comportes', 'desguas', 'gomaAula'],
+  escola: ['escola', 'biciEscola', 'portaAula', 'finestraAula', 'comportes', 'desguas', 'gomaAula'],
   tapa: ['tapa'],
   desguas: ['desguasPresa', 'desPalanca', 'desIguala', 'desObre'],
-  porta: ['portaPresa', 'portaRoda', 'barcaEscala', 'barcaPuja', 'barca'],
+  porta: ['portaPresa', 'portaRoda', 'barcaEscala', 'barcaPuja', 'barca', 'barcaSec'],
   fuig: ['a4Nau', 'a4Casc', 'a4Engega'],
   nbarca: ['n-ganxo', 'n-estira', 'n-puja'],
   nrem: ['n-rema', 'n-baixa', 'n-entra', 'n-llanterna', 'n-valvula'],
@@ -57,6 +57,8 @@ export interface FontRecordatori {
   pos(): THREE.Vector3;
   /** Si la Vet la sent (i parla ella) o no (l'Iri, en veu alta). */
   vet(): boolean;
+  /** La frase que hi va ara en lloc d'aquesta, o null si cap (1872). */
+  versio?(id: string): string | null;
 }
 
 export class Recordatori {
@@ -78,8 +80,8 @@ export class Recordatori {
     const acte = F.acte(), o = F.objectiu(); if (!acte || !o?.on || Math.hypot(o.on.x - p.x, o.on.z - p.z) < LLUNY) return;
     const grup = o.text === 'bici' ? BICI[acte] : Object.keys(GRUPS).find((g) => GRUPS[g].includes(o.text)); if (!grup) return;
     if ([...this.dits].filter((d) => d.startsWith(`rc-${acte}-`) || GRUPS_ACTE[acte]?.some((g) => d.startsWith(`rc-${g}-`))).length >= PER_ACTE) return;
-    const qui = F.vet() ? 'v' : 'i', passos = [`rc-${grup}-que-${qui}`, `rc-${grup}-on-${qui}`, `rc-${acte}-q-${qui}`];
-    const id = passos.find((l) => l in T.linies && !this.dits.has(l)); if (!id) return;
+    const qui = F.vet() ? 'v' : 'i', passos = [`rc-${grup}-que-${qui}`, `rc-${grup}-on-${qui}`, `rc-${acte}-q-${qui}`].map((l) => (F.versio ? F.versio(l) : l));
+    const id = passos.find((l): l is string => !!l && l in T.linies && !this.dits.has(l)); if (!id) return;
     this.quiet = 0; this.dits.add(id); if (this.desa) marcaRecordat(id);
     void this.veus.diu(id as Linia);
     if (id === passos[2]) { const e = document.getElementById('recordaQ'); if (e) { e.innerHTML = `<kbd>Q</kbd> ${T.ui.recordaQ}`; e.classList.add('hi'); this.qFi = tempsJoc() + 7000; } }

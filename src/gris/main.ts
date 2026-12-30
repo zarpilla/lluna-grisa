@@ -214,7 +214,7 @@ async function main() {
   const bot = ambBot ? new Bot(bruna, guio, veus, Q.get('bot') === 'perdut', toca) : null;
   // (2026-12-24) si fa estona que no avança i és lluny d'on ha d'anar, la Vet (o l'Iri) li recorda el pla (recordatori.ts)
   const recorda = !vol && !bot ? new Recordatori({
-    acte: () => guio.acte, fita: () => guio.fita, objectiu: () => guio.pista(zonaAra), pos: () => bruna.pos, vet: () => guio.vetSent,
+    acte: () => guio.acte, fita: () => guio.fita, objectiu: () => guio.pista(zonaAra), pos: () => bruna.pos, vet: () => guio.vetSent, versio: (id) => guio.recordatori(id),
     ocupat: () => !!(guio.intro || guio.vista || guio.negre || guio.finalT >= 0 || guio.acabat || guio.aDins || pista || canviant || document.body.classList.contains('targeta')),
   }, veus, DESA) : null;
 
