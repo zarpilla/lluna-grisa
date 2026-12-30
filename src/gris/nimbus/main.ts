@@ -64,7 +64,7 @@ function pasRaig(dt: number): void {
 const surt = aRoda(47, RADI + 4.6, 1), cap47 = enfora(47), M = new THREE.Matrix4(); let purgaT = 1e9, purgaFins = 8, purgues = 0;
 function purga(): void {
   purgaT = 0; purgues++; so.cop(110, 2.6, 0.7); so.to(70, 45, 2.4, 0.2);
-  despres(() => { if (gels.length >= mallesGel.length) return; const g = new Gel(aRoda(47 + (purgues % 3 - 1) * 5, RADI + 21, 4 + purgues % 2 * 3)); g.vel.copy(cap47).multiplyScalar(1.1).setY(0.25); gels.push(g); so.cop(2600, 0.4, 0.4); if (purgues === 1) L('nf-gel2'); }, 1700);
+  despres(() => { if (gels.length >= mallesGel.length) return; const g = new Gel(aRoda(47 + (purgues % 3 - 1) * 5, RADI + 21, 4 + purgues % 2 * 3)); g.vel.copy(cap47).multiplyScalar(1.1).setY(0.25); gels.push(g); so.cop(2600, 0.4, 0.4); if (aprop(LLOCS.gelera, 45)) un('gel2', () => L('nf-gel2')); }, 1700);
 }
 // ---- La pols: petits punts que passen, que sense res a prop no es nota que es vola ----
 const N = 260, pols = new THREE.InstancedMesh(estelles[3], new THREE.MeshBasicNodeMaterial({ color: 0x8f9aa6 }), N), grans = Array.from({ length: N }, () => V(Math.random(), Math.random(), Math.random()).multiplyScalar(36)), giraPols = grans.map(() => new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(Math.random() * 6, Math.random() * 6, 0)).scale(V().setScalar(0.014 + Math.random() * 0.014))); pols.frustumCulled = false; scene.add(pols);
@@ -236,8 +236,8 @@ function pas(dt: number): void {
   v.pas(dt, atura ? { endavant: 0, costat: 0, amunt: 0, fons: false, agafa: v.estat === 'agafada' } : o, cap);
   if (v.estat === 'torna') { const n = v.proper.n.clone().negate(), k = 1 - Math.exp(-dt * 1.6); let d = (Math.atan2(-n.x, -n.z) - yaw) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; if (Math.hypot(n.x, n.z) > 0.2) yaw += d * k; pitch += (Math.asin(clamp(n.y, -1, 1)) - pitch) * k; }
   v.pasGel(dt, gels, cos.davant); if (!atura) llocs();
-  // la purga: cada dos minuts, de nit
-  if (e.nit && e.fase === 'gel') { purgaFins -= dt; if (purgaFins <= 0) { purgaFins = 120; purga(); } } purgaT += dt; pasRaig(dt);
+  // la purga: cada dos minuts, de nit, i la primera, quan ja és a prop de la gelera (1875): des de la porta no es veu
+  if (e.nit && e.fase === 'gel' && fet.has('gelera')) { purgaFins -= dt; if (purgaFins <= 0) { purgaFins = 120; purga(); } } purgaT += dt; pasRaig(dt);
   gels.forEach((g, i) => { const m = mallesGel[i]; m.visible = true; m.position.copy(g.pos); if (g === v.gel) m.quaternion.slerp(new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), cos.rumb), 1 - Math.exp(-dt * 3)); else m.quaternion.premultiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(g.gir.x * dt, g.gir.y * dt, g.gir.z * dt))); });
   cos.gel = v.gel ? mallesGel[gels.indexOf(v.gel)] ?? null : null; cos.gel?.updateMatrixWorld(); cos.pas(dt, v, cap);      // (després del gel: les mans el toquen on és ara)
   if (engolit) { const g = engolit, u = (g.t += dt), B = LLOCS.boca.p, k = smoothstep(u, 0, 1.1); g.m.visible = u < 3; g.m.position.lerpVectors(g.de, B.clone().add(V(0, 1.75, 0)), k).y -= 3.4 * smoothstep(u, 1.0, 2.8); g.m.quaternion.copy(g.q).slerp(new THREE.Quaternion().setFromUnitVectors(V(1, 0, 0), V(0, 1, 0)), k); }

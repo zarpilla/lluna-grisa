@@ -229,7 +229,7 @@ async function comptador(): Promise<void> {
 async function purgaDins(): Promise<void> { while (ocupada || veus.parlant) await espera(0.2); if (e.fase !== 'purgaV') return; ocupada = true; await L('ha-baixa', 'ha-pg0', 'ha-pg1', 'ha-pg2', 'ha-pg3'); ocupada = false; e.fase = 'purga'; await canvi('iri'); }
 /** (1688) A mitges, l'aigua s'atura: la reixa és embussada per una corda de banderoles de la plaça. L'Iri l'estira (mantenir E, tres cops) i es buida del tot. */
 async function embus(): Promise<void> {
-  while (ocupada || veus.parlant) await espera(0.2); if (e.qui === 'iri') return; ocupada = true; await L('ha-e1'); await canvi('iri'); ocupada = false; await L('ha-e2');
+  while (ocupada || veus.parlant) await espera(0.2); if (e.qui === 'iri') return; ocupada = true; await L('ha-e1', 'ha-e1b'); await canvi('iri'); ocupada = false; await L('ha-e2');
 }
 let estT = 0;
 async function estirada(): Promise<void> {
@@ -241,7 +241,7 @@ async function estirada(): Promise<void> {
 async function purgaV(): Promise<void> { ocupada = true; await L('ha-quadre0', 'ha-pg1', 'ha-pg2', 'ha-pg3'); ocupada = false; e.fase = 'purga'; await canvi('iri'); }
 a('purga', 'iri', () => 'haPurga', PURGA, () => e.fase === 'purga', () => void (async () => {
   ocupada = true; for (let i = 0; i < 12; i++) { purga.rotation.x += 0.25; await espera(0.05); } so.to(2400, 1800, 2.2, 0.08); await espera(1.2);
-  await L('ha-pg4'); pintaQ(RH.sensePressio); acabaTram('buidar'); ocupada = false; e.fase = 'precinte'; await canvi('vet'); C('ha-pg5');
+  await L('ha-pg4'); pintaQ(RH.sensePressio); await L('ha-pg4b', 'ha-pg4c'); acabaTram('buidar'); ocupada = false; e.fase = 'precinte'; await canvi('vet');
 })(), 1.3);
 a('reixa', 'iri', () => (e.fase === 'embus' ? 'haEstira' : e.fase === 'tapa' && !e.tapada ? 'haTapa' : 'haReixa'), REIXA, () => !e.tapada && !(e.fase === 'embus' && e.estirades >= 3), () => { if (e.fase === 'embus') return; if (e.fase !== 'tapa') C('ha-i-reixa'); else un('butxaca', () => C('ha-i-banderoles')); }, 1.4);
 a('bomba', 'iri', () => (e.fase === 'bomba' ? 'haBombar' : 'haBomba'), BOMBA, () => true, () => { if (e.fase === 'bomba') bombeja = true; else C('ha-i-bomba'); }, 1.4);

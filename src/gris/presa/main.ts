@@ -61,7 +61,7 @@ await bruna.inicia(scene, PARTIDA ? V(...PARTIDA.iri.pos).add(V(0, 0.05, 0)) : V
 // ---- L'estat ----
 const e = {
   fora: ja('bombes') ? 1 : 0, foraObj: ja('bombes') ? 1 : 0, dins: ja('bombes') ? 1 : 0,            // la resclosa: 1, la porta de fora tancada
-  entrada: !ja('gabia'), fletxa: ja('gabia'), bomba: false, ple: ja('gabia') ? 1 : 0,                                                                  // les bombes
+  entrada: !ja('gabia'), fletxa: ja('gabia'), bomba: !ja('gabia'), ple: ja('gabia') ? 1 : 0,                                                                  // les bombes
   y: ja('caseta') ? 12 : ja('menjador') ? 2 : ja('comptadors') ? 12 : INICI === 'tunel' ? 7 : 2, desti: null as number | null, buida: false,                                                             // la gàbia
   pou: [false, false], preu: 1, preuObj: 1, gent: (ja('menjador') ? 'fora' : 'sopen') as 'sopen' | 'avisats' | 'passen' | 'fora', gentT: 0, porta: ja('menjador') ? 1 : 0,
   vidres: [1, -1, 1], planol: ja('caseta'), dalt: ja('caseta') ? 1 : 0, final: -1,
@@ -71,6 +71,7 @@ const e = {
 };
 // la partida desada: l'estat tal com era (la gàbia on era, i si baixava buida, que acabi de baixar; si ja s'havia resolt la taula, amunt com queda després)
 if (PARTIDA) { Object.assign(e, PARTIDA.e, { gentT: 0 }); if (e.planol) Object.assign(e, { y: 12, ple: 1, desti: null }); else if (e.gent === 'fora' && e.desti === null && e.y > 2.01) e.desti = 2; }
+if (PARTIDA && !e.fletxa && !e.ple) e.bomba = true;      // (1873: a les partides d'abans, la bomba era aturada fins que es girava la fletxa)
 const fet = new Set<string>(PARTIDA?.fet ?? []), un = (id: string, f: () => void) => { if (!fet.has(id)) { fet.add(id); f(); } }, L = (...ids: Parameters<Veus['diu']>) => void veus.diu(...ids), C = (...ids: Parameters<Veus['diu']>) => void veus.comenta(...ids);
 const quieta = () => e.desti === null, aGabia = (p = bruna.pos) => p.x > 35.15 && p.x < 37.55 && Math.abs(p.y - e.y) < 0.6, aprop = (a: number, b: number) => Math.abs(a - b) < 0.01;
 
@@ -78,14 +79,16 @@ const radio = new Radio(scene, e.radio), ventilador = new Ventilador(scene); let
 /** (1842) El que es diu per la ràdio: mentre dura (també als silencis), no s'hi pot parlar a sobre. */
 const parlen = (f: () => Promise<void>): void => { radioDiu = true; void f().finally(() => { radioDiu = false; }); };
 const MICRO = V(-19.8, 24, 0.58), clic = () => so.cop(2400, 0.018, 0.22);
+/** (1873) La porta de fora baixa: «Tancada.», quan és a baix del tot. */
+let tancant = false;
 const accions: Accio[] = [
   { id: 'penjadors', nom: () => 'prPenjadors', on: V(9.8, 8.6, 1.6), abast: 1.5, si: () => true, fes: () => L('pr-penjadors', 'pr-penjadors2', 'pr-penjadors3') },
   { id: 'portaFora', nom: () => (e.foraObj ? 'prObre' : 'prTanca'), on: V(8.9, 8.2, 5.9), abast: 1.3, palanca: s.palancaB, si: () => e.dins < 0.5 && !s.palancaB.agafada,
-    fes: () => { const a = 1 - e.foraObj; void s.palancaB.estira(bruna, a).then(() => { e.foraObj = a; so.cop(180, 0.9, 0.4); if (a) C('pr-tancada'); }); } },      // la porta es mou quan la palanca ja ha fet tot el recorregut
+    fes: () => { const a = 1 - e.foraObj; void s.palancaB.estira(bruna, a).then(() => { e.foraObj = a; so.cop(180, 0.9, 0.4); tancant = !!a; }); } },      // la porta es mou quan la palanca ja ha fet tot el recorregut
   { id: 'portaDins', nom: () => 'prPorta', on: V(10, 8, 4.1), abast: 1.2, si: () => e.dins < 0.5, fes: () => { if (!e.foraObj) return C('pr-dins'); e.dins = 1; so.cop(260, 0.6, 0.4); } },      // (1827) amb la de fora oberta, no vol: que no es noti
 
   // (gir del 2026-12-23) la bomba ja va i l'entrada és oberta: només cal girar la fletxa cap al muntacàrregues
-  { id: 'fletxa', nom: () => 'prFletxa', on: V(26.3, 3.46, 2.38), abast: 1.4, si: () => valvula.t === (e.fletxa ? 0 : 1), fes: () => { e.fletxa = !e.fletxa; valvula.espera = MA; e.entrada = true; if (e.ple < 0.95) e.bomba = true; C(!e.fletxa ? 'pr-fletxa-riu' : fet.has('gabia') ? 'pr-fletxa-pes' : 'pr-fletxa-pes0'); } },
+  { id: 'fletxa', nom: () => 'prFletxa', on: V(26.3, 3.46, 2.38), abast: 1.4, si: () => valvula.t === (e.fletxa ? 0 : 1), fes: () => { e.fletxa = !e.fletxa; valvula.espera = MA; e.entrada = true; if (e.ple < 0.95) e.bomba = true; valvula.diu = true; } },
 
   { id: 'fre', nom: () => 'prFre', on: V(37.3, 0, 1.7), abast: 1.5, palanca: s.fre, si: () => aGabia() && quieta() && !s.fre.agafada, fes: () => {
     const puja = e.ple > 0.95, baixa = e.ple < 0.05, va = puja ? !aprop(e.y, 12) : baixa && !aprop(e.y, 2); const tirat = s.fre.estira(bruna, va ? 1 : 0.16, va ? 0.75 : 0.5); so.cop(500, 0.15, 0.4);
@@ -253,9 +256,10 @@ function goteja(dt: number): void {
   g.visible = false; s.gotaT.value = 0; so.gota(Math.max(0, prop) * 0.55); gotaEspera = Math.random() < 0.2 ? 0.5 + Math.random() * 0.6 : 2.4 + Math.random() * 6;
 }
 /** (1831) La vàlvula de tres vies: 0, cap al muntacàrregues; 1, cap enfora. La roda i la fletxa van juntes, a poc a poc, quan les mans ja hi són. */
-const valvula = { t: e.fletxa ? 0 : 1, espera: 0 };
+const valvula = { t: e.fletxa ? 0 : 1, espera: 0, diu: false };
 function giraValvula(dt: number): void {
   const v = e.fletxa ? 0 : 1; if (valvula.espera > 0) valvula.espera -= dt; else if (valvula.t !== v) valvula.t = clamp(valvula.t + Math.sign(v - valvula.t) * dt / 1.3, 0, 1);
+  else if (valvula.diu) { valvula.diu = false; C(!e.fletxa ? 'pr-fletxa-riu' : fet.has('gabia') ? 'pr-fletxa-pes' : 'pr-fletxa-pes0'); }      // (1873) quan la fletxa ja hi és
   const k = ss(valvula.t, 0, 1); s.fletxa.rotation.z = k * Math.PI / 2; s.rodaF.rotation.z = -k * Math.PI * 1.5;
 }
 /** (1834) Les reixes de la gàbia i les dels pisos: es tanquen abans d'arrencar, i en arribar només s'obre la del costat on hi ha pis. */
@@ -269,7 +273,7 @@ function reixes(dt: number): void {
 const propGabia = () => clamp(1.15 - Math.hypot(bruna.pos.x - 36.3, bruna.pos.y - e.y) / 12, 0, 1);
 function mou(dt: number): void {
   // la resclosa
-  e.fora = damp(e.fora, e.foraObj, 1.6, dt); s.portaFora.mesh.position.y = 8.85 + (1 - e.fora) * 3.55; s.portaFora.solida(e.foraObj > 0);
+  e.fora = damp(e.fora, e.foraObj, 1.6, dt); s.portaFora.mesh.position.y = 8.85 + (1 - e.fora) * 3.55; s.portaFora.solida(e.foraObj > 0); if (tancant && e.fora > 0.97) { tancant = false; C('pr-tancada'); }
   s.palancaB.actualitza(dt, e.foraObj); goteja(dt); llumFalla.actualitza(dt, bruna.pos.x, zonaAra === 'tunel', (v) => so.cop(2700, 0.012, 0.13 * v)); if (bruna.pos.x < -14) ventilador.actualitza(dt, ara); radio.emissora = e.radio; radio.actualitza(dt, ara); radioParla = veus.parlant;
   s.portaDins.solida(e.dins < 0.5); s.portaDins.mesh.rotation.y = damp(s.portaDins.mesh.rotation.y, -e.dins * 1.55, 2, dt);
   // les bombes
@@ -336,8 +340,8 @@ async function miraGuarda(...ids: Parameters<Veus['diu']>): Promise<void> { un('
 /** Els comentaris en arribar a cada lloc. */
 function arriba(z: Zona): void {
   if (z === 'resclosa' && INICI === 'resclosa') un('entra', () => L('pr-entra', 'pr-entra2'));
-  // (1871) des de dalt es veu la bomba; la fletxa, no fins que és a baix i hi arriba. I del dipòsit i del pes, res fins que ha vist la gàbia
-  if (z === 'bombes') un('bombes', () => L('pr-bombes'));
+  // (1871, 1873) la bomba, quan la càmera ja l'ensenya, a mitja escala; la fletxa, a baix i a prop. I del dipòsit i del pes, res fins que ha vist la gàbia
+  if (z === 'bombes' && bruna.pos.y < 4.2) un('bombes', () => L('pr-bombes'));
   if (z === 'bombes' && bruna.pos.y < 2.6 && bruna.pos.x > 23.5 && !e.fletxa) un('fletxa-vista', () => L('pr-bombes2', 'pr-bombes3'));
   if (z === 'gabia') un('gabia', () => e.ple > 0.95 ? L('pr-gabia', 'pr-ple') : L('pr-gabia'));
   if (z === 'comptadors' && e.gent === 'sopen' && bruna.pos.x < 33) un('comptadors', () => L('pr-comptadors', 'pr-comptadors2', 'pr-comptadors3', 'pr-comptadors3b', 'pr-comptadors4'));

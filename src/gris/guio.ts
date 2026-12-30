@@ -791,7 +791,7 @@ export class Guio {
       if (v.has('gota')) return { text: 'casa', on: porta };
       return Math.hypot(p.x - POBLE.x, p.z - POBLE.z) > 45 ? { text: 'poble', on: poble.aixeta } : { text: 'gota', on: poble.aixeta };
     }
-    if (!v.has('bomba')) return { text: this.pas ? 'bomba' : 'bombaQuieta', on: a('cuina', casa.valvula.mesh.position) };
+    if (!v.has('bomba')) return { text: this.pas ? 'bomba' : v.has('cuina') ? 'bombaQuieta' : 'bombaQuieta0', on: a('cuina', casa.valvula.mesh.position) };
     if (this.pas) return v.has('armari') ? { text: 'clau', on: a('taller', casa.clau.mesh.position), tub: true } : { text: 'tub', on: a('taller', new THREE.Vector3(CASA.x + 3.36, CASA.y + 0.8, CASA.z - 1.75)), tub: true };
     if (this.pressio > 0.05) return { text: 'buida', on: null };
     return { text: 'afluixa', on: a('cuina', casa.valvula.mesh.position) };
@@ -837,8 +837,10 @@ export class Guio {
   // ---- La casa ----
   private giraClau(obre: boolean) {
     this.pas = obre; this.so.cop(700, 0.4, 0.2);
-    void this.veus.comenta(obre ? 'i-obre-clau' : this.aixeta ? 'i-tanca-buida' : 'i-tanca');      // (1611) i en obrir-la, també: es nota que s'ha desfet
+    void this.veus.comenta(obre ? 'i-obre-clau' : this.vist.has('cuina') ? 'i-tanca' : 'i-tanca0');      // (1611) i en obrir-la, també: es nota que s'ha desfet
   }
+  /** L'agulla ha arribat a zero mentre l'Iri era en una altra sala: ho diu quan torna a la cuina. */
+  private agulla0 = false;
   private giraAixeta(obre: boolean) {
     this.aixeta = obre; this.l.casa.aixeta.mesh.rotation.y = obre ? 1.4 : 0; this.so.cop(1200, 0.1, 0.2);
     if (obre && this.pas) void this.veus.comenta('i-raja');
@@ -1028,7 +1030,9 @@ export class Guio {
     // l'aigua de la casa
     const abans = this.pressio;
     if (this.pas) this.pressio = Math.min(1, this.pressio + dt); else this.pressio = Math.max(0, this.pressio - dt / (this.aixeta ? 2.5 : 4));      // (tancada la clau, la bomba s'acaba sola el que queda: l'aixeta només hi ajuda)
-    if (abans > 0 && this.pressio === 0 && !this.sobre.has('bona')) void this.veus.comenta('i-buida');
+    // (1872) l'agulla és a la cuina i la clau al taller: només en parla quan la té al davant
+    if (zona === 'cuina') { this.vist.add('cuina'); if (this.agulla0 && this.pressio === 0 && !this.sobre.has('bona')) void this.veus.comenta('i-agulla0'); this.agulla0 = false; }
+    if (abans > 0 && this.pressio === 0 && !this.sobre.has('bona')) { if (zona === 'cuina') void this.veus.comenta('i-buida'); else this.agulla0 = this.vist.has('cuina'); }
     casa.agulla.mesh.rotation.z = THREE.MathUtils.lerp(2.1, -1.5, this.pressio) + (this.pas ? Math.sin(this.t * 9) * 0.06 : 0);
     this.xop = Math.max(0, this.xop - dt);
     casa.raig.posa(this.aixeta && this.pressio > 0);

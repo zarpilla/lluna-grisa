@@ -85,7 +85,9 @@ const e = {
 };
 if (PARTIDA) { Object.assign(e, PARTIDA.e); if (e.fase === 'final') e.fase = 'nimbus'; e.resguard = Math.max(e.resguard, ENTRADA); }
 const fet = new Set<string>(PARTIDA?.fet ?? []), un = (id: string, f: () => void) => { if (!fet.has(id)) { fet.add(id); f(); } };
-fet.add('hangar37');
+fet.add('hangar37'); if (e.valvula !== 'no' || e.quadre || e.aiguaFet) fet.add('la6');
+/** (1874) Ja ha vist la 6 i sap què li falta: fins llavors, ni la vàlvula, ni l'aigua, ni el quadre no li diuen res. */
+const la6 = () => fet.has('la6');
 const L = (...ids: Linia[]) => void veus.diu(...ids), C = (...ids: Linia[]) => void veus.comenta(...ids);
 /** Mentre passa una cosa que no es pot interrompre (una conversa d'interfon, una escena): ni es toca res ni es desa. */
 let armariObert = -1, ocupada = false, girant = 0, amagada = false, negre = false, acabat = false;
@@ -177,7 +179,7 @@ a('interfon1', () => 'ciInterfon', V(106.6, 1.3, 4.6), () => !e.porta1 && sup.t 
     if (ok) { await veus.diu('ci-d-ok'); e.porta1 = true; so.cop(700, 0.2, 0.3); } else supervisor(); })();
 }, 1.2);
 // el magatzem: la vàlvula vella i l'adaptador
-a('vella', () => 'ciPrestatge', V(114.2, 1.36, 0.45), () => e.valvula === 'no', () => { fet.add('vella'); C('ci-mz-fora', 'ci-mz-fora2'); }, 1.2);
+a('vella', () => 'ciPrestatge', V(114.2, 1.36, 0.45), () => e.valvula === 'no', () => { if (!la6()) { C('ci-mz-fora'); return; } fet.add('vella'); C('ci-mz-fora', 'ci-mz-fora2'); }, 1.2);
 /**
  * Per fora (nimbus/main.ts), amb el vestit de la Kessel: la primera sortida, amb sol, per la resclosa dels vestidors, a buscar la vàlvula a la 4, i entra
  * per la del magatzem; la segona, de nit, per la del magatzem, a buscar gel per a la 6, i entra a l'hangar. Es desa la cisterna ja al lloc on tornarà; amb ?inici, per l'URL.
@@ -192,28 +194,28 @@ const calVestidors = () => e.valvula === 'no' && fet.has('vella'), calGel = () =
 a('resclosaV', () => 'ciResclosa', V(RESCLOSES.vestidors, 1, 0.5), () => e.fase === 'nimbus' && e.granota && sup.t < 0, () => { if (calVestidors()) void surtFora('anada'); else C('ci-rs-no'); }, 1.5);
 a('resclosaM', () => 'ciResclosa', V(RESCLOSES.magatzem, 1, 0.5), () => e.fase === 'nimbus' && sup.t < 0, () => { if (calGel()) void surtFora('gel'); else C('ci-rs-no'); }, 1.5);
 a('etiqueta4', () => 'ciEtiqueta4', V(120.5, 1, 0.7), () => e.valvula === 'vella' || e.valvula === 'adaptada', () => C('ci-mz-e4'), 1.0);
-a('etiqueta6', () => 'ciEtiqueta6', V(119.6, 1, 0.7), () => true, () => C('ci-mz-e6'), 1.2);
+a('etiqueta6', () => 'ciEtiqueta6', V(119.6, 1, 0.7), () => e.valvula === 'vella' || e.valvula === 'adaptada', () => C('ci-mz-e6'), 1.2);
 const nomsCables = ['ciSlotA', 'ciSlotB', 'ciSlotC'] as const;
-s.cables.forEach((m, i) => a('cable' + i, () => nomsCables[i], m.position, () => e.valvula !== 'adaptada' && e.valvula !== 'muntada' && e.cables[i] !== ADAPTADOR[i], () => { e.cables[i] = ADAPTADOR[i]; so.cop(2200, 0.05, 0.12); pintaCables(); }, 1.15));      // (1608) a 0,6 calia enganxar-se al banc: el que es mira el tria el punt de davant (més avall)      // (gir del 2026-12-23: cada cable, al seu lloc d'un toc; les etiquetes diuen per què)
-a('adaptador', () => 'ciAdaptador', V(121.35, 1, 0.9), () => e.valvula !== 'adaptada' && e.valvula !== 'muntada', () => {
-  if (e.valvula === 'no') { C('ci-mz-sense'); return; }
+s.cables.forEach((m, i) => a('cable' + i, () => nomsCables[i], m.position, () => e.valvula === 'vella' && e.cables[i] !== ADAPTADOR[i], () => { e.cables[i] = ADAPTADOR[i]; so.cop(2200, 0.05, 0.12); pintaCables(); }, 1.15));      // (1608) a 0,6 calia enganxar-se al banc: el que es mira el tria el punt de davant (més avall)      // (gir del 2026-12-23: cada cable, al seu lloc d'un toc; les etiquetes diuen per què)
+a('adaptador', () => 'ciAdaptador', V(121.35, 1, 0.9), () => e.valvula === 'vella', () => {
   if (e.cables.every((c, k) => c === ADAPTADOR[k])) { e.valvula = 'adaptada'; so.to(500, 900, 0.4, 0.15); C('ci-mz-fet'); } else { so.cop(140, 0.2, 0.3); C('ci-mz-mal'); }
 }, 1.0);
 /** Els tres cables: cada placa diu de quina pota de la vella surt. */
 let plaquesCables = s.cables;
 function pintaCables(): void { plaquesCables = plaquesCables.map((m, i) => { const p = m.position.clone(); scene.remove(m); return placa(scene, POTES_VELLA[e.cables[i]], p, 0.36, 0.15, { rx: -0.8, fons: '#2a2c2e', tinta: '#e8e2c0' }); }); }
 // comptadors: el quadre de torns i el panell de la purga
-a('quadre', () => 'ciQuadre', V(124.5, 1.3, 0.4), () => e.cap && !e.quadre, () => {
+a('quadre', () => (la6() ? 'ciQuadre' : 'ciQuadreMira'), V(124.5, 1.3, 0.4), () => e.cap && !e.quadre, () => {
+  if (!la6()) { C('ci-q-mira'); return; }
   if (!e.disset) { C('ci-q-no'); return; }
   void (async () => { ocupada = true; await veus.diu('ci-q-qui'); const r = await veus.tria('ci-t-n41', 'ci-t-n17', 'ci-t-n7', 'ci-t-n71'); ocupada = false;
     if (r === 'ci-t-n17') { e.quadre = true; pintaQuadre(); L('ci-q-fet', 'ci-q-fet2'); } else if (r === 'ci-t-n41') C('ci-q-41'); else if (r) C('ci-q-mal'); })();
 }, 1.8);
 let plaquaQuadre = s.quadreTorns;
 function pintaQuadre(): void { const p = plaquaQuadre.position.clone(); scene.remove(plaquaQuadre); plaquaQuadre = placa(scene, T.retols.cisterna.tornsProva, p, 2.8, 1.2); }
-a('panell', () => 'ciPanell', V(129, 1.2, 0.4), () => e.cap, () => { if (fet.has('panell')) C('ci-a1'); else { fet.add('panell'); C('ci-a1', 'ci-a2'); } }, 1.6);
+a('panell', () => 'ciPanell', V(129, 1.2, 0.4), () => e.cap, () => { const k = la6() ? 'panell' : 'panell0'; if (fet.has(k)) C('ci-a1'); else { fet.add(k); C('ci-a1', la6() ? 'ci-a2' : 'ci-a0'); } }, 1.6);
 // l'hangar
-for (const [x, z, n] of NAUS.slice(0, 2)) a('llanc' + n, () => 'ciLlancadora', V(x - 1.2, 1, z + 1.5), () => true, () => C('ci-ll'), 2.2);
-a('la6', () => 'ciLa6', V(165.5, 1, 5.7), () => true, () => { if (llesta()) C('ci-6-llesta'); else if (!fet.has('la6')) { fet.add('la6'); C('ci-h-r'); C('ci-6-falta'); }
+for (const [x, z, n] of NAUS.slice(0, 2)) a('llanc' + n, () => 'ciLlancadora', V(x - 1.2, 1, z + 1.5), () => true, () => C(la6() && e.valvula === 'no' ? 'ci-ll' : 'ci-ll0'), 2.2);
+a('la6', () => 'ciLa6', V(165.5, 1, 5.7), () => true, () => { if (llesta()) C('ci-6-llesta'); else if (!fet.has('la6')) { fet.add('la6'); C('ci-h-r', 'ci-6-falta'); }
   else C(...([e.valvula !== 'muntada' && 'ci-6-f-valvula', !e.aiguaFet && 'ci-6-f-aigua', !e.quadre && 'ci-6-f-quadre'].filter(Boolean) as Linia[])); }, 1.8);      // (només el que falta: 1489)
 a('posaValvula', () => 'ciPosaValvula', V(162.7, 1, 3.4), () => e.valvula === 'adaptada', () => { e.valvula = 'muntada'; so.cop(900, 0.1, 0.3); C(llesta() ? 'ci-6-llesta' : 'ci-6-v'); }, 1.4);
 a('control', () => 'ciControl', V(166.5, 1.2, 0.8), () => e.fase === 'nimbus' && ara > sup.calma, () => {
@@ -279,6 +281,7 @@ function pista(): keyof typeof T.pistes | null {
     case 'manega': return bruna.pos.x > MANEGA.x1 - 3 ? 'ci-ombra' : 'ci-manega';
     case 'nimbus':
       if (!e.granota) return 'ci-uniforme'; if (!e.caixa) return 'ci-caixa'; if (!e.porta1) return 'ci-porta';
+      if (!la6()) return bruna.pos.x > 134 ? 'ci-hangar2' : 'ci-hangar';
       if (llesta()) return 'ci-control';
       if (e.valvula === 'vella') return 'ci-adaptador'; if (e.valvula === 'adaptada') return e.aiguaFet ? 'ci-posa-tot' : 'ci-posa';
       if (calVestidors()) return 'ci-resclosa'; if (calGel() && (e.quadre || bruna.pos.x < 122)) return 'ci-gel';
@@ -345,7 +348,7 @@ const CAMERES: Record<Exclude<Zona, Gran>, (p: THREE.Vector3) => Cam> = {
 function arriba(z: Zona): void {
   if (z === 'bodega') un('bodega', () => C('ci-bodega0'));
   if (z === 'vestidors') un('vestidors', () => C('ci-v1'));
-  if (z === 'magatzem') un('magatzem', () => C('ci-mz1'));
+  if (z === 'magatzem') un(la6() ? 'magatzem6' : 'magatzem', () => C(la6() ? 'ci-mz1' : 'ci-mz0'));
   if (z === 'hangar') un('hangar', () => C('ci-h1'));
   if (z === 'comptadors' && !e.cap && !ocupada && sup.t < 0 && ara > sup.calma && bruna.pos.x > 123) {
     void (async () => {
@@ -368,7 +371,7 @@ const PANELL = V(129, 1.2, 0.4);
 const ON_PISTA: Partial<Record<keyof typeof T.pistes, () => THREE.Vector3>> = {
   'ci-filtre': () => s.PECES_BOMBA.filtre, 'ci-filtre2': () => s.PECES_BOMBA.filtre, 'ci-bomba': () => s.PECES_BOMBA.rodet, 'ci-moll': () => V(-41.2, 1.2, 0.8), 'ci-ruta': () => V(-35.5, 1.2, 0.8), 'ci-tornada': () => V(-35.5, 1.2, 0.8),
   'ci-trapa': () => V(-0.6, 1, 3.2), 'ci-manega': () => V(MANEGA.x1 - 0.8, 1, 3), 'ci-ombra': () => V(MANEGA.x1 - 0.8, 1, 3), 'ci-uniforme': () => V(92.8, 1.1, 0.6), 'ci-caixa': () => s.caixa.position,
-  'ci-porta': () => V(106.6, 1.3, 4.6), 'ci-tres': () => s.vella.position, 'ci-falta-va': () => s.vella.position, 'ci-falta-vp': () => s.vella.position, 'ci-falta-v': () => s.vella.position,
+  'ci-porta': () => V(106.6, 1.3, 4.6), 'ci-hangar': () => V(165.5, 1, 5.7), 'ci-hangar2': () => V(165.5, 1, 5.7), 'ci-tres': () => s.vella.position, 'ci-falta-va': () => s.vella.position, 'ci-falta-vp': () => s.vella.position, 'ci-falta-v': () => s.vella.position,
   'ci-falta-ap': () => PANELL, 'ci-falta-a': () => PANELL, 'ci-falta-p': () => V(124.5, 1.3, 0.4), 'ci-adaptador': () => V(121.35, 1, 0.9), 'ci-posa': () => V(162.7, 1, 3.4), 'ci-posa-tot': () => V(162.7, 1, 3.4), 'ci-aigua': () => PANELL, 'ci-resclosa': () => V(RESCLOSES.vestidors, 1, 0.5), 'ci-gel': () => V(RESCLOSES.magatzem, 1, 0.5),
   'ci-escolta': () => V(124.5, 1.3, 0.4), 'ci-quadre': () => V(124.5, 1.3, 0.4), 'ci-control': () => V(166.5, 1.2, 0.8),
 };

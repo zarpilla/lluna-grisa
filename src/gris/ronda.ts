@@ -34,7 +34,7 @@ export class Ronda {
   /** Camina a `vel` cap a `rumb`; amb 0, quieta. */
   mou(dt: number, vel: number, rumb: number, k = 7): void { this.vel = vel; const d = rumb - this.g.rotation.y; this.g.rotation.y += Math.atan2(Math.sin(d), Math.cos(d)) * (1 - Math.exp(-dt * k)); }
   /** Cert cada cop que posa un peu a terra. */
-  passa(): boolean { const a = this.a.camina, m = Math.floor(a.time / a.getClip().duration * 2 + 0.25); if (m === this.mig) return false; this.mig = m; return true; }
+  passa(): boolean { if (this.vel < 0.1) return false; const a = this.a.camina, m = Math.floor(a.time / a.getClip().duration * 2 + 0.25); if (m === this.mig) return false; this.mig = m; return true; }
   pinta(dt: number): void {
     if (this.llum) this.llum.intensity = this.g.visible ? 4.5 * this.fanal : 0; if (!this.g.visible) return;
     const vol: Clip = this.vel > 0.1 ? 'camina' : this.gest, k = 1 - Math.exp(-dt * 8); for (const n of CLIPS) { const a = this.a[n]; a.setEffectiveWeight(a.getEffectiveWeight() + ((n === vol ? 1 : 0) - a.getEffectiveWeight()) * k); }

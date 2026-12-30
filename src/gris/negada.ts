@@ -350,10 +350,10 @@ export class Negada {
     // la guarda: surt de la muntanya, beu i se'n va (sense `ocupat`: la guarda no marxa mentre ho és, i s'esperaven l'una a l'altra, 1497;
     // mentre dura el pla, `g.vista` ja no deixa tocar res)
     this.ocupat = false; await espera(1.5); this.estat = 'surt'; this.estatT = 0; this.avis('n-k-recollida');
-    // (1659: el pla s'acaba quan ha dit el que en pensa, no quan la guarda ha acabat de beure: eren 37 s de mirar-la de lluny. Beu i se'n va mentre ja es juga)
+    // (1659: que no s'hagi de mirar tota la beguda, eren 37 s de mirar-la de lluny. 1876: però sí com se'n va, que és el que li dona la idea: aquesta primera vegada en beu poca)
     let dites = false; const t2 = this.t;
-    while (!dites && this.t - t2 < 40) { this.g.vista = { pos: ull, a: this.guarda.position.clone(), fov: 14 }; if ((this.estat as Estat) === 'beu' && !this.vist.has('n-veu-beure')) { this.vist.add('n-veu-beure'); void this.veus.diu('n-i-pista', 'n-i-sendu').then(() => espera(2)).then(() => { dites = true; }); } await espera(0.03); }
-    this.g.vista = null; await this.veus.diu('n-i-amb');
+    while (!dites && this.t - t2 < 40) { this.g.vista = { pos: ull, a: this.guarda.position.clone(), fov: 14 }; if ((this.estat as Estat) === 'beu' && !this.vist.has('n-veu-beure')) { this.vist.add('n-veu-beure'); void this.veus.diu('n-i-pista').then(() => espera(2)).then(async () => { this.estat = 'marxa'; this.estatT = 0; await espera(1.2); await this.veus.diu('n-i-sendu', 'n-i-amb'); dites = true; }); } await espera(0.03); }
+    this.g.vista = null;
     this.acaba('nit'); this.pas = 'barca'; this.posaBarca(); this.ocupat = false;
   }
 

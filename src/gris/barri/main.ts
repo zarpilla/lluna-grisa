@@ -63,7 +63,7 @@ const dona = new Dona(mon, (q, on, dir) => {
   if (q === 'cantonada') ma(on, dir);
   else if (q === 'vista') { so.cop(240, 0.2, 0.3); if (dona.vegades <= 4) C(dona.vegades % 2 ? 'ba-vist' : 'ba-vist2'); }
   else if (q === 'got') { despres(() => { got.visible = true; so.cop(2100, 0.05, 0.12); }, 1900); un('got', () => void despres(() => C('ba-got'), 3200)); }
-  else if (q === 'ronda') { ronda.i = 1; ronda.torna = []; ronda.on = true; ronda.t = 0; guarda.g.position.copy(RONDA[0]).lerp(RONDA[1], 0.25); guarda.g.visible = true; un('ronda', () => C('ba-ronda')); }
+  else if (q === 'ronda') { ronda.i = 1; ronda.torna = []; ronda.on = true; ronda.t = 0; guarda.g.position.copy(RONDA[0]).lerp(RONDA[1], 0.25); guarda.g.visible = true; un('ronda', () => C(veuA(dona.pos) ? 'ba-ronda0' : 'ba-ronda1')); }
   else if (q === 'doble') { creua.on = true; creua.i = 1; doble.g.position.copy(DOBLE[0]); doble.g.visible = true; }
   else if (q === 'fi') { figura.g.visible = false; e.fase = 'pati'; }
 });
@@ -73,6 +73,8 @@ function camina(o: Ronda | Persona, on: THREE.Vector3, vel: number, dt: number):
 /** (1853) On té els ulls: el que mira qui hi parla. */
 const ullsDe = (o: { os(n: string): THREE.Object3D | undefined; pos?: THREE.Vector3 }) => (o.os('Head')?.getWorldPosition(V()) ?? V()).add(V(0, 0.08, 0));
 const capVet = () => { const o = bruna.os('Head'); return o ? o.getWorldPosition(V()) : bruna.pos.clone().setY(1.55); };
+/** La Vet el veu (algú que és a `p`), sense res al mig? */
+const veuA = (p: THREE.Vector3) => veuCap(mon, capVet(), capA(bruna.pos, p), p.clone().setY(1.3), 45, -1);
 /** (1696) La gent també topa. Cinemàtics: la vista (veuCap) i la càmera no els compten. Mentre la Vet hi és a tocar no s'encenen, que no hi quedi a dins. */
 const cossosGent = [figura, guarda, doble].map((o) => { const cos = mon.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased()); return { o, cos, c: mon.createCollider(RAPIER.ColliderDesc.capsule(0.55, 0.26).setFriction(0), cos) }; });
 function topaGent(): void { for (const { o, cos, c } of cossosGent) { const p = o.g.position, d = aPla(p, bruna.pos); cos.setTranslation({ x: p.x, y: p.y + 0.85, z: p.z }, false); c.setEnabled(o.g.visible && d < 6 && (c.isEnabled() || d > 0.62)); } }
@@ -88,16 +90,18 @@ function pasGent(dt: number): void {
   topaGent(); conversen(); marxen(dt); const cap = capVet(), vel = Math.hypot(bruna.vel.x, bruna.vel.z), quiet = e.ocupada || e.negre;
   if (e.fase === 'segueix' && !quiet) {
     dona.pas(dt, { pos: bruna.pos, cap, vel }); const mou = ['camina', 'afany'].includes(dona.estat); figura.g.position.copy(dona.pos); figura.mou(dt, mou ? dona.vel : 0, dona.rumb, 30); figura.fes(dona.estat === 'mira' ? 'mira' : 'dreta'); figura.fanal = cobert(Math.round(dona.pos.x / CEL), Math.round(dona.pos.z / CEL)) ? 0.06 : dona.fanalet;
-    if (dona.estat === 'avisa' && dona.t < dt * 1.5) { so.to(210, 170, 0.35, 0.05); un('gira', () => C('ba-gira')); }
+    if (dona.estat === 'avisa' && dona.t < dt * 1.5) { so.to(210, 170, 0.35, 0.05); if (veuA(dona.pos)) un('gira', () => C('ba-gira')); }      // (1875) si no la veu, res: ja ho dirà el primer cop que la vegi girar-se
     if (mou && (figura.passa(dt))) { const d = aPla(dona.pos, bruna.pos); if (d < 22) so.cop(170 + Math.random() * 40, 0.05, 0.16 * clamp(1.25 - d / 22, 0.05, 1)); }
     // l'ha perduda de vista?
-    const veu = veuCap(mon, cap, capA(bruna.pos, dona.pos), dona.pos.clone().setY(1.3), 45, -1); e.sensT = veu ? 0 : e.sensT + dt; if (e.sensT > 14 && aPla(dona.pos, bruna.pos) > 14) { e.sensT = -25; e.perduda++; C(e.perduda % 2 ? 'ba-perd' : 'ba-perd2'); }
+    const veu = veuA(dona.pos); e.sensT = veu ? 0 : e.sensT + dt; if (e.sensT > 14 && aPla(dona.pos, bruna.pos) > 14) { e.sensT = -25; e.perduda++; C(e.perduda % 2 ? 'ba-perd' : 'ba-perd2'); }
   }
   // la ronda
   if (ronda.on && !quiet) {
     ronda.calma -= dt; if (ronda.torna.length) { if (camina(guarda, ronda.torna[0], 1.7, dt)) ronda.torna.shift(); }
     else if (ronda.i - 1 === RONDA_MIRA && ronda.t < 3.6) { ronda.t += dt; guarda.gest = 'mira'; guarda.mou(dt, 0, -Math.PI / 2 + Math.sin(ronda.t * 1.4) * 0.25, 4); }
     else if (camina(guarda, RONDA[ronda.i], 1.7, dt)) { ronda.i++; if (ronda.i === 3) dona.surt(); if (ronda.i >= RONDA.length) { ronda.on = false; guarda.g.visible = false; } }
+    if (guarda.passa()) { const d = aPla(guarda.g.position, bruna.pos); if (d < 24) so.cop(120 + Math.random() * 30, 0.07, 0.24 * clamp(1.25 - d / 24, 0.05, 1)); }      // (1875) les passes, més greus que les d'ella: se senten abans de veure-la
+    if (veuA(guarda.g.position)) un('ronda-vista', () => C('ba-ronda'));
     const v = ronda.calma <= 0 && veuCap(mon, guarda.g.position.clone().setY(1.5), guarda.g.rotation.y, cap, 19, 0.6); ronda.vista = v ? ronda.vista + dt : Math.max(0, ronda.vista - dt); if (ronda.vista > 0.55) void atura();
   }
   if (creua.on && !quiet) { if (camina(doble, DOBLE[creua.i], 1.25, dt)) { creua.i++; if (creua.i >= DOBLE.length) creua.on = false; } if (aPla(doble.g.position, bruna.pos) < 7.5 && bruna.pos.x < 17 * CEL && bruna.pos.z < 5 * CEL) un('doble', () => C('ba-doble')); }
