@@ -3,6 +3,7 @@ La làmina de les ombres assegudes (1840): qui escriu a les oficines de la presa
 persona de debò (la mateixa de silueta.py; Rocketbox, MIT), asseguda amb captura de moviment, i el braç que escriu, posat a mà.
 
     bash models/rocketbox.sh ; blender -b -P models/silueta_seu.py [-- --rapid]            public/trastos/silueta-seu.webp
+    blender -b -P models/silueta_seu.py -- --home     només les quatre files de dalt (de cara a la taula, l'oficina de la presa), amb un home; les de sota, la dona dels nivells, es queden
 
 8 columnes i 8 files de 160 × 208 px (1,28 × 1,664 m, el terra a 4 cm de la vora de baix). Les quatre de dalt, gairebé de costat, amb la taula i auriculars; les quatre de
 baix, d'esquena i una mica girada, sense. A cada meitat: 0–15 escriu, 16–23 s'atura i aixeca el cap, 24–31 passa un full. El que és a prop del vidre surt més nítid.
@@ -21,17 +22,20 @@ def importa(f):
     abans = set(bpy.data.objects); bpy.ops.import_scene.fbx(filepath=f); S.render.fps = 30; return [o for o in bpy.data.objects if o not in abans]
 
 
-def persona(n, noms):
-    nous = importa(f'{CACHE}/dona/{n}.fbx'); a = next(o for o in nous if o.type == 'ARMATURE'); m = next(o for o in nous if o.type == 'MESH'); a.animation_data_clear()
+HOME = '--home' in sys.argv
+def persona(n, noms, de='dona'):
+    nous = importa(f'{CACHE}/{de}/{n}.fbx'); a = next(o for o in nous if o.type == 'ARMATURE'); m = next(o for o in nous if o.type == 'MESH'); a.animation_data_clear()
     bpy.ops.object.select_all(action='DESELECT'); a.select_set(True); m.select_set(True); bpy.context.view_layer.objects.active = a; bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
     ids = {i for i, x in enumerate(m.data.materials) if any(k in x.name for k in noms)}; bm = bmesh.new(); bm.from_mesh(m.data); bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.material_index not in ids], context='FACES'); bm.to_mesh(m.data); bm.free()
     return a, m
 
 
-arm, cos = persona('Medical_Female_02', ('body',)); arm2, cap = persona('Female_Adult_09', ('head',))
-for m in cap.modifiers:
-    if m.type == 'ARMATURE': m.object = arm
-cap.parent = None; bpy.data.objects.remove(arm2)
+if HOME: arm, cos = persona('Male_Adult_08', ('body', 'head'), 'home'); cap = None
+else:
+    arm, cos = persona('Medical_Female_02', ('body',)); arm2, cap = persona('Female_Adult_09', ('head',))
+    for m in cap.modifiers:
+        if m.type == 'ARMATURE': m.object = arm
+    cap.parent = None; bpy.data.objects.remove(arm2)
 # blanc, i al canal verd, com de lluny del vidre (0, a tocar; 1, 0,9 m enrere): d'aquí surt quant es desenfoca cada punt
 mat = bpy.data.materials.new('b'); mat.use_nodes = True; T = mat.node_tree; T.nodes.clear(); e = T.nodes.new('ShaderNodeEmission'); T.links.new(e.outputs[0], T.nodes.new('ShaderNodeOutputMaterial').inputs[0])
 cd = T.nodes.new('ShaderNodeCameraData'); mr = T.nodes.new('ShaderNodeMapRange'); mr.inputs[1].default_value, mr.inputs[2].default_value = 4.55, 5.45; T.links.new(cd.outputs['View Z Depth'], mr.inputs[0])
@@ -42,7 +46,7 @@ def caixa(x, y, z, w, d, h):
     bpy.ops.mesh.primitive_cube_add(size=1, location=(x, y, z + h / 2)); o = bpy.context.object; o.scale = (w, d, h); o.data.materials.append(mat); return o
 
 
-for o in (cos, cap): o.data.materials.clear(); o.data.materials.append(mat)
+for o in (cos, cap) if cap else (cos,): o.data.materials.clear(); o.data.materials.append(mat)
 orde = [b for b in arm.data.bones if b.parent is None]
 for b in orde: orde.extend(b.children)
 REST = {b.name: b.matrix_local.copy() for b in orde}; ARREL = 'Bip01 Pelvis'; pare = {b.name: b.parent.name if b.parent else None for b in orde}
@@ -108,7 +112,7 @@ def boira(a, s):
 
 
 full = np.zeros((8 * H, 8 * W))
-for meitat, (az, esquena) in enumerate(((62, False), (180 - 24, True))):      # l'angle de la càmera, des de davant (62: gairebé de costat, amb la taula a la dreta)
+for meitat, (az, esquena) in enumerate(((62, False), (180 - 24, True))[:1 if HOME else 2]):      # l'angle de la càmera, des de davant (62: gairebé de costat, amb la taula a la dreta)
     a = math.radians(az); dir_ = Vector((-math.sin(a), -math.cos(a), 0)); mig = Vector((0, -.34 if not esquena else -.02, .792)); co.location = mig + dir_ * 5; co.rotation_euler = (-dir_).to_track_quat('-Z', 'Y').to_euler()
     for i in range(32):
         if RAPID and i not in (0, 5, 10, 19, 21, 25, 27, 29): continue
@@ -116,5 +120,6 @@ for meitat, (az, esquena) in enumerate(((62, False), (180 - 24, True))):      # 
         im = bpy.data.images.load(f, check_existing=False); im.colorspace_settings.name = 'Non-Color'; p = np.array(im.pixels[:]).reshape(H, W, -1)[::-1]; bpy.data.images.remove(im); A, D = p[..., 0], p[..., 1]
         # desenfocat segons la distància al vidre: entre 1 cm i 5 cm
         d = boira(D, 5) / np.maximum(boira(A, 5), 1e-3); fi, gros = boira(A, 1.6), boira(A, 6.0); t = np.clip(d, 0, 1); full[(meitat * 4 + i // 8) * H:(meitat * 4 + i // 8 + 1) * H, i % 8 * W:(i % 8 + 1) * W] = fi * (1 - t) + gros * t
+if HOME: v = bpy.data.images.load(os.path.join(FORA, 'silueta-seu.webp')); v.colorspace_settings.name = 'Non-Color'; full[4 * H:] = np.array(v.pixels[:]).reshape(8 * H, 8 * W, -1)[::-1][4 * H:, :, 0]
 im = bpy.data.images.new('s', 8 * W, 8 * H); im.colorspace_settings.name = 'Non-Color'; px = np.ones((8 * H, 8 * W, 4)); px[..., :3] = full[::-1, :, None]; im.pixels.foreach_set(px.astype(np.float32).ravel()); S.render.image_settings.file_format = 'WEBP'; S.render.image_settings.quality = 82
 im.filepath_raw = os.path.join(TMP if RAPID else FORA, 'silueta-seu.webp'); im.file_format = 'WEBP'; im.save(quality=82); print('FET', im.filepath_raw)

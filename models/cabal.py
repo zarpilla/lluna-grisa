@@ -183,13 +183,10 @@ def camp():
         if k not in (2, 6): en(T(x, y, .06)); masc(on); en(None)
     en(T(.72, 1.2, .06)); caixa((0, .17, 0), (.2, .05, .01), 'taronja', on); lletra(txt('visites'), (0, .17, .007), .04, 'negre', on); en(None)
     on = peca('petit', 'visites'); masc(on, 'closca'); caixa((0, 0, .07), (.23, .27, .13), 'plastic', on, bis=.045)
-    # el quadre de les sirenes, la comporta i els rètols
+    # el quadre de les sirenes, i la comporta
     on = peca('petit', 'quadre'); caixa((0, 1.45, .1), (1.1, .9, .2), 'fosc', on, bis=.03); caixa((0, 1.72, .205), (.95, .2, .012), 'crema', on, bis=.004); lletra(txt('sirenesMoll'), (0, 1.72, .213), .085, 'negre', on); tubx([(.3, 1.05, .1), (.3, .0, .1)], .035, 'ferro', on)
     for k in range(5): x = -.36 + k * .18; disc((x, 1.5, .2), .04, .02, 'groc', on, n=16); lletra(str(k + 1), (x, 1.59, .207), .06, 'blanc', on); caixa((x, 1.27, .205), (.07, .2, .012), 'negre', on, bis=.003); caixa((x, 1.3, .25), (.028, .1, .1), 'taronja', on, R(-.5, 'x'), bis=.008)
     on = peca('petit', 'comporta'); caixa((0, .5, 0), (.5, 1., .4), 'p_ferro', on, bis=.03); caixa((0, 1.15, .02), (.36, .4, .34), 'ferro', on, bis=.04); rev((0, 1.15, .18), [(.05, 0), (.05, .2)], 'acer', on, 'z', 14); anell((0, 1.15, .33), .33, .385, .05, 'taronja', on, 'z', 32); [caixa((0, 1.15, .355), (.68, .045, .03), 'taronja', on, R(PI * k / 3), bis=.008) for k in range(3)]; rev((0, 1.35, 0), [(.05, 0), (.05, 1.2), (0, 1.22)], 'acer', on, 'y', 12);
-    for n_, t, pal in (('r_fora', (txt('fora1'), txt('fora2')), 0), ('r_pols', (txt('pols1'), txt('pols2'), txt('pols3')), 0), ('r_guarda', (txt('capGuarda1'), txt('capGuarda2')), 1)):
-        on = peca('petit', n_); w = 1.35 if len(t) == 3 else 1.15; h = .19 * len(t) + .14; y = 1.6 if not pal else 1.35; caixa((0, y, .03), (w, h, .03), 'crema', on, bis=.012); [lletra(q, (0, y + (len(t) - 1) * .095 - k * .19, .049), .092, 'negre', on) for k, q in enumerate(t)]; [hexa((sx * (w / 2 - .05), y + sy * (h / 2 - .05), .043), .014, .012, 'ferro', on) for sx in (-1, 1) for sy in (-1, 1)]
-        if pal: [caixa((s * .42, .75, -.01), (.07, 1.5, .05), 'fusta_v', on, bis=.008) for s in (-1, 1)]
     # trastos contra les parets: bidons, i caixes amb una lona
     on = peca('camp', 'bidons'); rnd = random.Random(9)
     for x, z, m, d in ((-.45, -.2, 'blau', 0), (.25, -.3, 'p_ferro', 0), (-.05, .38, 'groc', 0), (.95, .1, 'p_ferrum', 1)):
@@ -223,7 +220,6 @@ def caseta():
     for sx in (-1, 1): [caixa((sx * (W / 2), H / 2, sz * D / 2), (.16, H + .1, .16), 'fusta_v', on, bis=.012) for sz in (-1, 1)]; caixa((sx * .95, H / 2, -D / 2), (.13, H, .13), 'fusta_v', on, bis=.01)
     for k in range(20): x = -W / 2 - .3 + (k + .5) * (W + .6) / 20; caixa((x, H + .12 + .04 * (k % 2), 0), (.37, .025, D + .9), 'p_ferro' if k % 7 == 3 else 'galva', on, R(-.03, 'x'), bis=.006)      # la teulada d'uralita
     [caixa((x, H + .04, 0), (.09, .12, D + .5), 'fusta_v', on, bis=.01) for x in (-3, -1, 1, 3)]; [caixa((x, H + .2, z), (.45, .16, .3), 'formigo', on, R(rnd.uniform(0, 3), 'y'), bis=.04) for x, z in ((-2.6, 2), (.4, -1.8), (2.7, 1.2))]
-    caixa((0, 2.72, -D / 2 - .06), (1.75, .3, .03), 'crema', on, bis=.01); lletra_enrere(txt('perEsperar'), (0, 2.72, -D / 2 - .08), .17, on)
     # a dins: el banc, la cadira (1,7, 1), el termos, el got, una manta i la galleda amb la planta
     caixa((-2.2, .45, 1.8), (2.2, .06, .5), 'fusta_v', on, bis=.01); [caixa((x, .22, 1.8), (.07, .44, .42), 'fusta_v', on, bis=.008) for x in (-3.1, -1.3)]; caixa((-2.6, .51, 1.8), (.8, .07, .46), 'drap_b', on, bis=.03)
     rev((-1.6, .48, 1.8), [(.05, 0), (.052, .02), (.052, .2), (.04, .23), (.04, .29), (0, .3)], 'drap_v', on, 'y', 18)
@@ -320,7 +316,7 @@ def main():
         posa('vidre', T(133.6, 0, 0)); posa('porta', T(130, 0, .1)); posa('llum_porta', T(130, 0, .1)); posa('fris', T(133.6, 4.2, 0)); posa('mur_h', T(143, 0, 0)); posa('moll', T(152.4, 0, 0)); posa('num3', T(152.4, 9.7, .02)); posa('sirena', T(152.4, 11, 0)); posa('canto', T(128, 0, 0)); posa('penjador', T(133.6, 0, .1)); posa('visites', T(134.32, 1.2, .18)); posa('quadre', T(137.2, 0, .1)); posa('comporta', T(139.5, 0, .4)); posa('sostre', T(0, -50, 0))
         for i, k in enumerate(('num1', 'num2', 'num4', 'num5')): posa(k, T(0, -60, 0))
         x = 180; [posa(k, T(x + q * 4, 0, 0), True) for k, q in (('mur_canal', 0), ('mur_canal', 1))]; posa('mur_canal', T(x - 4, 0, 0)); posa('pont', T(x, 0, -3) @ R(PI / 2, 'y')); posa('tanca_pont', T(x + 5, 0, 3)); posa('barana', T(x - 5, 0, 4)); posa('cano', T(x - 6, 0, 1.6)); posa('colze', T(x - 8, 0, 1.6)); posa('toc', T(x - 6, 0, 1.6)); posa('bidons', T(x + 8, 0, 2)); posa('caixes', T(x + 11, 0, 2)); posa('tanca', T(x + 12, 0, 5)); posa('reixa', T(x + 14, 0, 0)); posa('pal', T(x + 2.5, 0, 4)); [posa('bombeta', T(x + 2.5, h, 4.22), True) for h in (3.35, 3.7, 4.05)]; posa('bombeta', T(0, -60, 0))
-        posa('caseta', T(235, 0, 0) @ R(PI, 'y')); posa('ombra', T(250, 0, 0)); posa('bota', T(250.1, 0, .1)); posa('mascareta', T(251, 1.5, 0)); posa('r_fora', T(252.5, 0, 0)); posa('r_pols', T(254.3, 0, 0)); posa('r_guarda', T(256, 0, 0)); posa('duna_gran', T(262, 0, -5)); posa('torre', T(300, 0, 0)); posa('sostre_dip', T(330, -8, 0)); posa('portal', T(0, -200, -10)); posa('penya', T(0, -200, 0))
+        posa('caseta', T(235, 0, 0) @ R(PI, 'y')); posa('ombra', T(250, 0, 0)); posa('bota', T(250.1, 0, .1)); posa('mascareta', T(251, 1.5, 0)); posa('duna_gran', T(262, 0, -5)); posa('torre', T(300, 0, 0)); posa('sostre_dip', T(330, -8, 0)); posa('portal', T(0, -200, -10)); posa('penya', T(0, -200, 0))
         Z.imatges({'dips1': ((20, 3, 34), (16, 4.4, 8), 55), 'dips2': ((80, 3, 34), (76, 4.4, 8), 55), 'guix': ((93.6, 1.5, 13.6), (92, 1.1, 10.8), 45), 'edif': ((138, 3, 15), (141, 5, 0), 62), 'paret': ((135.4, 1.7, 4.6), (135.2, 1.6, 0), 60), 'camp': ((182, 3.6, 14), (182.5, 1.2, 0), 62), 'caseta': ((235.6, 1.8, 7.5), (234.6, 1.3, -.5), 55), 'ronda': ((251.6, 1.7, 4.4), (252.4, 1.2, 0), 55), 'torre': ((318, 5, 34), (305, 15, 0), 55), 'penya': ((60, -192, 330), (0, -160, 0), 60)}); return
     llocs = {}
     for a, d in ATLES.items():

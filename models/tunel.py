@@ -50,12 +50,13 @@ def mats():
     # el que és a la banda de Nimbus però a peces.glb, que es veu amb la llum càlida: el color, passat a la freda de les seves parets
     def fred(h): q = lambda i, k: min(1., (int(h[i:i + 2], 16) / 255) ** 2.2 * k) ** (1 / 2.2); return '#%02x%02x%02x' % tuple(round(255 * q(i, k)) for i, k in ((1, .92), (3, 1.13), (5, 1.56)))
     pintat('fulla_f', fred('#868d92'), fred('#949b9f'), fred('#5a4a3a'), fred('#b0b3b5'), .3, .3, .4); pintat('taulell_f', fred('#b4b9bc'), fred('#c0c5c8'), fred('#7e8388'), fred('#d0d3d5'), .15, 0., .3)
+    pintat('manxa', '#4b4f4e', '#5b605e', '#3a3b38', '#777c79', .35, 0., .5)
     # la passera: xapa amb relleu de gotes, gastada al mig
     g = G('passera'); x, y, z = g.xyz(); r1 = g.op('SINE', g.op('MULTIPLY', g.op('ADD', x, y), 80.)); r2 = g.op('SINE', g.op('MULTIPLY', g.op('SUBTRACT', x, y), 80.))
     bump = g.op('MULTIPLY', g.rampa(r1, .5, .9), g.rampa(r2, .5, .9)); n = g.soroll(5, 8, .7); col = g.mes(g.rampa(n, .3, .7), '#5a5f5e', '#6a6f6d')
     pas = g.rampa(g.op('ABSOLUTE', g.op('ADD', y, Z)), .55, .15); col = g.mes(g.op('MULTIPLY', g.op('MULTIPLY', bump, pas), .7), col, '#9a9d9a')
     M['passera'] = g.fi(col, .5, bump, .0015, .4, pols=.05, brut=.3)
-    for nom, k in (('lona_v', .85), ('lona_n', .85), ('passera', .9), ('cercol_v', 1.), ('cercol_n', 1.), ('fulla', 1.)): Sa.PES[nom] = k
+    for nom, k in (('lona_v', .85), ('lona_n', .85), ('passera', .9), ('cercol_v', 1.), ('cercol_n', 1.), ('fulla', 1.), ('manxa', 1.4)): Sa.PES[nom] = k
 
 
 # ─── El tub ───
@@ -76,9 +77,11 @@ def malla(punts, cares, mat, on, cap=None, suau=True, uv=None):
     return o
 def tros(xs, rs, a0, a1, mat, on, n=56):
     """Un tros de tub: a cada x, el seu radi, entre dos angles."""
+    L = [0.]
+    for i in range(1, len(xs)): L.append(L[-1] + math.hypot(xs[i] - xs[i - 1], rs[i] - rs[i - 1]))      # (seguint els plecs)
     n = max(2, round(n * (a1 - a0) / (A1 - A0))); an = [a0 + (a1 - a0) * k / n for k in range(n + 1)]; m = n + 1
     cares = [(i * m + j, i * m + j + 1, (i + 1) * m + j + 1, (i + 1) * m + j) for i in range(len(xs) - 1) for j in range(n)]
-    malla([pt(x, a, r) for x, r in zip(xs, rs) for a in an], cares, mat, on, uv=[[(xs[k // m] - xs[0], an[k % m] * RT) for k in c] for c in cares])
+    malla([pt(x, a, r) for x, r in zip(xs, rs) for a in an], cares, mat, on, uv=[[(L[k // m], an[k % m] * RT) for k in c] for c in cares])
 def cordo(c, N, r, mat, on, n=10):
     """Un tub que segueix una corba plana (de normal N), d'una sola peça i amb una sola illa al desplegat."""
     N = V(N).normalized(); P_, m, L = [], n + 1, [0.]
@@ -131,6 +134,12 @@ def brides(x0, x1, mat, on):
             a = math.tau * (k + .5) / 16
             if A0 < a < A1 or a > math.tau + A0: pern(pt(x + s_ * .07, a, RT - .052), .013, .014, 'acer', on, (s_, 0, 0))
 
+def manxa(x0, x1, on, n=5):
+    """La manxa de goma que tanca l'escletxa entre els dos trossos de la unió: n plecs rodons, i a l'extrem s'ajunta amb el tub gris. Queda per fora de l'anell, que hi corre per dins."""
+    p = (x1 - x0) / n; xs, rs = [x0], [RT - .03]
+    for i in range(n * 8 + 1): xs.append(x0 + p * i / 8); rs.append(RT + .02 + .075 * (.5 - .5 * math.cos(math.tau * i / 8)))
+    tros(xs + [x1], rs + [RT - .03], A0, A1, 'manxa', on)
+
 def placa_forat(x, gruix, mat, on, quadrat=None):
     """La planxa de la porta, amb el forat rodó: rodona o, a Nimbus, amb la vora quadrada (z0, z1, y0, y1)."""
     n = 72; an = [math.tau * k / n for k in range(n)]
@@ -177,7 +186,7 @@ def tub():
     for a, b_ in zip(talls[::2], talls[1::2]): lona(a, b_, *(('lona_v', 'cercol_v') if a < XU else ('lona_n', 'cercol_n')), on)
     for c in COLLARETS: collaret(c, 'cercol_v' if c < XU else 'cercol_n', 'cercol_v' if c < XU else 'cercol_n', on)
     r = RT - .03
-    tros([XU - 1, 59.72], [r, r], A0, A1, 'cercol_v', on); tros([59.72, 60.5], [RT + .06] * 2, A0, A1, 'negre', on); tros([60.12, 60.5], [r, r], A0, A1, 'cercol_n', on); tros([60.74, XU + 1], [r, r], A0, A1, 'cercol_n', on)      # la unió
+    tros([XU - 1, 59.72], [r, r], A0, A1, 'cercol_v', on); manxa(59.72, 60.12, on); tros([60.12, 60.5], [r, r], A0, A1, 'cercol_n', on); tros([60.74, XU + 1], [r, r], A0, A1, 'cercol_n', on)      # la unió
     brides(XU - 1, 59.72, 'cercol_v', on); brides(60.74, XU + 1, 'cercol_n', on); tros([78.6, 79.84], [r, r], A0, A1, 'cercol_n', on); brides(78.6, 79.84, 'cercol_n', on)
     for x in (60.5, 60.68): placa_forat(x, .06, 'cercol_n', on)
     for x, mt, o_ in ((79.83, 'cercol_n', on), (80.07, 'nimbus', Sa.ATLES['nimbus'])): placa_forat(x, .10, mt, o_, (Z - 1.5, Z + 1.5, -.2, 2.66))

@@ -278,7 +278,6 @@ def fora():
     for s in (-1, 1): tubx([(s * 1.5, -1.3, .15), (s * 1.5, -1.3, .48), (s * 1.5, 1.3, .48), (s * 1.5, 1.3, .15)], .038, 'groc', on, rodo=.1, n=10); [rev((s * 1.5, y, .19), [(.09, 0), (.09, .03), (.04, .05)], 'soldat', on, 'z', 12) for y in (-1.3, 1.3)]
     caixa((0, -1.72, .45), (1.7, .05, .55), 'ferro', on, bis=.01); [caixa((-.75 + k * .1, -1.69, .45), (.03, .03, .5), 'acer', on, bis=0) for k in range(16)]
     caixa((0, 1.72, .32), (1.5, .3, .34), 'fosc', on, bis=.05); planxa(-1.0, 1.0, -1.42, -1.24, 'groc', on, .41, .008, .002)
-    lletra(txt('foraNo1'), (0, -.52, .4225), .115, 'blanc', on); lletra(txt('foraNo2'), (0, -.68, .4225), .115, 'blanc', on)
     on = peca('fora', 'llum_porta'); en(T(0, 1.72, .49)); fulla(0, 0, 1.2, .16, .07, 0, .05, 'blanc', on, .02); en(None)
     # la finestra i el vidre (que fa llum)
     on = peca('fora', 'finestra'); fulla(0, 0, 2.3, 1.6, .38, 0, .13, 'llis', on, .03); contorn(0, 0, 1.86, 1.16, .26, .14, .045, 'goma', on); [hexa((a, b_, .12), .032, .03, 'acer', on) for a, b_ in _rodo(2.12, 1.42, .32, 4)]; caixa((0, .86, .16), (2.1, .06, .34), 'fosc', on, bis=.015)

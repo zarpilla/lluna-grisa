@@ -6,12 +6,10 @@
 import * as THREE from 'three/webgpu';
 import { abs, clamp, float, floor, fract, max, mix, positionLocal, positionWorld, sin, smoothstep, step, vec3 } from 'three/tsl';
 import type { Caixes, Solta } from '../caixes';
-import { placa } from '../presa/sales';
 import { finestraGent } from '../finestra';
 import { vesteix } from '../portes';
 import { pintaLluna } from '../lluna';
 import { pintaEstrelles } from './proa';
-import { T } from '../veus';
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 /** D'on a on va, on és la unió, i l'eix i el radi del tub. */
@@ -65,14 +63,23 @@ export function feTunel(scene: THREE.Scene, b: Caixes, peca: (scene: THREE.Objec
   // ---- A l'altra banda: la porta dels vestidors, tancada mentre hi hagi visites; la finestreta on se signa, i el comptador de sobre la porta ----
   const porta0 = b.solta(90, 0, 3.2, 0.3, 2.4, 2, '#5b626a');
   vesteix('porta', [{ nom: 'porta', pare: porta0.mesh, grisos: [porta0.mesh] }, { nom: 'marc', pare: scene, pos: V(90, 1.2, 3.2), grisos: [] }]);
-  const finestra = finestraGent(scene, V(81.45, 1.45, 0.005), 2.3, 1.58, { peus: -1.45, marc: 'marcMg' });
-  const DINS = T.retols.cisterna.visites, blanc = { fons: '#e8e4da', tinta: '#2a2c2e' };
-  let comptador: THREE.Mesh | null = null;
+  const finestra = finestraGent(scene, V(81.45, 1.45, 0.005), 2.3, 1.58, { peus: -1.45, marc: 'marcMg', home: 'mira', alt: 1.06 });
+  // (2026-12-30) res de cartells que ho expliquin: el mateix comptador, una figura i un número, a sobre de les dues portes. Taronja, mentre hi ha algú; verd, a zero
+  const llenc = typeof document === 'undefined' ? null : document.createElement('canvas'); if (llenc) { llenc.width = 512; llenc.height = 256; }
+  const cara = llenc && new THREE.CanvasTexture(llenc); if (cara) { cara.colorSpace = THREE.SRGBColorSpace; cara.anisotropy = 8; }
+  for (const [x, y, ry] of [[80.18, 2.88, Math.PI / 2], [89.83, 2.84, -Math.PI / 2]]) {
+    const z = ry > 0 ? M.z : 3.2, caixa = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.44, 0.05), new THREE.MeshStandardNodeMaterial({ color: '#3a3e42', roughness: 0.5, metalness: 0.4 }));
+    const pantalla = new THREE.Mesh(new THREE.PlaneGeometry(0.76, 0.38), new THREE.MeshBasicNodeMaterial({ map: cara }));
+    caixa.position.set(x - Math.sign(ry) * 0.02, y, z); pantalla.position.set(x + Math.sign(ry) * 0.012, y, z); caixa.rotation.y = pantalla.rotation.y = ry; scene.add(caixa, pantalla);
+  }
   /** Quantes visites diu el comptador que hi ha a dins. */
-  const compta = (n: number) => { if (comptador) scene.remove(comptador); comptador = placa(scene, `${DINS}: ${n}`, V(80.18, 2.88, M.z), 1.3, 0.34, { ry: Math.PI / 2, fons: '#1d2124', tinta: n ? '#ff9a4a' : '#9fe8b0' }); };
+  const compta = (n: number) => {
+    const g = llenc?.getContext('2d'); if (!g || !cara) return;
+    g.fillStyle = '#15181a'; g.fillRect(0, 0, 512, 256); g.fillStyle = g.shadowColor = n ? '#ff9a4a' : '#7fdc98'; g.shadowBlur = 14;
+    g.beginPath(); g.arc(150, 66, 28, 0, 7); g.fill(); g.beginPath(); g.roundRect(108, 104, 84, 118, [38, 38, 8, 8]); g.fill();      // la figura
+    g.font = '700 190px ui-monospace, monospace'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(n), 350, 138); cara.needsUpdate = true;
+  };
   compta(0);
-  placa(scene, T.retols.cisterna.portaCompta, V(80.17, 1.7, 0.9), 1.1, 0.6, { ry: Math.PI / 2, ...blanc });
-  placa(scene, T.retols.cisterna.portaTancada, V(89.83, 2.72, 3.2), 1.7, 0.34, { ry: -Math.PI / 2, fons: '#e8c94a', tinta: '#23211e' });
 
   // ---- A fora, pels ulls de bou: les estrelles, la Grisa a la dreta i la closca de Nimbus al davant ----
   const fora = new THREE.Group(); fora.position.set(M.unio, 0, M.z); scene.add(fora);

@@ -711,14 +711,15 @@ def cou(OUT, desplega, suau, rapid):
     textos.a_atles({'peces': noms}); desplega(tot, .002); d = 1024 if rapid else 4096
     C.cycles(16); C.desa(C.cuina_([tot], 'peces', d, 'EMIT', 'color'), 'peces.webp', 90)
     # (1663) la caixa d'eines s'agafa: mentre es cou la llum, 1,2 m més amunt; si no, al banc hi quedava un rectangle negre
-    def alca(d):
-        k = noms.index('caixaEines'); vs = {v for f, i in zip(tot.data.polygons, tot.data.attributes['peca'].data) if i.value == k for v in f.vertices}
-        for v in vs: tot.data.vertices[v].co.z += d
+    # el tram solt de la mànega travessa l'anell de la unió: tres metres enrere i cap al mig del tub, que si no a l'anell obert hi queda un quadret negre
+    def alca(nom, *d):
+        k = noms.index(nom); vs = {v for f, i in zip(tot.data.polygons, tot.data.attributes['peca'].data) if i.value == k for v in f.vertices}
+        for v in vs: tot.data.vertices[v].co += V(d)      # (x, -z del joc, y del joc)
         tot.data.update()
-    alca(1.2)
+    alca('caixaEines', 0, 0, 1.2); alca('racord', -3, -.7, .5)
     C.cycles(32 if rapid else 256)
     a = C.pix(C.cuina_([tot], 'peces_l', d // 2, 'DIFFUSE', pass_filter={'DIRECT', 'INDIRECT'}, flotant=True, marge=8))[..., :3].mean(2)
-    alca(-1.2)
+    alca('caixaEines', 0, 0, -1.2); alca('racord', 3, .7, -.5)
     a = suau(a, 1); g_ = .92 / max(np.percentile(a[a > 0], 99.5), 1e-4)
     y = np.clip(a * g_, 0, 1) ** .5; im = bpy.data.images.new('peces_l', d // 2, d // 2); im.colorspace_settings.name = 'sRGB'
     im.pixels.foreach_set(np.stack([y, y, y, np.ones_like(y)], 2).astype(np.float32).ravel()); C.desa(im, 'peces_l.webp', 93)

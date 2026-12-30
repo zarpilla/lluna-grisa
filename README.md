@@ -326,7 +326,7 @@ per a l'Iri (unes caixes a part, a x = 200). El joc canvia sol de l'una a l'altr
 i la purga des de dins. La cursa: la Guarda 2 descarrega, l'Iri tapa la reixa amb la banderola (mantenir E) i la Vet corre fins a la comporta abans que
 es tanqui la porta del canal (11 s; si no, la volta llarga). L'aigua de la cambra no puja mentre parlen. Després, la trobada: una escena sense res a fer
 (l'escotilla s'obre, primer pla des de dins, sense música fins que l'Iri és a la passarel·la). I el paper: al quadre del moll, el motiu de la sortida
-(tres respostes; la bona la diu el rètol del costat), i la guarda s'enlaira; si la Vet va parlar amb l'ombra dels nivells a la part 4 (`desa.ts`,
+(tres respostes; la bona és el que va fer la 6 en sortir de Nimbus: prova de vol), i la guarda s'enlaira; si la Vet va parlar amb l'ombra dels nivells a la part 4 (`desa.ts`,
 `marcaOmbra`), és a baix i mira amunt. S'hi arriba amb el botó del final de la part 4; `?inici=` `cambra5`, `purga5`, `cursa5`, `trobada5` o `paper5`
 (`&ombra`: com si hi hagués parlat) comença més endavant. Sense `?inici` es desa sola (`desa.ts`, `lluna-grisa-hangar`): si es recarrega a mitges
 d'una escena, es torna just abans (la cursa, amb la porta oberta fins que la Vet arrenca). Al final, el botó «Continua: el vol» posa la zona `vol`.
@@ -383,17 +383,21 @@ les preguntes d'interfon). S'hi arriba amb el botó «Continua amb la Vet» del 
 (`lluna-grisa-cisterna`, a `desa.ts`).
 
 - **La Cantimplora:** el filtre de la ràdio (tres peces; l'agulla diu quantes en són bones), el Moll 7, la ruta, la bomba (cal treure un rodet,
-  no l'acoblament: ho diu la placa) i la tornada. La trapa del túnel no s'obre fins que tot és fet.
+  no l'acoblament: ho diu la Vet si el treu) i la tornada. La trapa del túnel no s'obre fins que tot és fet.
 - **El túnel d'acoblament** (2026-12-30, tasca 1879; abans, una mànega amb vàlvules i purgues): `src/gris/cisterna/tunel.ts`, de x 40 a 80, rodó, amb la mànega de l'aigua
   a la paret del fons i tres portes. A la unió (x 60) es gira la roda i es connecta la mànega; la Kessel diu que no surtin i, després, que hi vagi algú a signar el retard, i
   obre la porta. A la de Nimbus es tria el motiu (el curt). A dins, la porta es tanca i compta una visita, i la dels vestidors no s'obre mentre n'hi ha: se signa a la
   finestreta i, quan l'ombra es gira, s'obre i es tanca la porta sense passar-hi. `e.unio`, `e.crida`, `e.motiu`, `e.entrat` i `e.signat` diuen on és.
   `models/tunel.py` (el crida `cisterna.py`) en fa el model, amb les mateixes mides: el tub, a l'atles `manega`; el que es mou, a `peces.glb`, en repòs (portes tancades
-  i mànega connectada).
+  i mànega connectada). L'escletxa de la unió la tanca una manxa, i l'anell s'amaga mentre es cou el terra, que el travessa.
 - **Nimbus:** la granota del cistell de les brutes i la caixa d'eines, la porta del passadís (interfon), l'adaptador del magatzem (tres cables:
   les potes de la vella, en l'ordre de la placa de la 6), el cap de torn (pregunta en entrar a comptadors i diu «disset» quan contesta una porta),
-  el quadre de torns, les vàlvules A i B de la purga (cada 14 s), i la revisió del control a l'hangar. Una resposta dolenta fa venir el
+  el quadre de torns, la purga, i la revisió del control a l'hangar. Una resposta dolenta fa venir el
   supervisor: cal sortir de la sala o amagar-se a l'armari dels vestidors; si no, torna als vestidors. Res no es perd.
+- **Res de cartells que expliquin el joc** (2026-12-30, tasca 1880): què s'ha de contestar a cada interfon se sent abans, d'un altre (`escolta()` a `cisterna/main.ts`: l'altaveu
+  dels vestidors, la porta del passadís i el cap de torn), i si la Vet s'equivoca, ho torna a sentir. A la porta de les visites, el mateix comptador (una figura i un número,
+  `tunel.compta`) és a sobre de les dues portes. A les parets només queda el que és de l'objecte: noms de comptadors, etiquetes, números.
+  A Cabal i a l'hangar, igual (tasca 1881): de quins molls és cada sirena, canonada i comporta ho diu la Vet quan les toca, i al barri no hi ha cap cartell de la Kessel.
 - **El final:** escenes en una cabina amb una finestra pintada (`vistaFinal`), i la tria de baixar a buscar l'Iri o seguir el pla de vol.
 - `window.__cisterna` (`e`, `toca`, `prova.va`, `pista`…) serveix per jugar-la des de la consola. La partida sencera amb un bot dura uns 10 minuts
   sense llegir res; jugada de debò, n'hauria de fer uns 70 (guió).
@@ -426,7 +430,8 @@ Les lletres dels cartells i les parets no són als models: el joc les escriu en 
 Les set sales de dins de la presa, a la mateixa pàgina que la vall però en una escena a part (`src/gris/joc.ts` tria quina es carrega; el pas d'una
 a l'altra recarrega la pàgina, i `lluna-grisa-zona`, a `desa.ts`, recorda on és el jugador perquè un F5 hi torni; `presa.html` només hi redirigeix): `src/gris/presa/sales.ts` (les parets i les peces) i
 `src/gris/presa/main.ts` (els trencaclosques, les càmeres i la gent). Amb `?presa` s'hi entra, i s'hi pot començar a qualsevol sala amb `?inici=` `resclosa`, `bombes`,
-`gabia`, `tunel`, `comptadors`, `menjador`, `oficines` o `caseta`. La gent de la Kessel no es veu mai: són ombres (`ombra()`) i veus.
+`gabia`, `tunel`, `comptadors`, `menjador`, `oficines` o `caseta`. La gent de la Kessel no es veu mai: són ombres (`ombra()`) i veus. Les ombres són homes
+(làmines de `models/silueta.py` i `silueta_seu.py`), tret de la dona dels nivells de Cabal, que és un personatge.
 
 S'hi arriba des de la vall: quan s'acaba l'acte 2, l'Iri obre el desguàs de dalt de la presa (`src/gris/desguas.ts`), el llac baixa a 2,15 m i la porta
 de sota porta a la presa. `index.html?inici=desguas` comença dalt de la presa i `?inici=porta`, amb el llac ja buit. La comporta no s'obre fins

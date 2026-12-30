@@ -16,7 +16,7 @@ const ATLES: Record<string, string[]> = {
   vells: ['aqua', 'ferrum'], nous: ['terra2', 'lessa'],
   edificis: ['mur', 'mur_finestra', 'vidre', 'mur_clima', 'fris', 'canto', 'porta', 'llum_porta', 'mur_h', 'moll', 'num1', 'num2', 'num3', 'num4', 'num5', 'sostre', 'sirena'],
   camp: ['mur_canal', 'pont', 'tanca_pont', 'barana', 'cano', 'colze', 'toc', 'tanca', 'reixa', 'bidons', 'caixes', 'caseta'],
-  petit: ['escala', 'nivell', 'sortida', 'n_aqua', 'n_ferrum', 'n_terra2', 'n_lessa', 'guix', 'pal', 'bombeta', 'mascareta', 'penjador', 'visites', 'quadre', 'comporta', 'r_fora', 'r_pols', 'r_guarda'],
+  petit: ['escala', 'nivell', 'sortida', 'n_aqua', 'n_ferrum', 'n_terra2', 'n_lessa', 'guix', 'pal', 'bombeta', 'mascareta', 'penjador', 'visites', 'quadre', 'comporta'],
   lluny: ['sostre_dip', 'torre', 'portal'], penya: ['penya', 'duna', 'duna_gran'],
 };
 
@@ -56,7 +56,7 @@ export class Acabat {
     P('duna', DIPOSITS.flatMap((d, i) => [a(d.x, 0, d.z, -1.57 + (i % 3) * 0.3), a(d.x, 0, d.z, 1.5 + (i % 4) * 0.25, V(1, 1.4, 1)), a(d.x, 0, d.z, 3.5 + (i % 5) * 0.3, V(1, 0.7, 1))]));
     { const d = DIPOSITS.find((k) => k.x > 100 && k.barri === 'lessa')!; P('guix', [aDip(d, Math.atan2(LLOCS.guix.x - d.x, LLOCS.guix.z - d.z), 0, 0.02)]); }
     // els edificis: parets de mòduls, cantoneres i sostre
-    const nets = [LLOCS.mascareta, LLOCS.retolFora, LLOCS.sirenes, LLOCS.retolPols, LLOCS.retolBarri, LLOCS.comporta, ...Object.values(PORTES).map((p) => p.p)];      // on hi ha coses penjades, la paret és llisa
+    const nets = [LLOCS.mascareta, LLOCS.sirenes, LLOCS.comporta, ...Object.values(PORTES).map((p) => p.p)];      // on hi ha coses penjades, la paret és llisa
     const M: Record<string, THREE.Matrix4[]> = {}, m = (k: string, q: THREE.Matrix4) => (M[k] ??= []).push(q);
     for (const [nom, [x0, x1, z0, z1, h]] of Object.entries(EDIFICIS)) {
       const gran = nom === 'hangar', w = gran ? 6.2 : 3.6, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2; m('sostre', a(cx, h + (gran ? 0 : 0.05), cz, 0, V(x1 - x0 + 0.3, 1, z1 - z0 + 0.3)));
@@ -82,7 +82,7 @@ export class Acabat {
     P('bidons', TRASTOS.filter((t) => t.bidons).map((t) => a(t.x, 0, t.z, t.gir))); P('caixes', TRASTOS.filter((t) => !t.bidons).map((t) => a(t.x, 0, t.z, t.gir)));
     // el que es toca i el que es mira (la pila i l'andana de la torre, de models/torre.py: enlairament.ts i main.ts)
     const LL = LLOCS, est = Math.PI / 2; P('caseta', [a(LL.caseta.x, 0, LL.caseta.z)]); P('penjador', [a(-103.88, 0, LL.mascareta.z + 0.72, est)]); this.visites = P('visites', [a(-103.8, 1.2, LL.mascareta.z, est)]);
-    P('r_fora', [a(-103.88, 0, LL.retolFora.z, est)]); P('r_pols', [a(-17.18, 0, LL.retolPols.z, est)]); P('quadre', [a(-17.22, 0, LL.sirenes.z, est)]); P('comporta', [a(LL.comporta.x, 0, LL.comporta.z - 0.5)]); P('r_guarda', [a(LL.guarda4.x, 0, LL.guarda4.z + 3.9)]);
+    P('quadre', [a(-17.22, 0, LL.sirenes.z, est)]); P('comporta', [a(LL.comporta.x, 0, LL.comporta.z - 0.5)]);
     P('torre', [a(LL.torre.x, 0, LL.torre.z, 0.4)]); P('portal', [a(30, 0, 398, Math.PI)]); P('penya', [a(30, 0, 402, Math.PI)]);
     // la Guarda 4, mig colgada
     { const g = this.guarda, l = LL.guarda4; g.traverse((o) => { if (/^flama/.test(o.name)) o.visible = false; if ((o as THREE.Mesh).isMesh) { o.castShadow = o.receiveShadow = true; const q = ((o as THREE.Mesh).material as THREE.MeshStandardMaterial).clone(); q.color.lerp(new THREE.Color('#8d8472'), 0.35); q.emissiveIntensity = 0; q.roughness = Math.max(q.roughness, 0.8); (o as THREE.Mesh).material = q; } }); g.position.set(l.x, 0.05, l.z); g.rotation.set(0.35, 2.6, -0.42); this.grup.add(g); }

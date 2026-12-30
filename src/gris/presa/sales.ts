@@ -73,8 +73,8 @@ function rotul(scene: THREE.Object3D, text: string, p: THREE.Vector3, w: number,
 }
 
 /** La gent de la Kessel no es veu mai: només una ombra desenfocada. Dreta o asseguda. */
-/** `home`: un dels dos homes dels comptadors (1846); si no, la dona de sempre. */
-export function ombra(scene: THREE.Object3D, seu: boolean, esquena = false, home?: 'a' | 'b'): THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicNodeMaterial> {
+/** `home`: un dels homes de models/silueta.py; si no, la dona. Asseguda, de cara a la taula és un home, i d'esquena, la dona dels nivells de Cabal (models/silueta_seu.py). */
+export function ombra(scene: THREE.Object3D, seu: boolean, esquena = false, home?: 'a' | 'b' | 'mira'): THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicNodeMaterial> {
   if (typeof window !== 'undefined') return seu ? ombraSeu(scene, esquena) : ombraDreta(scene, home);
   const c = document.createElement('canvas'); c.width = 256; c.height = 384; const g = c.getContext('2d')!; g.filter = 'blur(9px)'; g.fillStyle = '#000';
   g.beginPath(); g.ellipse(128, 74, 34, 43, 0, 0, 7); g.fill(); g.fillRect(114, 100, 28, 40); g.beginPath(); g.roundRect(66, 128, 124, 250, 44); g.fill();
@@ -109,7 +109,7 @@ function fum(scene: THREE.Object3D, p: THREE.Vector3, llavor: number): THREE.Mes
   o.onBeforeRender = (_r, _s, cam) => { o.rotation.y = Math.atan2(cam.position.x - p.x, cam.position.z - p.z); }; return o;
 }
 /** L'ombra d'algú dret o que passa: la silueta d'una persona de debò (models/silueta.py), que camina quan es mou i mira al voltant quan no (1706). */
-function ombraDreta(scene: THREE.Object3D, home?: 'a' | 'b'): THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicNodeMaterial> {
+function ombraDreta(scene: THREE.Object3D, home?: 'a' | 'b' | 'mira'): THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicNodeMaterial> {
   const on = uniform(new THREE.Vector4(0, 0, 0, 1)), mat = new THREE.MeshBasicNodeMaterial({ color: '#000000', transparent: true, opacity: 0.72, depthWrite: false, side: THREE.DoubleSide }), l = vec2(uv().x.sub(0.5).mul(on.w).add(0.5).clamp(0.01, 0.99), uv().y.clamp(0.005, 0.995));
   const casella = (i: any): any => texture(silueta(home), vec2(i.mod(8).add(l.x).div(8), float(3).sub(i.div(8).floor()).add(l.y).div(4))).r; mat.opacityNode = mix(casella(on.x), casella(on.y), on.z).mul(materialOpacity) as any;
   const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 2).translate(0, 0.01, 0), mat), abans = new THREE.Vector3(1e9), ara = new THREE.Vector3(), q = new THREE.Vector3(); let t0 = 0, pas = 0, quieta = 0, anant = 0; m.renderOrder = 4; scene.add(m);

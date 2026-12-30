@@ -53,7 +53,6 @@ const EMISSORA = LLOCS.caseta.clone().add(V(-1.72, 0, 1.9)), pilot = new THREE.M
 const pujada = art ? new Enlairament(scene, so) : null, pla = new Pla(), coses: Record<string, THREE.Object3D> = {};
 if (art) {
   const [pila, cs] = await Promise.all([pujada!.carrega(), carregaPeces('coses', 'coses', ['cullera', 'sabata', 'pissarra'])]); pila.position.copy(LLOCS.pila); scene.add(pila);
-  { const { r_silenci: r } = await carregaPeces('barri', 'coses', ['r_silenci'], { costat: 1024 }); r.position.copy(LLOCS.retolBarri).setY(0.12); r.position.z = PORTES.barriN.p.z - 0.14; r.rotation.y = Math.PI; scene.add(r); }      // (1691) el rètol del barri
   { const { emissora: s, micro: m } = await carregaPeces('troballes', 'emissora', ['emissora', 'micro']); s.position.copy(EMISSORA); m.position.set(0.175, 0.19, -0.06); s.add(m, pilot); pilot.position.set(0.012, 0.062, -0.1075); scene.add(s); }      // (1694)
   for (const [k, p, n, gir] of COSES_PILA) { const o = cs[k]; o.position.copy(LLOCS.pila).add(V(...p)); o.quaternion.setFromUnitVectors(V(0, 1, 0), V(...n).normalize()).multiply(new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), gir)); scene.add(o); coses[k] = o; }
 }
@@ -82,14 +81,13 @@ let sonant = false;
 interface Accio { id: string; nom: keyof typeof T.accions; on: THREE.Vector3; abast: number; si: () => boolean; fes: () => void }
 const accions: Accio[] = [], a = (id: string, nom: Accio['nom'], on: THREE.Vector3, si: () => boolean, fes: () => void, abast = 1.7) => accions.push({ id, nom, on, si, fes, abast });
 a('mascareta', 'cfMascareta', LLOCS.mascareta, () => !e.masc, () => { e.masc = true; despres(() => { if (careta) careta.visible = true; if (art) art.visites.visible = false; }, 650); void surt(); });
-a('retolFora', 'cfRetol', LLOCS.retolFora, () => true, () => C('cf-r-fora')); a('retolPols', 'cfRetol', LLOCS.retolPols, () => true, () => C('cf-r-pols')); a('retolBarri', 'cfRetol', LLOCS.retolBarri, () => true, () => C('cf-r-barri'), 2.4);
 a('serveis', 'cfEntra', PORTES.serveisO.p.clone().setY(1), () => e.fase === 'calma' && e.masc, () => void passa('vent'), 2);
 a('comptadors', 'cfEntra', PORTES.serveisE.p.clone().setY(1), () => e.fase === 'vent' && e.sir && e.can && e.com, () => void passa('tempesta'), 1.9);
 a('sirenes', 'cfSirenes', LLOCS.sirenes, () => e.fase === 'vent', () => { if (sonant) return; sonant = true; void (async () => { if (!fet.has('sir-r')) { fet.add('sir-r'); await veus.diu('cf-sir-r'); } SIRENES.forEach((_, i) => despres(() => sirena(i), i * 900)); await espera(4.9); sonant = false; if (!e.sir) { e.sir = true; await veus.diu('cf-sir1', 'cf-sir2'); } else C('cf-sir1', 'cf-sir2'); })(); });
-CANONADES.forEach((c, i) => a('canonada' + i, 'cfCanonada', c.toc, () => e.fase === 'vent', () => { so.cop(620, 0.3, 0.6); so.to(310, 290, 1.4, 0.12); void espera(1.3).then(() => { if (!c.lessa) C('cf-ca-no'); else if (!e.can) { e.can = true; L('cf-ca1', 'cf-ca-r', 'cf-ca2', 'cf-ca3', 'cf-ca4'); } else C('cf-ca1', 'cf-ca-r'); }); }, 2.2));
+CANONADES.forEach((c, i) => a('canonada' + i, 'cfCanonada', c.toc, () => e.fase === 'vent', () => { so.cop(620, 0.3, 0.6); so.to(310, 290, 1.4, 0.12); void espera(1.3).then(() => { if (!c.lessa) C('cf-ca-no'); else if (!e.can) { e.can = true; L('cf-ca1', 'cf-ca-r', 'cf-ca3', 'cf-ca4'); } else C('cf-ca1', 'cf-ca-r'); }); }, 2.2));
 a('comporta', 'cfComporta', LLOCS.comporta, () => e.fase === 'vent', () => { so.to(220, 160, 1.2, 0.1); void espera(1.6).then(() => { if (e.com) C('cf-co1', 'cf-co-r'); else { e.com = true; L('cf-co-r', 'cf-co1', 'te-a-v'); } }); });
 a('pila', 'cfPila', LLOCS.pilaToc, () => e.fase !== 'calma' && !fet.has('pila'), () => un('pila', () => void laPila()), 3.2);
-a('guix', 'cfGuix', LLOCS.guix, () => e.fase !== 'tempesta', () => C('cf-gx'), 2); a('caseta', 'cfCaseta', LLOCS.galleda, () => true, () => C('cf-cs'), 1.6); a('micro', 'cfMicro', LLOCS.caseta.clone().add(V(-1.6, 0.5, 1.8)), () => true, () => void elMicro(), 1.7);
+a('guix', 'cfGuix', LLOCS.guix, () => e.fase !== 'tempesta', () => C('cf-gx'), 2); a('espera', 'cfEspera', LLOCS.caseta.clone().add(V(0, 1.4, -3.2)), () => true, () => C('cf-es'), 1.7); a('caseta', 'cfCaseta', LLOCS.galleda, () => true, () => C('cf-cs'), 1.6); a('micro', 'cfMicro', LLOCS.caseta.clone().add(V(-1.6, 0.5, 1.8)), () => true, () => void elMicro(), 1.7);
 a('guarda4', 'cfGuarda', LLOCS.guarda4.clone().add(V(0, 1, 3.4)), () => true, () => C('cf-g4r', 'cf-g4'), 2.4);
 a('cobert', 'cfCobert', PORTES.cobert.p.clone().setY(1), () => e.fase === 'tempesta', () => void acaba(), 2);
 for (const [n, p] of Object.entries(PONTS) as [Pont, { x: number; z: number }][]) for (const s of [-1, 1]) a('pont-' + n + s, 'cfPont', V(p.x + s * 5, 1, p.z), () => tancats[n], () => C('cf-pont'), 2.6);

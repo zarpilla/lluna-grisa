@@ -109,7 +109,6 @@ const xi = MOLLS[MOLL_IRI]; let plaquaQ: THREE.Mesh | null = null;
 function pintaQ(t: string): void { if (plaquaQ) scene.remove(plaquaQ); plaquaQ = placa(scene, t, V(xi + 4.42, 1.5, 11.53), 1.1, 0.72, { fons: '#20262a', tinta: '#d8e6c8' }); }
 const QUADRE = V(xi + 4.42, 1.1, 12.2);
 // el rètol del costat del quadre (terminal/sales.ts): la resposta del paper, a la vista des del primer dia
-const RETOL = V(xi + 5.55, 1.1, 12.2);                                                                  // (el rètol és a sales.ts)
 // les reixes del terra de l'hangar: quan la Guarda 2 descarrega, n'hi surt aigua, a estones; a dins, la Vet no pot córrer
 const REIXES = [V(114, 0, 13.8), V(105.5, 0, 12.6), V(98, 0, 9.0)].map((p, i) => {
   vesteix('nimbus', [{ nom: 'reixaTerra', pare: scene, pos: p, grisos: [] }], 'trastos');
@@ -159,7 +158,7 @@ async function canvi(q: Qui): Promise<void> {
 const ON_PISTA: Partial<Record<keyof typeof T.pistes, () => THREE.Vector3>> = {
   'ha-quadre': () => QUADRE, 'ha-buida': () => QUADRE, 'ha-tornaq': () => QUADRE, 'ha-embus': () => REIXA, 'ha-bomba': () => BOMBA, 'ha-comporta': () => s.comportes[MOLL_IRI].roda.position, 'ha-purga': () => PURGA,
   'ha-precinte': () => s.ESCOTILLA, 'ha-reixa': () => REIXA, 'ha-cursa': () => s.comportes[MOLL_IRI].roda.position, 'ha-volta': () => s.LECTOR.clone().setX(92.6),
-  'ha-roda': () => s.comportes[MOLL_IRI].roda.position, 'ha-final': () => s.ESCOTILLA, 'ha-final0': () => QUADRE, 'ha-paper': () => RETOL,
+  'ha-roda': () => s.comportes[MOLL_IRI].roda.position, 'ha-final': () => s.ESCOTILLA, 'ha-final0': () => QUADRE, 'ha-paper': () => QUADRE,
 };
 const recorda = Q.has('bot') ? null : new Recordatori({
   acte: () => (e.fase === 'final' || e.fase === 'surt' ? null : grupDe(pista())), fita: () => `${e.fase}|${e.qui}|${pista()}|${fet.size}`, pos: () => actiu().pos, vet: () => e.qui === 'vet',
@@ -170,7 +169,7 @@ const tecles = new Set<string>(); let bloqMaj = false, accio: Accio | null = nul
 const potTocar = (x: Accio) => x.qui === e.qui && x.si() && !ocupada && !negre && e.fase !== 'final' && e.fase !== 'surt' && Math.hypot(x.on.x - actiu().pos.x, x.on.z - actiu().pos.z) < x.abast && Math.abs(x.on.y - actiu().pos.y - 1) < 1.6;
 /** (2026-12-30) On va la mà, quan la cosa no és al punt de l'acció (que és on posar-se per fer-la): sense això, tocava l'aire a mig metre. És 9 cm davant de la superfície: el canell hi va i els dits hi arriben. */
 const MANS: Record<string, THREE.Vector3> = {
-  quadre: V(QUADRE.x, 1.35, 11.62), retol: V(RETOL.x, 1.4, 11.59), precinte: s.ESCOTILLA.clone().setZ(9.63),
+  quadre: V(QUADRE.x, 1.35, 11.62), precinte: s.ESCOTILLA.clone().setZ(9.63),
 };
 const toca = (id?: string): boolean => {      // (1390) amb la E, primer s'acosta a l'element (Bruna.acosta); les proves (amb `id`), de seguida
   const x = id ? accions.find((k) => k.id === id && potTocar(k)) : accio; if (!x) return false; const fes = () => { veus.tocat = x.id + ':' + x.nom(); so.accio(familia(x.nom()), MA); x.fes(); };
@@ -378,11 +377,11 @@ async function paper(): Promise<void> {
   negre = true; await espera(0.7);
   esMiren(false); cine = null; llumCasc = null; snap = true;
   iri.teletransporta(V(xi - 0.7, PIS + 0.05, 10.2)); iri.rumb = Math.PI * 0.85; vet.teletransporta(V(xi + 0.9, PIS + 0.05, 10.5)); vet.rumb = Math.PI * 0.75;
-  await espera(0.3); negre = false; ocupada = false; C('ha-pa-q');
+  await espera(0.3); negre = false; ocupada = false; C('ha-pa-q'); void dona();
 }
 async function motiu(): Promise<void> {
   ocupada = true; so.to(880, 700, 0.4, 0.12); await espera(0.4);
-  // (1541) un pla de totes dues: la Vet al quadre (sense el pal del rètol al davant) i l'Iri a la passarel·la
+  // (1541) un pla de totes dues: la Vet al quadre i l'Iri a la passarel·la
   cine = { pos: V(xi + 1.6, 2.8, 15.6), mira: V(xi + 1.9, 1.6, 11.2), fov: 64 }; snap = true;
   await L('ha-m-k'); const r = await veus.tria('ha-t-tomb', 'ha-t-gracies', 'ha-t-prova');
   if (r !== 'ha-t-prova') { await L(r === 'ha-t-tomb' ? 'ha-m-mal' : 'ha-m-mal2'); cine = null; snap = true; ocupada = false; return; }
@@ -391,7 +390,6 @@ async function motiu(): Promise<void> {
   await espera(1.3); pintaQ(RH.motiu); so.to(330, 180, 0.7, 0.16); await espera(1.1); await L('ha-m6'); await espera(1.2); await L('ha-m7'); await espera(1.6); await L('ha-m8'); so.to(700, 880, 0.4, 0.12); pintaQ(RH.prova); await espera(0.8);
   await L('ha-m-i'); await surt();
 }
-a('retol', 'vet', () => 'haRetol', RETOL, () => e.fase === 'paper', () => { void dona(); return C('ha-retol'); }, 1.4);
 /** Totes dues a dins; la guarda s'enlaira. Si la dona dels nivells li va donar la targeta (part 4, 1691), és a baix, amb el paper, i és l'única que mira amunt. */
 async function surt(): Promise<void> {
   e.fase = 'surt'; negre = true; await espera(1.0);

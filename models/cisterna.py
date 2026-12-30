@@ -207,6 +207,8 @@ def main():
     if '--nomes' in C.ARGS: Sa.NOMES = C.ARGS[C.ARGS.index('--nomes') + 1].split(',')
     w = S.world or bpy.data.worlds.new('w'); S.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs[1].default_value = 0
     g = MC.cou(Sa.OUT, Sa.desplega, Sa.suau, C.RAPID)
+    # l'anell de la unió del túnel es mou, i tancat travessa el terra: si hi és mentre es couen les sales, en obrir-se hi queden taques negres
+    for k in ('anellU', 'racord'): bpy.data.objects[k].hide_render = True      # es mouen: si hi fossin, en quedaria l'ombra a la paret
     if '--peces' not in C.ARGS: Sa.cou()      # --peces: només l'atles de les peces
     f = os.path.join(Sa.OUT, 'llum.json'); info = json.load(open(f)); info['guany']['peces'] = g; json.dump(info, open(f, 'w'))
 

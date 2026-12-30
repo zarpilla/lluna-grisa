@@ -20,14 +20,14 @@ export interface Finestra {
 }
 
 const lamines = new Map<string, THREE.Texture>();
-/** La làmina de siluetes (models/silueta.py): una dona o, amb `home`, un dels dos homes dels comptadors (1846) o el que gira el cap (`mira`, el de la caseta de la presa). També la fa servir `ombra`, a presa/sales.ts. */
+/** La làmina de siluetes (models/silueta.py): una dona o, amb `home` (la gent de la Kessel, des del 2026-12-30; `alt: 1.06` és la seva alçada), un dels dos homes dels comptadors (1846) o el que gira el cap (`mira`, el de la caseta de la presa). També la fa servir `ombra`, a presa/sales.ts. */
 export const silueta = (home?: 'a' | 'b' | 'mira'): THREE.Texture => {
   const n = home ? `silueta-home-${home}` : 'silueta'; let t = lamines.get(n); if (!t) { t = typeof window === 'undefined' ? new THREE.Texture() : new THREE.TextureLoader().load(`trastos/${n}.webp`); t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; lamines.set(n, t); } return t;
 };
 
 /** `p`: el centre, a tocar de la paret; `gir`: cap on mira (0, cap a +z). `peus`: a quina alçada, des del centre, té els peus la figura. `marc`: el model.
  *  `fora`: es mira de lluny i des de fora (la caseta de la presa): sense marc de Blender però amb travessers, amb el llum que s'encén i s'apaga (`encesa`), i el gra del vidre s'esvaeix amb la distància. */
-export function finestraGent(scene: THREE.Object3D, p: THREE.Vector3, w: number, h: number, o: { gir?: number; peus: number; marc?: string; fora?: boolean; home?: 'mira'; alt?: number; terra?: number; recorregut?: number; llum?: number }): Finestra {
+export function finestraGent(scene: THREE.Object3D, p: THREE.Vector3, w: number, h: number, o: { gir?: number; peus: number; marc?: string; fora?: boolean; home?: 'a' | 'b' | 'mira'; alt?: number; terra?: number; recorregut?: number; llum?: number }): Finestra {
   const grup = new THREE.Group(); grup.position.copy(p); grup.rotation.y = o.gir ?? 0; scene.add(grup);
   const fx = uniform(0), hi = uniform(1), quieta = uniform(0), pas = uniform(0), camina = uniform(0), cara = uniform(1), ences = uniform(o.fora ? 0 : 1);
   const m = new THREE.MeshBasicNodeMaterial();

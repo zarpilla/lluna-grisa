@@ -108,7 +108,7 @@ async function pregunta(linia: Linia, ops: Tria[], bona: Tria): Promise<boolean>
   await veus.diu(linia); const r = await veus.tria(...ops); return r === bona;
 }
 /** La tapadora s'ha notat: ve el supervisor. Cal sortir de la sala o amagar-se a l'armari dels vestidors (guio-cisterna.md: res de «game over»). */
-function supervisor(): void { sup.t = 0; sup.zona = zonaAra; L('ci-sup', 'ci-sup2'); }
+function supervisor(): void { sup.t = 0; sup.zona = zonaAra; fet.delete(zonaAra === 'comptadors' ? 'sent-cap' : 'sent-porta'); L('ci-sup', 'ci-sup2'); }
 
 const accions: Accio[] = [];
 const a = (id: string, nom: Accio['nom'], on: THREE.Vector3, si: () => boolean, fes: () => void, abast = 1.4) => accions.push({ id, nom, on, abast, si, fes });
@@ -139,7 +139,6 @@ async function apagaLlum(): Promise<void> {
   llum.apagat = false; ocupada = llum.quieta = false;
 }
 a('bodega', () => 'ciBodega', V(-18, 1, 3.3), () => e.fase !== 'proleg', () => C('ci-bodega'), 2.5);
-a('placa', () => 'ciPlaca', V(-8.4, 1.4, 0.3), () => true, () => C('ci-placa'), 1.4);
 for (const k of ['acoblament', 'rodet', 'filtre'] as const) {
   const noms = { acoblament: ['ciAcoblament', 'ciAcoblamentP'], rodet: ['ciRodet', 'ciRodetP'], filtre: ['ciFiltre', 'ciFiltreP'] } as const;
   a('bomba-' + k, () => noms[k][e.bomba[k] ? 0 : 1], s.PECES_BOMBA[k], () => e.fase === 'cantimplora' && e.ruta, () => {      // (1874) espatllar-la, quan ja sap que necessita hores
@@ -191,15 +190,13 @@ a('porta3', () => 'ciObreTanca', LLOCS_T.porta3, () => e.fase === 'manega' && e.
 }, 1.4);
 
 // ================= Acte 3 · Nimbus =================
-const retolLinia: Record<keyof typeof s.RETOLS, Linia> = { aigua: 'ci-r-aigua', aigua2: 'ci-r-aigua', salut: 'ci-r-salut', pregunta: 'ci-r-pregunta', explica: 'ci-r-explica', gracies: 'ci-r-gracies' };
-for (const [k, p] of Object.entries(s.RETOLS) as [keyof typeof s.RETOLS, THREE.Vector3][]) a('retol-' + k, () => 'ciRetol', p.clone().setY(1.2), () => e.fase === 'nimbus', () => C(retolLinia[k]), 1.6);
 // els vestidors
 a('granotes', () => 'ciGranotes', V(92.8, 1.1, 0.6), () => !e.granota, () => C('ci-v-compta'), 1.5);
 a('bruta', () => 'ciBruta', V(98.95, 0.8, 0.7), () => !e.granota, () => { void (async () => { ocupada = true; negre = true; so.cop(500, 0.3, 0.2); await espera(1.0); e.granota = true; negre = false; await veus.diu('ci-v-bruta', 'ci-v-granota'); ocupada = false; })(); }, 1.3);
 a('caixa', () => 'ciCaixa', s.caixa.position, () => !e.caixa, () => { e.caixa = true; s.caixa.visible = false; C('ci-v-caixa'); }, 1.3);
 a('armari', () => (amagada ? 'ciArmariSurt' : 'ciArmari'), V(101, 1, 1.5), () => e.fase === 'nimbus', () => { amagada = !amagada; bruna.grup.visible = !amagada; armariObert = ara + 0.8; so.cop(260, 0.3, 0.3); if (amagada && sup.t >= 0) C('ci-sup-armari'); }, 1.3);
 // la porta del passadís: el primer interfon
-a('interfon1', () => 'ciInterfon', V(106.6, 1.3, 4.6), () => !e.porta1 && sup.t < 0 && ara > sup.calma, () => {
+a('interfon1', () => 'ciInterfon', V(106.6, 1.3, 4.6), () => !e.porta1 && sup.t < 0 && ara > sup.calma && (!e.granota || !e.caixa || (fet.has('sent-porta') && veus.totCallat)), () => {
   if (!e.granota || !e.caixa) { C(e.granota ? 'ci-d-no2' : 'ci-d-no'); return; }
   void (async () => { ocupada = true; const ok = await pregunta('ci-d1', ['ci-t-bon', 'ci-t-toca', 'ci-t-41'], 'ci-t-41'); ocupada = false;
     if (ok) { await veus.diu('ci-d-ok'); e.porta1 = true; so.cop(700, 0.2, 0.3); } else supervisor(); })();
@@ -241,7 +238,7 @@ function pintaQuadre(): void { const p = plaquaQuadre.position.clone(); scene.re
 a('panell', () => 'ciPanell', V(129, 1.2, 0.4), () => e.cap, () => { const k = la6() ? 'panell' : 'panell0'; if (fet.has(k)) C('ci-a1'); else { fet.add(k); C('ci-a1', la6() ? 'ci-a2' : 'ci-a0'); } }, 1.6);
 // l'hangar
 for (const [x, z, n] of NAUS.slice(0, 2)) a('llanc' + n, () => 'ciLlancadora', V(x - 1.2, 1, z + 1.5), () => true, () => C(la6() && e.valvula === 'no' ? 'ci-ll' : 'ci-ll0'), 2.2);
-a('la6', () => 'ciLa6', V(165.5, 1, 5.7), () => true, () => { if (llesta()) C('ci-6-llesta'); else if (!fet.has('la6')) { fet.add('la6'); C('ci-h-r', 'ci-6-falta'); }
+a('la6', () => 'ciLa6', V(165.5, 1, 5.7), () => true, () => { if (llesta()) C('ci-6-llesta'); else if (!fet.has('la6')) { fet.add('la6'); C('ci-h-r0', 'ci-h-r', 'ci-6-falta'); }
   else C(...([e.valvula !== 'muntada' && 'ci-6-f-valvula', !e.aiguaFet && 'ci-6-f-aigua', !e.quadre && 'ci-6-f-quadre'].filter(Boolean) as Linia[])); }, 1.8);      // (només el que falta: 1489)
 a('posaValvula', () => 'ciPosaValvula', V(162.7, 1, 3.4), () => e.valvula === 'adaptada', () => { e.valvula = 'muntada'; so.cop(900, 0.1, 0.3); C(llesta() ? 'ci-6-llesta' : 'ci-6-v'); }, 1.4);
 a('control', () => 'ciControl', V(166.5, 1.2, 0.8), () => e.fase === 'nimbus' && ara > sup.calma, () => {
@@ -380,13 +377,22 @@ function arriba(z: Zona): void {
   if (z === 'vestidors') un('vestidors', () => C('ci-v1'));
   if (z === 'magatzem') un(la6() ? 'magatzem6' : 'magatzem', () => C(la6() ? 'ci-mz1' : 'ci-mz0'));
   if (z === 'hangar') un('hangar', () => C('ci-h1'));
-  if (z === 'comptadors' && !e.cap && !ocupada && sup.t < 0 && ara > sup.calma && bruna.pos.x > 123) {
+  if (z === 'comptadors' && !e.cap && !ocupada && sup.t < 0 && ara > sup.calma && bruna.pos.x > 123 && fet.has('sent-cap') && veus.totCallat) {
     void (async () => {
       ocupada = true; const ok = await pregunta('ci-c1', ['ci-t-arreglo', 'ci-t-mirava', 'ci-t-manteniment'], 'ci-t-manteniment') && await pregunta('ci-c2', ['ci-t-saps', 'ci-t-quehiha', 'ci-t-exist'], 'ci-t-exist');
       ocupada = false; if (ok) { e.cap = true; portaCap = Infinity; await veus.diu('ci-c3'); portaCap = ara + 6; } else supervisor();
     })();
   }
 }
+/** Què s'ha de dir a cada porta ho aprèn sentint com hi contesta un altre, just abans que li toqui a ella (2026-12-30: abans ho deien uns cartells). Si s'equivoca, ho torna a sentir. */
+function escolta(): void {
+  if (ocupada || veus.parlant || veus.triant.length || sup.t >= 0 || ara < sup.calma) return;
+  if (zonaAra === 'vestidors' && e.granota && !e.porta1) un('sent-salut', () => L('ci-k-salut', 'ci-r-salut'));
+  else if (zonaAra === 'passadisN' && e.granota && e.caixa && !e.porta1) un('sent-porta', () => { passaT = ara; L('ci-s-n1', 'ci-s-n2', 'ci-s-n3', 'ci-s-n4'); });
+  else if (((zonaAra === 'magatzem' && bruna.pos.x > 114) || zonaAra === 'comptadors') && !e.cap) un('sent-cap', () => L('ci-s-c1', 'ci-s-c2', 'ci-s-c3', 'ci-s-c4', 'ci-s-c5'));
+}
+/** Des de quan compta l'ombra que passa pel fons del passadís. */
+let passaT = 0;
 /** Quan el cap de torn contesta una porta, diu el seu número (així s'aprèn). */
 let portaCap = 0, resDit = false;
 function capDeTorn(): void {
@@ -436,7 +442,6 @@ renderer.domElement.addEventListener('mousedown', () => { engega(); veus.avanca(
 window.addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
 
 // ---- El món, a cada fotograma ----
-let purgaNimbus = 0;
 function mou(dt: number): void {
   e.t += dt; girant = Math.max(0, girant - dt);
   // la ràdio, el filtre, la bomba
@@ -458,10 +463,9 @@ function mou(dt: number): void {
     const gir = e.signat && ombraGirada(), F = tunel.finestra; F.viva = e.entrat && !e.signat; if (!F.viva) { F.figura.gir += ((gir ? 1 : 0) - F.figura.gir) * 0.08; F.figura.x += ((gir ? 0.95 : 0) - F.figura.x) * 0.04; }
     if (e.signat && gir !== ombraEra) so.cop(gir ? 140 : 180, 0.12, 0.25); ombraEra = gir;
   }
-  // Nimbus: la purga torna cada 14 s, i es nota al comptador gran
+  // Nimbus: el comptador gran va sempre igual: la purga surt a fora, i no hi passa
   if (e.fase === 'nimbus') {
-    e.tNimbus += dt; purgaNimbus += dt; const ara2 = purgaNimbus % 14 < 2.5;
-    s.agullaGran.rotation.z -= dt * (ara2 ? 3 : 0.4);
+    e.tNimbus += dt; s.agullaGran.rotation.z -= dt * 0.4;
     s.diposit6.scale.y = Math.max(0.02, e.aigua6 * 1.9); s.diposit6.position.y = e.aigua6 * 0.95;
     (s.llumAdaptador.material as THREE.MeshStandardNodeMaterial).emissive.set(e.valvula === 'adaptada' || e.valvula === 'muntada' ? 0xffc060 : 0);
     s.armari.porta.rotation.y = damp(s.armari.porta.rotation.y, ara < armariObert ? -1.6 : 0, 7, dt);
@@ -470,9 +474,9 @@ function mou(dt: number): void {
     // (1562) mai enmig d'una conversa o d'una pregunta: s'esperen que s'acabi
     if (!ocupada && !veus.parlant && !veus.triant.length) { if (e.tNimbus > 120) un('dura', () => L('ci-k-dura', 'ci-k-dura2')); if (e.tNimbus > 240) un('nau', () => L('ci-k-nau', 'ci-k-nau2')); if (e.tNimbus > 420) un('dura2', () => L('ci-k-dura')); }
     // una ombra que passa pel fons del passadís, a contrallum
-    const tp = ara % 26; s.passa.visible = tp < 4 && zonaAra === 'passadisN'; s.passa.position.x = 103 + tp * 2.2;
+    const tp = (ara - passaT) % 26; s.passa.visible = tp < 4 && zonaAra === 'passadisN'; s.passa.position.x = 103 + tp * 2.2;
    
-    capDeTorn();
+    escolta(); capDeTorn();
   }
   // el supervisor: s'acosta; si encara hi és quan arriba, ho torna a provar més tard des dels vestidors
   if (sup.t >= 0) {

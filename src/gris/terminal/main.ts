@@ -107,7 +107,6 @@ let tocada: { id: string; on: THREE.Vector3 } | null = null;
 const MANS: Record<string, THREE.Vector3> = {
   interfonT: V(12.4, 1.37, 0.21), la6: V(8, 1, 3.16), roda: V(20.5, 1.2, 1.38), pinca: V(49.9, 0.82, 1.1), registre: V(50.8, 0.84, 0.9), quadre: V(54.5, 1.4, 0.21),
   foraT: V(23.84, 1.05, 3.2), foraC: V(59.84, 1.05, 5.05), lector: V(91, 1.37, 3.94), pica: s.ESCOTILLA.clone().setZ(9.63),
-  ...Object.fromEntries(Object.entries(s.RETOLS).map(([k, p]) => ['retol-' + k, p.clone().setY(1.2).setZ(0.12)])),
 };
 const toca = (id?: string): boolean => {      // (1390) amb la E, la Vet primer s'acosta a l'element (Bruna.acosta); les proves (amb `id`), de seguida
   const x = id ? accions.find((k) => k.id === id && potTocar(k)) : accio; if (!x) return false; const fes = () => { veus.tocat = x.id + ':' + x.nom(); so.accio(familia(x.nom()), MA); x.fes(); tocada = { id: x.id, on: bruna.pos.clone() }; };
@@ -224,7 +223,7 @@ a('foraT', () => 'teFora', V(23.4, 1, 3.2), () => e.fase === 'serveis' && zonaAr
 a('foraC', () => 'teFora', V(59.4, 1, 5.05), () => zonaAra === 'comptadors' && (e.targeta || e.pinca || e.fase === 'escolta' && !(e.sirena && e.aigua)) && sup.t < 0, () => void surtFora(e.targeta ? 'tempesta' : e.pinca ? 'barri' : 'vent'), 1.6);
 
 // ================= Acte 2 · Escoltar =================
-// (2026-12-24) les sirenes i les comportes es manen des de fora (cabal/main.ts): aquí només hi queda el rètol
+// (2026-12-24) les sirenes i les comportes es manen des de fora (cabal/main.ts): el quadre d'aquí no fa res
 const deFora = () => C('te-fora2');      // (1877) no diu que s'obrin des de fora: a l'hangar les obre a mà
 a('sirenes', () => 'teSirena', V(34.5, 1.45, 0.25), () => e.radio, () => { fet.add('fora-r'); C('te-fora'); }, 1.6);
 s.comportes.forEach((c, i) => a('comporta' + i, () => 'teComporta', c.roda.position, () => true, () => deFora(), 0.9));
@@ -257,8 +256,6 @@ a('quadre', () => 'teQuadre', V(54.5, 1.3, 0.5), () => e.radio && !e.revisio, ()
 function plega(): void { s.nivells.visible = s.paper.visible = false; }
 let plaquaQuadre = s.quadre;
 function pintaQuadre(): void { const p = plaquaQuadre.position.clone(); scene.remove(plaquaQuadre); plaquaQuadre = placa(scene, T.retols.terminal.tornsG3, p, 2.8, 1.2); }
-const RETOL_L: Record<keyof typeof s.RETOLS, Linia> = { salut: 'te-r-salut', revisa: 'te-r-revisa', precinte: 'te-r-precinte', aigua: 'te-r-aigua', corre: 'te-r-corre' };
-for (const [k, p] of Object.entries(s.RETOLS) as [keyof typeof s.RETOLS, THREE.Vector3][]) a('retol-' + k, () => 'teRetol', p.clone().setY(1.2).setZ(0.8), () => k !== 'salut' || e.taller || !fet.has('r-salut'), () => { fet.add('r-' + k); C(RETOL_L[k]); }, 1.6);      // (el de la salutació és damunt de l'interfon: llegit un cop, l'interfon passa davant)
 
 // ================= Acte 4 · El moll 4 (el de la Guarda 3) =================
 a('lector', () => 'tePorta', s.LECTOR, () => !e.porta, () => { if (!e.targeta) { C('te-h-porta'); return; } e.porta = true; so.cop(700, 0.2, 0.3); so.to(70, 55, 2, 0.1); void (async () => { const y0 = s.porta.mesh.position.y; for (let k = 0; k < 1; k += 0.03 / 1.8) { s.porta.mesh.position.y = y0 + 2.7 * THREE.MathUtils.smoothstep(k, 0, 1); await espera(0.03); } s.porta.posa(false); s.porta.mesh.position.y = y0; })(); }, 1.3);
