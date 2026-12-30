@@ -18,6 +18,7 @@ import { So } from '../so';
 import { Musica } from '../musica';
 import { T, Veus } from '../veus';
 import { esperaTitol, partSeguent, vesA } from '../part';
+import { MA } from '../sons-accions';
 import { acabatPeces, feSales } from '../cisterna/sales';
 import { LLOCS, davant, marc, paret } from '../cisterna/proa';
 import { Banderola } from '../hangar/banderola';
@@ -57,10 +58,11 @@ await new VetReal().inicia(vet, atm, renderer); await new IriReal().inicia(iri, 
 // la banderola de la plaça (la de la corda i de la reixa): a la mà de l'Iri, molla, fins que la penja a la cabina, de costella a costella, per davant de dues finestres
 const banderolaR = new Banderola(9), banderola = banderolaR.mesh; scene.add(banderola); banderolaR.aire.value = 0.2;
 /** On és la banderola: a la mà (null), estirada d'una costella a la mà, o penjada. */
-let banderolaDe: THREE.Vector3 | null = null, banderolaA: THREE.Vector3 | null = null;
+let banderolaDe: THREE.Vector3 | null = null, banderolaA: THREE.Vector3 | null = null, passaDe = 1, passaA = 1;      // (`passa*`, 0–1: el nus, de la mà al ganxo)
 /** L'escena de la finestra, davant de la costella que hi ha entre les dues finestres (cisterna/proa.ts): x a la dreta de qui mira cap a fora, z cap endins (la consola n'ocupa el primer metre). */
 const COSTELLA = 7.6, MARC = marc(COSTELLA), F = (x: number, y: number, z: number) => V(x, y, z).applyMatrix4(MARC), dF = (x: number, z: number) => { const v = V(x, 0, z).transformDirection(MARC); return Math.atan2(v.x, v.z); };
-const enganxa = (c: number) => paret(c, 2.5).lerp(davant(c, 1.4, 2.5), 0.14), FIN_E = enganxa(COSTELLA + 1.4), FIN_D = enganxa(COSTELLA - 1.4);
+// (1889) la consola no deixa arribar a la paret: els ganxos, un pam més avall (la banderola encara passa per damunt dels caps), i l'últim tros, el nus hi va d'un cop de mà
+const enganxa = (c: number) => paret(c, 2.25).lerp(davant(c, 1.4, 2.25), 0.14), FIN_E = enganxa(COSTELLA + 1.4), FIN_D = enganxa(COSTELLA - 1.4);
 // la Grisa, a l'alçada dels ulls i de cara a l'escena
 s.proa.llunaA(5); s.proa.fora.rotation.y = -0.43;
 // la llum de la lluna, per la finestra: només al final, a les cares
@@ -68,7 +70,9 @@ const lluna = new THREE.SpotLight(0xcfdcff, 0, 9, 0.95, 1, 1.4); lluna.position.
 // el rodet: tret a la part 2 (cisterna/main.ts); la Vet l'hi torna a posar
 /** La peça de la bomba que la Vet va treure a la part 2 (desa.ts): el rodet, o el filtre. */
 const PECA = (decidit('bomba-filtre') || Q.getAll('decisio').includes('bomba-filtre')) && !decidit('bomba-rodet') ? 'filtre' : 'rodet';
-s.peces[PECA].visible = false;
+const peca = s.peces[PECA], LLOC_PECA = s.PECES_BOMBA[PECA].clone(); let pecaK = -1;      // (1889) −1, a les mans de la Vet; de 0 a 1, cap al seu lloc
+/** Quant fa d'alt, del mig a baix: el que té damunt dels palmells. */
+const SOTA_PECA = PECA === 'filtre' ? 0.135 : 0.1;
 /** El que la Vet es va endur de la pila dels filtres (Cabal per fora, part 4). */
 const COSA = (['cullera', 'sabata', 'pissarra'] as const).find((c) => decidit(`cosa-${c}`) || Q.getAll('decisio').includes(`cosa-${c}`));
 
@@ -93,6 +97,21 @@ const fov = (f: number) => { camera.fov = f; camera.updateProjectionMatrix(); };
 const caminant = new Map<Bruna, THREE.Vector3>();
 const camina = async (b: Bruna, a: THREE.Vector3) => { caminant.set(b, a); while (caminant.has(b)) await espera(0.1); };
 const gira = (b: Bruna, cap_: THREE.Vector3) => { b.rumb = Math.atan2(cap_.x - b.pos.x, cap_.z - b.pos.z); };
+/** Mou una cosa de 0 a 1 en `dura` segons. */
+const anima = async (dura: number, f: (k: number) => void) => { const t0 = tempsJoc(); for (let t = 0; t < dura; t = (tempsJoc() - t0) / 1000) { f(THREE.MathUtils.smoothstep(t / dura, 0, 1)); await espera(0.01); } f(1); };
+/** (1889) La Vet torna la peça de la bomba al seu lloc: se la veu a les mans des del fos, s'hi inclina i la hi encaixa. */
+const alPit = () => vet.pos.clone().add(V(0, 1.04, -0.3));
+async function posaPeca(): Promise<void> {
+  const cap = LLOC_PECA.clone().setY(LLOC_PECA.y - SOTA_PECA); vet.tiba.on.copy(LLOC_PECA);
+  await anima(0.8, (k) => { vet.portant.on.copy(alPit()).lerp(cap, k); vet.tiba.w = k; vet.tiba.enrere = -k; });
+  await anima(0.25, (k) => { pecaK = k; }); so.cop(240, 0.3, 0.4); await espera(0.15);
+  await anima(0.7, (k) => { vet.portant.on.copy(cap).lerp(alPit(), k); vet.portant.w = 1 - k; vet.tiba.w = 1 - k; });
+}
+/** L'Iri enganxa una punta de la banderola: s'estira cap al ganxo amb les dues mans i hi passa el nus. */
+async function enganxaA(ganxo: THREE.Vector3, passa: (k: number) => void, so_: number): Promise<void> {
+  iri.giraCapA(ganxo, 5); await espera(0.35); iri.tiba.on.copy(ganxo); await anima(MA, (k) => { iri.tiba.w = k; iri.tiba.enrere = -k; });
+  await anima(0.28, passa); so.cop(so_, 0.12, 0.15); await espera(0.25); await anima(0.5, (k) => { iri.tiba.w = 1 - k; });
+}
 
 /** Les decisions de tot el joc (desa.ts), per ordre de pes: la Llavor, el que va sortir de la pila, la llibreta, la llançadora que va baixar, el pintor, Aqua, i l'escola. Tres com a molt, i a part, la dona dels nivells. */
 function recull(): Linia[][] {
@@ -121,9 +140,9 @@ async function escena(): Promise<void> {
   // 2 · La Kessel, l'última broma (a negre)
   negre = true; await espera(1.0); await veus.diu('ep-k1'); await espera(0.6);
   // 3 · La bomba: el rodet, al seu lloc
-  vet.teletransporta(V(-5.3, 0.05, 2.0)); vet.rumb = Math.PI; iri.teletransporta(V(-3.2, 0.05, 3.3)); gira(iri, V(-5.3, 1, 1.4));
+  vet.teletransporta(V(LLOC_PECA.x, 0.05, 1.95)); vet.rumb = Math.PI; vet.portant.w = 1; vet.portant.on.copy(alPit()); iri.teletransporta(V(PECA === 'filtre' ? -5.5 : -3.2, 0.05, 3.3)); gira(iri, LLOC_PECA);
   posa(V(-3.4, 2.3, 5.7), V(-5.4, 1.1, 1.1)); await espera(0.3); negre = false; await espera(0.8);
-  vet.allarga(s.PECES_BOMBA[PECA]); await espera(0.6); s.peces[PECA].visible = true; so.cop(240, 0.3, 0.4); await espera(0.7);
+  await posaPeca();
   await veus.diu('ep-r1'); await espera(0.8);
   // 4 · El Moll 7, a la ràdio de la cabina
   negre = true; await espera(0.9);
@@ -144,19 +163,19 @@ async function escena(): Promise<void> {
   }
   // 5 · Les dues meitats: l'Iri penja la banderola de costella a costella (per les finestres, la Grisa i el raig de la Draga)
   taula(); mouCamera(F(0, 1.6, 4.9), F(0, 1.85, 0.3));      // (la Vet passa davant i s'espera a un costat, que no es creuin)
-  void camina(vet, F(-1.5, 0.05, 2.95)).then(() => gira(vet, F(0, 1.8, 0))); await camina(iri, davant(COSTELLA + 1.4, 1.45, 0.05)); iri.rumb = dF(0, -1);
-  iri.allarga(FIN_E); await espera(0.45); banderolaDe = FIN_E.clone(); so.cop(500, 0.12, 0.15); await espera(0.6);
-  await camina(iri, davant(COSTELLA - 1.4, 1.45, 0.05)); iri.rumb = dF(0, -1);
-  iri.allarga(FIN_D); await espera(0.45); banderolaA = FIN_D.clone(); so.cop(560, 0.12, 0.15); await espera(1.2);
+  void camina(vet, F(-1.5, 0.05, 2.95)).then(() => vet.giraCapA(F(0, 1.8, 0), 3)); await camina(iri, davant(COSTELLA + 1.4, 1.38, 0.05));
+  await enganxaA(FIN_E, (k) => { banderolaDe = FIN_E; passaDe = k; }, 500);
+  await camina(iri, davant(COSTELLA - 1.4, 1.38, 0.05));
+  await enganxaA(FIN_D, (k) => { banderolaA = FIN_D; passaA = k; }, 560); await espera(0.6);
   // 6 · Les cares: es giren l'una cap a l'altra, i la llum de la lluna (el pla, des de la finestra)
   const vaVet = camina(vet, F(-0.4, 0.05, 1.6)); await camina(iri, F(0.4, 0.05, 1.6)); await vaVet;
-  vet.rumb = iri.rumb = dF(0, -1); await espera(1.2);
+  vet.giraCap(dF(0, -1), 3); iri.giraCap(dF(0, -1), 3); await espera(1.4);
   // (1794) mirant el raig: què és, a qui fa mal i com s'atura, dit sencer, que s'entengui sense haver jugat a Vesper
   posa(F(0, 1.62, 3.9), F(0, 1.8, 0.3)); fov(50); await veus.diu('ep-x1', 'ep-x2'); await espera(0.4); await veus.diu('ep-x3'); await espera(0.6);
   lluna.intensity = 11; omple.intensity = 1.5; iri.rumb = dF(-0.88, -0.47); posa(F(0, 1.6, 0.35), F(0, 1.48, 1.6)); fov(50); focus.intensity = 34; await espera(0.6);
-  await veus.diu('ep-x4'); await espera(0.5); await veus.diu('ep-f1'); vet.rumb = dF(0.88, -0.47); await espera(0.5);
+  await veus.diu('ep-x4'); await espera(0.5); await veus.diu('ep-f1'); vet.giraCap(dF(0.88, -0.47), 2.5); await espera(0.7);
   await veus.diu('ep-f2'); await espera(0.7); await veus.diu('ep-f3'); await espera(0.5); await veus.diu('ep-f4'); await espera(0.3);
-  vet.allarga(iri.pos.clone().add(V(-0.13, 1.38, 0.02).transformDirection(MARC).multiplyScalar(1.386))); await espera(1.6); vet.rumb = dF(0.88, -0.47); await espera(1.2);
+  vet.allarga(iri.pos.clone().add(V(-0.13, 1.38, 0.02).transformDirection(MARC).multiplyScalar(1.386))); await espera(1.6); vet.giraCap(dF(0.88, -0.47), 2); await espera(1.2);
   // 7 · La pausa: totes dues tornen a mirar per la finestra, la càmera recula a poc a poc i entra la música (sense ningú que parli)
   posa(F(0, 1.55, 3.0), F(0, 1.75, 0.3)); fov(55); vet.rumb = iri.rumb = dF(0, -1); lluna.intensity = 14; omple.intensity = 12;
   mouCamera(F(0, 1.62, 5.2), F(0, 1.8, 0.3));
@@ -185,9 +204,13 @@ await renderer.setAnimationLoop(() => {
   mon.timestep = Math.max(dt, 1e-3); mon.step();
   {
     const m = iri.os('R Hand'), ma = m ? m.getWorldPosition(new THREE.Vector3()) : iri.pos.clone().setY(1.0), r = iri.rumb, f = V(Math.sin(r), 0, Math.cos(r)), esq = V(Math.cos(r), 0, -Math.sin(r));
-    if (banderolaA && banderolaDe) banderolaR.posa([banderolaDe, banderolaA], 0.06);
-    else if (banderolaDe) banderolaR.posa([banderolaDe, ma], 0.12);      // estirada del cantó de la finestra fins a la mà
-    else banderolaR.posa([ma, ma.clone().addScaledVector(esq, 0.18).addScaledVector(f, 0.05).setY(ma.y - 0.14), ma.clone().addScaledVector(esq, 0.05).addScaledVector(f, 0.08).setY(ma.y - 0.42)], 0.1);      // molla, a la mà
+    // el nus que hi va: de la mà al ganxo, amb una mica de volta. La resta de la corda, a la mà, cada cop més curta com més tros n'hi ha d'estès
+    const nus = (g: THREE.Vector3, k: number) => (k >= 1 ? g : ma.clone().lerp(g, k).add(V(0, 0.1 * Math.sin(Math.PI * k), 0))), cua = (c: number) => [ma.clone().addScaledVector(esq, 0.18 * c).addScaledVector(f, 0.05 * c).setY(ma.y - 0.14 * c), ma.clone().addScaledVector(esq, 0.05 * c).addScaledVector(f, 0.08 * c).setY(ma.y - 0.42 * c)];
+    if (banderolaA && banderolaDe) banderolaR.posa([banderolaDe, nus(banderolaA, passaA)], 0.06 + 0.06 * (1 - passaA));
+    else if (banderolaDe) { const n = nus(banderolaDe, passaDe), c = THREE.MathUtils.clamp(1 - n.distanceTo(ma) / 2, 0, 1); banderolaR.posa(c > 0.05 ? [n, ma, ...cua(c)] : [n, ma], 0.12); }
+    else banderolaR.posa([ma, ...cua(1)], 0.1);      // molla, a la mà
+    // la peça de la bomba, damunt dels palmells o cap al seu lloc
+    if (pecaK < 1) { const q = vet.portant.sot.clone(); q.y += SOTA_PECA; peca.position.copy(q).lerp(LLOC_PECA, Math.max(0, pecaK)); peca.visible = vet.portant.w > 0; } else peca.position.copy(LLOC_PECA);
   }
   if (snap) { camera.position.copy(pla.pos); cap.copy(pla.mira); snap = false; } else { camera.position.lerp(pla.pos, 1 - Math.exp(-dt * 0.6)); cap.lerp(pla.mira, 1 - Math.exp(-dt * 0.6)); }
   camera.lookAt(cap);
