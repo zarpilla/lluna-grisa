@@ -315,7 +315,7 @@ function mou(dt: number): void {
   // (1894) la d'Aqua, avall només si l'ha baixada l'Iri, i s'hi queda; si se'n van pel canvi de torn, el que es veu és el timbre
   if (!mans.venen) s.palanques.forEach((p, i) => { const r = avall[i] ? 0.7 : -0.3; p.rotation.x = frame < 2 ? r : damp(p.rotation.x, r, 6, dt); }); posaPoms(); mans.actualitza(dt);
   const toc = e.gent === 'avisats' && Math.sin(ara * 9) > 0; (s.timbre.material as THREE.MeshStandardNodeMaterial).emissive.set(toc ? 0xff5030 : 0); if (toc && !tocAbans) so.to(1150, 1140, 0.16, 0.05); tocAbans = toc;
-  if (e.gent === 'sopen' && fet.has('comptadors') && !veus.parlant && bruna.pos.y > 11.5) { e.torn += dt; if (e.torn > TORN) { e.gent = 'avisats'; e.gentT = 0; fet.add('torn'); L('pr-torn', amagada(bruna.pos) ? 'pr-torn3' : 'pr-torn2'); } }
+  if (e.gent === 'sopen' && fet.has('comptadors') && veus.totCallat && bruna.pos.y > 11.5) { e.torn += dt; if (e.torn > TORN) { e.gent = 'avisats'; e.gentT = 0; fet.add('torn'); L('pr-torn', amagada(bruna.pos) ? 'pr-torn3' : 'pr-torn2'); } }
   gent(dt);
   s.portaMenjador.solida(e.porta < 0.5); s.portaMenjador.mesh.position.z = damp(s.portaMenjador.mesh.position.z, 4.9 - e.porta * 1.8, 3, dt); s.ull.position.z = s.portaMenjador.mesh.position.z; s.ull.position.x = 20.02 - 0.1 * clamp((4.9 - s.ull.position.z) / 0.1, 0, 1);      // (1890) el vidre corre amb la porta, i s'enfonsa el gruix d'un dit perquè entri a la paret amb ella
   // la taula de llum
@@ -340,8 +340,8 @@ let tocAbans = false, recorda = 0;
 function gent(dt: number): void {
   e.gentT += dt; const p = s.ombraPorta; p.visible = e.gent === 'sopen' || e.gent === 'avisats'; p.position.z = 4.9 + Math.sin(ara * 0.6) * (e.gent === 'avisats' ? 0.2 : 0.08);
   if (e.gent === 'avisats') {
-    if (amagada(bruna.pos) && !veus.parlant && e.gentT > 2) { e.gent = 'passen'; e.gentT = 0; e.porta = 1; if (fet.has('torn')) L('pr-veuT1', 'pr-veuT2'); else L('pr-veu1', 'pr-veu2', 'pr-veu3'); }
-    else if (!amagada(bruna.pos) && bruna.pos.y > 11.5 && bruna.pos.x > 26 && bruna.pos.z > 3.6 && !veus.parlant && ara > encara) { encara = ara + 9; C('pr-encara-amaga'); }      // (a prop però no prou: 1554)
+    if (amagada(bruna.pos) && veus.totCallat && e.gentT > 2) { e.gent = 'passen'; e.gentT = 0; e.porta = 1; if (fet.has('torn')) L('pr-veuT1', 'pr-veuT2'); else L('pr-veu1', 'pr-veu2', 'pr-veu3'); }
+    else if (!amagada(bruna.pos) && bruna.pos.y > 11.5 && bruna.pos.x > 26 && bruna.pos.z > 3.6 && veus.totCallat && ara > encara) { encara = ara + 9; C('pr-encara-amaga'); }      // (a prop però no prou: 1554)
     else if (e.gentT > 14 && ara > recorda) { recorda = ara + 14; L('pr-espera'); }
   }
   if (e.gent !== 'passen') return;

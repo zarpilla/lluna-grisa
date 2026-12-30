@@ -123,7 +123,7 @@ function demanaPista(): void { if (e.fase === 'fi') return; mostraPista(X.pistes
 // ---- Les escenes: la càmera deixa la Vet i mira el que cal ----
 /** Dins de la 4: la pantalla, els seients baixos i la vàlvula, que es queda. */
 async function laQuatre(): Promise<void> {
-  const E = LLOCS.escotilla, a_ = (x: number, y: number, z: number) => V(x, y, z).add(E); e.canvia = true; v.vel.set(0, 0, 0); so.cop(900, 0.1, 0.35); est.solDeProp(E, true);
+  const E = LLOCS.escotilla, a_ = (x: number, y: number, z: number) => V(x, y, z).add(E); e.canvia = true; veus.talla(); v.vel.set(0, 0, 0); so.cop(900, 0.1, 0.35); est.solDeProp(E, true);
   pla.posa([a_(0.3, 0.36, 0.35), a_(-0.22, 0.48, 3)], [a_(0.12, 0.44, 1.05), a_(-0.08, 0.53, 3)], 6, 38); await veus.diu('nf-4a', 'nf-4b');
   pla.posa([a_(0.1, 0.35, 0.5), a_(-0.75, -0.6, 1.7)], [a_(0.25, 0.2, 0.75), a_(-0.8, -0.65, 1.8)], 6, 52); await veus.diu('nf-4c'); est.solDeProp(E);
   pla.posa([a_(0.35, 0.25, 1.35), a_(-0.36, -0.42, 0.22)], [a_(0.22, 0.1, 1.1), a_(-0.36, -0.42, 0.22)], 4, 46); await veus.diu('nf-4d'); so.cop(520, 0.15, 0.4); await espera(0.6);
@@ -157,11 +157,11 @@ const tocant = (p: THREE.Vector3, d: number, s: number) => v.estat === 'agafada'
 function llocs(): void {
   if (v.sura) un('impuls', () => L('nf-impuls'));
   if (e.fase === 'anada' && tocant(LLOCS.escotilla, 2.6, 0.7)) void laQuatre();
-  if (e.fase === 'tornada' && !e.canvia && tocant(LLOCS.magatzem.p, 3.2, 0.5) && !veus.parlant) void entra();
+  if (e.fase === 'tornada' && !e.canvia && tocant(LLOCS.magatzem.p, 3.2, 0.5) && veus.totCallat && !veus.triant.length) void entra();
   if (aprop(LLOCS.penell, 7)) un('penell', () => L('nf-penell')); if (tocant(LLOCS.mirador, 4, 0.4)) un('mirador', () => L('nf-mirador1', 'nf-mirador2', 'nf-mirador3'));
   if (aprop(LLOCS.cabina, 9)) un('cantimplora', () => L('nf-canti1', 'nf-canti2'));
   if (!e.nit && v.pos.y < -30 && cap.y > 0.3 && Math.hypot(v.pos.x - LLOCS.lletres.x * 0.7, v.pos.z - LLOCS.lletres.z * 0.7) < 38) un('nom', () => L('nf-nom1', 'nf-nom2', 'nf-nom3', 'nf-nom4'));
-  if (!e.nit && !ruta.quieta && !veus.triant.length && aprop(est.pintorPos, 16) && !fet.has('pintor') && veuPintor()) un('pintor', () => void elPintor());
+  if (!e.nit && !ruta.quieta && veus.totCallat && !veus.triant.length && aprop(est.pintorPos, 16) && !fet.has('pintor') && veuPintor()) un('pintor', () => void elPintor());
   if (e.nit) {
     if (tocant(LLOCS.comptadors.p, 6, 0.8)) un('bondia', () => L('nf-f1', 'nf-f2', 'nf-f3', 'nf-f4', 'nf-f5')); if (tocant(LLOCS.control.p, 6, 0.8) && (!DESA || llegeixCisterna()?.e.quadre)) un('control', () => L('nf-c1', 'nf-c2', 'nf-c3'));
     if (aprop(LLOCS.gelera, 26)) { un('gelera', () => L('nf-gel1')); purgaFins = Math.min(purgaFins, 5); }
@@ -186,7 +186,7 @@ async function troba(): Promise<void> {
   ruta.quieta = false; ruta.creuen = true;
 }
 function pasRuta(dt: number): void {
-  if (e.fase === 'fi' || (e.canvia && !ruta.quieta)) return; if (ruta.pas(dt, v.pos, mon) && !veus.parlant && !veus.triant.length && !e.canvia) void troba();
+  if (e.fase === 'fi' || (e.canvia && !ruta.quieta)) return; if (ruta.pas(dt, v.pos, mon) && veus.totCallat && !veus.triant.length && !e.canvia) void troba();
   const passa = ruta.u >= 0; naus.forEach((n, i) => { n.visible = passa && ruta.quina === i + 1; if (n.visible) { n.position.copy(ruta.pos).addScaledVector(V(0, 1, 0), -1.6); n.rotation.y = Math.atan2(ruta.dir.z, -ruta.dir.x); } });
   bombeta.visible = feix.visible = passa; far.intensity = passa ? (e.nit ? 700 : 1100) : 0; if (passa) { const m = ruta.mira.clone().sub(ruta.pos).normalize(); far.position.copy(ruta.pos).addScaledVector(m, 2.6).setY(ruta.pos.y - 1.9); bombeta.position.copy(far.position); bombeta.scale.setScalar(Math.max(1, ruta.pos.distanceTo(v.pos) * 0.03)); feix.position.copy(far.position); feix.lookAt(ruta.mira); { const d = camera.position.clone().sub(far.position); vel.value = smoothstep(d.angleTo(m), RUTA.angle * 0.7, RUTA.angle * 1.5); }      // (des de dins del feix no es veu el vel, només el llum)
     far.target.position.copy(ruta.mira); }
@@ -246,17 +246,17 @@ function pas(dt: number): void {
   gels.forEach((g, i) => { const m = mallesGel[i]; m.visible = true; m.position.copy(g.pos); m.scale.setScalar(g.surt ? 0.25 + 0.75 * smoothstep(g.surt.t, 0, 0.6) : 1); if (g === v.gel) m.quaternion.slerp(new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), cos.rumb), 1 - Math.exp(-dt * 3)); else m.quaternion.premultiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(g.gir.x * dt, g.gir.y * dt, g.gir.z * dt))); });
   cos.gel = v.gel ? mallesGel[gels.indexOf(v.gel)] ?? null : null; cos.gel?.updateMatrixWorld(); cos.pas(dt, v, cap);      // (després del gel: les mans el toquen on és ara)
   if (engolit) { const g = engolit, u = (g.t += dt), B = LLOCS.boca.p, k = smoothstep(u, 0, 1.1); g.m.visible = u < 3; g.m.position.lerpVectors(g.de, B.clone().add(V(0, 1.75, 0)), k).y -= 3.4 * smoothstep(u, 1.0, 2.8); g.m.quaternion.copy(g.q).slerp(new THREE.Quaternion().setFromUnitVectors(V(1, 0, 0), V(0, 1, 0)), k); }
-  if (e.fase === 'gel' && !e.canvia) { const b = LLOCS.boca.p.clone().add(V(0, 1.4, 0)), i = gels.findIndex((g) => g.pos.distanceTo(b) < 2.7); if (i >= 0) { if (gels[i] === v.gel) v.deixaGel(); gels.splice(i, 1); const m = mallesGel.splice(i, 1)[0]; mallesGel.push(m); for (const x of mallesGel) x.visible = false; void laBoca(m); } }
+  if (e.fase === 'gel' && !e.canvia && !veus.triant.length) { const b = LLOCS.boca.p.clone().add(V(0, 1.4, 0)), i = gels.findIndex((g) => g.pos.distanceTo(b) < 2.7); if (i >= 0) { if (gels[i] === v.gel) v.deixaGel(); gels.splice(i, 1); const m = mallesGel.splice(i, 1)[0]; mallesGel.push(m); for (const x of mallesGel) x.visible = false; void laBoca(m); } }
   for (let i = 0; i < N; i++) { const g = grans[i]; for (const c of ['x', 'y', 'z'] as const) { const d = g[c] - v.pos[c]; if (d > 18) g[c] -= 36; else if (d < -18) g[c] += 36; } pols.setMatrixAt(i, M.copy(giraPols[i]).setPosition(g)); } pols.instanceMatrix.needsUpdate = true;
 }
 
 function pinta(dt: number): void {
-  mouCamera(dt); est.pas(e.t, v.pos); llum.position.copy(v.pos).addScaledVector(cap, 0.5).setY(v.pos.y + 0.6); llum.target.position.copy(llum.position).addScaledVector(cap, 10); halo.position.copy(v.pos).addScaledVector(cap, -0.8).setY(v.pos.y + 1);
+  mouCamera(dt); est.pas(e.t, v.pos, dt); llum.position.copy(v.pos).addScaledVector(cap, 0.5).setY(v.pos.y + 0.6); llum.target.position.copy(llum.position).addScaledVector(cap, 10); halo.position.copy(v.pos).addScaledVector(cap, -0.8).setY(v.pos.y + 1);
   if (engolit && pla.hi) { halo.position.copy(LLOCS.boca.p).addScaledVector(enfora(353), 0.8).add(V(0, 3.4, 0)); halo.intensity = 10; halo.distance = 14; halo.color.set(0xffd9a0); } else if (halo.distance > 7) { halo.intensity = e.nit ? 2.2 : 0; halo.distance = 7; halo.color.set(0xcfe0ff); }
   const agaf = v.estat === 'agafada', gel = !v.gel && v.estat === 'vola' ? v.abastGel(gels) : null, prop = !v.gel && v.estat === 'vola' && v.proper.d < v.k.abast, text = pla.hi ? '' : v.gel ? X.deixaGel : gel ? X.agafaGel : agaf ? (tecles.has('KeyE') || clic ? X.deixa : X.primer) : prop ? X.agafat : '';
   el('accio').classList.toggle('hi', !!text && !e.canvia); if (text) el('accio').innerHTML = `<kbd>E</kbd> ${text}`; hPunt.classList.toggle('hi', !pla.hi && (agaf || v.sura || prop)); hPunt.style.setProperty('--f', agaf ? v.forca.toFixed(2) : '0');
   const d = v.proper.d; hVest.classList.add('hi'); hVest.innerHTML = `${X.aigua} ${v.litres.toFixed(2).replace('.', ',')} l<br>${v.vel.length().toFixed(1).replace('.', ',')} m/s${d > v.k.lliure ? `<br><span class="zona">${X.zona} · ${Math.round(d)} m</span>` : ''}`;
-  ajudaT -= 1 / 60; hAjuda.classList.toggle('hi', ajudaT > 0); el('pista').classList.toggle('hi', tempsJoc() < pistaFins); marca();
+  ajudaT -= dt; hAjuda.classList.toggle('hi', ajudaT > 0); el('pista').classList.toggle('hi', tempsJoc() < pistaFins); marca();
   so.aire(0.45); so.ambient(1 / 60, { vent: 0, dins: true, bomba: 0, radio: 0.12, aigua: agaf ? 0 : v.brolla * 0.6, motor: 0, passes: 0 }); qualitat.pinta(e.canvia || frame < 60);
 }
 (window as any).__nimbus = { pla, laQuatre, elPintor, laBoca, v, e, est, cos, veus, gels, ruta, troba, prova, camera, scene, renderer, bruna, LLOCS, purga, posaNit, comenca, miraCap, fet, pas, pinta, engega: () => { engegat = true; }, info: () => ({ fase: e.fase, estat: v.estat, pos: v.pos.toArray().map((x) => +x.toFixed(1)), vel: +v.vel.length().toFixed(1), prop: +v.proper.d.toFixed(1), dites: veus.dites.length }) };
@@ -267,6 +267,6 @@ await escalfa(renderer, scene, () => quadreGrafic.prepara(), () => quadreGrafic.
 if (DESA || PART && document.documentElement.dataset.part) await entraFora(renderer.domElement, () => { so.engega(); so.repren(); });
 else { el('estat').textContent = X.clica; await new Promise<void>((r) => addEventListener('pointerdown', () => { so.engega(); void renderer.domElement.requestPointerLock()?.catch?.(() => {}); r(); }, { once: true })); }
 const seguida = !!PARTIDA?.on;
-el('portada').remove(); el('foscor').style.transition = 'opacity .8s'; el('foscor').classList.add('fora'); engegat = true; if (seguida) ajudaT = 0; else if (e.nit) L('nf-nit1', 'nf-nit2'); else L('nf-surt1', 'nf-surt2');
+el('portada').remove(); el('foscor').style.transition = 'opacity .8s'; el('foscor').classList.add('fora'); engegat = true; if (seguida) ajudaT = 0; else if (e.nit) L('nf-nit1', 'nf-nit2'); else void veus.diu('nf-surt1').then(() => { if (!v.impulsos) L('nf-surt2'); });      // (si ja s'ha deixat anar, no li ho diu)
 { const r = v.onImpuls; let primer = !e.nit && !seguida; v.onImpuls = (s) => { r(s); if (primer) { primer = false; L('nf-surt3'); } }; }
 await renderer.setAnimationLoop(() => { rellotge.update(); const dt = Math.min(rellotge.getDelta(), 0.05); if (++frame === 120) confia(); pas(dt); pinta(dt); if (DESA && e.t - desatT > 2) { desatT = e.t; desaAra(); } });

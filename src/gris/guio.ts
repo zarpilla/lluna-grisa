@@ -215,7 +215,7 @@ export class Guio {
   private rondaT = -1; private foraT = 0; private rondaDita = false;
   private pasRondes(dt: number, P: Passada, b: THREE.Vector3, zona: Zona): void {
     if (this.rondaT < 0) this.rondaT = this.t + CADA * (0.7 + Math.random() * 0.3);      // (i en tornar a carregar una partida)
-    const lliure = zona === 'fora' && !this.veus.parlant && !this.veus.triant.length && !this.escenaAra && (this.bruna.estat === 'terra' && !this.bruna.anant || this.bici.muntada && !this.bici.enfilant) && !this.esc.dins(b) && !this.rac.dalt(b);
+    const lliure = zona === 'fora' && this.veus.totCallat && !this.veus.triant.length && !this.escenaAra && (this.bruna.estat === 'terra' && !this.bruna.anant || this.bici.muntada && !this.bici.enfilant) && !this.esc.dins(b) && !this.rac.dalt(b);
     this.foraT = lliure ? this.foraT + dt : 0; const F = this.fase;
     if (this.t < this.rondaT || this.foraT < 4 || !(F === 'poble' || F === 'antena' || F === 'goma' || F === 'acte3') || this.onNo.some(([x, z, r]) => Math.hypot(b.x - x, b.z - z) < r + 15)) return;
     if (P.ronda(b, this.bruna.rumb, this.onNo)) { this.rondaDita = false; this.properaRonda(); } else this.rondaT = this.t + 5;
@@ -284,7 +284,7 @@ export class Guio {
         else if (fa > 60 && zona === 'fora' && this.callada > (fa > 150 ? 4 : 12) && !this.escenaAra && !this.veus.triant.length && Math.hypot(b.x - casa.x, b.z - casa.z) > 25 && (fa > 150 || this.veuRiba(b))) { this.vist.add('pas-riba'); P.travessa(RIBA, 24); this.properaRonda(); return; }
       }
       // (1814) a l'acte 2, pel camí de la presa: una altra, lluny, que creua el llac
-      if ((this.fase === 'antena' || this.fase === 'goma') && !this.vist.has('passada2') && zona === 'fora' && !this.veus.parlant && !this.veus.triant.length && !this.vista && !this.negre && b.x > 90 && b.x < 250 && b.z > -75 && b.z < 20) {
+      if ((this.fase === 'antena' || this.fase === 'goma') && !this.vist.has('passada2') && zona === 'fora' && this.veus.totCallat && !this.veus.triant.length && !this.vista && !this.negre && b.x > 90 && b.x < 250 && b.z > -75 && b.z < 20) {
         this.vist.add('passada2'); P.travessa(); this.properaRonda(); void espera(7.5).then(async () => { while (this.veus.parlant && P.lluny) await espera(0.3); if (P.lluny) void this.veus.comenta('i-pas-lluny'); });      /* (1848) si no, tallava el que deia d'una fita del camí; i si quan calla ja ha passat, no diu res */ return;
       }
       if (this.vist.has('passada')) { this.pasRondes(dt, P, b, zona); return; }
@@ -303,7 +303,7 @@ export class Guio {
     // que es noti que està amagada: quieta, tapada i amb la guarda a prop, s'arrauleix, i ho diu un cop
     const q = this.bruna, aprop = P.grup.position.distanceTo(b) < 55, bona = r === 'res' && P.tapada && aprop && !this.vista && !q.anant && q.estat === 'terra' && Math.hypot(q.vel.x, q.vel.z) < 0.15;
     this.amagT = bona ? this.amagT + dt : 0; q.ajupida = this.amagT > 0.5 && zona === 'fora';
-    if (this.amagT > 0.8 && !this.presenta && !this.vist.has('pas-tapada') && !this.veus.parlant) { this.vist.add('pas-tapada'); void this.veus.comenta('i-pas-tapada'); }
+    if (this.amagT > 0.8 && !this.presenta && !this.vist.has('pas-tapada') && this.veus.totCallat) { this.vist.add('pas-tapada'); void this.veus.comenta('i-pas-tapada'); }
     if (r === 'fi') { this.bruna.atenta = null; if (!deRonda) { this.vist.add('passada'); void this.veus.comenta(this.vist.has('pas-tapada') ? 'i-pas-ok' : 'i-pas-ok2'); } }
   }
   /** La part 3: la vall negada (negada.ts). */
@@ -618,7 +618,7 @@ export class Guio {
   /** Mentre el llac baixa: el camí que surt del fang, l'ombra de la caseta a mig buidar, i quan és gairebé buit, la Vet. */
   private ombra = false; private ombraT = -99;
   private mentreBaixa(zona: Zona) {
-    const D = this.des, B = this.bt, b = this.bruna.pos, n = this.atm.aigua.value as number, lliure = !this.veus.parlant && !this.vista && !this.negre && !this.intro && zona === 'fora';
+    const D = this.des, B = this.bt, b = this.bruna.pos, n = this.atm.aigua.value as number, lliure = this.veus.totCallat && !this.vista && !this.negre && !this.intro && zona === 'fora';
     if (!D.obert || this.vist.has('des-fet') && this.vist.has('ombra')) return;
     if (D.baixat > SURT_PORTA + 0.1 && !this.vist.has('ombra') && !this.ombra && lliure) { void this.ombraCaseta(); return; }
     if (lliure && !this.vist.has('cami') && n < B.surtCami && Math.hypot(b.x - PRESA_C.x, b.z - PRESA_C.z) < 130) { this.vist.add('cami'); void this.veus.comenta('i-cami'); return; }
@@ -1150,7 +1150,7 @@ export class Guio {
     if (this.provaSegona && !aLaNau) this.provaSegona = false;      // (si torna amb la del ganxo i prou, la Vet li ho torna a preguntar)
     this.pasAvis(b);
     // les fites del camí (1371): la primera vegada que hi passa, l'Iri en diu alguna cosa; a l'acte 3, quan hi torna, sonen els altaveus
-    if (zona === 'fora' && !this.veus.parlant && !this.vista && !this.intro && !this.ombra && this.finalT < 0) for (const f of FITES) {
+    if (zona === 'fora' && this.veus.totCallat && !this.vista && !this.intro && !this.ombra && this.finalT < 0) for (const f of FITES) {
       const kessel = f.k && (this.fase === 'acte3' || this.fase === 'porta'), id = kessel ? 'k-' + f.id : f.id; if (this.radio && !kessel) continue;      // (1872: els altaveus, encara que la Vet la senti; des de l'antena la ràdio sempre hi és i no sonaven mai)
       if (this.vist.has(id) || Math.hypot(b.x - f.on.x, b.z - f.on.z) > (kessel ? 22 : 8)) continue;
       this.vist.add(id); if (kessel) void this.avis(f.k!); else if (!this.vist.has('k-' + f.id)) void this.veus.comenta(f.l); break;
@@ -1189,7 +1189,7 @@ export class Guio {
     // l'escola
     const E = this.esc, hiHavia = E.aigua; E.actualitza(dt); if (hiHavia > 0 && E.aigua === 0) { this.so.cop(220, 0.8, 0.3); this.perDirAula = true; }
     // (1872) ho diu quan ho té al davant, no des de l'altra punta del poble
-    if (this.perDirAula && zona === 'fora' && !this.veus.parlant && !this.vista && ES.centre.distanceTo(b) < 26) { this.perDirAula = false; void this.veus.comenta(...(E.alsHorts > 0.6 ? ['i-buida-horts', 'i-buida-horts2'] as const : [this.pas && !this.vist.has('valvula') ? 'i-buida-carrer0' : 'i-buida-carrer', 'i-buida-carrer2'] as const)); }
+    if (this.perDirAula && zona === 'fora' && this.veus.totCallat && !this.vista && ES.centre.distanceTo(b) < 26) { this.perDirAula = false; void this.veus.comenta(...(E.alsHorts > 0.6 ? ['i-buida-horts', 'i-buida-horts2'] as const : [this.pas && !this.vist.has('valvula') ? 'i-buida-carrer0' : 'i-buida-carrer', 'i-buida-carrer2'] as const)); }
     const propE = zona === 'fora' && E.corre ? Math.max(0, 1 - ES.volant.distanceTo(b) / 16) : 0;
     // l'antena
     const A = this.ant, dA = aPresa(39, 24, -3.7).distanceTo(b), prop = zona === 'fora' ? Math.max(0, 1 - dA / 18) : 0, plat = A.corrent && this.fase === 'antena' ? prop * (1 - A.falten * 0.1) : 0;

@@ -111,7 +111,7 @@ function pasGent(dt: number): void {
     // l'ha perduda de vista?
     const veu = veuA(dona.pos); e.sensT = veu ? 0 : e.sensT + dt; if (e.sensT > 14 && aPla(dona.pos, bruna.pos) > 14) { e.sensT = -25; e.perduda++; C(veuMa() ? 'ba-perd' : fet.has('ma') ? 'ba-perd2' : 'ba-perd0'); }
     if (!fet.has('ma') && veuMa()) fet.add('ma');
-    if (fet.has('got') && !fet.has('got-dit') && !veus.parlant && (aPla(got.position, bruna.pos) < 4 || aPla(got.position, bruna.pos) < 9 && veuA(got.position))) un('got-dit', () => C('ba-got'));
+    if (fet.has('got') && !fet.has('got-dit') && veus.totCallat && (aPla(got.position, bruna.pos) < 4 || aPla(got.position, bruna.pos) < 9 && veuA(got.position))) un('got-dit', () => C('ba-got'));
   }
   if (e.ocupada && !e.negre && e.fase === 'segueix') { figura.mou(dt, 0, dona.rumb); if (creua.on) doble.mou(dt, 0, doble.g.rotation.y); }      // (mentre l'aturen, qui caminava també s'atura)
   if (!quiet) alRaco(dt);
@@ -246,7 +246,7 @@ function pas(dt: number): void {
   if (quiet || bruna.ajupida) n = { x: 0, z: 0, esprint: false, camina: true }; else if (prova.va) { const d = prova.va.clone().sub(bruna.pos).setY(0); if (d.length() > 0.2) { y = Math.atan2(-d.x, -d.z); n = { x: 0, z: 1, esprint: false, camina: !prova.corre }; } }
   bruna.quietaFixa = e.ocupada; bruna.pas(dt, n, y); mon.timestep = Math.max(dt, 1e-3); mon.step(); pasGent(dt);
   // (1792) la megafonia que busca la 41 ja és al barri
-  if (e.fase === 'segueix' && e.t > 50 && !quiet && !ronda.on && !creua.on && dona.estat === 'camina' && !veus.parlant) un('mg4', () => { so.to(520, 520, 0.3, 0.05); despres(() => so.to(390, 390, 0.45, 0.05), 320); C('ba-mg4', 'ba-mg4-v'); });
+  if (e.fase === 'segueix' && e.t > 50 && !quiet && !ronda.on && !creua.on && dona.estat === 'camina' && veus.totCallat) un('mg4', () => { so.to(520, 520, 0.3, 0.05); despres(() => so.to(390, 390, 0.45, 0.05), 320); C('ba-mg4', 'ba-mg4-v'); });
   if (e.fase === 'pati' && aPla(bruna.pos, CENTRE) < 2.6 && !e.ocupada) void alPati();
 }
 function pinta(dt: number): void {

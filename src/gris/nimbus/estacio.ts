@@ -106,12 +106,12 @@ export class Estacio {
     this.dia.value = si ? 1 : 0; this.sol.intensity = si ? 4.6 : 0; this.cel.intensity = si ? 1.7 : 0.4; this.lluna.intensity = si ? 0 : 0.75; this.scene.background = new THREE.Color(si ? '#07090d' : '#030407');
     for (const l of this.lletres) (l.material as THREE.MeshStandardNodeMaterial).emissiveIntensity = si ? 0.16 : 0.012; if (this.art) this.art.encesa.value = si ? 0.75 : 1.7;
   }
-  pas(t: number, vet: THREE.Vector3): void {
+  pas(t: number, vet: THREE.Vector3, dt = 1 / 60): void {
     const encesa = (i: number) => (t * 0.7 + i * 0.13) % 1 < 0.35;
     this.vermells.forEach((l, i) => { l.visible = encesa(i); l.scale.setScalar(Math.max(1, l.position.distanceTo(vet) * 0.045)); });
     this.art?.vermelles.forEach((l, i) => { l.visible = encesa(i); l.scale.setScalar(Math.max(1, LLOCS.retirades[i].distanceTo(vet) * 0.04)); });
     if (this.art) this.art.groga.value = this.dia.value < 0.5 ? 1 : t % 1.6 < 1.1 ? 1 : 0;
-    this.saluda = Math.max(0, this.saluda - 1 / 60); const z = this.saluda > 0 ? 2.5 + Math.sin(t * 9) * 0.35 : 0.2 + Math.sin(t * 1.4) * 0.12, y = this.saluda > 0 ? Math.atan2(vet.x - this.pintor.position.x, vet.z - this.pintor.position.z) : 0.4 + Math.sin(t * 0.3) * 0.15;
-    for (const [b, p] of [[this.bras, this.pintor], ...(this.art ? [[this.art.bras, this.art.pintor]] : [])]) { b.rotation.z += (z - b.rotation.z) * 0.12; p.rotation.y += (y - p.rotation.y) * 0.06; }
+    this.saluda = Math.max(0, this.saluda - dt); const z = this.saluda > 0 ? 2.5 + Math.sin(t * 9) * 0.35 : 0.2 + Math.sin(t * 1.4) * 0.12, y = this.saluda > 0 ? Math.atan2(vet.x - this.pintor.position.x, vet.z - this.pintor.position.z) : 0.4 + Math.sin(t * 0.3) * 0.15;
+    for (const [b, p] of [[this.bras, this.pintor], ...(this.art ? [[this.art.bras, this.art.pintor]] : [])]) { b.rotation.z += (z - b.rotation.z) * (1 - Math.exp(-dt * 7.7)); p.rotation.y += (y - p.rotation.y) * (1 - Math.exp(-dt * 3.7)); }
   }
 }

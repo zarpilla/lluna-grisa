@@ -238,7 +238,7 @@ a('vella', () => 'ciPrestatge', V(114.2, 1.36, 0.45), () => e.valvula === 'no', 
  * per la del magatzem; la segona, de nit, per la del magatzem, a buscar gel per a la 6, i entra a l'hangar. Es desa la cisterna ja al lloc on tornarà; amb ?inici, per l'URL.
  */
 async function surtFora(f: 'anada' | 'gel'): Promise<void> {
-  ocupada = clavada = true; so.cop(200, 0.8, 0.5); negre = true; await espera(1); if (!fet.has('vestit')) { fet.add('vestit'); await veus.diu('ci-rs-vestit'); } while (veus.parlant) await espera(0.1); acabat = true;
+  ocupada = clavada = true; so.cop(200, 0.8, 0.5); negre = true; await espera(1); if (!fet.has('vestit')) { fet.add('vestit'); await veus.diu('ci-rs-vestit'); } while (!veus.totCallat) await espera(0.1); acabat = true;
   if (!DESA) { passaA(f === 'anada' ? 'nimbusFora' : 'surt', segueixProva(`vestit=${f === 'gel' ? 'nit' : ''}&part`)); return; }
   desaCisterna({ v: 1, e: JSON.parse(JSON.stringify(e)), fet: [...fet], iri: f === 'anada' ? { pos: INICIS.torna2, rumb: 0 } : { pos: [165.5, 0.05, 7], rumb: Math.PI } });
   desaFora('nimbus', { v: 1, e: { fase: f }, fet: f === 'gel' ? e.fora : [] }); posaZona('nimbus'); passaA(f === 'anada' ? 'nimbusFora' : 'surt', location.pathname);
@@ -414,6 +414,7 @@ function arriba(z: Zona): void {
   if (z === 'bodega' && e.fase !== 'proleg') un('bodega', () => C('ci-bodega0'));
   if (z === 'vestidors') un('vestidors', () => C('ci-v1'));
   if (z === 'magatzem') un(la6() ? 'magatzem6' : 'magatzem', () => C(la6() ? 'ci-mz1' : 'ci-mz0'));
+  if (z === 'hangar' && !e.cap && fet.has('sent-cap') && !veus.totCallat) { veus.talla(); fet.delete('sent-cap'); }      // (la conversa de comptadors no la segueix fins aquí: la sentirà quan hi torni)
   if (z === 'hangar') un('hangar', () => C('ci-h1'));
   if (z === 'comptadors' && !e.cap && !ocupada && sup.t < 0 && ara > sup.calma && bruna.pos.x > 123 && fet.has('sent-cap') && ara > sentT + 1 && veus.totCallat) {
     void (async () => {
@@ -424,7 +425,7 @@ function arriba(z: Zona): void {
 }
 /** Què s'ha de dir a cada porta ho aprèn sentint com hi contesta un altre, just abans que li toqui a ella (2026-12-30: abans ho deien uns cartells). Si s'equivoca, ho torna a sentir. */
 function escolta(): void {
-  if (ocupada || veus.parlant || veus.triant.length || sup.t >= 0 || ara < sup.calma) return;
+  if (ocupada || !veus.totCallat || veus.triant.length || sup.t >= 0 || ara < sup.calma) return;
   if (zonaAra === 'vestidors' && e.granota && !e.porta1) un('sent-salut', () => L('ci-k-salut', 'ci-r-salut'));
   else if (zonaAra === 'passadisN' && e.granota && e.caixa && !e.porta1) un('sent-porta', () => { passaT = ara; L('ci-s-n1', 'ci-s-n2', 'ci-s-n3', 'ci-s-n4'); });
   else if (((zonaAra === 'magatzem' && bruna.pos.x > 114) || zonaAra === 'comptadors') && !e.cap) un('sent-cap', () => { sentT = ara; L('ci-s-c1', 'ci-s-c2', 'ci-s-c3', 'ci-s-c4', 'ci-s-c5'); });
@@ -546,7 +547,7 @@ function mou(dt: number): void {
     porta1K = clamp(porta1K + (e.porta1 ? dt : -dt) / 1.1, 0, 1); s.porta1.mesh.position.z = 3.2 + THREE.MathUtils.smoothstep(porta1K, 0, 1) * 1.96; s.porta1.solida(porta1K < 0.7);      // (1890) corre cap a dins de la paret
     // el rellotge (suau: només els altaveus)
     // (1562) mai enmig d'una conversa o d'una pregunta: s'esperen que s'acabi
-    if (!ocupada && !veus.parlant && !veus.triant.length) { if (e.tNimbus > 120) un('dura', () => L('ci-k-dura', 'ci-k-dura2')); if (e.tNimbus > 240) un('nau', () => L('ci-k-nau', 'ci-k-nau2')); if (e.tNimbus > 420) un('dura2', () => L('ci-k-dura')); }
+    if (!ocupada && veus.totCallat && !veus.triant.length) { if (e.tNimbus > 120) un('dura', () => L('ci-k-dura', 'ci-k-dura2')); if (e.tNimbus > 240) un('nau', () => L('ci-k-nau', 'ci-k-nau2')); if (e.tNimbus > 420) un('dura2', () => L('ci-k-dura')); }
     // una ombra que passa pel fons del passadís, a contrallum. (1890) Per la banda on és la Vet, que al mig hi ha la paret de la porta, i es fon als dos caps
     const tp = (ara - passaT) % 26; if (!s.passa.visible) passaX = bruna.pos.x < 107 ? 103 : 107.9;
     s.passa.visible = tp < 2.6 && zonaAra === 'passadisN'; s.passa.position.x = passaX + tp * 1.25; s.passa.material.opacity = 0.72 * clamp(Math.min(tp, 2.6 - tp) / 0.6, 0, 1);

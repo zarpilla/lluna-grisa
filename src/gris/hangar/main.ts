@@ -545,9 +545,9 @@ function mou(dt: number): void {
   if (entra) {
     const cop = 0.5 + 0.5 * Math.sin(e.t * 4);                                                                // entra a cops
     e.h = Math.min(1.25, e.h + dt * (e.tapada ? 0.025 : 0.1 * cop));
-    if (e.fase === 'cursa' || e.fase === 'roda') { const n = e.h > 1.1 ? 4 : e.h > 0.75 ? 3 : e.h > 0.42 ? 2 : 1; if (n > e.compta && !veus.parlant) { e.compta++; C(('ha-n' + e.compta) as Linia); }      // (1878: un tram darrere l'altre, que si no podia començar per «quinze»)
+    if (e.fase === 'cursa' || e.fase === 'roda') { const n = e.h > 1.1 ? 4 : e.h > 0.75 ? 3 : e.h > 0.42 ? 2 : 1; if (n > e.compta && veus.totCallat) { e.compta++; C(('ha-n' + e.compta) as Linia); }      // (1878: un tram darrere l'altre, que si no podia començar per «quinze»)
       // (1782) si la Vet triga: el llum del casc falla, l'Iri perd el compte, i al final no contesta. No es perd res, però la trobada ho recorda
-      if (e.compta >= 4 && e.tard < 3 && !veus.parlant && (e.tardT += dt) > [9, 21, 34][e.tard]) C((['ha-n5', 'ha-n6', 'ha-n7'] as const)[e.tard++]); }
+      if (e.compta >= 4 && e.tard < 3 && veus.totCallat && (e.tardT += dt) > [9, 21, 34][e.tard]) C((['ha-n5', 'ha-n6', 'ha-n7'] as const)[e.tard++]); }
   }
   const passat = e.fase === 'nivell' || e.fase === 'final' || e.fase === 'paper' || e.fase === 'surt', tancat = passat || e.fase === 'bomba';
   if (passat) e.h = Math.max(0.03, e.h - dt * 0.05);

@@ -220,7 +220,7 @@ async function parla(): Promise<void> {
 type Travessa = 'calma' | 'vent' | 'barri' | 'tempesta';
 const TORNA: Record<Travessa, [number, number, number]> = { calma: INICIS.serveis, vent: INICIS.torna4, barri: INICIS.torna4, tempesta: INICIS.canal4 }, TITOL: Record<Travessa, 'cabal' | 'barri' | 'surt'> = { calma: 'cabal', vent: 'surt', barri: 'barri', tempesta: 'surt' };
 async function surtFora(f: Travessa): Promise<void> {
-  ocupada = true; so.cop(200, 0.8, 0.5); negre = true; await espera(1); while (veus.parlant) await espera(0.1); acabat = true;
+  ocupada = true; so.cop(200, 0.8, 0.5); negre = true; await espera(1); while (!veus.totCallat) await espera(0.1); acabat = true;
   if (!DESA) { passaA(TITOL[f], segueixProva(f === 'barri' ? 'barri&part' : `cabalfora=${f}&part`)); return; }
   desaTerminal({ v: 1, e: JSON.parse(JSON.stringify(e)), fet: [...fet], iri: { pos: TORNA[f], rumb: f === 'vent' ? -Math.PI / 2 : Math.PI / 2 } });
   if (f === 'barri') { desaFora('barri', { v: 1, e: {}, fet: [] }); posaZona('barri'); passaA('barri', location.pathname); return; }
@@ -309,9 +309,9 @@ function arriba(z: Zona): void {
   if (e.fase === 'serveis' && z === 'passadis') un('soroll', () => { crida(); void veus.comenta('te-mg1', 'te-mg1-v').then(() => { if (zonaAra === 'passadis' && !ocupada) C('te-soroll'); }); });      // (1792) la busquen: aquí, amb vent, a comptadors, al barri, a la tempesta i al moll
   if (e.fase === 'serveis' && z === 'lavabo' && !ocupada) un('primera', () => void primeraRadio());
   if (z === 'canal' && e.radio) un('canal', () => C('te-c1', 'te-c-raco'));
-  if (z === 'comptadors' && e.sirena && e.aigua && !e.revisio && !ocupada && sup.t < 0 && !veus.parlant) un('dos', () => void (async () => { ocupada = true; await veus.diu('te-dos', 'te-i-puja', e.registre ? 'te-v-puja' : 'te-v-puja0'); if (DECISIO('bomba-rodet') && llanterna) { await veus.diu('te-b-rodet', 'te-b-rodet-v'); ocupada = false; supervisor(); } ocupada = false; })());      // (1778) l'aigua que puja, abans que la Vet tingui pressa
-  if (z === 'taller' && e.taller && !ocupada && !veus.parlant && !fet.has('roda') && bruna.pos.x > 18.2) void miraRoda();
-  if (z === 'comptadors' && llanterna && e.radio && !e.revisio && bruna.pos.x > 43.5 && !ocupada && sup.t < 0 && !veus.parlant) un('amaga', () => C('te-amaga'));      // (1674) abans que li faci falta
+  if (z === 'comptadors' && e.sirena && e.aigua && !e.revisio && !ocupada && sup.t < 0 && veus.totCallat) un('dos', () => void (async () => { ocupada = true; await veus.diu('te-dos', 'te-i-puja', e.registre ? 'te-v-puja' : 'te-v-puja0'); if (DECISIO('bomba-rodet') && llanterna) { await veus.diu('te-b-rodet', 'te-b-rodet-v'); ocupada = false; supervisor(); } ocupada = false; })());      // (1778) l'aigua que puja, abans que la Vet tingui pressa
+  if (z === 'taller' && e.taller && !ocupada && veus.totCallat && !fet.has('roda') && bruna.pos.x > 18.2) void miraRoda();
+  if (z === 'comptadors' && llanterna && e.radio && !e.revisio && bruna.pos.x > 43.5 && !ocupada && sup.t < 0 && veus.totCallat) un('amaga', () => C('te-amaga'));      // (1674) abans que li faci falta
   if (z === 'hangar' && e.porta && bruna.pos.x > 92.6) un('hangar', () => C('te-h1'));
 }
 
