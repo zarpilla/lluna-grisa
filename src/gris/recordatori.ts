@@ -20,7 +20,7 @@ const GRUPS: Record<string, string[]> = {
   valvula: ['poble', 'gota', 'casa', 'escala', 'trapa', 'bomba', 'bombaQuieta', 'bombaQuieta0', 'provaBomba', 'tub', 'clau', 'aixeta', 'afluixa'],
   torna: ['surt', 'torna', 'biciTorna'],
   antena: ['antena', 'entra', 'purga', 'palanca', 'plat'],
-  escola: ['escola', 'biciEscola', 'portaAula', 'finestraAula', 'comportes', 'desguas', 'gomaAula'],
+  escola: ['escola', 'portaEscola', 'biciEscola', 'portaAula', 'finestraAula', 'comportes', 'desguas', 'gomaAula'],
   tapa: ['tapa'],
   desguas: ['desguasPresa', 'desPalanca', 'desIguala', 'desObre'],
   porta: ['portaPresa', 'portaRoda', 'barcaEscala', 'barcaPuja', 'barca', 'barcaSec'],

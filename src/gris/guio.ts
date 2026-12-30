@@ -848,7 +848,7 @@ export class Guio {
     if (E.corre) return { text: 'buidaAula', on: null };
     if (this.vist.has('portaAula') && !this.vist.has('escola') && !E.roda) return { text: 'finestraAula', on: this.l.poble.escola };
     if (this.vist.has('portaAula') || E.roda) return E.comporta.horts ? { text: 'desguas', on: ES.volant } : { text: 'comportes', on: ES.horts };
-    return this.valBici(p, ES.centre) ? { text: 'biciEscola', on: this.bici.on } : { text: 'escola', on: (Math.hypot(p.x - ES.centre.x, p.z - ES.centre.z) > 60 ? this.capAlPoble(p) : null) ?? this.aPorta(p) };
+    return this.valBici(p, ES.centre) ? { text: 'biciEscola', on: this.bici.on } : { text: this.vist.has('escola') || this.vist.has('portaAula0') ? 'portaEscola' : 'escola', on: (Math.hypot(p.x - ES.centre.x, p.z - ES.centre.z) > 60 ? this.capAlPoble(p) : null) ?? this.aPorta(p) };
   }
 
   // ---- La casa ----
