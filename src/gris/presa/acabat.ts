@@ -32,6 +32,10 @@ export class AcabatSales {
   readonly peus = uniform(new THREE.Vector3(0, -99, 0));
   /** Quanta llum fan els llums (0 apagats, 1 encesos). */
   readonly forca = uniform(1);
+  /** Quanta llum fa la consola de la cabina (cisterna, models/proa.py): cuita a part i en color, no s'apaga amb els llums del sostre. */
+  readonly consola = uniform(1);
+  /** Els tubs del sostre: 0, apagats (amb `forca` baixa, encara es veien blancs). */
+  readonly tubs = uniform(1);
   /** (1672) Un factor de llum propi de les sales (per exemple, bassals sota els llums), si n'hi ha. */
   zones?: THREE.Node<"float">;
   /** El mateix, per als difusors dels llums. */
@@ -65,14 +69,16 @@ export class AcabatSales {
     this.fonts = info.llums ?? []; this.guany = info.guany;
     // l'ombra de l'Iri: una taca tova sota els peus, més com més a prop del terra
     const d = positionWorld.sub(this.peus), ombra = sub(1, smoothstep(0.75, 0.1, length(d.xz)).mul(smoothstep(0.7, 0.05, d.y.abs())).mul(0.55)); this.ombra = ombra;
+    const extra = new Map(await Promise.all(this.atles.filter((n) => info.extra?.[n]).map(async (n) => [n, await tex(n + '_c', false)] as const)));
     this.atles.forEach((n, i) => {
       const o = nodes.get(n); if (!o) return;
       const l = texture(ts[i * 2 + 1], uv()).r, m = new THREE.MeshBasicNodeMaterial();
-      m.colorNode = texture(ts[i * 2], uv()).rgb.mul(gra()).mul(l.mul(l).div(info.guany[n] as number)).mul(((c) => vec3(c.r, c.g, c.b))(this.tons[n] ?? LLUM)).mul(this.forca).mul(this.zones ? ombra.mul(this.zones) : ombra);
+      const llum: any = l.mul(l).div(info.guany[n] as number).mul(((c) => vec3(c.r, c.g, c.b))(this.tons[n] ?? LLUM)).mul(this.forca), c: any = extra.has(n) ? texture(extra.get(n)!, uv()).rgb : null;
+      m.colorNode = texture(ts[i * 2], uv()).rgb.mul(gra()).mul(c ? llum.add(c.mul(c).div(info.extra[n] as number).mul(this.consola)) : llum).mul(this.zones ? ombra.mul(this.zones) : ombra);
       o.material = m; this.grup.add(o); this.malles[n] = { malla: o, color: ts[i * 2] };
     });
     const dif = nodes.get('difusors');
-    if (dif) { const m = new THREE.MeshBasicNodeMaterial(); m.colorNode = vec3(LLUM.r, LLUM.g, LLUM.b).mul(float(5)).mul(this.forca).mul(this.zonesDif ?? float(1)); dif.material = m; this.grup.add(dif); }
+    if (dif) { const m = new THREE.MeshBasicNodeMaterial(); m.colorNode = vec3(LLUM.r, LLUM.g, LLUM.b).mul(float(5)).mul(this.forca).mul(this.tubs).mul(this.zonesDif ?? float(1)); dif.material = m; this.grup.add(dif); }
     this.posa(true);
   }
 

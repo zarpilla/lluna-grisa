@@ -50,6 +50,8 @@ def atles_de(x, y, z, grup):
 ATLES = {'baix': [], 'mig': [], 'dalt': [], 'pista': []}
 DIFUSORS = []      # el vidre dels llums: no es cou, el joc el fa brillar
 MIDES = {'baix': 4096, 'mig': 4096, 'dalt': 4096, 'pista': 4096}      # el color; la llum, la meitat
+PES = {}           # material → quants texels té, respecte dels altres (desplega); si no hi és, segons cap on mira
+EXTRA = {}         # atles → una funció(malla, mida) que en cou una altra llum a part (proa.py) i en torna el guany
 LLUMS = []          # (x, y, z, ample, fons, potència): els llums de sostre; el joc no els fa servir (són cuits)
 
 
@@ -914,7 +916,7 @@ def desplega(o, marge=.0008):
     bpy.ops.uv.select_all(action='SELECT'); bpy.ops.uv.average_islands_scale(); bpy.ops.object.mode_set(mode='OBJECT')
     d, uvd = o.data, o.data.uv_layers['bake'].data; nm = [q.material.name for q in o.material_slots]
     for p_ in d.polygons:
-        k = 2.2 if nm[p_.material_index] in ('manega', 'llauto') else .45 if nm[p_.material_index] == 'sostre' or p_.normal.z < -.7 else .55 if p_.normal.y > .7 else 1.
+        k = PES[nm[p_.material_index]] if nm[p_.material_index] in PES else 2.2 if nm[p_.material_index] in ('manega', 'llauto') else .45 if nm[p_.material_index] == 'sostre' or p_.normal.z < -.7 else .55 if p_.normal.y > .7 else 1.
         if k != 1:
             for l in p_.loop_indices: uvd[l].uv *= k
     bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.select_all(action='SELECT')
@@ -958,7 +960,7 @@ def cou():
     for nom, objs in ATLES.items(): units[nom] = o = C.uneix(objs, nom); desplega(o)
     # amb NOMES s'hi empelten malles del glb que hi ha: si està comprimit (npm run build), surt un fitxer malmès
     if NOMES: subprocess.run(['node', os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'eines', 'comprimeix.mjs'), '--desfes', os.path.basename(os.path.normpath(OUT)) + '/sales'], check=True)
-    vell = json.load(open(os.path.join(OUT, 'llum.json')))['guany'] if NOMES else {}
+    info = json.load(open(os.path.join(OUT, 'llum.json'))) if NOMES else {}; vell, extra = info.get('guany', {}), info.get('extra', {})
     for nom, o in units.items():
         if NOMES and nom not in NOMES: guany[nom] = vell[nom]; print('es queda', nom, flush=True); continue
         d = MIDES[nom] // (4 if RAPID else 1)
@@ -970,13 +972,14 @@ def cou():
         y = np.clip(a * g_, 0, 1) ** .5; im = bpy.data.images.new(nom + '_l', d // 2, d // 2); im.colorspace_settings.name = 'sRGB'
         im.pixels.foreach_set(np.stack([y, y, y, np.ones_like(y)], 2).astype(np.float32).ravel()); C.desa(im, nom + '_l.webp', 93)
         print('llum', nom, 'mitjana', float(a[a > 0].mean()), 'guany', g_, flush=True)
-    json.dump({'guany': guany, 'llums': LLUMS}, open(os.path.join(OUT, 'llum.json'), 'w'))
+        if nom in EXTRA: extra[nom] = EXTRA[nom](o, d)
+    json.dump({'guany': guany, 'llums': LLUMS, **({'extra': extra} if extra else {})}, open(os.path.join(OUT, 'llum.json'), 'w'))
     dif = C.uneix(DIFUSORS, 'difusors'); nu = bpy.data.materials.new('nu'); tots = list(units.values()) + [dif]
     bpy.ops.object.select_all(action='DESELECT')
     for o in tots:
         o.data.materials.clear(); o.data.materials.append(nu); o.select_set(True)
         for q in [q for q in o.data.uv_layers if q.name != 'bake']: o.data.uv_layers.remove(q)
-        for at in [at.name for at in o.data.attributes if at.name in ('sol', 'loc')]: o.data.attributes.remove(o.data.attributes[at])
+        for at in [at.name for at in o.data.attributes if at.name in ('sol', 'loc', 'sy')]: o.data.attributes.remove(o.data.attributes[at])
     glb = os.path.join(OUT, 'sales.glb'); vell = llegeix_glb(glb) if NOMES else None
     bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, 'sales.glb'), export_format='GLB', use_selection=True, export_yup=True, export_materials='EXPORT', export_animations=False)
     if NOMES: empelta(vell, llegeix_glb(glb), glb, [n for n in units if n not in NOMES])

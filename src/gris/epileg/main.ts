@@ -19,6 +19,7 @@ import { Musica } from '../musica';
 import { T, Veus } from '../veus';
 import { esperaTitol, partSeguent, vesA } from '../part';
 import { acabatPeces, feSales } from '../cisterna/sales';
+import { LLOCS, davant, marc, paret } from '../cisterna/proa';
 import { Banderola } from '../hangar/banderola';
 import { carregaPeces } from '../peces';
 import { decidit, desaTemps, ombraVista } from '../desa';
@@ -45,20 +46,24 @@ window.addEventListener('resize', () => { camera.aspect = innerWidth / innerHeig
 
 const ambient = new THREE.HemisphereLight(0xdfe4ea, 0x5a5148, 0.85), focus = new THREE.SpotLight(0xffe6c4, 52, 16, 1.05, 0.85, 1.6), omple = new THREE.PointLight(0xc9dcf0, 12, 18, 1.5);
 focus.castShadow = true; focus.shadow.mapSize.set(1024, 1024); focus.shadow.bias = -0.0006; focus.shadow.normalBias = 0.02; scene.add(ambient, focus, focus.target, omple);
-const art = new AcabatSales(scene, caixes, 'cisterna', ['cantimplora', 'manega', 'nimbus'], { nimbus: new THREE.Color(0.92, 0.95, 1) }); if (!Q.has('gris')) { await art.inicia(renderer); await acabatPeces(art, s); }
+const art = new AcabatSales(scene, caixes, 'cisterna', ['proa', 'cantimplora', 'manega', 'nimbus'], { nimbus: new THREE.Color(0.92, 0.95, 1) }); if (!Q.has('gris')) { await art.inicia(renderer); await acabatPeces(art, s); }
 
 // ---- Les dues: la Vet, i l'Iri, ja sense el casc ----
 const atm = { solDir: uniform(V(0.2, 0.9, 0.4).normalize()), solColor: uniform(new THREE.Color(1, 0.9, 0.75)), horitzo: uniform(new THREE.Color('#8d98a0')), zenit: uniform(new THREE.Color('#3c4248')) } as never;
 const vet = new Bruna(mon, 'vet'), iri = new Bruna(mon, 'iri-real');
 await vet.inicia(scene, V(66, 0.05, 2.75)); await iri.inicia(scene, V(67.4, 0.05, 3.25)); vet.aDins = iri.aDins = true; vet.rumb = iri.rumb = Math.PI / 2;
 await new VetReal().inicia(vet, atm, renderer); await new IriReal().inicia(iri, atm, renderer);
-// la banderola de la plaça (la de la corda i de la reixa): a la mà de l'Iri, molla, fins que la penja de punta a punta de la finestra de la cabina
+// la banderola de la plaça (la de la corda i de la reixa): a la mà de l'Iri, molla, fins que la penja a la cabina, de costella a costella, per davant de dues finestres
 const banderolaR = new Banderola(9), banderola = banderolaR.mesh; scene.add(banderola); banderolaR.aire.value = 0.2;
-/** On és la banderola: a la mà (null), estirada d'un cantó de la finestra a la mà, o penjada. */
+/** On és la banderola: a la mà (null), estirada d'una costella a la mà, o penjada. */
 let banderolaDe: THREE.Vector3 | null = null, banderolaA: THREE.Vector3 | null = null;
-const FIN_E = V(-39.4, 2.5, 0.08), FIN_D = V(-36.4, 2.5, 0.08);
+/** L'escena de la finestra, davant de la costella que hi ha entre les dues finestres (cisterna/proa.ts): x a la dreta de qui mira cap a fora, z cap endins (la consola n'ocupa el primer metre). */
+const COSTELLA = 7.6, MARC = marc(COSTELLA), F = (x: number, y: number, z: number) => V(x, y, z).applyMatrix4(MARC), dF = (x: number, z: number) => { const v = V(x, 0, z).transformDirection(MARC); return Math.atan2(v.x, v.z); };
+const enganxa = (c: number) => paret(c, 2.5).lerp(davant(c, 1.4, 2.5), 0.14), FIN_E = enganxa(COSTELLA + 1.4), FIN_D = enganxa(COSTELLA - 1.4);
+// la Grisa, a l'alçada dels ulls i de cara a l'escena
+s.proa.llunaA(5); s.proa.fora.rotation.y = -0.43;
 // la llum de la lluna, per la finestra: només al final, a les cares
-const lluna = new THREE.SpotLight(0xcfdcff, 0, 9, 0.95, 1, 1.4); lluna.position.set(-37.9, 2.15, 0.2); lluna.target.position.set(-37.9, 1.35, 1.8); scene.add(lluna, lluna.target);
+const lluna = new THREE.SpotLight(0xcfdcff, 0, 9, 0.95, 1, 1.4); lluna.position.copy(F(0, 2.15, 0.35)); lluna.target.position.copy(F(0, 1.35, 1.8)); scene.add(lluna, lluna.target);
 // el rodet: tret a la part 2 (cisterna/main.ts); la Vet l'hi torna a posar
 /** La peça de la bomba que la Vet va treure a la part 2 (desa.ts): el rodet, o el filtre. */
 const PECA = (decidit('bomba-filtre') || Q.getAll('decisio').includes('bomba-filtre')) && !decidit('bomba-rodet') ? 'filtre' : 'rodet';
@@ -68,11 +73,13 @@ const COSA = (['cullera', 'sabata', 'pissarra'] as const).find((c) => decidit(`c
 
 const cosa = COSA && !Q.has('gris') ? (await carregaPeces('coses', 'coses', [COSA]))[COSA] : null;
 if (cosa) {
-  cosa.position.set(-39.7, 0.8865, 0.85); cosa.rotation.set(0, 0.35, 0); (cosa.material as THREE.MeshStandardNodeMaterial).color.setScalar(0.6); scene.add(cosa);
-  // l'ombra de contacte: la taula és cuita i no en rep
+  // al tros llis de la consola, que fa pendent
+  const lloc = new THREE.Matrix4().multiplyMatrices(MARC, new THREE.Matrix4().makeRotationX(0.228)).setPosition(davant(7.61, 0.7, 0.864)).multiply(new THREE.Matrix4().makeRotationY(0.35));
+  cosa.applyMatrix4(lloc); (cosa.material as THREE.MeshStandardNodeMaterial).color.setScalar(0.6); scene.add(cosa);
+  // l'ombra de contacte: la consola és cuita i no en rep
   const cv = document.createElement('canvas'); cv.width = cv.height = 64; const g = cv.getContext('2d')!, d = g.createRadialGradient(32, 32, 4, 32, 32, 32); d.addColorStop(0, 'rgba(0,0,0,.85)'); d.addColorStop(0.55, 'rgba(0,0,0,.6)'); d.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = d; g.fillRect(0, 0, 64, 64);
   const mida = new THREE.Box3().setFromBufferAttribute(cosa.geometry.attributes.position as THREE.BufferAttribute).getSize(V(0, 0, 0)), o = new THREE.Mesh(new THREE.PlaneGeometry(mida.x * 1.1 + 0.09, mida.z * 1.1 + 0.09).rotateX(-Math.PI / 2), new THREE.MeshBasicNodeMaterial({ map: new THREE.CanvasTexture(cv), transparent: true, depthWrite: false }));
-  o.position.set(-39.7, 0.8868, 0.85); o.rotation.y = 0.35; scene.add(o);
+  o.applyMatrix4(new THREE.Matrix4().makeTranslation(0, 0.0004, 0).multiply(lloc)); scene.add(o);
 }
 
 // ---- La càmera: un pla quiet que es mou a poc a poc cap a un altre ----
@@ -101,8 +108,8 @@ function recull(): Linia[][] {
   return tres;
 }
 
-/** A la cabina, a la ràdio: el pla general, i la cara d'una, vista des de la taula. */
-const taula = () => { posa(V(-38.6, 2.2, 5.6), V(-40.6, 1.25, 1.2)); fov(55); omple.intensity = 12; s.llumRadio.intensity = 3; };
+/** A la cabina, a la ràdio: el pla general, i la cara d'una, vista des de la consola. */
+const taula = () => { posa(V(-34.4, 2.2, 5.5), V(-36.4, 1.25, 1.2)); fov(55); omple.intensity = 12; s.llumRadio.intensity = 3; };
 const cara = (b: Bruna) => { const x = b === vet ? 0.55 : -0.6; posa(V(b.pos.x + x, 1.56 * b.mida, b.pos.z - 1.2), V(b.pos.x - x * 0.25, 1.45 * b.mida, b.pos.z)); fov(42); omple.intensity = 2.5; focus.intensity = 20; s.llumRadio.intensity = 0.5; };      // (la llumeta verda, tan a prop, li tenyia la cara)
 
 async function escena(): Promise<void> {
@@ -119,9 +126,9 @@ async function escena(): Promise<void> {
   await veus.diu('ep-r1'); await espera(0.8);
   // 4 · El Moll 7, a la ràdio de la cabina
   negre = true; await espera(0.9);
-  vet.teletransporta(V(-41.2, 0.05, 2.15)); vet.rumb = Math.PI; iri.teletransporta(V(-39.2, 0.05, 2.6)); gira(iri, V(-41.2, 1.4, 1.0));
-  s.llumRadio.intensity = 3; posa(V(-38.6, 2.2, 5.6), V(-40.6, 1.25, 1.2)); await espera(0.3); negre = false; await espera(0.8);
-  // (1658) amb les cares: el pla general quan parla la ràdio, i des de la taula quan parla una de les dues
+  vet.teletransporta(V(LLOCS.radio.x, 0.05, 2.1)); vet.rumb = Math.PI; iri.teletransporta(V(LLOCS.radio.x + 2, 0.05, 2.55)); gira(iri, LLOCS.radio);
+  taula(); await espera(0.3); negre = false; await espera(0.8);
+  // (1658) amb les cares: el pla general quan parla la ràdio, i des de la consola quan parla una de les dues
   await veus.diu('ep-m1'); cara(vet); await veus.diu('ep-m2'); cara(iri); await veus.diu('ep-m3'); await espera(0.6); cara(vet); await veus.diu('ep-m4'); await espera(1.8); cara(iri); await espera(1.2); taula(); await veus.diu('ep-m5'); await espera(1.2);      // (1780) primer, que hi són totes; l'aigua, després
  
   // (gir del 2026-12-23) la bomba de la part 2, que la Confraria ha pagat d'una manera o d'una altra
@@ -129,29 +136,29 @@ async function escena(): Promise<void> {
   await veus.diu('ep-m41'); await espera(0.8);      // (1787) sospiten, i no en trauran res
   // (gir del 2026-12-23) el que s'ha decidit pel camí: tres coses com a molt, les que pesen més
   for (const l of recull()) {
-    if (cosa && l[0] === 'ep-d-cosa') { posa(V(-39.42, 1.2, 1.42), V(-39.72, 0.92, 0.84)); omple.intensity = 0.7; }      // (de prop: la cosa de la pila, damunt de la taula; el llum que va amb la càmera, tan a prop, la rentava)
+    if (cosa && l[0] === 'ep-d-cosa') { posa(F(0.3, 1.2, 1.32), F(0, 0.9, 0.69)); omple.intensity = 0.7; }      // (de prop: la cosa de la pila, damunt de la consola; el llum que va amb la càmera, tan a prop, la rentava)
     if (cosa && l[0] === 'ep-d-cosa') await veus.diu(...l);
     else for (const id of l) { const qui = T.linies[id][0]; if (qui === 'iri') cara(iri); else if (qui === 'vet') cara(vet); else taula(); await veus.diu(id); }
     await espera(0.5);
   }
-  // 5 · Les dues meitats: l'Iri penja la banderola de punta a punta de la finestra (per la finestra, la Gris i el raig de la Draga)
-  taula(); mouCamera(V(-37.9, 1.6, 5.0), V(-37.9, 1.85, 0.3));
-  void camina(vet, V(-38.0, 0.05, 2.0)); await camina(iri, V(-39.1, 0.05, 0.7)); iri.rumb = Math.PI;
+  // 5 · Les dues meitats: l'Iri penja la banderola de costella a costella (per les finestres, la Grisa i el raig de la Draga)
+  taula(); mouCamera(F(0, 1.6, 4.9), F(0, 1.85, 0.3));      // (la Vet passa davant i s'espera a un costat, que no es creuin)
+  void camina(vet, F(-1.5, 0.05, 2.95)).then(() => gira(vet, F(0, 1.8, 0))); await camina(iri, davant(COSTELLA + 1.4, 1.45, 0.05)); iri.rumb = dF(0, -1);
   iri.allarga(FIN_E); await espera(0.45); banderolaDe = FIN_E.clone(); so.cop(500, 0.12, 0.15); await espera(0.6);
-  gira(vet, V(-37.9, 1.8, 0)); await camina(iri, V(-36.7, 0.05, 0.7)); iri.rumb = Math.PI;
+  await camina(iri, davant(COSTELLA - 1.4, 1.45, 0.05)); iri.rumb = dF(0, -1);
   iri.allarga(FIN_D); await espera(0.45); banderolaA = FIN_D.clone(); so.cop(560, 0.12, 0.15); await espera(1.2);
   // 6 · Les cares: es giren l'una cap a l'altra, i la llum de la lluna (el pla, des de la finestra)
-  void camina(vet, V(-38.3, 0.05, 1.6)); await camina(iri, V(-37.5, 0.05, 1.6));
-  vet.rumb = Math.PI; iri.rumb = Math.PI; await espera(1.2);
+  const vaVet = camina(vet, F(-0.4, 0.05, 1.6)); await camina(iri, F(0.4, 0.05, 1.6)); await vaVet;
+  vet.rumb = iri.rumb = dF(0, -1); await espera(1.2);
   // (1794) mirant el raig: què és, a qui fa mal i com s'atura, dit sencer, que s'entengui sense haver jugat a Vesper
-  posa(V(-37.9, 1.62, 3.9), V(-37.9, 1.8, 0.3)); fov(50); await veus.diu('ep-x1', 'ep-x2'); await espera(0.4); await veus.diu('ep-x3'); await espera(0.6);
-  lluna.intensity = 26; iri.rumb = Math.atan2(-0.88, -0.47); posa(V(-37.9, 1.6, 0.3), V(-37.9, 1.48, 1.6)); fov(50); await espera(0.6);
-  await veus.diu('ep-x4'); await espera(0.5); await veus.diu('ep-f1'); vet.rumb = Math.atan2(0.88, -0.47); await espera(0.5);
+  posa(F(0, 1.62, 3.9), F(0, 1.8, 0.3)); fov(50); await veus.diu('ep-x1', 'ep-x2'); await espera(0.4); await veus.diu('ep-x3'); await espera(0.6);
+  lluna.intensity = 11; omple.intensity = 1.5; iri.rumb = dF(-0.88, -0.47); posa(F(0, 1.6, 0.35), F(0, 1.48, 1.6)); fov(50); focus.intensity = 34; await espera(0.6);
+  await veus.diu('ep-x4'); await espera(0.5); await veus.diu('ep-f1'); vet.rumb = dF(0.88, -0.47); await espera(0.5);
   await veus.diu('ep-f2'); await espera(0.7); await veus.diu('ep-f3'); await espera(0.5); await veus.diu('ep-f4'); await espera(0.3);
-  vet.allarga(iri.pos.clone().add(V(-0.13, 1.38, 0.02))); await espera(1.6); vet.rumb = Math.atan2(0.88, -0.47); await espera(1.2);
+  vet.allarga(iri.pos.clone().add(V(-0.13, 1.38, 0.02).transformDirection(MARC).multiplyScalar(1.386))); await espera(1.6); vet.rumb = dF(0.88, -0.47); await espera(1.2);
   // 7 · La pausa: totes dues tornen a mirar per la finestra, la càmera recula a poc a poc i entra la música (sense ningú que parli)
-  posa(V(-37.9, 1.55, 3.0), V(-37.9, 1.75, 0.3)); fov(55); vet.rumb = iri.rumb = Math.PI; lluna.intensity = 14;
-  mouCamera(V(-37.9, 1.62, 5.4), V(-37.9, 1.8, 0.3));
+  posa(F(0, 1.55, 3.0), F(0, 1.75, 0.3)); fov(55); vet.rumb = iri.rumb = dF(0, -1); lluna.intensity = 14; omple.intensity = 12;
+  mouCamera(F(0, 1.62, 5.2), F(0, 1.8, 0.3));
   ambientM = 'vall'; temaAra = true; posaMusica(); musica.posaVolum(1.25);
   await espera(8);
   // 8 · A la vall, sense targeta ni clic: el pla de la teulada, i els crèdits per sobre (volta.ts; 1572)
@@ -159,7 +166,7 @@ async function escena(): Promise<void> {
   partSeguent('surt'); vesA(location.pathname + '?inici=negada-vol&tros=epileg');
 }
 
-(window as any).__epileg = { vet, iri, veus, camera, scene, s, banderolaR, lluna };
+(window as any).__epileg = { vet, iri, veus, camera, scene, s, banderolaR, lluna, F, posa: (p: THREE.Vector3, m: THREE.Vector3) => posa(p, m) };
 await escalfa(renderer, scene, () => quadreGrafic.prepara(), () => quadreGrafic.pinta());
 await esperaTitol();      // (2026-12-24) la targeta «La Cantimplora · totes dues», una estona a la vista
 el('portada').remove(); el('foscor').style.transition = 'opacity .8s';
@@ -185,7 +192,7 @@ await renderer.setAnimationLoop(() => {
   camera.lookAt(cap);
   // la llum: un focus de sostre damunt de les dues, i el d'omplir a la càmera
   const m = vet.pos.clone().lerp(iri.pos, 0.5); focus.position.lerp(V(m.x + 0.8, 3.0, m.z + 0.8), 1 - Math.exp(-dt * 4)); focus.target.position.set(m.x, 0.6, m.z);
-  omple.position.copy(camera.position); art.peus.value.copy(vet.pos);
+  s.proa.pas(1); omple.position.copy(camera.position); art.peus.value.copy(vet.pos);
   el('foscor').classList.toggle('negre', negre); el('foscor').classList.toggle('fora', !negre);
   musica.actualitza(false);
   so.ambient(dt, { vent: 0, dins: true, bomba: vet.pos.x < 0 && vet.pos.x > -10 ? 0.6 : 0, radio: vet.pos.x < -32 ? 0.4 : 0, aigua: vet.pos.x > 2 ? 0.7 : 0, motor: 0.3, passes: Math.hypot(vet.vel.x, vet.vel.z) });

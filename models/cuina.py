@@ -241,7 +241,8 @@ def torn(u, y, v, perfil, mat, n=28, eix=None, on=None, tapa=True):
 
 def tub(punts, r, mat, on=None, rodo=.06, n=14):
     cu = bpy.data.curves.new('tub', 'CURVE'); cu.dimensions = '3D'; cu.bevel_depth = r; cu.bevel_resolution = 4; cu.use_fill_caps = True; sp = cu.splines.new('POLY'); Q = [P(*p) for p in punts]; pts = [Q[0]]
-    for A, B, C in zip(Q, Q[1:], Q[2:]):      # els colzes, arrodonits
+    if not rodo: pts += Q[1:-1]; cu.bevel_resolution = 2      # una corba que ja és suau, tal com ve i amb menys cares
+    for A, B, C in zip(Q, Q[1:], Q[2:]) if rodo else ():      # els colzes, arrodonits
         a, c = (A - B), (C - B); ra = min(rodo, a.length / 2, c.length / 2); p0, p1 = B + a.normalized() * ra, B + c.normalized() * ra
         pts += [p0.lerp(B, t).lerp(B.lerp(p1, t), t) for t in [k / 6 for k in range(7)]]
     pts.append(Q[-1]); sp.points.add(len(pts) - 1)

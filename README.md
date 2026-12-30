@@ -346,7 +346,7 @@ agafar la barca), plaça, teulada de l'escola i raig. `&tros=porta` comença amb
 ## La part 5, l'epíleg «Setze» (`?inici=epileg`)
 
 Una escena sense res a fer, a `src/gris/epileg/main.ts`, a la Cantimplora de la part 2 (`cisterna/sales.ts`, amb el seu acabat): totes dues entren per la
-mànega, la Kessel fa l'última broma (a negre), la Vet torna a posar el rodet, el Moll 7 a la ràdio, l'Iri penja la banderola a la finestra de la cabina, i els
+mànega, la Kessel fa l'última broma (a negre), la Vet torna a posar el rodet, el Moll 7 a la ràdio, l'Iri penja la banderola a la cabina, de costella a costella per davant de dues finestres, i els
 crèdits (`ui.credits` a `ca.json`; hi ha d'haver els autors CC-BY de la roba). El botó «La vall» porta al pla final, `?inici=negada-vol&tros=epileg`:
 la barca a la teulada de l'escola, la corda de les banderoles i el raig, i «Fi».
 
@@ -393,8 +393,13 @@ les preguntes d'interfon). S'hi arriba amb el botó «Continua amb la Vet» del 
 - **El final:** escenes en una cabina amb una finestra pintada (`vistaFinal`), i la tria de baixar a buscar l'Iri o seguir el pla de vol.
 - `window.__cisterna` (`e`, `toca`, `prova.va`, `pista`…) serveix per jugar-la des de la consola. La partida sencera amb un bot dura uns 10 minuts
   sense llegir res; jugada de debò, n'hauria de fer uns 70 (guió).
+- **La cabina** (2026-12-30): a la proa, ovalada, amb finestres tot al voltant i la consola en ferradura. `models/proa.py` (el crida `cisterna.py`) en fa la
+  closca, la consola, la ràdio, la pantalla de la ruta i les butaques, a l'atles `proa`; la llum de la consola es cou a part i en color (`proa_c.webp`,
+  `extra` a `llum.json`), per això al pròleg, amb els llums del sostre apagats, només il·lumina ella (`art.consola`). `src/gris/cisterna/proa.ts` té la
+  mateixa planta i les mateixes mides (si es toca una, també l'altra), el que topa, el que es veu a fora, i els botons i les pantalletes que es mouen; on va
+  cada un ho escriu `proa.py` a `public/cisterna/llumets.json`. L'epíleg hi col·loca les escenes amb `marc(s)` i `davant(s, d, y)`.
 - **L'acabat** (tasca 1411): `models/cisterna.py` fa servir `models/sales.py` (el de la presa) amb els seus materials i llums, i cou
-  `public/cisterna/` (`npm run cisterna`, uns 4 minuts): tres atles, la Cantimplora (verd de vaixell i llum càlida), la mànega (lona i llums
+  `public/cisterna/` (`npm run cisterna`; només uns atles, `-- --nomes proa,cantimplora`): la cabina, a part (a dalt), la Cantimplora (verd de vaixell i llum càlida), la mànega (lona i llums
   petits) i Nimbus (panells nets i llum freda). Les caixes surten de `models/cisterna.json`, que fa `npx tsx models/caixes-cisterna.mts`
   sense navegador: s'ha de refer si canvien les caixes fixes de `cisterna/sales.ts`. Al joc el posa `AcabatSales` (`presa/acabat.ts`, amb la
   carpeta `cisterna`). La tecla **G** el compara amb les caixes grises, `?gris` les deixa grises, i al pròleg la llum cuita baixa.
