@@ -276,8 +276,10 @@ async function tapada(): Promise<void> {
   e.tapada = true; banderola.visible = true; ocupada = true; await L('ha-t1', 'ha-t2', 'ha-t3', 'ha-t4'); ocupada = false;
   e.fase = 'cursa'; await canvi('vet'); e.portaT = 0; C('ha-porta-k'); e.compta = 0;
 }
+/** Quant queda obert (m) sota la porta del pas del canal, segons `e.porta` (0–1); i si ja és massa baixa per passar-hi. */
+const OBERT = (p: number) => p < 0.85 ? 2.8 - p / 0.85 : 1.8 * (1 - (p - 0.85) / 0.15), baixa = (p: number) => p > 0.86;
 // si la porta s'ha tancat: la volta llarga, per la passera de dalt (temps, i l'aigua que puja)
-a('volta', 'vet', () => 'haVolta', s.LECTOR.clone().setX(92.6), () => e.fase === 'cursa' && e.porta >= 1 && actiu().pos.x > 92, () => void (async () => {
+a('volta', 'vet', () => 'haVolta', s.LECTOR.clone().setX(92.6), () => e.fase === 'cursa' && baixa(e.porta) && actiu().pos.x > 92, () => void (async () => {
   ocupada = true; await L('ha-porta-t'); negre = true; await espera(1.2); e.voltes++; vet.teletransporta(V(89.2, 0.05, 5)); vet.rumb = Math.PI / 2; snap = true; await espera(0.4); negre = false; ocupada = false;
 })(), 1.6);
 async function tancada(): Promise<void> {
@@ -425,7 +427,7 @@ function pista(): keyof typeof T.pistes | null {
     case 'purga': return 'ha-purga';
     case 'precinte': return 'ha-precinte';
     case 'tapa': return e.qui === 'iri' ? 'ha-reixa' : null;
-    case 'cursa': return e.porta >= 1 && actiu().pos.x > 92 ? 'ha-volta' : 'ha-cursa';
+    case 'cursa': return baixa(e.porta) && actiu().pos.x > 92 ? 'ha-volta' : 'ha-cursa';
     case 'roda': return 'ha-roda';
     case 'nivell': return 'ha-final';
     case 'paper': return 'ha-paper';
@@ -476,15 +478,15 @@ function mou(dt: number): void {
   // la Guarda 2 baixa del sostre al moll 2 i descarrega; les reixes del terra treuen aigua
   const g = s.guardes[1]; if (g) { g.visible = g2.baixa; g2.y = g2.baixa ? damp(g2.y, GUARDA_Y, 1.2, dt) : g2.y; g.position.y = g2.y; if (g2.descarrega && !cos2[0].isEnabled() && !(Math.abs(vet.pos.x - MOLLS[1]) < 2.2 && vet.pos.z > 3.5 && vet.pos.z < 11.5)) for (const c of cos2) c.setEnabled(true); }
   for (const r of REIXES) { const on = g2.descarrega && !tancat && ((e.t + r.fase) % 3.2) < 1.5; r.j.visible = on; r.j.scale.y = on ? 0.6 + Math.sin(e.t * 9 + r.fase) * 0.15 : 1; r.j.position.y = r.j.scale.y / 2; }
-  // la porta del pas del canal: es tanca a poc a poc (18 s) des que la Vet arrenca
+  // la porta del pas del canal: baixa a poc a poc des que la Vet arrenca fins just per damunt del seu cap, i als últims segons cau (OBERT); si ella és a sota, s'espera
   if (e.portaT < 0 && e.fase === 'cursa' && Math.hypot(vet.vel.x, vet.vel.z) > 0.5) e.portaT = 0;
   if (e.portaT >= 0 && e.fase === 'cursa') {
-    e.portaT += dt; e.porta = Math.min(1, e.portaT / 18);      // (18 s: la primera vegada s'hi ha d'arribar; 1518)
+    if (!(vet.pos.x > 91.4 && vet.pos.x < 92.6 && e.porta > 0.8 && !baixa(e.porta))) e.portaT += dt; const era = baixa(e.porta); e.porta = Math.min(1, e.portaT / 20); if (!era && baixa(e.porta)) so.cop(70, 0.5, 0.6);      // (17 s per passar-hi: la primera vegada s'hi ha d'arribar; 1518)
     // el timbre de la porta, cada cop més de pressa: se sent quant falta encara que no es vegi
     if (e.porta < 1 && (tic -= dt) <= 0) { tic = 0.25 + (1 - e.porta) * 0.75; so.cop(1500 + e.porta * 600, 0.05, 0.12); }
   }
   if (portaY0 === null) portaY0 = s.porta.mesh.position.y;
-  s.porta.mesh.visible = e.porta > 0; s.porta.mesh.position.y = portaY0 + (1 - e.porta) * 2.8; s.porta.solida(e.porta >= 1);
+  s.porta.mesh.visible = e.porta > 0; s.porta.mesh.position.y = portaY0 + OBERT(e.porta); s.porta.solida(baixa(e.porta));
   // la comporta del moll 4 (la reixa de l'aigua)
   const c = s.comportes[MOLL_IRI]; c.porta.position.y = damp(c.porta.position.y, e.oberta && !tancat ? 1.3 : 0.1, 3, dt);
   for (const c of [s.corrent.color, toC.value as THREE.Color]) c.set(pujant ? '#3f6a62' : '#2e4a45');
