@@ -152,6 +152,8 @@ export class Bruna {
     { const p = this.ossos.get('L Foot')!.getWorldPosition(new THREE.Vector3()), d = this.ossos.get('L Toe0')!.getWorldPosition(new THREE.Vector3()); this.peuAlt = p.y; this.peuLlarg = Math.hypot(d.x - p.x, d.z - p.z); this.peuCau = (d.y - p.y) / this.peuLlarg; }
     this.mixer = new THREE.AnimationMixer(g);
     for (const c of ['L', 'R']) for (const n of ['Thigh', 'Calf', 'Foot', 'Toe0']) { const o = this.ossos.get(`${c} ${n}`); if (o) this.cames.push({ o, q: o.quaternion.clone() }); }
+    // (1869) i l'esquena, el cap i els braços: si el clip està aturat (la mà a la clau de pas), el mixer no els torna a escriure, i el gir del cap se sumava a cada fotograma
+    for (const n of ['Spine', 'Spine1', 'Spine2', 'Neck', 'Head', ...['L', 'R'].flatMap((c) => ['Clavicle', 'UpperArm', 'Forearm', 'Hand'].map((k) => `${c} ${k}`))]) { const o = this.ossos.get(n); if (o) this.cames.push({ o, q: o.quaternion.clone() }); }
     for (const clip of gltf.animations) this.accions.set(clip.name, this.mixer.clipAction(clip));
     const corre = gltf.animations.find((c) => c.name === 'corre')!.clone(); corre.name = 'aire';
     this.accions.set('aire', this.mixer.clipAction(corre));
