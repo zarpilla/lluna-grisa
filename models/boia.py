@@ -98,7 +98,7 @@ def boia():
     rev((0, .37, z), [(.12, 0), (.12, .14), (.09, .16), (.09, .22), (.06, .24)], 'galva', on, 'y', 20, False)
     tubx([(0, .32, z), (0, .32, r - .4)], .055, 'galva', on, rodo=.01, n=12)
     rev((0, .6, z), [(.03, 0), (.03, .23), (0, .23)], 'acer', on, 'y', 12)
-    en(Matrix.Translation(P.V((0, .82, z))) @ R(-math.pi / 2, 'x')); roda_maniobra((0, 0, 0), .18, 'groc', on, 4); en(None)
+    en(Matrix.Translation(P.V((0, .82, z))) @ R(-math.pi / 2, 'x')); roda_maniobra((0, 0, 0), .18, 'groc', on, 4); en(None)      # (el joc se'n separa la roda pel lloc on és, per girar-la: src/gris/volant.ts, 1886)
     # el fanal: la pota, el braç, la gàbia (el llum de dins és de three) i el capell
     x, y, z = FANAL
     rev((x, .37, z), [(.11, 0), (.11, .03), (.06, .05), (.05, 1.4), (.06, 1.42)], 'galva', on, 'y', 16, False)

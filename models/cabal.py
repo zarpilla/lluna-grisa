@@ -186,6 +186,7 @@ def camp():
     # el quadre de les sirenes, i la comporta
     on = peca('petit', 'quadre'); caixa((0, 1.45, .1), (1.1, .9, .2), 'fosc', on, bis=.03); caixa((0, 1.72, .205), (.95, .2, .012), 'crema', on, bis=.004); lletra(txt('sirenesMoll'), (0, 1.72, .213), .085, 'negre', on); tubx([(.3, 1.05, .1), (.3, .0, .1)], .035, 'ferro', on)
     for k in range(5): x = -.36 + k * .18; disc((x, 1.5, .2), .04, .02, 'groc', on, n=16); lletra(str(k + 1), (x, 1.59, .207), .06, 'blanc', on); caixa((x, 1.27, .205), (.07, .2, .012), 'negre', on, bis=.003); caixa((x, 1.3, .25), (.028, .1, .1), 'taronja', on, R(-.5, 'x'), bis=.008)
+    # (la roda de la comporta, el joc la separa pel lloc on és, per girar-la: src/gris/volant.ts, 1886)
     on = peca('petit', 'comporta'); caixa((0, .5, 0), (.5, 1., .4), 'p_ferro', on, bis=.03); caixa((0, 1.15, .02), (.36, .4, .34), 'ferro', on, bis=.04); rev((0, 1.15, .18), [(.05, 0), (.05, .2)], 'acer', on, 'z', 14); anell((0, 1.15, .33), .33, .385, .05, 'taronja', on, 'z', 32); [caixa((0, 1.15, .355), (.68, .045, .03), 'taronja', on, R(PI * k / 3), bis=.008) for k in range(3)]; rev((0, 1.35, 0), [(.05, 0), (.05, 1.2), (0, 1.22)], 'acer', on, 'y', 12);
     # trastos contra les parets: bidons, i caixes amb una lona
     on = peca('camp', 'bidons'); rnd = random.Random(9)

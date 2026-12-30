@@ -110,12 +110,16 @@ export class Bruna {
   private gesto: { n: string; u: number; fase: 0 | 1 | 2; t: number; w: number; v: number; on: THREE.Vector3; talla: boolean; aguanta?: boolean } | null = null;
   /** (1674) Ajupida mentre sigui cert (amagar-se): el gest de collir de terra, aturat a baix i sense allargar la mà. */
   ajupida = false;
+  /** (1886) El que té a les mans (`agafat`) és tan baix que s'hi ha de quedar ajupida: ho diu `Mans` (gris/palanca.ts); les palanques, no, que pugen i baixen. */
+  agafaBaix = false;
   /** Estirar una corda amb les dues mans: `w` el pes (0 res), `on` on són les mans (al món) i `enrere` quant es tira el cos enrere (0–1). */
   readonly tiba = { w: 0, on: new THREE.Vector3(), enrere: 0 };
   /** Una cosa petita al palmell de les dues mans, una al costat de l'altra (`w`, 0–1), a `on`. On ha quedat el sot de les mans, `sot`. */
   readonly portant = { w: 0, on: new THREE.Vector3(), sot: new THREE.Vector3() };
   /** (1850) La mà dreta, que agafa una cosa petita que li donen: `on`, on es troben els dits i el polze (al món). La força, `w`, la mou qui ho fa servir. */
   readonly pinca = { w: 0, on: new THREE.Vector3() };
+  /** (1891) Asseguda (als rems), una mà (`i`: 0, l'esquerra) deixa el que té i va a `on` (el canell), amb el cos que s'hi tomba. */
+  readonly abasta = { w: 0, i: 1 as 0 | 1, on: new THREE.Vector3() };
   /** Cap on mira (radians, 0 = +z). Posar-lo és de cop, i atura el que estigués girant: a la vista, millor `giraCap`. */
   get rumb(): number { return this.rumb_; } set rumb(r: number) { this.rumb_ = r; this.girA = null; }
   private rumb_ = 0; private girA: { r: number; v: number } | null = null;
@@ -633,7 +637,7 @@ export class Bruna {
   }
   private alManec(dt: number): void {
     const A = this.agafa; if (this.agafat) A.on.copy(this.agafat); A.w = THREE.MathUtils.clamp(A.w + (this.agafat ? dt : -dt) * 4, 0, 1); if (A.w < 0.01) return;
-    const r = this.rumb, f = new THREE.Vector3(Math.sin(r), 0, Math.cos(r)), esq = new THREE.Vector3(f.z, 0, -f.x), w = A.w * A.w * (3 - 2 * A.w); this.grup.updateMatrixWorld(true);
+    const r = this.rumb, f = new THREE.Vector3(Math.sin(r), 0, Math.cos(r)), esq = new THREE.Vector3(f.z, 0, -f.x), w = A.w * A.w * (3 - 2 * A.w); this.grup.updateMatrixWorld(true); this.inclina(A.on, w);
     for (const [c, s] of [['L', 1], ['R', -1]] as const) {
       this.doblega(`${c} UpperArm`, `${c} Forearm`, `${c} Hand`, A.on.clone().addScaledVector(esq, s * 0.075).addScaledVector(f, -0.075).setY(A.on.y + 0.045), esq.clone().multiplyScalar(s * 0.7).setY(-1), w);
       this.apuntaMon(`${c} Hand`, `${c} Finger2`, f.clone().setY(-0.35), w);
@@ -641,7 +645,9 @@ export class Bruna {
   }
   /** (1390) El gest de mocap (allarga): avança el clip i el barreja amb la resta (que hi deixa lloc). Si es mou o deixa de ser a terra, es fon. */
   private fesGesto(dt: number, hv: number): void {
-    const baix = this.ajupida && this.estat === 'terra' && this.accions.has('g_ajup') && !!this.info.g_ajup;
+    // (1886) si té les mans en una cosa baixa (la vàlvula de la presa), s'hi queda ajupida fins que la deixa
+    const baix = (this.ajupida || !!this.agafat && this.agafaBaix) && this.estat === 'terra' && this.accions.has('g_ajup') && !!this.info.g_ajup;
+    if (baix && this.gesto?.n === 'g_ajup') this.gesto.aguanta = true;
     if (baix && !this.gesto?.aguanta) { if (this.gesto && this.gesto.n !== 'g_ajup') this.accions.get(this.gesto.n)!.setEffectiveWeight(0); this.gest.t = 1; this.gesto = { n: 'g_ajup', u: 0, fase: 0, t: 0, w: 0, v: THREE.MathUtils.clamp(this.info.g_ajup.durada / TOCA, 0.8, 2.4), on: this.pos.clone(), talla: false, aguanta: true }; }
     const g = this.gesto; if (!g) return;
     if (g.aguanta) { if (baix) { g.talla = false; if (g.fase === 2) g.fase = 0; g.t = 0; hv = 0; } else if (g.fase !== 2) g.fase = 2; }
@@ -662,11 +668,17 @@ export class Bruna {
     const g = this.gesto; if (!g || g.aguanta || this.estat !== 'terra') return; const G = GESTOS[g.n]; if (!G.mans) return;
     const k = 0.65 * THREE.MathUtils.smoothstep(g.w, 0, 1) * THREE.MathUtils.smoothstep(g.u / (this.info[g.n].durada * G.toca), 0.4, 1); if (k < 0.01) return;
     const r = this.rumb, esq = new THREE.Vector3(Math.cos(r), 0, -Math.sin(r));
-    this.grup.updateMatrixWorld(true);
+    this.grup.updateMatrixWorld(true); const K = k * (1 + 0.45 * this.inclina(g.on, k / 0.65));
     for (const [c, s] of (G.mans === 2 ? [['L', 1], ['R', -1]] : [['R', -1]]) as ['L' | 'R', number][]) {
       const T = g.on.clone().addScaledVector(esq, G.mans === 2 ? s * 0.1 : 0), P = esq.clone().multiplyScalar(s * 0.6).setY(-1);
-      this.doblega(`${c} UpperArm`, `${c} Forearm`, `${c} Hand`, T, P, k);
+      this.doblega(`${c} UpperArm`, `${c} Forearm`, `${c} Hand`, T, P, K);
     }
+  }
+  /** (1885) Si amb el braç estirat encara no arriba a `p` (hi ha un banc pel mig), inclina el cos endavant el que falta. Torna si li cal (0–1). */
+  private inclina(p: THREE.Vector3, w: number): number {
+    const e = this.ossos.get('R UpperArm')!.getWorldPosition(new THREE.Vector3()), falta = e.distanceTo(p) - 0.52 * this.mida; if (falta < 0.02) return 0;
+    const r = this.rumb, esq = new THREE.Vector3(Math.cos(r), 0, -Math.sin(r)), a = Math.min(0.62, falta * 1.7) * w;
+    this.giraMon('Spine1', esq, a * 0.5); this.giraMon('Spine2', esq, a * 0.5); this.giraMon('Neck', esq, -a * 0.5); this.grup.updateMatrixWorld(true); return Math.min(1, falta * 5);      // (de l'os «Spine» pengen les cames)
   }
   /** Les dues mans a la corda (`tiba.on`), els colzes avall i el cos enrere. */
   private estiraCorda(): void {
@@ -834,6 +846,7 @@ export class Bruna {
     const U = m.munta; if (U && U.ajup) { this.giraMon('Spine', esq, U.ajup * 0.6); this.giraMon('Spine1', esq, U.ajup * 0.4); this.giraMon('Head', esq, -U.ajup * 0.5); }
     if (U?.malucs) { this.giraMon('Pelvis', esq, U.malucs); this.giraMon('Neck', esq, -U.malucs * 0.3); this.giraMon('Head', esq, -U.malucs * 0.35); }
     if (U?.tomba) { this.giraMon('Pelvis', davant, U.tomba); this.giraMon('Spine', davant, -U.tomba * 0.5); this.giraMon('Head', davant, -U.tomba * 0.4); }
+    const B_ = this.abasta; if (B_.w > 0) for (const n of ['Spine', 'Spine1']) this.giraMon(n, davant, (B_.i ? 0.3 : -0.3) * B_.w);
     for (const [c, s, i] of [['L', 1, 0], ['R', -1, 1]] as const) {
       // la part davantera del peu, al pedal; parada, l'esquerre a terra
       const u = U?.peus[i], wp = u ? u.w : w, wm = U ? U.mans[i] : w, t = m.talo[i], peu = i ? 0 : m.peu, L = this.peuLlarg;
@@ -842,7 +855,7 @@ export class Bruna {
       P.copy(davant).addScaledVector(esq, s * THREE.MathUtils.lerp(0.12, 0.4, peu)).addScaledVector(amunt, 0.2); if (u) P.normalize().lerp(u.pol, u.vola); this.doblega(`${c} Thigh`, `${c} Calf`, `${c} Foot`, T, P, wp);
       P.copy(davant).addScaledVector(esq, s * 0.08).addScaledVector(amunt, this.peuCau).applyAxisAngle(esq, u ? -t * (1 - peu) * u.fi + u.vola * (u.punta ?? 0.6) : -t * (1 - peu)); this.apuntaMon(`${c} Foot`, `${c} Toe0`, P, wp);
       // les mans, tancades als punys del manillar
-      T.copy(m.mans[i]).addScaledVector(davant, -0.075).addScaledVector(amunt, 0.04); P.copy(amunt).multiplyScalar(-1).addScaledVector(esq, s * (0.65 - 0.45 * (U?.colzes ?? 0))).addScaledVector(davant, -0.35 - 0.95 * (U?.colzes ?? 0)); this.doblega(`${c} UpperArm`, `${c} Forearm`, `${c} Hand`, T, P, wm);
+      T.copy(m.mans[i]).addScaledVector(davant, -0.075).addScaledVector(amunt, 0.04); if (B_.w > 0 && B_.i === i) T.lerp(B_.on, B_.w); P.copy(amunt).multiplyScalar(-1).addScaledVector(esq, s * (0.65 - 0.45 * (U?.colzes ?? 0))).addScaledVector(davant, -0.35 - 0.95 * (U?.colzes ?? 0)); this.doblega(`${c} UpperArm`, `${c} Forearm`, `${c} Hand`, T, P, wm);
       P.copy(davant).addScaledVector(amunt, -0.22).addScaledVector(esq, -s * 0.12); this.apuntaMon(`${c} Hand`, `${c} Finger2`, P, wm);
       for (const k of [1, 2, 3, 4]) { P.copy(davant).multiplyScalar(0.7).addScaledVector(amunt, -0.8); this.apuntaMon(`${c} Finger${k}`, `${c} Finger${k}1`, P, wm); P.copy(davant).multiplyScalar(-0.7).addScaledVector(amunt, -0.7); this.apuntaMon(`${c} Finger${k}1`, `${c} Finger${k}2`, P, wm); }
     }

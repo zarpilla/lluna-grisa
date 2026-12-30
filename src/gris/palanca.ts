@@ -51,3 +51,22 @@ export class Palanca {
     this.barra.rotation.x = THREE.MathUtils.lerp(AMUNT, AVALL, this.k);
   }
 }
+
+/**
+ * (1886) Les mans a una cosa que es mou i no és una `Palanca` (una roda, un pom, una cadena, un dial): la segueixen fins que s'acaba, o fins que se'n va.
+ * Mentre `venen`, encara no hi són, i la cosa s'espera.
+ */
+export class Mans {
+  private s: { qui: Bruna; on: () => THREE.Vector3; t: number; dura: number; de: THREE.Vector3; dreta: boolean } | null = null;
+  get venen(): boolean { return !!this.s && this.s.t < 0.25; }
+  /** `dreta`: la cosa és petita i la porta la mà dreta; l'esquerra queda al costat. */
+  agafa(qui: Bruna, on: () => THREE.Vector3, dura: number, dreta = false): void {
+    const p = on(); if (qui.estat !== 'terra' || Math.hypot(p.x - qui.pos.x, p.z - qui.pos.z) > 1.3) return;      // (de lluny, no: la cosa va sola)
+    this.s = { qui, on, t: 0, dura, de: qui.pos.clone(), dreta }; qui.agafaBaix = p.y - qui.pos.y < 0.7;
+  }
+  actualitza(dt: number): void {
+    const s = this.s; if (!s) return; s.t += dt;
+    if (s.t > s.dura || s.qui.estat !== 'terra' || s.qui.pos.distanceTo(s.de) > 0.3) { s.qui.agafat = null; s.qui.agafaBaix = false; this.s = null; return; }
+    const r = s.qui.rumb, k = s.dreta ? 0.075 : 0; s.qui.agafat = s.on().clone().add(new THREE.Vector3(Math.cos(r) * k, 0, -Math.sin(r) * k));
+  }
+}
