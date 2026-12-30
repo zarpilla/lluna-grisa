@@ -507,7 +507,7 @@ async function main() {
     } else if (guio.camFixa) {
       const k = guio.camFixa; bruna.grup.visible = true; camera.position.copy(k.pos); camera.lookAt(new THREE.Vector3(bruna.pos.x, bruna.pos.y + 1, bruna.pos.z).lerp(k.a, 0.5)); posaFov(72); gira = true;
     } else if (dins) {
-      const k = CAMERES[z as 'cuina']; camera.position.copy(k.pos);
+      const k = CAMERES[z as 'cuina']; camera.position.copy(k.pos); bruna.grup.visible = true;      // (a fora, amb la càmera a tocar, s'amaga: si entrava així, a dins no es veia)
       // segueix una mica la cara, com qui gira el cap
       const aprop = THREE.MathUtils.smoothstep(Math.hypot(bruna.pos.x - k.pos.x, bruna.pos.z - k.pos.z), 1.2, 2.6);      // (si és a tocar de la càmera, la mira més a ella: 1460)
       camera.lookAt(new THREE.Vector3(bruna.pos.x, bruna.pos.y + 1, bruna.pos.z).lerp(k.mira, 0.3 + 0.42 * aprop)); posaFov(z === 'cuina' ? 60 : 57); gira = true;
