@@ -2,6 +2,7 @@
  * Les guardes de la Kessel que passen per la vall abans que l'Iri entri a la presa. Cap no la veu: si la veiessin, l'haurien d'agafar, i no hi hauria joc (decidit
  * per l'usuari, 1870). Miren on toca el llum; arriben per darrere, li passen a prop i se'n van d'esquena, i el llum no se li acosta mai.
  *   travessa(MUNTANYES)  la primera, en deixar la Llavor: molt lluny, arran de les muntanyes      travessa()  la de l'acte 2, per sobre del llac (1814)
+ *   travessa(RIBA)       la segona, una estona després: ressegueix la riba del llac, davant del poble, i torna el silenci
  *   comenca              la del poble, quan l'Iri surt de la casa amb la vàlvula (1788): surt de darrere la teulada i s'atura una estona, girada
  *   ronda                cada cinc minuts, més o menys, per on és ella (1870)
  */
@@ -18,6 +19,8 @@ const ALT = 14, FEIX = 8, APARTA_POBLE = 19, APARTA = 32;
 const LLAC: [number, number, number][] = [[400, 95, -470], [268, 52, -242], [165, 40, -185], [40, 36, -245], [-130, 42, -270], [-420, 75, -315], [-700, 170, -340]];
 /** (1870) El de la primera, arran de les muntanyes del nord, de ponent cap al congost. */
 export const MUNTANYES: [number, number, number][] = [[-395, 150, -150], [-330, 128, -255], [-190, 112, -350], [40, 104, -395], [215, 100, -385], [345, 96, -400], [440, 120, -520]];
+/** La segona, al primer acte: surt de la presa, ressegueix la riba per davant del poble, escombrant l'aigua, i se'n va a ponent. Més a poc a poc que les altres. */
+export const RIBA: [number, number, number][] = [[400, 95, -470], [268, 52, -242], [185, 36, -175], [105, 32, -160], [25, 32, -178], [-70, 34, -195], [-190, 48, -225], [-330, 105, -275], [-520, 175, -330]];
 /** On va, quanta estona s'hi està (s) i a quina velocitat (m/s). */
 interface Parada { p: THREE.Vector3; s: number; v: number }
 
@@ -67,12 +70,14 @@ export class Passada {
     this.grup.position.copy(de).setY((Number.isNaN(h) ? terra : h) + 60); this.v.copy(parades[0].p).sub(de).setY(0).setLength(24); this.rumb = Math.atan2(this.v.x, this.v.z); this.grup.visible = true;
   }
   /** (1814) Creua el llac i se'n va; (1870) o ressegueix les muntanyes. */
-  travessa(cami = LLAC): void {
-    this.deRonda = false; this.tacaF.value = 1; this.tacaV.value = 0.9; const p = cami.map((q) => V(...q)); this.activa = this.lluny = true; this.tapada = true; this.t = 0; this.i = 1; this.parades = p.map((q) => ({ p: q, s: 0, v: 30 }));
-    this.grup.position.copy(p[0]); this.v.copy(p[1]).sub(p[0]).setLength(30); this.rumb = Math.atan2(this.v.x, this.v.z); this.grup.visible = true; this.llum.value = 1;
+  travessa(cami = LLAC, v = 30): void {
+    this.vel = v; this.deRonda = false; this.tacaF.value = 1; this.tacaV.value = 0.9; const p = cami.map((q) => V(...q)); this.activa = this.lluny = true; this.tapada = true; this.t = 0; this.i = 1; this.parades = p.map((q) => ({ p: q, s: 0, v: 30 }));
+    this.grup.position.copy(p[0]); this.v.copy(p[1]).sub(p[0]).setLength(v); this.rumb = Math.atan2(this.v.x, this.v.z); this.grup.visible = true; this.llum.value = 1;
   }
-  private creua(dt: number, nivell: number): 'res' | 'fi' {
-    const G = this.grup.position, q = this.parades[this.i].p; this.t += dt; this.v.lerp(q.clone().sub(G).setLength(30), 1 - Math.exp(-dt * 0.9)); G.addScaledVector(this.v, dt);
+  private vel = 30;
+  private creua(dt: number, nivell: number, cap: THREE.Vector3): 'res' | 'fi' {
+    const G = this.grup.position, q = this.parades[this.i].p; this.t += dt; this.v.lerp(q.clone().sub(G).setLength(this.vel), 1 - Math.exp(-dt * 0.9));
+    const e = V(G.x - cap.x, 0, G.z - cap.z), dC = e.length(); if (dC < 60) this.v.addScaledVector(e, (60 - dC) * 1.2 * dt / Math.max(dC, 0.01)); G.addScaledVector(this.v, dt);      // (si l'Iri és a la riba, hi passa de lluny)
     const r = Math.atan2(this.v.x, this.v.z) - this.rumb, gir = Math.atan2(Math.sin(r), Math.cos(r)); this.rumb += gir * (1 - Math.exp(-dt * 1.6)); this.grup.rotation.set(0.2, this.rumb + Math.PI, THREE.MathUtils.clamp(-gir * 0.6, -0.35, 0.35), 'YXZ'); this.motors?.pas(dt, 0.8);
     if (G.distanceTo(q) < 40 && ++this.i >= this.parades.length) { this.acaba(); return 'fi'; }
     // el feix, a l'aigua (o a la presa): va escombrant el llac
@@ -85,7 +90,7 @@ export class Passada {
   /** Cada fotograma: `cap`, el cap de l'Iri; `fora`, si és a l'aire lliure; `nivell`, el de l'aigua. */
   pas(dt: number, cap: THREE.Vector3, fora: boolean, nivell: number): 'res' | 'fi' {
     if (!this.activa) return 'res';
-    if (this.lluny) return this.creua(dt, nivell);
+    if (this.lluny) return this.creua(dt, nivell, cap);
     const G = this.grup.position, ultima = this.i === this.parades.length - 1, q = this.parades[this.i]; this.t += dt;
     // fins que no l'ha passada, la ruta es mou amb l'Iri (corre, va en bicicleta)
     if (this.deRonda && !this.passat) { const x = cap.x - this.abans.x, z = cap.z - this.abans.z; for (const p of this.parades.slice(0, -1)) { p.p.x += x; p.p.z += z; } if (this.t > 30) { this.passat = true; this.i = this.parades.length - 1; } } this.abans.copy(cap);
@@ -115,7 +120,7 @@ export class Passada {
     const o = V(de.x, de.y - 2, de.z), d = cap.clone().setY(cap.y - 0.6).sub(o), n = d.length(); this.raig.origin = o; this.raig.dir = d.divideScalar(n);
     return !!this.mon.castRay(this.raig, n - 0.25, true, RAPIER.QueryFilterFlags.EXCLUDE_KINEMATIC);
   }
-  private acaba(): void { this.activa = this.lluny = this.deRonda = false; this.grup.visible = this.con.visible = this.taca.visible = false; }
+  acaba(): void { this.activa = this.lluny = this.deRonda = false; this.grup.visible = this.con.visible = this.taca.visible = false; }
   /** Quan ja no n'ha de passar cap més. */
   allibera(): void {
     this.acaba(); this.escena.remove(this.grup, this.con, this.taca);

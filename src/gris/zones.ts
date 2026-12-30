@@ -23,6 +23,18 @@ import type { Atmosfera } from '../atmosfera';
 import { carregaPeces } from './peces';
 import { textures } from './textures';
 
+/** On és el contacte de la Llavor (coordenades de nau.py): al casc, entre el nom i la cabina, a l'alçada del pit. Abans el punt era al ventre, sense res dibuixat, i l'Iri s'ajupia per engegar. */
+export const CONTACTE = new THREE.Vector3(-0.83, 0.603, -1.74);
+/** El botó taronja d'engegar, amb la placa i l'anella: penja de la nau (i se'n va amb ella a l'acte 4), amb la mateixa POSE que nau.py. */
+function contacte(): THREE.Group {
+  const g = new THREE.Group(), V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z), n = V(-0.753, 0.658, 0), pose = new THREE.Matrix4().compose(V(0, 0.75, 0), new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.16, 0.35, 0.12, 'YXZ')), V(1, 1, 1));
+  const mat = (color: string, roughness: number, metalness = 0) => new THREE.MeshStandardNodeMaterial({ color, roughness, metalness }), fosc = mat('#2c2e30', 0.62), acer = mat('#85898b', 0.42, 0.7), taronja = mat('#c8501e', 0.45);
+  const posa = (geo: THREE.BufferGeometry, m: THREE.Material, x: number, y: number, z: number) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; g.add(o); }, disc = (r0: number, r1: number, h: number, k = 24) => new THREE.CylinderGeometry(r1, r0, h, k).rotateX(Math.PI / 2);
+  posa(new THREE.BoxGeometry(0.21, 0.17, 0.05), fosc, 0, 0, 0); posa(disc(0.066, 0.060, 0.03), acer, 0, 0, 0.035); posa(disc(0.044, 0.042, 0.04), taronja, 0, 0, 0.055); posa(new THREE.SphereGeometry(0.042, 24, 8, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.35, 1).rotateX(Math.PI / 2), taronja, 0, 0, 0.075);
+  for (const x of [-1, 1]) for (const y of [-1, 1]) posa(disc(0.009, 0.007, 0.01, 6), acer, x * 0.088, y * 0.068, 0.028);
+  g.matrixAutoUpdate = false; g.matrix.copy(pose).multiply(new THREE.Matrix4().makeBasis(V(0, 0, 1), V(0.658, 0.753, 0), n).setPosition(CONTACTE)); return g;
+}
+
 /** D'un punt de la presa (com a presa.py: x al llarg, z cap al llac) al món. */
 export const aPresa = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z).applyAxisAngle(new THREE.Vector3(0, 1, 0), GIR_PRESA).add(new THREE.Vector3(PRESA.x, 0, PRESA.z));
 export { GIR_PRESA };
@@ -55,7 +67,7 @@ export class Zones {
     const { peça, mats: [mn, mr, ms, mg] } = await this.carrega('nau', ['nau', 'runa', 'solc', 'gra']), y0 = alcada(NAU.x, NAU.z);
     this.nau.position.set(NAU.x, y0, NAU.z); this.fora.add(this.nau);
     const solc = peça('solc', ms, false), runa = peça('runa', mr), gra = peça('gra', mg), vidre = peça('vidre', this.ac.vidre(new THREE.Color(0.10, 0.30, 0.27), 0.24), false);
-    vidre.renderOrder = 3; vidre.receiveShadow = false; this.llavor.add(peça('nau', mn), vidre); this.nau.add(this.llavor, runa, gra, solc);
+    vidre.renderOrder = 3; vidre.receiveShadow = false; this.llavor.add(peça('nau', mn), vidre); this.llavor.getObjectByName('nau')!.add(contacte()); this.nau.add(this.llavor, runa, gra, solc);
     // el terra i la runa són plans: segueixen el terreny
     const xocRuna = trossosQueTopen(runa.geometry);
     for (const o of [solc, runa, gra]) {

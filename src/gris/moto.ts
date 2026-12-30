@@ -26,6 +26,8 @@ export class Moto {
   readonly on = V(0, 0, 0); readonly centre = V(0, 0, 0);
   /** Si hi és (abans de sortir de la presa, no), si l'Iri hi va, i si ara és damunt de l'aigua. */
   hiEs = false; muntada = false; aLAigua = false;
+  /** La Kessel l'ha cridada amb l'Iri a sobre (persecucio.ts): no fa cas del manillar i va per aquests punts. Només es pot frenar i saltar-ne. */
+  crida: THREE.Vector2[] | null = null;
   /** El que ha passat aquest fotograma, per als sons: un cop contra una paret, o la caiguda després d'un salt (m/s). */
   cop = 0; aterra = 0; /** Quant empeny (0–1). */ motor = 0;
   /** A on pot anar (main.ts): fals, i es queda on era. */
@@ -113,7 +115,7 @@ export class Moto {
   }
   baixa(): void { if (this.muntada && !this.tram) this.frena = true; }
   /** Un salt (Espai): prou per passar l'ampit de la presa o una tanca. */
-  salta(): boolean { if (!this.muntada || this.tram || this.aire > 0.15 || this.frena) return false; this.vy = BOT; this.enlaira = 0.12; this.aire = 0.13; return true; }
+  salta(): boolean { if (!this.muntada || this.crida || this.tram || this.aire > 0.15 || this.frena) return false; this.vy = BOT; this.enlaira = 0.12; this.aire = 0.13; return true; }
   private enlaira = 0;
   /** L'estabilitzador: quant d'espai té al voltant (0, entre cases; 1, camp obert) i a quina velocitat pot anar per no estavellar-se. */
   espai = 1; private limit = Infinity;
@@ -125,6 +127,16 @@ export class Moto {
     const v = this.v, u = v > 1 ? this.vel.clone().divideScalar(v) : f; let d = 26; for (const a of [0, 0.16, -0.16]) { const c = Math.cos(a), n = Math.sin(a); d = Math.min(d, raig(u.x * c + u.z * n, u.z * c - u.x * n, 26)); }
     this.limit = d < 26 ? 2.5 + Math.sqrt(2 * 9 * Math.max(0, d - LLARG - 0.4)) : Infinity;
   }
+
+  /** Cridada, cap on tira: de dret al punt, o pel costat lliure més a prop si hi ha alguna cosa al mig (s'encallava en un cartell). Si tot i així no avança, s'atura i en pot baixar. */
+  private esquiva(dt: number, q: THREE.Vector2): THREE.Vector3 {
+    const a0 = Math.atan2(q.x - this.pos.x, q.y - this.pos.z), max = Math.min(9, Math.hypot(q.x - this.pos.x, q.y - this.pos.z));
+    const lliure = (a: number) => { const x = Math.sin(a), z = Math.cos(a); return [0, 0.8, -0.8].every((l) => [0.5, 1].every((y) => { const h = this.mon.castRayAndGetNormal(new RAPIER.Ray({ x: this.pos.x + z * l, y: this.pos.y + y, z: this.pos.z - x * l }, { x, y: 0, z }), max, true, F, undefined, this.xoc); return !h || h.normal.y >= 0.6; })); };
+    const s = this.banda, d = [0, 0.35, -0.35, 0.7, -0.7, 1.05, -1.05, 1.4, -1.4, 1.75, -1.75].map((k) => k * s).find((k) => lliure(a0 + k)) ?? 0; if (d) this.banda = d > 0 ? 1 : -1;
+    this.encallada = this.v < 1 ? this.encallada + dt : 0; if (this.encallada > 3 && this.baixada()) { this.encallada = 0; this.crida = null; this.frena = true; }
+    return V(Math.sin(a0 + d), 0, Math.cos(a0 + d));
+  }
+  private banda = 1; private encallada = 0;
 
   pas(dt: number, e: Entrada, yaw: number): void {
     this.cop = this.aterra = 0; if (!this.hiEs) return; let cop = 0, aterra = 0;
@@ -142,13 +154,14 @@ export class Moto {
       const y = this.pos.y; this.pos.y += (s.y + this.alt - y) * (1 - Math.exp(-dt * 5)); this.assenta(1 - Math.exp(-dt * 4)); this.pinta(dt); if (Math.abs(this.cos.translation().y - this.pos.y) > 0.05) this.fixa(); return;
     }
     // ---- Cap on vol anar: el rumb gira cap a la càmera, i la velocitat el segueix amb una mica de derrapada
-    const vol = this.sola ? this.sola.clone().sub(this.pos).setY(0).normalize() : V(-Math.sin(yaw) * e.z + Math.cos(yaw) * e.x, 0, -Math.cos(yaw) * e.z - Math.sin(yaw) * e.x), vull = vol.lengthSq() > 0.01 && !this.frena, v = this.v;
+    if (this.crida) { const q = this.crida; while (q.length && Math.hypot(q[0].x - this.pos.x, q[0].y - this.pos.z) < 7) q.shift(); if (!q.length) { this.crida = null; this.frena = true; } }
+    const vol = this.sola ? this.sola.clone().sub(this.pos).setY(0).normalize() : this.crida ? this.esquiva(dt, this.crida[0]) : V(-Math.sin(yaw) * e.z + Math.cos(yaw) * e.x, 0, -Math.cos(yaw) * e.z - Math.sin(yaw) * e.x), vull = vol.lengthSq() > 0.01 && !this.frena, v = this.v;
     const dif = vull ? VOLTA(Math.atan2(vol.x, vol.z) - this.rumb) : 0, enrere = Math.abs(dif) > 2.1 && v > 3;
     const wMax = M.lerp(2.6, 1.5, M.clamp(v / VEL.fons, 0, 1)); this.gir += ((vull && !enrere ? M.clamp(dif * 3, -wMax, wMax) : 0) - this.gir) * (1 - Math.exp(-dt * 5)); this.rumb = VOLTA(this.rumb + this.gir * dt);
     const f = V(Math.sin(this.rumb), 0, Math.cos(this.rumb)), c = V(f.z, 0, -f.x), enTerra = this.aire < 0.12;
     let vf = this.vel.dot(f), vc = this.vel.dot(c);
     this.mira(dt, f); const poble = M.lerp(VEL.poble, VEL.fons, M.smoothstep(this.espai, 0.5, 0.85));
-    const sostre = Math.min(this.limit, poble, e.camina ? VEL.va : VEL.fons) * M.clamp(1 + Math.sin(this.cap) * 0.7, 0.55, 1.2) * Math.max(0.25, Math.cos(dif));
+    const sostre = Math.min(this.limit, poble, this.crida ? 10.5 : e.camina ? VEL.va : VEL.fons) * M.clamp(1 + Math.sin(this.cap) * 0.7, 0.55, 1.2) * Math.max(0.25, Math.cos(dif));
     if (this.frena || enrere) vf -= Math.sign(vf) * Math.min(Math.abs(vf), 13 * dt); else if (vull) vf += M.clamp((sostre - vf) * (vf > this.limit ? 6 : 1.5), vf > this.limit && enTerra ? -16 : -5, e.camina ? 6 : 9) * dt; else vf *= Math.exp(-dt * 0.55);
     vc *= Math.exp(-dt * (enTerra ? (this.aLAigua ? 1.9 : 3.2) : 0.3)); this.vel.copy(f).multiplyScalar(vf).addScaledVector(c, vc);
     this.motor += ((vull ? (e.camina ? 0.65 : 1) : 0.3) - this.motor) * (1 - Math.exp(-dt * 4));
@@ -182,7 +195,7 @@ export class Moto {
     this.cap += (-(pend + tira) - this.cap) * (1 - Math.exp(-dt * 8)); this.roll += (M.clamp(-Math.atan(v * this.gir / 9.8) * 0.75, -0.6, 0.6) - this.roll) * (1 - Math.exp(-dt * 6));
     this.pinta(dt); if (this.sola) return; b.rumb = this.rumb; b.posaBici(this.pos, dt); this.anima(dt);
     if (this.frena && this.v < 0.7) {
-      this.vel.set(0, 0, 0); this.frena = false; this.gir = 0; const P = this.baixada(); if (P) this.tram = { baixa: true, P, rumb: this.rumb, peus: turmells(P, this.rumb, b.turmell - 0.04), s: this.bandaDe(P), t: 0, prep: 0.35, dura: 1.1 };
+      this.vel.set(0, 0, 0); this.frena = false; this.gir = 0; const P = this.baixada(); if (P) this.crida = null; if (P) this.tram = { baixa: true, P, rumb: this.rumb, peus: turmells(P, this.rumb, b.turmell - 0.04), s: this.bandaDe(P), t: 0, prep: 0.35, dura: 1.1 };
     }
   }
 

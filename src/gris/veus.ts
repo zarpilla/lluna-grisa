@@ -6,7 +6,7 @@ import { dient } from './boca';
 export type Linia = keyof typeof T.linies;
 export type Tria = keyof typeof T.tries;
 /** (1813) Les que avisen d'un perill: no es poden passar. El moment que fa clicar de nervis és el que feia perdre la instrucció. */
-const PERILL = new Set<Linia>(['i-pas2', 'i-ajup', 'v-ajup', 'pr-torn2', 'pr-torn3', 'pr-timbre2', 'ba-gira', 'ci-sup-armari', 'te-amaga', 'te-sup-v', 'vo-h2']);
+const PERILL = new Set<Linia>(['i-pas2', 'i-ajup', 'v-ajup', 'pr-torn2', 'pr-torn3', 'pr-timbre2', 'ba-gira', 'ci-sup-armari', 'te-amaga', 'te-sup-v', 'vo-h2', 'v-pe-gira', 'v-pe-peu', 'v-pe-crida']);
 const CALLA = 800;      // (ms) el que triga a tornar el rètol de la E quan acaben de parlar
 const el = (id: string) => document.getElementById(id)!;
 
@@ -21,15 +21,18 @@ export class Veus {
 
   /** Diu una línia darrere l'altra. Si en demanen unes altres mentrestant, s'esperen. */
   diu(...ids: Linia[]): Promise<void> {
-    const p = this.cua.then(async () => { for (const id of ids) await this.una(id); });
+    const k = this.tall, p = this.cua.then(async () => { for (const id of ids) { if (k !== this.tall) break; await this.una(id); } });
     this.cua = p; return p;
   }
   /** Un comentari del que s'acaba de tocar: si n'hi ha un de més nou, el vell calla (si no, s'acumulen i sonen tard). */
   comenta(...ids: Linia[]): Promise<void> {
-    const n = ++this.comentari; if (this.comentant) this.passa?.();
-    const p = this.cua.then(async () => { for (const id of ids) { if (n !== this.comentari) break; this.comentant = true; await this.una(id); this.comentant = false; } });
+    const k = this.tall, n = ++this.comentari; if (this.comentant) this.passa?.();
+    const p = this.cua.then(async () => { for (const id of ids) { if (n !== this.comentari || k !== this.tall) break; this.comentant = true; await this.una(id); this.comentant = false; } });
     this.cua = p; return p;
   }
+  /** Ha passat una cosa que no pot esperar (la persecució): calla qui parla i s'obliden les frases que feien cua. El que es demani després, sí que es diu. */
+  talla(): void { this.tall++; this.passa?.(); }
+  private tall = 0;
   private comentari = 0; private comentant = false;
   private una(id: Linia): Promise<void> {
     const [qui, text] = T.linies[id] as [keyof typeof T.noms, string];
