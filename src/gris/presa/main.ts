@@ -85,7 +85,7 @@ const accions: Accio[] = [
   { id: 'portaDins', nom: () => 'prPorta', on: V(10, 8, 4.1), abast: 1.2, si: () => e.dins < 0.5, fes: () => { if (!e.foraObj) return C('pr-dins'); e.dins = 1; so.cop(260, 0.6, 0.4); } },      // (1827) amb la de fora oberta, no vol: que no es noti
 
   // (gir del 2026-12-23) la bomba ja va i l'entrada és oberta: només cal girar la fletxa cap al muntacàrregues
-  { id: 'fletxa', nom: () => 'prFletxa', on: V(26.3, 3.46, 2.38), abast: 1.4, si: () => valvula.t === (e.fletxa ? 0 : 1), fes: () => { e.fletxa = !e.fletxa; valvula.espera = MA; e.entrada = true; if (e.ple < 0.95) e.bomba = true; C(e.fletxa ? 'pr-fletxa-pes' : 'pr-fletxa-riu'); } },
+  { id: 'fletxa', nom: () => 'prFletxa', on: V(26.3, 3.46, 2.38), abast: 1.4, si: () => valvula.t === (e.fletxa ? 0 : 1), fes: () => { e.fletxa = !e.fletxa; valvula.espera = MA; e.entrada = true; if (e.ple < 0.95) e.bomba = true; C(!e.fletxa ? 'pr-fletxa-riu' : fet.has('gabia') ? 'pr-fletxa-pes' : 'pr-fletxa-pes0'); } },
 
   { id: 'fre', nom: () => 'prFre', on: V(37.3, 0, 1.7), abast: 1.5, palanca: s.fre, si: () => aGabia() && quieta() && !s.fre.agafada, fes: () => {
     const puja = e.ple > 0.95, baixa = e.ple < 0.05, va = puja ? !aprop(e.y, 12) : baixa && !aprop(e.y, 2); const tirat = s.fre.estira(bruna, va ? 1 : 0.16, va ? 0.75 : 0.5); so.cop(500, 0.15, 0.4);
@@ -138,9 +138,11 @@ function pista(): keyof typeof T.pistes | null {
   if (e.gent === 'avisats') return 'pr-amaga';
   if (p.y > 11.5) return 'pr-comptadors';
   if (e.desti !== null) return 'pr-gabia-va';      // (1602) el fre ja és deixat anar
-  if (e.ple > 0.95) return 'pr-fre';
+  const vista = fet.has('gabia');      // (1871) si encara no ha vist la gàbia, les pistes no parlen del dipòsit ni del pes
+  if (e.ple > 0.95) return vista ? 'pr-fre' : 'pr-fre0';
   if (e.fletxa && !e.buida && e.ple < 0.05 && e.y > 2.1) return 'pr-gabia-baixa';      // (1613) a dalt i buida no s'omple: només beu a baix
-  return e.fletxa ? 'pr-omple' : 'pr-bombes';
+  if (e.fletxa) return vista ? 'pr-omple' : 'pr-omple0';
+  return vista ? 'pr-bombes' : fet.has('fletxa-vista') ? 'pr-bombes-f' : 'pr-bombes0';
 }
 
 // ---- On és, i d'on es mira ----
@@ -272,7 +274,7 @@ function mou(dt: number): void {
   s.portaDins.solida(e.dins < 0.5); s.portaDins.mesh.rotation.y = damp(s.portaDins.mesh.rotation.y, -e.dins * 1.55, 2, dt);
   // les bombes
   const passa = e.entrada && e.bomba, alPes = passa && e.fletxa && e.y < 2.1 && !e.buida;
-  if (alPes && e.ple < 1) { e.ple = Math.min(1, e.ple + dt / 8); if (e.ple === 1) { e.bomba = false; L('pr-ple'); } }
+  if (alPes && e.ple < 1) { e.ple = Math.min(1, e.ple + dt / 8); if (e.ple === 1) { e.bomba = false; L(fet.has('gabia') ? 'pr-ple' : 'pr-ple0'); } }
   if (e.buida) { e.ple = Math.max(0, e.ple - dt / 3); if (!e.ple) { e.buida = false; if (e.entrada) e.bomba = true; } }      // (1602) buidat amb la cadena, la bomba torna a engegar: a baix es torna a omplir sol
   color(s.tubs.entra, AMB); color(s.tubs.bomba, e.entrada ? AMB : SEC); color(s.tubs.surt, e.entrada ? AMB : SEC); color(s.tubs.fora, e.entrada && !e.fletxa ? AMB : SEC); for (const t of [s.tubs.pes, s.tubs.puja]) color(t, alPes || e.entrada && e.fletxa ? AMB : SEC);
   s.volant.rotation.z -= dt * (e.bomba ? (e.entrada ? 3 : 8) : 0); s.rodaE.rotation.z = damp(s.rodaE.rotation.z, e.entrada ? 0 : 4, 3, dt); giraValvula(dt); s.palancaP.actualitza(dt, e.bomba ? 1 : 0); s.fre.actualitza(dt, e.desti !== null ? 1 : 0);
@@ -334,8 +336,10 @@ async function miraGuarda(...ids: Parameters<Veus['diu']>): Promise<void> { un('
 /** Els comentaris en arribar a cada lloc. */
 function arriba(z: Zona): void {
   if (z === 'resclosa' && INICI === 'resclosa') un('entra', () => L('pr-entra', 'pr-entra2'));
-  if (z === 'bombes') un('bombes', () => L('pr-bombes', 'pr-bombes2', 'pr-bombes3'));
-  if (z === 'gabia') un('gabia', () => L('pr-gabia'));
+  // (1871) des de dalt es veu la bomba; la fletxa, no fins que és a baix i hi arriba. I del dipòsit i del pes, res fins que ha vist la gàbia
+  if (z === 'bombes') un('bombes', () => L('pr-bombes'));
+  if (z === 'bombes' && bruna.pos.y < 2.6 && bruna.pos.x > 23.5 && !e.fletxa) un('fletxa-vista', () => L('pr-bombes2', 'pr-bombes3'));
+  if (z === 'gabia') un('gabia', () => e.ple > 0.95 ? L('pr-gabia', 'pr-ple') : L('pr-gabia'));
   if (z === 'comptadors' && e.gent === 'sopen' && bruna.pos.x < 33) un('comptadors', () => L('pr-comptadors', 'pr-comptadors2', 'pr-comptadors3', 'pr-comptadors3b', 'pr-comptadors4'));
   if (z === 'menjador' && bruna.pos.x < 10.6 && bruna.pos.y < 12.5) un('sopa', () => L('pr-sopa', 'pr-sopa2', 'pr-sopa3'));
   if (z === 'vidre') un('draga', () => void miraGuarda('pr-draga', 'pr-draga2', 'pr-draga3'));
