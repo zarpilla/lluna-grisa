@@ -139,9 +139,9 @@ export class Negada {
     this.l.raigForca.value = 0.35;
     if (inici === 'negada-vol') this.pas = 'vol';
     this.fesEscena(); this.feAccions();
-    // (1588) el terrat d'escola.py és a 4,3 (la llosa de xoc de zones.ts): el sòlid hi arriba just, i l'Iri hi va damunt; abans era a 4,18, i l'Iri, que hi
+    // (1588) el terrat d'escola.py és a 4,25 (la llosa de xoc de zones.ts): el sòlid hi arriba just, i l'Iri hi va damunt; abans era a 4,18, i l'Iri, que hi
     // apareixia a 4,22, quedava ficada dins la llosa i s'encallava caminant (a 2,3 m de la xemeneia, o de seguida)
-    this.g.solid?.(TEULADA.clone().setY(TEULADA.y + 0.12), [6.8, 0.06, 3.8], GIR_ESCOLA);
+    this.g.solid?.(TEULADA.clone().setY(TEULADA.y + 0.07), [6.8, 0.06, 3.8], GIR_ESCOLA);
     if (inici === 'negada-vol') return;
     if (foto) { this.ganxo = foto.ganxo; this.estirades = foto.estirades; this.valvula = foto.valvula; for (const v of foto.vist) this.vist.add(v); this.t = foto.t; this.tram = foto.tram; this.trams = { ...foto.trams }; }
     const pas = foto?.pas ?? (inici === 'negada-barca' ? 'barca' : inici === 'negada-rem' || inici === 'negada-boia' ? 'rem' : inici === 'negada-dins' ? 'dins' : 'nit');

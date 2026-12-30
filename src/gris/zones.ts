@@ -154,6 +154,8 @@ export class Zones {
   /** L'escola, el desguàs i l'hort (models/escola.py i escola.ts). */
   private async feEscola(): Promise<void> {
     const { peça, mats: [mf, ma, mh, mm] } = await this.carrega('escola', ['fora', 'aula', 'hort', 'mob']), xoc = peça('xoc', mf), e = this.escola;
+    // (la llosa del terrat, on es veu: a 4,25. Al model cuit encara és a 4,3, i l'Iri hi flotava 5 cm; escola.py ja ho té bé per quan es torni a coure)
+    { const p = xoc.geometry.attributes.position; for (let i = 0; i < p.count; i++) if (p.getY(i) > 4.25) p.setY(i, 4.25); }
     this.mon.createCollider(RAPIER.ColliderDesc.trimesh(new Float32Array(xoc.geometry.attributes.position.array), new Uint32Array(xoc.geometry.index!.array)).setTranslation(CASA.x, CASA.y, CASA.z).setFriction(0.8));
     // (1548) el racó entre l'espantaocells i la cantonada del filat (escola.py: l'espantaocells a 19, -1,2; el filat a x 19,8 i z -2,8): tancat, que no s'hi encalli
     { const c = aEscola(19.47, 0, -2.07); this.mon.createCollider(RAPIER.ColliderDesc.cuboid(0.38, 0.6, 0.78).setTranslation(c.x, CASA.y + 0.5, c.z).setRotation(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), GIR_ESCOLA)).setFriction(0.8)); }

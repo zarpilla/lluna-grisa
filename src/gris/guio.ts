@@ -43,6 +43,8 @@ import { Negada } from './negada';
 import type { Estela } from './estela';
 import { MUNTANYES, Passada, RIBA } from './passada';
 import { Salt } from './salt';
+import { Onada } from './onada';
+import { Corda } from './corda';
 import { targeta } from './targeta';
 import { statsTram } from './estadistiques';
 import { despres, tempsJoc } from './temps';
@@ -132,6 +134,8 @@ export class Guio {
     else if (inici === 'antena') { this.alActe2(); this.fase = 'antena'; }
     else if (inici === 'goma') { this.alActe2(); this.vist.add('connectada'); this.radio = true; this.fase = 'goma'; }
     else if (inici === 'acte4') { this.alActe2(); this.fuita = false; this.esc.goma = false; Object.assign(this.ant, { entra: true, purga: false, pressio: 1, corrent: true }); des.salta(); for (const v of ['ombra', 'des-fet']) this.vist.add(v); void this.acte4(); }
+    // al costat de la nau, amb el vestit posat i l'aigua a dalt de tot: s'engega (E) i comença el salt de la Llavor (salt.ts)
+    else if (inici === 'salt') { this.alActe2(); this.fuita = false; this.esc.goma = false; Object.assign(this.ant, { entra: true, purga: false, pressio: 1, corrent: true }); des.salta(); des.tanca(); for (const v of ['ombra', 'des-fet', 'a4-casc', 'pe-inici']) this.vist.add(v); this.fase = 'acte4'; this.nivell4 = RIUADA.fi; this.passatPoble = true; this.radio = true; this.l.raigForca.value = RAIG.ple; }
     else if (inici === 'desguas' || inici === 'porta' || inici === 'buida') { this.alActe2(); this.fuita = false; this.radio = true; this.fase = 'acte3'; this.esc.goma = false; Object.assign(this.ant, { entra: true, purga: false, pressio: 1, corrent: true }); if (inici === 'porta') { des.salta(); this.fase = 'porta'; for (const v of ['ombra', 'des-fet']) this.vist.add(v); } if (inici === 'buida') { D0(des); this.fase = 'porta'; } }
     else if (inici?.startsWith('negada')) { this.alActe2(); this.fuita = false; this.esc.goma = false; this.comencaP3(inici); }
     else void this.obertura();
@@ -631,7 +635,7 @@ export class Guio {
   /** Si un punt és dins del llac (main.ts, amb el terreny): l'aigua de l'acte 4 tampoc no hi passa dels genolls de l'Iri (1466). */
   dinsLlac: (x: number, z: number) => boolean = () => false;
   /** L'aigua de prop (la posa main.ts), i l'escena del salt de la Llavor mentre dura. */
-  estela: Estela | null = null; salto: Salt | null = null;
+  estela: Estela | null = null; salto: Salt | null = null; private pasVista: ((dt: number) => void) | null = null;
   /** On ha d'anar l'Iri tota sola (main.ts hi camina), en una escena. */
   passeig: THREE.Vector3 | null = null;
   /** Fins on puja l'aigua de pressa, al pla de fora de l'acte 4 (1481). */
@@ -714,28 +718,33 @@ export class Guio {
     await this.veus.diu('i-a4-nau', 'v-a4-salt', 'i-a4-salt');
     this.negre = true; await espera(0.8);
     const nivell = () => this.nivell4, t = TEULADA(), paret = V(Math.sin(GIR_ESCOLA), 0, Math.cos(GIR_ESCOLA)), proa = V(paret.z, 0, -paret.x).multiplyScalar(paret.x < 0 ? -1 : 1), al = (p: number, q: number, y: number) => t.clone().addScaledVector(paret, p).addScaledVector(proa, q).setY(y);      // (davant de l'escola: enfora de la paret, i al llarg)
-    const X = this.salto = new Salt(this.escena!, N, b, this.so, this.estela!, nivell, this.superficie), n0 = this.nivell4;
+    const X = this.salto = new Salt(this.escena!, N, b, this.so, this.estela!, nivell, this.superficie), n0 = this.nivell4, r = V(-210, 0, -265);
+    { const runa = (N.parent ?? N).getObjectByName('runa') as THREE.Mesh | undefined; if (runa) X.corda = Corda.de(runa, X.ganxo, this.escena!, this.superficie); }
+    const O = new Onada(this.escena!, this.atm, r, t); O.posa(100, 0.021, 5);      // (que es compili ara, amb la pantalla en negre)
     this.vista = X.vista; await espera(0.6);
     // l'Iri tanca la bombolla, engega i s'arrenca del solc
-    this.negre = false; await X.tanca();
+    O.posa(0, 0, 0); this.negre = false; await X.tanca();
     // el vol, tot seguit: del turó al poble, voltant per llevant, i arriba planejant fins al costat de l'escola
     const de = X.pos.clone(), amarra = al(ARRAN + 1.6, 0.5, n0 + 0.35), cami = new THREE.CatmullRomCurve3([de, de.clone().add(V(-1.6, 3.2, -5)), de.clone().add(V(-4, 9, -30)), V(-26, 60, 150), V(24, 52, 84), V(60, 40, 34), al(ARRAN + 3.2, -46, n0 + 13), al(ARRAN + 2, -22, n0 + 5), al(ARRAN + 1.7, -8, n0 + 1.5), amarra], false, 'centripetal'); cami.arcLengthDivisions = 600;
     await X.arrenca(cami);
     // (1789) coixa, a mig vol la vàlvula del ganxo s'encalla: els motors callen, la Llavor cau i no tornen fins que l'Iri li dona un cop
     await X.vola(cami, 74, this.vist.has('coixa') ? { calla: () => { this.so.cop(70, 0.8, 0.5); this.so.to(170, 38, 1.6, 0.25); this.veus.talla(); void this.veus.diu('i-a4-cau'); despres(() => { this.veus.talla(); void this.veus.diu('v-a4-cau'); }, 1500); }, torna: () => { this.so.cop(320, 0.5, 0.6); this.so.to(45, 190, 1.2, 0.28); } } : null);
     const c = al(ARRAN + 10.5, 9, n0 + 1.9); await X.amara(cami, c);
-    // la descàrrega cau més que mai (un pla del raig), i l'onada la clava contra la paret: l'aigua entra pel dipòsit obert
-    const cop = this.avis('k-a4-cop'), r = V(-210, 0, -265); X.vista.pos.copy(al(ARRAN + 5, 6, n0 + 5)); X.vista.a.copy(r).setY(n0 + 22); X.vista.fov = 34; this.so.to(40, 75, 3.2, 0.3);
-    await X.espera(2.6, (k) => { this.l.raigForca.value = THREE.MathUtils.lerp(RAIG.ple, 1.6, THREE.MathUtils.smoothstep(k, 0.1, 0.7)); X.vista.fov = 34 - 5 * k; });
-    await X.empeny(al(ARRAN, 0.5, 0), c, (k) => { this.nivell4 = THREE.MathUtils.lerp(n0, RIUADA.cop, k); this.l.raigForca.value = THREE.MathUtils.lerp(1.6, 1.25, k); });
-    // l'Iri en surt per la cabina, que li queda a tocar de la teulada (no sap nedar)
-    this.solid?.(t, [6.8, 0.06, 3.8], GIR_ESCOLA); b.teletransporta(al(2.7, 2.6, t.y + 0.1)); const cap = paret; b.rumb = Math.atan2(cap.x, cap.z);
-    const v = X.vista; v.pos.copy(al(ARRAN + 11, 8.5, RIUADA.cop + 3.4)); v.a.copy(al(4.6, 1.2, RIUADA.cop + 0.9)); v.fov = 42; this.so.cop(300, 0.3, 0.3); await X.surt(2.6);
-    // i la Llavor rellisca de la paret i s'enfonsa, vista des de la teulada, de cara al morro i amb l'Iri a una banda; la càmera es queda amb ella
-    const ull = al(1.2, 7, t.y + 2.9), mira0 = X.pos.clone().setY(this.nivell4 + 0.2), lluny = al(ARRAN + 9, -14, this.nivell4 + 0.4); v.pos.copy(ull); v.a.copy(mira0); v.fov = 50; await X.enfonsa(cap); X.amaga();
+    // la descàrrega cau més que mai, i en ve una onada que la clava contra la paret: tot en un sol pla, que volta la nau fins que té el raig al fons
+    const fora = paret, volta = new THREE.CatmullRomCurve3([c.clone(), al(ARRAN + 13, 0, n0 + 2.1), al(ARRAN + 9.4, -8.6, n0 + 2.4)], false, 'centripetal'); let cop: Promise<unknown> | null = null;
+    await X.onada(O, al(ARRAN, 0.5, 0), fora, proa, volta, (k) => { this.l.raigForca.value = THREE.MathUtils.lerp(RAIG.ple, 1.6, k); if (k > 0.05) cop ??= this.avis('k-a4-cop'); }, (k) => { this.nivell4 = THREE.MathUtils.lerp(n0, RIUADA.cop, k); });
+    // l'Iri obre la bombolla i salta a la teulada, que li queda a tocar (no sap nedar); vista des de la teulada, de cara al morro
+    this.solid?.(t, [6.8, 0.06, 3.8], GIR_ESCOLA); const v = X.vista, ull = al(0.6, 5.6, t.y + 2.5), mira1 = al(4.4, 0.7, t.y + 0.5), mira0 = V(0, 0, 0);
+    v.pos.copy(ull); v.a.copy(mira1); v.fov = 50;
+    // (a l'alçada justa del terrat, més els 3 cm del controlador: una mica més avall, els peus hi pujaven sols i es quedava amb els genolls doblegats)
+    const cau = al(2.6, 0.9, t.y + 1.5), toc = this.mon?.castRay(new RAPIER.Ray(cau, { x: 0, y: -1, z: 0 }), 3, true, RAPIER.QueryFilterFlags.EXCLUDE_SENSORS); cau.y = Math.max(t.y + 0.06, toc ? cau.y - toc.timeOfImpact : -Infinity) + 0.03;
+    const iri = X.fuig(cau); void X.clavada(8); await iri.salta;
+    // i amb l'empenta del salt la Llavor se separa de la paret i s'enfonsa; la càmera es queda amb ella
+    mira0.copy(X.pos).setY(this.nivell4 + 0.2); const lluny = al(ARRAN + 9, -14, this.nivell4 + 0.4), ull2 = al(0.2, 6.4, t.y + 2.9); let te = 0;
+    { const seg = this.pasVista = (dt) => { te += dt; const e = THREE.MathUtils.smoothstep(te, 0.5, 2.6); v.a.lerpVectors(mira1, mira0, e); v.pos.lerpVectors(ull, ull2, e); }; await X.enfonsa(paret); if (this.pasVista === seg) this.pasVista = null; } X.amaga(); O.treu(); ull.copy(ull2);
     // queda l'aigua que bull, i l'Iri tota sola; a poc a poc, la mirada se'n va cap al llac
     void X.fes(26, (k) => { const e = THREE.MathUtils.smoothstep(k, 0.06, 0.5); v.a.lerpVectors(mira0, lluny, e); v.pos.copy(ull).add(V(0, 0.15 * e, 0)); });
-    await cop; await espera(2.2); await this.avis('k-a4-antena'); await this.veus.diu('i-a4-vet', 'v-a4-tall'); this.radio = false; this.so.cop(90, 0.4, 0.3);
+    await cop; await iri.fet; await espera(2.2); await this.avis('k-a4-antena'); await this.veus.diu('i-a4-vet', 'v-a4-tall'); this.radio = false; this.so.cop(90, 0.4, 0.3);
     await espera(1.2); await this.veus.diu('i-a4-fi'); await espera(2);
     this.negre = true; this.acabaTram('acte4'); await espera(1); this.acabat = true;
   }
@@ -1077,7 +1086,7 @@ export class Guio {
   // ---- Cada fotograma ----
   private giraCaixes(): void { this.caixaBici.gir = this.bici.rumb; this.caixaBarca.gir = this.barca.rumb; this.caixaBarca.c.copy(this.barca.pos).y += 1.06; }
   pas_(dt: number, zona: Zona): void {
-    this.t += dt; this.salto?.pas(dt); this.rac.mesurador.pas(dt); this.rac.maleta.pas(dt, this.vist.has('maleta')); const b = this.bruna.pos, { casa, poble } = this.l;
+    this.t += dt; this.salto?.pas(dt); this.pasVista?.(dt); this.rac.mesurador.pas(dt); this.rac.maleta.pas(dt, this.vist.has('maleta')); const b = this.bruna.pos, { casa, poble } = this.l;
     if (zona === 'fora' && Math.hypot(b.x - RECOLLIDA.x, b.z - RECOLLIDA.z) < 7) this.vist.add('una-maleta');      // ha passat pel cartell «una maleta per persona» (1694)
     if (this.p3) {
       this.p3.pas_(dt); this.giraCaixes(); this.l.poble.gota.visible = false; if (this.p3.pas === 'vol') return;      // (volant, el so el fa main.ts)

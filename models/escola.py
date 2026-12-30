@@ -77,7 +77,7 @@ def edifici():
         x = rnd.choice((-3.7, -2.45, 3.2, 5.9)) + rnd.gauss(0, .16); z = 4.12 + abs(rnd.gauss(0, .12)); h = rnd.uniform(.06, .22); a = rnd.uniform(0, 6.28); tub([(x, Y0, z), (x + .02 * math.cos(a), Y0 + h * .7, z + .02 * math.sin(a)), (x + .07 * math.cos(a), Y0 + h, z + .07 * math.sin(a))], .0035, 'verdviu', FORA, .03, 4)
     # el que no s'ha de travessar
     for x0, x1 in ((-7, px - pw / 2), (px + pw / 2, 7)): xoc((x0 + x1) / 2, 3.88, x1 - x0, .26, Y0 - .1, H)
-    xoc(px, 3.88, pw, .26, ph, H); xoc(0, -3.88, 14, .26, Y0 - .1, H); xoc(-6.88, 0, .26, 8, Y0 - .1, H); xoc(6.88, 0, .26, 8, Y0 - .1, H); xoc(0, 0, 14, 8, 3.75, 4.3); xoc(0, 0, 13.9, 7.9, Y0 - .2, 0)
+    xoc(px, 3.88, pw, .26, ph, H); xoc(0, -3.88, 14, .26, Y0 - .1, H); xoc(-6.88, 0, .26, 8, Y0 - .1, H); xoc(6.88, 0, .26, 8, Y0 - .1, H); xoc(0, 0, 14, 8, 3.75, 4.25); xoc(0, 0, 13.9, 7.9, Y0 - .2, 0)
 
 
 def pupitre(x, z, gir=0., tomba=None):
