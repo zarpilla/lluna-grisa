@@ -115,7 +115,7 @@ export class Moto {
   }
   baixa(): void { if (this.muntada && !this.tram) this.frena = true; }
   /** Un salt (Espai): prou per passar l'ampit de la presa o una tanca. */
-  salta(): boolean { if (!this.muntada || this.crida || this.tram || this.aire > 0.15 || this.frena) return false; this.vy = BOT; this.enlaira = 0.12; this.aire = 0.13; return true; }
+  salta(): boolean { if (!this.muntada || this.crida || this.tram || this.aire > 0.15 || this.enlaira > 0 || this.frena) return false; this.vy = BOT; this.enlaira = 0.12; this.aire = 0.13; return true; }
   private enlaira = 0;
   /** L'estabilitzador: quant d'espai té al voltant (0, entre cases; 1, camp obert) i a quina velocitat pot anar per no estavellar-se. */
   espai = 1; private limit = Infinity;

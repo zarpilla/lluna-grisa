@@ -12,7 +12,6 @@
  *   ?vol, ?inici=vol            prova de vol: es pilota la Guarda 3 per les balises, amb l'estabilitzador (vol.ts)
  *   ?inici=negada-vol           la part 5, el vol de la Guarda 3 per Lessa amb «La Puntual» (volta.ts); &tros=porta o raig, més endavant
  *   ?qui=vet                    la Vet en lloc de l'Iri, per veure-la caminar pel terreny (el guió no canvia)
- *   ?persecucio                 prova: en sortir de la presa (?inici=acte4), una guarda persegueix l'Iri (persecucio.ts)
  *   ?webgl, ?gpu=, ?herba=      com a proves.html
  *   ?recorda=10                 els recordatoris (recordatori.ts) al cap de 10 s sense avançar, en lloc de 3,5 minuts
  *   ?nou                        esborra la partida desada i comença de zero (sense ?inici ni ?bot, el joc es desa sol: desa.ts)
@@ -168,6 +167,7 @@ async function main() {
   // ---- Comença amb un clic: cal per al ratolí i per al so ----
   const ambBot = Q.has('bot');
   // la portada (1368): amb partida desada, «Continua» i «Partida nova»; un clic a qualsevol altre lloc també continua
+  // (1551) si ve d'una altra part, la targeta d'aquella part, sense «Partida nova»; i de la presa, sense clic: continua sola
   // «Partida nova» pregunta abans (només hi és si ja n'hi ha una de començada); mentre pregunta, un clic a fora no fa continuar. El «No», a la dreta: un doble clic no ho confirma
   const portadaTria = (pregunta = false): void => {
     const P = T.partides, estat = el('estat'), b = (text: string, fes?: () => void, classe = '') => { const x = document.createElement('button'); x.type = 'button'; x.textContent = text; x.className = classe; if (fes) { x.addEventListener('pointerdown', (ev) => ev.stopPropagation()); x.addEventListener('click', fes); } return x; };
@@ -175,7 +175,6 @@ async function main() {
     if (!pregunta) { estat.replaceChildren(b(T.ui.continua), b(T.ui.nova, () => portadaTria(true), 'secundari')); return; }
     const p = document.createElement('p'), no = b(P.noNova, () => portadaTria()); p.textContent = P.segurPortada; estat.replaceChildren(p, b(P.siNova, comencaDeNou, 'secundari'), no); no.focus();
   };
-  // (1551) si ve d'una altra part, la targeta d'aquella part, sense «Partida nova»; i de la presa, sense clic: continua sola
   const PART = document.documentElement.dataset.part, sola = !!PART;      // (1619) d'una altra part, sempre sense clic (també de l'epíleg al pla final de la vall: 1572)
   if (PART) { el('estat').textContent = ''; await esperaTitol(); }
   else if (PARTIDA) {
@@ -549,13 +548,13 @@ async function main() {
     herba?.actualitza(camera); atm.segueix(bruna.pos, camera);
     // la música: on és i què passa (la Kessel, quan ella hi toca); el tema no entra mentre es parla o hi ha una escena
     if (frame % 15 === 0) { const p = guio.perill; if (!guio.p3) { if (p) musica.tensio(0.36, 0.3, 0.5, 0.5); else musica.tensio(0, 0); } musica.posa(p ? 'kessel' : triaMusica(guio, z, bruna.pos)); } musica.actualitza(!!(guio.intro || guio.vista || guio.radio));
+    guio.persec?.pasBoira(dt, guio.onEs === 'acte4', atm.aigua.value as number, camera);
     pintaPista();
     resolucio.pas(dtReal * 1000, frame < 180 || ter.pendents > 0 || canviant);
     if (!dibuix.pinta(dins)) quadre.pinta();
 
     // ---- El que es llegeix ----
     accio = vol ? null : guio.tria(z);
-    guio.persec?.pasBoira(dt, guio.onEs === 'acte4', atm.aigua.value as number, camera);
     const A = el('accio'), diuL = !volta && !!guio.p3?.demanaLlum; if (diuL) { accio = null; if (A.dataset.s !== 'L') { A.dataset.s = 'L'; A.innerHTML = `<kbd>L</kbd> ${T.accions.nLlum}`; } }
     if (!volta) A.classList.toggle('hi', (diuL || !!accio) && !(bici.muntada && bici.v > 2.5) && !(moto.muntada && moto.v > 2.5 && !moto.crida) && !pista && !veus.tapaAccio && !veus.triant.length && tempsJoc() > surt); /* mentre parlen, la E passa el text (1381) */ if (accio) {      /* amb la pista, el gravat parla sol (1379) */ const s = T.accions[accio.nom]; if (A.dataset.s !== s) { A.dataset.s = s; A.innerHTML = `<kbd>E</kbd> ${s}`; } }
     { const sp = guio.senyalPlat; senyal.style.opacity = sp === null ? '0' : '1'; if (sp !== null) { const n = Math.round(sp * 8), s = `${T.ui.senyal} ${'▮'.repeat(n)}${'▯'.repeat(8 - n)}`; if (senyal.textContent !== s) senyal.textContent = s; } }

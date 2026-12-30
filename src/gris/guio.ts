@@ -30,7 +30,7 @@ import { TOCA, type Antena } from './antena';
 import { fita } from './fites';
 import type { Bici } from './bici';
 import type { Moto } from './moto';
-import { PERSECUCIO, Persecucio, rutaCaseta } from './persecucio';
+import { Persecucio, rutaCaseta } from './persecucio';
 import type { Barca } from './barca';
 import { ES, GIR_ESCOLA, type Escola } from './escola';
 import type { Lloc, Zona } from './lloc';
@@ -145,10 +145,10 @@ export class Guio {
     if (!(this.acte === 'a1' || this.acte === 'a2' || this.acte === 'a3') || !this.escena || !this.mon) return;
     const P = new Passada(this.escena, this.mon); P.alcada = (x, z) => this.superficie(x, z); await P.carrega(); this.passada = P;
   }
-  /** La persecució de l'acte 4 (?persecucio, prova). Aquí, quan comença i s'acaba i el que es diu; la resta, a persecucio.ts. */
+  /** La persecució de l'acte 4. Aquí, quan comença i s'acaba i el que es diu; la resta, a persecucio.ts. */
   persec: Persecucio | null = null; private saltaOn = new THREE.Vector3();
   async preparaPersecucio(): Promise<void> {
-    if (!PERSECUCIO || this.acte !== 'a4' || this.vist.has('pe-fet') || !this.escena || !this.mon) return; const P = new Persecucio(this.escena, this.mon, this.so); await P.carrega(); this.persec = P;
+    if (this.acte !== 'a4' || this.vist.has('pe-fet') || !this.escena || !this.mon) return; const P = new Persecucio(this.escena, this.mon, this.so); await P.carrega(); this.persec = P;
   }
   private pasPersecucio(dt: number, b: THREE.Vector3): void {
     const P = this.persec, m = this.moto, v = this.vist; if (!P || this.fase !== 'acte4') return; const un = (k: string, ...l: Linia[]) => { if (!v.has(k)) { v.add(k); void this.veus.diu(...l); } };

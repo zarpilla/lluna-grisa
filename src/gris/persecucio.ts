@@ -1,5 +1,5 @@
 /**
- * La persecució de l'acte 4 (?persecucio, prova jugable): en sortir de la presa, per primer cop una guarda es gira cap a l'Iri. Aquí hi ha el que es
+ * La persecució de l'acte 4 (la fugida): en sortir de la presa, per primer cop una guarda es gira cap a l'Iri. Aquí hi ha el que es
  * veu i se sent (la guarda, el llum, la boira del llac) i on és cada cosa; les regles són a persecucio-regles.ts, i el que es diu, a guio.ts.
  */
 import * as THREE from 'three/webgpu';
@@ -15,8 +15,6 @@ import type { Moto } from './moto';
 import type { So } from './so';
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z), M = THREE.MathUtils;
-/** Si es juga amb la persecució: només amb ?persecucio, fins que l'usuari decideixi si es queda. */
-export const PERSECUCIO = new URLSearchParams(location.search).has('persecucio');
 /** On surt la guarda: de darrere la presa. I a quina alçada i quant enrere va, a camp obert i entre les cases (més baixa: així les cases tapen). */
 const SURT = () => aPresa(10, 34, -62), VOLA = { alt: 17, enrere: 17 }, CASES = { alt: 12, enrere: 21 };
 

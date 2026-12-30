@@ -1,5 +1,5 @@
 /**
- * La persecució de l'acte 4 (?persecucio, prova jugable), només les regles: on va el llum de la guarda, si veu l'Iri i què en sap. Sense three, perquè
+ * La persecució de l'acte 4 (la fugida), només les regles: on va el llum de la guarda, si veu l'Iri i què en sap. Sense three, perquè
  * proves/persecucio.ts la pugui simular. El que es veu i se sent és a persecucio.ts; el que es diu, a guio.ts (pasPersecucio).
  *   ve        surt de darrere la presa i s'hi acosta          segueix   la veu, i el llum l'empaita (s'embala: si gira de cop, se'n surt)
  *   busca     l'ha perduda (boira, cases) i escombra on era    escorta   ha confirmat la moto: el llum va amb ella, encara que l'Iri ja no hi sigui
