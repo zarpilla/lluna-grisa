@@ -685,7 +685,7 @@ export class Bruna {
     const w = this.estat === 'terra' ? this.tiba.w : 0; if (w < 0.01) return;
     const r = this.rumb, esq = new THREE.Vector3(Math.cos(r), 0, -Math.sin(r)), cap = this.tiba.on.clone().sub(this.pos).setY(0).normalize();
     this.grup.updateMatrixWorld(true);
-    this.giraMon('Spine', esq, -0.28 * this.tiba.enrere * w); this.giraMon('Spine1', esq, -0.12 * this.tiba.enrere * w);
+    if (this.tiba.enrere) { this.giraMon('Spine', esq, -0.28 * this.tiba.enrere * w); this.giraMon('Spine1', esq, -0.12 * this.tiba.enrere * w); } else this.inclina(this.tiba.on, w);
     for (const [c, s] of [['L', 1], ['R', -1]] as const) {
       const T = this.tiba.on.clone().addScaledVector(esq, s * 0.05).addScaledVector(cap, s * 0.07), P = esq.clone().multiplyScalar(s * 0.6).setY(-1);
       this.doblega(`${c} UpperArm`, `${c} Forearm`, `${c} Hand`, T, P, w);

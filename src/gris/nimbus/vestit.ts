@@ -21,7 +21,7 @@ export type Estat = 'vola' | 'agafada' | 'torna';
 export interface Proper { p: THREE.Vector3; n: THREE.Vector3; d: number }
 
 /** Un bloc de gel solt. */
-export class Gel { readonly vel = new THREE.Vector3(); readonly gir = new THREE.Vector3(0.1, 0.25, 0.05); constructor(readonly pos: THREE.Vector3) {} }
+export class Gel { readonly vel = new THREE.Vector3(); readonly gir = new THREE.Vector3(0.1, 0.25, 0.05); /** Quant fa que l'ha agafat (s). */ mans = 0; /** Mentre surt amb el raig, on va i quant li falta (1 a 0); encara no es pot agafar. */ surt: { de: THREE.Vector3; a: THREE.Vector3; t: number } | null = null; constructor(readonly pos: THREE.Vector3) {} }
 
 export class Vestit {
   readonly k = { ...VALORS };
@@ -124,14 +124,15 @@ export class Vestit {
 
   // ---- El gel ----
   /** El bloc més proper, si s'hi arriba. */
-  abastGel(gs: Gel[], abast = 2.9): Gel | null { let m: Gel | null = null, d = abast; for (const g of gs) { const x = g.pos.distanceTo(this.pos); if (x < d) { d = x; m = g; } } return m; }
-  agafaGel(g: Gel): void { this.gel = g; this.sura = false; this.ajuda = true; this.vel.lerp(g.vel, 0.6); }      // (l'estrebada: el que pesa és ell)
+  abastGel(gs: Gel[], abast = 2.5): Gel | null { let m: Gel | null = null, d = abast; for (const g of gs) { const x = g.surt ? 1e9 : g.pos.distanceTo(this.pos); if (x < d) { d = x; m = g; } } return m; }
+  agafaGel(g: Gel): void { this.gel = g; g.mans = 0; this.sura = false; this.ajuda = true; this.vel.lerp(g.vel, 0.6); }      // (l'estrebada: el que pesa és ell)
   deixaGel(): Gel | null { const g = this.gel; if (g) g.vel.copy(this.vel); this.gel = null; this.ajuda = true; return g; }
   /** El que porta va al davant; els altres suren i s'aturen a poc a poc. */
   pasGel(dt: number, gs: Gel[], davant: THREE.Vector3): void {
     const q: Proper = { p: new THREE.Vector3(), n: new THREE.Vector3(), d: 0 };
     for (const g of gs) {
-      if (g === this.gel) { g.vel.copy(this.vel); g.pos.lerp(this.pos.clone().addScaledVector(davant, 1.02), 1 - Math.exp(-dt * 6)).addScaledVector(this.vel, dt * Math.exp(-dt * 6)); continue; }
+      if (g.surt) { const s = g.surt; s.t = Math.min(1, s.t + dt / 1.9); g.pos.lerpVectors(s.de, s.a, 1 - (1 - s.t) ** 2); if (s.t === 1) g.surt = null; continue; }      // (surt amb el raig i es va frenant)
+      if (g === this.gel) { g.mans += dt; const f = 1 - Math.exp(-dt * 6 * Math.min(1, 0.15 + g.mans)); g.vel.copy(this.vel); g.pos.lerp(this.pos.clone().addScaledVector(davant, 1.02), f).addScaledVector(this.vel, dt * (1 - f)); continue; }      // (pesa: se l'acosta a poc a poc)
       g.vel.multiplyScalar(Math.exp(-dt / 9)); this.busca(g.pos, q); const c = -g.vel.dot(q.n); if (q.d < 1.3 && c > 0) g.vel.addScaledVector(q.n, c * 1.4);
       if (q.d > 34) { const f = g.vel.dot(q.n); if (f > 0) g.vel.addScaledVector(q.n, -f); }      // mai no se'n va
       g.pos.addScaledVector(g.vel, dt);

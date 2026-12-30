@@ -84,6 +84,8 @@ let tancant = false;
 /** (1886) Les mans, mentre fa girar una roda o mou una palanca, i els poms de les tres palanques dels comptadors, on són ara. */
 const mans = new Mans(), poms = s.palanques.map(() => V(0, 0, 0)), posaPoms = () => s.palanques.forEach((p, i) => p.localToWorld(poms[i].set(0, 0.39, 0)));
 posaPoms();
+/** Cap on van les tres palanques; el que fan (l'agulla, el preu, el timbre) ve quan ja són avall, `BAIXA` ms després. */
+const avall = [e.pou[0], e.pou[1], fet.has('aqua-aturada')], BAIXA = 600;
 /** (1886) La cadena: les mans la baixen un pam, el dipòsit s'obre quan és a baix, i torna amunt sola. -1, quieta. */
 let tibada = -1;
 function tibaCadena(dt: number): void {
@@ -108,9 +110,9 @@ const accions: Accio[] = [
   } },
   { id: 'cadena', nom: () => 'prCadena', on: V(36.2, 0, 1.2), abast: 1.1, si: () => aGabia() && quieta() && !e.buida && tibada < 0 && e.ple > 0.95 && e.y > 2.1, fes: () => { tibada = 0; mans.agafa(bruna, () => s.cadena.localToWorld(V(0, -0.54, 0)), 1.1); } },
 
-  ...[0, 1].map((i): Accio => ({ id: 'pou' + i, nom: () => (['prPouA', 'prPouB', 'prPouAe', 'prPouBe'] as const)[i + (e.pou[i] ? 2 : 0)], on: poms[i], abast: 1.3, si: () => true, fes: () => { mans.agafa(bruna, () => poms[i], 0.85); e.pou[i] = !e.pou[i]; e.preuObj += e.pou[i] ? 0.37 : -0.06; if (!e.pou[i]) C('pr-pou2'); else if (fet.has('preu')) C('pr-pou'); else un('preu', () => void veus.diu('pr-pou').then(() => new Promise((r) => despres(r, 1400))).then(() => veus.diu('pr-preu', 'pr-preu2')).then(() => new Promise((r) => despres(r, 3500))).then(() => { if (e.gent === 'sopen' && e.pou[i]) L('pr-pou-ningu'); })); } })),      // (1578) el preu puja, i quan torna a rajar, gairebé no baixa
+  ...[0, 1].map((i): Accio => ({ id: 'pou' + i, nom: () => (['prPouA', 'prPouB', 'prPouAe', 'prPouBe'] as const)[i + (e.pou[i] ? 2 : 0)], on: poms[i], abast: 1.3, si: () => avall[i] === e.pou[i], fes: () => { mans.agafa(bruna, () => poms[i], 0.85); avall[i] = !e.pou[i]; despres(() => { e.pou[i] = avall[i]; e.preuObj += e.pou[i] ? 0.37 : -0.06; if (!e.pou[i]) C('pr-pou2'); else if (fet.has('preu')) C('pr-pou'); else un('preu', () => void veus.diu('pr-pou').then(() => new Promise((r) => despres(r, 1400))).then(() => veus.diu('pr-preu', 'pr-preu2')).then(() => new Promise((r) => despres(r, 3500))).then(() => { if (e.gent === 'sopen' && e.pou[i]) L('pr-pou-ningu'); })); }, BAIXA); } })),      // (1578) el preu puja, i quan torna a rajar, gairebé no baixa
   { id: 'preu', nom: () => 'prPreu', on: V(32.9, 13.8, 1.25), abast: 1.6, si: () => true, fes: () => (fet.has('preu') ? L('pr-val', 'pr-val2', 'pr-val3', 'pr-val4') : C('pr-val0')) },      // (1873) que val més com menys en surt, quan ho ha vist
-  { id: 'aqua', nom: () => 'prAqua', on: poms[2], abast: 1.3, si: () => e.gent === 'sopen', fes: () => { mans.agafa(bruna, () => poms[2], 0.85); e.gent = 'avisats'; e.gentT = 0; fet.add('aqua-aturada'); if (DESA) decideix('aqua-aturada'); L('pr-timbre', 'pr-timbre2', 'pr-timbre3'); } },
+  { id: 'aqua', nom: () => 'prAqua', on: poms[2], abast: 1.3, si: () => e.gent === 'sopen' && !avall[2], fes: () => { mans.agafa(bruna, () => poms[2], 0.85); avall[2] = true; despres(() => { fet.add('aqua-aturada'); if (DESA) decideix('aqua-aturada'); if (e.gent === 'sopen') { e.gent = 'avisats'; e.gentT = 0; L('pr-timbre', 'pr-timbre2', 'pr-timbre3'); } }, BAIXA); } },
   { id: 'portaMenjador', nom: () => 'prPorta', on: V(19.68, 13, 4.9), ma: maneta(19.75, 19.9, 13.13, 4.23), abast: 1.4, si: () => e.porta < 0.5, fes: () => { if (e.gent === 'fora') { e.porta = 1; so.cop(700, 0.2, 0.3); } else C('pr-ara-no'); } },
   { id: 'sopa', nom: () => 'prSopa', on: V(8, 12.8, 1.9), abast: 1.9, si: () => true, fes: () => C('pr-sopa4') },
 
@@ -118,7 +120,7 @@ const accions: Accio[] = [
 
   ...[0, 1, 2].map((i): Accio => ({ id: 'vidre' + i, nom: () => (['prVidreA', 'prVidreB', 'prVidreC'] as const)[i], on: s.nanses[i].position, abast: 1.15, si: () => !e.planol && e.vidres[i] !== 0, fes: () => {
     if (fet.has('vidres') && veus.comentant_) veus.avanca();      // (1621) el comentari del primer vidre passa: si no, en córrer el segon semblava que es repetia
-    e.vidres[i] = 0; so.cop(2600, 0.12, 0.14); un('vidres', () => C('pr-vidres'));      // (gir del 2026-12-23: cada vidre va al seu lloc d'un toc; el que compta és què s'hi veu)
+    e.vidres[i] = 0; mans.agafa(bruna, () => s.nanses[i].position, 1, true); so.cop(2600, 0.12, 0.14); un('vidres', () => C('pr-vidres'));      // (gir del 2026-12-23: cada vidre va al seu lloc d'un toc; el que compta és què s'hi veu)
     if (e.vidres.every((v) => v === 0)) { e.planol = true;      // (només encaixa al mig, damunt la taula: 1480)
     // (1660) el dibuix, de prop: sencer, i quan l'Iri en parla, la vàlvula mestra, que s'encén
     despres(() => void (async () => { cine = 'taula'; await veus.diu('pr-planol', 'pr-planol-v', 'pr-planol-v2'); cine = 'mestra'; ensenyada = true; await veus.diu('pr-planol-mestra'); cine = 'taula'; await veus.diu('pr-planol2', 'pr-planol3'); cine = null; await veus.diu('pr-planol4', 'pr-planol5'); })().then(() => { e.y = 2; e.ple = 1; e.desti = 12; return veus.diu('pr-cables', 'pr-cables2'); }), 900); }
@@ -133,8 +135,9 @@ const accions: Accio[] = [
   // (1847) i s'hi pot parlar, un cop a cada emissora: la Kessel no escolta; la dona dels nivells contesta amb dos clics, i a Cabal se'n recorda (barri/main.ts)
   { id: 'micro', nom: () => 'prMicro', on: MICRO, abast: 1.3, si: () => !!e.radio && !radio.busca && !radioDiu && !fet.has('micro' + e.radio), fes: () => {
     const k = e.radio; fet.add('micro' + k); if (k === 2 && DESA) decideix('radio-resposta');
+    let parla = true; mans.agafa(bruna, () => MICRO, 60, true, () => parla);      // (la mà, al botó mentre hi parla)
     parlen(async () => {
-      clic(); await espera(0.3); await veus.diu(k === 2 ? 'pr-mi-n' : 'pr-mi-k'); clic(); await espera(k === 2 ? 2.4 : 1.3);
+      clic(); await espera(0.3); await veus.diu(k === 2 ? 'pr-mi-n' : 'pr-mi-k'); clic(); parla = false; await espera(k === 2 ? 2.4 : 1.3);
       if (k === 1) { await veus.diu('pr-mi-k2'); await espera(0.5); await veus.diu('pr-mi-vet', 'pr-mi-iri'); }
       else { clic(); await espera(0.45); clic(); await espera(1.4); await veus.diu('pr-mi-n2', 'pr-mi-vet2', 'pr-mi-n3'); }
     });
@@ -155,6 +158,7 @@ function pista(): keyof typeof T.pistes | null {
   const vista = fet.has('gabia');      // (1871) si encara no ha vist la gàbia, les pistes no parlen del dipòsit ni del pes
   if (e.ple > 0.95) return vista ? 'pr-fre' : 'pr-fre0';
   if (e.fletxa && !e.buida && e.ple < 0.05 && e.y > 2.1) return 'pr-gabia-baixa';      // (1613) a dalt i buida no s'omple: només beu a baix
+  if (e.buida) return null;      // (es buida: que no digui que s'omple)
   if (e.fletxa) return vista ? 'pr-omple' : 'pr-omple0';
   return vista ? 'pr-bombes' : fet.has('fletxa-vista') ? 'pr-bombes-f' : 'pr-bombes0';
 }
@@ -224,11 +228,12 @@ const tecles = new Set<string>(); let bloqMaj = false, accio: Accio | null = nul
 /** (1885) La maneta d'una porta (models/sales.py, porta): `x0`–`x1`, el gruix; la de la cara on és l'Iri. */
 function maneta(x0: number, x1: number, y: number, z: number): () => THREE.Vector3 { return () => V(bruna.pos.x > (x0 + x1) / 2 ? x1 + 0.06 : x0 - 0.06, y, z); }
 const toca = (id?: string): boolean => {
-  const a = id ? accions.find((x) => x.id === id && potTocar(x)) : accio; if (!a) return false; const on = a.ma ? a.ma() : a.on.y ? a.on : V(a.on.x, e.y + 1.2, a.on.z), f = familia(a.nom()), fes = () => { if (!potTocar(a)) return; so.accio(f, a.palanca ? MA : 0); a.fes(); }; veus.tocat = a.id + ':' + a.nom();
+  const a = id ? accions.find((x) => x.id === id && potTocar(x)) : accio; if (!a) return false; const on = a.ma ? a.ma() : a.on.y ? a.on : V(a.on.x, e.y + 1.2, a.on.z), f = familia(a.nom()), fes = () => { if (!potTocar(a, true)) return; so.accio(f, a.palanca ? MA : 0); a.fes(); }; veus.tocat = a.id + ':' + a.nom();
   if (a.palanca) { if (id) fes(); else bruna.vesI(a.palanca.lloc(), fes); return true; }
   bruna.acosta(on, fes, id ? 9 : Math.min(0.7, a.abast * 0.5), f); return true;      // (1882) `fes`, quan la mà hi arriba
 };
-const potTocar = (a: Accio) => a.si() && !(veus.parlant && !veus.comentant_) && e.final < 0      /* (1621) durant una conversa, la E passa el text: sense rètol, que no sembli que la porta respon */ && e.gent !== 'passen' && quieta() && Math.hypot(a.on.x - bruna.pos.x, a.on.z - bruna.pos.z) < a.abast && (!a.on.y || Math.abs(a.on.y - bruna.pos.y - 1) < 1.6);
+/** `ja`: la mà ja hi és; una frase que hagi començat pel camí no li treu l'acció. */
+const potTocar = (a: Accio, ja = false) => a.si() && (ja || !(veus.parlant && !veus.comentant_)) && e.final < 0      /* (1621) durant una conversa, la E passa el text: sense rètol, que no sembli que la porta respon */ && e.gent !== 'passen' && quieta() && Math.hypot(a.on.x - bruna.pos.x, a.on.z - bruna.pos.z) < a.abast && (!a.on.y || Math.abs(a.on.y - bruna.pos.y - 1) < 1.6);
 for (const n of ['keydown', 'keyup', 'mousemove'] as const) window.addEventListener(n, (v) => { bloqMaj = v.getModifierState('CapsLock'); });
 window.addEventListener('keydown', (v) => {
   engega(); tecles.add(v.code); if (v.repeat) return;
@@ -293,7 +298,7 @@ function mou(dt: number): void {
   const passa = e.entrada && e.bomba, alPes = passa && !valvula.t && e.fletxa && e.y < 2.1 && !e.buida;      // (1894) l'aigua hi va quan la roda ja ha fet tota la volta
   if (alPes && e.ple < 1) { e.ple = Math.min(1, e.ple + dt / 8); if (e.ple === 1) { e.bomba = false; if (bruna.pos.y < 10) L(fet.has('gabia') ? 'pr-ple' : 'pr-ple0'); } }
   if (e.buida) { e.ple = Math.max(0, e.ple - dt / 3); if (!e.ple) { e.buida = false; if (e.entrada) e.bomba = true; } }      // (1602) buidat amb la cadena, la bomba torna a engegar: a baix es torna a omplir sol
-  color(s.tubs.entra, AMB); color(s.tubs.bomba, e.entrada ? AMB : SEC); color(s.tubs.surt, e.entrada ? AMB : SEC); color(s.tubs.fora, e.entrada && !e.fletxa ? AMB : SEC); for (const t of [s.tubs.pes, s.tubs.puja]) color(t, alPes || e.entrada && e.fletxa ? AMB : SEC);
+  color(s.tubs.entra, AMB); color(s.tubs.bomba, e.entrada ? AMB : SEC); color(s.tubs.surt, e.entrada ? AMB : SEC); color(s.tubs.fora, e.entrada && valvula.t > 0.5 ? AMB : SEC); for (const t of [s.tubs.pes, s.tubs.puja]) color(t, alPes || e.entrada && valvula.t < 0.5 ? AMB : SEC);
   s.volant.rotation.z -= dt * (e.bomba ? (e.entrada ? 3 : 8) : 0); s.rodaE.rotation.z = damp(s.rodaE.rotation.z, e.entrada ? 0 : 4, 3, dt); giraValvula(dt); s.palancaP.actualitza(dt, e.bomba ? 1 : 0); s.fre.actualitza(dt, e.desti !== null ? 1 : 0); tibaCadena(dt);
   s.nivell.scale.y = Math.max(0.01, e.ple * 2); s.nivell.position.y = 2.1 + e.ple;
   // la gàbia i el contrapès: l'una puja el que l'altre baixa
@@ -306,13 +311,13 @@ function mou(dt: number): void {
   { const d = e.preuObj - e.preu; e.preu += Math.sign(d) * Math.min(Math.abs(d), dt * 0.12); s.preu(e.preu, d > 0.004); }
   s.agulles.forEach((a, i) => { const parat = i === s.iA && e.pou[0] || i === s.iB && e.pou[1] || i === s.iC && fet.has('aqua-aturada'); if (!parat) a.m.rotation.z -= dt * a.v; });
   // (1894) la d'Aqua, avall només si l'ha baixada l'Iri, i s'hi queda; si se'n van pel canvi de torn, el que es veu és el timbre
-  if (!mans.venen) s.palanques.forEach((p, i) => { const r = (i < 2 ? e.pou[i] : fet.has('aqua-aturada')) ? 0.7 : -0.3; p.rotation.x = frame < 2 ? r : damp(p.rotation.x, r, 6, dt); }); posaPoms(); mans.actualitza(dt);
+  if (!mans.venen) s.palanques.forEach((p, i) => { const r = avall[i] ? 0.7 : -0.3; p.rotation.x = frame < 2 ? r : damp(p.rotation.x, r, 6, dt); }); posaPoms(); mans.actualitza(dt);
   const toc = e.gent === 'avisats' && Math.sin(ara * 9) > 0; (s.timbre.material as THREE.MeshStandardNodeMaterial).emissive.set(toc ? 0xff5030 : 0); if (toc && !tocAbans) so.to(1150, 1140, 0.16, 0.05); tocAbans = toc;
   if (e.gent === 'sopen' && fet.has('comptadors') && !veus.parlant && bruna.pos.y > 11.5) { e.torn += dt; if (e.torn > TORN) { e.gent = 'avisats'; e.gentT = 0; fet.add('torn'); L('pr-torn', amagada(bruna.pos) ? 'pr-torn3' : 'pr-torn2'); } }
   gent(dt);
   s.portaMenjador.solida(e.porta < 0.5); s.portaMenjador.mesh.position.z = damp(s.portaMenjador.mesh.position.z, 4.9 - e.porta * 1.8, 3, dt); s.ull.position.z = s.portaMenjador.mesh.position.z; s.ull.position.x = 20.02 - 0.1 * clamp((4.9 - s.ull.position.z) / 0.1, 0, 1);      // (1890) el vidre corre amb la porta, i s'enfonsa el gruix d'un dit perquè entri a la paret amb ella
   // la taula de llum
-  s.vidres.forEach((m, i) => { m.position.x = damp(m.position.x, 11 + e.vidres[i] * 0.85, 7, dt); s.nanses[i].position.x = [9.4, 11, 12.6][i] + (m.position.x - 11) * 0.5; });
+  if (!mans.venen) s.vidres.forEach((m, i) => { m.position.x = damp(m.position.x, 11 + e.vidres[i] * 0.85, 7, dt); s.nanses[i].position.x = [9.4, 11, 12.6][i] + (m.position.x - 11) * 0.5; });
   s.mestra.material.opacity = damp(s.mestra.material.opacity, ensenyada ? 1 : 0, 4, dt);
   s.portaDalt.solida(e.dalt < 0.5); s.portaDalt.mesh.position.z = damp(s.portaDalt.mesh.position.z, 1.3 + e.dalt * 1.75, 3, dt);
   if (e.final >= 0) s.portaCaseta.mesh.position.z = damp(s.portaCaseta.mesh.position.z, 5, 3, dt);
@@ -395,7 +400,7 @@ await renderer.setAnimationLoop(() => {
   const t = (...c: string[]) => (c.some((x) => tecles.has(x)) ? 1 : 0);
   let n: Entrada = { z: t('KeyW', 'ArrowUp') - t('KeyS', 'ArrowDown'), x: t('KeyD', 'ArrowRight') - t('KeyA', 'ArrowLeft'), esprint: false, camina: bloqMaj === !!t('ShiftLeft', 'ShiftRight') };
   const puja = !quieta() && aGabia();
-  if (puja || e.gent === 'passen' || e.final >= 0) n = { x: 0, z: 0, esprint: false, camina: true };
+  if (puja || e.gent === 'passen' || e.final >= 0 || cine === 'taula' || cine === 'mestra' || s.palancaB.agafada || s.fre.agafada || mans.ocupades) n = { x: 0, z: 0, esprint: false, camina: true };
   if (!n.x && !n.z) yaw = yawFix;
   let y = yaw; if (prova.va && !puja && e.gent !== 'passen' && e.final < 0) { const d = prova.va.clone().sub(bruna.pos).setY(0); if (d.length() > 0.12) { y = Math.atan2(-d.x, -d.z); n = { x: 0, z: 1, esprint: false, camina: !prova.corre }; } }
   n.maxim = zonaAra === 'tunel' ? 4.2 : 2.6;
@@ -416,7 +421,7 @@ await renderer.setAnimationLoop(() => {
   const p = bruna.pos, alt = p.x > 39 ? 2.6 : z === 'pas' ? 2.2 : z === 'bombes' && p.x > 15.5 ? 5.5 : 3.1; focus.position.lerp(V(p.x + (p.x > 39 ? 0.6 : 1.1), p.y + alt, clamp(p.z - 0.5, 1, 5)), frame < 3 ? 1 : 1 - Math.exp(-dt * 4)); focus.target.position.set(p.x - 0.3, p.y, clamp(p.z - 0.4, 0.8, 5)); focus.intensity = alt > 4 ? 130 : 52; omple.position.copy(camera.position);
 
   if (DESA && ara - desatT > 2) { desatT = ara; desaAra(); }
-  { const fx = p.x + Math.sin(bruna.rumb) * 0.55, fz = p.z + Math.cos(bruna.rumb) * 0.55, d = (a: Accio) => Math.hypot(a.on.x - fx, a.on.z - fz) - (a.id === 'micro' ? 0.1 : 0); accio = accions.filter(potTocar).sort((a, b) => d(a) - d(b))[0] ?? null; }      // (el micròfon és a un pam del dial: davant de tots dos, primer parlar-hi; un pas a l'esquerra, el dial)      // (1563) el que té al davant, no el que té més a prop
+  { const fx = p.x + Math.sin(bruna.rumb) * 0.55, fz = p.z + Math.cos(bruna.rumb) * 0.55, d = (a: Accio) => Math.hypot(a.on.x - fx, a.on.z - fz) - (a.id === 'micro' ? 0.1 : 0); accio = accions.filter((a) => potTocar(a)).sort((a, b) => d(a) - d(b))[0] ?? null; }      // (el micròfon és a un pam del dial: davant de tots dos, primer parlar-hi; un pas a l'esquerra, el dial)      // (1563) el que té al davant, no el que té més a prop
   el('accio').classList.toggle('hi', !!accio); if (accio) el('accio').innerHTML = `<kbd>E</kbd> ${T.accions[accio.nom()]}`; if (e.final > 0.6) pistaFi = 0; el('pista').classList.toggle('hi', tempsJoc() < pistaFi);
   so.ambient(dt, { vent: e.final > 0 ? 0.5 : 0, dins: true, bomba: p.x < 34 && p.y < 10 ? (e.bomba ? 1.4 : 0.25) : 0, radio: p.x < -14 ? radio.soroll(radioParla) * clamp(1.4 - p.distanceTo(radio.on) / 6, 0.25, 1) : 0, aigua: (e.entrada && e.bomba ? 0.5 : 0) + (e.buida ? 0.8 : 0), motor: quieta() ? 0 : 0.8, passes: Math.hypot(bruna.vel.x, bruna.vel.z) });
   qualitat.pinta(frame < 60);
