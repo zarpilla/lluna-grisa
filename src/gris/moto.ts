@@ -73,6 +73,13 @@ export class Moto {
   torna(a: THREE.Vector3): void { if (this.muntada || !this.hiEs) return; this.sola = a.clone(); this.solaT = 0; this.frena = false; this.vel.set(0, 0, 0); this.vy = 0; this.aire = 0; this.xoc.setEnabled(false); }
   get marxant(): boolean { return !!this.sola; }
   treu(): void { this.hiEs = this.grup.visible = false; this.sola = null; this.motor = 0; this.xoc.setEnabled(false); }
+  /** (1896) On s'ha de posar per pujar-hi: a peu, al seu costat. Si ve de davant o de darrere, primer per la cantonada del costat lliure: si no, la travessava. */
+  lloc(): THREE.Vector3[] {
+    const b = this.bruna.pos, a = Math.sin(this.rumb), c = Math.cos(this.rumb), x = b.x - this.pos.x, z = b.z - this.pos.z, llarg = x * a + z * c; let s = this.bandaDe(b);
+    if (Math.abs(x * c - z * a) > 0.7) return [this.alCostat(s, 0.78, -0.1)];
+    if (this.mon.castRay(new RAPIER.Ray(this.pos.clone().setY(this.pos.y + 0.7), { x: c * s, y: 0, z: -a * s }), 1.2, true, F, undefined, this.xoc)) s = s > 0 ? -1 : 1;
+    return [this.alCostat(s, 0.85, Math.sign(llarg) * 1.6), this.alCostat(s, 0.78, -0.1)];
+  }
   private bandaDe(p: THREE.Vector3): 1 | -1 { return (p.x - this.pos.x) * Math.cos(this.rumb) - (p.z - this.pos.z) * Math.sin(this.rumb) >= 0 ? 1 : -1; }
   private alCostat(s: number, x: number, z: number): THREE.Vector3 {
     const a = Math.sin(this.rumb), c = Math.cos(this.rumb), p = V(this.pos.x + c * s * x + a * z, this.pos.y, this.pos.z - a * s * x + c * z), h = this.mon.castRay(new RAPIER.Ray({ x: p.x, y: p.y + 1, z: p.z }, { x: 0, y: -1, z: 0 }), 3.5, true, F, undefined, this.xoc);

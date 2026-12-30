@@ -24,7 +24,7 @@ export class Mesurador {
   pas(dt: number): void {
     this.p.molinet.rotation.y += dt * 3.4;
     if (this.t >= 0) {
-      this.t += dt; const t = this.t - 0.35, amunt = t < 0 ? Math.sin(this.t * 60) * 0.02 : t < 3.6 ? this.fins * (1 - Math.exp(-t * 5) * Math.cos(t * 9)) + Math.sin(t * 23) * 0.008 : this.fins * Math.max(0, 1 - ((t - 3.6) / 0.35) ** 2);
+      this.t += dt; const t = this.t - 0.06, amunt = t < 0 ? Math.sin(this.t * 60) * 0.02 : t < 3.6 ? this.fins * (1 - Math.exp(-t * 5) * Math.cos(t * 9)) + Math.sin(t * 23) * 0.008 : this.fins * Math.max(0, 1 - ((t - 3.6) / 0.35) ** 2);
       this.v = amunt; if (t > 4.4) { this.t = -1; this.v = 0; }
     }
     this.p.agulla.rotation.z = ZERO - this.v * 2 * ZERO;

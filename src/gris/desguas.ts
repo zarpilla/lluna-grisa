@@ -91,6 +91,10 @@ export class Desguas {
   tanca(): void { this.obert = false; this.raja.visible = false; }
   /** Torna el llac al seu lloc o el deixa buit del tot (per començar a mitges). */
   salta(): void { this.omple = true; this.igual = 1; this.obre(); this.baixat = 1; }
+  /** La roda, per posar-hi les mans (guio.ts, posaMans). */
+  get volant(): THREE.Object3D { return this.roda; }
+  /** Una partida desada: la roda i la palanca ja al seu lloc, sense tornar a girar. */
+  assenta(): void { this.roda.rotation.z = this.omple ? -Math.PI * 3 : 0; this.palanca.actualitza(9, this.obert ? 1 : 0); }
 
   actualitza(dt: number, corrent: boolean): void {
     this.t += dt; this.igual = THREE.MathUtils.clamp(this.igual + (this.omple ? dt / 6 : -dt / 2.5), 0, 1);

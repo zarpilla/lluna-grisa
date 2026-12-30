@@ -333,7 +333,7 @@ async function main() {
 
   const boira = atm.boiraFar.value as number; let llarg = false, eraMuntada = false, giraCam: number | null = null, anant = 0, aula = INICI === 'aula' ? 1 : 0, solBase = atm.sol.intensity, nit = false; const celBase = [new THREE.Color(), new THREE.Color()];
   /** De l'aigua a un lloc sec, amb un fos: si no, l'Iri desapareixia d'un lloc i sortia a l'altre de cop. */
-  const rescata = (on: THREE.Vector3) => { if (guio.negre) return; guio.negre = true; despres(() => { bruna.teletransporta(on); molles.length = 0; despres(() => { guio.negre = false; }, 250); }, 500); };
+  const rescata = (on: THREE.Vector3, posa = () => bruna.teletransporta(on)) => { if (guio.negre) return; guio.negre = true; despres(() => { posa(); molles.length = 0; despres(() => { guio.negre = false; }, 250); }, 500); };
   const premuda: { tecla: string; sentit: -1 | 0 | 1 } = { tecla: '', sentit: 0 };
   /** A l'escala del taller només es puja o es baixa: cap on va (1 amunt, -1 avall, 0 quieta), o null si no hi és. */
   const graons = (e: Entrada, yaw: number): -1 | 0 | 1 | null => {
@@ -461,14 +461,14 @@ async function main() {
         const a = yawE + Math.atan2(e.x, e.z); encalla.t += dt; encalla.x += Math.cos(a) * dt; encalla.z += Math.sin(a) * dt; encalla.n++;
         if (encalla.t > 2.5 && Math.hypot(encalla.x, encalla.z) / encalla.t < 0.6) {
           const m = [...molles].reverse().find((q) => q.distanceTo(bruna.pos) > 3.5);
-          if (m) { if (bici.muntada) bici.v = 0; bruna.teletransporta(m.clone().setY(m.y + 0.15)); molles.length = 0; molles.push(m.clone()); }
+          if (m) { if (bici.muntada) bici.v = 0; rescata(m.clone().setY(m.y + 0.15)); }      // (1896: amb un fos)
           encalla.n = 0;
         }
       }
     } else encalla.n = 0;
     // (1612) si tot i així va a parar al fons, entre els contraforts d'aigües avall (un pou sense sortida, 22 m sota la coronació), torna a dalt
     { const q = dePresa(bruna.pos.x, bruna.pos.z); if (!dins && Math.abs(q.llarg) > 7 && Math.abs(q.llarg) < 48 && q.llac < -5.4 && q.llac > -26 && bruna.pos.y < 18) {
-      if (moto.muntada) { moto.pos.copy(aPresa(q.llarg, 23.8, -3.4)); moto.vel.set(0, 0, 0); } else { if (bici.muntada) bici.v = 0; bruna.teletransporta(aPresa(q.llarg, 23.35, -3.4)); } molles.length = 0; } }
+      const on = aPresa(q.llarg, 23.35, -3.4); if (bici.muntada) bici.v = 0; rescata(on, moto.muntada ? () => { moto.pos.copy(on).setY(on.y + 0.45); moto.vel.set(0, 0, 0); } : undefined); } }
     riuada.visible = guio.riuada;
     const tope = bruna.pos.x > 300 && bruna.pos.z < -330 ? 640 : 560;          // (al congost, l'esllavissada és més enllà)
     if (Math.hypot(bruna.pos.x, bruna.pos.z) > tope && Math.hypot(bruna.pos.x, bruna.pos.z) > Math.hypot(abans.x, abans.z) && !moto.muntada) bruna.teletransporta(abans);   // la vall s'acaba aquí (provisional)
@@ -498,7 +498,7 @@ async function main() {
       camera.position.y = Math.max(camera.position.y, ter.alcada(camera.position.x, camera.position.z) + 0.5);
       const cel = camera.position.clone().add(new THREE.Vector3(-180, 190, -500));
       camera.lookAt(new THREE.Vector3().lerpVectors(tall.mira, cel, s).lerp(a, baixa)); posaFov(THREE.MathUtils.lerp(60, 5, zoom)); llarg = true; atm.boiraFar.value = THREE.MathUtils.lerp(boira, 3200, zoom);      // (amb l'objectiu llarg, la boira ho rentaria tot)
-      bruna.rumb = Math.atan2(d.x, d.z);
+      bruna.giraCap(Math.atan2(d.x, d.z), 1.6);      // (1888: de cop, amb la càmera encara de partida, es veia el salt)
     } else if (guio.intro === 'visera' || guio.intro === 'ulls') {
       // dins del casc, o ja sense: des dels ulls; el ratolí mira, o mira on diu el guió
       bruna.grup.updateMatrixWorld(true); const ull = bruna.ull(); bruna.grup.visible = false; camera.position.copy(ull); camera.lookAt(guio.intro === 'ulls' && guio.vista ? guio.vista.a : ull.clone().sub(dirCam(yaw, pitch))); posaFov(64);

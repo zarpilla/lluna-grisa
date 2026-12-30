@@ -31,6 +31,16 @@ const SALT = 1.4;
 /** El contorn del buc (racons.py, costat), per saber si topa amb una paret; i el que s'hi pot arribar a fregar (m). */
 const CONTORN = [0, 0.7, 1.3, 1.8, 2.1].flatMap((z) => { const a = AMPLE * (1 - (z / 2.1) ** 2.6) ** 0.6; return a < 0.01 ? [[0, z], [0, -z]] : z ? [[a, z], [-a, z], [a, -z], [-a, -z]] : [[a, 0], [-a, 0]]; }), FREC = 0.03;
 export type Estat = 'cavallets' | 'aigua' | 'sec';
+/** D'on penja la campana (racons.py). */
+const FERRO = V(0, 1.79, 1.74);
+/** La campana és dins la malla del casc: en treu els triangles, sense tornar a coure el model, i els torna en una malla a part que cau al mateix lloc. */
+function despenja(casc: THREE.Mesh): THREE.Mesh {
+  casc.updateMatrix(); const g = casc.geometry, p = g.attributes.position, ix = g.index!, q = V(0, 0, 0), seus: number[] = [], resta: number[] = [];
+  const dins = Array.from({ length: p.count }, (_, i) => { q.fromBufferAttribute(p, i).applyMatrix4(casc.matrix); return Math.abs(q.x) < 0.115 && q.y > 1.15 && q.y < 1.797 && q.z > 1.62 && q.z < 1.86; });
+  for (let i = 0; i < ix.count; i += 3) { const t = [ix.getX(i), ix.getX(i + 1), ix.getX(i + 2)]; (t.every((k) => dins[k]) ? seus : resta).push(...t); }
+  const nova = (l: number[]) => { const n = new THREE.BufferGeometry(); for (const k of Object.keys(g.attributes)) n.setAttribute(k, g.attributes[k]); n.setIndex(l); return n; };
+  casc.geometry = nova(resta); const o = new THREE.Mesh(nova(seus), casc.material); o.castShadow = casc.castShadow; o.receiveShadow = casc.receiveShadow; o.position.copy(casc.position); o.rotation.copy(casc.rotation); return o;
+}
 
 export class Barca {
   readonly grup = new THREE.Group();
@@ -51,11 +61,16 @@ export class Barca {
   /** Quan entra i surt la pala: per al so. */
   cop: 'entra' | 'surt' | null = null;
 
+  /** (1886) La campana, amb el batall i la corda, penjada del seu ferro; i quant fa que l'han tocada (s). */
+  private campana = new THREE.Group(); private campanaT = Infinity;
+  tocaCampana(): void { this.campanaT = 0; }
+
   constructor(private mon: RAPIER.World, private bruna: Bruna, private alcada: (x: number, z: number) => number, private esLlac: (x: number, z: number) => boolean, private nivell: () => number) {}
 
   /** `casc` i `rem` vénen de racons.glb: el casc és a x = 20 i girat `gir`, com a racons.py; el rem, a x = 80, amb l'escàlem a l'origen. */
   munta(casc: THREE.Mesh, rem: THREE.Mesh, gir: number, x: number, lloc: THREE.Vector3): void {
     casc.rotation.y = -gir; casc.position.set(-x, 0, 0).applyAxisAngle(Y, -gir); this.grup.add(casc);
+    { const o = despenja(casc); o.position.sub(FERRO); this.campana.position.copy(FERRO); this.campana.add(o); this.grup.add(this.campana); }
     for (const s of [1, -1]) {
       const g = new THREE.Group(), m = s > 0 ? rem : rem.clone(); m.position.set(-80, 0, 0); const dins = new THREE.Group(); dins.add(m); if (s < 0) dins.rotation.y = Math.PI;
       g.add(dins); g.position.copy(ESCALEM).setX(s * ESCALEM.x); this.grup.add(g); this.rems.push(g);
@@ -254,6 +269,7 @@ export class Barca {
   /** Cada fotograma: flota, encalla o es queda on és. Si l'Iri hi va, `e` i `yaw` són les tecles i la càmera. */
   pas(dt: number, e: Entrada | null, yaw: number): void {
     this.t += dt; this.cop = null;
+    if (this.campanaT < 5) { this.campanaT += dt; this.campana.rotation.z = 0.34 * Math.sin(this.campanaT * 5.2) * Math.exp(-this.campanaT * 0.95) * (1 - S(this.campanaT, 4, 5)); }
     if (this.estat !== 'cavallets') {
       // (la vora és una paret, no un fons: si en toca, no s'hi pot ficar més, però sura igual; si no, a l'amarra de l'escola s'enfonsava, 1582)
       const c = this.calat(this.pos, this.rumb, false), fonda = c <= 0.3 && !this.ronda && this.fons(this.pos.x, this.pos.z, false) > CALAT; this.estat = c > 0.22 || this.ronda || fonda ? 'aigua' : 'sec';

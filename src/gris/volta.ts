@@ -83,7 +83,7 @@ export class Volta {
   private manega = new Manega(0.13); private lligada: 'boia' | 'barca' | null = null; private canvi = 1; private capDe = V(0, -2.6, 0); private cap = V(0, 0, 0);
 
   /** De l'acoblament de la mànega a la borda: quatre cordes, que la mànega sola no aguantaria la barca pel mig. On es lliguen, al model de la barca. */
-  private cordes: THREE.Mesh[] = []; private static readonly NUSOS = [V(0.68, 1.09, 1.15), V(-0.68, 1.09, 1.15), V(0.68, 1.09, -1.15), V(-0.68, 1.09, -1.15)]; private static readonly GANXO = V(0, 2.9, 0);
+  private cordes: THREE.Mesh[] = []; /** Quant en baixen (0–1). */ private corda = 0; private static readonly NUSOS = [V(0.68, 1.09, 1.15), V(-0.68, 1.09, 1.15), V(0.68, 1.09, -1.15), V(-0.68, 1.09, -1.15)]; private static readonly GANXO = V(0, 2.9, 0);
 
   constructor(escena: THREE.Object3D, private g: Guio, private vol: ProvaVol, private barca: Barca, private l: Lloc, private veus: Veus, private so: So, tros: string | null, private desa = false, private congost: Congost | null = null) {
     vol.noms = [T.vol.revisada, T.vol.esquerda]; vol.guarda.onCop = () => this.cop();
@@ -168,12 +168,12 @@ export class Volta {
   }
 
   private async beu() {
-    this.fase = 'beu'; this.vol.guarda.fixa = DOC.clone(); this.so.cop(300, 0.3, 0.4); await this.g.p3!.avis('n-k-recollida'); this.so.to(60, 75, 4, 0.2);
+    this.fase = 'beu'; this.vol.guarda.fixa = DOC.clone(); await espera(1.1); this.so.cop(300, 0.3, 0.4); await this.g.p3!.avis('n-k-recollida'); this.so.to(60, 75, 4, 0.2);
     await this.veus.diu('vo-b1', 'vo-b2', 'vo-b3', 'vo-b4'); this.fase = 'agafa';
   }
   private agafa() {
-    this.fase = 'porta'; this.vol.avanca(); this.so.cop(220, 0.4, 0.5); const G = this.vol.guarda; G.fixa = null; G.sobra = SOBRA; this.lliureT = this.t + 9;
-    this.mou = { de: this.barca.pos.clone(), r0: this.barcaR, t: -0.3 }; void this.veus.diu('vo-b5', 'vo-f0'); if (this.desa) desaVol('porta');
+    this.fase = 'porta'; this.vol.avanca(); const G = this.vol.guarda; G.fixa = null; G.sobra = SOBRA; this.lliureT = this.t + 9;
+    this.mou = { de: this.barca.pos.clone(), r0: this.barcaR, t: -0.3 }; void espera(1).then(() => { this.so.cop(220, 0.4, 0.5); void this.veus.diu('vo-b5', 'vo-f0'); });      /* (1882: quan la mànega hi arriba) */ if (this.desa) desaVol('porta');
   }
   private async deixa() {
     this.fase = 'deixa'; const G = this.vol.guarda; G.fixa = LLIT.clone().setY(G.pos.y); this.mou = { de: this.barcaP.clone(), r0: this.barcaR, t: 0 };
@@ -209,10 +209,11 @@ export class Volta {
     await this.apaga(this.on); this.lligades = false; if (n === 1) void this.parlen('vo-hx2'); else this.pistaFi = this.t + 9;
   }
   /** L'últim amagatall: la Guarda 2 s'hi atura a sobre i pregunta. Una guarda sempre dona les gràcies: les altres respostes no van enlloc, però tampoc no fan perdre res. */
+  private respostes = 0;      // (les que no han servit: amb una, la pista ja diu com parlen)
   private async identifica() {
     this.lligades = true; this.cerca.mode = 'sobre'; for (let t = 0; t < 14 && this.cerca.p.distanceTo(this.cercaVol()) > 5; t += 0.1) await espera(0.1);
     this.so.to(520, 390, 0.5, 0.2); await this.veus.diu('vo-hd1', 'vo-hd2'); let ops: Tria[] = ['vo-t-ningu', 'vo-t-g3', 'vo-t-objecte'];
-    for (;;) { const r = await this.veus.tria(...ops); if (!r || r === 'vo-t-objecte') break; ops = ops.filter((o) => o !== r); await this.veus.diu(r === 'vo-t-ningu' ? 'vo-hd-ningu' : 'vo-hd-g3'); }
+    for (;;) { const r = await this.veus.tria(...ops); if (!r || r === 'vo-t-objecte') break; this.respostes++; ops = ops.filter((o) => o !== r); await this.veus.diu(r === 'vo-t-ningu' ? 'vo-hd-ningu' : 'vo-hd-g3'); }
     await this.veus.diu('vo-hd3', 'vo-hd4'); this.cerca.mode = 'marxa'; await this.veus.diu('vo-hd5', 'vo-hd6');
     const G = this.vol.guarda; G.apagada = false; this.so.to(50, 130, 1.0, 0.2); G.fixa = AMAGATALLS[this.on].clone().setY(N + 9); void this.descarrega(); await espera(1.2); G.fixa = null; G.lenta = 1.6; this.lligades = false; this.vol.salta(B.raig); this.fase = 'raig'; if (this.desa) desaVol('raig');
   }
@@ -270,13 +271,13 @@ export class Volta {
   private async descarrega() { this.l.raigForca.value = 1.25; await this.g.p3!.avis('vo-r1'); }
 
   // ---- Les pistes (Q): el text i prou, sense el gravat ----
-  demanaPista(): void { this.pistaFi = this.t < this.pistaFi ? 0 : this.t + 7; }
+  demanaPista(): void { if (this.fase !== 'fi') this.pistaFi = this.t < this.pistaFi ? 0 : this.t + 7; }
   private get pista(): keyof typeof T.pistes {
     if (this.gola === 'espera' || this.gola === 'para') return 'vo-gola'; if (this.gola === 'ma') return 'vo-gola2';
     if (this.fase === 'va' && this.vol.branca !== 2 && this.vol.seguent >= FORCA - 1 && this.vol.seguent < FORCA + 3) return this.vol.branca ? 'vo-semafor' : 'vo-forca';
-    if (this.fase === 'va') return this.vol.seguent < B.boia ? 'vo-congost' : 'vo-boia';
+    if (this.fase === 'va') return this.vol.seguent < B.vall ? 'vo-congost' : 'vo-boia';
     if (this.fase === 'beu' || this.fase === 'agafa') return 'vo-barca';
-    if (this.fase === 'amaga') return this.on === AMAGATALLS.length - 1 ? 'vo-amaga3' : this.vol.guarda.apagada ? 'vo-amaga2' : 'vo-amaga';
+    if (this.fase === 'amaga') return this.on === AMAGATALLS.length - 1 ? (this.respostes ? 'vo-amaga4' : 'vo-amaga3') : this.vol.guarda.apagada ? 'vo-amaga2' : 'vo-amaga';
     return this.fase === 'porta' || this.fase === 'deixa' ? (this.vol.seguent === B.vora ? 'vo-vora' : this.vol.seguent === B.placa ? (this.enxampades >= 2 ? 'vo-focus2' : 'vo-focus') : 'vo-teulada') : 'vo-raig';
   }
 
@@ -323,7 +324,7 @@ export class Volta {
       this.fiT += dt; if (!this.apagant) { this.apagant = true; void this.apagaRaig(); } if (this.apagat && !this.credits.comencat) this.credits.comenca(); this.credits.pas();
       if (this.credits.acabat) { this.fiCredits ??= this.fiT; if (this.fiT > this.fiCredits + 5) this.g.negre = true; if (this.fiT > this.fiCredits + 6.5) { this.fiT = -Infinity; this.credits.treu(); this.mostraFi(); } }
     } else if (this.fiT >= 0) { this.fiT += dt; if (this.fiT > 7) this.g.negre = true; if (this.fiT > 8.5) { this.fiT = -Infinity; this.mostraFi(); } }
-    const e = document.getElementById('pista')!; if (this.t < this.pistaFi) e.textContent = T.pistes[this.pista]; e.classList.toggle('hi', this.t < this.pistaFi);
+    const e = document.getElementById('pista')!; const hi = this.t < this.pistaFi && this.fase !== 'fi'; if (hi) e.textContent = T.pistes[this.pista]; e.classList.toggle('hi', hi);
   }
 
   private pintaBarca(dt: number) {
@@ -350,11 +351,12 @@ export class Volta {
     // la mànega: a la boia, a la barca, o recollida; quan canvia, el cap hi va des d'on era
     const on = penjada ? 'barca' : this.fase === 'beu' || this.fase === 'agafa' ? 'boia' : null, panxa = G.pos.clone().setY(G.pos.y - 2.5);
     if (on !== this.lligada) { this.capDe.copy(this.lligada ? this.cap : panxa).sub(G.pos); this.lligada = on; this.canvi = 0; }
-    this.canvi = Math.min(1, this.canvi + dt / 1.1); const u = M.smootherstep(this.canvi, 0, 1); if (on !== 'barca') for (const c of this.cordes) c.visible = false; if (!on && this.canvi >= 1) { this.manega.amaga(); return; }
+    this.canvi = Math.min(1, this.canvi + dt / 1.1); const u = M.smootherstep(this.canvi, 0, 1); this.corda = THREE.MathUtils.clamp(this.corda + (on === 'barca' && u > 0.6 ? dt : -dt) / 0.5, 0, 1); if (!this.corda) for (const c of this.cordes) c.visible = false; if (!on && this.canvi >= 1) { this.manega.amaga(); return; }
     this.barca.grup.updateMatrixWorld(true); const cap = on === 'barca' ? Volta.GANXO.clone().applyMatrix4(this.barca.grup.matrixWorld) : on === 'boia' ? ACOBLA : panxa;
     // (surt del costat de la boia quan beu, i de la panxa quan porta la barca)
     const deBoia = on === 'boia' ? 1 : on === 'barca' ? 1 - u : 0, a = panxa.lerp(surtManega(G.pos), deBoia); this.cap.copy(this.capDe).add(G.pos).lerp(cap, u);
-    if (on === 'barca') this.cordes.forEach((c, i) => { const q = Volta.NUSOS[i].clone().applyMatrix4(this.barca.grup.matrixWorld), d = this.cap.clone().sub(q); c.visible = u > 0.8; c.position.copy(q).addScaledVector(d, 0.5); c.scale.y = d.length(); c.quaternion.setFromUnitVectors(Y, d.normalize()); });
+    // (les cordes baixen de l'acoblament fins a la borda, i en deixar la barca s'hi recullen: ni surten ni desapareixen de cop)
+    if (this.corda) this.cordes.forEach((c, i) => { const q = this.cap.clone().lerp(Volta.NUSOS[i].clone().applyMatrix4(this.barca.grup.matrixWorld), THREE.MathUtils.smoothstep(this.corda, 0, 1)), d = this.cap.clone().sub(q); c.visible = d.length() > 0.02; c.position.copy(q).addScaledVector(d, 0.5); c.scale.y = d.length(); c.quaternion.setFromUnitVectors(Y, d.normalize()); });
     const l = a.distanceTo(this.cap), ta = DOC_DIR.clone().multiplyScalar(-0.9 * deBoia).setY(-0.5 - 0.3 * l * (1 - deBoia)), arriba = on === 'barca' ? V(0, 1, 0).applyQuaternion(this.barca.grup.quaternion).multiplyScalar(0.3 * l * u + 0.3) : V(0, 1.1 * u + 0.1, 0);
     this.manega.posa(dt, a, ta, this.cap, arriba, on === 'barca' && !this.mou ? 0.5 : 1);
   }

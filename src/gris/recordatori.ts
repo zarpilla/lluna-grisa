@@ -20,20 +20,21 @@ const GRUPS: Record<string, string[]> = {
   valvula: ['poble', 'gota', 'casa', 'escala', 'trapa', 'bomba', 'bombaQuieta', 'bombaQuieta0', 'provaBomba', 'tub', 'clau', 'aixeta', 'afluixa'],
   torna: ['surt', 'torna', 'biciTorna'],
   antena: ['antena', 'entra', 'purga', 'palanca', 'plat'],
-  escola: ['escola', 'portaEscola', 'biciEscola', 'portaAula', 'finestraAula', 'comportes', 'desguas', 'gomaAula'],
+  escola: ['escola', 'portaEscola', 'biciEscola', 'portaAula', 'finestraAula', 'comportes', 'comportes2', 'desguas', 'gomaAula'],
   tapa: ['tapa'],
   desguas: ['desguasPresa', 'desPalanca', 'desIguala', 'desObre'],
-  porta: ['portaPresa', 'portaRoda', 'barcaEscala', 'barcaPuja', 'barca', 'barcaSec'],
-  fuig: ['a4Nau', 'a4Casc', 'a4Engega'],
+  porta: ['portaPresa', 'portaRoda', 'barcaEscala', 'barcaPuja', 'barca', 'barca0', 'barcaSec'],
+  fuig: ['a4Nau', 'a4Nau2', 'a4Casc', 'a4Engega'],
   nbarca: ['n-corda', 'n-ganxo', 'n-estira', 'n-puja'],
-  nrem: ['n-rema', 'n-baixa', 'n-entra', 'n-llanterna', 'n-retol', 'n-valvula'],
+  nrem: ['n-rema0', 'n-rema', 'n-baixa', 'n-entra', 'n-llanterna', 'n-retol', 'n-valvula'],
   // (1622) les parts de la Vet i l'hangar: cada grup hi fa d'acte (tres com a molt cadascun), amb el seu «-q-»
-  cfiltre: ['ci-filtre', 'ci-filtre2'], cmoll: ['ci-moll', 'ci-ruta'], ccant: ['ci-bomba', 'ci-tornada', 'ci-trapa'],      // (1874: que se'n va, només quan ja ho ha decidit)
-  cmanega: ['ci-manega', 'ci-racord', 'ci-motiu', 'ci-firma', 'ci-ombra'],
-  cvesteix: ['ci-uniforme0', 'ci-uniforme', 'ci-caixa', 'ci-porta'],
-  cnimbus: ['ci-hangar', 'ci-hangar2', 'ci-tres', 'ci-falta-va', 'ci-falta-vp', 'ci-falta-ap', 'ci-falta-v', 'ci-falta-a', 'ci-falta-p', 'ci-adaptador', 'ci-posa', 'ci-posa-tot', 'ci-aigua', 'ci-resclosa', 'ci-gel', 'ci-escolta', 'ci-quadre', 'ci-control'],
+  cfiltre: ['ci-filtre', 'ci-filtre2'], cmoll: ['ci-moll', 'ci-ruta'], ccant: ['ci-bomba', 'ci-bomba-acob', 'ci-bomba-tots', 'ci-tornada', 'ci-trapa'],      // (1874: que se'n va, només quan ja ho ha decidit)
+  cmanega: ['ci-manega', 'ci-racord', 'ci-motiu0', 'ci-motiu', 'ci-firma', 'ci-ombra', 'ci-ombra2'],
+  cvesteix: ['ci-uniforme0', 'ci-uniforme', 'ci-caixa', 'ci-porta', 'ci-porta2'],
+  // (1895: 'ci-hangar' i 'ci-hangar2' no hi són: les frases d'aquest grup parlen de la 6, i encara no l'ha vista)
+  cnimbus: ['ci-tres', 'ci-falta-va', 'ci-falta-va2', 'ci-falta-vp', 'ci-falta-ap', 'ci-falta-ap2', 'ci-falta-v', 'ci-falta-a', 'ci-falta-p', 'ci-adaptador', 'ci-adaptador2', 'ci-posa', 'ci-aigua', 'ci-resclosa', 'ci-gel', 'ci-escolta', 'ci-quadre', 'ci-control'],
   tserveis: ['te-interfon', 'te-surt', 'te-lavabo'],
-  tescolta: ['te-sirena0', 'te-sirena', 'te-registre', 'te-quadre'],
+  tescolta: ['te-sirena0', 'te-sirena', 'te-registre', 'te-quadre', 'te-quadre2'],
   tmoll: ['te-targeta', 'te-existencies', 'te-existencies0', 'te-canal', 'te-moll3'],
   hpurga: ['ha-quadre', 'ha-comporta', 'ha-tornaq', 'ha-buida', 'ha-embus', 'ha-purga'],
   hcursa: ['ha-precinte', 'ha-reixa', 'ha-cursa', 'ha-volta', 'ha-roda', 'ha-bomba'],
@@ -59,6 +60,8 @@ export interface FontRecordatori {
   vet(): boolean;
   /** La frase que hi va ara en lloc d'aquesta, o null si cap (1872). */
   versio?(id: string): string | null;
+  /** (1895) A quants metres de l'objectiu ja és «lluny», on tot és a tocar (la cambra de bombes); null, com sempre. */
+  lluny?(): number | null;
 }
 
 export class Recordatori {
@@ -77,7 +80,7 @@ export class Recordatori {
     if (fita !== this.fitaAra || !this.cels.has(cel)) { this.fitaAra = fita; this.cels.add(cel); this.quiet = 0; return; }
     if (F.ocupat() || this.veus.parlant || this.veus.triant.length) return;
     this.quiet += dt; if (this.quiet < this.espera) return;
-    const acte = F.acte(), o = F.objectiu(); if (!acte || !o?.on || Math.hypot(o.on.x - p.x, o.on.z - p.z) < LLUNY) return;
+    const acte = F.acte(), o = F.objectiu(); if (!acte || !o?.on || Math.hypot(o.on.x - p.x, o.on.z - p.z) < (F.lluny?.() ?? LLUNY)) return;
     const grup = o.text === 'bici' ? BICI[acte] : Object.keys(GRUPS).find((g) => GRUPS[g].includes(o.text)); if (!grup) return;
     if ([...this.dits].filter((d) => d.startsWith(`rc-${acte}-`) || GRUPS_ACTE[acte]?.some((g) => d.startsWith(`rc-${g}-`))).length >= PER_ACTE) return;
     const qui = F.vet() ? 'v' : 'i', passos = [`rc-${grup}-que-${qui}`, `rc-${grup}-on-${qui}`, `rc-${acte}-q-${qui}`].map((l) => (F.versio ? F.versio(l) : l));

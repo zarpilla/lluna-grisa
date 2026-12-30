@@ -107,7 +107,7 @@ export class Passada {
     const s = Math.hypot(this.v.x, this.v.z), on = this.passat && (s < 4 || dCap < marge + 4) ? Math.atan2(e.x, e.z) : s > 1.2 ? Math.atan2(this.v.x, this.v.z) : this.rumb, a = on - this.rumb, gir = Math.atan2(Math.sin(a), Math.cos(a));
     this.rumb += gir * (1 - Math.exp(-dt * 1.7)); this.grup.rotation.set(0.05 + s * 0.006, this.rumb + Math.PI, THREE.MathUtils.clamp(-gir * 0.4, -0.3, 0.3), 'YXZ'); this.motors?.pas(dt, 0.45 + s * 0.015);
     if (d < (ultima ? 25 : q.s ? 4 : 16) || !ultima && dCap < marge + 6 && d < 25) { if (ultima) { this.acaba(); return 'fi'; } if ((this.quieta += dt) > q.s) { this.quieta = 0; this.i++; } }
-    if (this.passat && dCap > 240) { this.acaba(); return 'fi'; }
+    if (this.passat && dCap > 330) { this.acaba(); return 'fi'; }
     // el feix, dret avall fins a terra
     this.raig.origin = { x: G.x, y: G.y - 2, z: G.z }; this.raig.dir = { x: 0, y: -1, z: 0 }; const t = this.mon.castRayAndGetNormal(this.raig, 120, true, RAPIER.QueryFilterFlags.EXCLUDE_KINEMATIC), al = this.alcada(G.x, G.z);
     if (t && t.normal.y > 0.8) this.taca.quaternion.slerp(new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), V(t.normal.x, t.normal.y, t.normal.z)), 1 - Math.exp(-dt * 6));      // (la taca, inclinada com el terra)

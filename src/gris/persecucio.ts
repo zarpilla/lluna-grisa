@@ -18,6 +18,9 @@ const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z), M = T
 /** On surt la guarda: de darrere la presa. I a quina alçada i quant enrere va, a camp obert i entre les cases (més baixa: així les cases tapen). */
 const SURT = () => aPresa(10, 34, -62), VOLA = { alt: 17, enrere: 17 }, CASES = { alt: 12, enrere: 21 };
 
+/** Cap on se'n va quan plega: congost endins, com les altres guardes (passada.ts). De més a prop, es quedava parada al cel i desapareixia a la vista (1896). */
+const CONGOST = V(440, 125, -520);
+
 export class Persecucio {
   readonly r = new Regles(); readonly grup = new THREE.Group(); superficie: (x: number, z: number) => number = () => NaN;
   /** Quant s'hi veu de la boira (0–1): surt quan comença la descàrrega. */
@@ -61,7 +64,7 @@ export class Persecucio {
     const fet = r.pas(dt, { x: seg.x, z: seg.z, vx: vel.x, vz: vel.z, moto: aMoto, tapada: this.tapT > 0.12, boira: aLaBoira(b.x, b.z) && b.y < nivell + 3 && (this.boira.value as number) > 0.5, poble });
     // ---- On va la guarda: enrere i amunt del que il·lumina (marxant, cap a darrere la presa)
     const on = V(0, 0, 0), k = poble ? CASES : VOLA; let vmax = 24;
-    if (r.estat === 'marxa') { on.copy(SURT()).setY(75); vmax = 30; }
+    if (r.estat === 'marxa') { on.copy(CONGOST); vmax = 30; }
     else {
       const d = V(G.x - r.x, 0, G.z - r.z); if (d.length() < 2) d.set(-this.v.x, 0, -this.v.z); if (d.length() < 0.1) d.set(0, 0, 1); d.setLength(k.enrere); on.set(r.x + d.x, 0, r.z + d.z);
       const h = Math.max(...[0, 0.7, 1.5].map((s) => this.superficie(G.x + this.v.x * s, G.z + this.v.z * s)).filter((x) => !Number.isNaN(x)), -Infinity); if (h > -Infinity) this.terra += (h - this.terra) * (1 - Math.exp(-dt * 2)); on.y = this.terra + k.alt;
@@ -70,7 +73,7 @@ export class Persecucio {
     const vol = on.sub(G).multiplyScalar(1.1).clampLength(0, vmax); this.v.lerp(vol, 1 - Math.exp(-dt * 2.4)); G.addScaledVector(this.v, dt);
     const cap = r.estat === 'marxa' ? Math.atan2(this.v.x, this.v.z) : Math.atan2(r.x - G.x, r.z - G.z), a = cap - this.rumb, gir = Math.atan2(Math.sin(a), Math.cos(a)); this.rumb += gir * (1 - Math.exp(-dt * 3)); const s = Math.hypot(this.v.x, this.v.z);
     this.grup.rotation.set(0.1 + s * 0.008, this.rumb + Math.PI, M.clamp(-gir * 0.5, -0.4, 0.4), 'YXZ'); this.motors?.pas(dt, 0.5 + s * 0.02);
-    if (r.estat === 'marxa' && (r.t > 14 || G.distanceTo(b) > 260)) { this.acaba(); return fet; }
+    if (r.estat === 'marxa' && (r.t > 40 || G.distanceTo(CONGOST) < 30)) { this.acaba(); return fet; }
     // ---- El llum: cap a on mira, i es torna vermell a mesura que confirma
     const hi = r.estat !== 'marxa', t = this.terraDe(r.x, r.z, nivell), punta = V(G.x, G.y - 1.1, G.z), eix = V(r.x, t, r.z).sub(punta), l = eix.length(); this.con.visible = this.taca.visible = hi; this.llum.intensity = hi ? 900 : 0;
     const roig = r.estat === 'escorta' ? 1 : r.conf; (this.color.value as THREE.Color).set('#ffe6b4').lerp(new THREE.Color('#ff3a1c'), roig); this.llum.color.copy(this.color.value as THREE.Color);
