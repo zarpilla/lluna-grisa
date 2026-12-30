@@ -117,7 +117,7 @@ const objectiu = (): THREE.Vector3 | null => {
   let m: Gel | null = null; for (const g of gels) if (!m || g.pos.distanceTo(v.pos) < m.pos.distanceTo(v.pos)) m = g; return m?.pos ?? LLOCS.gelera;
 };
 let pistaFins = 0, marcaFins = 0, ajudaT = 30; const mostraPista = (t: string, s: number) => { el('pista').innerHTML = t; pistaFins = tempsJoc() + s * 1000; };
-function demanaPista(): void { if (e.fase === 'fi') return; mostraPista(X.pistes[e.fase === 'gel' && v.gel ? 'boca' : e.fase], 7); marcaFins = tempsJoc() + 14000; }
+function demanaPista(): void { if (e.fase === 'fi') return; mostraPista(X.pistes[e.fase === 'gel' && v.gel ? 'boca' : e.fase === 'gel' && !fet.has('gel2') ? 'gel0' : e.fase], 7); marcaFins = tempsJoc() + 14000; }
 
 // ---- Les escenes: la càmera deixa la Vet i mira el que cal ----
 /** Dins de la 4: la pantalla, els seients baixos i la vàlvula, que es queda. */
@@ -148,6 +148,8 @@ async function laBoca(m: THREE.Mesh): Promise<void> {
 
 // ---- Els llocs: el que diu en passar-hi ----
 const aprop = (p: THREE.Vector3, d: number) => v.pos.distanceTo(p) < d;
+/** (1875) El que pinta, davant seu i sense res al mig: abans saludava encara que fos a l'altra banda d'una paret. */
+const veuPintor = () => { const d = v.pos.clone().sub(est.pintorPos), l = d.length(); d.divideScalar(l); return cap.dot(d) < -0.35 && lliure(est.pintorPos.clone().addScaledVector(d, 0.6), d, l - 1.2) > l - 1.4; };
 const tocant = (p: THREE.Vector3, d: number, s: number) => v.estat === 'agafada' && v.agafT > s && v.ma.distanceTo(p) < d;
 function llocs(): void {
   if (v.sura) un('impuls', () => L('nf-impuls'));
@@ -156,9 +158,9 @@ function llocs(): void {
   if (aprop(LLOCS.penell, 7)) un('penell', () => L('nf-penell')); if (tocant(LLOCS.mirador, 4, 0.4)) un('mirador', () => L('nf-mirador1', 'nf-mirador2', 'nf-mirador3'));
   if (aprop(LLOCS.cabina, 9)) un('cantimplora', () => L('nf-canti1', 'nf-canti2'));
   if (!e.nit && v.pos.y < -30 && cap.y > 0.3 && Math.hypot(v.pos.x - LLOCS.lletres.x * 0.7, v.pos.z - LLOCS.lletres.z * 0.7) < 38) un('nom', () => L('nf-nom1', 'nf-nom2', 'nf-nom3', 'nf-nom4'));
-  if (!e.nit && aprop(est.pintorPos, 16)) un('pintor', () => void elPintor());
+  if (!e.nit && aprop(est.pintorPos, 16) && !fet.has('pintor') && veuPintor()) un('pintor', () => void elPintor());
   if (e.nit) {
-    if (tocant(LLOCS.comptadors.p, 6, 0.8)) un('bondia', () => L('nf-f1', 'nf-f2', 'nf-f3', 'nf-f4', 'nf-f5')); if (tocant(LLOCS.control.p, 6, 0.8)) un('control', () => L('nf-c1', 'nf-c2', 'nf-c3'));
+    if (tocant(LLOCS.comptadors.p, 6, 0.8)) un('bondia', () => L('nf-f1', 'nf-f2', 'nf-f3', 'nf-f4', 'nf-f5')); if (tocant(LLOCS.control.p, 6, 0.8) && (!DESA || llegeixCisterna()?.e.quadre)) un('control', () => L('nf-c1', 'nf-c2', 'nf-c3'));
     if (aprop(LLOCS.gelera, 26)) { un('gelera', () => L('nf-gel1')); purgaFins = Math.min(purgaFins, 5); }
   }
 }

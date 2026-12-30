@@ -62,7 +62,7 @@ const got = new THREE.Mesh<THREE.BufferGeometry, THREE.Material>(new THREE.Cylin
 const dona = new Dona(mon, (q, on, dir) => {
   if (q === 'cantonada') ma(on, dir);
   else if (q === 'vista') { so.cop(240, 0.2, 0.3); if (dona.vegades <= 4) C(dona.vegades % 2 ? 'ba-vist' : 'ba-vist2'); }
-  else if (q === 'got') { despres(() => { got.visible = true; so.cop(2100, 0.05, 0.12); }, 1900); un('got', () => void despres(() => C('ba-got'), 3200)); }
+  else if (q === 'got') { despres(() => { got.visible = true; so.cop(2100, 0.05, 0.12); }, 1900); un('got', () => void despres(() => { if (veuA(dona.pos)) un('got-dit', () => C('ba-got')); }, 3200)); }      // (1875) si no la veu deixar-lo, ho dirà quan trobi el got
   else if (q === 'ronda') { ronda.i = 1; ronda.torna = []; ronda.on = true; ronda.t = 0; guarda.g.position.copy(RONDA[0]).lerp(RONDA[1], 0.25); guarda.g.visible = true; un('ronda', () => C(veuA(dona.pos) ? 'ba-ronda0' : 'ba-ronda1')); }
   else if (q === 'doble') { creua.on = true; creua.i = 1; doble.g.position.copy(DOBLE[0]); doble.g.visible = true; }
   else if (q === 'fi') { figura.g.visible = false; e.fase = 'pati'; }
@@ -73,6 +73,8 @@ function camina(o: Ronda | Persona, on: THREE.Vector3, vel: number, dt: number):
 /** (1853) On té els ulls: el que mira qui hi parla. */
 const ullsDe = (o: { os(n: string): THREE.Object3D | undefined; pos?: THREE.Vector3 }) => (o.os('Head')?.getWorldPosition(V()) ?? V()).add(V(0, 0.08, 0));
 const capVet = () => { const o = bruna.os('Head'); return o ? o.getWorldPosition(V()) : bruna.pos.clone().setY(1.55); };
+/** (1875) Té una mà de guix a prop i a la vista? Fins que no n'ha vist cap, ni les frases ni les pistes en parlen. */
+const veuMa = () => mans.some((m) => aPla(m.position, bruna.pos) < 8 && veuA(m.position));
 /** La Vet el veu (algú que és a `p`), sense res al mig? */
 const veuA = (p: THREE.Vector3) => veuCap(mon, capVet(), capA(bruna.pos, p), p.clone().setY(1.3), 45, -1);
 /** (1696) La gent també topa. Cinemàtics: la vista (veuCap) i la càmera no els compten. Mentre la Vet hi és a tocar no s'encenen, que no hi quedi a dins. */
@@ -93,7 +95,9 @@ function pasGent(dt: number): void {
     if (dona.estat === 'avisa' && dona.t < dt * 1.5) { so.to(210, 170, 0.35, 0.05); if (veuA(dona.pos)) un('gira', () => C('ba-gira')); }      // (1875) si no la veu, res: ja ho dirà el primer cop que la vegi girar-se
     if (mou && (figura.passa(dt))) { const d = aPla(dona.pos, bruna.pos); if (d < 22) so.cop(170 + Math.random() * 40, 0.05, 0.16 * clamp(1.25 - d / 22, 0.05, 1)); }
     // l'ha perduda de vista?
-    const veu = veuA(dona.pos); e.sensT = veu ? 0 : e.sensT + dt; if (e.sensT > 14 && aPla(dona.pos, bruna.pos) > 14) { e.sensT = -25; e.perduda++; C(e.perduda % 2 ? 'ba-perd' : 'ba-perd2'); }
+    const veu = veuA(dona.pos); e.sensT = veu ? 0 : e.sensT + dt; if (e.sensT > 14 && aPla(dona.pos, bruna.pos) > 14) { e.sensT = -25; e.perduda++; C(veuMa() ? 'ba-perd' : fet.has('ma') ? 'ba-perd2' : 'ba-perd0'); }
+    if (!fet.has('ma') && veuMa()) fet.add('ma');
+    if (got.visible && !fet.has('got-dit') && !veus.parlant && (aPla(got.position, bruna.pos) < 4 || aPla(got.position, bruna.pos) < 9 && veuA(got.position))) un('got-dit', () => C('ba-got'));
   }
   // la ronda
   if (ronda.on && !quiet) {
@@ -116,7 +120,7 @@ async function atura(): Promise<void> {
   guarda.mirada.on = ullsDe(bruna); bruna.atenta = ullsDe(guarda); const deixa = () => { guarda.mirada.on = bruna.atenta = null; };
   await veus.diu('cf-ro'); const t = await veus.tria('cf-t-perdut', 'cf-t-mant', 'ba-t-dorm'); ronda.calma = 40;
   if (t === 'ba-t-dorm') { await veus.diu('cf-ro-ok'); deixa(); pla.treu(); e.ocupada = false; return; }
-  e.agafada++; await veus.diu('cf-ro-mal'); e.negre = true; await espera(1.3); deixa(); pla.treu(); bruna.teletransporta(cel(13, 12, 0.05)); bruna.rumb = Math.PI / 2; yaw = -Math.PI / 2; ronda.on = false; guarda.g.visible = false; dona.surt(); await espera(0.5); e.negre = false; e.ocupada = false; C('ba-perd2');
+  e.agafada++; await veus.diu('cf-ro-mal'); e.negre = true; await espera(1.3); deixa(); pla.treu(); bruna.teletransporta(cel(13, 12, 0.05)); bruna.rumb = Math.PI / 2; yaw = -Math.PI / 2; ronda.on = false; guarda.g.visible = false; dona.surt(); await espera(0.5); e.negre = false; e.ocupada = false; C(fet.has('ma') ? 'ba-perd2' : 'ba-perd0');
 }
 
 // ---- El pati ----
@@ -199,7 +203,7 @@ const toca = (id?: string): boolean => { const x = id ? accions.find((k) => k.id
 // ---- Tecles, ratolí, pistes i càmera ----
 let yaw = -Math.PI / 2, pitch = -0.08, engegat = false, pistaFins = 0, mostraAjuda = 22, bloqMaj = false; const tecles = new Set<string>(), prova = { va: null as THREE.Vector3 | null, corre: false, ajup: false, cam: null as [THREE.Vector3, THREE.Vector3] | null };
 const mostraPista = (t: string, s: number) => { el('pista').innerHTML = t; pistaFins = tempsJoc() + s * 1000; };
-const pista = (): keyof typeof X.pistes => (e.fase === 'surt' ? 'surt' : ronda.on && ronda.i <= 3 ? 'ronda' : e.sensT > 4 || e.sensT < 0 ? 'guix' : 'segueix');
+const pista = (): keyof typeof X.pistes => (e.fase === 'surt' ? 'surt' : e.fase === 'pati' ? 'pati' : ronda.on && ronda.i <= 3 ? 'ronda' : e.sensT > 4 || e.sensT < 0 ? (fet.has('ma') ? 'guix' : 'perduda') : 'segueix');
 posaControls(() => 'barri');
 for (const n of ['keydown', 'keyup', 'mousemove'] as const) window.addEventListener(n, (v) => { bloqMaj = v.getModifierState('CapsLock'); });
 window.addEventListener('keydown', (k) => { tecles.add(k.code); if (k.repeat || !engegat) return; if (k.code === 'KeyE' && !(veus.parlant && !veus.comentant_ && veus.avanca())) { if (!toca()) veus.avanca(); } if (k.code === 'Enter') veus.avanca(); const n = /^(?:Digit|Numpad)([1-9])$/.exec(k.code); if (n) veus.numero(Number(n[1])); if (k.code === 'KeyQ' && e.fase !== 'fi' && !e.ocupada) mostraPista(X.pistes[pista()], 7); if (k.code === 'KeyR' && e.fase === 'fi') location.reload(); if (k.code === 'Space') k.preventDefault(); });
