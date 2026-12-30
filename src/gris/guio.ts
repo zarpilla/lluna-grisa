@@ -592,7 +592,7 @@ export class Guio {
     a('desTalla', 'desTalla', roda, 'fora', () => acte() && D.omple, () => { D.omple = false; mansRoda(); this.so.cop(500, 0.3, 0.2); }, 1.7, [0.24, 0.24, 0.14], GIR_PRESA);
     a('desObre', 'desObre', palanca, 'fora', () => this.fase !== 'porta' && !D.obert && !D.palanca.agafada, () => {
       if (this.fase === 'acte4') { void D.palanca.estira(this.bruna, 0.1, 0.4).then(() => this.veu('desTancat', 'i-des-tancat')); return; }      // (1872: ja l'ha obert una vegada)
-      if (this.fase !== 'acte3') { this.veu('desAviat', 'i-des-aviat'); return; }
+      if (this.fase !== 'acte3') { void D.palanca.estira(this.bruna, 0.1, 0.4).then(() => this.veu('desAviat', 'i-des-aviat')); return; }
       if (D.equilibrat) { void this.buida(); return; }
       const omple = D.omple; void D.palanca.estira(this.bruna, 0.16, 0.5).then(() => { this.so.to(70, 52, 0.9, 0.25); this.veu('desGruny', 'i-des-gruny', omple ? 'i-des-espera' : 'i-des-gruny2'); });      // (1882: gruny quan l'ha estirada, no abans d'agafar-la)
     }, 1.7, [0.2, 0.5, 0.2], GIR_PRESA); this.accions.at(-1)!.lloc = () => D.palanca.lloc();

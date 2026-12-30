@@ -94,8 +94,8 @@ async function entra(): Promise<void> {
 }
 /** A la partida: la porta torna a la cisterna, que ja és desada al lloc on s'entra; aquí s'hi apunta el que ha portat. */
 let fora = false;
-async function torna(): Promise<void> {
-  const gel = e.fase !== 'tornada'; e.canvia = true; if (gel) { while (veus.parlant) await espera(0.1); await espera(0.6); } so.cop(200, 0.8, 0.5); el('foscor').classList.remove('fora'); el('foscor').classList.add('negre');
+async function torna(dit?: Promise<unknown>): Promise<void> {
+  const gel = e.fase !== 'tornada'; e.canvia = true; if (gel) { await dit; await espera(0.6); }      /* (`veus.parlant` encara és fals quan s'acaba d'encuar la frase: es tallava) */ so.cop(200, 0.8, 0.5); el('foscor').classList.remove('fora'); el('foscor').classList.add('negre');
   if (!gel) await veus.diu('nf-entra'); await espera(1.2); fora = true;
   if (!DESA) { passaA('surt', segueixProva(`inici=${gel ? 'hangar' : 'torna2'}`)); return; }
   const p = llegeixCisterna(); if (p) { p.e.t = (p.e.t as number) + e.t; p.e.tNimbus = 0; p.e.fora = [...fet].filter((x) => x !== 'gelera'); if (gel) { p.e.aiguaFet = true; p.e.aigua6 = 1; } else p.e.valvula = 'vella'; desaCisterna(p); }
@@ -108,7 +108,7 @@ function desaAra(): void {
 }
 addEventListener('pagehide', desaAra); document.addEventListener('visibilitychange', () => { if (document.hidden) desaAra(); });
 function acaba(): void {
-  e.fase = 'fi'; so.to(300, 600, 0.6, 0.15); L('nf-boca1', 'nf-boca2'); if (PART) { void torna(); return; } const m = Math.floor(e.t / 60), s = String(Math.floor(e.t % 60)).padStart(2, '0');
+  e.fase = 'fi'; so.to(300, 600, 0.6, 0.15); const dit = veus.diu('nf-boca1', 'nf-boca2'); if (PART) { void torna(dit); return; } const m = Math.floor(e.t / 60), s = String(Math.floor(e.t % 60)).padStart(2, '0');
   mostraPista(X.fi.replace('{t}', `${m}:${s}`).replace('{i}', String(v.impulsos)).replace('{m}', String(Math.round(v.metres / 10) * 10)).replace('{z}', String(v.tornades)), 40);
 }
 
@@ -138,6 +138,7 @@ async function elPintor(): Promise<void> {
   if (DESA) { decideix('pintor-si', e.saluda); decideix('pintor-no', !e.saluda); }
   if (e.saluda) { const f = P.clone().sub(v.pos).normalize(), o = v.pos.clone().addScaledVector(f, 2.1).addScaledVector(V().crossVectors(f, V(0, 1, 0)).normalize(), 0.7).add(V(0, 0.35, 0)); cos.saluda = 1; pla.va(() => [o, v.pos.clone().add(V(0, 0.38, 0))], 44); await espera(0.7); await veus.diu('nf-pintor2'); await espera(0.7); cos.saluda = 0; est.saluda = 2; }
   else { await espera(1.1); est.saluda = 0; await espera(1.9); }      // (la mà es queda enlaire un moment, i torna a la feina)
+  if (v.estat === 'agafada') v.agafaPorta();      // (s'hi queda fins que torni a prémer la E: si no, en deixar-la anar per respondre, sortia disparada)
   pla.treu(); e.canvia = false; pintant = false;
 }
 /** El gel, boca avall: la 6 se l'empassa. */
@@ -145,7 +146,7 @@ let engolit: { m: THREE.Mesh; de: THREE.Vector3; q: THREE.Quaternion; t: number 
 async function laBoca(m: THREE.Mesh): Promise<void> {
   e.canvia = true; const B = LLOCS.boca.p, n = enfora(353), t = V(n.z, 0, -n.x); if (v.pos.clone().sub(B).dot(t) > 0) t.negate();      // (la càmera, a la banda on ella no és; i ella, a la vora, mirant-s'ho)
   v.posa(B.clone().addScaledVector(t, -4.2).add(V(0, 1.7, 0))); miraCap(t.clone().setY(-0.25).normalize()); engolit = { m, de: m.position.clone(), q: m.quaternion.clone(), t: 0 }; so.cop(300, 0.3, 0.4);
-  pla.posa([B.clone().addScaledVector(n, 1.5).addScaledVector(t, 5.0).add(V(0, 3.9, 0)), B.clone().add(V(0, 0.9, 0))], [B.clone().addScaledVector(n, 1.1).addScaledVector(t, 4.0).add(V(0, 4.1, 0)), B.clone().add(V(0, 0.5, 0))], 5, 50); await espera(2.5); so.cop(150, 0.9, 0.6); await espera(0.8); e.canvia = false; acaba(); await espera(2.6); pla.treu();
+  pla.posa([B.clone().addScaledVector(n, 1.5).addScaledVector(t, 5.0).add(V(0, 3.9, 0)), B.clone().add(V(0, 0.9, 0))], [B.clone().addScaledVector(n, 1.1).addScaledVector(t, 4.0).add(V(0, 4.1, 0)), B.clone().add(V(0, 0.5, 0))], 5, 50); await espera(2.5); so.cop(150, 0.9, 0.6); await espera(0.8); e.canvia = false; acaba(); if (PART) return; await espera(2.6); pla.treu();      // (a la partida, el pla dura fins al negre)
 }
 
 // ---- Els llocs: el que diu en passar-hi ----

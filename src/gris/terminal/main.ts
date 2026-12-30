@@ -172,7 +172,7 @@ async function miraRoda(): Promise<void> {
   cine = { pos: V(17.2, 1.9, 6.6), mira: V(20.3, 1.75, 1.2), fov: 50 }; await veus.diu('te-roda', 'te-roda2'); cine = null; saltaCam = true; ocupada = false;
 }
 // (1691) a la taula només hi ha la pinça: la targeta la té la dona dels nivells, que ja ha plegat, i la Vet la segueix pel barri (barri/main.ts)
-a('pinca', () => 'tePinca', V(49.9, 1, 1.6), () => e.revisio && !e.pinca && !e.targeta, () => { e.pinca = true; s.pinca.visible = false; C('te-pinca', e.nivells ? 'te-pinca-ella' : 'te-pinca-guix'); }, 1.4);
+a('pinca', () => 'tePinca', V(49.9, 1, 1.6), () => e.revisio && !e.pinca && !e.targeta && s.pinca.visible, () => { e.pinca = true; s.pinca.visible = false; C('te-pinca', e.nivells ? 'te-pinca-ella' : 'te-pinca-guix'); }, 1.4);
 
 // ================= Acte 1 · La ràdio, i els racons =================
 /** L'Iri, a l'altra punta de la ràdio (1658): la cambra de bombes de la Guarda 3, lluny de tot, i ella a dins. Només si encara s'han de parlar. */
@@ -199,7 +199,7 @@ async function plans(...ids: Linia[]): Promise<void> {
 /** Una decisió d'abans (desa.ts); per a les proves, ?decisio=. */
 const DECISIO = (d: Parameters<typeof decidit>[0]): boolean => decidit(d) || Q.getAll('decisio').includes(d);
 async function primeraRadio(): Promise<void> {
-  ocupada = true; await veus.diu('te-lavabo'); await espera(0.4);
+  ocupada = clavada = true; await veus.diu('te-lavabo'); await espera(0.4);
   bruna.teletransporta(V(26, 0.05, 1.9)); bruna.rumb = Math.PI;
   await plans('te-r1', 'te-r2', 'te-r3', 'te-r4', 'te-r5', 'te-r5b', ...(DECISIO('desvia') ? ['te-r6b', 'te-r7', 'te-r8b'] as const : ['te-r6', 'te-r7', 'te-r8'] as const), 'te-r9'); await espera(0.4);
   await plans('te-r10', 'te-r10b', 'te-r11', 'te-r12', 'te-r13', 'te-poble-v', 'te-poble-i', 'te-poble-v2', 'te-poble-i2', 'te-r14', 'te-r15'); cine = null; saltaCam = true; llumI.intensity = vermella.intensity = 0; ambient.intensity = 0.85; e.radio = true; e.fase = 'escolta'; ocupada = false;
@@ -257,7 +257,7 @@ a('quadre', () => 'teQuadre', V(54.5, 1.3, 0.5), () => e.radio && !e.revisio && 
       if (m !== `te-t-moll${numMoll(MOLL_IRI)}`) { e.errades++; await veus.diu('te-q1-mal'); ocupada = false; supervisor(); return; } e.moll = true; }
     const ok = brut || await pregunta('te-q2', ['te-t-toca', 'te-t-perdo2', 'te-t-precinte'], 'te-t-precinte');
     ocupada = false; if (!ok) { supervisor(); return; }
-    ocupada = true; await veus.diu('te-q-ok', 'te-q-ok2', 'te-q-ok3', 'te-q-ok4'); e.revisio = true; e.fase = 'revisio'; acabaTram('escolta'); bruna.allarga(MANS.quadre, 'paper'); await espera(MA); so.accio('paper'); pintaQuadre(); s.pinca.visible = true; plega();
+    ocupada = true; await veus.diu('te-q-ok', 'te-q-ok2', 'te-q-ok3', 'te-q-ok4'); e.revisio = true; e.fase = 'revisio'; acabaTram('escolta'); bruna.allarga(MANS.quadre, 'paper'); await espera(MA); so.accio('paper'); pintaQuadre(); plega();
     crida(); await veus.diu('te-mg3', 'te-mg3-v'); ocupada = false; supervisor(true); })();      // (1792) la megafonia que busca la 41 ja és a la sala
 }, 1.8);
 /** (1691) Mentre la Vet signava, la dona dels nivells ha plegat: al banc ja no hi ha ningú. */
@@ -323,6 +323,7 @@ function mou(dt: number): void {
   // una ombra que passa pel fons del passadís: surt de darrere de l'envà i es perd darrere de la paret del fons (1890). Compta des que la Vet hi entra
   passaT = zonaAra === 'passadis' ? passaT + dt : 14; const tp = passaT % 24; s.passa.visible = zonaAra === 'passadis' && tp < 5.15; s.passa.position.x = 27.4 + tp * 2.6;
   // el supervisor: cal sortir de la sala o que la llanterna no la trobi; si no, la fan tornar al lavabo
+  if (e.revisio && !e.pinca && !e.targeta && !ocupada && (sup.t < 0 || sup.t > 4.5)) s.pinca.visible = true;      // (l'hi deixen mentre passa el supervisor, a les fosques: abans sortia de cop damunt la taula)
   if (sup.t >= 0) {
     sup.t += dt; if (Math.floor(sup.t * 2) !== Math.floor((sup.t - dt) * 2)) so.cop(300, 0.08, clamp(sup.t / 10, 0.05, 0.3));
     if (zonaAra !== sup.zona && sup.t > 1.5) { sup.t = -1; sup.calma = ara + 15; llanterna?.para(); C('te-sup-lluny'); }

@@ -102,7 +102,7 @@ const accions: Accio[] = [
   { id: 'fletxa', nom: () => 'prFletxa', on: V(26.3, 3.46, 2.38), abast: 1.4, si: () => valvula.t === (e.fletxa ? 0 : 1), fes: () => { e.fletxa = !e.fletxa; e.entrada = true; if (e.ple < 0.95) e.bomba = true; valvula.diu = true; mans.agafa(bruna, () => s.rodaF.localToWorld(V(0, 0.24, 0)), 1.6); } },
 
   { id: 'fre', nom: () => 'prFre', on: V(37.3, 0, 1.7), abast: 1.5, palanca: s.fre, si: () => aGabia() && quieta() && !s.fre.agafada, fes: () => {
-    const puja = e.ple > 0.95, baixa = e.ple < 0.05, va = puja ? !aprop(e.y, 12) : baixa && !aprop(e.y, 2); const tirat = s.fre.estira(bruna, va ? 1 : 0.16, va ? 0.75 : 0.5);
+    const puja = e.ple > 0.95 && !e.buida, baixa = e.ple < 0.05 || e.buida, va = puja ? !aprop(e.y, 12) : baixa && !aprop(e.y, 2); const tirat = s.fre.estira(bruna, va ? 1 : 0.16, va ? 0.75 : 0.5);
     void tirat.then(() => {      // (1727, 1882) sona, arrenca o en diu alguna cosa quan la palanca ja és avall
       so.cop(500, 0.15, 0.4); if (!puja && !baixa || baixa && aprop(e.y, 2)) C('pr-fre-no'); else if (puja && aprop(e.y, 12)) C('pr-fre-dalt');
       else if (aGabia() && quieta()) e.desti = puja ? (e.y < 6.9 ? 7 : 12) : e.y > 7.1 ? 7 : 2;

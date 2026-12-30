@@ -407,13 +407,15 @@ const CAMERES: Record<Exclude<Zona, Gran>, (p: THREE.Vector3) => Cam> = {
   cabina6: () => ({ pos: V(202, 1.35, 2.6), mira: V(202, 1.35, 0), q: 1, fov: 55 }),
 };
 
+/** Quan ha començat a sentir la conversa de comptadors (les frases encara no han arrencat). */
+let sentT = 0;
 /** Els comentaris en arribar a cada lloc, i la primera trobada amb el cap de torn (a comptadors). */
 function arriba(z: Zona): void {
   if (z === 'bodega' && e.fase !== 'proleg') un('bodega', () => C('ci-bodega0'));
   if (z === 'vestidors') un('vestidors', () => C('ci-v1'));
   if (z === 'magatzem') un(la6() ? 'magatzem6' : 'magatzem', () => C(la6() ? 'ci-mz1' : 'ci-mz0'));
   if (z === 'hangar') un('hangar', () => C('ci-h1'));
-  if (z === 'comptadors' && !e.cap && !ocupada && sup.t < 0 && ara > sup.calma && bruna.pos.x > 123 && fet.has('sent-cap') && veus.totCallat) {
+  if (z === 'comptadors' && !e.cap && !ocupada && sup.t < 0 && ara > sup.calma && bruna.pos.x > 123 && fet.has('sent-cap') && ara > sentT + 1 && veus.totCallat) {
     void (async () => {
       ocupada = clavada = true; const ok = await pregunta('ci-c1', ['ci-t-arreglo', 'ci-t-mirava', 'ci-t-manteniment'], 'ci-t-manteniment') && await pregunta('ci-c2', ['ci-t-saps', 'ci-t-quehiha', 'ci-t-exist'], 'ci-t-exist');
       ocupada = clavada = false; if (ok) { e.cap = true; portaCap = Infinity; await veus.diu('ci-c3'); portaCap = ara + 6; } else supervisor();
@@ -425,7 +427,7 @@ function escolta(): void {
   if (ocupada || veus.parlant || veus.triant.length || sup.t >= 0 || ara < sup.calma) return;
   if (zonaAra === 'vestidors' && e.granota && !e.porta1) un('sent-salut', () => L('ci-k-salut', 'ci-r-salut'));
   else if (zonaAra === 'passadisN' && e.granota && e.caixa && !e.porta1) un('sent-porta', () => { passaT = ara; L('ci-s-n1', 'ci-s-n2', 'ci-s-n3', 'ci-s-n4'); });
-  else if (((zonaAra === 'magatzem' && bruna.pos.x > 114) || zonaAra === 'comptadors') && !e.cap) un('sent-cap', () => L('ci-s-c1', 'ci-s-c2', 'ci-s-c3', 'ci-s-c4', 'ci-s-c5'));
+  else if (((zonaAra === 'magatzem' && bruna.pos.x > 114) || zonaAra === 'comptadors') && !e.cap) un('sent-cap', () => { sentT = ara; L('ci-s-c1', 'ci-s-c2', 'ci-s-c3', 'ci-s-c4', 'ci-s-c5'); });
 }
 /** Des de quan compta l'ombra que passa pel fons del passadís. */
 let passaT = 0, passaX = 103;

@@ -276,6 +276,7 @@ export class Volta {
   private get pista(): keyof typeof T.pistes {
     if (this.gola === 'espera' || this.gola === 'para') return 'vo-gola'; if (this.gola === 'ma') return 'vo-gola2';
     if (this.fase === 'va' && this.vol.branca !== 2 && this.vol.seguent >= FORCA - 1 && this.vol.seguent < FORCA + 3) return this.vol.branca ? 'vo-semafor' : 'vo-forca';
+    if (this.fase === 'va' && this.vol.branca === 1 && this.vol.seguent >= FORCA + 3 && this.vol.seguent < B.vall && !this.sem[1].fet) return 'vo-semafor';      // (el segon, que és on ja compta la balisa)
     if (this.fase === 'va') return this.vol.seguent < B.vall ? 'vo-congost' : 'vo-boia';
     if (this.fase === 'beu' || this.fase === 'agafa') return 'vo-barca';
     if (this.fase === 'amaga') return this.on === AMAGATALLS.length - 1 ? (this.veus.triant.length ? 'vo-amaga3' : this.respostes ? 'vo-amaga4' : 'vo-amaga5') : this.vol.guarda.apagada ? 'vo-amaga2' : 'vo-amaga';
