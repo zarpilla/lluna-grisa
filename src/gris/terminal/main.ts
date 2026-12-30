@@ -33,6 +33,8 @@ import { decidit, desaFora, desaTemps, desaTerminal, esborraHangar, esborraTermi
 import { statsTram } from '../estadistiques';
 import { Mirada } from '../mirada';
 import { despres, tempsJoc } from '../temps';
+import { ALaMa } from '../eines-ma';
+import { feTargeta } from '../targeta-hangar';
 import { escalfa } from '../escalfa';
 import { Quadre, Resolucio } from '../quadre';
 
@@ -84,6 +86,10 @@ if (PARTIDA) { Object.assign(e, PARTIDA.e); if (e.fase === 'final') e.fase = 'mo
 const fet = new Set<string>(PARTIDA?.fet ?? []), un = (id: string, f: () => void) => { if (!fet.has(id)) { fet.add(id); f(); } };
 const L = (...ids: Linia[]) => void veus.diu(...ids), C = (...ids: Linia[]) => void veus.comenta(...ids);
 let ocupada = false, negre = false, acabat = false;
+/** Fins que `ocupada` s'acaba, tampoc no camina (signa, contesta al quadre, passa la grua). */
+let clavada = false;
+/** La targeta de l'hangar, a la mà mentre la passa pel lector. */
+const targetaMa = (() => { const t = feTargeta(); t.scale.setScalar(0.56); return new ALaMa(scene, t, 0.04, -Math.PI / 2); })();
 const sup = { t: -1, zona: '' as Zona | '', calma: 0 }; let ajupT = 0;
 const acabaTram = (n: Tram) => { if (e.trams[n] === undefined) { statsTram('terminal', n); e.trams[n] = e.t - e.tTram; e.tTram = e.t; } };
 const sabTot = () => e.sirena && e.aigua && e.registre;
@@ -105,11 +111,12 @@ const potTocar = (x: Accio) => x.si() && !bruna.ajupida && !ocupada && !negre &&
 let tocada: { id: string; on: THREE.Vector3 } | null = null;
 /** (2026-12-30) On va la mà, quan la cosa no és al punt de l'acció (que és on posar-se per fer-la): sense això, tocava l'aire a mig metre. És 9 cm davant de la superfície: el canell hi va i els dits hi arriben. */
 const MANS: Record<string, THREE.Vector3> = {
-  interfonT: V(12.4, 1.37, 0.21), la6: V(8, 1, 3.16), roda: V(20.5, 1.2, 1.38), pinca: V(49.9, 0.82, 1.1), registre: V(50.8, 0.84, 0.9), quadre: V(54.5, 1.4, 0.21),
-  foraT: V(23.84, 1.05, 3.2), foraC: V(59.84, 1.05, 5.05), sirenes: V(34.5, 1.45, 0.36), lector: V(91, 1.37, 3.94), pica: s.ESCOTILLA.clone().setZ(9.63),
+  interfonT: V(12.4, 1.37, 0.21), la6: V(8, 1, 3.16), roda: V(20.5, 1.2, 1.38), pinca: V(49.98, 0.83, 0.86), registre: V(50.8, 0.84, 0.9), quadre: V(54.5, 1.4, 0.21),
+  foraT: V(23.84, 1.05, 3.2), foraC: V(59.84, 1.05, 5.05), sirenes: V(34.5, 1.45, 0.36), lector: V(91, 1.32, 4.14), pica: s.ESCOTILLA.clone().setZ(9.63),
 };
 const toca = (id?: string): boolean => {      // (1390) amb la E, la Vet primer s'acosta a l'element (Bruna.acosta); les proves (amb `id`), de seguida
-  const x = id ? accions.find((k) => k.id === id && potTocar(k)) : accio; if (!x) return false; const f = familia(x.nom()), fes = () => { if (!potTocar(x)) return; so.accio(f); x.fes(); tocada = { id: x.id, on: bruna.pos.clone() }; }; veus.tocat = x.id + ':' + x.nom();
+  const x = id ? accions.find((k) => k.id === id && potTocar(k)) : accio; if (!x) return false; const f = familia(x.nom()), fes = () => { if (!potTocar(x)) return; if (x.id === 'lector' && e.targeta) targetaMa.ensenya(0.5); so.accio(f); x.fes(); tocada = { id: x.id, on: bruna.pos.clone() }; }; veus.tocat = x.id + ':' + x.nom(); if (x.id === 'lector' && e.targeta) targetaMa.ensenya(3);      // (la treu abans d'arribar-hi)
+ 
   bruna.acosta(MANS[x.id] ?? x.on, fes, id ? 9 : Math.min(0.7, x.abast * 0.5), f); return true;      // (1882) `fes`, quan la mà hi arriba
 };
 for (const n of ['keydown', 'keyup', 'mousemove'] as const) window.addEventListener(n, (v) => { bloqMaj = v.getModifierState('CapsLock'); });
@@ -149,7 +156,7 @@ async function revisio6(): Promise<void> {
   await veus.diu(DECISIO('motiu-arreglo') ? 'te-t-arreglo' : DECISIO('motiu-cap') ? 'te-t-cap' : 'te-t1', 'te-t-v');
   await veus.diu('te-t-ok'); e.taller = true; e.fase = 'serveis'; acabaTram('taller');
   // la grua s'endú la 6 al fons del taller
-  grua = true; so.to(90, 70, 6, 0.12); const t0 = ara; while (ara - t0 < 6) { const k = THREE.MathUtils.smootherstep((ara - t0) / 6, 0, 1); s.la6.position.set(8 - k * 5, Math.sin(Math.PI * k) * 0.9, 4.8); s.carro.position.x = s.la6.position.x; penja(); await espera(0.03); }
+  clavada = grua = true; so.to(90, 70, 6, 0.12); const t0 = ara; while (ara - t0 < 6) { const k = THREE.MathUtils.smootherstep((ara - t0) / 6, 0, 1); s.la6.position.set(8 - k * 5, Math.sin(Math.PI * k) * 0.9, 4.8); s.carro.position.x = s.la6.position.x; penja(); await espera(0.03); }
   grua = false;
   posa6(); ocupada = false; C('te-p3');
 }
@@ -220,7 +227,7 @@ async function surtFora(f: Travessa): Promise<void> {
   desaFora('cabal', { v: 1, e: { fase: f, llum: e.llum }, fet: e.pila ? ['pila'] : [], ...(f === 'tempesta' ? { on: { pos: [-15.7, 0.05, -3.9], rumb: Math.PI / 2 } } : {}) }); posaZona('cabal'); passaA(TITOL[f], location.pathname);      // (la tempesta des d'aquí: només una partida d'abans del barri, amb la targeta ja agafada)
 }
 a('foraT', () => 'teFora', V(23.4, 1, 3.2), () => e.fase === 'serveis' && zonaAra === 'taller', () => void surtFora('calma'), 1.5);
-a('foraC', () => 'teFora', V(59.4, 1, 5.05), () => zonaAra === 'comptadors' && (e.targeta || e.pinca || e.fase === 'escolta' && !(e.sirena && e.aigua)) && sup.t < 0, () => void surtFora(e.targeta ? 'tempesta' : e.pinca ? 'barri' : 'vent'), 1.6);
+a('foraC', () => 'teFora', V(59.4, 1, 5.05), () => zonaAra === 'comptadors' && (e.targeta || e.pinca || e.fase === 'escolta' && !(e.sirena && e.aigua)), () => sup.t >= 0 ? C('te-fora-sup') : void surtFora(e.targeta ? 'tempesta' : e.pinca ? 'barri' : 'vent'), 1.6);
 
 // ================= Acte 2 · Escoltar =================
 // (2026-12-24) les sirenes i les comportes es manen des de fora (cabal/main.ts): el quadre d'aquí no fa res
@@ -233,15 +240,15 @@ const calma = () => { if (ara >= sup.calma) return false; C('te-calma'); return 
 a('registre', () => 'teRegistre', s.REGISTRE, () => e.radio && sup.t < 0, () => {
   if (e.regOk) { C('te-reg'); return; }
   if (calma()) return;
-  void (async () => { ocupada = true; // (1710) amb la fórmula de sempre va bé; si calla, contesta per ella l'ombra que apunta els nivells
+  void (async () => { ocupada = clavada = true; // (1710) amb la fórmula de sempre va bé; si calla, contesta per ella l'ombra que apunta els nivells
     await veus.diu('te-reg-q'); const r = await veus.tria('te-t-callar', 'te-t-registre', 'te-t-busco'); if (r === 'te-t-callar') { await espera(1.6); await veus.diu('te-reg-n', 'te-reg-n2'); } ocupada = false;
     if (r === 'te-t-busco' || !r) { supervisor(); return; } e.regOk = true; e.registre = true; await veus.diu('te-reg', 'te-reg-v'); })();
 }, 1.3);
-a('nivells', () => 'teOmbra', s.NIVELLS, () => e.radio && !e.nivells && !e.revisio, () => { e.nivells = true; void (async () => { ocupada = true; await veus.diu(DECISIO('marques') ? 'te-o-paper' : 'te-o-paper2'); await espera(0.5); await veus.diu('te-o1', 'te-o2', 'te-o3', 'te-o4'); ocupada = false; })(); }, 1.4);
+a('nivells', () => 'teOmbra', s.NIVELLS, () => e.radio && !e.nivells && !e.revisio && sup.t < 0, () => { e.nivells = true; void (async () => { ocupada = true; await veus.diu(DECISIO('marques') ? 'te-o-paper' : 'te-o-paper2'); await espera(0.5); await veus.diu('te-o1', 'te-o2', 'te-o3', 'te-o4'); ocupada = false; })(); }, 1.4);
 a('quadre', () => 'teQuadre', V(54.5, 1.3, 0.5), () => e.radio && !e.revisio && sup.t < 0, () => {
   if (!sabTot()) { C(e.sirena && e.aigua ? 'te-q-no2' : 'te-q-no'); return; }
   if (calma()) return;
-  void (async () => { ocupada = true;
+  void (async () => { ocupada = clavada = true;
     // (1790) si la cisterna carregava brut (part 2), Manteniment és a Nimbus i no li pregunten res; si anava a raig fluix, abans ha passat el supervisor
     const brut = DECISIO('bomba-filtre') && !DECISIO('bomba-rodet'); if (brut && !fet.has('brut')) { fet.add('brut'); await veus.diu('te-b-filtre', 'te-b-filtre-v'); }
     // (1783) el moll no l'ha dit ningú: surt de creuar els tres sons de fora. Si s'ha errat dos cops, la Vet hi torna a pensar en veu alta
@@ -259,11 +266,11 @@ let plaquaQuadre = s.quadre;
 function pintaQuadre(): void { const p = plaquaQuadre.position.clone(); scene.remove(plaquaQuadre); plaquaQuadre = placa(scene, T.retols.terminal.tornsG3, p, 2.8, 1.2); }
 
 // ================= Acte 4 · El moll 4 (el de la Guarda 3) =================
-a('lector', () => 'tePorta', s.LECTOR, () => !e.porta, () => { if (!e.targeta) { C('te-h-porta'); return; } e.porta = true; so.cop(700, 0.2, 0.3); so.to(70, 55, 2, 0.1); void (async () => { const y0 = s.porta.mesh.position.y; for (let k = 0; k < 1; k += 0.03 / 1.8) { s.porta.mesh.position.y = y0 + 2.7 * THREE.MathUtils.smoothstep(k, 0, 1); await espera(0.03); } s.porta.posa(false); s.porta.mesh.position.y = y0; })(); }, 1.3);
+a('lector', () => 'tePorta', s.LECTOR, () => !e.porta, () => { if (!e.targeta) { C('te-h-porta'); return; } e.porta = true; s.lector.obre(true); so.cop(700, 0.2, 0.3); so.to(70, 55, 2, 0.1); void (async () => { const y0 = s.porta.mesh.position.y; for (let k = 0; k < 1; k += 0.03 / 1.8) { s.porta.mesh.position.y = y0 + 2.7 * THREE.MathUtils.smoothstep(k, 0, 1); await espera(0.03); } s.porta.posa(false); s.porta.mesh.position.y = y0; })(); }, 1.3);
 MOLLS.forEach((x, i) => { if (i !== MOLL_IRI && i !== 3) a('guarda' + i, () => 'teGuarda', V(x, 1, 13.2), () => true, () => C('te-guarda'), 2.4); });
 a('pica', () => 'tePica', s.ESCOTILLA, () => e.targeta && e.fase === 'moll', () => void final(), 1.6);
 async function final(): Promise<void> {
-  ocupada = true; e.fase = 'final'; if (DESA) esborraTerminal();
+  ocupada = true; e.fase = 'final';
   // tres cops, amb la mà (1513): el primer, quan hi arriba (1882); els altres dos, cadascun amb el seu gest sencer (0,9 s)
   so.cop(260, 0.15, 0.45); await espera(0.6); for (let i = 0; i < 2; i++) { bruna.allarga(MANS.pica); await espera(MA); so.cop(260, 0.15, 0.45); await espera(0.55); } await espera(1.2);
   for (let i = 0; i < 3; i++) { so.cop(230, 0.15, 0.25); await espera(0.45); } await espera(0.8);
@@ -327,7 +334,7 @@ function mou(dt: number): void {
 /** El final de la part 4: sense cartell (2026-12-24), es desen els temps per a la taula del final del joc i es passa sola a l'hangar. */
 function mostraFi(): void {
   for (const id of ['accio', 'pista']) el(id).classList.remove('hi');
-  if (DESA) desaTemps('terminal', e.trams as Record<string, number>);
+  if (DESA) { desaTemps('terminal', e.trams as Record<string, number>); esborraTerminal(); }
   esborraHangar(); posaZona('hangar'); passaA('hangar', location.pathname);
 }
 
@@ -345,7 +352,7 @@ let ara = 0, frame = 0, zonaAra: Zona = zona(bruna.pos), yawFix = 0, yaw = 0, fo
 el('ajuda').innerHTML = T.ui.ajudaTerminal; posaControls(() => (lliure.activa ? 'hangar' : 'terminal'));
 // la comporta del moll 4 és oberta: l'ha oberta ella, des de fora
 s.comportes[MOLL_IRI].porta.position.y = 1.3; s.sortida.porta.position.y = 1.3; s.corrent.color.set('#3a5f58');
-posa6(); if (e.revisio) { pintaQuadre(); plega(); } s.pinca.visible = e.revisio && !e.pinca && !e.targeta; if (e.porta) s.porta.posa(false);
+posa6(); if (e.revisio) { pintaQuadre(); plega(); } s.pinca.visible = e.revisio && !e.pinca && !e.targeta; if (e.porta) { s.porta.posa(false); s.lector.obre(true); }
 await escalfa(renderer, scene, () => quadreGrafic.prepara(), () => quadreGrafic.pinta());
 await esperaTitol();      // (1619) la targeta de la part, una estona a la vista, com a les altres
 el('portada').remove(); el('foscor').style.transition = 'opacity .8s'; el('foscor').classList.add('fora');
@@ -353,10 +360,10 @@ if (e.fase === 'taller' && !PARTIDA) void (async () => { ocupada = true; await e
 
 await renderer.setAnimationLoop(() => {
   rellotge.update(); const dt = Math.min(rellotge.getDelta(), 0.05); ara += dt; if (++frame === 120) confia();
-  mou(dt); recorda?.pas(dt);
+  mou(dt); targetaMa.pas(dt, bruna); recorda?.pas(dt);
   const t = (...c: string[]) => (c.some((x) => tecles.has(x)) ? 1 : 0);
   let n: Entrada = { z: t('KeyW', 'ArrowUp') - t('KeyS', 'ArrowDown'), x: t('KeyD', 'ArrowRight') - t('KeyA', 'ArrowLeft'), esprint: false, camina: bloqMaj === !!t('ShiftLeft', 'ShiftRight') };
-  const quieta = negre || e.fase === 'final' || !!cine;      // (1888) mentre la càmera la mira de prop, no camina
+  const quieta = negre || e.fase === 'final' || !!cine || clavada && ocupada; if (!ocupada) clavada = false;      // (1888) mentre la càmera la mira de prop, no camina
   if (quieta) n = { x: 0, z: 0, esprint: false, camina: true };
   if (lliure.activa) yaw = lliure.rumb(n); else if (!n.x && !n.z) yaw = yawFix;
   let y = yaw; if (prova.va && !quieta) { const d = prova.va.clone().sub(bruna.pos).setY(0); if (d.length() > 0.12) { y = Math.atan2(-d.x, -d.z); n = { x: 0, z: 1, esprint: false, camina: !prova.corre }; } }

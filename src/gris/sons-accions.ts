@@ -9,7 +9,7 @@ const PER_FAMILIA: Record<Exclude<Familia, 'cap' | 'resta'>, string[]> = {
   mira: ['motor', 'rebut', 'agulla', 'plats', 'escola', 'gota', 'cadira', 'capsa', 'ganxo', 'bomba', 'caseta', 'vall', 'antena', 'planta', 'pissarra', 'marcaAula', 'retol', 'avall', 'marques', 'retolVell',
     'pintada', 'cabina', 'botiga', 'tauler', 'maletaMira', 'prPenjadors', 'prSopa', 'prVidre', 'prPreu', 'ciRuta', 'ciBodega', 'ciGranotes', 'ciPrestatge', 'ciEtiqueta4', 'ciEtiqueta6', 'ciPanell', 'ciQuadreMira', 'ciLlancadora', 'ciLa6',
     'te6', 'teRoda', 'teComporta', 'teRegistre', 'teOmbra', 'teGuarda', 'cfPila', 'cfGuix', 'cfEspera', 'cfGuarda', 'cfPont', 'baGot', 'baPorta', 'nRetol', 'nPlaca', 'nPurga', 'nReixa', 'nClaraboia', 'haQuadre', 'haReixa', 'haBomba'],
-  res: ['teRadio', 'eco', 'pou', 'baParla'],
+  res: ['haVolta', 'teRadio', 'eco', 'pou', 'baParla'],
   paper: ['llibreta', 'ciFirma', 'ciQuadre', 'teQuadre'],
   porta: ['nEscotilla', 'portaFora', 'prPorta', 'prPuja'],
   baldo: ['portaDins', 'armari', 'prBaldo', 'maleta'],

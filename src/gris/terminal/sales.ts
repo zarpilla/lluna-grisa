@@ -12,6 +12,7 @@ import { aiguaDins } from '../aigua-dins';
 import { ombra, peca, placa } from '../presa/sales';
 import { PLANTA, llancadora } from '../llancadora';
 import { placaSortida } from '../sortida';
+import { feLector, fePinca } from '../eines-ma';
 import { vesteix, type Vestit } from '../portes';
 import { finestraGent } from '../finestra';
 import { T } from '../veus';
@@ -103,10 +104,7 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
   vesteix('grua', [{ nom: 'carro', pare: carro, grisos: [carro] }], 'grua');      // (1630)
   // els bancs i el banc de la pinça, la roda groga i el rètol
   cx(13, 17, 0, 0.9, 0.2, 1.1, BANC); cx(13, 17, 0.9, 2.4, 0.02, 0.2, FERRO);      // (1596) el banc, a l'acabat, és de debò (models/terminal.py, banc)
-  const pinca = new THREE.Group(); pinca.position.set(49.9, 0.81, 0.75); scene.add(pinca); pinca.visible = false;
-  { const fe = new THREE.MeshStandardNodeMaterial({ color: '#4c5257', roughness: 0.35, metalness: 0.9 }), mang = new THREE.MeshStandardNodeMaterial({ color: '#b02a1e', roughness: 0.6 });
-    for (const s of [-1, 1]) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.012, 0.018), mang); b.position.set(0.12, 0.006, s * 0.02); b.rotation.y = -s * 0.12; pinca.add(b);
-      const p = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.012, 0.012), fe); p.position.set(0.035, 0.006, s * 0.006); pinca.add(p); } }
+  const pinca = fePinca(); pinca.position.set(49.9, 0.81, 0.75); scene.add(pinca); pinca.visible = false;
   const roda = peca(scene, new THREE.TorusGeometry(1.4, 0.16, 10, 36), GROC, V(20.5, 1.75, 1.0)); cx(19, 22, 0, 0.3, 0.3, 1.7, FERRO); cx(19.1, 19.3, 0.3, 3.4, 0.9, 1.1, FERRO, false); cx(21.7, 21.9, 0.3, 3.4, 0.9, 1.1, FERRO, false);
   for (const a of [0, Math.PI / 2, Math.PI / 4, -Math.PI / 4]) { const r = new THREE.Mesh(new THREE.BoxGeometry(2.7, 0.12, 0.12), roda.material); r.rotation.z = a; roda.add(r); }
   solta(19, 22.1, 0, 3.4, 0.55, 1.3, FERRO).mesh.visible = false;      // (1696) la roda, que es travessava
@@ -197,7 +195,7 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
   sala(92, 152, 12, HANGAR); trav(152, 12, undefined, HANGAR);
   cx(90, 92, -G, 0, 3.9, FONS, TERRA); cx(90, 92, 2.8, 3.1, 3.9, FONS, SOSTRE); cx(90, 92, 0, 2.8, 3.6, 3.9, MUR); cx(90, 92, 0, 2.8, FONS, FONS + G, MUR);      // el pas entre el canal i l'hangar
   cx(92 - G / 2, 92 + G / 2, 0, 12, 0, 3.9, MUR); cx(92 - G / 2, 92 + G / 2, 0, 12, FONS, HANGAR, MUR); cx(92 - G / 2, 92 + G / 2, 2.8, 12, 3.9, FONS, MUR);
-  const porta = solta(91.85, 92.15, 0, 2.8, 3.9, FONS, FERRO); cx(90.8, 91.2, 1.2, 1.55, 3.7, 3.85, '#3a3c3f', false); const LECTOR = V(91, 1.2, 4.6);
+  const porta = solta(91.85, 92.15, 0, 2.8, 3.9, FONS, FERRO); cx(90.8, 91.2, 1.2, 1.55, 3.7, 3.85, '#3a3c3f', false); const LECTOR = V(91, 1.2, 4.6), lector = feLector(); lector.g.position.set(91, 1.37, 3.9); scene.add(lector.g);
   vesteix('canal', [...vestits, { nom: 'portaC', pare: porta.mesh, grisos: [porta.mesh] }, { nom: 'marcC', pare: scene, pos: V(92, 1.4, (3.9 + FONS) / 2), grisos: [] }]);
   vesteix('porta', [{ nom: 'porta', pare: portaT.mesh, grisos: [portaT.mesh] }, { nom: 'marc', pare: scene, pos: V(24, 1.2, 3.2), grisos: [] },
     { nom: 'porta', pare: portaF.mesh, grisos: [portaF.mesh] }, { nom: 'marc', pare: marcF, grisos: [] }]);
@@ -241,5 +239,5 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
 
   b.fes();
   return { retolPrecinte, portaT, la6, cos6, cos6b, carro, cables, piques, pinca, roda, RODA, INTERFON_T, raig, SIRENES, botons, passa, agulles, registre, REGISTRE, quadre, nivells, paper, NIVELLS,
-    comportes, sortida, corrent, porta, LECTOR, guardes, obreEscotilla, precinte, ESCOTILLA };
+    comportes, sortida, corrent, porta, LECTOR, lector, guardes, obreEscotilla, precinte, ESCOTILLA };
 }

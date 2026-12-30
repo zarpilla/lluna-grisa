@@ -72,7 +72,7 @@ const cuaMans: { on: THREE.Vector3; dir: THREE.Vector3; p: THREE.Vector3 }[] = [
 function posaMans(totes = false): void { while (cuaMans.length && (totes || aPla(cuaMans[0].p, dona.pos) < 1.65)) { const k = cuaMans.shift()!; ma(k.on, k.dir); } }
 /** (1892) El got: el porta a la mà fins a la finestra i l'hi deixa. Si surt corrents abans, no. */
 function deixaGot(): void {
-  if (fet.has('got')) return; const t = dona.t; if (dona.estat !== 'got') { got.visible = false; return; } if (t < 1.25) return;
+  if (fet.has('got')) return; const t = dona.t; if (dona.estat !== 'got') { got.visible = false; return; }
   const k = THREE.MathUtils.smoothstep(t, 2.1, 2.55), dits = figura.os('L_Finger2')!.getWorldPosition(V()).addScaledVector(dona.dirCara, 0.06); dits.y -= 0.06;
   got.visible = true; got.position.lerpVectors(dits, GOT_ON, k); if (k < 1) return; so.cop(2100, 0.05, 0.12);
   un('got', () => void despres(() => { if (veuA(dona.pos)) un('got-dit', () => C('ba-got')); }, 1200));      // (1875) si no la veu deixar-lo, ho dirà quan trobi el got
@@ -159,7 +159,7 @@ async function alPati(): Promise<void> {
 const MARXA = [cel(23, 12), cel(23, 2), cel(18, 2)], marxa = { i: MARXA.length }, avisaIri = () => un('avisa-iri', () => C('ba-v5'));
 function marxen(dt: number): void {
   if (e.fase !== 'surt') return; const g = figura.g, on = MARXA[marxa.i], lluny = aPla(g.position, bruna.pos);
-  if (!on) g.visible = false;
+  if (!on) { if (veuA(g.position)) figura.mou(dt, 0, g.rotation.y); else g.visible = false; }      // (no s'esfuma a la vista)
   else {      // (mentre es gira, gairebé no avança: si no, faria el primer pas d'esquena)
     const v = on.clone().sub(g.position).setY(0), l = v.length(), cap = Math.atan2(v.x, v.z), vel = 1.4 * Math.max(0, Math.cos(cap - g.rotation.y)); figura.fanal = 1; figura.mou(dt, 1.4, cap, 4); g.position.addScaledVector(v.divideScalar(l), Math.min(l, vel * dt)); if (l < 0.1) marxa.i++;
     if (figura.passa(dt) && lluny < 22) so.cop(170 + Math.random() * 40, 0.05, 0.16 * clamp(1.25 - lluny / 22, 0.05, 1)); if (e.ocupada) bruna.atenta = ullsDe(figura);
@@ -170,7 +170,7 @@ function marxen(dt: number): void {
 async function donaTargeta(): Promise<() => void> {
   const t = feTargeta(), dits = figura.os('L_Finger2')!, P = bruna.pinca, r = bruna.rumb, f = V(Math.sin(r), 0, Math.cos(r)), dreta = V(-f.z, 0, f.x), suau = (k: number) => k * k * (3 - 2 * k), W = V();
   t.scale.setScalar(0.56); t.rotation.set(0, Math.PI / 2, -0.25, 'ZYX'); figura.g.add(t); figura.fes('ofereix'); let seva = true;
-  const pas = async (s: number, fes: (k: number) => void) => { const t0 = performance.now(); for (let k = 0; k < 1;) { k = Math.min(1, (performance.now() - t0) / 1000 / s); if (seva) { figura.g.worldToLocal(dits.getWorldPosition(t.position)); t.position.z += 0.085; t.position.y += 0.012; } fes(k); await espera(0.016); } };
+  const pas = async (s: number, fes: (k: number) => void) => { const t0 = tempsJoc(); for (let k = 0; k < 1;) { k = Math.min(1, (tempsJoc() - t0) / 1000 / s); if (seva) { figura.g.worldToLocal(dits.getWorldPosition(t.position)); t.position.z += 0.085; t.position.y += 0.012; } fes(k); await espera(0.016); } };
   const vora = () => figura.g.localToWorld(W.copy(t.position).add(V(0, 0, 0.03)));      // per on l'agafa la Vet: l'altra punta
   await pas(1.1, () => {}); let dit = false; void veus.diu('ba-d7').then(() => { dit = true; }); while (!dit) await pas(0.1, () => {});
   await pas(0.75, (k) => { P.on.copy(vora()); P.w = suau(k); }); so.cop(900, 0.05, 0.2); await pas(0.4, () => P.on.copy(vora()));
@@ -207,7 +207,7 @@ const accions: Accio[] = [
 /** (1771) La finestra del carreró: es piquen dos cops i, de dins, en tornen dos; si s'hi torna, tres, i el llum s'apaga. No se sap mai qui hi viu. */
 let picant = false; if (fet.has('respon2')) acabat?.apagaRespon();
 async function pica(): Promise<void> {
-  picant = true; const segona = fet.has('respon'); for (let k = 0; k < 2; k++) { so.cop(1900, 0.05, 0.3); so.cop(700, 0.07, 0.2); await espera(0.24); }
+  picant = true; const segona = fet.has('respon'); for (let k = 0; k < 2; k++) { so.cop(1900, 0.05, 0.3); so.cop(700, 0.07, 0.2); await espera(0.16); }
   await espera(segona ? 1.6 : 1.1); for (let k = 0; k < (segona ? 3 : 2); k++) { so.cop(330, 0.11, 0.34); so.to(150, 110, 0.09, 0.07); await espera(0.3); }      // (de dins: més greu i apagat)
   fet.add(segona ? 'respon2' : 'respon'); if (segona) { await espera(0.5); so.cop(2400, 0.02, 0.06); acabat?.apagaRespon(); await espera(0.6); } C(segona ? 'ba-respon2' : 'ba-respon'); picant = false;
 }

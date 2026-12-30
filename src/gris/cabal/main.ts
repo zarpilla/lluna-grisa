@@ -83,11 +83,12 @@ const accions: Accio[] = [], a = (id: string, nom: Accio['nom'], on: THREE.Vecto
 a('mascareta', 'cfMascareta', LLOCS.mascareta, () => !e.masc, () => void posaMascareta());
 a('serveis', 'cfEntra', PORTES.serveisO.p.clone().setY(1), () => e.fase === 'calma' && e.masc, () => void passa('vent'), 2);
 a('comptadors', 'cfEntraC', PORTES.serveisE.p.clone().setY(1), () => e.fase === 'vent' && e.sir && e.can && e.com, () => void passa('tempesta'), 1.9);
-a('sirenes', 'cfSirenes', LLOCS.sirenes, () => e.fase === 'vent', () => { if (sonant) return; sonant = true; void (async () => { if (!fet.has('sir-r')) { fet.add('sir-r'); await veus.diu('cf-sir-r'); while (e.ocupada) await espera(0.1); if (aPla(bruna.pos, MANS.sirenes) < 1.1) { bruna.allarga(MANS.sirenes, 'boto'); await espera(MA); so.accio('boto'); } } SIRENES.forEach((_, i) => despres(() => sirena(i), i * 900)); await espera(4.9); sonant = false; if (!e.sir) { e.sir = true; await veus.diu('cf-sir1', 'cf-sir2'); } else C('cf-sir1', 'cf-sir2'); })(); }, 1.7, MANS.sirenes);
+a('sirenes', 'cfSirenes', LLOCS.sirenes, () => e.fase === 'vent' && !sonant, () => { sonant = true; void (async () => { if (!fet.has('sir-r')) { fet.add('sir-r'); await veus.diu('cf-sir-r'); while (e.ocupada) await espera(0.1); if (aPla(bruna.pos, MANS.sirenes) > 1.1) { sonant = false; return; } bruna.allarga(MANS.sirenes, 'boto'); await espera(MA); so.accio('boto'); }      /* (si se n'ha anat, no les toca) */ SIRENES.forEach((_, i) => despres(() => sirena(i), i * 900)); await espera(4.9); sonant = false; if (!e.sir) { e.sir = true; await veus.diu('cf-sir1', 'cf-sir2'); } else C('cf-sir1', 'cf-sir2'); })(); }, 1.7, MANS.sirenes);
 CANONADES.forEach((c, i) => a('canonada' + i, 'cfCanonada', c.toc, () => e.fase === 'vent', () => { so.cop(620, 0.3, 0.6); so.to(310, 290, 1.4, 0.12); void espera(1.3).then(() => { if (!c.lessa) C('cf-ca-no'); else if (!e.can) { e.can = true; L('cf-ca1', 'cf-ca-r', 'cf-ca3', 'cf-ca4'); } else C('cf-ca1', 'cf-ca-r'); }); }, 2.2, MANS.canonades[i]));
-a('comporta', 'cfComporta', LLOCS.comporta, () => e.fase === 'vent', () => void giraComporta(), 1.7, MANS.comporta);
+a('comporta', 'cfComporta', LLOCS.comporta, () => e.fase === 'vent' && !e.com, () => void giraComporta(), 1.7, MANS.comporta);
+a('comporta2', 'cfComportaE', LLOCS.comporta, () => e.fase === 'vent' && e.com, () => C('cf-co1', 'cf-co-r'), 1.7, MANS.comporta);      // (oberta, ja no es gira més; però s'hi pot tornar a escoltar)
 a('pila', 'cfPila', LLOCS.pilaToc, () => e.fase !== 'calma' && !fet.has('pila'), () => un('pila', () => void laPila()), 3.2);
-a('guix', 'cfGuix', LLOCS.guix, () => e.fase !== 'tempesta', () => C('cf-gx'), 2); a('espera', 'cfEspera', LLOCS.caseta.clone().add(V(0, 1.4, -3.2)), () => true, () => C('cf-es'), 1.7); a('caseta', 'cfCaseta', LLOCS.galleda, () => true, () => C('cf-cs'), 1.6); a('micro', 'cfMicro', LLOCS.caseta.clone().add(V(-1.6, 0.5, 1.8)), () => true, () => void elMicro(), 1.7);
+a('guix', 'cfGuix', LLOCS.guix, () => e.fase !== 'tempesta', () => C('cf-gx'), 2); a('espera', 'cfEspera', LLOCS.caseta.clone().add(V(0, 1.4, -3.2)), () => true, () => C('cf-es'), 1.7); a('caseta', 'cfCaseta', LLOCS.galleda, () => true, () => C('cf-cs'), 1.6); a('micro', 'cfMicro', LLOCS.caseta.clone().add(V(-1.6, 0.5, 1.8)), () => true, () => void elMicro(), 1.7, EMISSORA.clone().add(V(0.175, 0.24, -0.1)));
 a('guarda4', 'cfGuarda', LLOCS.guarda4.clone().add(V(0, 1, 3.4)), () => true, () => C('cf-g4r', 'cf-g4'), 2.4);
 a('cobert', 'cfCobert', PORTES.cobert.p.clone().setY(1), () => e.fase === 'tempesta', () => void acaba(), 2);
 for (const [n, p] of Object.entries(PONTS) as [Pont, { x: number; z: number }][]) for (const s of [-1, 1]) a('pont-' + n + s, 'cfPont', V(p.x + s * 5, 1, p.z), () => tancats[n], () => C('cf-pont'), 2.6);
@@ -95,7 +96,7 @@ for (const [n, p] of Object.entries(PONTS) as [Pont, { x: number; z: number }][]
 /** (1886) La roda de la comporta, a pes de braços; se sent l'aigua quan ja ha girat. */
 async function giraComporta(): Promise<void> {
   e.ocupada = true; so.to(220, 160, 1.2, 0.1); if (art) await art.volant.gira(bruna, volta += 2.6); else await espera(1.6); e.ocupada = false;
-  if (e.com) C('cf-co1', 'cf-co-r'); else { e.com = true; L('cf-co-r', 'cf-co1', 'te-a-v'); }
+  e.com = true; L('cf-co-r', 'cf-co1', 'te-a-v');
 }
 let volta = e.com ? 2.6 : 0; art?.volant.posa(volta);
 /** (1885, 1892) La mascareta: la despenja, se l'enduu a la cara amb la mà, i llavors ja la porta. */
@@ -278,7 +279,7 @@ let agafada = false, baranaT = 0, alMig = 0;
 function pas(dt: number): void {
   if (e.fase !== 'fi') e.t += dt; const t = (...c: string[]) => (c.some((x) => tecles.has(x)) ? 1 : 0);
   // el vent
-  rafT -= dt; if (e.fase === 'vent') { if (rafT <= 0) { buf = buf ? 0 : 1; if (buf) un('bufa', () => mostraPista(X.bufa, 8)); rafT = buf ? 5 + Math.random() * 2 : 9 + Math.random() * 5; if (buf && !fet.has('ulleres')) un('ulleres', () => { bruna.allarga(bruna.pos.clone().add(V(Math.sin(bruna.rumb) * 0.4, 1.6, Math.cos(bruna.rumb) * 0.4))); despres(() => ulleres.posa(true), 250); }); } } else buf = e.fase === 'calma' ? 0 : 0.75; rafega = damp(rafega, buf, 1.3, dt);
+  rafT -= dt; if (e.fase === 'vent') { if (rafT <= 0) { buf = buf ? 0 : 1; if (buf) un('bufa', () => mostraPista(X.bufa, 8)); rafT = buf ? 5 + Math.random() * 2 : 9 + Math.random() * 5; if (buf && !fet.has('ulleres') && !bruna.agafat && !bruna.anant) un('ulleres', () => { bruna.allarga(bruna.pos.clone().add(V(Math.sin(bruna.rumb) * 0.4, 1.6, Math.cos(bruna.rumb) * 0.4))); despres(() => ulleres.posa(true), 250); }); } } else buf = e.fase === 'calma' ? 0 : 0.75; rafega = damp(rafega, buf, 1.3, dt);
   const V0 = TEMPS[e.fase], lluny = V0.lluny + (e.fase === 'vent' ? (17 - V0.lluny) * smoothstep(rafega, 0.05, 0.75) : 0); camp.lluny.value = damp(camp.lluny.value as number, lluny, 3, dt); camp.clar.value = damp(camp.clar.value as number, V0.clar * (1 - rafega * (e.fase === 'vent' ? 1 : 0)), 3, dt); (camp.tint.value as THREE.Color).lerp(tint, 1 - Math.exp(-dt * 3));
   camp.sol.intensity = damp(camp.sol.intensity, V0.sol * (1 - 0.6 * rafega), 3, dt); camp.cel.intensity = damp(camp.cel.intensity, V0.cel, 3, dt); solColor.value.copy(solBase).multiplyScalar(V0.sol / 3.4 * (1 - 0.6 * rafega));
   ulleres.pas(dt); if ((baranaT -= dt) < 0) { baranaT = 0.15; agafada = barana(bruna.pos) < 1.5; }

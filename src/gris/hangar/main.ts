@@ -35,6 +35,7 @@ import { desaHangar, desaTemps, desaVol, esborraHangar, llegeixHangar, ombraVist
 import { statsTram } from '../estadistiques';
 import { Mirada } from '../mirada';
 import { despres, tempsJoc } from '../temps';
+import { ALaMa, fePinca } from '../eines-ma';
 import { CameraLliure } from '../camera-lliure';
 import { posaControls } from '../pausa';
 import { escalfa } from '../escalfa';
@@ -56,7 +57,7 @@ const { renderer, confia } = await creaRenderer(T.ui.grafica);
 await RAPIER.init();
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.1, 400); scene.background = new THREE.Color('#0b0d10');
 const quadreGrafic = new Quadre(renderer, scene, camera, Q.get('vores')), qualitat = new Resolucio(renderer, quadreGrafic, [scene]);      // (1724) el detall s'adapta a la gràfica
-const mon = new RAPIER.World({ x: 0, y: -9.81, z: 0 }), caixes = new Caixes(scene, mon), s = feSales(scene, caixes), veus = new Veus(), so = new So(), musica = new Musica();
+const mon = new RAPIER.World({ x: 0, y: -9.81, z: 0 }), caixes = new Caixes(scene, mon), s = feSales(scene, caixes), veus = new Veus(), so = new So(), musica = new Musica(); s.lector.obre(true);
 cosGuarda3(mon);      // (1607, 1618) sota la Guarda 3 no s'hi pot ficar, i el que topa és el que es veu
 for (const i of [0, 4]) cosGuarda(mon, i); const cos2 = cosGuarda(mon, 1); for (const c of cos2) c.setEnabled(false);      // (la 2, quan ha baixat)
 const lliure = new CameraLliure(renderer.domElement, mon);      // (1692) la Vet, a l'hangar
@@ -144,6 +145,10 @@ const e = {
 const fet = new Set<string>(), un = (id: string, f: () => void) => { if (!fet.has(id)) { fet.add(id); f(); } };
 const L = (...ids: Linia[]) => veus.diu(...ids), C = (...ids: Linia[]) => void veus.comenta(...ids);
 let ocupada = false, negre = false, acabat = false;
+/** Fins que `ocupada` s'acaba, tampoc no camina. */
+let clavada = false;
+/** La pinça de tallar, a la mà de la Vet. La boca, endavant. */
+const pincaMa = new ALaMa(scene, fePinca(), 0.13, Math.PI / 2);
 /** La porta de l'escotilla de la Guarda 3: 0 tancada, 1 oberta (s'aplica cada fotograma: el model arriba tard). */
 let portaEsc = 0;
 const acabaTram = (n: Tram) => { if (e.trams[n] === undefined) { statsTram('hangar', n); e.trams[n] = e.t - e.tTram; e.tTram = e.t; } };
@@ -177,7 +182,7 @@ const MANS: Record<string, THREE.Vector3> = {
   quadre: V(QUADRE.x, 1.35, 11.62), precinte: s.ESCOTILLA.clone().setZ(9.63),
 };
 const toca = (id?: string): boolean => {      // (1390) amb la E, primer s'acosta a l'element (Bruna.acosta); les proves (amb `id`), de seguida
-  const x = id ? accions.find((k) => k.id === id && potTocar(k)) : accio; if (!x) return false; const f = familia(x.nom()), fes = () => { if (!potTocar(x)) return; so.accio(f); x.fes(); }, lloc = x.lloc?.(); veus.tocat = x.id + ':' + x.nom();
+  const x = id ? accions.find((k) => k.id === id && potTocar(k)) : accio; if (!x) return false; const f = familia(x.nom()), fes = () => { if (!potTocar(x)) return; so.accio(f); x.fes(); }, lloc = x.lloc?.(); veus.tocat = x.id + ':' + x.nom(); if (x.id === 'precinte' && (e.fase === 'precinte' || e.fase === 'nivell')) pincaMa.ensenya(4);
   if (lloc) { actiu().vesI(lloc, fes); return true; }
   actiu().acosta(MANS[x.id] ?? x.on, fes, id ? 9 : Math.min(0.7, x.abast * 0.5), f); return true;      // (1882) `fes`, quan la mà hi arriba
 };
@@ -242,7 +247,7 @@ s.comportes.forEach((c, i) => a('comporta' + i, 'vet', () => (i === MOLL_IRI && 
     if (e.fase === 'cursa' || e.fase === 'roda') { e.fase = 'roda'; e.roda++; so.to(220, 160, 0.8, 0.1); void giraRoda(vet, c.roda, 0.24, 1, -1); if (e.roda === 1) C('ha-roda'); if (e.roda >= 4) void tancada(); }
   }, 1.3));      // (amb 0,9, en plena cursa, costava trobar el punt: 1518)
 async function comptador(): Promise<void> {
-  ocupada = true; await espera(1.4); so.to(880, 700, 0.4, 0.12); await espera(0.5);
+  ocupada = clavada = true; await espera(1.4); so.to(880, 700, 0.4, 0.12); await espera(0.5);
   await L('ha-c-k'); const r = await veus.tria('ha-t-moment', 'ha-t-torna', 'ha-t-rev');      // (1710) ara la revisora és ella: la fórmula de sempre va bé, i la frase d'ells, també
   if (r !== 'ha-t-rev' && r !== 'ha-t-torna') { await L('ha-c-mal'); e.oberta = false; void giraRoda(vet, s.comportes[MOLL_IRI].roda, 0.24, 2, -1); ocupada = false; return; }
   await L(r === 'ha-t-torna' ? 'ha-c-ok2' : 'ha-c-ok'); ocupada = false; C('ha-c-v'); e.fase = 'buida';
@@ -328,7 +333,7 @@ async function bombada(): Promise<void> {
 // ================= Acte 2 · No espera mai =================
 const g2 = { y: GUARDA_Y + 14, baixa: false, descarrega: false };
 async function sirena(): Promise<void> {
-  ocupada = true; e.fase = 'tapa';
+  ocupada = true; pincaMa.ensenya(3); e.fase = 'tapa';
   for (let i = 0; i < 4; i++) { so.to(520, 330, 0.6, 0.12); await espera(0.7); }
   g2.baixa = true; so.to(60, 120, 4, 0.2); await espera(4.2); g2.descarrega = true;
   await L('ha-s-k', 'ha-s1', 'ha-s2'); ocupada = false; await canvi('iri');
@@ -351,9 +356,9 @@ async function final(): Promise<void> {
   ocupada = true; e.fase = 'final';
   // (1779) el quadre, abans de tallar: si no se l'ha mirat, el mira ara
   if (!fet.has('q3')) { fet.add('q3'); cine = { pos: V(QUADRE.x - 0.5, 1.75, QUADRE.z + 2.1), mira: V(QUADRE.x, 1.5, QUADRE.z), fov: 45 }; snap = true; await L('ha-quadre3', 'ha-quadre3-v'); cine = null; snap = true; }
-  await L('ha-fi1', 'ha-fi2');
+  pincaMa.ensenya(20); await L('ha-fi1', 'ha-fi2');
   // (1887) el talla quan la mà hi arriba, i el precinte cau (el rètol de la barana ja no hi és al pla següent)
-  vet.allarga(MANS.precinte, 'agafa'); await espera(MA + 0.05); so.cop(700, 0.25, 0.4); { const p = s.precinte, y = p.position.y, t0 = tempsJoc(); for (let t = 0; t < 0.6; t = (tempsJoc() - t0) / 1000) { p.position.y = y - 4.9 * t * t; p.rotation.z = -2.4 * t; await espera(0.01); } p.visible = false; p.position.y = y; p.rotation.z = 0; } await espera(0.4); s.retolPrecinte.visible = false;
+  vet.allarga(MANS.precinte, 'agafa'); await espera(MA + 0.05); so.cop(700, 0.25, 0.4); pincaMa.ensenya(1.4); { const p = s.precinte, y = p.position.y, t0 = tempsJoc(); for (let t = 0; t < 0.6; t = (tempsJoc() - t0) / 1000) { p.position.y = y - 4.9 * t * t; p.rotation.z = -2.4 * t; await espera(0.01); } p.visible = false; p.position.y = y; p.rotation.z = 0; } await espera(0.4); s.retolPrecinte.visible = false;
   await trobada();
   await paper();
 }
@@ -396,6 +401,7 @@ async function trobada(): Promise<void> {
   marc.visible = true; llumCasc = 'escotilla'; iri.grup.visible = false; const g3 = s.guardes[MOLL_IRI]; if (g3) g3.visible = false;      // des de dins, el buc (sense forat) tapava la Vet: el marc ja fa d'escotilla
   cine = { pos: V(xi + 0.02, 2.7, 8.15), mira: V(xi - 0.05, 3.3, 10.75), fov: 58 }; snap = true;
   so.to(140, 90, 1.6, 0.18);
+  vet.allarga(V(xi, 2.7, 9.6)); await espera(MA);      // (l'obre ella)
   for (let k = 0; k <= 1; k += 0.025) { portaEsc = k * k * (3 - 2 * k); await espera(0.03); }
   vessa.visible = true; so.to(500, 120, 1.4, 0.12); for (let k = 0; k <= 1; k += 0.05) { vessa.position.set(xi - 0.05, 2.2 - k * 0.35, 9.5 + k * 0.25); vessa.scale.set(1, 1 - k * 0.8, 1); await espera(0.04); } vessa.visible = false;
   // la Vet la veu: un moment quieta, i després fa un pas cap a l'escotilla i li allarga la mà (la càmera s'hi acosta a poc a poc)
@@ -607,11 +613,11 @@ const QUIETA: Entrada = { x: 0, z: 0, esprint: false, camina: true };
 await renderer.setAnimationLoop(() => {
   rellotge.update(); const dt = Math.min(rellotge.getDelta(), 0.05); ara += dt; if (++frame === 120) confia();
   if (DESA && ara - desatT > 2) { desatT = ara; desaAra(); }
-  mou(dt); recorda?.pas(dt); pintaGent(dt);
+  mou(dt); pincaMa.pas(dt, vet); recorda?.pas(dt); pintaGent(dt);
   const b = actiu(), altra = e.qui === 'vet' ? iri : vet, p = b.pos;
   const t = (...c: string[]) => (c.some((x) => tecles.has(x)) ? 1 : 0);
   let n: Entrada = { z: t('KeyW', 'ArrowUp') - t('KeyS', 'ArrowDown'), x: t('KeyD', 'ArrowRight') - t('KeyA', 'ArrowLeft'), esprint: false, camina: bloqMaj === !!t('ShiftLeft', 'ShiftRight') };
-  const quieta = negre || !!cine || e.fase === 'final' || e.fase === 'surt' || e.tapada && e.fase === 'tapa';
+  const quieta = negre || !!cine || e.fase === 'final' || e.fase === 'surt' || e.tapada && e.fase === 'tapa' || !!gir || copT >= 0 || clavada && ocupada; if (!ocupada) clavada = false;      // (ni amb les mans a una roda o a mig cop de bomba)
   if (quieta) n = { ...QUIETA };
   if (lliure.activa) yaw = lliure.rumb(n); else if (!n.x && !n.z) yaw = yawFix;
   let y = yaw; if (prova.va && !quieta) { const d = prova.va.clone().sub(p).setY(0); if (d.length() > 0.12) { y = Math.atan2(-d.x, -d.z); n = { x: 0, z: 1, esprint: false, camina: !prova.corre }; } }
