@@ -402,7 +402,7 @@ async function main() {
       vol.pas(dt, { endavant: (t('KeyW', 'ArrowUp') - t('KeyS', 'ArrowDown')) * lent, costat: t('KeyD', 'ArrowRight') - t('KeyA', 'ArrowLeft'), amunt: t('Space') - t('KeyC'), fons: lent === 1 && !!t('ShiftLeft', 'ShiftRight') }, yaw); volta?.pas(dt);
       if (vol.guarda.vel.length() > 3 && tempsJoc() - ratoliT > 1500) yaw += Math.atan2(Math.sin(vol.guarda.rumb + Math.PI - yaw), Math.cos(vol.guarda.rumb + Math.PI - yaw)) * Math.min(1, dt * 0.8);
       bruna.teletransporta(vol.guarda.pos); bruna.grup.visible = false;
-      if (volta) { const k = volta.accio, A = el('accio'); A.classList.toggle('hi', !!k && (!veus.parlant || veus.comentant_) && !veus.triant.length && tempsJoc() > surt); if (k && A.dataset.s !== k) { A.dataset.s = k; A.innerHTML = `<kbd>E</kbd> ${T.accions[k]}`; } }
+      if (volta) { const k = volta.accio, A = el('accio'); A.classList.toggle('hi', !!k && !veus.tapaAccio && !veus.triant.length && tempsJoc() > surt); if (k && A.dataset.s !== k) { A.dataset.s = k; A.innerHTML = `<kbd>E</kbd> ${T.accions[k]}`; } }
       so.ambient(dt, { vent: 0.3 + Math.min(1, vol.guarda.vel.length() / 30), dins: false, bomba: 0, radio: 0, aigua: 0, motor: vol.guarda.apagada ? vol.guarda.motor : 0.4 + vol.guarda.motor * 1.4, passes: 0 });
     } else {
     const abans = bruna.pos.clone();
@@ -552,7 +552,7 @@ async function main() {
     // ---- El que es llegeix ----
     accio = vol ? null : guio.tria(z);
     const A = el('accio'), diuL = !volta && !!guio.p3?.demanaLlum; if (diuL) { accio = null; if (A.dataset.s !== 'L') { A.dataset.s = 'L'; A.innerHTML = `<kbd>L</kbd> ${T.accions.nLlum}`; } }
-    if (!volta) A.classList.toggle('hi', (diuL || !!accio) && !(bici.muntada && bici.v > 2.5) && !(moto.muntada && moto.v > 2.5) && !pista && (!veus.parlant || veus.comentant_) && !veus.triant.length && tempsJoc() > surt); /* mentre parlen, la E passa el text (1381) */ if (accio) {      /* amb la pista, el gravat parla sol (1379) */ const s = T.accions[accio.nom]; if (A.dataset.s !== s) { A.dataset.s = s; A.innerHTML = `<kbd>E</kbd> ${s}`; } }
+    if (!volta) A.classList.toggle('hi', (diuL || !!accio) && !(bici.muntada && bici.v > 2.5) && !(moto.muntada && moto.v > 2.5) && !pista && !veus.tapaAccio && !veus.triant.length && tempsJoc() > surt); /* mentre parlen, la E passa el text (1381) */ if (accio) {      /* amb la pista, el gravat parla sol (1379) */ const s = T.accions[accio.nom]; if (A.dataset.s !== s) { A.dataset.s = s; A.innerHTML = `<kbd>E</kbd> ${s}`; } }
     { const sp = guio.senyalPlat; senyal.style.opacity = sp === null ? '0' : '1'; if (sp !== null) { const n = Math.round(sp * 8), s = `${T.ui.senyal} ${'▮'.repeat(n)}${'▯'.repeat(8 - n)}`; if (senyal.textContent !== s) senyal.textContent = s; } }
     el('visera').classList.toggle('hi', guio.intro === 'visera'); if (guio.intro === 'visera' && frame % 6 === 0) pintaVisera(el('visera'), ara());
     el('radio').classList.toggle('hi', guio.radio); el('esquitx').style.opacity = String(guio.esquitx * 0.7);

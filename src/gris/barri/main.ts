@@ -224,7 +224,7 @@ function pas(dt: number): void {
 }
 function pinta(dt: number): void {
   const p = bruna.pos; for (const o of [figura, guarda, doble]) o.pinta(dt); carrers.pas(p); mouCamera(dt); aEllaV.copy(figura.g.position).setY(1.3); accio = accions.filter(potTocar).sort((x, w) => aPla(x.on, p) - aPla(w.on, p))[0] ?? null;
-  const trasto = TRASTOS.some((k) => Math.hypot(k.x - p.x, k.z - p.z) < 1.9), diuC = trasto && !fet.has('ajup') && !e.ocupada && e.fase === 'segueix'; el('accio').classList.toggle('hi', (!!accio || diuC) && !e.negre && (!veus.parlant || diuC)); if (accio) el('accio').innerHTML = `<kbd>E</kbd> ${T.accions[accio.nom]}`; else if (diuC) el('accio').innerHTML = `<kbd>C</kbd> ${X.ajup}`;
+  const trasto = TRASTOS.some((k) => Math.hypot(k.x - p.x, k.z - p.z) < 1.9), diuC = trasto && !fet.has('ajup') && !e.ocupada && e.fase === 'segueix'; el('accio').classList.toggle('hi', (!!accio || diuC) && !e.negre && (veus.totCallat || diuC)); if (accio) el('accio').innerHTML = `<kbd>E</kbd> ${T.accions[accio.nom]}`; else if (diuC) el('accio').innerHTML = `<kbd>C</kbd> ${X.ajup}`;
   mostraAjuda -= dt; hAjuda.classList.toggle('hi', mostraAjuda > 0); el('pista').classList.toggle('hi', tempsJoc() < pistaFins); el('foscor').classList.toggle('negre', e.negre); el('foscor').classList.toggle('fora', !e.negre);
   so.ambient(dt, { vent: 0.22, dins: e.negre, bomba: 0, radio: 0.08, aigua: 0, motor: 0, passes: Math.hypot(bruna.vel.x, bruna.vel.z) }); qualitat.pinta(e.negre || frame < 60);
 }

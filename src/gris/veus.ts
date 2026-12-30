@@ -7,6 +7,7 @@ export type Linia = keyof typeof T.linies;
 export type Tria = keyof typeof T.tries;
 /** (1813) Les que avisen d'un perill: no es poden passar. El moment que fa clicar de nervis és el que feia perdre la instrucció. */
 const PERILL = new Set<Linia>(['i-pas2', 'i-ajup', 'v-ajup', 'pr-torn2', 'pr-torn3', 'pr-timbre2', 'ba-gira', 'ci-sup-armari', 'te-amaga', 'te-sup-v', 'vo-h2']);
+const CALLA = 800;      // (ms) el que triga a tornar el rètol de la E quan acaben de parlar
 const el = (id: string) => document.getElementById(id)!;
 
 export class Veus {
@@ -36,15 +37,22 @@ export class Veus {
     el('peu').innerHTML = `<b class="${qui}">${T.noms[qui]}</b> ${text}`; el('peu').classList.add('hi'); this.desde = tempsJoc();
     const dura = 1500 + text.length * 58; dient.ara = { id, qui, text, t: this.desde, dura: dura / 1000 };
     return new Promise((r) => {
-      const fi = () => { cancella(t); this.passa = null; dient.ara = null; this.ultima = { html: el('peu').innerHTML, t: tempsJoc() }; el('peu').classList.remove('hi'); despres(r, 160); };
+      const fi = () => { cancella(t); this.passa = null; dient.ara = null; this.ultima = { html: el('peu').innerHTML, t: tempsJoc() }; this.callaDes = tempsJoc(); this.eraComentari = this.comentant; el('peu').classList.remove('hi'); despres(r, 160); };
       const t = despres(fi, dura); this.passa = fi;
     });
   }
   /** L'última línia dita: si una tria arriba just després, la pregunta es queda a la vista (1514). */
   private ultima = { html: '', t: -1e9 };
   get parlant(): boolean { return !!this.passa; }
+  /** (2026-12-30) Entre una frase i la següent hi ha un instant que no parla ningú, i el rètol de la E hi feia una pampalluga. Es compta que encara parlen fins una mica
+   *  després de l'última frase o de triar una resposta. `tapaAccio` no compta els comentaris, que deixen el rètol posat (1563); `totCallat` sí. */
+  private callaDes = -1e9; private eraComentari = false;
+  private acabaDeCallar(ms: number): boolean { return tempsJoc() - this.callaDes < ms; }
+  get tapaAccio(): boolean { return this.parlant ? !this.comentant_ : !this.eraComentari && this.acabaDeCallar(CALLA); }
+  get totCallat(): boolean { return !this.parlant && !this.acabaDeCallar(CALLA); }
   /** (1545) La E passa la línia, però no la que acaba de sortir: les E de més d'una acció (girar una manovella) no se salten el començament d'una conversa. */
-  avanca(): boolean { if (!this.passa || dient.ara && PERILL.has(dient.ara.id as Linia)) return false; if (tempsJoc() - this.desde > 600) this.passa(); return true; }
+  avanca(): boolean { if (!this.passa && !this.eraComentari && this.acabaDeCallar(250)) return true;      /* (entre frase i frase, la E no fa l'acció: la feia baixar de la bici) */
+    if (!this.passa || dient.ara && PERILL.has(dient.ara.id as Linia)) return false; if (tempsJoc() - this.desde > 600) this.passa(); return true; }
   private desde = 0;
   /** Si el que es diu ara és un comentari del que s'acaba de tocar (no una conversa): la E torna a tocar en lloc de passar-lo (1563). */
   get comentant_(): boolean { return this.comentant && !!this.passa; }
@@ -60,7 +68,7 @@ export class Veus {
     const peu = tempsJoc() - this.ultima.t < 600 && !this.passa;
     if (peu) { el('peu').innerHTML = this.ultima.html; el('peu').classList.add('hi'); }
     el('tries').innerHTML = ops.map((o, i) => `<li><kbd>${i + 1}</kbd> ${T.tries[o]}</li>`).join(''); el('tries').classList.add('hi');
-    return new Promise((r) => { this.respon = (t) => { this.respon = null; this.opcions = []; el('tries').classList.remove('hi'); if (peu && !this.passa) el('peu').classList.remove('hi'); r(t); }; });
+    return new Promise((r) => { this.respon = (t) => { this.respon = null; this.opcions = []; this.callaDes = tempsJoc(); this.eraComentari = false; el('tries').classList.remove('hi'); if (peu && !this.passa) el('peu').classList.remove('hi'); r(t); }; });
   }
   get triant(): Tria[] { return this.opcions; }
   numero(n: number): void { const o = this.opcions[n - 1]; if (o) this.respon?.(o); }
