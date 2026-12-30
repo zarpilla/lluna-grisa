@@ -103,9 +103,15 @@ const tecles = new Set<string>(); let bloqMaj = false, accio: Accio | null = nul
 const potTocar = (x: Accio) => x.si() && !bruna.ajupida && !ocupada && !negre && e.fase !== 'final' && Math.hypot(x.on.x - bruna.pos.x, x.on.z - bruna.pos.z) < x.abast && Math.abs(x.on.y - bruna.pos.y - 1) < 1.6;
 /** (1593) L'última cosa tocada i d'on: mentre la Vet no es mou d'allà, la ràdio («Parlar amb l'Iri») passa al davant (si no, la E tornava a girar la comporta). */
 let tocada: { id: string; on: THREE.Vector3 } | null = null;
+/** (2026-12-30) On va la mà, quan la cosa no és al punt de l'acció (que és on posar-se per fer-la): sense això, tocava l'aire a mig metre. És 9 cm davant de la superfície: el canell hi va i els dits hi arriben. */
+const MANS: Record<string, THREE.Vector3> = {
+  interfonT: V(12.4, 1.37, 0.21), la6: V(8, 1, 3.16), roda: V(20.5, 1.2, 1.38), pinca: V(49.9, 0.82, 1.1), registre: V(50.8, 0.84, 0.9), quadre: V(54.5, 1.4, 0.21),
+  foraT: V(23.84, 1.05, 3.2), foraC: V(59.84, 1.05, 5.05), lector: V(91, 1.37, 3.94), pica: s.ESCOTILLA.clone().setZ(9.63),
+  ...Object.fromEntries(Object.entries(s.RETOLS).map(([k, p]) => ['retol-' + k, p.clone().setY(1.2).setZ(0.12)])),
+};
 const toca = (id?: string): boolean => {      // (1390) amb la E, la Vet primer s'acosta a l'element (Bruna.acosta); les proves (amb `id`), de seguida
   const x = id ? accions.find((k) => k.id === id && potTocar(k)) : accio; if (!x) return false; const fes = () => { veus.tocat = x.id + ':' + x.nom(); so.accio(familia(x.nom()), MA); x.fes(); tocada = { id: x.id, on: bruna.pos.clone() }; };
-  if (id) { bruna.allarga(x.on, familia(x.nom())); fes(); } else bruna.acosta(x.on, () => { if (potTocar(x)) fes(); }, Math.min(0.7, x.abast * 0.5), familia(x.nom())); return true;
+  if (id) { bruna.allarga(MANS[x.id] ?? x.on, familia(x.nom())); fes(); } else bruna.acosta(MANS[x.id] ?? x.on, () => { if (potTocar(x)) fes(); }, Math.min(0.7, x.abast * 0.5), familia(x.nom())); return true;
 };
 for (const n of ['keydown', 'keyup', 'mousemove'] as const) window.addEventListener(n, (v) => { bloqMaj = v.getModifierState('CapsLock'); });
 window.addEventListener('keydown', (v) => {
@@ -260,7 +266,7 @@ MOLLS.forEach((x, i) => { if (i !== MOLL_IRI && i !== 3) a('guarda' + i, () => '
 a('pica', () => 'tePica', s.ESCOTILLA, () => e.targeta && e.fase === 'moll', () => void final(), 1.6);
 async function final(): Promise<void> {
   ocupada = true; e.fase = 'final'; if (DESA) esborraTerminal();
-  for (let i = 0; i < 3; i++) { bruna.allarga(s.ESCOTILLA); await espera(0.25); so.cop(260, 0.15, 0.45); await espera(0.45); } await espera(1.6);      // tres cops, amb la mà (1513)
+  for (let i = 0; i < 3; i++) { bruna.allarga(MANS.pica); await espera(0.25); so.cop(260, 0.15, 0.45); await espera(0.45); } await espera(1.6);      // tres cops, amb la mà (1513)
   for (let i = 0; i < 3; i++) { so.cop(230, 0.15, 0.25); await espera(0.45); } await espera(0.8);
   await veus.diu('te-f1', 'te-f2', 'te-f3', 'te-f4'); await espera(0.6); crida(); await veus.diu('te-mg6', 'te-mg6-i', 'te-mg6-v', 'te-mg6-i2'); await espera(0.6);
   void veus.diu('te-f-recollida'); so.to(60, 160, 4, 0.2); const g = s.guardes[1]; const t0 = ara; while (ara - t0 < 4) { if (g) g.position.y = GUARDA_Y + (ara - t0) * 0.15; await espera(0.03); }

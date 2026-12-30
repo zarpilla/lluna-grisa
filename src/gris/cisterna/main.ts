@@ -379,9 +379,15 @@ const recorda = Q.has('bot') ? null : new Recordatori({
 }, veus, DESA);
 const tecles = new Set<string>(); let bloqMaj = false, accio: Accio | null = null, pistaFi = 0;
 const potTocar = (x: Accio) => x.si() && !ocupada && !negre && girant <= 0 && e.fase !== 'final' && (!amagada || x.id === 'armari') && Math.hypot(x.on.x - bruna.pos.x, x.on.z - bruna.pos.z) < x.abast && Math.abs(x.on.y - bruna.pos.y - 1) < 1.6;
+/** (2026-12-30) On va la mà, quan la cosa no és al punt de l'acció (que és on posar-se per fer-la): sense això, tocava l'aire a mig metre. És 9 cm davant de la superfície: el canell hi va i els dits hi arriben. */
+const MANS: Record<string, THREE.Vector3> = {
+  moll: V(-41.2, 1.2, 0.48), placa: V(-8.4, 1.5, 0.12), trapa: V(-0.49, 1, 3.2), surt: V(MANEGA.x1 - 0.25, 1, 3), armari: V(101, 1, 1.25), interfon1: V(106.6, 1.35, 4.44),
+  resclosaV: V(RESCLOSES.vestidors, 1.05, 0.2), resclosaM: V(RESCLOSES.magatzem, 1.05, 0.2), quadre: V(124.5, 1.4, 0.22), la6: V(165.5, 1.12, 5.13), control: V(166.5, 0.95, 0.3),
+  ...Object.fromEntries(NAUS.slice(0, 2).map(([x, z, n]) => ['llanc' + n, V(x - 1.02, 1, z + 1.29)])),
+};
 const toca = (id?: string): boolean => {      // (1390) amb la E, la Vet primer s'acosta a l'element (Bruna.acosta); les proves (amb `id`), de seguida
   const x = id ? accions.find((k) => k.id === id && potTocar(k)) : accio; if (!x) return false; const fes = () => { veus.tocat = x.id + ':' + x.nom(); so.accio(familia(x.nom()), MA); x.fes(); };
-  if (id) { bruna.allarga(x.on, familia(x.nom())); fes(); } else bruna.acosta(x.on, () => { if (potTocar(x)) fes(); }, Math.min(0.7, x.abast * 0.5), familia(x.nom())); return true;
+  if (id) { bruna.allarga(MANS[x.id] ?? x.on, familia(x.nom())); fes(); } else bruna.acosta(MANS[x.id] ?? x.on, () => { if (potTocar(x)) fes(); }, Math.min(0.7, x.abast * 0.5), familia(x.nom())); return true;
 };
 for (const n of ['keydown', 'keyup', 'mousemove'] as const) window.addEventListener(n, (v) => { bloqMaj = v.getModifierState('CapsLock'); });
 window.addEventListener('keydown', (v) => {

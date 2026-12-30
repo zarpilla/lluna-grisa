@@ -370,8 +370,8 @@ export class Guio {
     a('cadira', 'cadira', casa.cadira, 'cuina', () => true, () => this.veu('cadira', 'i-cadira'), 1.1, [0.28, 0.5, 0.28]);
     a('bomba', 'bomba', casa.valvula.mesh.position, 'cuina', () => !this.vist.has('bomba'), () => this.veu('bomba', this.pas ? 'i-bomba' : 'i-bomba-quieta'));
     a('bombaTreu', 'bombaTreu', casa.valvula.mesh.position, 'cuina', () => this.vist.has('bomba') && !this.sobre.has('bona'), () => this.afluixa());
-    a('aixetaObre', 'aixetaObre', casa.aixeta.mesh.position, 'cuina', () => !this.aixeta, () => this.giraAixeta(true));
-    a('aixetaTanca', 'aixetaTanca', casa.aixeta.mesh.position, 'cuina', () => this.aixeta, () => this.giraAixeta(false));
+    a('aixetaObre', 'aixetaObre', casa.aixetaOn, 'cuina', () => !this.aixeta, () => this.giraAixeta(true));
+    a('aixetaTanca', 'aixetaTanca', casa.aixetaOn, 'cuina', () => this.aixeta, () => this.giraAixeta(false));
     a('capsa', 'capsa', casa.capsa.mesh.position, 'taller', () => true, () => this.veu('capsa', 'i-capsa'));
     a('ganxo', 'ganxo', casa.ganxo.mesh.position, 'taller', () => !this.vist.has('ganxo'), () => this.veu('ganxo', 'i-ganxo'));
     a('ganxoAgafa', 'ganxoAgafa', casa.ganxo.mesh.position, 'taller', () => this.vist.has('ganxo') && !this.sobre.has('seca'), () => { casa.ganxo.posa(false); this.sobre.add('seca'); this.pintaSobre(); this.veu('seca', 'i-ganxo-pren'); });
@@ -623,7 +623,7 @@ export class Guio {
   /** Dalt de la presa: no cal per acabar, però explica què s'hi feia. */
   private fePresa(a: (id: string, nom: Accio['nom'], on: THREE.Vector3, zona: Zona, si: () => boolean, fes: () => void, abast: number, m: Caixa['m'], gir: number, c?: THREE.Vector3) => unknown) {
     a('caseta', 'caseta', aPresa(-12.2, 24.9, -0.4), 'fora', () => true, () => this.veu('caseta', 'i-caseta', 'i-caseta2'), 2.1, [0.25, 0.76, 1.31], GIR_PRESA, aPresa(-12.2, 25.45, -0.4));
-    a('comporta', 'comporta', aPresa(-29, 24.1, 4), 'fora', () => true, () => { this.so.cop(220, 0.3, 0.4); this.veu('comporta', 'i-comporta', 'i-comporta2'); }, 2.2, [0.5, 0.5, 0.14], GIR_PRESA, aPresa(-29, 23.8, 3.3));
+    a('comporta', 'comporta', aPresa(-29, 23.8, 3.28), 'fora', () => true, () => { this.so.cop(220, 0.3, 0.4); this.veu('comporta', 'i-comporta', 'i-comporta2'); }, 2.2, [0.5, 0.5, 0.14], GIR_PRESA, aPresa(-29, 23.8, 3.3));
     a('vall', 'vall', aPresa(5.5, 24.3, 4.8), 'fora', () => true, () => this.veu('vall', ...(this.fase === 'acte4' ? ['i-vall-puja', 'i-vall-puja2'] as const : (this.atm.aigua.value as number) < 9 ? ['i-vall-baix', 'i-vall-baix2'] as const : ['i-vall', 'i-vall2', 'i-vall3', ...(this.vist.has('caseta') ? ['i-vall4' as const] : [])] as const)), 1.9, [1.15, 0.12, 0.2], GIR_PRESA, aPresa(5.5, 24.5, 4.95));
   }
 

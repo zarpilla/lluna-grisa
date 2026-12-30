@@ -237,9 +237,10 @@ export async function feLloc(scene: THREE.Scene, mon: RAPIER.World, alcada: (x: 
   c.fes();
   return {
     posaVestit,
-    nau: { obj: nau as THREE.Object3D, engega: aNau(-0.75, 0.15, -1.7), motor: aNau(1.35, 0.2, 1.7), agulla: aNau(-0.75, 0.1, -0.35), diposit: aNau(0.3, 0.1, 1.35), centre: V(NAU.x, yNau, NAU.z), llums, velles, vestit, casc },
+    nau: { obj: nau as THREE.Object3D, engega: aNau(-0.66, 0.15, -1.74), motor: aNau(1.35, 0.2, 1.7), agulla: aNau(-0.67, 0.1, -0.35), diposit: aNau(0.3, 0.1, 1.35), centre: V(NAU.x, yNau, NAU.z), llums, velles, vestit, casc },
     poble: { girs: { plats: plats.gir, botiga: botiga.gir, escola: escola.gir }, plats: plats.finestra, botiga: botiga.porta, escola: escola.finestra, tauler: V(P.x - 6, T + 1.4, P.z + 9.1), aixeta: aixetaPlaca, gota, pintada },
-    casa: { trapa, portaCasa, aixeta, raig, valvula, agulla, capsa, ganxo, armari, clau, llibreta: V(X - 2.2, H + 0.8, Z + 0.6), rebut: rebut.position, cadira: V(X - 0.9, H + 0.5, Z - 0.5), llums: { cuina: llumCuina, taller: llumTaller } },
+    casa: { trapa, portaCasa, aixeta, aixetaOn: V(X - 3.1, H + 1.148, Z - 2.95),      /* (2026-12-30) la maneta que es veu (models/cuina.py); la caixa grisa era 24 cm més amunt i la mà anava a la finestra */
+      raig, valvula, agulla, capsa, ganxo, armari, clau, llibreta: V(X - 2.2, H + 0.8, Z + 0.6), rebut: rebut.position, cadira: V(X - 0.9, H + 0.5, Z - 0.5), llums: { cuina: llumCuina, taller: llumTaller } },
     portaPresa, raigForca, caixes: c,
   };
 }
