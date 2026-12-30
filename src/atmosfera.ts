@@ -29,8 +29,9 @@ export const TEBIA: Paleta = {
   ferrum: true,
 };
 
-/** Cada quants fotogrames es refà cada cascada d'ombres (la de prop, la del mig i la de lluny), segons el detall. */
-const CADA = [[1, 2, 4], [1, 3, 8], [2, 4, 12]];
+/** Cada quants fotogrames es refà cada cascada d'ombres (la de prop, la del mig i la de lluny), segons el detall. (1867) La de prop, sempre:
+ *  un de cada dos, qui corre ja s'havia mogut de l'ombra d'abans i se la feia a sobre, i la roba i el cabell feien pampallugues. */
+const CADA = [[1, 2, 4], [1, 3, 8], [1, 5, 14]];
 
 export class Atmosfera {
   densitat = 1;
