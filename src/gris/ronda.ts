@@ -19,12 +19,12 @@ export async function carregaRonda(): Promise<ModelRonda> {
 export class Ronda {
   readonly g = new THREE.Group(); mirada!: AlsUlls; /** quanta llum fa el fanal */ fanal = 1; /** què fa quan està quieta */ gest: Clip = 'dreta'; readonly llanterna: THREE.Object3D;
   private mixer: THREE.AnimationMixer; private a = {} as Record<Clip, THREE.AnimationAction>; private vel = 0; private ma!: THREE.Object3D; private llum: THREE.PointLight | null; private bal = Math.random() * 6; private mig = 0;
-  constructor(private m: ModelRonda, o: { alt?: number; /** fa llum al voltant (si no, només es veu encès) */ llum?: boolean } = {}) {
+  constructor(private m: ModelRonda, o: { alt?: number; /** l'escena, si el fanal fa llum al voltant (si no, només es veu encès). El llum hi va a part: si s'amagués amb la guarda, en aparèixer es recompilaria tot, 1 s aturat */ llum?: THREE.Object3D } = {}) {
     const cos = clone(m.escena); this.llanterna = cos.getObjectByName('fanalet')!; this.llanterna.removeFromParent(); this.llanterna.scale.setScalar(1.12);
     for (const r of [cos, this.llanterna]) r.traverse((x) => { const k = x as THREE.Mesh; if (!k.isMesh) return; k.material = m.mats[k.name] ?? m.mats.cuir; k.castShadow = r === cos; k.receiveShadow = true; k.frustumCulled = false; });
     cos.traverse((x) => { if (x.name.replace(/^Bip01[ _]/, '').replace(' ', '_') === 'R_Finger2') this.ma = x; });
     const bola = new THREE.Mesh(new THREE.SphereGeometry(0.03, 12, 10).scale(1, 1.45, 1), new THREE.MeshBasicNodeMaterial({ color: new THREE.Color(3, 2.1, 1.1) })); bola.position.y = -0.17; this.llanterna.add(bola);
-    this.llum = o.llum ? new THREE.PointLight(0xffd08a, 0, 9, 1.5) : null; if (this.llum) { this.llum.position.set(0, -0.17, 0.1); this.llanterna.add(this.llum); }
+    this.llum = o.llum ? new THREE.PointLight(0xffd08a, 0, 9, 1.5) : null; if (this.llum) o.llum!.add(this.llum);
     this.g.add(cos, this.llanterna); this.mirada = new AlsUlls(cos); this.g.scale.setScalar(o.alt ?? 1.03);
     this.mixer = new THREE.AnimationMixer(cos); for (const n of CLIPS) { const a = this.a[n] = this.mixer.clipAction(m.clips.find((c) => c.name === n)!); a.play(); a.setEffectiveWeight(n === 'dreta' ? 1 : 0); } this.mixer.update(Math.random() * 6);
   }
@@ -39,5 +39,6 @@ export class Ronda {
     const vol: Clip = this.vel > 0.1 ? 'camina' : this.gest, k = 1 - Math.exp(-dt * 8); for (const n of CLIPS) { const a = this.a[n]; a.setEffectiveWeight(a.getEffectiveWeight() + ((n === vol ? 1 : 0) - a.getEffectiveWeight()) * k); }
     if (this.vel > 0.1) this.a.camina.timeScale = this.vel / (this.m.info.camina.velocitat * this.g.scale.x); this.mirada.desfes(); this.mixer.update(dt); this.g.updateMatrixWorld(true); this.mirada.pas(dt, this.g.rotation.y);
     this.g.updateMatrixWorld(true); this.g.worldToLocal(this.ma.getWorldPosition(this.llanterna.position)); this.bal += dt * (this.vel ? 5.1 : 1.3); this.llanterna.rotation.x = Math.sin(this.bal) * (this.vel ? 0.12 : 0.02);
+    if (this.llum) { this.llanterna.updateMatrixWorld(true); this.llanterna.localToWorld(this.llum.position.set(0, -0.17, 0.1)); }
   }
 }

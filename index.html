@@ -49,8 +49,8 @@
   #paper { position: fixed; inset: 0; background: #ede3cc; opacity: 0; pointer-events: none; transition: opacity .45s ease-out; } #paper.hi { opacity: .92; transition: opacity .14s ease-in; }
   [data-zona=presa] #paper { transition: opacity .35s; } [data-zona=presa] #paper.hi { opacity: 1; transition: none; }
   #mesures { position: fixed; left: 12px; top: 10px; margin: 0; font: 12px/1.4 ui-monospace, monospace; text-shadow: 0 1px 3px #000; }
-  #ajuda { position: fixed; right: 20px; bottom: 20px; font-size: 14px; opacity: .75; text-align: right; text-shadow: 0 1px 3px #000; animation: marxa 1s 40s forwards; } @keyframes marxa { to { opacity: 0; } }
-  body:has(#peu.hi) #ajuda { visibility: hidden; }      /* (que no trepitgi el subtítol: 1495) */
+  #ajuda { position: fixed; right: 20px; bottom: 20px; font-size: 14px; opacity: .75; text-align: right; text-shadow: 0 1px 3px #000; animation: marxa 1s 40s forwards; transition: visibility 0s 1.2s; } @keyframes marxa { to { opacity: 0; } }
+  body:has(#peu.hi) #ajuda { visibility: hidden; transition: none; }      /* (que no trepitgi el subtítol: 1495; i que no torni entre frase i frase) */
   #fi { position: fixed; inset: 0; display: none; place-content: center; justify-items: center; background: rgba(11, 13, 16, .9); z-index: 4; } #fi.hi { display: grid; }
   #fi td, #fi th { padding: 4px 16px; text-align: left; } #fi td:last-child, #fi th:last-child { text-align: right; font-variant-numeric: tabular-nums; } #fi p { opacity: .65; font-size: 14px; } #fi table { margin-bottom: 18px; }
   /* els crèdits de l'epíleg (epileg/main.ts): pugen a poc a poc per sobre del pla de la finestra, que es continua veient enfosquit (1525) */

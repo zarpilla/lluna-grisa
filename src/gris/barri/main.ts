@@ -57,7 +57,7 @@ function ma(on: THREE.Vector3, dir: THREE.Vector3): void {
 }
 
 // ---- Ella, la ronda i l'altra ombra ----
-const figura = new Persona(model, { guix: true }), guarda = new Ronda(vestit, { alt: 1.03, llum: true }), doble = new Ronda(vei, { alt: 0.983, llum: true }); scene.add(figura.g, guarda.g, doble.g); guarda.g.visible = doble.g.visible = false;
+const figura = new Persona(model, { guix: true, llum: scene }), guarda = new Ronda(vestit, { alt: 1.03, llum: scene }), doble = new Ronda(vei, { alt: 0.983, llum: scene }); scene.add(figura.g, guarda.g, doble.g); guarda.g.visible = doble.g.visible = false;
 const got = new THREE.Mesh<THREE.BufferGeometry, THREE.Material>(new THREE.CylinderGeometry(0.045, 0.035, 0.12, 14), new THREE.MeshStandardNodeMaterial({ color: '#bcd6de', roughness: 0.1, transparent: true, opacity: 0.75 })); got.position.copy(FINESTRA).y += 0.06; if (acabat) { got.geometry = acabat.got(); got.position.y = FINESTRA.y; } got.visible = false; scene.add(got);
 const dona = new Dona(mon, (q, on, dir) => {
   if (q === 'cantonada') ma(on, dir);

@@ -26,7 +26,7 @@ function senseMotxilla(k: THREE.SkinnedMesh): THREE.BufferGeometry {
 export class Persona {
   readonly g = new THREE.Group(); mirada!: AlsUlls; parpelles: Parpelles; fanal = 1; /** quan està quieta: dreta, mirant o oferint alguna cosa */ gest: Clip = 'dreta';
   private mixer: THREE.AnimationMixer; private a = {} as Record<Clip, THREE.AnimationAction>; private vel = 0; private fanalK = 1; private mig = 0; private ma: THREE.Object3D; private llanterna: THREE.Object3D; private bola: THREE.Mesh; private llum = new THREE.PointLight(0xffd08a, 0, 9, 1.5); private bal = 0;
-  constructor(private m: Model, private o: { guix?: boolean; alt?: number; /** en lloc del fanalet, això a la mà (1706) */ ma?: THREE.Object3D; /** el to de la roba */ to?: string; /** una altra treballadora: abric, gorra i bufanda d'un altre color, i sense motxilla, que no es confongui amb la dona dels nivells */ altra?: boolean } = {}) {
+  constructor(private m: Model, private o: { guix?: boolean; alt?: number; /** en lloc del fanalet, això a la mà (1706) */ ma?: THREE.Object3D; /** el to de la roba */ to?: string; /** una altra treballadora: abric, gorra i bufanda d'un altre color, i sense motxilla, que no es confongui amb la dona dels nivells */ altra?: boolean; /** l'escena: el llum del fanal hi va a part (ronda.ts) */ llum?: THREE.Object3D } = {}) {
     const cos = clone(m.escena), T_ = m.tex, mc = new THREE.MeshStandardNodeMaterial({ map: T_.cos, normalMap: T_.cos_n, roughness: 0.93 }), mp = new THREE.MeshStandardNodeMaterial({ map: T_.cap, normalMap: T_.cap_n, roughness: 0.62 }), mh = new THREE.MeshStandardNodeMaterial({ map: T_.cabell, alphaTest: 0.4, side: THREE.DoubleSide, roughness: 0.75 });
     if (o.to) mc.color.set(o.to);
     if (o.altra) { // les peces, per la seva zona a la textura (models/dona.py): la bufanda i la gorra; l'abric és l'únic blau
@@ -39,7 +39,7 @@ export class Persona {
     // (el model comprimit no porta materials: del cap, la segona meitat són els cabells solts i les pestanyes)
     cos.traverse((x) => { const k = x as THREE.SkinnedMesh; if (!k.isMesh) return; k.material = k.name === 'cos' ? mc : k.name.endsWith('_1') ? mh : mp; k.castShadow = k.receiveShadow = true; k.frustumCulled = false; if (o.altra && k.name === 'cos') k.geometry = senseMotxilla(k); });
     this.g.add(cos, this.llanterna); this.mirada = new AlsUlls(cos); this.ma = this.os('R_Finger2')!; this.g.scale.setScalar(o.alt ?? 0.95);
-    this.bola = new THREE.Mesh(new THREE.SphereGeometry(0.03, 12, 10).scale(1, 1.45, 1), new THREE.MeshBasicNodeMaterial({ color: new THREE.Color(3, 2.1, 1.1) })); this.bola.position.y = -0.17; this.llum.position.set(0, -0.17, 0.1); if (!o.ma) this.llanterna.add(this.bola, this.llum);
+    this.bola = new THREE.Mesh(new THREE.SphereGeometry(0.03, 12, 10).scale(1, 1.45, 1), new THREE.MeshBasicNodeMaterial({ color: new THREE.Color(3, 2.1, 1.1) })); this.bola.position.y = -0.17; this.llum.position.set(0, -0.17, 0.1); if (!o.ma) { this.llanterna.add(this.bola); (o.llum ?? this.llanterna).add(this.llum); }
     this.mixer = new THREE.AnimationMixer(cos); for (const n of CLIPS) { const a = this.a[n] = this.mixer.clipAction(m.clips.find((c) => c.name === n)!); a.play(); a.setEffectiveWeight(n === 'dreta' ? 1 : 0); } this.a.ofereix.setLoop(THREE.LoopOnce, 1); this.a.ofereix.clampWhenFinished = true; this.mixer.update(Math.random()); this.parpelles = new Parpelles(cos);
   }
   /** Quant aixeca el cap (radians), per damunt del moviment. */
@@ -57,6 +57,7 @@ export class Persona {
     this.g.updateMatrixWorld(true); this.mirada.pas(dt, this.g.rotation.y);
     if (this.amunt) for (const [n, k] of [['Neck', 0.4], ['Head', 0.6]] as const) this.os(n)?.rotateZ(-this.amunt * k);
     this.g.updateMatrixWorld(true); this.g.worldToLocal(this.ma.getWorldPosition(this.llanterna.position)); this.bal += dt * (this.vel ? 5.1 : 1.3); this.llanterna.rotation.x = Math.sin(this.bal) * (this.vel ? 0.12 : 0.02);
+    if (this.o.llum) { this.llanterna.updateMatrixWorld(true); this.llanterna.localToWorld(this.llum.position.set(0, -0.17, 0.1)); }
     this.fanalK += (this.fanal - this.fanalK) * (1 - Math.exp(-dt * 6)); this.llum.intensity = this.g.visible ? 7 * this.fanalK : 0; this.bola.scale.setScalar(0.4 + 0.6 * this.fanalK);
   }
 }
