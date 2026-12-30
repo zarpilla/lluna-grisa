@@ -22,11 +22,12 @@ export function feLector(): { g: THREE.Group; obre: (si: boolean) => void } {
 
 /** Una cosa que va amb els dits de la mà dreta, de cara endavant, mentre `ensenya` no digui prou. `des`: del punt per on l'agafa fins a l'origen, cap endavant (m); `gir`, el de la cosa. */
 export class ALaMa {
-  private dura = 0;
+  private dura = 0; private cami = false;
   constructor(pare: THREE.Object3D, private o: THREE.Object3D, private des: number, private gir: number) { o.visible = false; pare.add(o); }
-  ensenya(segons: number): void { this.dura = segons; }
+  /** `cami`: la porta mentre hi va; si se'n desdiu, la desa. */
+  ensenya(segons: number, cami = false): void { this.dura = segons; this.cami = cami; }
   pas(dt: number, qui: Bruna): void {
-    this.dura = Math.max(0, this.dura - dt); const dit = qui.os('R Finger2') ?? qui.os('R Hand'); this.o.visible = this.dura > 0 && !!dit && qui.grup.visible; if (!this.o.visible) return;
+    this.dura = this.cami && !qui.anant ? 0 : Math.max(0, this.dura - dt); const dit = qui.os('R Finger2') ?? qui.os('R Hand'); this.o.visible = this.dura > 0 && !!dit && qui.grup.visible; if (!this.o.visible) return;
     dit!.getWorldPosition(this.o.position); const r = qui.rumb; this.o.position.x += Math.sin(r) * this.des; this.o.position.z += Math.cos(r) * this.des; this.o.rotation.set(0, r + this.gir, 0);
   }
 }

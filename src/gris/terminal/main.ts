@@ -115,7 +115,7 @@ const MANS: Record<string, THREE.Vector3> = {
   foraT: V(23.84, 1.05, 3.2), foraC: V(59.84, 1.05, 5.05), sirenes: V(34.5, 1.45, 0.36), lector: V(91, 1.32, 4.14), pica: s.ESCOTILLA.clone().setZ(9.63),
 };
 const toca = (id?: string): boolean => {      // (1390) amb la E, la Vet primer s'acosta a l'element (Bruna.acosta); les proves (amb `id`), de seguida
-  const x = id ? accions.find((k) => k.id === id && potTocar(k)) : accio; if (!x) return false; const f = familia(x.nom()), fes = () => { if (!potTocar(x)) return; if (x.id === 'lector' && e.targeta) targetaMa.ensenya(0.5); so.accio(f); x.fes(); tocada = { id: x.id, on: bruna.pos.clone() }; }; veus.tocat = x.id + ':' + x.nom(); if (x.id === 'lector' && e.targeta) targetaMa.ensenya(3);      // (la treu abans d'arribar-hi)
+  const x = id ? accions.find((k) => k.id === id && potTocar(k)) : accio; if (!x) return false; const f = familia(x.nom()), fes = () => { if (!potTocar(x)) return; if (x.id === 'lector' && e.targeta) targetaMa.ensenya(0.9); so.accio(f); x.fes(); tocada = { id: x.id, on: bruna.pos.clone() }; }; veus.tocat = x.id + ':' + x.nom(); if (x.id === 'lector' && e.targeta) targetaMa.ensenya(3, true);      // (la treu abans d'arribar-hi)
  
   bruna.acosta(MANS[x.id] ?? x.on, fes, id ? 9 : Math.min(0.7, x.abast * 0.5), f); return true;      // (1882) `fes`, quan la mà hi arriba
 };
@@ -151,12 +151,12 @@ const a = (id: string, nom: Accio['nom'], on: THREE.Vector3, si: () => boolean, 
 // ================= Pròleg · El taller =================
 a('interfonT', () => 'teInterfon', s.INTERFON_T, () => !e.taller, () => void revisio6(), 1.4);
 async function revisio6(): Promise<void> {
-  ocupada = true;
+  ocupada = clavada = true;      // (no s'aparta de l'interfon: la grua deixa la 6 al fons del taller, i la podia agafar a sota)
   // (1783) aquí ja no pregunten res (era el mateix tràmit de Nimbus): Nimbus hi ha enviat el motiu que va dir la Vet (part 2)
   await veus.diu(DECISIO('motiu-arreglo') ? 'te-t-arreglo' : DECISIO('motiu-cap') ? 'te-t-cap' : 'te-t1', 'te-t-v');
   await veus.diu('te-t-ok'); e.taller = true; e.fase = 'serveis'; acabaTram('taller');
   // la grua s'endú la 6 al fons del taller
-  clavada = grua = true; so.to(90, 70, 6, 0.12); const t0 = ara; while (ara - t0 < 6) { const k = THREE.MathUtils.smootherstep((ara - t0) / 6, 0, 1); s.la6.position.set(8 - k * 5, Math.sin(Math.PI * k) * 0.9, 4.8); s.carro.position.x = s.la6.position.x; penja(); await espera(0.03); }
+  grua = true; so.to(90, 70, 6, 0.12); const t0 = ara; while (ara - t0 < 6) { const k = THREE.MathUtils.smootherstep((ara - t0) / 6, 0, 1); s.la6.position.set(8 - k * 5, Math.sin(Math.PI * k) * 0.9, 4.8); s.carro.position.x = s.la6.position.x; penja(); await espera(0.03); }
   grua = false;
   posa6(); ocupada = false; C('te-p3');
 }

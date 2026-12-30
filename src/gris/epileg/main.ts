@@ -91,7 +91,7 @@ if (cosa) {
 let pla = { pos: V(44.6, 1.6, 3.1), mira: V(62, 0.95, 3.1) }, negre = true, snap = true; const cap = new THREE.Vector3();
 const posa = (pos: THREE.Vector3, mira: THREE.Vector3) => { pla = { pos, mira }; snap = true; focus.intensity = 52; };
 /** Sense tall: la càmera hi va a poc a poc. */
-const mouCamera = (pos: THREE.Vector3, mira: THREE.Vector3) => { pla = { pos, mira }; };
+const mouCamera = (pos: THREE.Vector3, mira: THREE.Vector3) => { if (snap) { camera.position.copy(pla.pos); cap.copy(pla.mira); snap = false; } pla = { pos, mira }; };      // (surt del pla que s'acaba de posar: si no, hi saltava)
 const fov = (f: number) => { camera.fov = f; camera.updateProjectionMatrix(); };
 /** Camina (amb el pas de Bruna) fins a `a`; la promesa s'acaba en arribar. */
 const caminant = new Map<Bruna, THREE.Vector3>();

@@ -73,6 +73,7 @@ function posaMans(totes = false): void { while (cuaMans.length && (totes || aPla
 /** (1892) El got: el porta a la mà fins a la finestra i l'hi deixa. Si surt corrents abans, no. */
 function deixaGot(): void {
   if (fet.has('got')) return; const t = dona.t; const seu = dona.estat === 'got'; if (!seu && (!got.visible || !veuA(dona.pos))) { got.visible = false; return; }      // (si fuig amb el got, se l'endú a la mà)
+  if (seu && t < 1.2) { got.visible = false; return; }      // (encara se'l treu de l'abric)
   const k = seu ? THREE.MathUtils.smoothstep(t, 2.1, 2.55) : 0, dits = figura.os('L_Finger2')!.getWorldPosition(V()).addScaledVector(dona.dirCara, 0.06); dits.y -= 0.06;
   got.visible = true; got.position.lerpVectors(dits, GOT_ON, k); if (k < 1) return; so.cop(2100, 0.05, 0.12);
   un('got', () => void despres(() => { if (veuA(dona.pos)) un('got-dit', () => C('ba-got')); }, 1200));      // (1875) si no la veu deixar-lo, ho dirà quan trobi el got
@@ -112,6 +113,7 @@ function pasGent(dt: number): void {
     if (!fet.has('ma') && veuMa()) fet.add('ma');
     if (fet.has('got') && !fet.has('got-dit') && !veus.parlant && (aPla(got.position, bruna.pos) < 4 || aPla(got.position, bruna.pos) < 9 && veuA(got.position))) un('got-dit', () => C('ba-got'));
   }
+  if (e.ocupada && !e.negre && e.fase === 'segueix') { figura.mou(dt, 0, dona.rumb); if (creua.on) doble.mou(dt, 0, doble.g.rotation.y); }      // (mentre l'aturen, qui caminava també s'atura)
   if (!quiet) alRaco(dt);
   // la ronda
   if (ronda.on && !quiet) {
@@ -207,8 +209,9 @@ const accions: Accio[] = [
 /** (1771) La finestra del carreró: es piquen dos cops i, de dins, en tornen dos; si s'hi torna, tres, i el llum s'apaga. No se sap mai qui hi viu. */
 let picant = false; if (fet.has('respon2')) acabat?.apagaRespon();
 async function pica(): Promise<void> {
-  picant = true; const segona = fet.has('respon'); for (let k = 0; k < 2; k++) { so.cop(1900, 0.05, 0.3); so.cop(700, 0.07, 0.2); await espera(0.16); }
+  picant = true; const segona = fet.has('respon'), de = bruna.pos.clone(); for (let k = 0; k < 2; k++) { so.cop(1900, 0.05, 0.3); so.cop(700, 0.07, 0.2); await espera(0.16); }
   await espera(segona ? 1.6 : 1.1); for (let k = 0; k < (segona ? 3 : 2); k++) { so.cop(330, 0.11, 0.34); so.to(150, 110, 0.09, 0.07); await espera(0.3); }      // (de dins: més greu i apagat)
+  if (aPla(de, bruna.pos) > 6) { picant = false; return; }      // (ja se n'ha anat: no ho ha sentit)
   fet.add(segona ? 'respon2' : 'respon'); if (segona) { await espera(0.5); so.cop(2400, 0.02, 0.06); acabat?.apagaRespon(); await espera(0.6); } C(segona ? 'ba-respon2' : 'ba-respon'); picant = false;
 }
 const aEllaV = accions[accions.length - 1].on;

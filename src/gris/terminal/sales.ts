@@ -235,7 +235,8 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
   const retolPrecinte = placa(scene, T.retols.terminal.precintat, V(xi, PIS + 0.78, PAS1 + 0.03), 1.6, 0.26, { fons: TOCA, tinta: '#f2efe4' }); const ESCOTILLA = V(xi, 2.85, 10.0);
   /** Obre (1) o tanca (0) la porta de l'escotilla de la Guarda 3: gira a la frontissa, cap enfora. */
   const EIX = V(0.158, 0.987, 0).normalize();
-  const obreEscotilla = (k: number) => { const p = guardes[MOLL_IRI]?.getObjectByName('escotilla'); p?.quaternion.setFromAxisAngle(EIX, k * 1.75); };
+  let fulla: THREE.Object3D | undefined;      // (guardada: a l'escena de la trobada la porta surt sola, sense la guarda)
+  const obreEscotilla = (k: number) => { const p = fulla ??= guardes[MOLL_IRI]?.getObjectByName('escotilla'); p?.quaternion.setFromAxisAngle(EIX, k * 1.75); };
 
   b.fes();
   return { retolPrecinte, portaT, la6, cos6, cos6b, carro, cables, piques, pinca, roda, RODA, INTERFON_T, raig, SIRENES, botons, passa, agulles, registre, REGISTRE, quadre, nivells, paper, NIVELLS,
