@@ -12,7 +12,7 @@ import type { Atmosfera } from '../atmosfera';
 import type { Bruna } from '../bruna';
 import { ESCALA } from './escala';
 import type { Racons } from './racons';
-import { MALETA, MESURADOR, RECOLLIDA, CASA, NAU, POBLE } from './mides';
+import { MALETA, MESURADOR, RECOLLIDA, CASA, NAU, POBLE, PRESA } from './mides';
 import { GIR_PRESA, aPresa } from './zones';
 import { DALT, ESCALA_AIGUA, MITGES, TOCA_DESGUAS, VEURE_PLACA, type Desguas } from './desguas';
 import type { Buidatge } from './buidatge';
@@ -39,7 +39,7 @@ import { VERSIO_PARTIDA, decideix, type Partida } from './desa';
 import { MA, familia } from './sons-accions';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { Negada } from './negada';
-import { Passada } from './passada';
+import { MUNTANYES, Passada } from './passada';
 import { targeta } from './targeta';
 import { statsTram } from './estadistiques';
 import { despres, tempsJoc } from './temps';
@@ -68,6 +68,9 @@ const D0 = (d: Desguas) => { d.omple = true; d.igual = 1; d.obre(); d.baixat = 0
 
 /** Les fites del camí: el que hi diu l'Iri i, a l'acte 3, els altaveus. */
 const FITES = ([['rec', 'i-rec', 'k-nivell'], ['mollo', 'i-mollo', 'k-escas'], ['tanca', 'i-fita-tanca', 'k-ningu']] as const).map(([f, l, k]) => ({ id: 'fita-' + f, on: fita(f), l, k }));
+
+/** (1870) Cada quant passa una ronda, més o menys (s); ?ronda=20, per provar-ho. */
+const CADA = Number(new URLSearchParams(location.search).get('ronda')) || 300;
 
 export class Guio {
   readonly accions: Accio[] = [];
@@ -129,48 +132,85 @@ export class Guio {
     if (inici || partida) this.l.nau.vestit.visible = true;
     if (this.vist.has('a4-casc') || this.fase === 'negada') { this.l.nau.casc.visible = false; this.l.nau.vestit.visible = false; void espera(0).then(() => this.vestit?.(true)); }      // (a l'acte 4 se l'ha endut i el porta posat: 1536)
   }
-  /** (1788) La guarda que passa pel poble (passada.ts), quan l'Iri surt de la casa amb la vàlvula, i la que creua el llac a l'acte 2 (1814). Es carrega abans de començar: a mig joc, estrebada. */
+  /** (1788) La guarda que passa pel poble (passada.ts), quan l'Iri surt de la casa amb la vàlvula, i la que creua el llac a l'acte 2 (1814); i les rondes, fins que entra a la presa (1870). Es carrega abans de començar: a mig joc, estrebada. */
   private passada: Passada | null = null;
   async preparaPassada(): Promise<void> {
-    if (!(this.acte === 'a1' || this.acte === 'a2') || this.vist.has('passada2') || !this.escena || !this.mon) return;
-    const P = new Passada(this.escena, this.mon); await P.carrega(); this.passada = P;
+    if (!(this.acte === 'a1' || this.acte === 'a2' || this.acte === 'a3') || !this.escena || !this.mon) return;
+    const P = new Passada(this.escena, this.mon); P.alcada = (x, z) => this.superficie(x, z); await P.carrega(); this.passada = P;
   }
-  /** El motor, i l'Iri es gira: des de darrere seu es veu com ve. Després, a amagar-se. */
-  private async veuGuarda(P: Passada): Promise<void> {
-    await this.veus.diu('i-pas1'); const b = this.bruna.pos, g = P.grup.position, d = new THREE.Vector3(b.x - g.x, 0, b.z - g.z).normalize(), t0 = this.t;
-    // (1818) a la porta hi ha parets a tocar, i la guarda pot venir per darrere de la casa: la primera posició des d'on es veuen totes dues (si cal, més enrere i més amunt)
-    this.vista = this.despejat(b, [[3.2, 0.9, 1.5], [3.2, -0.9, 1.5], [4.5, 1.1, 3], [4.5, -1.1, 3], [6.5, 1.3, 4], [6.5, -1.3, 4], [2.2, 0.9, 1.6], [2.2, -0.9, 1.6], [1.4, 0.8, 1.7], [1.4, -0.8, 1.7]].map(([l, c, y]) => ({ pos: b.clone().addScaledVector(d, l).add(new THREE.Vector3(-d.z * c, y, d.x * c)), a: g.clone(), fov: 42 })), g.clone()); void this.veus.diu('i-pas2');
-    while (this.t - t0 < 2.8 && this.vista) { this.bruna.rumb = Math.atan2(g.x - b.x, g.z - b.z); this.vista.a.copy(g); await espera(0.02); } this.vista = null;
+  /** El motor, i quan ja l'ha passada (se n'hi veu l'esquena), el pla per sobre de l'espatlla de l'Iri. Després, que no es giri. */
+  private async veuGuarda(P: Passada, primer = true): Promise<void> {
+    this.presenta = true; await this.presentaGuarda(P, primer); this.presenta = false;
   }
-  private piu = 0; private amagT = 0;
+  private presenta = false;
+  private async presentaGuarda(P: Passada, primer: boolean): Promise<void> {
+    await this.veus.diu(primer ? 'i-pas1' : 'i-ron1'); const g = P.grup.position; for (let k = 0; k < 400 && P.activa && !(P.passat && g.distanceTo(this.bruna.pos) > 26); k++) await espera(0.02);
+    if (!P.activa || this.escenaAra) return; if (this.bruna.estat !== 'terra' || this.bruna.aDins) { void this.veus.diu('i-pas2'); return; }
+    const b = this.bruna.pos, d = new THREE.Vector3(b.x - g.x, 0, b.z - g.z).normalize(), t0 = this.t, avall = () => g.clone().setY(g.y - g.distanceTo(b) * 0.2);      // (una mica per sota de la guarda, que l'Iri també surti al quadre)
+    // (1818) a la porta hi ha parets a tocar: la primera posició des d'on es veuen totes dues (si cal, més enrere i més amunt)
+    this.vista = this.despejat(b, [[3.2, 0.9, 1.5], [3.2, -0.9, 1.5], [4.5, 1.1, 3], [4.5, -1.1, 3], [6.5, 1.3, 4], [6.5, -1.3, 4], [2.2, 0.9, 1.6], [2.2, -0.9, 1.6], [1.4, 0.8, 1.7], [1.4, -0.8, 1.7]].map(([l, c, y]) => ({ pos: b.clone().addScaledVector(d, l).add(new THREE.Vector3(-d.z * c, y, d.x * c)), a: avall(), fov: 42 })), g.clone()); void this.veus.diu('i-pas2');
+    while (this.t - t0 < 2.8 && this.vista) { this.bruna.rumb = Math.atan2(g.x - b.x, g.z - b.z); this.vista.a.copy(avall()); await espera(0.02); } this.vista = null; this.camaA = g.clone();
+  }
+  /** L'alçada del terreny o de l'aigua: la posa main.ts. */
+  superficie: (x: number, z: number) => number = () => NaN;
+  /** (1870) En deixar la Llavor, la primera guarda del joc: un punt arran de les muntanyes, i un pla de prop amb l'objectiu llarg. No cal amagar-se'n. */
+  private async veuMuntanyes(P: Passada): Promise<void> {
+    P.travessa(MUNTANYES); const b = this.bruna.pos.clone(), g = P.grup.position, t0 = this.t, d = new THREE.Vector3(g.x - b.x, 0, g.z - b.z).normalize();
+    const cap = async (s: number) => { const t = this.t; while (this.t - t < s && this.vista) { this.bruna.rumb = Math.atan2(g.x - b.x, g.z - b.z); this.vista.a.copy(g); await espera(0.02); } };
+    this.vista = this.despejat(b, [[-4.6, 1.7, 0.85], [-4.6, -1.7, 0.85], [-6, 2, 1], [-6, -2, 1]].map(([l, c, y]) => ({ pos: b.clone().addScaledVector(d, l).add(new THREE.Vector3(-d.z * c, y, d.x * c)), a: g.clone(), fov: 38 }))); void this.veus.diu('i-munt1');      // (de baix: la guarda és amunt, i més alta la càmera deixava l'Iri fora del quadre)
+    await cap(2.6); if (this.vista) { this.vista = { pos: b.clone().addScaledVector(d, 1.2).setY(b.y + 3), a: g.clone(), fov: 2.4 }; await cap(4.6); }
+    this.vista = null; void this.veus.diu('i-munt2'); this.rondaT = Math.max(this.rondaT, t0 + CADA);
+  }
+  /** (1870) Quan toca la ronda següent (`t`), quanta estona fa que l'Iri és a fora sense que passi res, i si d'aquesta ja n'ha dit alguna cosa. */
+  private rondaT = -1; private foraT = 0; private rondaDita = false;
+  private pasRondes(dt: number, P: Passada, b: THREE.Vector3, zona: Zona): void {
+    if (this.rondaT < 0) this.rondaT = this.t + CADA * (0.7 + Math.random() * 0.3);      // (i en tornar a carregar una partida)
+    const lliure = zona === 'fora' && !this.veus.parlant && !this.veus.triant.length && !this.escenaAra && (this.bruna.estat === 'terra' && !this.bruna.anant || this.bici.muntada && !this.bici.enfilant) && !this.esc.dins(b) && !this.rac.dalt(b);
+    this.foraT = lliure ? this.foraT + dt : 0; const F = this.fase;
+    if (this.t < this.rondaT || this.foraT < 4 || !(F === 'poble' || F === 'antena' || F === 'goma' || F === 'acte3') || this.onNo.some(([x, z, r]) => Math.hypot(b.x - x, b.z - z) < r + 15)) return;
+    if (P.ronda(b, this.bruna.rumb, this.onNo)) { this.rondaDita = false; this.properaRonda(); } else this.rondaT = this.t + 5;
+  }
+  private properaRonda(): void { this.rondaT = this.t + CADA * (0.85 + Math.random() * 0.35); }
+  /** On no van les rondes: a la Llavor (la trobarien) i a la presa (allà ja hi ha l'ombra, i feina). */
+  private readonly onNo: [number, number, number][] = [[NAU.x, NAU.z, 80], [PRESA.x, PRESA.z, 85]];
+  private get escenaAra(): boolean { return !!this.vista || this.negre || this.ombra || !!this.intro || this.finalT >= 0 || this.barca.muntada || !!this.moto?.muntada; }
+  /** La ronda: el que en diu l'Iri quan la sent venir (un cop cada frase; la primera guarda que veu de prop, amb el pla). */
+  private sentRonda(P: Passada, b: THREE.Vector3): void {
+    if (this.rondaDita || this.vista || P.grup.position.distanceTo(b) > 165) return; this.rondaDita = true;
+    if (!this.vist.has('passada') && !this.vist.has('ron-1a') && this.bruna.estat === 'terra') { this.vist.add('ron-1a'); void this.veuGuarda(P); return; }
+    const l = (['i-ron1', 'i-ron2', 'i-ron3'] as const).find((x) => !this.vist.has(x)); if (l) { this.vist.add(l); void this.veus.comenta(l); }
+  }
+  /** (1870) Si n'hi ha una a prop, per a la música (main.ts). */
+  get perill(): boolean { const P = this.passada; return !!P?.activa && !P.lluny && P.grup.position.distanceTo(this.bruna.pos) < 130; }
+  private amagT = 0;
   private pasPassada(dt: number, b: THREE.Vector3, zona: Zona): void {
     const P = this.passada; if (!P) return;
     if (!P.activa) {
       if (this.bruna.ajupida) this.bruna.ajupida = false;
-      if (this.acte !== 'a1' && (this.acte !== 'a2' || this.vist.has('passada2'))) { P.allibera(); this.passada = null; return; }
+      if (this.acte !== 'a1' && this.acte !== 'a2' && this.acte !== 'a3') { P.allibera(); this.passada = null; return; }
+      // (1870) la primera, molt lluny, quan ja ha deixat la nau enrere
+      if (this.fase === 'poble' && !this.vist.has('pas-munt')) { const n = Math.hypot(b.x - NAU.x, b.z - NAU.z); if (n > 150 || this.sobre.has('bona') || this.sobre.has('seca')) this.vist.add('pas-munt'); else if (n > 45 && zona === 'fora' && this.callada > 1 && !this.escenaAra && this.bruna.estat === 'terra' && !this.bruna.anant) { this.vist.add('pas-munt'); void this.veuMuntanyes(P); return; } }
       // (1814) a l'acte 2, pel camí de la presa: una altra, lluny, que creua el llac
-      if (this.fase === 'antena' || this.fase === 'goma') {
-        if (zona !== 'fora' || this.veus.parlant || this.veus.triant.length || this.vista || this.negre || b.x < 90 || b.x > 250 || b.z < -75 || b.z > 20) return;
-        this.vist.add('passada2'); P.travessa(); void espera(7.5).then(async () => { while (this.veus.parlant && P.lluny) await espera(0.3); if (P.lluny) void this.veus.comenta(this.vist.has('pas-vista') ? 'i-pas-lluny2' : 'i-pas-lluny'); });      /* (1848) si no, tallava el que deia d'una fita del camí; i si quan calla ja ha passat, no diu res */ return;
+      if ((this.fase === 'antena' || this.fase === 'goma') && !this.vist.has('passada2') && zona === 'fora' && !this.veus.parlant && !this.veus.triant.length && !this.vista && !this.negre && b.x > 90 && b.x < 250 && b.z > -75 && b.z < 20) {
+        this.vist.add('passada2'); P.travessa(); this.properaRonda(); void espera(7.5).then(async () => { while (this.veus.parlant && P.lluny) await espera(0.3); if (P.lluny) void this.veus.comenta('i-pas-lluny'); });      /* (1848) si no, tallava el que deia d'una fita del camí; i si quan calla ja ha passat, no diu res */ return;
       }
-      if (this.vist.has('passada')) return;
+      if (this.vist.has('passada')) { this.pasRondes(dt, P, b, zona); return; }
       const porta = this.l.casa.portaCasa.mesh.position;
-      if (zona !== 'fora' || this.fase !== 'poble' || !(this.sobre.has('bona') || this.sobre.has('seca')) || this.veus.parlant || this.vista || this.negre || Math.hypot(b.x - porta.x, b.z - porta.z) > 14) return;
-      P.comenca(porta.clone().add(new THREE.Vector3(0.55, 0, 2.5)), PRESA_C); void this.veuGuarda(P); return;
+      if (zona !== 'fora' || this.fase !== 'poble' || !(this.sobre.has('bona') || this.sobre.has('seca')) || this.veus.parlant || this.vista || this.negre || Math.hypot(b.x - porta.x, b.z - porta.z) > 14) { this.pasRondes(dt, P, b, zona); return; }
+      this.properaRonda(); P.comenca(porta.clone().add(new THREE.Vector3(0.55, 0, 2.5))); if (this.vist.has('ron-1a')) this.vist.add('i-ron1'); void this.veuGuarda(P, !this.vist.has('ron-1a')); return;
     }
-    const r = P.pas(dt, b.clone().setY(b.y + 1.6), zona === 'fora', this.atm.aigua.value as number);
+    if (P.deRonda) { P.lenta = !!this.vista; this.sentRonda(P, b); if (this.escenaAra && !this.vista || this.veus.triant.length) P.deixa(); }
+    const { deRonda, lluny } = P, r = P.pas(dt, b.clone().setY(b.y + 1.6), zona === 'fora', this.atm.aigua.value as number);
+    if (lluny && r === 'fi') { this.bruna.atenta = null; return; }
     if (P.lluny) {      // (se la mira passar, si la té al davant)
       const g = P.grup.position, a = Math.atan2(g.x - b.x, g.z - b.z) - this.bruna.rumb; this.bruna.atenta = Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) < 1.5 && g.distanceTo(b) < 330 ? g : null; return;
     }
-    if (r === 'fi' && this.vist.has('passada2')) { this.bruna.atenta = null; return; }
-    // (1813) que se senti com la llegeix: un so cada cop més agut i més seguit, i el feix que s'encén
-    this.piu -= dt; if (P.llegint > 0.03 && this.piu <= 0) { const k = P.llegint, f = 620 + 900 * k; this.so.to(f, f * 1.03, 0.07, 0.08 + 0.12 * k); this.piu = 0.3 - 0.21 * k; }
-    // i que es noti que està amagada: quieta, tapada i amb la guarda a prop, s'arrauleix, i ho diu un cop
-    const q = this.bruna, aprop = P.grup.position.distanceTo(b) < 55, bona = r === 'res' && P.tapada && aprop && !P.vista && !this.vista && !q.anant && q.estat === 'terra' && Math.hypot(q.vel.x, q.vel.z) < 0.15;
-    this.amagT = bona && P.segura(b.clone().setY(b.y + 1.6), zona === 'fora') ? this.amagT + dt : 0; q.ajupida = this.amagT > 0.5 && zona === 'fora';
-    if (this.amagT > 0.8 && !this.vist.has('pas-tapada') && !this.veus.parlant) { this.vist.add('pas-tapada'); void this.veus.comenta('i-pas-tapada'); }
-    if (r === 'vista') { this.vist.add('pas-vista'); this.so.to(880, 660, 0.3, 0.2); if (this.desa) decideix('passada'); void this.veus.diu('g-pas', 'i-pas-vista'); }
-    else if (r === 'fi') { this.vist.add('passada'); if (!P.vista) void this.veus.comenta('i-pas-ok'); }
+    if (P.deRonda && !this.vista) { const g = P.grup.position, a = Math.atan2(g.x - b.x, g.z - b.z) - this.bruna.rumb; this.bruna.atenta = Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) < 1.5 && g.distanceTo(b) < 160 ? g : null; }
+    // que es noti que està amagada: quieta, tapada i amb la guarda a prop, s'arrauleix, i ho diu un cop
+    const q = this.bruna, aprop = P.grup.position.distanceTo(b) < 55, bona = r === 'res' && P.tapada && aprop && !this.vista && !q.anant && q.estat === 'terra' && Math.hypot(q.vel.x, q.vel.z) < 0.15;
+    this.amagT = bona ? this.amagT + dt : 0; q.ajupida = this.amagT > 0.5 && zona === 'fora';
+    if (this.amagT > 0.8 && !this.presenta && !this.vist.has('pas-tapada') && !this.veus.parlant) { this.vist.add('pas-tapada'); void this.veus.comenta('i-pas-tapada'); }
+    if (r === 'fi') { this.bruna.atenta = null; if (!deRonda) { this.vist.add('passada'); void this.veus.comenta(this.vist.has('pas-tapada') ? 'i-pas-ok' : 'i-pas-ok2'); } }
   }
   /** La part 3: la vall negada (negada.ts). */
   private comencaP3(inici: string | null, foto?: Partida['p3']) {
@@ -232,6 +272,8 @@ export class Guio {
   private ambCasc = false;
   /** (1530) Que main.ts posi la càmera darrere l'Iri, mirant la nau (en acabar l'obertura). */
   camaNau = false;
+  /** (1870) I que la posi darrere l'Iri, mirant cap aquí: la guarda que ve (si no, en acabar el pla quedava darrere la càmera). */
+  camaA: THREE.Vector3 | null = null;
   private async obertura() {
     await espera(0);                                   // (main.ts encara ha de dir si hi ha vestit)
     if (!this.vestit) { this.l.nau.vestit.visible = true; this.negre = true; await this.targeta('nau'); this.negre = false; await espera(2.5); await this.veus.diu('i-desperta'); await espera(1.2); await this.veus.diu('i-crida'); return; }
@@ -692,6 +734,7 @@ export class Guio {
     const passa = new THREE.Vector3(CASA.x + 0.8, CASA.y + 1.2, CASA.z + 0.9), porta = casa.portaCasa.mesh.position.clone().add(new THREE.Vector3(0.55, 1.1, 0));
     const a = (z: Zona, on: THREE.Vector3) => (zona === z || zona === 'fora' ? on : passa), surt = () => (zona === 'taller' ? passa : porta);
     if (this.veus.triant.length && !(this.fase === 'conversa' && this.veus.triant[0] === 'nose')) return { text: 'respon', on: null };
+    if (this.passada?.deRonda) return { text: 'ronda', on: null };
     switch (this.fase) {
       case 'nau': case 'conversa': {
         const que = ([['gira', nau.engega], ['cremat', nau.motor], ['agulla', nau.agulla], ['diposit', nau.diposit]] as const).find(([k]) => !v.has(k));
@@ -700,7 +743,7 @@ export class Guio {
       case 'treu': return { text: 'treu', on: nau.agulla };
       case 'munta': return { text: 'munta', on: nau.agulla };
       case 'engega': return { text: 'engega', on: nau.engega };
-      case 'poble': if (this.passada?.activa) return { text: 'passada', on: zona === 'fora' ? porta : null }; break;
+      case 'poble': if (this.passada?.activa && !this.passada.lluny) return { text: 'passada', on: zona === 'fora' ? porta : null }; break;
       case 'goma': return this.pistaGoma(p, nau.diposit);
       case 'antena': {
         if (this.sobre.has('goma') && aLaNau) return { text: 'tapa', on: nau.diposit };

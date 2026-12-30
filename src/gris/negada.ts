@@ -41,7 +41,7 @@ const espera = (s: number) => new Promise<void>((r) => despres(r, s * 1000));
 /** L'aigua de tota la part: on la va deixar la descàrrega del final de la part 1. */
 export const NIVELL_P3 = RIUADA.cop;
 /** Si l'ombra de la caseta va veure l'Iri a la part 1 (desa.ts): el focus va més de pressa. */
-const VISTA = decidit('vista') || decidit('passada'), PROVA_BOT = new URLSearchParams(location.search).has('bot');
+const VISTA = decidit('vista'), PROVA_BOT = new URLSearchParams(location.search).has('bot');
 const N = NIVELL_P3;
 /** La teulada de l'escola (escola.py: H = 4,1, i el terrat a sobre); z, cap a la plaça. */
 export const TEULADA = aEscola(0, 4.12, 0), XEMENEIA = aEscola(-4.6, 4.12, -1.6), GANXO = aEscola(-1.2, 4.12, 3.55), CLARABOIA = aEscola(2.6, 4.2, -1.3);
@@ -548,7 +548,7 @@ export class Negada {
     const c0 = XEMENEIA.clone().setY(XEMENEIA.y + 1.0), c1 = this.barca.on.clone().setY(N + 0.4), mig = this.ganxo ? GANXO.clone().setY(GANXO.y + 0.15) : null;
     const tram = (o: THREE.Mesh, a: THREE.Vector3, z: THREE.Vector3) => { o.position.copy(a).lerp(z, 0.5); o.scale.y = a.distanceTo(z); o.quaternion.setFromUnitVectors(V(0, 1, 0), z.clone().sub(a).normalize()); };
     this.corda.visible = this.pas === 'barca' || this.pas === 'nit'; this.corda2.visible = this.corda.visible && !!mig; tram(this.corda, c0, mig ?? c1); if (mig) tram(this.corda2, mig, c1);      // (i del ganxo a la barca, que abans no es veia)
-    if (this.pas === 'barca' && this.barca.muntada) { this.acaba('barca'); this.pas = 'rem'; void this.veus.diu('n-i-bondia', 'n-i-sota').then(() => { this.vist.add('bondia'); void (VISTA ? this.avis(decidit('vista') ? 'n-k-vista' : 'n-k-vista2') : Promise.resolve()).then(() => this.veus.comenta('n-i-focus')); }); }      // (si l'ombra de la caseta la va veure a la part 1, la Kessel ho recorda i el focus va més de pressa)
+    if (this.pas === 'barca' && this.barca.muntada) { this.acaba('barca'); this.pas = 'rem'; void this.veus.diu('n-i-bondia', 'n-i-sota').then(() => { this.vist.add('bondia'); void (VISTA ? this.avis('n-k-vista') : Promise.resolve()).then(() => this.veus.comenta('n-i-focus')); }); }      // (si l'ombra de la caseta la va veure a la part 1, la Kessel ho recorda i el focus va més de pressa)
     if (this.pas === 'vol') return; this.recollida(dt); this.escombra(dt); if (this.pas === 'rem' || this.pas === 'barca') this.mira(dt);
     // de la boia estant: si la llanterna la troba mentre l'escotilla és oberta
     if (this.purga === 'oberta' && !this.ocupat && this.llanternaHiMira && !this.barca.muntada && this.bruna.pos.distanceTo(BOIA) < 3 && !this.vist.has('ll-' + Math.floor(this.t / 9))) { this.vist.add('ll-' + Math.floor(this.t / 9)); void this.veus.comenta('n-i-llanterna'); }
