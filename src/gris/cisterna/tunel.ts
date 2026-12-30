@@ -22,7 +22,7 @@ const PORTA2 = 60.62, PORTA3 = 80;
 export const TUNEL_C = '#6e6a5e';
 /** On posar-se i on va la mà, per a cada cosa que s'hi toca. */
 export const LLOCS_T = {
-  roda: V(59.35, 1.25, 3.6), maRoda: V(59.35, 1.3, TUNEL.z + TUNEL.r - 0.29), racord: V(59.75, 0.8, 2.6), maRacord: V(60.15, 0.5, 2.18), interfon: V(79.1, 1.25, 2.6), maInterfon: V(79.15, 1.28, 1.84),
+  roda: V(59.35, 1.25, 3.6), maRoda: V(59.35, 1.3, TUNEL.z + TUNEL.r - 0.15), racord: V(59.75, 0.8, 2.6), maRacord: V(60.15, 0.5, 2.18), interfon: V(79.1, 1.25, 2.6), maInterfon: V(79.15, 1.28, 1.84),
   firma: V(81.45, 1, 0.78), maFirma: V(81.5, 1.02, 0.3), porta3: V(80.75, 1, 3.1), maPorta3: V(80.14, 1.2, 3.25), porta0: V(89.3, 1, 3.2), maPorta0: V(89.75, 1.1, 3.2),
 };
 /** Quant s'aparta cada fulla, l'anell de la unió abans de tancar-la, i com penja la mànega sense connectar. */
@@ -43,7 +43,10 @@ export function feTunel(scene: THREE.Scene, b: Caixes, peca: (scene: THREE.Objec
   const cos = (x0: number, x1: number, y0: number, y1: number, z0: number, z1: number): Solta => { const s = b.solta((x0 + x1) / 2, y0, (z0 + z1) / 2, x1 - x0, y1 - y0, z1 - z0, TUNEL_C); s.mesh.visible = false; return s; };
   // ---- El que topa: el terra, les dues bandes (la de la mànega de l'aigua, més endins), les brancals de les portes i la paret de l'entrada ----
   cx(M.x0, M.x1, -0.3, 0, M.z - 0.95, M.z + 0.95); cx(M.x0, M.x1, 2.6, 2.7, M.z - 1.45, M.z + 1.45); cx(M.x0, M.x1, 0, 2.6, M.z - 1.55, M.z - 1.45); cx(M.x0, M.x1, 0, 2.6, M.z + 1.45, M.z + 1.55); cx(M.x0 - 0.3, M.x0, 0, 2.6, M.z - 1.55, M.z + 1.55);
-  cos(M.x0, M.x1, 0, 2.6, M.z - 1.45, M.z - 0.7); cos(M.x0, M.x1, 0, 2.6, M.z + 0.88, M.z + 1.45); cos(M.x0 + 1.35, M.x0 + 1.45, 0, 2.6, M.z - 1, M.z + 1);
+  // (1885) davant de l'interfon i de la roda de la unió, les bandes s'enretiren: si no, la mà no hi arribava
+  cos(M.x0, 78.6, 0, 2.6, M.z - 1.45, M.z - 0.7); cos(78.6, 79.7, 0, 2.6, M.z - 1.45, M.z - 1); cos(79.7, M.x1, 0, 2.6, M.z - 1.45, M.z - 0.7);
+  cos(M.x0, 58.8, 0, 2.6, M.z + 0.88, M.z + 1.45); cos(58.8, 59.9, 0, 2.6, M.z + 1.08, M.z + 1.45); cos(59.9, M.x1, 0, 2.6, M.z + 0.88, M.z + 1.45);
+  cos(M.x0 + 1.35, M.x0 + 1.45, 0, 2.6, M.z - 1, M.z + 1);
   for (const x of [PORTA2, PORTA3]) { const g = x === PORTA3 ? 0.17 : 0.12; cos(x - g, x + g, 0, 2.6, M.z - 1.5, M.z - 0.62); cos(x - g, x + g, 0, 2.6, M.z + 0.62, M.z + 1.5); }
 
   // ---- El que es mou ----
@@ -61,7 +64,9 @@ export function feTunel(scene: THREE.Scene, b: Caixes, peca: (scene: THREE.Objec
   const pilots = [pilot(60.47, 2.46, porta2), pilot(79.8, 2.47, porta3), pilot(80.2, 2.5, porta3)];
 
   // ---- A l'altra banda: la porta dels vestidors, tancada mentre hi hagi visites; la finestreta on se signa, i el comptador de sobre la porta ----
-  const porta0 = b.solta(90, 0, 3.2, 0.3, 2.4, 2, '#5b626a');
+  const porta0 = b.solta(90, 0, 3.2, 0.3, 2.4, 2, '#5b626a'), p0 = { obre: false, k: 0 };
+  /** (1890) Corre cap a dins de la paret. */
+  const pas0 = (dt: number) => { p0.k = THREE.MathUtils.clamp(p0.k + (p0.obre ? dt : -dt) / 1.1, 0, 1); porta0.mesh.position.z = 3.2 + p0.k * p0.k * (3 - 2 * p0.k) * 1.96; porta0.solida(p0.k < 0.7); };
   vesteix('porta', [{ nom: 'porta', pare: porta0.mesh, grisos: [porta0.mesh] }, { nom: 'marc', pare: scene, pos: V(90, 1.2, 3.2), grisos: [] }]);
   const finestra = finestraGent(scene, V(81.45, 1.45, 0.005), 2.3, 1.58, { peus: -1.45, marc: 'marcMg', home: 'mira', alt: 1.06 });
   // (2026-12-30) res de cartells que ho expliquin: el mateix comptador, una figura i un número, a sobre de les dues portes. Taronja, mentre hi ha algú; verd, a zero
@@ -94,11 +99,11 @@ export function feTunel(scene: THREE.Scene, b: Caixes, peca: (scene: THREE.Objec
   const pas = (dt: number): boolean => {
     const damp = THREE.MathUtils.damp; unio.k = damp(unio.k, unio.tanca ? 1 : 0, 2.6, dt); unio.m = damp(unio.m, unio.connecta ? 1 : 0, 5, dt);
     roda.rotation.z = unio.k * 5.2; anell.position.x = 59.92 + ANELL * (1 - unio.k); racord.rotation.set(0, -PENJA * (1 - unio.m), -0.06 * (1 - unio.m));
-    const mou = porta2.k !== +porta2.obre || porta3.k !== +porta3.obre; porta2.pas(dt); porta3.pas(dt); for (const p of pilots) p(); return mou;
+    const mou = porta2.k !== +porta2.obre || porta3.k !== +porta3.obre || p0.k !== +p0.obre; porta2.pas(dt); porta3.pas(dt); pas0(dt); for (const p of pilots) p(); return mou;
   };
   /** De cop: com s'ha de veure en obrir una partida, o a l'epíleg (tot obert). */
-  const posa = (o: { unio: number; porta2: boolean; porta3: boolean; porta0: boolean; dins: number }) => { unio.tanca = o.unio > 0; unio.connecta = o.unio > 1; unio.k = +unio.tanca; unio.m = +unio.connecta; porta2.posa(o.porta2); porta3.posa(o.porta3); porta0.posa(!o.porta0); compta(o.dins); pas(0); };
-  return { roda, unio, porta2, porta3, porta0, finestra, compta, fora, pas, posa,
+  const posa = (o: { unio: number; porta2: boolean; porta3: boolean; porta0: boolean; dins: number }) => { unio.tanca = o.unio > 0; unio.connecta = o.unio > 1; unio.k = +unio.tanca; unio.m = +unio.connecta; porta2.posa(o.porta2); porta3.posa(o.porta3); p0.obre = o.porta0; p0.k = +o.porta0; compta(o.dins); pas(0); };
+  return { roda, unio, porta2, porta3, porta0, obre0: () => { p0.obre = true; }, finestra, compta, fora, pas, posa,
     /** Les peces de l'acabat (models/tunel.py), cadascuna penjada de la seva. La de repòs és la tancada i connectada: cal cridar `repos` abans de penjar-les. */
     peces: { rodaU: roda, anellU: anell, racord, porta2a: f2[0], porta2b: f2[1], porta3a: f3[0], porta3b: f3[1] } as Record<string, THREE.Object3D>,
     repos: () => { roda.rotation.z = 0; anell.position.x = 59.92; racord.rotation.set(0, 0, 0); for (const f of [...f2, ...f3]) f.position.z = M.z; } };

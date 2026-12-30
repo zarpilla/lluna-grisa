@@ -61,7 +61,7 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
   const contenidorsGris = contenidors(scene, Array.from({ length: 8 }, (_, i) => -24.6 + i * 1.85), 1.5, 2.1, 3.25, 0.35);      // (1557) costelles, barres, cantoners i plaques
   // la sala de màquines: la bomba, el manòmetre i la trapa del túnel
   // (la bomba de debò és de Blender, models/peces_cisterna.py, 1595: la de three, peces.ts, només es veu amb les caixes grises; aquí, el cos que topa)
-  const bombaGris = bomba(scene); solta(-7.5, -3.1, 0, 1.3, 0.2, 1.6, FERRO).mesh.visible = false;
+  const bombaGris = bomba(scene); for (const [x0, x1, z1] of [[-7.5, -6.35, 1.6], [-6.35, -5.6, 1.25], [-5.6, -3.1, 1.6]]) solta(x0, x1, 0, 1.3, 0.2, z1, FERRO).mesh.visible = false;      // (1885: entre el motor i el reductor s'hi pot acostar, per arribar a l'acoblament)
   // on són les tres peces que es treuen (el centre, com a peces_cisterna.py POS): l'acoblament entre el motor i el reductor, el rodet al rotor, el cartutx del filtre
   const PECES_BOMBA = { acoblament: V(-5.97, 0.52, 0.75), rodet: V(-4.996, 1.104, 1.15), filtre: V(-3.75, 0.845, 1.15) };
   const GEO_BOMBA = { acoblament: new THREE.CylinderGeometry(0.08, 0.08, 0.23, 16).rotateZ(Math.PI / 2), rodet: new THREE.TorusGeometry(0.07, 0.03, 8, 18), filtre: new THREE.CylinderGeometry(0.125, 0.125, 0.27, 20) };
@@ -137,7 +137,7 @@ if (agulla) agullaEsfera(scene, V(x, y, z + 0.01), r).rotation.z = -0.4 - Math.r
   const vidre6 = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 1.86, 20, 1, true), new THREE.MeshStandardNodeMaterial({ color: '#cfe2e6', transparent: true, opacity: 0.18, roughness: 0.1, depthWrite: false })); vidre6.position.set(168.2, 1.03, 5.2); scene.add(vidre6);
   vesteix('porta', [{ nom: 'porta', pare: porta1.mesh, grisos: [porta1.mesh] }, { nom: 'marc', pare: scene, pos: V(107, 1.2, 3.2), grisos: [] }]);
   vesteix('hangar', [{ nom: 'portaH', pare: portaHangar.mesh, pos: V(-0.13, -3.6, 0), escala: 1.4, grisos: [portaHangar.mesh] }, { nom: 'nivell', pare: scene, pos: V(168.2, 0, 5.2), grisos: [] }]);
-  const la6 = { centre: V(165.5, 0, 3.4), valvula: V(163, 1.3, 3.4), diposit: V(168.1, 1.1, 5.3) };
+  const la6 = { centre: V(165.5, 0, 3.4), valvula: V(162.3, 1.17, 3.4)      /* (1896) a la boca del morro; abans, enganxada al buc, mig metre més amunt */, diposit: V(168.1, 1.1, 5.3) };
 
   // les dues rescloses, a la paret del fons del passadís (2026-12-24): la dels vestidors, abans de l'interfon, i la del magatzem. Només el model: la paret ja topa
   for (const [x, t] of [[RESCLOSES.vestidors, T.retols.cisterna.resclosaV], [RESCLOSES.magatzem, T.retols.cisterna.resclosaM]] as const) {

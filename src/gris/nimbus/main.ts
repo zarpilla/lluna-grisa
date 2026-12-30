@@ -125,8 +125,9 @@ async function laQuatre(): Promise<void> {
   const E = LLOCS.escotilla, a_ = (x: number, y: number, z: number) => V(x, y, z).add(E); e.canvia = true; v.vel.set(0, 0, 0); so.cop(900, 0.1, 0.35); est.solDeProp(E, true);
   pla.posa([a_(0.3, 0.36, 0.35), a_(-0.22, 0.48, 3)], [a_(0.12, 0.44, 1.05), a_(-0.08, 0.53, 3)], 6, 38); await veus.diu('nf-4a', 'nf-4b');
   pla.posa([a_(0.1, 0.35, 0.5), a_(-0.75, -0.6, 1.7)], [a_(0.25, 0.2, 0.75), a_(-0.8, -0.65, 1.8)], 6, 52); await veus.diu('nf-4c'); est.solDeProp(E);
-  pla.posa([a_(0.35, 0.25, 1.35), a_(-0.36, -0.42, 0.22)], [a_(0.22, 0.1, 1.1), a_(-0.36, -0.42, 0.22)], 4, 46); await veus.diu('nf-4d'); so.cop(520, 0.15, 0.4); if (art) art.valvula.visible = false; await espera(0.6);
-  pla.treu(); est.solDeProp(null); e.fase = 'tornada'; v.agafaPorta(); e.canvia = false; await veus.diu('nf-4e');
+  pla.posa([a_(0.35, 0.25, 1.35), a_(-0.36, -0.42, 0.22)], [a_(0.22, 0.1, 1.1), a_(-0.36, -0.42, 0.22)], 4, 46); await veus.diu('nf-4d'); so.cop(520, 0.15, 0.4); await espera(0.6);
+  // (1890) la vàlvula se'n va amb el pla ja tret: de prop, s'esborrava sense cap mà
+  pla.treu(); if (art) art.valvula.visible = false; est.solDeProp(null); e.fase = 'tornada'; v.agafaPorta(); e.canvia = false; await veus.diu('nf-4e');
 }
 /** El que pinta: ell, de prop, que saluda; i ella, si li torna la salutació. */
 async function elPintor(): Promise<void> {
