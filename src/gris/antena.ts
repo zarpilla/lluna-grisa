@@ -4,6 +4,7 @@
  */
 import * as THREE from 'three/webgpu';
 import { GIR_PRESA } from './vall';
+import type { Bruna } from '../bruna';
 
 const D = 23.2, Z0 = -3.7, EIX = { y: new THREE.Vector3(0, 1, 0), z: new THREE.Vector3(Math.sin(GIR_PRESA), 0, Math.cos(GIR_PRESA)), x: new THREE.Vector3(Math.cos(GIR_PRESA), 0, -Math.sin(GIR_PRESA)) };
 /** Cada peça que es mou: al voltant de quin punt (mides de presa.py) i de quin eix. */
@@ -16,6 +17,8 @@ export type Moguda = keyof typeof PIVOTS;
 export const TOCA = { roda: [36.6, D + 1.15, Z0 + 0.42], purga: [37.7, D + 0.8, Z0 + 0.2], palanca: [40.6, D + 0.95, Z0 + 0.3], maneta: [42.4, D + 1.1, Z0 + 0.65] } as const;
 /** Vuitens de volta que falten, al començament, perquè el plat miri cap on passa la Cantimplora. */
 const FALTEN = 5;
+/** El mig del mànec de la manovella, des de l'eix (antena.py), i on es posa qui la gira. */
+const MANEC = new THREE.Vector3(0, -0.28, 0.105).applyAxisAngle(EIX.y, GIR_PRESA), DAVANT = new THREE.Vector3(42.4, D, Z0 + 1.2).applyAxisAngle(EIX.y, GIR_PRESA);
 
 export class Antena {
   readonly grup = new THREE.Group();
@@ -23,6 +26,8 @@ export class Antena {
   private pilot!: THREE.Mesh; private balisa!: THREE.Mesh; private t = 0;
   /** El raig de la purga, darrere la presa (el fa main.ts). */
   raig: THREE.Object3D | null = null;
+  /** Qui gira la manovella: s'hi posa davant, l'agafa amb les dues mans i l'acompanya tota la volta (Bruna.agafat). */
+  private ma: { qui: Bruna; t: number; agafa: number; fi: number } | null = null;
   entra = false; purga = true; pressio = 0; corrent = false; voltes = 0;
 
   /** `peces`: les malles tal com surten del model, ja al seu lloc. */
@@ -43,13 +48,27 @@ export class Antena {
   get plena(): boolean { return this.pressio > 0.97; }
   get raja(): boolean { return this.entra && this.purga; }
 
+  /** Una volta més de la manovella (un vuitè del plat), feta per `qui`. */
+  gira(qui: Bruna): void { this.voltes++; if (!this.ma) this.ma = { qui, t: 0, agafa: 0, fi: 0 }; else this.ma.fi = 0; }
+  /** Si la manovella pot girar: sola (una partida desada), o quan ja té les mans al mànec. */
+  private pasMa(dt: number): boolean {
+    const s = this.ma; if (!s) return true; const q = s.qui, lloc = this.grup.localToWorld(DAVANT.clone()), eix = this.malles.maneta.getWorldPosition(new THREE.Vector3()), lluny = Math.hypot(lloc.x - q.pos.x, lloc.z - q.pos.z), acaba = this.angles.maneta === -this.voltes * Math.PI * 2;
+    s.t += dt; if (acaba) s.fi += dt;
+    // si se'n va, la deixa anar i la volta s'acaba sola
+    if (s.fi > 0.35 || q.estat !== 'terra' || s.agafa > 0 && lluny > 0.45 || s.t > 2.5 && !s.agafa) { q.agafat = null; this.ma = null; return true; }
+    q.arrossega(lloc, dt); q.rumb = Math.atan2(eix.x - lloc.x, eix.z - lloc.z); if (lluny < 0.12 || s.agafa) s.agafa += dt;
+    if (s.agafa) q.agafat = this.malles.maneta.localToWorld(MANEC.clone());
+    return s.agafa > 0.28;
+  }
+
   actualitza(dt: number): void {
     this.t += dt;
     this.pressio = THREE.MathUtils.clamp(this.pressio + (this.entra && !this.purga ? dt / 5 : this.purga ? -dt / 1.2 : 0), 0, 1);
     const cap = (k: Moguda, a: number, v: number) => { const d = a - this.angles[k]; this.angles[k] += Math.sign(d) * Math.min(Math.abs(d), v * dt); };
     cap('roda', this.entra ? Math.PI * 2.4 : 0, 6); cap('purga', this.purga ? 0 : Math.PI / 2, 5); cap('palanca', this.corrent ? -0.83 : 0, 6);
     this.angles.agulla = -this.pressio * Math.PI * 1.5 + (this.entra && !this.purga ? Math.sin(this.t * 23) * 0.03 : 0);
-    cap('cap', this.voltes * Math.PI / 4, 1.1); cap('maneta', -this.voltes * Math.PI * 2, 8.8); this.posa();
+    // (el plat va amb la manovella: un vuitè per volta)
+    if (this.pasMa(dt)) cap('maneta', -this.voltes * Math.PI * 2, this.ma ? 5.2 : 8.8); this.angles.cap = -this.angles.maneta / 8; this.posa();
     if (this.raig) this.raig.visible = this.raja;
     const c = (m: THREE.Mesh, s: string, k: number) => (m.material as THREE.MeshBasicNodeMaterial).color.set(s).multiplyScalar(k);
     c(this.pilot, this.corrent ? '#8dff9a' : this.plena ? '#ffb347' : '#3a1512', this.corrent || this.plena ? 1.8 : 1); c(this.balisa, '#ff4a36', this.corrent && this.t % 1.6 < 0.8 ? 2.5 : 0.25);

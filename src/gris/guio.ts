@@ -719,7 +719,7 @@ export class Guio {
     return (8 - A.falten) / 8;
   }
   private giraPlat() {
-    const A = this.ant; A.voltes++; for (let i = 0; i < 6; i++) despres(() => this.so.cop(1800, 0.03, 0.16), i * 110);
+    const A = this.ant; A.gira(this.bruna); for (let i = 0; i < 6; i++) despres(() => this.so.cop(1800, 0.03, 0.16), 450 + i * 200);      // (l'agafa i la gira)
     if (!A.corrent) { void this.veus.comenta('i-maneta-res'); return; }
     if (!A.falten) void this.connecta(); else if (A.falten <= 3) void this.veus.comenta(({ 3: 'v-plat3', 2: 'v-plat2', 1: 'v-plat1' } as const)[A.falten as 1]); else void this.veus.comenta('i-plat-res');
   }
