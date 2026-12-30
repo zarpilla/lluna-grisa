@@ -539,7 +539,7 @@ export class Bruna {
     this.grup.rotation.set(0, this.rumb, 0);
     this.cos.position.set(0, 0, this.lliure ? this.pesParet * 0.12 : 0);
     this.cos.rotation.x = 0;
-    this.mira(dt, v); this.relaxa(1 - this.pesParet);
+    this.mira(dt, v); this.relaxa(1 - this.pesParet); if (this.qui === 'vet') this.separaBracos(1 - this.pesParet);
     if (this.tram && this.pesGraons > 0.01) this.alsGraons(this.pesGraons, dt); else if (!enGraons) this.tram = null;
     if (this.pesParet > 0.01) { if (this.lliure) this.enfila(this.pesParet); else if (this.esc) this.aLEscala(this.esc.e, this.pesParet); }
     this.peusATerra(dt, v);
@@ -900,6 +900,20 @@ export class Bruna {
     for (const [c, s] of [['L', 1], ['R', -1]] as const) {
       const palma = DIR2.set(Math.cos(this.rumb) * -s, 0, Math.sin(this.rumb) * s), d = this.eix(`${c} Hand`, `${c} Finger2`);
       for (const i of [1, 2, 3, 4]) for (const [a, b, k] of [[`${c} Finger${i}`, `${c} Finger${i}1`, 0.28 + i * 0.05], [`${c} Finger${i}1`, `${c} Finger${i}2`, 0.85 + i * 0.10]] as const) this.apuntaMon(a, b, DIR.copy(d).addScaledVector(palma, k), w * 0.85);
+    }
+  }
+  /** (2026-12-30) Els moviments són d'algú sense cinturó: amb el de la Vet, la bossa i la clau, els avantbraços li entraven fins a 10 cm a la cintura.
+   *  S'obre cada braç des de l'espatlla el just perquè quedi fora d'una el·lipse al voltant dels malucs (les mides, preses del model). */
+  private separaBracos(w: number): void {
+    if (w < 0.01) return; this.grup.updateMatrixWorld(true);
+    const r = this.rumb, davant = new THREE.Vector3(Math.sin(r), 0, Math.cos(r)), P = this.ossos.get('Pelvis')!.getWorldPosition(new THREE.Vector3()), E = new THREE.Vector3(), H = new THREE.Vector3(), X = new THREE.Vector3(), S = THREE.MathUtils.smoothstep;
+    for (const [c, s, ample] of [['L', 1, 0.19], ['R', -1, 0.212]] as const) for (let volta = 0; volta < 2; volta++) {
+      const espatlla = this.ossos.get(`${c} UpperArm`)!.getWorldPosition(A).y; this.ossos.get(`${c} Forearm`)!.getWorldPosition(E); this.ossos.get(`${c} Hand`)!.getWorldPosition(H); let obre = 0;
+      for (let k = 0; k <= 5; k++) {      // del colze als dits
+        X.lerpVectors(E, H, k * 0.25).sub(P); const gruix = Math.max(0.03, 0.058 - k * 0.008), y = X.y, x = s * (X.x * davant.z - X.z * davant.x), z = X.x * davant.x + X.z * davant.z, f = z / (0.14 + gruix); if (Math.abs(f) >= 1) continue;
+        const entra = ((ample + gruix) * Math.sqrt(1 - f * f) - x) * S(y, -0.22, -0.14) * (1 - S(y, 0.13, 0.24)); obre = Math.max(obre, entra / Math.max(0.2, espatlla - P.y - y));
+      }
+      if (obre > 0.002) this.giraMon(`${c} UpperArm`, davant, s * Math.min(0.4, obre) * w);
     }
   }
   /** Gira un os al voltant d'un eix del món (de fora: després de `pas`, per abaixar el cap en una escena). */

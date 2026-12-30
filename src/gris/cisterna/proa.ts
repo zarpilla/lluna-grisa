@@ -42,8 +42,10 @@ const S0 = 2.75, S1 = 16.9, SURT = 1.0;
 const CARA = 0.479, FILTRES = [-37.52, -37.2, -36.88], FY = 1.55, AGULLA = [-36.5, 1.585];
 const BUTAQUES: [number, number][] = [[-41.75, 2.2], [-41.9, 4.05]];
 
+/** L'interruptor dels llums del sostre: a la consola, al costat del tros llis on l'epíleg posa la cosa de la Vet. */
+const LLUM_S = 8.015;
 /** Els llocs de la cabina que fan servir les parts: on posar-se per a la ràdio i la ruta, i on va la mà. */
-export const LLOCS = { radio: V(-36.9, 1.2, 0.95), maRadio: V(-36.5, 1.4, 0.57), ruta: V(-35.5, 1.2, 0.95) };
+export const LLOCS = { radio: V(-36.9, 1.2, 0.95), maRadio: V(-36.5, 1.4, 0.57), ruta: V(-35.5, 1.2, 0.95), llum: davant(LLUM_S, 0.98, 1.1), maLlum: davant(LLUM_S, 0.72, 1.0) };
 
 /** Una partida desada de quan la cabina era una altra: si és on ara hi ha la consola o una butaca, al mig de la sala. */
 export function foraConsola(p: { x: number; z: number }): boolean {
@@ -70,6 +72,10 @@ export function feProa(scene: THREE.Scene, b: Caixes, peca: (scene: THREE.Object
   const agullaSoroll = peca(scene, new THREE.BoxGeometry(0.02, 0.14, 0.01), '#f2e7c9', V(AGULLA[0], AGULLA[1], CARA + 0.015)); agullaSoroll.geometry.translate(0, 0.07, 0);
   const llumRadio = new THREE.PointLight(0x7dffb0, 0, 6, 1.6); llumRadio.position.set(-36.6, 1.4, 1.0); scene.add(llumRadio);
 
+  // ---- L'interruptor dels llums (main.ts): una placa fosca i la tecla, que bascula ----
+  const placaLlum = peca(scene, new THREE.BoxGeometry(0.115, 0.014, 0.19), '#2a2723', V(0, 0, 0)), tecla = peca(scene, new THREE.BoxGeometry(0.072, 0.036, 0.13), toca, V(0, 0, 0));
+  { const g = new THREE.Group(); g.applyMatrix4(new THREE.Matrix4().multiplyMatrices(marc(LLUM_S), new THREE.Matrix4().makeRotationX(0.228)).setPosition(davant(LLUM_S, 0.7, 0.867))); scene.add(g); tecla.position.y = 0.012; g.add(placaLlum, tecla); }
+
   // ---- La pantalla de la ruta: la Grisa, Nimbus, i el punt que puja i baixa (les llançadores de la Kessel) ----
   const pantalla = new THREE.Mesh(new THREE.PlaneGeometry(1.28, 0.64), new THREE.MeshBasicNodeMaterial({ map: pintaRuta() })); pantalla.position.set(-35.5, 1.74, 0.468); pantalla.rotation.x = -0.12; scene.add(pantalla);
   const punt = new THREE.Mesh(new THREE.CircleGeometry(0.0095, 20), new THREE.MeshBasicNodeMaterial({ color: '#ff9632' })); pantalla.add(punt);
@@ -90,7 +96,7 @@ export function feProa(scene: THREE.Scene, b: Caixes, peca: (scene: THREE.Object
   const carrega = async () => { const d = await fetch(fitxer('cisterna/llumets.json')).then((r) => r.json()) as Dades; viu.add(...botons(d.botons, ences), ...pantalles(d.pantalles)); };
   /** Cada fotograma. `sostre`: quanta llum fan els llums del sostre (els botons apagats només es veuen amb aquesta). */
   const pas = (sostre: number) => { ences.value = sostre; const t = performance.now() / 1000; punt.position.set(-0.085, -0.052 + 0.075 * Math.sin(t * 0.55), 0.003); };
-  return { filtre, agullaSoroll, llumRadio, pantalla, fora, llunaA, viu, carrega, pas };
+  return { filtre, agullaSoroll, llumRadio, tecla, pantalla, fora, llunaA, viu, carrega, pas };
 }
 
 function pintaRuta(): THREE.CanvasTexture {

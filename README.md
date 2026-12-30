@@ -399,14 +399,15 @@ les preguntes d'interfon). S'hi arriba amb el botó «Continua amb la Vet» del 
   sense llegir res; jugada de debò, n'hauria de fer uns 70 (guió).
 - **La cabina** (2026-12-30): a la proa, ovalada, amb finestres tot al voltant i la consola en ferradura. `models/proa.py` (el crida `cisterna.py`) en fa la
   closca, la consola, la ràdio, la pantalla de la ruta i les butaques, a l'atles `proa`; la llum de la consola es cou a part i en color (`proa_c.webp`,
-  `extra` a `llum.json`), per això al pròleg, amb els llums del sostre apagats, només il·lumina ella (`art.consola`). `src/gris/cisterna/proa.ts` té la
+  `extra` a `llum.json`), per això, amb els llums del sostre apagats, només il·lumina ella (`art.consola`). La part comença amb la llum encesa; l'interruptor taronja de la
+  consola (acció `llum`, objecte `llum` a `main.ts`) l'apaga, i al cap de 4,5 s la Vet sempre la torna a encendre («No. Millor encesa.»). `src/gris/cisterna/proa.ts` té la
   mateixa planta i les mateixes mides (si es toca una, també l'altra), el que topa, el que es veu a fora, i els botons i les pantalletes que es mouen; on va
   cada un ho escriu `proa.py` a `public/cisterna/llumets.json`. El passadís, la bodega i la sala de la bomba són de `models/buc.py`, amb els mateixos materials:
   cada sala és una secció estirada, i la de la bomba s'acaba en un fons rodó amb la trapa del túnel. L'epíleg hi col·loca les escenes amb `marc(s)` i `davant(s, d, y)`.
 - **L'acabat** (tasca 1411): `models/cisterna.py` fa servir `models/sales.py` (el de la presa) amb els seus materials i llums, i cou
   `public/cisterna/` (`npm run cisterna`; només uns atles, `-- --nomes proa,cantimplora`): la cabina, a part (a dalt), la Cantimplora (verd de vaixell i llum càlida), el túnel (lona i cèrcols) i Nimbus (panells nets i llum freda). Les caixes surten de `models/cisterna.json`, que fa `npx tsx models/caixes-cisterna.mts`
   sense navegador: s'ha de refer si canvien les caixes fixes de `cisterna/sales.ts`. Al joc el posa `AcabatSales` (`presa/acabat.ts`, amb la
-  carpeta `cisterna`). La tecla **G** el compara amb les caixes grises, `?gris` les deixa grises, i al pròleg la llum cuita baixa.
+  carpeta `cisterna`). La tecla **G** el compara amb les caixes grises, `?gris` les deixa grises, i amb els llums de la cabina apagats la llum cuita baixa.
 
 ## Els rètols dels models
 

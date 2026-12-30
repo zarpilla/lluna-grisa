@@ -128,6 +128,16 @@ async function gravacio(): Promise<void> {
 a('moll', () => 'ciMoll', LLOCS.radio, () => e.gravacio && !e.moll, () => { ocupada = true; void veus.diu('ci-m1', 'ci-m2', 'ci-m3', 'ci-m4', 'ci-m5', 'ci-m6', 'ci-m7', 'ci-m8', 'ci-m9').then(() => { e.moll = true; ocupada = false; }); }, 1.6);
 a('ruta', () => 'ciRuta', LLOCS.ruta, () => e.fase === 'cantimplora' && !e.ruta, () => { ocupada = true; void veus.diu('ci-r1', 'ci-r2', 'ci-r3', 'ci-r4').then(() => { e.ruta = true; ocupada = false; }); }, 1.6);
 a('tornada', () => 'ciTornada', LLOCS.ruta, () => e.ruta && !e.tornada, () => { ocupada = true; void veus.diu('ci-t1', 'ci-t2', 'ci-t3').then(() => { e.tornada = true; ocupada = false; }); }, 1.6);
+/** (2026-12-30) L'interruptor de la consola: a les fosques, la cabina es veu amb la llum dels botons i de la Grisa. La Vet sempre la torna a encendre. `fosc`, de 0 a 1; `apagat`, cap on va. */
+const llum = { apagat: false, fosc: 0, quieta: false };
+a('llum', () => 'ciLlum', LLOCS.llum, () => e.fase !== 'proleg', () => { void apagaLlum(); }, 1.3);
+async function apagaLlum(): Promise<void> {
+  ocupada = llum.quieta = true; llum.apagat = true; so.cop(900, 0.05, 0.2); so.cop(120, 0.5, 0.25); await espera(4.5);
+  await veus.diu('ci-llum'); bruna.allarga(LLOCS.maLlum, 'boto'); await espera(MA);
+  // els tubs, en encendre's, fan una pampalluga
+  so.cop(900, 0.05, 0.2); for (const [on, t] of [[1, 0.07], [0, 0.16], [1, 0.05], [0, 0.1]]) { llum.apagat = !on; llum.fosc = on ? 0.35 : 1; so.cop(2100, 0.03, 0.05); await espera(t); }
+  llum.apagat = false; ocupada = llum.quieta = false;
+}
 a('bodega', () => 'ciBodega', V(-18, 1, 3.3), () => e.fase !== 'proleg', () => C('ci-bodega'), 2.5);
 a('placa', () => 'ciPlaca', V(-8.4, 1.4, 0.3), () => true, () => C('ci-placa'), 1.4);
 for (const k of ['acoblament', 'rodet', 'filtre'] as const) {
@@ -277,7 +287,7 @@ let escena: { pos: THREE.Vector3; mira: THREE.Vector3 } | null = null;
 let asseguda = false;
 const muntada: Muntada = { seient: s.cabina.seient, mans: s.cabina.mans, pedals: s.cabina.peus, gir: new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI), w: 1, peu: 0, terra: V(0, 0, 0), talo: [0.35, 0.35] };
 
-// ---- El pròleg: el final de la part 1, des de dalt. A les fosques, amb la llum de la ràdio, i ja es pot caminar ----
+// ---- El pròleg: el final de la part 1, des de dalt. Ja es pot caminar ----
 async function proleg(): Promise<void> {
   await espera(1.2); await veus.diu('i-a4-vet', 'ci-p2'); so.cop(110, 1.2, 0.35); await espera(1.3); await veus.diu('ci-p3');
   await espera(1.8); await veus.diu('ci-p4'); await espera(1); e.fase = 'cantimplora'; await veus.diu('ci-p5');
@@ -405,7 +415,7 @@ const potTocar = (x: Accio) => x.si() && !ocupada && !negre && girant <= 0 && e.
 /** (2026-12-30) On va la mà, quan la cosa no és al punt de l'acció (que és on posar-se per fer-la): sense això, tocava l'aire a mig metre. És 9 cm davant de la superfície: el canell hi va i els dits hi arriben. */
 const MANS: Record<string, THREE.Vector3> = {
   moll: LLOCS.maRadio, placa: V(-8.4, 1.5, 0.12), trapa: V(-0.49, 1, 3.2), roda: LLOCS_T.maRoda, racord: LLOCS_T.maRacord, interfonT: LLOCS_T.maInterfon, firma: LLOCS_T.maFirma, porta3: LLOCS_T.maPorta3, porta0: LLOCS_T.maPorta0, armari: V(101, 1, 1.25), interfon1: V(106.6, 1.35, 4.44),
-  resclosaV: V(RESCLOSES.vestidors, 1.05, 0.2), resclosaM: V(RESCLOSES.magatzem, 1.05, 0.2), quadre: V(124.5, 1.4, 0.22), la6: V(165.5, 1.12, 5.13), control: V(166.5, 0.95, 0.3),
+  llum: LLOCS.maLlum, resclosaV: V(RESCLOSES.vestidors, 1.05, 0.2), resclosaM: V(RESCLOSES.magatzem, 1.05, 0.2), quadre: V(124.5, 1.4, 0.22), la6: V(165.5, 1.12, 5.13), control: V(166.5, 0.95, 0.3),
   ...Object.fromEntries(NAUS.slice(0, 2).map(([x, z, n]) => ['llanc' + n, V(x - 1.02, 1, z + 1.29)])),
 };
 const toca = (id?: string): boolean => {      // (1390) amb la E, la Vet primer s'acosta a l'element (Bruna.acosta); les proves (amb `id`), de seguida
@@ -430,7 +440,8 @@ let purgaNimbus = 0;
 function mou(dt: number): void {
   e.t += dt; girant = Math.max(0, girant - dt);
   // la ràdio, el filtre, la bomba
-  s.llumRadio.intensity = e.fase === 'proleg' ? 3 + Math.sin(ara * 7) * 0.6 : 0.8;
+  s.llumRadio.intensity = 0.8 + llum.fosc * (2.2 + Math.sin(ara * 7) * 0.6);
+  s.proa.tecla.rotation.x = damp(s.proa.tecla.rotation.x, llum.apagat ? 0.16 : -0.16, 25, dt); llum.fosc = damp(llum.fosc, llum.apagat ? 1 : 0, llum.apagat ? 14 : 9, dt);
   s.filtre.forEach((m, i) => { m.rotation.z = damp(m.rotation.z, e.filtre[i] * (Math.PI * 2 / 3), 10, dt); });
   const bones = e.filtre.filter((f, k) => f === FILTRE[k]).length; s.agullaSoroll.rotation.z = damp(s.agullaSoroll.rotation.z, -1.1 + (e.gravacio ? 3 : bones) * 0.75 + (e.gravacio ? 0 : Math.sin(ara * 23) * 0.06), 6, dt);
   const cb = e.fase === 'cantimplora' || e.fase === 'proleg' ? cabal() : 0.5; s.agullaBomba.rotation.z = damp(s.agullaBomba.rotation.z, 1.1 - cb * 2.2, 4, dt);
@@ -505,7 +516,7 @@ await renderer.setAnimationLoop(() => {
   mou(dt); vetReal.posaGrisa(e.granota); recorda?.pas(dt);      // (el disfressa, que es vegi: 1485)
   const t = (...c: string[]) => (c.some((x) => tecles.has(x)) ? 1 : 0);
   let n: Entrada = { z: t('KeyW', 'ArrowUp') - t('KeyS', 'ArrowDown'), x: t('KeyD', 'ArrowRight') - t('KeyA', 'ArrowLeft'), esprint: false, camina: bloqMaj === !!t('ShiftLeft', 'ShiftRight') };
-  const quieta = negre || amagada || girant > 0 || e.fase === 'final' || !!escena;
+  const quieta = negre || amagada || llum.quieta || girant > 0 || e.fase === 'final' || !!escena;
   if (quieta) n = { x: 0, z: 0, esprint: false, camina: true };
   if (lliure.activa) yaw = lliure.rumb(n); else if (!n.x && !n.z) yaw = yawFix;
   let y = yaw; if (prova.va && !quieta) { const d = prova.va.clone().sub(bruna.pos).setY(0); if (d.length() > 0.12) { y = Math.atan2(-d.x, -d.z); n = { x: 0, z: 1, esprint: false, camina: !prova.corre }; } }
@@ -529,11 +540,11 @@ await renderer.setAnimationLoop(() => {
   yawFix = Math.atan2(k.pos.x - mira.x, k.pos.z - mira.z);
   }
   if (frame % 15 === 0) musica.posa(z === 'cabina' || z === 'passadis' || z === 'bodega' || z === 'maquines' ? 'dins' : 'kessel'); musica.actualitza(false);
-  // la llum: el focus la segueix; al túnel, més baix; al pròleg, gairebé res
-  const p = bruna.pos, alt = z === 'manega' ? 2.2 : z === 'hangar' ? 4.8 : 2.9, fosc = e.fase === 'proleg';
+  // la llum: el focus la segueix; al túnel, més baix; amb els llums de la cabina apagats, gairebé res
+  const p = bruna.pos, alt = z === 'manega' ? 2.2 : z === 'hangar' ? 4.8 : 2.9, fosc = z === 'cabina' ? llum.fosc : 0, amb = (ences: number, apagat: number) => ences + (apagat - ences) * fosc;
   focus.position.lerp(V(p.x + 1.1, p.y + alt, clamp(p.z - 0.5, 1, z === 'hangar' ? HANGAR - 1 : 5)), frame < 3 ? 1 : 1 - Math.exp(-dt * 4)); focus.target.position.set(p.x - 0.3, p.y, clamp(p.z - 0.4, 0.8, z === 'hangar' ? HANGAR : 5));
-  focus.intensity = fosc ? 4 : alt > 4 ? 130 : z === 'manega' ? 30 : 52; ambient.intensity = fosc ? 0.08 : z === 'hangar' ? 0.6 : 0.85; for (const l of focusNaus) l.intensity = z === 'hangar' ? 170 : 0; art.forca.value = fosc ? 0.12 : z === 'manega' ? 1.25 : 1; art.consola.value = fosc ? 1.8 : 1; art.tubs.value = fosc ? 0.12 : 1; s.proa.fora.visible = z === 'cabina' || z === 'passadis'; s.proa.viu.visible = p.x < 3; tunel.fora.visible = z === 'manega'; s.proa.pas(art.forca.value);
-  art.peus.value.copy(p); omple.intensity = fosc ? 0 : 14 * lliure.llum; omple.position.copy(camera.position);
+  focus.intensity = amb(alt > 4 ? 130 : z === 'manega' ? 30 : 52, 4); ambient.intensity = amb(z === 'hangar' ? 0.6 : 0.85, 0.08); for (const l of focusNaus) l.intensity = z === 'hangar' ? 170 : 0; art.forca.value = amb(z === 'manega' ? 1.25 : 1, 0.12); art.consola.value = amb(1, 1.8); art.tubs.value = amb(1, 0.12); s.proa.fora.visible = z === 'cabina' || z === 'passadis'; s.proa.viu.visible = p.x < 3; tunel.fora.visible = z === 'manega'; s.proa.pas(art.forca.value);
+  art.peus.value.copy(p); omple.intensity = amb(14 * lliure.llum, 0); omple.position.copy(camera.position);
   // (1672) a l'acoblament i els vestidors, la llum ve del llum de sostre més pròxim, i entremig n'hi ha menys
   if (FONDARIA && !fosc && (z === 'acoblament' || z === 'vestidors')) { const l = llumProper(p); focus.position.lerp(V(l.x, 3.4, 3.1), 1 - Math.exp(-dt * 6)); focus.intensity = 62 * l.k; omple.intensity = 7; ambient.intensity = 0.6; }
   el('foscor').classList.toggle('negre', negre); el('foscor').classList.toggle('fora', !negre);
