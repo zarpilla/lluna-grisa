@@ -24,7 +24,7 @@ import { escalfa } from '../escalfa';
 import { Quadre, Resolucio } from '../quadre';
 import { Acabat } from './acabat';
 import { Camp } from './camp';
-import { EDIFICIS, CANONADES, DIPOSITS, LLOCS, MOLL_IRI, OIDA_Y, PONTS, PORTES, RONDES, R_DIP, SIRENES, TONS, cossos, mursBarana, type Pont } from './formes';
+import { EDIFICIS, CANONADES, DIPOSITS, LLOCS, MANS, MOLL_IRI, OIDA_Y, PONTS, PORTES, RONDES, R_DIP, SIRENES, TONS, cossos, mursBarana, type Pont } from './formes';
 import { Enlairament, ANDANA, GIR } from './enlairament';
 import { Oida } from './oida';
 import { Ronda, carregaRonda } from '../ronda';
@@ -78,19 +78,41 @@ const ara = { ...TEMPS[e.fase] }, tint = new THREE.Color(ara.tint), solBase = ne
 const crida = () => { so.to(520, 520, 0.3, 0.09); despres(() => so.to(390, 390, 0.45, 0.09), 320); };
 // ---- El que es toca ----
 let sonant = false;
-interface Accio { id: string; nom: keyof typeof T.accions; on: THREE.Vector3; abast: number; si: () => boolean; fes: () => void }
-const accions: Accio[] = [], a = (id: string, nom: Accio['nom'], on: THREE.Vector3, si: () => boolean, fes: () => void, abast = 1.7) => accions.push({ id, nom, on, si, fes, abast });
-a('mascareta', 'cfMascareta', LLOCS.mascareta, () => !e.masc, () => { e.masc = true; despres(() => { if (careta) careta.visible = true; if (art) art.visites.visible = false; }, 650); void surt(); });
+interface Accio { id: string; nom: keyof typeof T.accions; on: THREE.Vector3; abast: number; si: () => boolean; fes: () => void; /** on va la mà, si no és a `on` */ ma?: THREE.Vector3 }
+const accions: Accio[] = [], a = (id: string, nom: Accio['nom'], on: THREE.Vector3, si: () => boolean, fes: () => void, abast = 1.7, ma?: THREE.Vector3) => accions.push({ id, nom, on, si, fes, abast, ma });
+a('mascareta', 'cfMascareta', LLOCS.mascareta, () => !e.masc, () => void posaMascareta());
 a('serveis', 'cfEntra', PORTES.serveisO.p.clone().setY(1), () => e.fase === 'calma' && e.masc, () => void passa('vent'), 2);
-a('comptadors', 'cfEntra', PORTES.serveisE.p.clone().setY(1), () => e.fase === 'vent' && e.sir && e.can && e.com, () => void passa('tempesta'), 1.9);
-a('sirenes', 'cfSirenes', LLOCS.sirenes, () => e.fase === 'vent', () => { if (sonant) return; sonant = true; void (async () => { if (!fet.has('sir-r')) { fet.add('sir-r'); await veus.diu('cf-sir-r'); } SIRENES.forEach((_, i) => despres(() => sirena(i), i * 900)); await espera(4.9); sonant = false; if (!e.sir) { e.sir = true; await veus.diu('cf-sir1', 'cf-sir2'); } else C('cf-sir1', 'cf-sir2'); })(); });
-CANONADES.forEach((c, i) => a('canonada' + i, 'cfCanonada', c.toc, () => e.fase === 'vent', () => { so.cop(620, 0.3, 0.6); so.to(310, 290, 1.4, 0.12); void espera(1.3).then(() => { if (!c.lessa) C('cf-ca-no'); else if (!e.can) { e.can = true; L('cf-ca1', 'cf-ca-r', 'cf-ca3', 'cf-ca4'); } else C('cf-ca1', 'cf-ca-r'); }); }, 2.2));
-a('comporta', 'cfComporta', LLOCS.comporta, () => e.fase === 'vent', () => { so.to(220, 160, 1.2, 0.1); void espera(1.6).then(() => { if (e.com) C('cf-co1', 'cf-co-r'); else { e.com = true; L('cf-co-r', 'cf-co1', 'te-a-v'); } }); });
+a('comptadors', 'cfEntraC', PORTES.serveisE.p.clone().setY(1), () => e.fase === 'vent' && e.sir && e.can && e.com, () => void passa('tempesta'), 1.9);
+a('sirenes', 'cfSirenes', LLOCS.sirenes, () => e.fase === 'vent', () => { if (sonant) return; sonant = true; void (async () => { if (!fet.has('sir-r')) { fet.add('sir-r'); await veus.diu('cf-sir-r'); while (e.ocupada) await espera(0.1); if (aPla(bruna.pos, MANS.sirenes) < 1.1) { bruna.allarga(MANS.sirenes, 'boto'); await espera(MA); so.accio('boto'); } } SIRENES.forEach((_, i) => despres(() => sirena(i), i * 900)); await espera(4.9); sonant = false; if (!e.sir) { e.sir = true; await veus.diu('cf-sir1', 'cf-sir2'); } else C('cf-sir1', 'cf-sir2'); })(); }, 1.7, MANS.sirenes);
+CANONADES.forEach((c, i) => a('canonada' + i, 'cfCanonada', c.toc, () => e.fase === 'vent', () => { so.cop(620, 0.3, 0.6); so.to(310, 290, 1.4, 0.12); void espera(1.3).then(() => { if (!c.lessa) C('cf-ca-no'); else if (!e.can) { e.can = true; L('cf-ca1', 'cf-ca-r', 'cf-ca3', 'cf-ca4'); } else C('cf-ca1', 'cf-ca-r'); }); }, 2.2, MANS.canonades[i]));
+a('comporta', 'cfComporta', LLOCS.comporta, () => e.fase === 'vent', () => void giraComporta(), 1.7, MANS.comporta);
 a('pila', 'cfPila', LLOCS.pilaToc, () => e.fase !== 'calma' && !fet.has('pila'), () => un('pila', () => void laPila()), 3.2);
 a('guix', 'cfGuix', LLOCS.guix, () => e.fase !== 'tempesta', () => C('cf-gx'), 2); a('espera', 'cfEspera', LLOCS.caseta.clone().add(V(0, 1.4, -3.2)), () => true, () => C('cf-es'), 1.7); a('caseta', 'cfCaseta', LLOCS.galleda, () => true, () => C('cf-cs'), 1.6); a('micro', 'cfMicro', LLOCS.caseta.clone().add(V(-1.6, 0.5, 1.8)), () => true, () => void elMicro(), 1.7);
 a('guarda4', 'cfGuarda', LLOCS.guarda4.clone().add(V(0, 1, 3.4)), () => true, () => C('cf-g4r', 'cf-g4'), 2.4);
 a('cobert', 'cfCobert', PORTES.cobert.p.clone().setY(1), () => e.fase === 'tempesta', () => void acaba(), 2);
 for (const [n, p] of Object.entries(PONTS) as [Pont, { x: number; z: number }][]) for (const s of [-1, 1]) a('pont-' + n + s, 'cfPont', V(p.x + s * 5, 1, p.z), () => tancats[n], () => C('cf-pont'), 2.6);
+
+/** (1886) La roda de la comporta, a pes de braços; se sent l'aigua quan ja ha girat. */
+async function giraComporta(): Promise<void> {
+  e.ocupada = true; so.to(220, 160, 1.2, 0.1); if (art) await art.volant.gira(bruna, volta += 2.6); else await espera(1.6); e.ocupada = false;
+  if (e.com) C('cf-co1', 'cf-co-r'); else { e.com = true; L('cf-co-r', 'cf-co1', 'te-a-v'); }
+}
+let volta = e.com ? 2.6 : 0; art?.volant.posa(volta);
+/** (1885, 1892) La mascareta: la despenja, se l'enduu a la cara amb la mà, i llavors ja la porta. */
+async function posaMascareta(): Promise<void> {
+  e.masc = true; e.ocupada = true;
+  if (art && careta) {
+    const ma = bruna.os('R_Hand') ?? bruna.os('R Hand'), m = art.peces.mascareta.clone(), f = V(Math.sin(bruna.rumb), 0, Math.cos(bruna.rumb)); art.visites.visible = false; scene.updateMatrixWorld(true);
+    if (ma) { ma.getWorldPosition(m.position).addScaledVector(f, 0.11); m.rotation.y = bruna.rumb + Math.PI; m.scale.set(0.72, 0.64, 0.74).multiplyScalar(bruna.mida); scene.add(m); ma.attach(m); }
+    await espera(0.45);
+    // de la mà a la cara: les dues mans la hi porten, i no apareix posada mentre el braç encara és al quadre
+    const va = async (dura: number, fes: (k: number) => void) => { const t0 = tempsJoc(); for (let t = 0; t < dura; t = (tempsJoc() - t0) / 1000) { fes(THREE.MathUtils.smoothstep(t / dura, 0, 1)); await espera(0.01); } fes(1); };
+    scene.updateMatrixWorld(true); scene.attach(m); const p0 = m.position.clone(), q0 = m.quaternion.clone(), pc = V(), qc = new THREE.Quaternion(), ec = V(), T = bruna.tiba; T.on.copy(p0); T.enrere = 0;
+    await va(0.65, (k) => { careta!.matrixWorld.decompose(pc, qc, ec); m.position.lerpVectors(p0, pc, k); m.quaternion.slerpQuaternions(q0, qc, k); T.on.copy(m.position).addScaledVector(f, 0.05 * k).y -= 0.03; T.w = Math.min(1, k * 4); });
+    m.removeFromParent(); careta.visible = true; await espera(0.25); await va(0.4, (k) => { T.w = 1 - k; });
+  }
+  e.ocupada = false; void surt();
+}
 
 // ---- Les escenes: la càmera deixa la Vet i mira el que cal ----
 /** La E o el clic, quan ningú no parla, passen al pla següent. */
@@ -113,7 +135,7 @@ async function laPila(): Promise<void> {
   bruna.teletransporta(B); bruna.rumb = Math.atan2(f.x, f.z); yaw = Math.atan2(-f.x, -f.z); pitch = -0.15;
   pla.posa([a_(-3.6, 0.7, 1.7), a_(6, 2.5, 0)], [a_(-2.9, 1.1, 1.3), a_(6, 2.2, 0)], 6, 52); await veus.diu('cf-pi1');
   pla.posa([a_(0.05, 1.5, 0.62), a_(1.0, 0.5, 0)], [a_(0.2, 1.36, 0.5), a_(1.02, 0.5, 0)], 7, 46); e.cosa = (await veus.tria('cf-t-cullera', 'cf-t-sabata', 'cf-t-pissarra', 'cf-t-res')) ?? 'cf-t-res';
-  const o = coses[e.cosa.slice(5)]; if (o) { pla.posa([a_(0.7, 0.95, 2.1), a_(0.35, 0.75, 0)], null, 1, 44); bruna.allarga(o.position.clone(), familia('cfPila')); await mira(1.0); so.cop(700, 0.06, 0.2); aLesMans = o; await mira(0.9); }
+  const o = coses[e.cosa.slice(5)]; if (o) { pla.posa([a_(0.7, 0.95, 2.1), a_(0.35, 0.75, 0)], null, 1, 44); bruna.allarga(o.position.clone(), 'agafa'); await espera(MA); so.cop(700, 0.06, 0.2); aLesMans = o; await mira(1.5); }
   mirant = o ? -1 : 0; pla.posa([a_(1.35, 1.52, 0.5), a_(0.05, 1.27, 0)], [a_(1.2, 1.52, 0.42), a_(0.05, 1.3, 0)], 7, 38); await mira(o ? 1.4 : 0.3); await veus.diu('cf-pi2'); mirant = 0; await mira(0.7); await veus.diu('cf-pi3');
   if (o) { mirant = -1; await mira(0.9); o.visible = false; aLesMans = null; } mirant = 0; pla.treu(); e.ocupada = false;
 }
@@ -121,7 +143,8 @@ async function laPila(): Promise<void> {
 async function elMicro(): Promise<void> {
   const nou = !fet.has('micro'), sent = decidit('radio-nivells'), parlada = e.fase === 'tempesta', prem = (s: boolean) => { so.cop(2400, 0.018, 0.22); (pilot.material as THREE.MeshStandardNodeMaterial).emissiveIntensity = s ? 6 : 0; };
   fet.add('micro'); e.ocupada = true;
-  if (nou) { const c = LLOCS.caseta, k = (x: number, y: number, z: number) => c.clone().add(V(x, y, z)); bruna.teletransporta(k(-2.45, 0.05, 1.0)); bruna.rumb = cap_(bruna.pos, EMISSORA); pla.posa([k(-1.25, 0.95, 0.3), k(-1.62, 0.56, 1.8)], [k(-1.42, 0.4, 0.95), k(-1.66, 0.16, 1.8)], 3.4, 36); await mira(2.4); }
+  if (nou) { const c = LLOCS.caseta, k = (x: number, y: number, z: number) => c.clone().add(V(x, y, z)); bruna.teletransporta(k(-1.95, 0.05, 1.2)); bruna.rumb = cap_(bruna.pos, EMISSORA); pla.posa([k(-1.25, 0.95, 0.3), k(-1.62, 0.56, 1.8)], [k(-1.42, 0.4, 0.95), k(-1.66, 0.16, 1.8)], 3.4, 36); await mira(2.4); }
+  if (nou) { bruna.allarga(EMISSORA.clone().add(V(0.175, 0.24, -0.1)), 'agafa'); await espera(MA); }      // (1882) el pilot s'encén quan la mà hi és
   prem(true); so.to(1500, 1350, 0.5, 0.008); await mira(0.8); await veus.diu(sent ? (parlada ? 'cf-mc-rd' : 'cf-mc-r') : parlada ? 'cf-mc-d' : 'cf-mc'); prem(false);
   if (nou && decidit('radio-resposta')) { await mira(0.7); for (let i = 0; i < 2; i++) { prem(true); await mira(0.16); prem(false); await mira(0.3); } await veus.diu('cf-mc-c'); }
   if (nou) pla.treu(); e.ocupada = false;
@@ -221,8 +244,8 @@ const mostraPista = (t: string, s: number) => { el('pista').innerHTML = t; pista
 const pista = (): keyof typeof X.pistes => (!e.masc ? 'mascareta' : e.fase === 'calma' ? 'calma' : e.fase === 'vent' ? (!e.sir ? 'sirenes' : !e.can ? 'canonada' : !e.com ? 'comporta' : 'torna') : 'tempesta');
 const objectiu = (): THREE.Vector3 | null => ({ mascareta: LLOCS.mascareta, calma: PORTES.serveisO.p, sirenes: LLOCS.sirenes, canonada: V(108, 1, -8), comporta: LLOCS.comporta, torna: PORTES.serveisE.p, tempesta: null })[pista()];
 const potTocar = (x: Accio) => x.si() && !e.ocupada && Math.hypot(x.on.x - bruna.pos.x, x.on.z - bruna.pos.z) < x.abast;
-const toca = (id?: string): boolean => { const x = id ? accions.find((k) => k.id === id && potTocar(k)) : accio; if (!x) return false; const dip = x.id.startsWith('dip'), on = dip ? bruna.pos.clone().sub(x.on).setY(0).normalize().multiplyScalar(R_DIP).add(x.on) : x.on, f = familia(x.nom); veus.tocat = x.id;
-  bruna.acosta(on, () => { if (!potTocar(x)) return; so.accio(f); x.fes(); }, id ? 9 : Math.min(0.7, x.abast * 0.5), f); return true; };      // (1882, 1883) s'hi acosta, i `fes` és quan la mà hi arriba
+const toca = (id?: string): boolean => { const x = id ? accions.find((k) => k.id === id && potTocar(k)) : accio; if (!x) return false; const dip = x.id.startsWith('dip'), on = dip ? bruna.pos.clone().sub(x.on).setY(0).normalize().multiplyScalar(R_DIP).add(x.on) : x.ma ?? x.on, f = familia(x.nom); veus.tocat = x.id;
+  bruna.acosta(on, () => { if (!potTocar(x)) return; so.accio(f); x.fes(); }, id ? 9 : x.ma ? 0.55 : Math.min(0.7, x.abast * 0.5), f); return true; };      // (1882, 1883) s'hi acosta, i `fes` és quan la mà hi arriba
 posaControls(() => 'cabal');
 for (const n of ['keydown', 'keyup', 'mousemove'] as const) window.addEventListener(n, (v) => { bloqMaj = v.getModifierState('CapsLock'); });
 window.addEventListener('keydown', (k) => { tecles.add(k.code); if (k.repeat || !engegat) return; if (k.code === 'KeyE' && !(veus.parlant && veus.avanca())) { if (pla.hi) salta = true; else toca(); } if (k.code === 'Enter' && !veus.avanca()) salta = true; const n = /^(?:Digit|Numpad)([1-9])$/.exec(k.code); if (n) veus.numero(Number(n[1])); if (k.code === 'KeyQ' && e.fase !== 'fi') { mostraPista(X.pistes[pista()], 7); marcaFins = tempsJoc() + 12000; } if (k.code === 'KeyR' && e.fase === 'fi') location.reload(); if (k.code === 'Space') k.preventDefault(); });
@@ -263,7 +286,7 @@ function pas(dt: number): void {
   if (e.fase === 'vent' && rafega > 0.8 && !agafada && Math.hypot(bruna.vel.x, bruna.vel.z) > 2) { alMig += dt; if (alMig > 3.5 && e.llum) { e.llum = false; so.cop(3200, 0.12, 0.4); C('cf-llum'); } } else alMig = 0;
   let n: Entrada = { z: t('KeyW', 'ArrowUp') - t('KeyS', 'ArrowDown'), x: t('KeyD', 'ArrowRight') - t('KeyA', 'ArrowLeft'), esprint: false, camina: bloqMaj === !!t('ShiftLeft', 'ShiftRight') }, y = yaw; if (e.ocupada || e.negre) n = { x: 0, z: 0, esprint: false, camina: true };
   else if (prova.va) { const d = prova.va.clone().sub(bruna.pos).setY(0); if (d.length() > 0.4) { y = Math.atan2(-d.x, -d.z); n = { x: 0, z: 1, esprint: false, camina: !prova.corre }; } }
-  if (rafega > 0.4 && !agafada) n.maxim = e.fase === 'tempesta' ? 2.6 : 1.9; bruna.quietaFixa = veus.triant.length > 0; bruna.pas(dt, n, y); mon.timestep = Math.max(dt, 1e-3); mon.step(); pasRondes(dt);
+  if (rafega > 0.4 && !agafada) n.maxim = e.fase === 'tempesta' ? 2.6 : 1.9; bruna.quietaFixa = veus.triant.length > 0; art?.volant.actualitza(dt); bruna.pas(dt, n, y); mon.timestep = Math.max(dt, 1e-3); mon.step(); pasRondes(dt);
   if (e.fase === 'calma' && e.masc && aPla(bruna.pos, LLOCS.compta) < 14) un('compta', () => { so.to(1800, 900, 0.5, 0.05); L('cf-comp1', 'cf-comp2'); });
   // (1726) per què a la vall s'hi respira i aquí no: a la primera sortida per ràdio, caminant, quan ningú no parla i no hi ha res a tocar
   if (e.fase === 'vent' && !e.ocupada && !e.negre && !accio && !veus.parlant && !veus.triant.length && aPla(bruna.pos, LLOCS.sirenes) > 10) un('aire', () => L('cf-ai1', 'cf-ai2', 'cf-ai3', 'cf-ai4'));

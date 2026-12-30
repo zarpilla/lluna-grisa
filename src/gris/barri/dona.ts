@@ -4,7 +4,7 @@
  */
 import * as THREE from 'three/webgpu';
 import RAPIER from '@dimforge/rapier3d-compat';
-import { CAMI, NINXOL, VOLTES, type Fet, type Punt } from './formes';
+import { CAMI, FINESTRA, NINXOL, VOLTES, type Fet, type Punt } from './formes';
 
 /** corrent, la Vet va a 4,2 m/s: si li va al darrere, ella corre un pèl més, el just perquè no l'atrapi */
 export const PAS = 1.4, AFANY = 3.6, FUIG = 5, AVANTATGE = 7, EMPAITA = 5.5, /** m/s², en arrencar a córrer */ ARRENCA = 6, AVISA = 1.5, MIRA = 2.3, /** després d'afanyar-se, s'hi queda més */ VIGILA = 8, GOT = 5, A_TOCAR = 3, ABAST = 26, LLUNY = 21;
@@ -12,6 +12,8 @@ export type Estat = 'camina' | 'avisa' | 'mira' | 'afany' | 'espera' | 'got' | '
 export interface Seguidor { cap: THREE.Vector3; pos: THREE.Vector3; vel: number }
 /** El punt del carrer davant del ninxol. */
 const BOCA = CAMI.find((k) => k.fet === 'ronda')!.p;
+/** (1892) Davant de la finestra on deixa el got: del mig del carrer, a un metre i mig, no hi arribava. */
+const AMPIT = new THREE.Vector3(FINESTRA.x + 0.55, 0, FINESTRA.z);
 const pla = (a: THREE.Vector3, b: THREE.Vector3) => Math.hypot(a.x - b.x, a.z - b.z);
 
 /** Si des de `de`, mirant cap a `rumb`, es veu el cap: a prou poca distància, de cara i sense cap paret ni trasto al mig. */
@@ -34,10 +36,20 @@ export class Dona {
   /** El que passa, perquè la pàgina ho ensenyi: `cantonada` (cap on tira), `vista`, `sent`, i cada fet del camí. */
   constructor(private mon: RAPIER.World, private avisa: (q: 'cantonada' | 'vista' | 'gira' | Fet, on: THREE.Vector3, dir: THREE.Vector3) => void = () => {}) {}
   get dir(): THREE.Vector3 { return new THREE.Vector3(Math.sin(this.capOn), 0, Math.cos(this.capOn)); }
+  /** Cap on té la cara (`dir` és cap on tira). */
+  get dirCara(): THREE.Vector3 { return new THREE.Vector3(Math.sin(this.rumb), 0, Math.cos(this.rumb)); }
   /** Quanta llum fa el fanalet: l'abaixa abans de girar-se. */
   get fanalet(): number { return this.estat === 'avisa' ? 0.25 : this.estat === 'ninxol' ? 0 : 1; }
   get mirant(): boolean { return this.estat === 'mira'; }
-  private posa(e: Estat): void { this.estat = e; this.t = 0; }
+  /** Si ara camina: també quan va cap al ninxol o cap a la finestra. */
+  get camina(): boolean { return this.estat === 'camina' || this.estat === 'afany' || this.anant; }
+  private anant = false;
+  private posa(e: Estat): void { this.estat = e; this.t = 0; this.anant = false; }
+  /** Hi va caminant, de cara, com a molt a `meta` m/s. Cert quan ja hi és. */
+  private vaA(on: THREE.Vector3, meta: number, dt: number): boolean {
+    const v = on.clone().sub(this.pos).setY(0), l = v.length(); this.anant = l > 0.03; if (!this.anant) { this.vel = 0; return true; }
+    this.vel = Math.min(meta, this.vel + ARRENCA * dt); this.pos.addScaledVector(v.divideScalar(l), Math.min(l, this.vel * dt)); this.gira(Math.atan2(v.x, v.z), dt, 10); return false;
+  }
   private gira(cap: number, dt: number, k = 7): void { const d = cap - this.rumb; this.rumb += Math.atan2(Math.sin(d), Math.cos(d)) * (1 - Math.exp(-dt * k)); }
   /** L'han vista: s'afanya, i si pot, canvia de camí. */
   private fuig(): void {
@@ -58,7 +70,7 @@ export class Dona {
     if (this.estat === 'fi') return; this.t += dt; this.calma -= dt; const d = pla(this.pos, s.pos), ull = this.pos.clone().setY(1.5);
     // corre cap a ella? (el que s'hi acosta per segon; córrer a amagar-se no compta)
     const dx = this.abans ? s.pos.x - this.abans.x : 0, dz = this.abans ? s.pos.z - this.abans.z : 0, ap = dt > 0 && Math.hypot(dx, dz) < 1 ? (dx * (this.pos.x - s.pos.x) + dz * (this.pos.z - s.pos.z)) / (Math.max(d, 0.01) * dt) : 0; this.acosta += (ap - this.acosta) * (1 - Math.exp(-dt * 8)); this.abans = s.pos.clone();
-    const empaitada = s.vel > 2.4 && this.acosta > 2, quieta = this.estat === 'avisa' || this.estat === 'mira' || this.estat === 'got' && this.t > 2.4;
+    const empaitada = s.vel > 2.4 && this.acosta > 2, quieta = this.estat === 'avisa' || this.estat === 'mira' || this.estat === 'got' && this.t > 2.8;
     if (empaitada && d < EMPAITA && (quieta || this.estat === 'camina' || this.estat === 'espera') && veuCap(this.mon, ull, this.rumb, s.cap, ABAST, -1)) { this.fuig(); return; }
     // si et veu (o si li vas a sobre)
     if (this.estat !== 'ninxol' && this.estat !== 'afany' && this.calma <= 0) {
@@ -68,8 +80,8 @@ export class Dona {
     switch (this.estat) {
       case 'avisa': if (this.t > AVISA) this.posa('mira'); return;
       case 'mira': this.gira(this.t < (this.vigila ? VIGILA : MIRA) - 0.5 ? this.capOn + Math.PI : this.capOn, dt); if (this.t > (this.vigila ? VIGILA : MIRA)) { this.vigila = false; this.posa('camina'); } return;
-      case 'got': this.gira(-Math.PI / 2, dt); if (this.t > GOT) this.posa('camina'); return;
-      case 'ninxol': this.pos.lerp(NINXOL, 1 - Math.exp(-dt * 3)); this.gira(0, dt); return;
+      case 'got': if (this.vaA(AMPIT, PAS, dt)) this.gira(-Math.PI / 2, dt); if (this.t > GOT) this.posa('camina'); return;
+      case 'ninxol': if (this.vaA(NINXOL, AFANY, dt)) this.gira(0, dt); return;      // (1892) hi va de pressa i, a dins, es gira: abans hi lliscava d'esquena
       case 'espera': if (d < LLUNY - 5) this.posa('camina'); return;
     }
     const k = this.torna ? { p: this.torna } as Punt : this.cami[this.i], v = k.p.clone().sub(this.pos).setY(0), l = v.length(), meta = this.estat === 'afany' ? Math.min(FUIG, Math.max(AFANY, 4.2 + (AVANTATGE - d) * 0.25)) : PAS, vel = this.vel = Math.min(meta, this.vel + ARRENCA * dt); if (this.estat === 'afany' && (this.afanyT -= dt) <= 0 && !(s.vel > 2.4 && d < AVANTATGE + 3)) { this.vigila = true; this.posa('mira'); return; }

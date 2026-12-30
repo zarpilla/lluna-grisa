@@ -4,7 +4,8 @@ import { tancaImatge } from '../textures';
 import { carregaGlb } from '../glb';
 import { texture, uv } from 'three/tsl';
 import type { Camp } from './camp';
-import { CANAL, CANONADES, DIPOSITS, EDIFICIS, LIMIT, LLOCS, PALS, PONTS, PORTES, REIXA, R_DIP, SIRENES, TRASTOS, mursBarana, trams, type Barri, type Pont } from './formes';
+import { Volant } from '../volant';
+import { CANAL, CANONADES, DIPOSITS, EDIFICIS, LIMIT, LLOCS, PALS, PONTS, PORTES, REIXA, R_DIP, SIRENES, TRASTOS, mursBarana, pecaToc, trams, type Barri, type Pont } from './formes';
 import { fitxer } from '../../fitxers';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), UN = V(1, 1, 1), Y = V(0, 1, 0);
@@ -21,7 +22,7 @@ const ATLES: Record<string, string[]> = {
 };
 
 export class Acabat {
-  readonly peces: Record<string, THREE.Mesh> = {}; visites!: THREE.Object3D; private grup = new THREE.Group(); private guarda!: THREE.Group;
+  readonly peces: Record<string, THREE.Mesh> = {}; visites!: THREE.Object3D; /** (1886) la roda de la comporta */ volant!: Volant; private grup = new THREE.Group(); private guarda!: THREE.Group;
   private llum = ['#2cff7a', '#ffb52e', '#ff3322'].map((c) => new THREE.MeshBasicNodeMaterial({ color: c })); private bombetes: THREE.InstancedMesh[] = [];
 
   async carrega(): Promise<void> {
@@ -75,14 +76,14 @@ export class Acabat {
     for (const t of trams(CANAL)) for (const s of [-1, 1]) mur(t.x + Math.sin(t.gir) * s * 3, t.z + Math.cos(t.gir) * s * 3, t.l + 0.3, t.gir + (s < 0 ? Math.PI : 0)); mur(10.7, 98, 26, 0); mur(-2.2, 90, 16, -Math.PI / 2); mur(23.6, 90, 16, Math.PI / 2); mur(2.6, 82, 10, Math.PI); mur(18.7, 82, 10, Math.PI); P('mur_canal', K);
     P('pont', Object.values(PONTS).map((p) => a(p.x, 0, p.z, p.gir))); for (const [n, p] of Object.entries(PONTS) as [Pont, { x: number; z: number; gir: number }][]) { const g = new THREE.Group(); g.position.set(p.x, 1.14, p.z); g.rotation.y = p.gir; for (const s of [-1, 1]) this.posa('tanca_pont', [a(s * 3.2, 0, 0, s * Math.PI / 2)], g); g.visible = false; this.grup.add(g); c.tanques[n] = g; }
     const N: THREE.Matrix4[] = [], Z: THREE.Matrix4[] = []; for (const q of CANONADES) { for (const t of trams(q.punts)) { const n = Math.max(1, Math.round(t.l / 4)); for (let k = 0; k < n; k++) { const u = (k + 0.5) * t.l / n - t.l / 2; N.push(a(t.x + Math.cos(t.gir) * u, 0, t.z - Math.sin(t.gir) * u, t.gir, V(t.l / n / 4, 1, 1))); } } q.punts.slice(1).forEach(([x, z]) => Z.push(a(x, 0, z))); } P('cano', N); P('colze', Z);
-    P('toc', CANONADES.map((q) => { const t = trams(q.punts).map((k) => { const dx = q.toc.x - k.x, dz = q.toc.z - k.z, u = THREE.MathUtils.clamp(dx * Math.cos(k.gir) - dz * Math.sin(k.gir), -k.l / 2, k.l / 2), x = k.x + Math.cos(k.gir) * u, z = k.z - Math.sin(k.gir) * u; return { x, z, d: Math.hypot(x - q.toc.x, z - q.toc.z) }; }).sort((x, y) => x.d - y.d)[0]; return a(t.x, 0, t.z, Math.atan2(q.toc.x - t.x, q.toc.z - t.z)); }));
+    P('toc', CANONADES.map((q) => { const t = pecaToc(q); return a(t.x, 0, t.z, t.gir); }));
     // les baranes, la tanca, els pals i els trastos
     P('barana', mursBarana().map((b) => a(b.x, 0, b.z, b.gir, V(b.l / 4.1, 1, 1)))); { const T: THREE.Matrix4[] = []; for (let x = -LIMIT.x + 3; x < LIMIT.x; x += 6) if (Math.abs(x - 10.7) > 15) T.push(a(x, 0, LIMIT.z1)); for (let z = LIMIT.z0 + 3; z < LIMIT.z1; z += 6) T.push(a(LIMIT.x, 0, z, -Math.PI / 2), a(-LIMIT.x, 0, z, Math.PI / 2)); for (let x = -LIMIT.x + 3; x < LIMIT.x; x += 6) T.push(a(x, 0, LIMIT.z0, 0)); P('tanca', T); }
     P('reixa', [a((REIXA.x0 + REIXA.x1) / 2, 0, REIXA.z)]); P('pal', PALS.map(([x, z, g]) => a(x, 0, z, g))); [3.35, 3.7, 4.05].forEach((y, k) => this.bombetes[k] = P('bombeta', PALS.map(([x, z, g]) => a(x + Math.sin(g) * 0.22, y, z + Math.cos(g) * 0.22, g))) as THREE.InstancedMesh);
     P('bidons', TRASTOS.filter((t) => t.bidons).map((t) => a(t.x, 0, t.z, t.gir))); P('caixes', TRASTOS.filter((t) => !t.bidons).map((t) => a(t.x, 0, t.z, t.gir)));
     // el que es toca i el que es mira (la pila i l'andana de la torre, de models/torre.py: enlairament.ts i main.ts)
     const LL = LLOCS, est = Math.PI / 2; P('caseta', [a(LL.caseta.x, 0, LL.caseta.z)]); P('penjador', [a(-103.88, 0, LL.mascareta.z + 0.72, est)]); this.visites = P('visites', [a(-103.8, 1.2, LL.mascareta.z, est)]);
-    P('quadre', [a(-17.22, 0, LL.sirenes.z, est)]); P('comporta', [a(LL.comporta.x, 0, LL.comporta.z - 0.5)]);
+    P('quadre', [a(-17.22, 0, LL.sirenes.z, est)]); this.volant = new Volant(P('comporta', [a(LL.comporta.x, 0, LL.comporta.z - 0.5)]), { centre: V(0, 1.15, 0.355), eix: V(0, 0, 1), radi: 0.36, dins: (p) => p.z > 0.28 && Math.hypot(p.x, p.y - 1.15) < 0.42 });
     P('torre', [a(LL.torre.x, 0, LL.torre.z, 0.4)]); P('portal', [a(30, 0, 398, Math.PI)]); P('penya', [a(30, 0, 402, Math.PI)]);
     // la Guarda 4, mig colgada
     { const g = this.guarda, l = LL.guarda4; g.traverse((o) => { if (/^flama/.test(o.name)) o.visible = false; if ((o as THREE.Mesh).isMesh) { o.castShadow = o.receiveShadow = true; const q = ((o as THREE.Mesh).material as THREE.MeshStandardMaterial).clone(); q.color.lerp(new THREE.Color('#8d8472'), 0.35); q.emissiveIntensity = 0; q.roughness = Math.max(q.roughness, 0.8); (o as THREE.Mesh).material = q; } }); g.position.set(l.x, 0.05, l.z); g.rotation.set(0.35, 2.6, -0.42); this.grup.add(g); }
