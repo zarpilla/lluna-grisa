@@ -195,8 +195,8 @@ async function crida(): Promise<void> {
 }
 // la porta de Nimbus: el primer cop que parla amb la Kessel. No s'expliquen les coses: el motiu ja l'han dit ells
 a('interfonT', () => 'ciInterfon', LLOCS_T.interfon, () => e.fase === 'manega' && e.crida && !e.motiu, () => void (async () => {
-  ocupada = true; const ok = await pregunta('ci-tu-motiu', ['ci-t-tu-bomba', 'ci-t-tu-firma', 'ci-t-tu-obrin'], 'ci-t-tu-firma');
-  await veus.diu(ok ? 'ci-tu-passi' : 'ci-tu-no'); ocupada = false; if (ok) { e.motiu = true; tunel.porta3.obre = true; so.cop(150, 0.9, 0.4); } else { fet.add('motiu-no'); C('ci-tu-no2'); }
+  ocupada = clavada = true; const ok = await pregunta('ci-tu-motiu', ['ci-t-tu-bomba', 'ci-t-tu-firma', 'ci-t-tu-obrin'], 'ci-t-tu-firma');
+  await veus.diu(ok ? 'ci-tu-passi' : 'ci-tu-no'); ocupada = clavada = false; if (ok) { e.motiu = true; tunel.porta3.obre = true; so.cop(150, 0.9, 0.4); } else { fet.add('motiu-no'); C('ci-tu-no2'); }
 })(), 1.4);
 // a l'altra banda: es signa a la finestreta. Qui compta les visites és la porta, i la dels vestidors no s'obre mentre n'hi ha
 a('firma', () => 'ciFirma', LLOCS_T.firma, () => e.fase === 'manega' && e.entrat && !e.signat, () => void (async () => {
@@ -222,13 +222,13 @@ a('caixa', () => 'ciCaixa', s.caixa.position, () => !e.caixa, () => { e.caixa = 
 a('armari', () => (amagada ? 'ciArmariSurt' : 'ciArmari'), V(101, 1, 1.5), () => e.fase === 'nimbus', () => void ambArmari(), 1.3);
 /** (1890) Primer s'obre la porta; llavors hi entra o en surt, i es torna a tancar. */
 async function ambArmari(): Promise<void> {
-  const entra = !amagada; ocupada = clavada = true; armariObert = ara + 1.3; so.cop(260, 0.3, 0.3); if (entra && sup.t > 10) sup.t = 10;      // (si ja és a la porta, el supervisor no l'enxampa a mig entrar)
+  const entra = !amagada; ocupada = clavada = true; armariObert = ara + 1.3; so.cop(260, 0.3, 0.3); if (entra && sup.t > 9.5) sup.t = 9.5;      // (si ja és a la porta, el supervisor no l'enxampa a mig entrar)
   await espera(0.35); negre = true; await espera(0.9); amagada = entra; bruna.grup.visible = !entra; negre = false; ocupada = clavada = false; if (entra && sup.t >= 0) C('ci-sup-armari');
 }
 // la porta del passadís: el primer interfon
 a('interfon1', () => 'ciInterfon', V(106.6, 1.3, 4.6), () => !e.porta1 && sup.t < 0 && ara > sup.calma && (!e.granota || !e.caixa || (fet.has('sent-porta') && (veus.totCallat || tocant === 'interfon1'))), () => {
   if (!e.granota || !e.caixa) { C(e.granota ? 'ci-d-no2' : 'ci-d-no'); return; }
-  void (async () => { ocupada = true; const ok = await pregunta('ci-d1', ['ci-t-bon', 'ci-t-toca', 'ci-t-41'], 'ci-t-41'); ocupada = false;
+  void (async () => { ocupada = clavada = true; const ok = await pregunta('ci-d1', ['ci-t-bon', 'ci-t-toca', 'ci-t-41'], 'ci-t-41'); ocupada = clavada = false;
     if (ok) { await veus.diu('ci-d-ok'); e.porta1 = true; so.cop(700, 0.2, 0.3); } else supervisor(); })();
 }, 1.2);
 // el magatzem: la vàlvula vella i l'adaptador
@@ -335,7 +335,7 @@ function pista(): keyof typeof T.pistes | null {
   if (sup.t >= 0) return 'ci-sup';
   switch (e.fase) {
     case 'proleg': return null;
-    case 'cantimplora': return !e.gravacio ? (fet.has('filtre') ? 'ci-filtre2' : 'ci-filtre') : !e.moll ? 'ci-moll' : !e.ruta ? 'ci-ruta' : !e.tornada ? 'ci-tornada' : bombaBona() ? 'ci-trapa' : !e.bomba.acoblament ? 'ci-bomba-acob' : e.bomba.rodet ? 'ci-bomba' : 'ci-bomba-tots';
+    case 'cantimplora': return !e.gravacio ? ocupada ? null : (fet.has('filtre') ? 'ci-filtre2' : 'ci-filtre') : !e.moll ? 'ci-moll' : !e.ruta ? 'ci-ruta' : !e.tornada ? 'ci-tornada' : bombaBona() ? 'ci-trapa' : !e.bomba.acoblament ? 'ci-bomba-acob' : e.bomba.rodet ? 'ci-bomba' : 'ci-bomba-tots';
     case 'manega': return !e.unio ? 'ci-manega' : e.unio === 1 ? 'ci-racord' : !e.crida ? null      // (1895: s'esperen que els cridin; i del motiu, res fins que és a l'interfon)
       : !e.motiu ? (fet.has('motiu-no') || bruna.pos.x > 76.4 ? 'ci-motiu' : 'ci-motiu0') : !e.signat ? 'ci-firma' : fet.has('arano') || fet.has('ombra-q') ? 'ci-ombra2' : 'ci-ombra';
     case 'nimbus':
@@ -415,8 +415,8 @@ function arriba(z: Zona): void {
   if (z === 'hangar') un('hangar', () => C('ci-h1'));
   if (z === 'comptadors' && !e.cap && !ocupada && sup.t < 0 && ara > sup.calma && bruna.pos.x > 123 && fet.has('sent-cap') && veus.totCallat) {
     void (async () => {
-      ocupada = true; const ok = await pregunta('ci-c1', ['ci-t-arreglo', 'ci-t-mirava', 'ci-t-manteniment'], 'ci-t-manteniment') && await pregunta('ci-c2', ['ci-t-saps', 'ci-t-quehiha', 'ci-t-exist'], 'ci-t-exist');
-      ocupada = false; if (ok) { e.cap = true; portaCap = Infinity; await veus.diu('ci-c3'); portaCap = ara + 6; } else supervisor();
+      ocupada = clavada = true; const ok = await pregunta('ci-c1', ['ci-t-arreglo', 'ci-t-mirava', 'ci-t-manteniment'], 'ci-t-manteniment') && await pregunta('ci-c2', ['ci-t-saps', 'ci-t-quehiha', 'ci-t-exist'], 'ci-t-exist');
+      ocupada = clavada = false; if (ok) { e.cap = true; portaCap = Infinity; await veus.diu('ci-c3'); portaCap = ara + 6; } else supervisor();
     })();
   }
 }
@@ -450,7 +450,7 @@ const ON_PISTA: Partial<Record<keyof typeof T.pistes, () => THREE.Vector3>> = {
   'ci-escolta': () => V(124.5, 1.3, 0.4), 'ci-quadre': () => V(124.5, 1.3, 0.4), 'ci-control': () => V(166.5, 1.2, 0.8),
 };
 const recorda = Q.has('bot') ? null : new Recordatori({
-  acte: () => (e.fase === 'proleg' || e.fase === 'final' ? null : grupDe(pista())), fita: () => `${e.fase}|${pista()}|${fet.size}|${e.valvula}`, pos: () => bruna.pos, vet: () => true, versio: (id) => (id === 'rc-ccant-on-v' && pista() === 'ci-trapa' || id === 'rc-cnimbus-que-v' && llesta() ? null : id),      // (ni la bomba ni la vàlvula, quan ja ho té fet)
+  acte: () => (e.fase === 'proleg' || e.fase === 'final' ? null : grupDe(pista())), fita: () => `${e.fase}|${pista()}|${fet.size}|${e.valvula}`, pos: () => bruna.pos, vet: () => true, versio: (id) => ((id === 'rc-ccant-on-v' || id === 'rc-ccant-que-v') && pista() === 'ci-trapa' || (id === 'rc-cnimbus-que-v' || id === 'rc-cnimbus-on-v') && llesta() ? null : id),      // (ni la bomba ni la vàlvula, quan ja ho té fet)
  
   objectiu: () => { const p = pista(); return p ? { text: p, on: ON_PISTA[p]?.() ?? null } : null; },
   ocupat: () => ocupada || negre || acabat || !!escena || asseguda || sup.t >= 0 || tempsJoc() < pistaFi || document.body.classList.contains('targeta'),
@@ -491,12 +491,13 @@ function duu(d: Duita, lloc: string, on: THREE.Vector3, gir: number, dt: number)
   if (d.lloc !== lloc) { if (d.lloc) { d.de.copy(d.o.position); d.gir = d.o.rotation.y; d.t = 0; } d.lloc = lloc; }
   d.t = Math.min(1, d.t + dt / 0.45); const k = d.t * d.t * (3 - 2 * d.t), g = d.gir - gir; d.o.position.lerpVectors(d.de, on, k); d.o.rotation.y = gir + Math.atan2(Math.sin(g), Math.cos(g)) * (1 - k);
 }
-/** La caixa: l'agafa amb la dreta i se la passa a l'esquerra per davant, amb les dues mans. `caixaT`, quant fa. */
-let caixaT = 1e9, bones = e.filtre.filter((f, k) => f === FILTRE[k]).length; const PASSA = { de: 0.75, a: 1.5 };
+/** La caixa: l'aixeca del banc amb les dues mans, per davant, i llavors se la queda a l'esquerra. `caixaT`, quant fa que l'ha tocada. */
+let caixaT = 1e9, bones = e.filtre.filter((f, k) => f === FILTRE[k]).length;
 function onCaixa(dt: number): THREE.Vector3 {
-  caixaT += dt; const k = THREE.MathUtils.smoothstep(caixaT, PASSA.de, PASSA.a), t = bruna.tiba; if (caixaT > PASSA.a + 0.3) return puny('L', 0.2);
-  const p = puny('R', 0.2).lerp(puny('L', 0.2), k).add(V(Math.sin(bruna.rumb), 0.2, Math.cos(bruna.rumb)).multiplyScalar(Math.sin(k * Math.PI) * 0.38));
-  t.enrere = 0; t.w = Math.sin(k * Math.PI) ** 0.5; t.on.copy(p).setY(p.y + 0.2); if (k === 1) t.w = 0; return p;
+  caixaT += dt; const t = bruna.tiba, S = THREE.MathUtils.smoothstep; if (caixaT > 1.4) return puny('L', 0.2);
+  const puja = S(caixaT, 0.1, 0.45), ve = S(caixaT, 0.25, 0.75), passa = S(caixaT, 0.8, 1.3), davant = bruna.pos.clone().add(V(Math.sin(bruna.rumb) * 0.45, 0.72, Math.cos(bruna.rumb) * 0.45));
+  const p = CAIXA.clone().lerp(davant, ve).setY(THREE.MathUtils.lerp(CAIXA.y, davant.y, puja)).lerp(puny('L', 0.2), passa);
+  t.enrere = 0; t.w = S(caixaT, 0, 0.12) * (1 - S(caixaT, 0.85, 1.25)); t.on.copy(p).setY(p.y + 0.2); if (caixaT > 1.3) t.w = 0; return p;
 }
 /** On és una cosa que penja del puny per la nansa, que li queda `nansa` metres per sobre. */
 function puny(c: 'L' | 'R', nansa: number): THREE.Vector3 {

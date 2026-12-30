@@ -104,7 +104,7 @@ async function torna(): Promise<void> {
 let desatT = 0, /** la conversa amb el que pinta, que acaba en una tria */ pintant = false;
 function desaAra(): void {
   if (!DESA || fora || !engegat || e.canvia || e.fase === 'fi' || v.estat === 'torna' || ruta.quieta || pintant) return;      // (parlant sí que es desa: volant es parla molt)
-  desaFora('nimbus', { v: 1, e: JSON.parse(JSON.stringify(e)), fet: [...fet], on: { pos: [v.pos.x, v.pos.y, v.pos.z], rumb: cos.rumb } });
+  desaFora('nimbus', { v: 1, e: JSON.parse(JSON.stringify(e)), fet: [...fet], on: { pos: [v.pos.x, v.pos.y, v.pos.z], rumb: cos.rumb, gel: !!v.gel } });
 }
 addEventListener('pagehide', desaAra); document.addEventListener('visibilitychange', () => { if (document.hidden) desaAra(); });
 function acaba(): void {
@@ -160,7 +160,7 @@ function llocs(): void {
   if (aprop(LLOCS.penell, 7)) un('penell', () => L('nf-penell')); if (tocant(LLOCS.mirador, 4, 0.4)) un('mirador', () => L('nf-mirador1', 'nf-mirador2', 'nf-mirador3'));
   if (aprop(LLOCS.cabina, 9)) un('cantimplora', () => L('nf-canti1', 'nf-canti2'));
   if (!e.nit && v.pos.y < -30 && cap.y > 0.3 && Math.hypot(v.pos.x - LLOCS.lletres.x * 0.7, v.pos.z - LLOCS.lletres.z * 0.7) < 38) un('nom', () => L('nf-nom1', 'nf-nom2', 'nf-nom3', 'nf-nom4'));
-  if (!e.nit && aprop(est.pintorPos, 16) && !fet.has('pintor') && veuPintor()) un('pintor', () => void elPintor());
+  if (!e.nit && !ruta.quieta && !veus.triant.length && aprop(est.pintorPos, 16) && !fet.has('pintor') && veuPintor()) un('pintor', () => void elPintor());
   if (e.nit) {
     if (tocant(LLOCS.comptadors.p, 6, 0.8)) un('bondia', () => L('nf-f1', 'nf-f2', 'nf-f3', 'nf-f4', 'nf-f5')); if (tocant(LLOCS.control.p, 6, 0.8) && (!DESA || llegeixCisterna()?.e.quadre)) un('control', () => L('nf-c1', 'nf-c2', 'nf-c3'));
     if (aprop(LLOCS.gelera, 26)) { un('gelera', () => L('nf-gel1')); purgaFins = Math.min(purgaFins, 5); }
@@ -261,7 +261,7 @@ function pinta(dt: number): void {
 (window as any).__nimbus = { pla, laQuatre, elPintor, laBoca, v, e, est, cos, veus, gels, ruta, troba, prova, camera, scene, renderer, bruna, LLOCS, purga, posaNit, comenca, miraCap, fet, pas, pinta, engega: () => { engegat = true; }, info: () => ({ fase: e.fase, estat: v.estat, pos: v.pos.toArray().map((x) => +x.toFixed(1)), vel: +v.vel.length().toFixed(1), prop: +v.proper.d.toFixed(1), dites: veus.dites.length }) };
 
 posaNit(e.fase === 'gel'); comenca(e.nit ? 'magatzem' : 'vestidors'); if (e.fase === 'tornada' && art) art.valvula.visible = false;
-if (PARTIDA?.on) { v.posa(V(...PARTIDA.on.pos)); cos.rumb = PARTIDA.on.rumb; miraCap(V(Math.sin(cos.rumb), 0, Math.cos(cos.rumb))); } cap.copy(LLOCS.vestidors.n); cos.pas(0.02, v, cap); mouCamera(1);
+if (PARTIDA?.on) { v.posa(V(...PARTIDA.on.pos)); cos.rumb = PARTIDA.on.rumb; miraCap(V(Math.sin(cos.rumb), 0, Math.cos(cos.rumb))); if (PARTIDA.on.gel) { const g = new Gel(v.pos.clone().add(V(Math.sin(cos.rumb), 0, Math.cos(cos.rumb)).multiplyScalar(1.02))); gels.push(g); v.agafaGel(g); } } cap.copy(LLOCS.vestidors.n); cos.pas(0.02, v, cap); mouCamera(1);
 await escalfa(renderer, scene, () => quadreGrafic.prepara(), () => quadreGrafic.pinta());
 if (DESA || PART && document.documentElement.dataset.part) await entraFora(renderer.domElement, () => { so.engega(); so.repren(); });
 else { el('estat').textContent = X.clica; await new Promise<void>((r) => addEventListener('pointerdown', () => { so.engega(); void renderer.domElement.requestPointerLock()?.catch?.(() => {}); r(); }, { once: true })); }

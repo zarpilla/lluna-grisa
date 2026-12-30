@@ -134,7 +134,7 @@ export function esborraTerminal(): void { try { localStorage.removeItem(CLAU_TER
 // ---- Per fora: Nimbus (la part 2, el vol amb el vestit) i Cabal (la part 4, el camp de dipòsits), entre sala i sala ----
 /** Una sortida, fins que se'n torna. La cisterna o la terminal, abans d'obrir la porta, hi deixen la fase i es desen elles mateixes ja al lloc on tornaran a entrar. */
 export type Fora = 'nimbus' | 'cabal' | 'barri';
-export interface PartidaFora { v: number; e: Record<string, unknown>; fet: string[]; tancats?: Record<string, boolean>; on?: { pos: V3; rumb: number } }
+export interface PartidaFora { v: number; e: Record<string, unknown>; fet: string[]; tancats?: Record<string, boolean>; on?: { pos: V3; rumb: number; gel?: boolean } }
 export function llegeixFora(z: Fora): PartidaFora | null {
   try { const p = JSON.parse(localStorage.getItem(CLAU_FORA[z]) ?? 'null') as PartidaFora | null; return p && p.v === VERSIO ? p : null; } catch { return null; }
 }
