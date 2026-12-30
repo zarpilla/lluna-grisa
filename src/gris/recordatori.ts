@@ -25,8 +25,8 @@ const GRUPS: Record<string, string[]> = {
   desguas: ['desguasPresa', 'desPalanca', 'desIguala', 'desObre'],
   porta: ['portaPresa', 'portaRoda', 'barcaEscala', 'barcaPuja', 'barca', 'barcaSec'],
   fuig: ['a4Nau', 'a4Casc', 'a4Engega'],
-  nbarca: ['n-ganxo', 'n-estira', 'n-puja'],
-  nrem: ['n-rema', 'n-baixa', 'n-entra', 'n-llanterna', 'n-valvula'],
+  nbarca: ['n-corda', 'n-ganxo', 'n-estira', 'n-puja'],
+  nrem: ['n-rema', 'n-baixa', 'n-entra', 'n-llanterna', 'n-retol', 'n-valvula'],
   // (1622) les parts de la Vet i l'hangar: cada grup hi fa d'acte (tres com a molt cadascun), amb el seu «-q-»
   cfiltre: ['ci-filtre', 'ci-filtre2'], cmoll: ['ci-moll', 'ci-ruta'], ccant: ['ci-bomba', 'ci-tornada', 'ci-trapa'],      // (1874: que se'n va, només quan ja ho ha decidit)
   cmanega: ['ci-manega', 'ci-ombra'],

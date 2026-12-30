@@ -123,10 +123,10 @@ export class Volta {
   /** La gola de l'esquerda: la guarda s'hi atura sola; se li treu l'estabilitzador (E) i es passa a mà. */
   private gola: 'no' | 'para' | 'espera' | 'treu' | 'ma' | 'feta' = 'no';
   /** El camí que van triar, i els semàfors passats en vermell. */
-  private perEsquerda = decidit('esquerda'); private infraccions = decidit('semafor') ? 1 : 0; private sem = [{ t: 0, fet: false }, { t: 0, fet: false }];
+  private perEsquerda = decidit('esquerda'); private infraccions = decidit('semafor') ? 1 : 0; /** (1876) els d'aquesta vegada: en tornar a començar el congost, el primer no és «ha tornat a passar» */ private vermells = 0; private sem = [{ t: 0, fet: false }, { t: 0, fet: false }];
   private pasCongost(dt: number) {
     const v = this.vol, G = v.guarda, s = v.seguent; if (this.fase !== 'va' || s >= B.vall) return;
-    if (s >= FORCA - 2 && !this.vist.has('forca')) { this.vist.add('forca'); void this.veus.diu('vo-c1', 'vo-c2', 'vo-c3', 'vo-c4'); }
+    if (s >= FORCA - 2 && !this.vist.has('forca')) { this.vist.add('forca'); void this.veus.diu('vo-c1', 'vo-c2', 'vo-c3').then(() => { if (!v.branca && this.vol.seguent < FORCA + 2) void this.veus.diu('vo-c4'); }); }
     if (s >= FORCA && s < FORCA + 3) {
       const t = trams(G.pos.x, G.pos.z); if (t.eE < t.eC && t.esquerda < 7.4) v.branca = 2; else if (t.eC < t.eE && t.congost < 17.75) v.branca = 1; else if (s === FORCA && t.congost > 17.75) v.branca = 0;
       if (v.branca === 2) this.pasGola(t.esquerda);
@@ -162,7 +162,7 @@ export class Volta {
         if (!x.verd && q.t > VERMELL[k]) { x.posa(true); this.so.to(660, 990, 0.35, 0.2); if (k) void this.veus.comenta('vo-s9'); }
       } else if (f <= 0) {
         q.fet = true; if (x.verd) return;
-        this.infraccions++; if (this.desa) decideix('semafor'); this.so.to(880, 440, 0.5, 0.25); void this.veus.comenta(...(this.infraccions === 1 ? ['vo-si1', 'vo-si2'] as const : ['vo-si3'] as const));
+        this.infraccions++; this.vermells++; if (this.desa) decideix('semafor'); this.so.to(880, 440, 0.5, 0.25); void this.veus.comenta(...(this.vermells === 1 ? ['vo-si1', 'vo-si2'] as const : ['vo-si3'] as const));
       }
     });
   }

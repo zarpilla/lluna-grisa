@@ -95,7 +95,7 @@ function recull(): Linia[][] {
   if (d('desvia')) r.push(['ep-d-desvia', 'ep-d-desvia2']);      // (1620) la llançadora que va baixar
   if (d('pintor-si')) r.push(['ep-d-pintor-si']); else if (d('pintor-no')) r.push(['ep-d-pintor-no']);      // (2026-12-24) el que pinta la closca de Nimbus
   if (d('aqua-aturada')) r.push(['ep-d-aqua']);
-  if (d('horts')) r.push(['ep-d-horts']); else if (d('carrer')) r.push(['ep-d-carrer']);
+  if (d('horts')) r.push([d('planta') ? 'ep-d-horts' : 'ep-d-horts0']); else if (d('carrer')) r.push(['ep-d-carrer']);
   const tres = r.slice(0, 3);
   if (ombraVista() || Q.has('ombra')) tres.push(d('llibreta') ? ['ep-d-ombra', 'ep-d-ombra2'] : ['ep-d-ombra']);      // (1776) al barri hi passa tothom: no és una decisió, i es diu sempre, a part de les tres
   return tres;

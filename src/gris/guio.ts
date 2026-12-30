@@ -188,6 +188,7 @@ export class Guio {
   /** (1872) Un recordatori que ara no seria cert, o que parlaria del que encara no ha vist: un altre en lloc seu, o cap (null). */
   recordatori(id: string): string | null {
     const v = this.vist, E = this.esc, sap = v.has('portaAula') || v.has('escola') || E.roda || E.oberta;
+    if (id === 'rc-nbarca-on-i') return this.p3?.vist.has('frega') ? id : null;
     if (id === 'rc-valvula-on-i') return v.has('gota') ? id : 'rc-valvula-on0-i';
     if (id === 'rc-escola-on-i') return sap ? id : null;
     if (id === 'rc-escola-on-v') return sap ? null : id;
@@ -398,7 +399,7 @@ export class Guio {
     a('pintada', 'pintada', poble.pintada.centre, 'fora', () => this.fase !== 'negada', () => this.veu('pintada', 'i-pintada', ...(this.vist.has('connectada') && this.radio ? ['v-pintada' as const] : [])), 3, [1.3, 0.55, 0.08], poble.girs.botiga);
     a('gota', 'gota', poble.aixeta, 'fora', () => !this.sobre.has('bona'), () => this.veu('gota', 'i-gota'), 2, [0.25, 0.3, 0.4]);
     this.fePresa(a); this.feDesguas(a); this.feAntena(a); this.feRacons(a);
-    const bi = this.bici; a('bici', 'bici', bi.on, 'fora', () => !bi.muntada && this.bruna.estat === 'terra', () => { bi.puja(); if (!this.vist.has('bici')) { this.vist.add('bici'); if (!this.veus.parlant) void this.veus.comenta('i-bici'); } }, 2.0, [0.3, 0.55, 0.95], 0, bi.centre); this.caixaBici = this.accions.at(-1)!.caixa; this.accions.at(-1)!.lloc = () => bi.lloc();      // (abast 2: aparcada en un pendent, l'Iri, més avall, en queda més lluny; 1584)
+    const bi = this.bici; a('bici', 'bici', bi.on, 'fora', () => !bi.muntada && this.bruna.estat === 'terra', () => { bi.puja(); if (this.desa) decideix('bici'); if (!this.vist.has('bici')) { this.vist.add('bici'); if (!this.veus.parlant) void this.veus.comenta('i-bici'); } }, 2.0, [0.3, 0.55, 0.95], 0, bi.centre); this.caixaBici = this.accions.at(-1)!.caixa; this.accions.at(-1)!.lloc = () => bi.lloc();      // (abast 2: aparcada en un pendent, l'Iri, més avall, en queda més lluny; 1584)
     a('biciBaixa', 'biciBaixa', bi.on, 'fora', () => bi.muntada, () => bi.baixa(), 3);
     // «La Puntual» (barca.ts, 1395): s'avara (dels cavallets, o si l'aigua l'ha deixada en sec), s'hi puja i se'n baixa on hi ha terra a tocar
     const ba = this.barca, marcaBarca = () => { this.accions.at(-1)!.caixa = this.caixaBarca; };
@@ -500,7 +501,7 @@ export class Guio {
     // mentre baixa (1394): les marques de la paret, des de la barana, i el rètol del camí, al fang
     const nivell = () => this.atm.aigua.value as number;
     a('marques', 'marques', aPresa(-2.1, DALT + 1.05, 4.7), 'fora', () => this.fase === 'porta' && nivell() < 10.5, () => void (async () => {
-      if (this.vist.has('marques')) { this.veu('marques2', 'i-marques3'); return; }
+      if (this.vist.has('marques')) { if (this.desa) decideix('previst'); this.veu('marques2', 'i-marques3'); return; }
       this.vist.add('marques'); this.vista = { pos: aPresa(2.5, 9, 30), a: aPresa(-2.4, Math.max(5, nivell() + 1.5), 4) };
       await this.veus.diu('i-marques', 'v-marques', 'i-marques2', 'v-marques2'); this.vista = null; if (this.desa) decideix('marques');
     })(), 2, [1.0, 0.5, 0.3], GIR_PRESA);
@@ -722,7 +723,7 @@ export class Guio {
     a('rodaAulaT', 'rodaAulaT', ES.volant, 'fora', () => fora() && E.roda && E.aigua > 0, () => roda(false), 2.0, [0.24, 0.12, 0.24], G);
     for (const k of ['carrer', 'horts'] as const) for (const puja of [true, false])
       a(k + (puja ? 'Puja' : 'Baixa'), k === 'carrer' ? (puja ? 'compPuja' : 'compBaixa') : puja ? 'compPujaH' : 'compBaixaH', ES[k], 'fora', () => fora() && E.comporta[k] !== puja, () => { E.comporta[k] = puja; this.so.cop(240, 0.35, 0.4); if (E.roda) this.parlaAigua(); else if (k === 'horts' && puja) this.veu('compHorts', 'i-comp-horts'); else if (k === 'carrer' && !puja) this.veu('compCarrer', 'i-comp-carrer'); }, 1.5, k === 'carrer' ? [0.3, 0.5, 0.1] : [0.1, 0.5, 0.3], G);
-    a('planta', 'planta', ES.planta, 'fora', () => true, () => this.veu('planta', ...(E.alsHorts > 0.5 ? ['i-planta3'] as const : ['i-planta', 'i-planta2'] as const)), 1.9, [0.4, 0.6, 0.4], G);
+    a('planta', 'planta', ES.planta, 'fora', () => true, () => { if (this.desa) decideix('planta'); this.veu('planta', ...(E.alsHorts > 0.5 ? ['i-planta3'] as const : ['i-planta', 'i-planta2'] as const)); }, 1.9, [0.4, 0.6, 0.4], G);
     a('pissarra', 'pissarra', ES.pissarra, 'fora', dins, () => this.veu('pissarra', 'i-pissarra', 'i-pissarra2', 'i-pissarra3'), 2.9, [0.1, 0.75, 2.1], G);
     a('marcaAula', 'marcaAula', ES.marca, 'fora', dins, () => this.veu('marcaAula', 'i-marca', 'i-marca2', 'i-marca3'), 2.2, [1.7, 0.2, 0.06], G);
   }

@@ -282,7 +282,7 @@ export class Negada {
     { const on = this.l.poble.aixeta.clone().setY(N + 0.05), m = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.03, 0.22), new THREE.MeshStandardNodeMaterial({ color: new THREE.Color('#d9cfb8'), roughness: 0.9 }));
       m.position.copy(on); m.visible = !decidit('llibreta'); this.escena.add(m); this.llibreta = m;
       a('n-llibreta', 'nLlibreta', on, () => this.pas === 'rem' && m.visible && lliure(), () => { m.visible = false; this.so.cop(900, 0.1, 0.15); if (!PROVA_BOT) decideix('llibreta'); void this.veus.comenta('n-i-llibreta', 'n-i-llibreta2'); }, 2.4); }
-    a('n-retol', 'nRetol', RETOL_BOIA.clone(), () => this.pas === 'rem' && !this.barca.muntada, () => void this.veus.comenta('n-retol'), 2.0, [0.45, 0.25, 0.05], GIR_RETOL_BOIA);
+    a('n-retol', 'nRetol', RETOL_BOIA.clone(), () => this.pas === 'rem' && !this.barca.muntada, () => { this.vist.add('retol'); void this.veus.comenta('n-retol'); }, 2.0, [0.45, 0.25, 0.05], GIR_RETOL_BOIA);
     a('n-valvula', 'nValvula', BOIA.clone().addScaledVector(DOC_DIR, BOIA_R - 0.95).setY(N + 0.75), () => this.pas === 'rem' && !this.barca.muntada && lliure() && this.purga !== 'oberta', () => this.giraValvula(), 1.6);      // (1605) amb l'escotilla oberta, la E és per entrar
     a('n-entra', 'nEntra', ESCOTILLA.clone(), () => this.pas === 'rem' && this.purga === 'oberta' && !this.barca.muntada && !this.ocupat, () => void this.entra(), 3.4, [0.55, 0.6, 0.1]);
     // a dins de la cambra de bombes: el que hi ha (són les peces de la part 5)
@@ -330,7 +330,7 @@ export class Negada {
     this.ocupat = true; this.g.foscor = 0.1; this.bruna.teletransporta(aEscola(-0.5, 4.35, 0.5)); this.bruna.rumb = GIR_ESCOLA;
     await espera(3); await this.veus.diu('n-i-nit'); await espera(2.2); await this.veus.diu('n-i-ja'); await espera(0.8); await this.veus.diu('n-i-ja2'); await espera(1.5);
     // la decisió de l'escola (part 1): cap on va deixar anar l'aigua de l'aula
-    if (decidit('horts')) { await this.veus.diu('n-i-horts'); await espera(1); } else if (decidit('carrer')) { await this.veus.diu('n-i-carrer'); await espera(1); }
+    if (decidit('horts')) { await this.veus.diu(decidit('planta') ? 'n-i-horts' : 'n-i-horts0'); await espera(1); } else if (decidit('carrer')) { await this.veus.diu('n-i-carrer'); await espera(1); }
     if (!this.casc) await this.veus.diu('n-i-fosc');
     this.ocupat = false;
     while (!this.casc) await espera(0.2);
@@ -398,14 +398,14 @@ export class Negada {
   get tramsFets(): Record<string, number> { return this.trams; }
 
   /** (1685) De nit no hi ha res més a fer que encendre el llum: es diu amb un rètol, com la E, fins que és encès. */
-  get demanaLlum(): boolean { return this.pas === 'nit' && !this.ocupat && !this.casc; }
+  get demanaLlum(): boolean { return this.pas === 'nit' && !this.ocupat && !this.casc && this.g.foscor < 0.7; }
   /** La tecla L: el llum del casc. */
   tecla(): void { this.casc = !this.casc; this.so.cop(1400, 0.04, 0.15); }
 
   // ---- La guarda que beu ----
   /** Quan la guarda beu, el que fa amb la vàlvula de la boia. */
   private reaccio() {
-    if (this.valvula === 2 && this.estat === 'beu') { this.purga = 'no'; this.escotilla.visible = false; void this.avis('n-g-suspesa'); this.estat = 'marxa'; this.estatT = 0; return; }
+    if (this.valvula === 2 && this.estat === 'beu') { this.vist.add('suspesa'); this.purga = 'no'; this.escotilla.visible = false; void this.avis('n-g-suspesa'); this.estat = 'marxa'; this.estatT = 0; return; }
     if (this.valvula === 1 && this.purga === 'no') { this.purga = 'avisa'; this.purgaT = 0; }
     if (this.valvula === 0 && this.purga === 'avisa') this.purga = 'no';
   }
@@ -434,7 +434,7 @@ export class Negada {
       this.llAngle += dt * (Math.PI * 2 / 8); const on = BOIA.clone().add(V(Math.sin(this.llAngle) * 7, 0, Math.cos(this.llAngle) * 7)).setY(N); const ull = DOC.clone().setY(DOC.y + 0.6);
       this.llanterna.intensity = 260; this.llanterna.position.copy(ull); this.llanterna.target.position.copy(on); this.conLl.visible = true; this.conLl.position.copy(ull); this.conLl.lookAt(on);
       // la purga: si l'aigua hi arriba a raig fluix, es creu embussada i obre l'escotilla de la cambra de bombes uns segons
-      if (this.purga === 'avisa') { this.purgaT += dt; if (this.purgaT > R.purga) { this.purga = 'oberta'; this.purgaT = 0; this.escotilla.visible = true; this.escotilla.position.copy(ESCOTILLA).setY(ESCOTILLA.y + 1.3); void this.avis('n-g-purga').then(() => { if (this.purga === 'oberta' && !this.ocupat) void this.veus.comenta('n-i-escotilla-oberta'); }); } }
+      if (this.purga === 'avisa') { this.purgaT += dt; if (this.purgaT > R.purga) { this.purga = 'oberta'; this.purgaT = 0; this.escotilla.visible = true; this.escotilla.position.copy(ESCOTILLA).setY(ESCOTILLA.y + 1.3); void this.avis('n-g-purga').then(() => { if (this.purga === 'oberta' && !this.ocupat && this.bruna.pos.distanceTo(BOIA) < 14) void this.veus.comenta('n-i-escotilla-oberta'); }); } }
       if (this.purga === 'oberta') { this.purgaT += dt; if (this.purgaT > R.oberta && !this.ocupat) { this.purga = 'feta'; this.escotilla.visible = false; void this.avis('n-g-purgafeta'); } }
       if (this.estatT > R.beu * (this.valvula === 1 ? 1.6 : 1) && this.purga !== 'oberta' && this.purga !== 'avisa' && !this.ocupat) { this.estat = 'marxa'; this.estatT = 0; this.purga = 'no'; }
     }
@@ -511,7 +511,7 @@ export class Negada {
     else {
       // (1818) la bici pot haver quedat contra una paret: la primera banda per on no hi ha res
       const d = V(b.x - p.x, 0, b.z - p.z).setLength(2.2), de = p.clone().setY(p.y + 1.2), gir = [0, 0.7, -0.7, 1.4, -1.4, 2.2, -2.2, Math.PI].find((g) => { const q = d.clone().applyAxisAngle(V(0, 1, 0), g).normalize(); return !this.mon.castRay(new RAPIER.Ray(de, q), 2.5, true, RAPIER.QueryFilterFlags.EXCLUDE_KINEMATIC); });
-      d.applyAxisAngle(V(0, 1, 0), gir ?? 0); pos = p.clone().add(d).setY(Math.min(sota, p.y + 0.9)); a = p.clone().setY(p.y + 0.3); linia = 'n-i-c-bici'; }
+      d.applyAxisAngle(V(0, 1, 0), gir ?? 0); pos = p.clone().add(d).setY(Math.min(sota, p.y + 0.9)); a = p.clone().setY(p.y + 0.3); linia = decidit('bici') ? 'n-i-c-bici' : 'n-i-c-bici0'; }
     this.g.vista = { pos, a, fov: 55 }; this.vel.position.copy(pos); this.vel.visible = true;
     await Promise.all([espera(4.2), this.veus.diu(linia)]);
     this.g.vista = null; this.vel.visible = false; this.ocupat = false;
@@ -531,7 +531,7 @@ export class Negada {
     if (this.pas !== 'rem') return;
     // les marques de la presa, i l'antena desconnectada
     const p = dePresa(b.x, b.z);
-    if (!this.vist.has('marca') && p.llac < 18 && Math.abs(p.llarg - 14) < 25) { this.vist.add('marca'); void this.veus.comenta('n-i-marca'); }
+    if (!this.vist.has('marca') && p.llac < 18 && Math.abs(p.llarg - 14) < 25) { this.vist.add('marca'); void this.veus.comenta(decidit('previst') ? 'n-i-marca' : 'n-i-marca0'); }
     const ant = aPresa(37.7, 0, 8); if (!this.vist.has('antena') && Math.hypot(b.x - ant.x, b.z - ant.z) < 11) { this.vist.add('antena'); void this.veus.comenta('n-i-antena'); }
     void dt;
   }
@@ -548,7 +548,7 @@ export class Negada {
     const c0 = XEMENEIA.clone().setY(XEMENEIA.y + 1.0), c1 = this.barca.on.clone().setY(N + 0.4), mig = this.ganxo ? GANXO.clone().setY(GANXO.y + 0.15) : null;
     const tram = (o: THREE.Mesh, a: THREE.Vector3, z: THREE.Vector3) => { o.position.copy(a).lerp(z, 0.5); o.scale.y = a.distanceTo(z); o.quaternion.setFromUnitVectors(V(0, 1, 0), z.clone().sub(a).normalize()); };
     this.corda.visible = this.pas === 'barca' || this.pas === 'nit'; this.corda2.visible = this.corda.visible && !!mig; tram(this.corda, c0, mig ?? c1); if (mig) tram(this.corda2, mig, c1);      // (i del ganxo a la barca, que abans no es veia)
-    if (this.pas === 'barca' && this.barca.muntada) { this.acaba('barca'); this.pas = 'rem'; void this.veus.diu('n-i-bondia', 'n-i-sota').then(() => { this.vist.add('bondia'); void (VISTA ? this.avis('n-k-vista') : Promise.resolve()).then(() => this.veus.comenta('n-i-focus')); }); }      // (si l'ombra de la caseta la va veure a la part 1, la Kessel ho recorda i el focus va més de pressa)
+    if (this.pas === 'barca' && this.barca.muntada) { this.acaba('barca'); this.pas = 'rem'; void this.veus.diu('n-i-bondia', 'n-i-sota').then(() => { this.vist.add('bondia'); void (VISTA ? this.avis('n-k-vista') : Promise.resolve()).then(() => espera(8)).then(() => { if (this.pas === 'rem' && !this.alFocus && !this.veus.parlant) void this.veus.comenta('n-i-focus'); }); }); }      // (1876: que el focus va i ve, quan ja l'ha vist passar)      // (si l'ombra de la caseta la va veure a la part 1, la Kessel ho recorda i el focus va més de pressa)
     if (this.pas === 'vol') return; this.recollida(dt); this.escombra(dt); if (this.pas === 'rem' || this.pas === 'barca') this.mira(dt);
     // de la boia estant: si la llanterna la troba mentre l'escotilla és oberta
     if (this.purga === 'oberta' && !this.ocupat && this.llanternaHiMira && !this.barca.muntada && this.bruna.pos.distanceTo(BOIA) < 3 && !this.vist.has('ll-' + Math.floor(this.t / 9))) { this.vist.add('ll-' + Math.floor(this.t / 9)); void this.veus.comenta('n-i-llanterna'); }
@@ -559,17 +559,20 @@ export class Negada {
   pista(): Pista | null {
     const b = this.bruna.pos;
     switch (this.pas) {
-      case 'nit': return this.casc ? { text: 'n-espera', on: null } : { text: 'n-llum', on: null };
+      case 'nit': return this.casc || this.g.foscor >= 0.7 ? { text: 'n-espera', on: null } : { text: 'n-llum', on: null };
       case 'barca':
         if (this.estirades >= 3) return { text: 'n-puja', on: this.barca.on };
-        return this.ganxo ? { text: 'n-estira', on: XEMENEIA.clone().setY(XEMENEIA.y + 0.9) } : { text: 'n-ganxo', on: GANXO };
+        return this.ganxo ? { text: 'n-estira', on: XEMENEIA.clone().setY(XEMENEIA.y + 0.9) } : this.vist.has('frega') ? { text: 'n-ganxo', on: GANXO } : { text: 'n-corda', on: XEMENEIA.clone().setY(XEMENEIA.y + 0.9) };
       case 'rem': {
         if (this.alFocus) return { text: 'n-amaga', on: null };
         if (this.barca.muntada) return { text: Math.hypot(b.x - BOIA.x, b.z - BOIA.z) < 8 ? 'n-baixa' : 'n-rema', on: BOIA.clone().setY(N + 1) };
         if (b.distanceTo(BOIA) > 4) return { text: 'n-rema', on: BOIA.clone().setY(N + 1) };
         if (this.purga === 'oberta') return { text: this.llanternaHiMira ? 'n-llanterna' : 'n-entra', on: ESCOTILLA };
+        if (this.valvula === 2 && !this.vist.has('suspesa')) return { text: 'n-espera-guarda', on: null };
         if (this.valvula === 2) return { text: 'n-tancada', on: BOIA.clone().addScaledVector(DOC_DIR, BOIA_R - 0.95).setY(N + 0.75) };      // (1605) tancada del tot, la guarda no hi beu
-        if (this.estat !== 'beu') return { text: 'n-espera-guarda', on: null };
+        if (this.estat !== 'beu' || this.purga === 'feta') return { text: 'n-espera-guarda', on: null };
+        if (this.purga === 'avisa') return { text: 'n-avisa', on: null };
+        if (!this.vist.has('retol')) return { text: 'n-retol', on: RETOL_BOIA };      // (1876) d'on surt que es purga sola
         return { text: 'n-valvula', on: BOIA.clone().addScaledVector(DOC_DIR, BOIA_R - 0.95).setY(N + 0.75) };
       }
       case 'dins': return { text: 'n-dins', on: null };
