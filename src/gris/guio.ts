@@ -996,12 +996,14 @@ export class Guio {
   private async primera() {
     this.fase = 'conversa'; this.radio = true; this.converses++;
     if (this.converses === 1 && !this.ambCasc) await this.veus.diu('v-hola', 'i-hola', 'v-aterrat', 'i-respira', 'v-respira', 'i-respira2', 'v-que-fa'); else await this.veus.diu((['v-torna-hi', 'v-torna-hi2', 'v-torna-hi3'] as const)[(this.converses - (this.ambCasc ? 1 : 2) + 3) % 3]);      // (que no soni a bucle: 1473)
-    const dit = new Set<string>();
+    const dit = new Set<string>(); let noSap = false;
     while (!(this.vist.has('dit-gira') && this.vist.has('dit-goma'))) {
       const ops = (['gira', 'cremat', 'diposit', 'agulla'] as const).filter((o) => this.vist.has(o) && !dit.has(o) && !this.vist.has('dit-' + (o === 'cremat' ? 'goma' : o)));
-      const r = await this.veus.tria(...ops, 'nose');
+      const r = await this.veus.tria(...ops, ...(noSap ? [] : ['nose' as const]));
       if (!r) { if (this.nauMirada) continue; this.penja(); return; }      // ha mirat una cosa nova: si ja és l'última, torna a oferir les opcions; si no, la deixa fer (1798)
-      if (r === 'nose') { await this.veus.diu('v-no-se'); this.penja(); this.prou = true; return; }
+      // (2026-12-31) si ja ho ha tocat tot, no la torna a enviar a tocar coses: li ho torna a preguntar, sense el «No ho sé». Abans penjava i no tornava fins que l'Iri s'estava ben quieta
+      if (r === 'nose' && this.nauMirada) { noSap = true; await this.veus.diu('v-no-se-tot'); continue; }
+      if (r === 'nose') { await this.veus.diu('v-no-se'); this.penja(); this.prou = !this.nauMirada; return; }
       dit.add(r);
       if (r === 'cremat') {
         await this.veus.diu('v-cremat');

@@ -760,6 +760,7 @@
     "v-torna-hi2": ["vet", "Ja et sento. Digue'm, de pressa."],
     "v-torna-hi3": ["vet", "Altra vegada aquí. Què has vist?"],
     "v-no-se": ["vet", "La meva també, i encara volo. Ves-hi, toca coses i digue-m'ho."],
+    "v-no-se-tot": ["vet", "La mala cara ja me la imagino. Digue'm una cosa que hagis vist."],
     "v-gira": ["vet", "Doncs al motor no li arriba l'aigua. O no n'hi ha, o se'n torna."],
     "v-cremat": ["vet", "De cable o de goma?"],
     "v-goma": ["vet", "Goma. Hi ha una cosa que havia de ser tova i ja no ho és."],
