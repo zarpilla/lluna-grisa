@@ -9,6 +9,8 @@ export const EMBASSAMENT = { x: -50, z: -215, rx: 400, rz: 170, fons: 2 };
 /** L'embarcador: on comença la passera, a la riba, i cap on va (al nord). */
 export const MOLL = { x: 30, z: -157 };
 export const PRESA = { x: 268, z: -242 };
+/** La pila de material de dalt de la presa (models/material.py), en coordenades de la presa: el centre, i quant fa al llarg, cap al llac i d'alt. */
+export const PILA = { x: 10, z: -3.3, w: 1.9, d: 2.6, h: 2.1 };
 /** La casa de la bomba: el centre, i la cara de davant (sud) mira a la plaça. 10 × 7 m, un pis de 3 m i terrat. */
 export const CASA = { x: 20, z: -62, y: TERRA_POBLE + 0.1 };
 /** Els racons, fora de la història (racons.ts), i fins on s'hi ha trepitjat l'herba. */

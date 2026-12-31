@@ -48,7 +48,7 @@ import { aEscola, GIR_ESCOLA } from './escola';
 import { Quadre, Resolucio } from './quadre';
 import { Cami } from './cami-joc';
 import { Desguas, ESCALA_PORTA } from './desguas';
-import { Buidatge } from './buidatge';
+import { Buidatge, foraDeLaPila } from './buidatge';
 import { costatLlac, mascaraRiuada } from './riuada';
 import { GIR_PRESA, dePresa } from './vall';
 import { IriReal } from './iri-real';
@@ -117,7 +117,7 @@ async function main() {
   const zonaIni = INICI ? INICIS[INICI] : undefined;
   const surtPresa = PARTIDA?.fase === 'acte4-inici';           // acaba de sortir de la presa per la caseta (presa/main.ts)
   if (surtPresa) { const p = aPresa(-20.7, 23.3, 3.8); PARTIDA!.iri = { pos: [p.x, p.y, p.z], rumb: GIR_PRESA }; }
-  const on = PARTIDA ? new THREE.Vector3(...PARTIDA.iri.pos).add(new THREE.Vector3(0, 0.05, 0)) : zonaIni ? new THREE.Vector3(zonaIni[0], 0, zonaIni[1]) : INICI === 'poble' ? new THREE.Vector3(POBLE.x - 8, 0, POBLE.z + 22) : INICI === 'casa' ? new THREE.Vector3(CASA.x + 1, 0, CASA.z + 6) : INICI === 'cuina' ? new THREE.Vector3(CASA.x - 0.3, 0, CASA.z + 1.6) : INICI === 'tornada' ? new THREE.Vector3(NAU.x, 0, NAU.z - 24) : new THREE.Vector3(NAU.x + 3.5, 0, NAU.z + 7);
+  const on = PARTIDA ? foraDeLaPila(new THREE.Vector3(...PARTIDA.iri.pos)).add(new THREE.Vector3(0, 0.05, 0)) : zonaIni ? new THREE.Vector3(zonaIni[0], 0, zonaIni[1]) : INICI === 'poble' ? new THREE.Vector3(POBLE.x - 8, 0, POBLE.z + 22) : INICI === 'casa' ? new THREE.Vector3(CASA.x + 1, 0, CASA.z + 6) : INICI === 'cuina' ? new THREE.Vector3(CASA.x - 0.3, 0, CASA.z + 1.6) : INICI === 'tornada' ? new THREE.Vector3(NAU.x, 0, NAU.z - 24) : new THREE.Vector3(NAU.x + 3.5, 0, NAU.z + 7);
   camera.position.set(on.x, 80, on.z); textures.posa(on);          // el que hi ha a prop, ja sencer (1384)
   while (true) {
     ter.actualitza(camera.position, on);
@@ -135,7 +135,7 @@ async function main() {
   const carrer = new Carrer(fora, atm, lloc, renderer); await carrer.inicia();
   const zones = new Zones(fora, carrer.acabat, lloc, fisica, renderer, atm); await zones.inicia((x, z) => ter.alcada(x, z), ter.material.colorNode, cami); lloc.nau.obj = zones.llavor;      // (la que s'enlaira a l'acte 4)
   const bici = new Bici(fisica, bruna); await zones.feBici(bici); fisica.step();
-  if (PARTIDA) bici.aparca(new THREE.Vector3(...PARTIDA.bici.pos), PARTIDA.bici.rumb); else if (Q.has('bici')) bici.aparca(on.clone().add(new THREE.Vector3(1.1, 0, -0.6)), bruna.rumb); else bici.aparca(new THREE.Vector3(CASA.x + 2.75, CASA.y, CASA.z + 4.02), Math.PI / 2);
+  if (PARTIDA) bici.aparca(foraDeLaPila(new THREE.Vector3(...PARTIDA.bici.pos)), PARTIDA.bici.rumb); else if (Q.has('bici')) bici.aparca(on.clone().add(new THREE.Vector3(1.1, 0, -0.6)), bruna.rumb); else bici.aparca(new THREE.Vector3(CASA.x + 2.75, CASA.y, CASA.z + 4.02), Math.PI / 2);
   // l'aigua que surt: per la purga de l'antena, darrere la presa, i pel dipòsit de la nau, falda avall
   zones.antena.raig = feFil([[5.62, 23.82], [6.1, 23.75], [6.6, 23.5], [7.1, 22.9], [7.6, 21.9], [8.1, 20.4], [8.6, 18.2], [9.2, 14.5], [9.7, 10]].map(([d, y]) => { const p = aPresa(37.7, y, -d); return { x: p.x, y: p.y, z: p.z, w: 0.1 }; }), atm, 0.03);
   const aNau = (l: number, k: number) => ({ x: NAU.x + l * Math.cos(SOLC.gir) + k * Math.sin(SOLC.gir), z: NAU.z - l * Math.sin(SOLC.gir) + k * Math.cos(SOLC.gir) }), terra = (l: number, k: number) => { const q = aNau(l, k); return { ...q, y: ter.alcada(q.x, q.z) }; };
@@ -479,7 +479,7 @@ async function main() {
     } else encalla.n = 0;
     // (1612) si tot i així va a parar al fons, entre els contraforts d'aigües avall (un pou sense sortida, 22 m sota la coronació), torna a dalt
     { const q = dePresa(bruna.pos.x, bruna.pos.z); if (!dins && Math.abs(q.llarg) > 7 && Math.abs(q.llarg) < 48 && q.llac < -5.4 && q.llac > -26 && bruna.pos.y < 18) {
-      const on = aPresa(q.llarg, 23.35, -3.4); if (bici.muntada) bici.v = 0; rescata(on, moto.muntada ? () => { moto.pos.copy(on).setY(on.y + 0.45); moto.vel.set(0, 0, 0); } : undefined); } }
+      const on = foraDeLaPila(aPresa(q.llarg, 23.35, -3.4)); if (bici.muntada) bici.v = 0; rescata(on, moto.muntada ? () => { moto.pos.copy(on).setY(on.y + 0.45); moto.vel.set(0, 0, 0); } : undefined); } }
     riuada.visible = guio.riuada;
     const tope = bruna.pos.x > 300 && bruna.pos.z < -330 ? 640 : 560;          // (al congost, l'esllavissada és més enllà)
     if (Math.hypot(bruna.pos.x, bruna.pos.z) > tope && Math.hypot(bruna.pos.x, bruna.pos.z) > Math.hypot(abans.x, abans.z) && !moto.muntada) bruna.teletransporta(abans);   // la vall s'acaba aquí (provisional)

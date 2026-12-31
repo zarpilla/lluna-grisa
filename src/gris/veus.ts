@@ -6,7 +6,7 @@ import { dient } from './boca';
 export type Linia = keyof typeof T.linies;
 export type Tria = keyof typeof T.tries;
 /** (1813) Les que avisen d'un perill: no es poden passar. El moment que fa clicar de nervis és el que feia perdre la instrucció. */
-const PERILL = new Set<Linia>(['i-pas2', 'i-ajup', 'v-ajup', 'pr-torn2', 'pr-torn3', 'pr-timbre2', 'ba-gira', 'ci-sup-armari', 'te-amaga', 'te-sup-v', 'vo-h2', 'v-pe-gira', 'v-pe-peu', 'v-pe-crida']);
+const PERILL = new Set<Linia>(['i-pas2', 'i-ajup', 'v-ajup', 'i-ajup2', 'pr-torn2', 'pr-torn3', 'pr-timbre2', 'ba-gira', 'ci-sup-armari', 'te-amaga', 'te-sup-v', 'vo-h2', 'v-pe-gira', 'v-pe-peu', 'v-pe-crida']);
 const CALLA = 800;      // (ms) el que triga a tornar el rètol de la E quan acaben de parlar
 const el = (id: string) => document.getElementById(id)!;
 

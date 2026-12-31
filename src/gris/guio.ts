@@ -16,6 +16,7 @@ import { MALETA, MESURADOR, RECOLLIDA, CASA, NAU, POBLE, PRESA } from './mides';
 import { GIR_PRESA, aPresa } from './zones';
 import { DALT, ESCALA_AIGUA, MITGES, TOCA_DESGUAS, VEURE_PLACA, type Desguas } from './desguas';
 import type { Buidatge } from './buidatge';
+import { DARRERE_PILA } from './buidatge';
 import { RIUADA, costatLlac } from './riuada';
 import { CAMINS } from './cami';
 /** On el camí arriba a la presa: per baixar-ne a l'acte 4 (cami.ts, el final de TRONC). */
@@ -659,7 +660,7 @@ export class Guio {
       B.fixa = false; B.ombraA(z); while (!B.ombraArribada) await espera(0.1);
       // a cada lloc mira una estona; si veu l'Iri, no se'n va fins que s'amaga
       for (let t = 0; t < (z > 1 ? 0 : 1.6) || (z < 1 && B.veu(this.bruna.pos)); t += 0.1) {
-        B.fixa = B.veu(this.bruna.pos); if (B.fixa) { quieta += 0.1; if (quieta > 1.5 && !avisat) { avisat = true; void this.veus.comenta('i-ajup', 'v-ajup'); } } await espera(0.1);
+        B.fixa = B.veu(this.bruna.pos); if (B.fixa) { quieta += 0.1; if (quieta > 1.5 && !avisat) { avisat = true; void this.veus.comenta('i-ajup', 'v-ajup', 'i-ajup2'); } } await espera(0.1);
       }
     }
     await espera(1.5); B.encen(false); await espera(1); await this.avis('k-avaria'); if (avisat) { void this.veus.comenta('i-perpoc'); if (this.desa) decideix('vista'); }      // (si l'ha vista, a la part 3 el focus la busca més)
@@ -929,7 +930,7 @@ export class Guio {
       case 'salt': return null;
       case 'porta': {
         if (this.vista) return null;
-        if (this.ombra && this.bt.encesa && Math.hypot(p.x - 300, p.z + 215) < 90) return { text: 'amaga', on: aPresa(-21.5, DALT + 0.1, -0.4) };
+        if (this.ombra && this.bt.encesa && Math.hypot(p.x - 300, p.z + 215) < 90) return { text: 'amaga', on: aPresa(DARRERE_PILA.x, DALT + 0.1, DARRERE_PILA.z) };
         if (!this.vist.has('des-fet')) return !this.vist.has('marques') && (this.atm.aigua.value as number) < 10.5 ? { text: 'marques', on: aPresa(-2.1, DALT + 1.05, 4.7) } : { text: 'baixa', on: null };
         // l'escala de la porta s'acaba dins l'aigua: cal la barca (1395)
         // (1603) ja baixada de la barca a l'escala (6,2), amunt; i dalt del replà (6,95), la roda: abans, al peu de l'escala encara deia «remo», i dalt, «amunt»

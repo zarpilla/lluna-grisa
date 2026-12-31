@@ -1,10 +1,11 @@
 /**
  * El que surt mentre el llac baixa (acte 3, tasca 1394): les dates al costat de les marques de nivell de la paret (presa.py, nivells()), el
  * camí empedrat de la riba dreta, que baixava a la vall abans que hi hagués presa i ara s'hi talla, el rètol amb el nom esborrat, i el llum i
- * l'ombra de la finestra de la caseta (la finestra, a finestra.ts). El que passa és a guio.ts; aquí només hi ha les coses.
+ * l'ombra de la finestra de la caseta (la finestra, a finestra.ts), i la pila de material per amagar-se'n. El que passa és a guio.ts; aquí només hi ha les coses.
  */
 import * as THREE from 'three/webgpu';
-import { PRESA } from './mides';
+import { PILA, PRESA } from './mides';
+import { carregaPeces } from './peces';
 import { GIR_PRESA, dePresa } from './vall';
 import { aPresa } from './zones';
 import { T } from './veus';
@@ -17,6 +18,14 @@ const CAMI: [number, number][] = [[90, 40], [80, 45], [72, 50], [64, 55], [56, 5
 const RETOL = { llarg: 66, llac: 58.5 };
 /** La finestra del costat de la caseta que mira al quadre del desguàs (presa.py: caseta a -16,5, 8,5 × 5,2). */
 const FINESTRA = { x: -12.18, y: 24.72, z: -0.4, w: 2.5, h: 1.42 };
+
+/** Darrere de la pila, mirat des de la caseta: on l'Iri no es veu. */
+export const DARRERE_PILA = { x: PILA.x + 2, z: PILA.z };
+/** Una partida desada abans que hi hagués la pila podia tenir l'Iri o la bici allà mateix: surten al costat, al mig del pas. */
+export function foraDeLaPila(p: THREE.Vector3): THREE.Vector3 {
+  const { llarg, llac } = dePresa(p.x, p.z); if (p.y < 21.5 || p.y > 27 || Math.abs(llarg - PILA.x) > PILA.w / 2 + 0.5 || Math.abs(llac - PILA.z) > PILA.d / 2 + 0.5) return p;
+  return aPresa(llarg, p.y, PILA.z + PILA.d / 2 + 1);
+}
 
 export class Buidatge {
   readonly grup = new THREE.Group();
@@ -34,6 +43,7 @@ export class Buidatge {
     // les dates, pintades amb calç al costat de l'escala de nivell, i la ratlla de la més baixa
     for (const [y, t] of MARQUES) { const o = pintat(t, 2.4, 0.62, t === T.retols.llac.previst ? '#d9c9a2' : '#eeeadf'); o.position.set(-1.98, y + 0.36, 4.035); presa.add(o); }
     { const o = new THREE.Mesh(new THREE.PlaneGeometry(9.4, 0.1), new THREE.MeshStandardNodeMaterial({ color: '#cfcabb', roughness: 0.95 })); o.position.set(-5.5, 3.3, 4.03); presa.add(o); }
+    void carregaPeces('material', 'material', ['pila']).then(({ pila }) => { pila.position.set(PILA.x, 23.2, PILA.z); presa.add(pila); });
     // el camí: llambordes, les de baix més colgades de fang (en falten més)
     const pts = CAMI.map(([x, z]) => aPresa(x, 0, z)), rnd = aleatori(7), q: THREE.Matrix4[] = [], col: THREE.Color[] = [];
     const amunt = new THREE.Vector3(0, 1, 0), n = new THREE.Vector3(), pla = new THREE.Quaternion();
@@ -71,8 +81,17 @@ export class Buidatge {
   /** On és l'ombra a la finestra (-1 i 1, les vores; fora d'aquí, no hi és). */
   ombraA(z: number): void { this.ombraFi = z; }
   get ombraArribada(): boolean { return Math.abs(this.ombraZ - this.ombraFi) < 0.05; }
-  /** Si des de la finestra es veu l'Iri: dalt de la coronació, i a l'est de la paret de la caseta (darrere, o a sota de la presa, no). */
-  veu(p: THREE.Vector3): boolean { const { llarg, llac } = dePresa(p.x, p.z); return p.y > 21.5 && Math.abs(llac) < 6 && llarg > FINESTRA.x - 0.1 && llarg < 60; }
+  /** Si des de la finestra es veu l'Iri: dalt de la coronació, i a l'est de la paret de la caseta (al costat, o a sota de la presa, no), i sense la pila al mig. */
+  veu(p: THREE.Vector3): boolean { const { llarg, llac } = dePresa(p.x, p.z); return p.y > 21.5 && Math.abs(llac) < 6 && llarg > FINESTRA.x - 0.1 && llarg < 60 && !this.tapa(llarg, llac); }
+  /** Si la pila talla la línia que va del mig de la finestra a l'Iri. */
+  private tapa(x: number, z: number): boolean {
+    let a = 0, b = 1; const ox = FINESTRA.x, oz = FINESTRA.z;
+    for (const [o, d, c, m] of [[ox, x - ox, PILA.x, PILA.w / 2], [oz, z - oz, PILA.z, PILA.d / 2]]) {
+      if (Math.abs(d) < 1e-6) { if (Math.abs(o - c) > m) return false; continue; }
+      const t0 = (c - m - o) / d, t1 = (c + m - o) / d; a = Math.max(a, Math.min(t0, t1)); b = Math.min(b, Math.max(t0, t1));
+    }
+    return a < b;
+  }
 
   actualitza(dt: number): void {
     this.llumV += THREE.MathUtils.clamp(this.llumA - this.llumV, -dt * 2, dt * 3);

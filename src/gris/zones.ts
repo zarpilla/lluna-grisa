@@ -8,7 +8,7 @@ import { carregaGlb } from './glb';
 import { abs, attribute, cos, max, mix, mx_noise_float, positionWorld, sin, smoothstep, sub, texture, uv, vec2 } from 'three/tsl';
 import type { Acabat } from './acabat';
 import type { Lloc } from './lloc';
-import { CASA, MOLL, NAU, PRESA, SOLC } from './mides';
+import { CASA, MOLL, NAU, PILA, PRESA, SOLC } from './mides';
 import { GIR_PRESA } from './vall';
 import { Antena } from './antena';
 import type { Bici, Peca } from './bici';
@@ -108,6 +108,7 @@ export class Zones {
     solid(0, T - 0.55, 0, 97, 0.55, 10.6); solid(0, T, 4.95, 97, 1.35, 0.35); solid(0, T, -4.95, 97, 1.4, 0.3);      // (1612: la d'avall, més gruixuda i alta, que la bici no la salti)
     solid(-16.5, T, -0.4, 8.5, 4.2, 5.2); solid(-16.5, T + 4.2, -0.4, 9.7, 0.35, 6.6);
     for (const x of [-27.5, -16.5]) solid(x, T, 4.2, 3.9, 1.1, 1.5);
+    solid(PILA.x, T, PILA.z, PILA.w, PILA.h, PILA.d);
     for (const x of [-44, -33, 0, 22, 33, 44]) solid(x, T, 4.4, 0.16, 4.6, 0.16);
     for (const x of [24.2, 30.8]) { for (const z of [-3.2, 3.2]) solid(x, T, z, 0.3, 5, 0.3); solid(x, T, -2.4, 0.3, 1.9, 1.7); }
     // (1550) on el terraplè s'ajunta amb la presa, aigües avall hi ha un estimball de 15 m fins al peu de la presa: una paret (invisible, a tocar de
