@@ -175,7 +175,7 @@ async function acaba(): Promise<void> {
 /** A la partida: la porta torna a la terminal, que ja és desada al lloc on s'entra; aquí s'hi apunta el que s'ha sabut i el temps. */
 let fora = false;
 async function torna(f: Fase): Promise<void> {
-  e.ocupada = true; so.cop(200, 0.8, 0.5); e.negre = true; await espera(1.2); while (veus.parlant) await espera(0.1); fora = true;
+  e.ocupada = true; so.cop(200, 0.8, 0.5); e.negre = true; await espera(1.2); while (!veus.totCallat) await espera(0.1); fora = true;
   if (!DESA) { passaA('surt', segueixProva(`inici=${f === 'vent' ? 'serveis' : f === 'tempesta' ? 'torna4' : 'canal4'}`)); return; }
   const p = llegeixTerminal(); if (p) { const trams = p.e.trams as Record<string, number>; trams.fora = (trams.fora ?? 0) + e.t; if (f === 'tempesta') p.e.sirena = p.e.aigua = true; p.e.llum = e.llum; p.e.pila = fet.has('pila'); desaTerminal(p); }
   if (e.cosa !== 'cf-t-res') for (const c of ['cullera', 'sabata', 'pissarra'] as const) decideix(`cosa-${c}`, e.cosa === `cf-t-${c}`);

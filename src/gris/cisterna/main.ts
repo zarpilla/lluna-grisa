@@ -25,7 +25,7 @@ import { FONS, HANGAR, HANGAR_X, NAUS, RESCLOSES, acabatPeces, feSales, type Pla
 import { LLOCS, foraConsola } from './proa';
 import { ENTRADA, LLOCS_T, TUNEL } from './tunel';
 import { bassals, fondaria, fora, llumProper } from './fondaria';
-import { decideix, desaCisterna, desaFora, desaTemps, esborraCisterna, llegeixCisterna, posaZona } from '../desa';
+import { decideix, desa, desaCisterna, desaFora, desaTemps, esborraCisterna, llegeix, llegeixCisterna, posaZona } from '../desa';
 import { statsTram } from '../estadistiques';
 import { Mirada } from '../mirada';
 import { CameraLliure } from '../camera-lliure';
@@ -564,7 +564,7 @@ function mou(dt: number): void {
 /** El final de la part 2: sense cartell (2026-12-24), es desen els temps per a la taula del final del joc i es passa sola a la part 3 (negada.ts), a la vall: main.ts la comença pel senyal de sessionStorage. */
 function mostraFi(): void {
   for (const id of ['accio', 'pista']) el(id).classList.remove('hi');
-  if (DESA) { desaTemps('cisterna', e.trams as Record<string, number>); esborraCisterna(); }      // (fins aquí no: si es tanca a mig final, es torna a la revisió)
+  if (DESA) { desaTemps('cisterna', e.trams as Record<string, number>); const p = llegeix(); if (p) { p.fase = 'negada-inici'; delete p.p3; desa(p); } esborraCisterna(); }      // (a la partida de la vall ja hi ha que ve la part 3: el senyal de sessionStorage es perd si es tanca mentre carrega) (fins aquí no: si es tanca a mig final, es torna a la revisió)
   try { sessionStorage.setItem('lluna-grisa-negada', '1'); } catch { /* res */ } posaZona('vall'); passaA('negada', location.pathname);
 }
 

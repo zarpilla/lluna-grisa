@@ -79,7 +79,7 @@ const VOLTA = INICI === 'negada-vol', VOL = INICI === 'vol' || VOLTA;
 const DESA = (!Q.get('inici') || P3) && !Q.has('bot') && !VOL;
 if (Q.has('nou')) esborra();
 const PARTIDA = DESA ? llegeix() : null;
-if (P3 && PARTIDA) { PARTIDA.fase = 'negada-inici'; delete PARTIDA.p3; PARTIDA.iri.pos = [aEscola(-0.5, 4.35, 0.5).x, aEscola(-0.5, 4.35, 0.5).y, aEscola(-0.5, 4.35, 0.5).z]; desa(PARTIDA); }      // (1651) desada ja: el senyal de sessionStorage només val un cop, i un F5 o una partida guardada al pròleg tornarien a la fugida
+if (PARTIDA && (P3 || PARTIDA.fase === 'negada-inici')) { PARTIDA.fase = 'negada-inici'; delete PARTIDA.p3; PARTIDA.iri.pos = [aEscola(-0.5, 4.35, 0.5).x, aEscola(-0.5, 4.35, 0.5).y, aEscola(-0.5, 4.35, 0.5).z]; desa(PARTIDA); }      // (1651) desada ja: el senyal de sessionStorage només val un cop, i un F5 o una partida guardada al pròleg tornarien a la fugida
 const el = (id: string) => document.getElementById(id)!;
 const C = (s: string) => new THREE.Color(s);
 const GRIS: Paleta = {
@@ -307,7 +307,7 @@ async function main() {
   let desatT = 0; const desaAra = () => {
     if (!DESA || fi) return; const f = guio.foto(); if (!f) return;
     if (aLAigua(bruna.pos, 0.3) && secaOn.lengthSq() > 0) f.iri.pos = [secaOn.x, secaOn.y, secaOn.z];
-    if (aLAigua(bici.pos, 0.05)) { const [x, y, z] = f.iri.pos; f.bici.pos = [x + 1.1, y, z - 0.6]; }
+    if (!guio.p3 && aLAigua(bici.pos, 0.05)) { const [x, y, z] = f.iri.pos; f.bici.pos = [x + 1.1, y, z - 0.6]; }
     desa(f);
   };
   addEventListener('pagehide', desaAra); document.addEventListener('visibilitychange', () => { if (document.hidden) desaAra(); });

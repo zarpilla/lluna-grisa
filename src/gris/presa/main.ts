@@ -382,7 +382,7 @@ let ara = 0, frame = 0, zonaAra: Zona = zona(bruna.pos), yawFix = 0, yaw = 0, ac
 // ---- L'autosave: cada 2 s i en sortir, només quan no passa res (cap conversa, gàbia en marxa, ombres ni final) ----
 let desatT = 0;
 function desaAra(): void {
-  if (!DESA || acabat || e.final >= 0 || !quieta() && aGabia() || e.gent === 'passen' || mostrant || !veus.totCallat || veus.triant.length || bruna.estat !== 'terra') return;
+  if (!DESA || acabat || e.final >= 0 || !quieta() && aGabia() || e.gent === 'passen' || mostrant || radioDiu || !veus.totCallat || veus.triant.length || bruna.estat !== 'terra') return;
   const b = bruna.pos; desaPresa({ v: 1, e: { ...e, pou: [...e.pou], vidres: [...e.vidres] }, fet: [...fet], iri: { pos: [b.x, b.y, b.z], rumb: bruna.rumb } });
 }
 addEventListener('pagehide', desaAra); document.addEventListener('visibilitychange', () => { if (document.hidden) desaAra(); });

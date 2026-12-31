@@ -183,7 +183,7 @@ async function donaTargeta(): Promise<() => void> {
 /** A la partida: la porta dona a la tempesta. La terminal queda desada amb la targeta i al lloc on s'entrarà després, el canal cobert. */
 let fora = false;
 async function surtACabal(): Promise<void> {
-  e.ocupada = true; so.cop(160, 1, 0.6); e.negre = true; await espera(1.2); while (veus.parlant) await espera(0.1); fora = true;
+  e.ocupada = true; so.cop(160, 1, 0.6); e.negre = true; await espera(1.2); while (!veus.totCallat) await espera(0.1); fora = true;
   if (!DESA) { passaA('surt', segueixProva('cabalfora=tempesta&part')); return; }
   const p = llegeixTerminal(), q = p?.e as { t: number; tTram: number; llum: boolean; pila: boolean; targeta: boolean; fase: string; trams: Record<string, number> } | undefined;
   if (p && q) { statsTram('terminal', 'revisio'); q.trams.revisio = q.t - q.tTram + e.t; q.tTram = q.t; q.targeta = true; q.fase = 'moll'; p.iri = { pos: [62, 0.05, 5], rumb: Math.PI / 2 }; desaTerminal(p); }

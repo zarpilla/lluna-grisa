@@ -393,7 +393,7 @@ export class Guio {
   foto(): Partida | null {
     const p3 = this.p3?.foto(); if (this.p3 && !p3) return null;
     if (this.persec?.activa) return null;      // (a mitja persecució no es desa: si es torna a obrir, torna a sortir de la caseta)
-    if (this.passada?.activa && !this.passada.lluny || this.intro || this.vista || this.negre || this.ombra || this.fase === 'salt' || this.finalT >= 0 || this.aDins || this.acabat || !this.veus.totCallat || this.tallant || this.veus.triant.length || this.barca.muntada || (this.moto?.muntada && (this.moto.enfilant || this.moto.aLAigua || !this.moto.baixada())) || (this.bici.muntada ? this.bici.enfilant : !this.moto?.muntada && this.bruna.estat !== 'terra') || this.xop > 0) return null;
+    if (this.passada?.activa && !this.passada.lluny || this.intro || this.vista || this.negre || this.ombra || this.fase === 'salt' || this.finalT >= 0 || this.aDins || this.acabat || !this.veus.totCallat || this.tallant || this.a4Parla || this.perDir > 0 || this.veus.triant.length || this.barca.muntada || (this.moto?.muntada && (this.moto.enfilant || this.moto.aLAigua || !this.moto.baixada())) || (this.bici.muntada ? this.bici.enfilant : !this.moto?.muntada && this.bruna.estat !== 'terra') || this.xop > 0) return null;
     // (1599) en bici també es desa: la bici on és, i l'Iri a peu al seu costat (els trams en bici són llargs, i un F5 els perdia sencers)
     const iri = this.bici.muntada ? this.bici.costat() : this.moto?.muntada ? this.moto.baixada()! : this.bruna.pos;
     const v = (p: THREE.Vector3): [number, number, number] => [p.x, p.y, p.z], E = this.esc, A = this.ant, D = this.des;
@@ -543,8 +543,8 @@ export class Guio {
     }, 1.9, [0.2, 0.25, 0.12], MESURADOR.gir);
     // (1694) la maleta de l'herba: s'obre, i el que hi ha a dins. Si la torna a mirar i ja ha vist el cartell del punt de recollida, lliga per què és aquí
     a('maleta', 'maleta', R.maleta.on, 'fora', () => this.fase !== 'negada' && !this.vist.has('maleta'), () => {
-      this.so.cop(900, 0.05, 0.2); this.so.to(240, 330, 0.7, 0.03); this.vist.add('maleta'); void (async () => {      // de prop, pel costat on no hi ha l'Iri: si no, ella mateixa ho tapava
-        await espera(0.6); this.vista = R.maleta.vista(this.bruna.pos); await espera(0.7); this.vist.add('maleta-dins'); await this.veus.diu('i-maleta'); await espera(0.4); this.vista = null;
+      this.so.cop(900, 0.05, 0.2); this.so.to(240, 330, 0.7, 0.03); this.vist.add('maleta'); this.perDir++; void (async () => {      // de prop, pel costat on no hi ha l'Iri: si no, ella mateixa ho tapava
+        await espera(0.6); this.vista = R.maleta.vista(this.bruna.pos); await espera(0.7); this.vist.add('maleta-dins'); await this.veus.diu('i-maleta'); await espera(0.4); this.vista = null; this.perDir--;
       })();
     }, 1.8, [0.33, 0.14, 0.24], MALETA.gir);
     a('maletaMira', 'maletaMira', R.maleta.on, 'fora', () => this.fase !== 'negada' && this.vist.has('maleta-dins'), () => this.veu('maleta-altra', this.vist.has('una-maleta') ? 'i-maleta3' : 'i-maleta2'), 1.8, [0.33, 0.14, 0.24], MALETA.gir);
@@ -608,12 +608,12 @@ export class Guio {
   }
   /** S'obre el desguàs: es veu com raja pel darrere i sonen els altaveus. Després el llac triga a baixar, i mentrestant es juga (1394, mentreBaixa). */
   private async buida() {
-    const D = this.des; await D.palanca.estira(this.bruna, 1); this.fase = 'porta'; D.obre(); this.so.to(60, 110, 2.5, 0.25); this.so.cop(120, 1.6, 0.5); await espera(0.9);
+    const D = this.des; await D.palanca.estira(this.bruna, 1); this.fase = 'porta'; this.perDir++; D.obre(); this.so.to(60, 110, 2.5, 0.25); this.so.cop(120, 1.6, 0.5); await espera(0.9);
     this.vista = { pos: aPresa(-17, 9.5, -33), a: aPresa(0, 2.6, -9), llum: 2.4 }; await espera(4.5);
     // de cara a la porta: el llac baixa de pressa mentre dura el pla, i surten els dos llums, el rètol i mitja porta. Així ja se sap on s'ha d'anar
     this.vista = PLA_PORTA.surt; D.depressa = { fins: SURT_PORTA, segons: 12 }; await this.avis('k-perd', 'k-baixi');
     while (D.baixat < SURT_PORTA) await espera(0.1);
-    await this.veus.diu('i-des-surt'); await espera(0.8); D.depressa = null; this.vista = null;
+    await this.veus.diu('i-des-surt'); await espera(0.8); D.depressa = null; this.vista = null; this.perDir--;
   }
   /** Mentre el llac baixa: el camí que surt del fang, l'ombra de la caseta a mig buidar, i quan és gairebé buit, la Vet. */
   private ombra = false; private ombraT = -99;
@@ -693,6 +693,8 @@ export class Guio {
     this.a4Parla = false;
   }
   private a4Parla = false;
+  /** Converses que han de venir després d'una pausa: mentre n'hi ha cap, no es desa. Si no, qui tancava durant la pausa se les perdia (1909). */
+  private perDir = 0;
   /** Cada fotograma de l'acte 4: l'aigua puja, però si l'Iri hi és a dins, no li passa dels genolls (puja quan se'n va). I el que es diu pel camí. */
   private puja(dt: number, zona: Zona) {
     const b = this.bruna.pos, abans = this.nivell4;
@@ -1126,8 +1128,8 @@ export class Guio {
     if (aLaNau) this.finalT = 0; else this.l.raigForca.value = RAIG.ple;
     await this.veus.diu('i-don', 'v-iri', 'i-soroll', 'v-no', this.vist.has('tauler') || this.vist.has('rebut') ? 'i-fora' : 'i-fora0', 'i-nomes'); while (aLaNau && this.finalT < 15) await espera(0.2);
     await espera(1.5);
-    this.acabaTram('tapar'); this.negre = true; await espera(1.2); this.finalT = -1; this.l.raigForca.value = 0.6; this.fase = 'acte3'; await espera(0.4); await this.targeta('desguas'); this.negre = false;
-    await espera(1.2); await this.veus.diu('v-sota', 'i-sota', 'v-sota2', 'i-sota2');
+    this.acabaTram('tapar'); this.negre = true; await espera(1.2); this.finalT = -1; this.l.raigForca.value = 0.6; this.fase = 'acte3'; await espera(0.4); this.perDir++; await this.targeta('desguas'); this.negre = false;
+    await espera(1.2); await this.veus.diu('v-sota', 'i-sota', 'v-sota2', 'i-sota2'); this.perDir--;
   }
 
   // ---- Cada fotograma ----
