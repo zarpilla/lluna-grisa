@@ -137,7 +137,7 @@ def edificis():
     on = peca('edificis', 'moll'); w = 12.4
     caixa((0, 9.7, -.15), (w, 2.6, .3), 'planxes', on, bis=.004); [caixa((s * 5.6, 4.2, -.15), (1.2, 8.4, .3), 'planxes', on, bis=.004) for s in (-1, 1)]; [caixa((s * 4.95, 4.2, .15), (.4, 8.4, .5), 'fosc', on, bis=.03) for s in (-1, 1)]; caixa((0, 8.55, .15), (10.3, .5, .5), 'fosc', on, bis=.03); [caixa((0, .28 + k * .47, -.1), (9.6, .44, .1), 'galva', on, bis=.045) for k in range(18)]
     [caixa((s * 4.95, .6 + k * .5, .41), (.36, .18, .02), 'groc', on, R(.5 * s), bis=.004) for s in (-1, 1) for k in range(6)]; caixa((0, 10.85, .1), (w, .3, .3), 'fosc', on, bis=.02); [caixa((s * 6.06, 5.5, .12), (.28, 11, .26), 'fosc', on, bis=.015) for s in (-1, 1)]; [rev((s * 5.6, 0, .75), [(.16, 0), (.16, .95), (.1, 1.05), (0, 1.07)], 'groc', on, 'y', 14) for s in (-1, 1)]
-    for k in range(5): on = peca('edificis', f'num{k + 1}'); lletra(str(k + 1), (0, 0, 0), 1.9, 'crema', on)
+    for k in range(5): on = peca('edificis', f'num{k + 1}'); lletra(str(k + 2), (0, 0, 0), 1.9, 'crema', on)
     on = peca('edificis', 'sostre'); caixa((0, 0, 0), (1, .3, 1), 'fosc', on, bis=.01)
     on = peca('edificis', 'sirena'); caixa((0, .5, -.2), (.5, 1., .5), 'fosc', on, bis=.04); rev((0, 1.25, -.5), [(.14, 0), (.18, .3), (.24, .6), (.4, .9), (.62, 1.05), (.6, 1.02), (.36, .85), (.1, .5), (0, .45)], 'vermell', on, 'z', 26); caixa((0, 1.25, -.62), (.46, .46, .35), 'ferro', on, bis=.05)
 

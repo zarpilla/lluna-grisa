@@ -28,6 +28,7 @@ import { Camp } from './camp';
 import { EDIFICIS, CANONADES, DIPOSITS, LLOCS, MANS, MOLL_IRI, OIDA_Y, PONTS, PORTES, RONDES, R_DIP, SIRENES, TONS, cossos, mursBarana, type Pont } from './formes';
 import { Enlairament, ANDANA, GIR } from './enlairament';
 import { Oida } from './oida';
+import { Ruta } from './ruta';
 import { Ronda, carregaRonda } from '../ronda';
 import { carregaPeces } from '../peces';
 import { Pla } from '../pla';
@@ -86,7 +87,7 @@ a('mascareta', 'cfMascareta', LLOCS.mascareta, () => !e.masc, () => void posaMas
 a('serveis', 'cfEntra', PORTES.serveisO.p.clone().setY(1), () => e.fase === 'calma' && e.masc, () => void passa('vent'), 2);
 a('comptadors', 'cfEntraC', PORTES.serveisE.p.clone().setY(1), () => e.fase === 'vent' && e.sir && e.can && e.com, () => void passa('tempesta'), 1.9);
 a('sirenes', 'cfSirenes', LLOCS.sirenes, () => e.fase === 'vent' && !sonant, () => { sonant = true; void (async () => { if (!fet.has('sir-r')) { fet.add('sir-r'); await veus.diu('cf-sir-r'); while (e.ocupada) await espera(0.1); if (aPla(bruna.pos, MANS.sirenes) > 1.1) { sonant = false; return; } bruna.allarga(MANS.sirenes, 'boto'); await espera(MA); so.accio('boto'); }      /* (si se n'ha anat, no les toca) */ SIRENES.forEach((_, i) => despres(() => sirena(i), i * 900)); await espera(4.9); while (e.ocupada) await espera(0.2); sonant = false; if (!e.sir) { e.sir = true; await veus.diu('cf-sir1', 'cf-sir2'); } else C('cf-sir1', 'cf-sir2'); })(); }, 1.7, MANS.sirenes);
-CANONADES.forEach((c, i) => a('canonada' + i, 'cfCanonada', c.toc, () => e.fase === 'vent' && !picant, () => { picant = true; so.cop(620, 0.3, 0.6); so.to(310, 290, 1.4, 0.12); void espera(1.3).then(async () => { while (e.ocupada) await espera(0.2); picant = false; if (!c.lessa) C('cf-ca-no'); else if (!e.can) { e.can = true; L('cf-ca1', 'cf-ca-r', 'cf-ca3', 'cf-ca4'); } else C('cf-ca1', 'cf-ca-r'); }); }, 2.2, MANS.canonades[i]));
+CANONADES.forEach((c, i) => a('canonada' + i, 'cfCanonada', c.toc, () => e.fase === 'vent' && !picant, () => { picant = true; so.cop(620, 0.3, 0.6); so.to(310, 290, 1.4, 0.12); void espera(1.3).then(async () => { while (e.ocupada) await espera(0.2); picant = false; if (!c.lessa) { fet.add('cano' + i); C('cf-ca-no'); } else if (!e.can) { e.can = true; L('cf-ca1', 'cf-ca-r', 'cf-ca3', 'cf-ca4'); } else C('cf-ca1', 'cf-ca-r'); }); }, 2.2, MANS.canonades[i]));
 a('comporta', 'cfComporta', LLOCS.comporta, () => e.fase === 'vent' && !e.com, () => void giraComporta(), 1.7, MANS.comporta);
 a('comporta2', 'cfComportaE', LLOCS.comporta, () => e.fase === 'vent' && e.com, () => C('cf-co1', 'cf-co-r'), 1.7, MANS.comporta);      // (oberta, ja no es gira més; però s'hi pot tornar a escoltar)
 a('pila', 'cfPila', LLOCS.pilaToc, () => e.fase !== 'calma' && !fet.has('pila'), () => un('pila', () => void laPila()), 3.2);
@@ -244,8 +245,11 @@ const N = 420, pols = new THREE.InstancedMesh(new THREE.BoxGeometry(0.5, 0.012, 
 // ---- Les tecles, el ratolí i les pistes ----
 let yaw = -Math.PI / 2, pitch = -0.1, engegat = false, accio: Accio | null = null, pistaFins = 0, marcaFins = 0, mostraAjuda = 26, bloqMaj = false; const tecles = new Set<string>(), prova = { va: null as THREE.Vector3 | null, cam: null as [THREE.Vector3, THREE.Vector3] | null, corre: true };
 const mostraPista = (t: string, s: number) => { el('pista').innerHTML = t; pistaFins = tempsJoc() + s * 1000; };
-const pista = (): keyof typeof X.pistes => (!e.masc ? 'mascareta' : e.fase === 'calma' ? 'calma' : e.fase === 'vent' ? (!e.sir ? 'sirenes' : !e.can ? 'canonada' : !e.com ? 'comporta' : 'torna') : fet.has('sota-sirena') ? 'tempesta3' : bruna.pos.x > 14 ? 'tempesta2' : 'tempesta');      // (la sirena és a la paret de l'hangar, i la porta, 56 m a ponent: primer guia d'oïda, i allà es diu per on)
-const objectiu = (): THREE.Vector3 | null => ({ mascareta: LLOCS.mascareta, calma: PORTES.serveisO.p, sirenes: LLOCS.sirenes, canonada: V(108, 1, -8), comporta: LLOCS.comporta, torna: PORTES.serveisE.p, tempesta: null, tempesta2: null, tempesta3: PORTES.cobert.p })[pista()];
+const pista = (): keyof typeof X.pistes => (!e.masc ? 'mascareta' : e.fase === 'calma' ? 'calma' : e.fase === 'vent' ? (!e.sir ? 'sirenes' : !e.can ? (['canonada', 'canonada2', 'canonada1'] as const)[Math.min(2, CANONADES.filter((_, i) => fet.has('cano' + i)).length)] : !e.com ? 'comporta' : 'torna') : fet.has('sota-sirena') ? 'tempesta3' : bruna.pos.x > 14 ? 'tempesta2' : 'tempesta');      // (1975: la sirena és a la paret de l'hangar, i la porta, 56 m a l'esquerra: es diu des del principi, i el cercle hi porta)
+/** (1968) El camí, i no la línia recta. (1969) De les canonades, la franja de la més propera que encara no s'ha picat. */
+let ruta: Ruta | null = null;
+const canonada = (): THREE.Vector3 => CANONADES.filter((_, i) => !fet.has('cano' + i)).map((c) => ({ p: c.toc, d: ruta!.metres(bruna.pos, c.toc) })).sort((x, y) => x.d - y.d)[0].p;
+const objectiu = (): THREE.Vector3 | null => { const k = pista(); return k.startsWith('canonada') ? canonada() : ({ mascareta: LLOCS.mascareta, calma: PORTES.serveisO.p, sirenes: LLOCS.sirenes, comporta: LLOCS.comporta, torna: PORTES.serveisE.p, tempesta: PORTES.cobert.p, tempesta2: PORTES.cobert.p, tempesta3: PORTES.cobert.p } as Record<string, THREE.Vector3>)[k]; };
 const potTocar = (x: Accio) => x.si() && !e.ocupada && Math.hypot(x.on.x - bruna.pos.x, x.on.z - bruna.pos.z) < x.abast;
 const toca = (id?: string): boolean => { const x = id ? accions.find((k) => k.id === id && potTocar(k)) : accio; if (!x) return false; const dip = x.id.startsWith('dip'), on = dip ? bruna.pos.clone().sub(x.on).setY(0).normalize().multiplyScalar(R_DIP).add(x.on) : x.ma ?? x.on, f = familia(x.nom); veus.tocat = x.id;
   bruna.acosta(on, () => { if (!potTocar(x)) return; so.accio(f); x.fes(); }, id ? 9 : x.ma ? 0.55 : Math.min(0.7, x.abast * 0.5), f); return true; };      // (1882, 1883) s'hi acosta, i `fes` és quan la mà hi arriba
@@ -257,12 +261,13 @@ renderer.domElement.addEventListener('mousedown', () => { if (!engegat) return; 
 window.addEventListener('mousemove', (m) => { if (document.pointerLockElement !== renderer.domElement) return; yaw -= m.movementX * 0.0023 * opcions.ratoli; pitch = clamp(pitch - m.movementY * 0.0021 * opcions.ratoli, -0.9, 0.7); });
 addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
 const css = document.createElement('style'); css.textContent = `#cfAjuda { left: 22px; top: 18px; font: 15px/1.75 system-ui; background: rgba(11,13,16,.62); padding: 10px 16px; border-radius: 8px; white-space: pre-line; } #ajuda { display: none; } html.pla #cfAjuda, html.pla #pista, html.pla #clicaRatoli { opacity: 0 !important; }
-  #cfOida { left: 50%; top: 50%; width: 0; height: 0; } #cfOida i { position: absolute; left: -46px; top: -38vh; width: 92px; height: 26px; border-top: 5px solid #ffd79a; border-radius: 50%; } #cfVel { position: fixed; inset: 0; pointer-events: none; background: radial-gradient(ellipse at center, transparent 45%, rgba(60,54,44,.55)); opacity: 0; }`; document.head.append(css);
+  #cfOida { left: 50%; top: 50%; width: 0; height: 0; } #cfOida i { position: absolute; left: -46px; top: -38vh; width: 120px; height: 34px; margin-left: -14px; border-top: 9px solid #ffd79a; border-radius: 50%; filter: drop-shadow(0 0 9px rgba(255,190,110,.9)); } #cfVel { position: fixed; inset: 0; pointer-events: none; background: radial-gradient(ellipse at center, transparent 45%, rgba(60,54,44,.55)); opacity: 0; }`; document.head.append(css);
 const hud = (id: string) => { const d = document.createElement('div'); d.id = id; d.className = 'hud'; document.body.append(d); return d; }, hAjuda = hud('cfAjuda'), hOida = hud('cfOida'); hAjuda.innerHTML = X.ajuda; hOida.innerHTML = '<i></i>'; const vel = document.createElement('div'); vel.id = 'cfVel'; document.body.append(vel);
 
 // ---- La càmera, darrere seu ----
 const cap = V(), pivot = V(), rellotge = new THREE.Timer(); let dist = 3.6, frame = 0;
-const lliure = (o: THREE.Vector3, d: THREE.Vector3, l: number) => { const h = mon.castRay(new RAPIER.Ray(o, d), l + 0.3, true, RF); return h ? Math.max(0.1, h.timeOfImpact - 0.3) : l; };
+/** (1970) Una bola, i no un raig: arran d'un dipòsit, el raig se n'allunyava de biaix i la vora del quadre s'hi ficava. */
+const BOLA = new RAPIER.Ball(0.24), lliure = (o: THREE.Vector3, d: THREE.Vector3, l: number) => { const h = mon.castShape(o, { x: 0, y: 0, z: 0, w: 1 }, d, BOLA, 0, l, false, RF); return h ? Math.max(0.1, h.time_of_impact - 0.04) : l; };
 function mouCamera(dt: number): void {
   cap.set(-Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch)); const dreta = V(-cap.z, 0, cap.x).normalize(), p0 = bruna.pos.clone().setY(bruna.pos.y + 1.5);
   pivot.lerp(p0.addScaledVector(dreta, lliure(p0, dreta, 0.45)), frame < 3 ? 1 : 1 - Math.exp(-dt * 16)); const enrere = cap.clone().negate(), vol = e.fase === 'tempesta' ? 2.9 : 3.8, d = lliure(pivot, enrere, vol); dist = d < dist ? damp(dist, d, 24, dt) : damp(dist, d, 3, dt); dist = Math.min(dist, d + 0.1);
@@ -271,9 +276,9 @@ function mouCamera(dt: number): void {
 }
 const ONS = el('on');
 function marca(): void {
-  const o = tempsJoc() < marcaFins ? objectiu() : null; ONS.classList.toggle('hi', !!o); if (!o) return; camera.updateMatrixWorld(); const q = o.clone().setY(1.6).applyMatrix4(camera.matrixWorldInverse), W = innerWidth, H = innerHeight, k = H / 2 / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) / Math.max(0.1, Math.abs(q.z)); let x = q.x * k, y = -q.y * k;
+  const fi = tempsJoc() < marcaFins ? (ruta ??= new Ruta(mon, tancats), objectiu()) : null; ONS.classList.toggle('hi', !!fi); if (!fi) return; const { on: o, metres } = ruta!.cap(bruna.pos, fi); camera.updateMatrixWorld(); const q = o.clone().setY(1.6).applyMatrix4(camera.matrixWorldInverse), W = innerWidth, H = innerHeight, k = H / 2 / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) / Math.max(0.1, Math.abs(q.z)); let x = q.x * k, y = -q.y * k;
   const fora = q.z > -0.1 || Math.abs(x) > W / 2 - 60 || Math.abs(y) > H / 2 - 60; if (fora) { const s = Math.min((W / 2 - 70) / Math.max(1, Math.abs(x)), (H / 2 - 110) / Math.max(1, Math.abs(y))); x *= s; y *= s; }
-  ONS.classList.toggle('fora', fora); ONS.style.transform = `translate(${W / 2 + x}px, ${H / 2 + y}px)`; (ONS.querySelector('.fletxa') as SVGElement).style.transform = `rotate(${Math.atan2(y, x)}rad)`; ONS.querySelector('span')!.textContent = `${Math.round(aPla(o, bruna.pos))} m`;
+  ONS.classList.toggle('fora', fora); ONS.style.transform = `translate(${W / 2 + x}px, ${H / 2 + y}px)`; (ONS.querySelector('.fletxa') as SVGElement).style.transform = `rotate(${Math.atan2(y, x)}rad)`; ONS.querySelector('span')!.textContent = `${Math.round(metres)} m`;
 }
 
 const murs = mursBarana(), barana = (p: THREE.Vector3) => Math.min(...murs.map((b) => { const dx = p.x - b.x, dz = p.z - b.z, u = clamp(dx * Math.cos(b.gir) - dz * Math.sin(b.gir), -b.l / 2 - 1, b.l / 2 + 1); return Math.hypot(dx - Math.cos(b.gir) * u, dz + Math.sin(b.gir) * u); }));
@@ -303,7 +308,10 @@ function pas(dt: number): void {
   if (!e.ocupada && !e.negre && veus.totCallat && !veus.triant.length && !sonant && !picant) {
     if (e.fase === 'vent' && +e.sir + +e.can + +e.com >= 2) un('mg2', () => { crida(); L('cf-mg2', 'cf-mg2-i', 'cf-mg2-v'); }); else if (e.fase === 'tempesta' && bruna.pos.x > 28) un('mg5', () => { crida(); L('cf-mg5', 'cf-mg5-v'); });
   }
-  if (e.fase === 'tempesta' && !e.ocupada && !e.negre && veus.totCallat && SIRENES.some((k) => aPla(bruna.pos, k) < 14)) un('sota-sirena', () => L('cf-t6'));
+  if (e.fase === 'tempesta' && !e.ocupada && !e.negre && veus.totCallat && bruna.pos.x > 78 && bruna.pos.x < 138 && bruna.pos.z < -23) un('sota-sirena', () => L('cf-t6'));      // (quan la paret ja es veu: amb la pols, a uns dotze metres)
+  // (1975) abans d'anar a parar a l'altra banda de la canonada: la porta queda a l'esquerra
+  if (e.fase === 'tempesta' && !e.ocupada && !e.negre && veus.totCallat && bruna.pos.x > 62 && bruna.pos.x < 87 && bruna.pos.z < 14 && bruna.pos.z > -30 && !fet.has('sota-sirena')) un('a-lesquerra', () => L('cf-t7'));
+  if (e.fase === 'tempesta' && !e.ocupada && !e.negre && veus.totCallat && senti.t > 0) un('arc', () => mostraPista(X.arc, 8));
   if (e.fase === 'tempesta') { sirT -= dt; if (sirT <= 0 && !e.negre) { sirena(sirK); sirK = (sirK + 1) % 5; sirT = sirK ? 1 : 2.2; } }
   // la pols
   const f = 1.2 + rafega * 15, forca = e.fase === 'calma' ? 0.12 : 0.35 + rafega * 0.65; (pols.material as THREE.MeshBasicNodeMaterial).opacity = 0.42 * forca; for (let i = 0; i < N; i++) { const g = grans[i]; g.x += f * dt; g.y += Math.sin(e.t * 2 + i) * dt * 0.5; for (const [c, m, o] of [['x', 30, camera.position.x], ['z', 30, camera.position.z], ['y', 6, 3]] as const) { while (g[c] - o > m / 2) g[c] -= m; while (g[c] - o < -m / 2) g[c] += m; } const k = clamp((g.distanceTo(camera.position) - 2.6) / 2, 0, 1); pols.setMatrixAt(i, M.makeScale((0.3 + rafega * 1.5) * k, k, k).setPosition(g));      // (cap a tocar de la càmera, que semblaven pals: 1670)
@@ -316,8 +324,8 @@ function pinta(dt: number): void {
   if (aLesMans) { const k = 1 - Math.exp(-dt * 7); agafatT += dt; aLesMans.position.lerp(bruna.portant.sot, agafatT > 0.8 ? 1 : k); aLesMans.quaternion.slerp(new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), bruna.rumb + Math.PI).multiply(new THREE.Quaternion().setFromAxisAngle(V(1, 0, 0), 0.32)), k); } else agafatT = 0;
   camp.pas(dt, bruna.pos); mouCamera(dt); pujada?.pas(dt, camera, V(1 + rafega * 9, 0, 0)); const p = bruna.pos, fx = Math.sin(bruna.rumb), fz = Math.cos(bruna.rumb); llum.intensity = damp(llum.intensity, TEMPS[e.fase].llum * (e.llum ? 1 : 0.18), 3, dt); llum.position.set(p.x + fx * 0.25, p.y + 1.62, p.z + fz * 0.25); llum.target.position.set(p.x + fx * 6, p.y + 0.4, p.z + fz * 6);
   accio = accions.filter(potTocar).sort((x, w) => (x.id.startsWith('dip') ? 1 : 0) - (w.id.startsWith('dip') ? 1 : 0) || aPla(x.on, p) - aPla(w.on, p))[0] ?? null; el('accio').classList.toggle('hi', !!accio && !e.negre && veus.totCallat); if (accio) el('accio').innerHTML = `<kbd>E</kbd> ${T.accions[accio.nom]}`;
-  const s = e.t - senti.t, o = e.fase === 'tempesta' && s < 0.9 ? Math.sin(Math.min(1, s / 0.9) * Math.PI) * (0.25 + 0.75 * senti.f) : 0; hOida.classList.toggle('hi', o > 0); hOida.style.opacity = String(o); hOida.style.transform = `rotate(${senti.a}rad)`; vel.style.opacity = String(rafega * 0.9);
-  mostraAjuda -= dt; hAjuda.classList.toggle('hi', mostraAjuda > 0); el('pista').classList.toggle('hi', tempsJoc() < pistaFins); el('foscor').classList.toggle('negre', e.negre); el('foscor').classList.toggle('fora', !e.negre); marca();
+  const s = e.t - senti.t, o = e.fase === 'tempesta' && s < 0.9 ? Math.sin(Math.min(1, s / 0.9) * Math.PI) * (0.45 + 0.55 * senti.f) : 0; hOida.classList.toggle('hi', o > 0); hOida.style.opacity = String(o); hOida.style.transform = `rotate(${senti.a}rad)`; vel.style.opacity = String(rafega * 0.9);
+  mostraAjuda -= dt; hAjuda.classList.toggle('hi', mostraAjuda > 0 && tempsJoc() >= pistaFins);      /* (1960) la pista surt al mateix lloc */ el('pista').classList.toggle('hi', tempsJoc() < pistaFins); el('foscor').classList.toggle('negre', e.negre); el('foscor').classList.toggle('fora', !e.negre); marca();
   if (frame % 15 === 0) { musica.posa(e.fase === 'tempesta' ? null : 'kessel'); if (e.fase === 'vent') musica.tensio(0.2, 0); else if (e.fase === 'tempesta') musica.tensio(0.3, 0); else musica.tensio(0, 0); } musica.actualitza(!veus.totCallat);      // (1914) a la tempesta, només la nota greu: les sirenes i els dipòsits s'han de sentir
   so.ambient(dt, { vent: 0.25 + rafega * 0.9 + (e.fase === 'tempesta' ? 0.4 : 0), dins: e.negre, bomba: 0, radio: e.masc ? 0.12 : 0, aigua: Math.max(clamp(1 - Math.abs(p.x - 12) / 16, 0, 0.6), (pujada?.soroll ?? 0) * clamp(2.4 - aPla(p, LLOCS.torre) / 60, 0.1, 2)), motor: (pujada?.soroll ?? 0) * clamp(2.4 - aPla(p, LLOCS.torre) / 60, 0.1, 2) }); so.camina(bruna, Object.values(PONTS).some((k) => Math.hypot(k.x - p.x, k.z - p.z) < 4.5) ? 'metall' : 'cami'); qualitat.pinta(e.negre || frame < 60);
 }

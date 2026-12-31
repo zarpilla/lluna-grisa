@@ -69,6 +69,8 @@ export const FANALS: THREE.Vector3[] = ([[1.4, 0.55], [7.45, 1.2], [3.6, 3.55], 
 
 /** On queda la mà de guix d'una cantonada: a la paret del carrer per on tira, un pèl abans del mig de la cel·la. `n`, cap on mira la paret. */
 export function marca(on: THREE.Vector3, dir: THREE.Vector3): { p: THREE.Vector3; n: THREE.Vector3; c: number; f: number } | null {
+  // (1974) la primera, a la paret del fons del carrer d'on se surt, sota el fanal: es té de cara tota l'estona
+  if (on.x === CAMI[1].p.x && on.z === CAMI[1].p.z && dir.z > 0.5) return { p: new THREE.Vector3(on.x + 1.485, 1.5, on.z + 0.15), n: new THREE.Vector3(-1, 0, 0), c: Math.round(on.x / C) + 1, f: Math.round(on.z / C) };
   for (const lluny of [1, 2]) for (const s of [1, -1]) {
     const lat = new THREE.Vector3(-dir.z * s, 0, dir.x * s).round(), c = Math.round(on.x / C + dir.x * lluny), f = Math.round(on.z / C + dir.z * lluny); if (!buit(c, f) || buit(c + lat.x, f + lat.z)) continue;
     if (lluny === 1 && TRASTOS.some((t) => Math.hypot(t.x - (c * C + lat.x), t.z - (f * C + lat.z)) < 1.6)) continue;

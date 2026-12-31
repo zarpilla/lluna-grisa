@@ -10,7 +10,7 @@ import type { Entrada } from '../bruna';
 import { deixaRatoli, demanaRatoli } from './pausa';
 import { opcions } from './opcions';
 
-const { clamp, damp } = THREE.MathUtils, DIST = 4.4, ALT = 1.5, FOV = 62, PROU = 1.2;
+const { clamp, damp } = THREE.MathUtils, DIST = 4.4, ALT = 1.5, FOV = 62, PROU = 1.2, BOLA = new RAPIER.Ball(0.24);
 
 /** Les peces grosses de guarda.glb (la panxa i els quatre motors), com a embolcalls convexos: n'hi ha prou perquè la càmera no s'hi fiqui. */
 function trossos(g: THREE.Object3D): Float32Array[] {
@@ -27,7 +27,7 @@ export class CameraLliure {
   yaw = 0; pitch = -0.12;
   activa = false;
   /** De la càmera a qui es porta; i la inclinació de debò, que en un racó no és la que es demana. */
-  dist = DIST; private pitchAra = -0.12; private pivot = new THREE.Vector3(); private nova = true;
+  dist = DIST; private pitchAra = -0.12; /** (1976) D'esquena a la paret no hi cap res darrere: la càmera s'aparta de costat, sense tocar cap on porten les tecles. */ private costat = 0; private pivot = new THREE.Vector3(); private nova = true;
   private fixa = 0; private tecles = ''; private lligat = false;
   /** Un món a part, només per als raigs de la càmera: les guardes no hi fan nosa a ningú més. */
   private obstacles = new RAPIER.World({ x: 0, y: 0, z: 0 });
@@ -50,7 +50,7 @@ export class CameraLliure {
 
   /** Es posa darrere de `rumb` (en entrar a la sala, o després d'un tall). `ara`: cap on portaven les tecles amb la càmera d'abans; sense, comencen de nou. */
   entra(rumb: number, ara?: number): void {
-    this.yaw = rumb + Math.PI; this.pitch = -0.12; this.pitchAra = this.pitch; this.dist = DIST; this.nova = true; this.lligat = ara !== undefined; this.fixa = (ara ?? 0) - this.yaw; this.tecles = '';
+    this.yaw = rumb + Math.PI; this.pitch = -0.12; this.pitchAra = this.pitch; this.dist = DIST; this.costat = 0; this.nova = true; this.lligat = ara !== undefined; this.fixa = (ara ?? 0) - this.yaw; this.tecles = '';
     if (!this.activa) { this.activa = true; if (!document.pointerLockElement) demanaRatoli(); }
   }
   /** Se'n va a una sala de càmera composta. El ratolí es queda com està: si torna a entrar, no cal cap clic. */
@@ -66,8 +66,9 @@ export class CameraLliure {
   }
 
   private lliure(o: THREE.Vector3, d: THREE.Vector3, l: number): number {
-    const r = new RAPIER.Ray(o, d), a = this.mon.castRay(r, l + 0.3, true, RAPIER.QueryFilterFlags.EXCLUDE_KINEMATIC | RAPIER.QueryFilterFlags.EXCLUDE_SENSORS), b = this.obstacles.castRay(r, l + 0.3, false);
-    return Math.max(0.25, Math.min(l, (a?.timeOfImpact ?? Infinity) - 0.3, (b?.timeOfImpact ?? Infinity) - 0.3));
+    // (1976) una bola, i no un raig: arran de paret, el raig se n'allunyava de biaix i la càmera s'hi ficava
+    const q = { x: 0, y: 0, z: 0, w: 1 }, a = this.mon.castShape(o, q, d, BOLA, 0, l, false, RAPIER.QueryFilterFlags.EXCLUDE_KINEMATIC | RAPIER.QueryFilterFlags.EXCLUDE_SENSORS), b = this.obstacles.castShape(o, q, d, BOLA, 0, l, false);
+    return Math.max(0.25, Math.min(l, (a?.time_of_impact ?? Infinity) - 0.04, (b?.time_of_impact ?? Infinity) - 0.04));
   }
 
   /** Torna si hi ha prou lloc perquè es vegi qui es porta (si la càmera li és a tocar, s'ha d'amagar). */
@@ -75,12 +76,14 @@ export class CameraLliure {
     this.segueix(guardes); const p = peus.clone().setY(peus.y + ALT); if (this.nova) this.pivot.copy(p); else this.pivot.lerp(p, 1 - Math.exp(-dt * 14));
     const cap = new THREE.Vector3(), enrere = new THREE.Vector3(); let l = 0;
     // mirant amunt, la càmera no s'enfonsa a terra ni s'hi acosta: es queda baixa, a la mateixa distància, i mira cap amunt
-    const prova = (y: number): number => {
-      cap.set(-Math.sin(this.yaw) * Math.cos(y), Math.sin(y), -Math.cos(this.yaw) * Math.cos(y)); enrere.copy(cap).multiplyScalar(-DIST); enrere.y = Math.max(enrere.y, 0.8 - ALT);
+    const prova = (y: number, c = this.costat): number => {
+      const r = this.yaw + c; cap.set(-Math.sin(r) * Math.cos(y), Math.sin(y), -Math.cos(r) * Math.cos(y)); enrere.copy(cap).multiplyScalar(-DIST); enrere.y = Math.max(enrere.y, 0.8 - ALT);
       const vol = enrere.length(); return l = this.lliure(this.pivot, enrere.divideScalar(vol), vol);
     };
     // entre una nau i la paret no hi cap darrere: puja i mira des de dalt, com a la vall
-    let millor = { y: this.pitch, l: prova(this.pitch) }; if (millor.l < PROU) for (const d of [-0.4, -0.75, -1.1]) { const y = Math.min(this.pitch, d); if (prova(y) > millor.l + 0.15) millor = { y, l }; if (millor.l >= PROU) break; }
+    let millor = { y: this.pitch, l: prova(this.pitch, 0) }, c = 0; if (millor.l < PROU) for (const d of [-0.4, -0.75, -1.1]) { const y = Math.min(this.pitch, d); if (prova(y, 0) > millor.l + 0.15) millor = { y, l }; if (millor.l >= PROU) break; }
+    if (millor.l < PROU) { const s = this.costat < -0.02 ? -1 : 1, y = Math.min(this.pitch, -0.3); for (const d of [0.4, 0.8, 1.2, 1.6, 1.9]) { for (const k of [s, -s]) if (prova(y, d * k) >= PROU) { c = d * k; millor = { y, l }; break; } if (c) break; } }
+    this.costat = this.nova || Math.abs(this.costat - c) < 0.005 ? c : damp(this.costat, c, 6, dt);
     this.pitchAra = this.nova || Math.abs(this.pitchAra - millor.y) < 0.01 ? millor.y : damp(this.pitchAra, millor.y, millor.y === this.pitch ? 12 : 7, dt); prova(this.pitchAra);
     this.dist = this.nova || l < this.dist ? l : damp(this.dist, l, 4, dt); this.nova = false;
     camera.position.copy(this.pivot).addScaledVector(enrere, this.dist); camera.lookAt(this.pivot.clone().add(cap)); if (camera.fov !== FOV) { camera.fov = FOV; camera.updateProjectionMatrix(); }

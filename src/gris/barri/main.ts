@@ -55,7 +55,7 @@ const e = { fase: 'segueix' as Fase, t: 0, ocupada: false, negre: false, perduda
 // ---- Les mans de guix: a cada cantonada, a la paret del carrer per on tira ----
 const mans: THREE.Mesh[] = [], matMa = new THREE.MeshStandardNodeMaterial({ map: peces.ma, transparent: true, roughness: 1, polygonOffset: true, polygonOffsetFactor: -2, emissive: 0xffffff, emissiveMap: peces.ma, emissiveIntensity: 0.18 });
 function ma(on: THREE.Vector3, dir: THREE.Vector3): void {
-  const k = marca(on, dir); if (!k) return; const m = new THREE.Mesh(new THREE.PlaneGeometry(0.26, 0.3), matMa); m.position.copy(k.p); m.rotation.y = Math.atan2(k.n.x, k.n.z); m.rotateZ(dir.dot(V(Math.cos(m.rotation.y), 0, -Math.sin(m.rotation.y))) > 0 ? -0.5 : 0.5); m.receiveShadow = true; scene.add(m); mans.push(m);
+  const k = marca(on, dir); if (!k) return; const m = new THREE.Mesh(new THREE.PlaneGeometry(0.26, 0.3), matMa); m.position.copy(k.p); m.rotation.y = m.userData.cap = Math.atan2(k.n.x, k.n.z); m.rotateZ(dir.dot(V(Math.cos(m.rotation.y), 0, -Math.sin(m.rotation.y))) > 0 ? -0.5 : 0.5); m.receiveShadow = true; scene.add(m); mans.push(m);
 }
 
 // ---- Ella, la ronda i l'altra ombra ----
@@ -90,7 +90,9 @@ function camina(o: Ronda | Persona, on: THREE.Vector3, vel: number, dt: number):
 const ullsDe = (o: { os(n: string): THREE.Object3D | undefined; pos?: THREE.Vector3 }) => (o.os('Head')?.getWorldPosition(V()) ?? V()).add(V(0, 0.08, 0));
 const capVet = () => { const o = bruna.os('Head'); return o ? o.getWorldPosition(V()) : bruna.pos.clone().setY(1.55); };
 /** (1875) Té una mà de guix a prop i a la vista? Fins que no n'ha vist cap, ni les frases ni les pistes en parlen. */
-const veuMa = () => mans.some((m) => aPla(m.position, bruna.pos) < 8 && veuA(m.position));
+/** (1974) I a la pantalla, i prou de cara: si no, qui juga no sap de què parla. */
+const alQuadre = (m: THREE.Mesh): boolean => { const q = m.position.clone().project(camera); if (Math.abs(q.x) > 0.85 || Math.abs(q.y) > 0.85 || q.z > 1) return false; const d = camera.position.clone().sub(m.position), l = d.length(); d.divideScalar(l); return d.dot(V(Math.sin(m.userData.cap), 0, Math.cos(m.userData.cap))) > 0.35 && !mon.castRay(new RAPIER.Ray(m.position.clone().addScaledVector(d, 0.15), d), l - 0.3, true, RF); };
+const veuMa = () => mans.some((m) => aPla(m.position, bruna.pos) < 8 && alQuadre(m) && veuA(m.position));
 /** La Vet el veu (algú que és a `p`), sense res al mig? */
 const veuA = (p: THREE.Vector3) => veuCap(mon, capVet(), capA(bruna.pos, p), p.clone().setY(1.3), 45, -1);
 /** (1696) La gent també topa. Cinemàtics: la vista (veuCap) i la càmera no els compten. Mentre la Vet hi és a tocar no s'encenen, que no hi quedi a dins. */
@@ -111,8 +113,8 @@ function pasGent(dt: number): void {
     if (dona.estat === 'avisa' && dona.t < dt * 1.5) { so.to(210, 170, 0.35, 0.05); if (veuA(dona.pos)) un('gira', () => C('ba-gira')); }      // (1875) si no la veu, res: ja ho dirà el primer cop que la vegi girar-se
     if (mou && (figura.passa(dt))) { const d = aPla(dona.pos, bruna.pos); if (d < 22) so.cop(170 + Math.random() * 40, 0.05, 0.16 * clamp(1.25 - d / 22, 0.05, 1)); }
     // l'ha perduda de vista?
-    const veu = veuA(dona.pos); e.sensT = veu ? 0 : e.sensT + dt; if (e.sensT > 14 && aPla(dona.pos, bruna.pos) > 14) { e.sensT = -25; e.perduda++; C(veuMa() ? 'ba-perd' : fet.has('ma') ? 'ba-perd2' : 'ba-perd0'); }
-    if (!fet.has('ma') && veuMa()) fet.add('ma');
+    const veu = veuA(dona.pos); e.sensT = veu ? 0 : e.sensT + dt; if (e.sensT > 14 && aPla(dona.pos, bruna.pos) > 14) { e.sensT = -25; e.perduda++; if (!bruna.ajupida) un(fet.has('ma') ? 'perd2' : 'perd0', () => C(fet.has('ma') ? 'ba-perd2' : 'ba-perd0')); }      // (1974) una vegada cada una: després, qui la torna a perdre ja sap què ha de fer
+    if (!fet.has('ma') && !veu && !bruna.ajupida && veus.totCallat && veuMa()) un('ma', () => C('ba-perd'));
     if (fet.has('got') && !fet.has('got-dit') && veus.totCallat && (aPla(got.position, bruna.pos) < 4 || aPla(got.position, bruna.pos) < 9 && veuA(got.position))) un('got-dit', () => C('ba-got'));
   }
   if (e.ocupada && !e.negre && e.fase === 'segueix') { figura.mou(dt, 0, dona.rumb); if (creua.on) doble.mou(dt, 0, doble.g.rotation.y); }      // (mentre l'aturen, qui caminava també s'atura)

@@ -1,0 +1,44 @@
+/**
+ * Per on s'hi va (1968): amb el vent no es veu res, i un cercle en línia recta portava contra el canal o contra una canonada. Una graella del camp, amb el que
+ * topa, i de cada objectiu, els metres que en separen cada casella caminant. El cercle va al punt més llunyà del camí que es té al davant sense res al mig.
+ */
+import * as THREE from 'three/webgpu';
+import RAPIER from '@dimforge/rapier3d-compat';
+import { LIMIT, PONTS, type Pont } from './formes';
+
+const PAS = 1.2, NX = Math.ceil(LIMIT.x * 2 / PAS), NZ = Math.ceil((LIMIT.z1 - LIMIT.z0) / PAS), FL = RAPIER.QueryFilterFlags.EXCLUDE_KINEMATIC | RAPIER.QueryFilterFlags.EXCLUDE_DYNAMIC;
+const X = (i: number) => -LIMIT.x + (i % NX + 0.5) * PAS, Z = (i: number) => LIMIT.z0 + (Math.floor(i / NX) + 0.5) * PAS;
+const casella = (x: number, z: number) => THREE.MathUtils.clamp(Math.floor((z - LIMIT.z0) / PAS), 0, NZ - 1) * NX + THREE.MathUtils.clamp(Math.floor((x + LIMIT.x) / PAS), 0, NX - 1);
+
+export class Ruta {
+  /** 1: hi ha alguna cosa. 2, 3 i 4: el tauler d'un pont, que pot ser tancat. */
+  private graella = new Uint8Array(NX * NZ); private camps = new Map<number, Float32Array>(); private clau = '';
+  constructor(mon: RAPIER.World, private tancats: Record<Pont, boolean>) {
+    const bola = new RAPIER.Ball(0.45), q = { x: 0, y: 0, z: 0, w: 1 }, ponts = Object.values(PONTS);
+    for (let i = 0; i < this.graella.length; i++) {
+      const x = X(i), z = Z(i), d = ponts.map((p) => Math.hypot(p.x - x, p.z - z)), k = d.findIndex((v) => v < 7);
+      if (mon.intersectionWithShape({ x, y: 1.95, z }, q, bola, FL) || k < 0 && mon.intersectionWithShape({ x, y: 0.75, z }, q, bola, FL)) this.graella[i] = 1; else if (k >= 0 && d[k] < 3) this.graella[i] = 2 + k;
+    }
+  }
+  private lliure(i: number): boolean { const g = this.graella[i]; return g === 0 || g > 1 && !this.tancats[(Object.keys(PONTS) as Pont[])[g - 2]]; }
+  /** La casella lliure més propera. */
+  private aprop(x: number, z: number): number { let m = -1, dm = 1e9; for (let a = -4; a <= 4; a++) for (let b = -4; b <= 4; b++) { const i = casella(x + a * PAS, z + b * PAS), d = Math.hypot(X(i) - x, Z(i) - z); if (d < dm && this.lliure(i)) { m = i; dm = d; } } return m; }
+  private camp(fi: number): Float32Array {
+    const c = JSON.stringify(this.tancats); if (c !== this.clau) { this.clau = c; this.camps.clear(); } let r = this.camps.get(fi); if (r) return r;
+    r = new Float32Array(NX * NZ).fill(Infinity); r[fi] = 0; this.camps.set(fi, r); const cua: number[][] = [[fi]];      // (per calaixos de mig pas: n'hi ha prou)
+    for (let n = 0; n < cua.length; n++) for (const i of cua[n] ?? []) { if (Math.floor(r[i] / PAS * 2) < n) continue; const cx = i % NX, cz = (i - cx) / NX;
+      for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { if (!a && !b || cx + a < 0 || cx + a >= NX || cz + b < 0 || cz + b >= NZ) continue; const j = i + a + b * NX; if (!this.lliure(j) || a && b && !(this.lliure(i + a) && this.lliure(i + b * NX))) continue;
+        const v = r[i] + PAS * (a && b ? Math.SQRT2 : 1); if (v < r[j] - 1e-4) { r[j] = v; (cua[Math.floor(v / PAS * 2)] ??= []).push(j); } } }
+    return r;
+  }
+  /** Els metres que hi ha, caminant. */
+  metres(de: THREE.Vector3, a: THREE.Vector3): number { const i = this.aprop(de.x, de.z), f = this.aprop(a.x, a.z); return i < 0 || f < 0 ? Infinity : this.camp(f)[i]; }
+  private recte(x0: number, z0: number, x1: number, z1: number): boolean { const l = Math.hypot(x1 - x0, z1 - z0), n = Math.ceil(l / 0.5); for (let k = 0; k <= n; k++) { const u = k / Math.max(1, n); if (u * l < 1.5) continue; if (!this.lliure(casella(x0 + (x1 - x0) * u, z0 + (z1 - z0) * u))) return false; } return true; }
+  /** Cap on s'ha d'anar ara: l'objectiu mateix, si es té al davant; si no, el tros de camí més llunyà que s'hi té. */
+  cap(de: THREE.Vector3, a: THREE.Vector3): { on: THREE.Vector3; metres: number } {
+    const f = this.aprop(a.x, a.z); let i = this.aprop(de.x, de.z); const dreta = Math.hypot(a.x - de.x, a.z - de.z); if (i < 0 || f < 0) return { on: a, metres: dreta }; const c = this.camp(f); if (!Number.isFinite(c[i])) return { on: a, metres: dreta };
+    const metres = Math.max(c[i], dreta); if (this.recte(de.x, de.z, X(f), Z(f))) return { on: a, metres: dreta }; let millor = i;
+    while (i !== f) { let s = i; for (const d of [1, -1, NX, -NX, NX + 1, NX - 1, 1 - NX, -1 - NX]) if (c[i + d] < c[s] && (Math.abs(d) === 1 || Math.abs(d) === NX || this.lliure(i + Math.sign(d) * NX) && this.lliure(i + d - Math.sign(d) * NX))) s = i + d; if (s === i) break; i = s; if (this.recte(de.x, de.z, X(i), Z(i))) millor = i; }
+    return { on: new THREE.Vector3(X(millor), 1, Z(millor)), metres };
+  }
+}

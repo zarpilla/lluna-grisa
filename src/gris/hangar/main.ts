@@ -31,7 +31,7 @@ import { Persona, carregaDona, type Model } from '../barri/persona';
 import { FONS, GUARDA_Y, HANGAR, MOLLS, MOLL_IRI, PIS, PORTA_ESC, cosGuarda, alcaMoll, cosGuarda3, foraGuarda, feSales } from '../terminal/sales';
 import { carregaPeces } from '../peces';
 import { Banderola } from './banderola';
-import { desaHangar, desaTemps, desaVol, esborraHangar, llegeixHangar, ombraVista, posaZona } from '../desa';
+import { decidit, desaHangar, desaTemps, desaVol, esborraHangar, llegeixHangar, ombraVista, posaZona } from '../desa';
 import { statsTram } from '../estadistiques';
 import { Mirada } from '../mirada';
 import { despres, tempsJoc } from '../temps';
@@ -108,6 +108,7 @@ aiguaC.rotation.x = -Math.PI / 2; aiguaC.position.set((C0 + C1) / 2, 0.15, CF / 
 
 // ---- Al moll 4: el quadre del moll, al pal del peu de l'escala de la passarel·la (es repinta) ----
 const xi = MOLLS[MOLL_IRI]; let plaquaQ: THREE.Mesh | null = null;
+{ const o = peca(scene, new THREE.BoxGeometry(1.16, 0.78, 0.05), '#4b5257', V(xi + 4.42, 1.5, 11.5)); o.castShadow = true; for (const y of [-0.2, 0.2]) peca(scene, new THREE.BoxGeometry(0.9, 0.05, 0.03), '#32383c', V(xi + 4.42, 1.5 + y, 11.465)); }      // (1977) la capsa del rètol: per darrere no hi havia res
 function pintaQ(t: string): void { if (plaquaQ) scene.remove(plaquaQ); plaquaQ = placa(scene, t, V(xi + 4.42, 1.5, 11.53), 1.1, 0.72, { fons: '#20262a', tinta: '#d8e6c8' }); }
 const QUADRE = V(xi + 4.42, 1.1, 12.2);
 // el rètol del costat del quadre (terminal/sales.ts): la resposta del paper, a la vista des del primer dia
@@ -386,6 +387,13 @@ const marc = (() => {
   for (let i = 0; i < 14; i++) { const a = (i / 14) * Math.PI * 2, c = peca(scene, new THREE.CylinderGeometry(0.018, 0.018, 0.03, 8), '#6b7278', V(0, 0, 0)); scene.remove(c); m.add(c); c.rotation.x = Math.PI / 2; c.position.set(Math.cos(a) * (w + 0.09) * 1.05, Math.sin(a) * (h + 0.09) * 1.05, -0.03); }
   return m;
 })();
+const FORAT_Z = 0.02;
+/** (1982) El forat de l'escotilla, per fora: el model de la guarda no en té, i amb la fulla oberta s'hi veia la xapa del casc. Fosc, amb una mica de to de la cambra a baix. */
+const forat = (() => {
+  const P = PORTA_ESC(xi), w = 0.42, h = 0.39, r = 0.09, f = new THREE.Shape(); f.moveTo(-w + r, -h); f.lineTo(w - r, -h); f.quadraticCurveTo(w, -h, w, -h + r); f.lineTo(w, h - r); f.quadraticCurveTo(w, h, w - r, h); f.lineTo(-w + r, h); f.quadraticCurveTo(-w, h, -w, h - r); f.lineTo(-w, -h + r); f.quadraticCurveTo(-w, -h, -w + r, -h);
+  const g = new THREE.ShapeGeometry(f, 6), c = new Float32Array(g.attributes.position.count * 3), y = g.attributes.position; for (let i = 0; i < y.count; i++) { const k = 1 - (y.getY(i) + h) / (2 * h); c.set([0.004 + 0.014 * k, 0.005 + 0.017 * k, 0.006 + 0.019 * k], i * 3); } g.setAttribute('color', new THREE.BufferAttribute(c, 3));
+  const m = new THREE.Mesh(g, new THREE.MeshBasicNodeMaterial({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 })); m.position.set(P.x, P.y, P.z + FORAT_Z); m.visible = false; scene.add(m); return m;
+})();
 /** Les cares: un pla de dues (de cara al moll), o per sobre de l'espatlla de l'una cap a l'altra. */
 const IRI_T = V(xi - 0.45, PIS + 0.05, 10.45), VET_T = V(xi + 0.5, PIS + 0.05, 10.72), CARA = 1.57;      // (la Vet, un pas cap al moll: la porta oberta arriba fins a z 10.38 i li sortia de l'esquena, 1571)
 const dues = (): typeof cine => ({ pos: V(xi + 0.1, 3.4, 12.7), mira: V(xi, 3.22, 10.3), fov: 38 });
@@ -447,21 +455,23 @@ async function paper(): Promise<void> {
   if (!seguit) { iri.teletransporta(IRI_T); vet.teletransporta(VET_T); snap = true; }
   if (!seguit) { iri.rumb = 1.07; vet.rumb = -1.07; } esMiren(true); cine = dues();
   pintaQ(RH.motiu);
-  await espera(seguit ? 0.6 : 0.3); negre = false; ocupada = true; await L('ha-pa1', 'ha-pa2'); iri.giraCap(1.07 + 0.25, 1.5); await L('ha-pa3', 'ha-pa4', 'ha-pa5'); await espera(0.6);
+  await espera(seguit ? 0.6 : 0.3); negre = false; ocupada = true; await L('ha-pa1', 'ha-pa2'); iri.giraCap(1.07 + 0.25, 1.5); await L('ha-pa3', 'ha-pa4', QUATRE ? 'ha-pa5x' : 'ha-pa5'); await espera(0.6);
   negre = true; await espera(0.7);
   esMiren(false); cine = null; llumCasc = null; snap = true;
   iri.teletransporta(V(xi - 0.7, PIS + 0.05, 10.2)); iri.rumb = Math.PI * 0.85; vet.teletransporta(V(xi + 0.9, PIS + 0.05, 10.5)); vet.rumb = Math.PI * 0.75;
   await espera(0.3); negre = false; ocupada = false; C('ha-pa-q'); void dona();
 }
+/** (1983) A Nimbus va afluixar el comptador: li'n van cobrar quatre, i no setze. */
+const QUATRE = decidit('comptador');
 async function motiu(): Promise<void> {
   ocupada = true; so.to(880, 700, 0.4, 0.12); await espera(0.4);
   // (1541) un pla de totes dues: la Vet al quadre i l'Iri a la passarel·la
   cine = { pos: V(xi + 1.6, 2.8, 15.6), mira: V(xi + 1.9, 1.6, 11.2), fov: 64 }; snap = true;
   await L('ha-m-k'); const r = await veus.tria('ha-t-tomb', 'ha-t-gracies', 'ha-t-prova');
   if (r !== 'ha-t-prova') { await L(r === 'ha-t-tomb' ? 'ha-m-mal' : 'ha-m-mal2'); cine = null; snap = true; ocupada = false; return; }
-  await L('ha-m1', 'ha-m2', 'ha-m3', 'ha-m4', 'ha-m4b', 'ha-m4c', 'ha-m5'); acabaTram('paper'); pintaQ(RH.prova);
+  await L('ha-m1', ...(QUATRE ? ['ha-m2x', 'ha-m3x', 'ha-m4x'] as const : ['ha-m2', 'ha-m3', 'ha-m4'] as const), 'ha-m4b', 'ha-m4c', 'ha-m5'); acabaTram('paper'); pintaQ(RH.prova);
   // (1787) el quadre ja diu que sí, i es fa enrere: el cap de torn ho ha entès, i tria deixar-les passar
-  await espera(1.3); pintaQ(RH.motiu); so.to(330, 180, 0.7, 0.16); await espera(1.1); await L('ha-m6'); await espera(1.2); await L('ha-m7'); await espera(1.6); await L('ha-m8'); so.to(700, 880, 0.4, 0.12); pintaQ(RH.prova); await espera(0.8);
+  await espera(1.3); pintaQ(RH.motiu); so.to(330, 180, 0.7, 0.16); await espera(1.1); await L(QUATRE ? 'ha-m6x' : 'ha-m6'); await espera(1.2); await L('ha-m7'); await espera(1.6); await L('ha-m8'); so.to(700, 880, 0.4, 0.12); pintaQ(RH.prova); await espera(0.8);
   await L('ha-m-i'); await surt();
 }
 /** Totes dues a dins; la guarda s'enlaira. Si la dona de Lessa li va donar la targeta (part 4, 1691), és a baix, amb el paper, i és l'única que mira amunt. */
@@ -569,8 +579,12 @@ function mou(dt: number): void {
   for (const c of [s.corrent.color, toC.value as THREE.Color]) c.set(pujant ? '#3f6a62' : '#2e4a45');
   // l'ombra del canal, quan la Vet hi passa corrent
   ombraCanal.visible = e.fase === 'cursa' || e.fase === 'roda';
+  // (1978) la que va obrir des de fora torna a ser tancada: es diu qui ho ha fet, i per què
+  if (e.qui === 'vet' && (e.fase === 'quadre' || e.fase === 'comporta' && !e.oberta) && vet.pos.x < 89 && vet.pos.x > 60 && !ocupada && veus.totCallat) un('tancada4', () => { so.to(330, 180, 0.7, 0.12); C('ha-tanca1', 'ha-tanca2'); });
   if (e.fase === 'cursa' && e.qui === 'vet' && vet.pos.x < 90 && vet.pos.x > 80) un('ombra', () => C('ha-o1', 'ha-o2', 'ha-o3'));
 }
+/** (1980) El llum del casc, quan la Vet ha trigat: primer fa pampallugues, i si triga més, apagat, amb alguna espurna. La palanca es troba pel to de la sala. */
+const pampallugues = (tard: number): number => (tard > 1 ? (Math.sin(ara * 1.7) > 0.86 && Math.sin(ara * 41) > -0.2 ? 0.55 : 0.02) : Math.sin(ara * 23) * Math.sin(ara * 7.3) > -0.05 ? 0.85 : 0.12);
 let portaY0: number | null = null;
 
 /** El final de l'hangar: sense cartell (2026-12-24), es desen els temps per a la taula del final del joc i es passa sol al vol (la targeta, negra: el vol és dins de «L'hangar»). */
@@ -684,19 +698,19 @@ await renderer.setAnimationLoop(() => {
     ambient.intensity = 0.85; omple.intensity = 14; focus.angle = 1.05; focus.distance = 30; focus.intensity = 160;
     focus.position.set(xi + 2, 9, 13); focus.target.position.set(xi, 3, 8);
   } else if (z === 'cambra') {
-    ambient.intensity = 0.12; omple.intensity = e.fase === 'embus' || e.fase === 'bomba' ? 2.6 : 1.2; const dv = V(Math.sin(b.rumb), 0, Math.cos(b.rumb));
-    focus.position.set(p.x, p.y + 1.62, p.z).addScaledVector(dv, 0.15); focus.target.position.set(p.x, p.y + 0.7, p.z).addScaledVector(dv, 2.5); focus.intensity = 22 * (e.tard && e.fase === 'bomba' ? (e.tard > 1 ? 0.22 : 0.6) + 0.35 * (Math.sin(ara * 23) * Math.sin(ara * 7.3) > 0.1 ? 1 : 0) : 1); focus.angle = 0.6; focus.distance = 9;
+    ambient.intensity = 0.12; omple.intensity = e.fase === 'bomba' && e.tard > 1 ? 1.7 : e.fase === 'embus' || e.fase === 'bomba' ? 2.6 : 1.2; const dv = V(Math.sin(b.rumb), 0, Math.cos(b.rumb));
+    focus.position.set(p.x, p.y + 1.62, p.z).addScaledVector(dv, 0.15); focus.target.position.set(p.x, p.y + 0.7, p.z).addScaledVector(dv, 2.5); focus.intensity = 22 * (e.tard && e.fase === 'bomba' ? pampallugues(e.tard) : 1); focus.angle = 0.6; focus.distance = 9;
   } else {
     ambient.intensity = 0.85; omple.intensity = 14; focus.angle = 1.05; focus.distance = 22;
     const alt = z === 'hangar' ? 7 : z === 'taller' ? 4.5 : 2.9;
     focus.position.lerp(V(p.x + 1.1, p.y + alt, clamp(p.z - 0.5, 1, z === 'hangar' ? 14 : 5)), 1 - Math.exp(-dt * 4)); focus.target.position.set(p.x - 0.3, p.y, clamp(p.z - 0.4, 0.8, z === 'hangar' ? 14 : 5));
     focus.intensity = alt > 4 ? 160 : z === 'canal' ? 30 : 52;
   }
-  omple.position.copy(camera.position); omple.intensity *= lliure.llum; art.segueix(p); art.peus.value.copy(p).y += alcaMoll(p); s.obreEscotilla(portaEsc);
+  omple.position.copy(camera.position); omple.intensity *= lliure.llum; art.segueix(p); art.peus.value.copy(p).y += alcaMoll(p); s.obreEscotilla(portaEsc); forat.visible = portaEsc > 0.02 && !!s.guardes[MOLL_IRI]?.visible;
   el('foscor').classList.toggle('negre', negre); el('foscor').classList.toggle('fora', !negre);
 
   { const fx = p.x + Math.sin(b.rumb) * 0.55, fz = p.z + Math.cos(b.rumb) * 0.55; accio = accions.filter(potTocar).sort((x, w) => Math.hypot(x.on.x - fx, x.on.z - fz) - Math.hypot(w.on.x - fx, w.on.z - fz))[0] ?? null; }      // (1563) el que té al davant, no el que té més a prop
-  el('accio').classList.toggle('hi', !!accio && !acabat); if (accio) el('accio').innerHTML = `<kbd>E</kbd> ${T.accions[accio.nom()]}`; if (negre) pistaFi = 0; el('pista').classList.toggle('hi', tempsJoc() < pistaFi);
+  el('accio').classList.toggle('hi', !!accio && !acabat); if (accio) el('accio').innerHTML = `<kbd>E</kbd> ${T.accions[accio.nom()]}`; if (negre || cine) pistaFi = 0; el('pista').classList.toggle('hi', tempsJoc() < pistaFi);
   so.ambient(dt, { vent: 0, dins: true, bomba: z === 'cambra' ? 0.3 : 0, radio: 0, aigua: z === 'cambra' ? (raig.visible || e.h > 0.3 ? 0.8 : 0.3) : z === 'canal' ? 0.6 : 0, motor: g2.baixa && !g2.descarrega ? 0.6 : 0 });
   so.camina(b, z === 'cambra' ? (e.h > 0.04 ? 'aigua' : 'metall') : z === 'hangar' || z === 'canal' ? 'metall' : 'pedra'); so.sala(z === 'hangar' || z === 'taller' ? 'gran' : z === 'passadis' || z === 'canal' ? 'passadis' : 'petita');
   qualitat.pinta(negre || frame < 60);

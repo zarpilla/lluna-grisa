@@ -29,6 +29,13 @@ export async function posaRetols(model: string, escena: THREE.Object3D): Promise
   }
 }
 
+/** Un text sol, pla i de cara a +z, centrat; `mida` com a Blender (m). Per a les peces que el joc repeteix amb un text diferent (els números dels molls de Cabal). */
+export async function lletres(text: string, mida: number): Promise<THREE.BufferGeometry> {
+  const L = (await carrega()).lletres, p: number[] = [], i: number[] = []; let x = 0;
+  for (const c of text) { const [av, punts, tris] = L[c], base = p.length / 3; for (let k = 0; k < punts.length; k += 2) p.push(x + punts[k] * E * mida, (punts[k + 1] + L[''][0]) * E * mida, 0); for (const t of tris) i.push(base + t); x += av * E * mida; }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setIndex(i); g.translate(-x / 2, 0, 0); g.computeVertexNormals(); return g;
+}
+
 interface Tros { p: number[]; n: number[]; uv: number[]; i: number[] }
 
 function escriu(text: string, r: Retol, lletres: Lletres): Tros {

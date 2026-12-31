@@ -7,6 +7,7 @@ import type { Camp } from './camp';
 import { Volant } from '../volant';
 import { CANAL, CANONADES, DIPOSITS, EDIFICIS, LIMIT, LLOCS, PALS, PONTS, PORTES, REIXA, R_DIP, SIRENES, TRASTOS, mursBarana, pecaToc, trams, type Barri, type Pont } from './formes';
 import { fitxer } from '../../fitxers';
+import { lletres } from '../retols';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), UN = V(1, 1, 1), Y = V(0, 1, 0);
 /** A (x, y, z), girat al voltant de la vertical i estirat. */
@@ -15,7 +16,7 @@ const a = (x: number, y: number, z: number, gir = 0, e = UN) => new THREE.Matrix
 const aDip = (d: { x: number; z: number }, cap: number, y = 0, enf = 0) => a(d.x + Math.sin(cap) * (R_DIP + enf), y, d.z + Math.cos(cap) * (R_DIP + enf), cap);
 const ATLES: Record<string, string[]> = {
   vells: ['aqua', 'ferrum'], nous: ['terra2', 'lessa'],
-  edificis: ['mur', 'mur_finestra', 'vidre', 'mur_clima', 'fris', 'canto', 'porta', 'llum_porta', 'mur_h', 'moll', 'num1', 'num2', 'num3', 'num4', 'num5', 'sostre', 'sirena'],
+  edificis: ['mur', 'mur_finestra', 'vidre', 'mur_clima', 'fris', 'canto', 'porta', 'llum_porta', 'mur_h', 'moll', 'sostre', 'sirena'],
   camp: ['mur_canal', 'pont', 'tanca_pont', 'barana', 'cano', 'colze', 'toc', 'tanca', 'reixa', 'bidons', 'caixes', 'caseta'],
   petit: ['escala', 'nivell', 'sortida', 'n_aqua', 'n_ferrum', 'n_terra2', 'n_lessa', 'pal', 'bombeta', 'mascareta', 'penjador', 'visites', 'quadre', 'comporta'],
   lluny: ['sostre_dip', 'torre', 'portal'], penya: ['penya', 'duna', 'duna_gran'],
@@ -45,7 +46,10 @@ export class Acabat {
   readonly peces: Record<string, THREE.Mesh> = {}; visites!: THREE.Object3D; /** (1886) la roda de la comporta */ volant!: Volant; private grup = new THREE.Group(); private guarda!: THREE.Group;
   private llum = ['#2cff7a', '#ffb52e', '#ff3322'].map((c) => new THREE.MeshBasicNodeMaterial({ color: c })); private bombetes: THREE.InstancedMesh[] = [];
 
+  /** (1971) Els molls van del 2 al 6: els números pintats a la façana (al model hi ha de l'1 al 5, i no es fan servir). */
+  private numeros: THREE.BufferGeometry[] = []; private crema = new THREE.MeshStandardNodeMaterial({ color: '#d9d0b4', roughness: 0.85 });
   async carrega(): Promise<void> {
+    this.numeros = await Promise.all(SIRENES.map((_, i) => lletres(String(i + 2), 1.9)));
     const tex = async (n: string, srgb = false) => {
       const b = await fetch(fitxer(`cabal/${n}.webp`)).then((r) => { if (!r.ok) throw new Error(`cabal/${n}: ${r.status}`); return r.blob(); }), t = new THREE.Texture(await createImageBitmap(b, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }));
       t.flipY = false; t.anisotropy = 8; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.needsUpdate = true; tancaImatge(t); return t;
@@ -83,7 +87,7 @@ export class Acabat {
       const gran = nom === 'hangar', w = gran ? 6.2 : 3.6, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2; m('sostre', a(cx, h + (gran ? 0 : 0.05), cz, 0, V(x1 - x0 + 0.3, 1, z1 - z0 + 0.3)));
       const cares: [number, number, number, number][] = [[cx, z1, 0, x1 - x0], [cx, z0, Math.PI, x1 - x0], [x1, cz, Math.PI / 2, z1 - z0], [x0, cz, -Math.PI / 2, z1 - z0]];
       cares.forEach(([x, z, g, l], cara) => {
-        if (gran && cara === 0) { SIRENES.forEach((s, i) => { m('moll', a(s.x, 0, z, 0)); m('num' + (i + 1), a(s.x, 9.7, z + 0.02)); }); return; }
+        if (gran && cara === 0) { SIRENES.forEach((s, i) => { m('moll', a(s.x, 0, z, 0)); const n = new THREE.Mesh(this.numeros[i], this.crema); n.position.set(s.x, 9.7, z + 0.03); n.receiveShadow = true; this.grup.add(n); }); return; }
         const n = Math.max(1, Math.round(l / w)), e = l / n / w; for (let k = 0; k < n; k++) { const u = (k + 0.5) * l / n - l / 2, px = x + Math.cos(g) * u, pz = z - Math.sin(g) * u, y = Math.min(h, 4.2) / 4.2;
           if (gran) { m('mur_h', a(px, 0, pz, g, V(e, 1, 1))); continue; } const t = nets.some((q) => Math.hypot(q.x - px, q.z - pz) < 2.9) ? 0 : (k * 7 + cara * 3 + nom.length) % 5, q = a(px, 0, pz, g, V(e, y, 1)); m(t === 1 || t === 4 ? 'mur_finestra' : t === 2 ? 'mur_clima' : 'mur', q); if (t === 1 || t === 4) m('vidre', q); if (h > 5) m('fris', a(px, 4.2, pz, g, V(e, (h - 4.2) / 2.5, 1))); }
       });
