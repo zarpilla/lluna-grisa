@@ -1960,7 +1960,7 @@
   "vestit": { "_": "La prova del vol per fora de Nimbus (nimbus/main.ts, ?vestit).",
     "clica": "La prova del vestit\nClica per sortir",
     "ajuda": "<b>El vestit de la Kessel</b>\n<kbd>ratolí</kbd> cap on vas · <kbd>W</kbd><kbd>S</kbd><kbd>A</kbd><kbd>D</kbd> brolladors\n<kbd>Espai</kbd> amunt · <kbd>C</kbd> avall · <kbd>Maj</kbd> més de pressa\n<kbd>E</kbd> o clic, premuts: agafar-se. Mira cap on vols anar i deixa'ls anar.\n<kbd>Q</kbd> una pista",
-    "agafat": "Mantingues-la premuda per agafar-te", "primer": "Mantingues-la premuda, mira cap on vols anar i deixa-la anar", "deixa": "Deixa-la anar per sortir disparada", "agafaGel": "Agafar el gel", "deixaGel": "Deixar anar el gel",
+    "agafat": "Mantingues-la premuda per agafar-te", "primer": "Mantingues-la premuda, mira cap on vols anar i deixa-la anar", "deixa": "Deixa-la anar per sortir disparada", "entra": "Entrar", "agafaGel": "Agafar el gel", "deixaGel": "Deixar anar el gel",
     "aigua": "Aigua consumida:", "zona": "FORA DE ZONA",
     "pistes": { "anada": "La 4 és amb les retirades, a baix, on hi ha les llumetes vermelles. M'he d'agafar a l'escotilla.", "tornada": "He d'entrar pel magatzem: la porta del llum verd, passada la dels vestidors.", "gel0": "La purga perd per l'altra banda de l'hangar. Amb aquest fred, allà s'hi deu glaçar.", "gel": "La gelera és a l'altra banda de l'hangar. A cada purga se'n trenca un bloc.", "boca": "He de portar el gel a la boca de la 6, al sostre de l'hangar: el llum groc." },
     "fi": "Prova feta en {t} · {i} impulsos · {m} m volats · fora de zona, {z}<br>Pots continuar volant. <b>R</b>, tornar a començar." },

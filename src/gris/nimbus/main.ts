@@ -193,7 +193,11 @@ function pasRuta(dt: number): void {
   bombeta.visible = feix.visible = passa; far.intensity = passa ? (e.nit ? 700 : 1100) : 0; if (passa) { const m = ruta.mira.clone().sub(ruta.pos).normalize(); far.position.copy(ruta.pos).addScaledVector(m, 2.6).setY(ruta.pos.y - 1.9); bombeta.position.copy(far.position); bombeta.scale.setScalar(Math.max(1, ruta.pos.distanceTo(v.pos) * 0.03)); feix.position.copy(far.position); feix.lookAt(ruta.mira); { const d = camera.position.clone().sub(far.position); vel.value = smoothstep(d.angleTo(m), RUTA.angle * 0.7, RUTA.angle * 1.5); }      // (des de dins del feix no es veu el vel, només el llum)
     far.target.position.copy(ruta.mira); }
 }
+/** A la porta per on ha d'entrar, la E entra i no agafa: hi posa la mà i s'obre. */
+const aLaPorta = () => e.fase === 'tornada' && !e.canvia && !ruta.quieta && !pla.hi && aprop(LLOCS.magatzem.p, 3.2);
+async function truca(): Promise<void> { e.canvia = true; veus.talla(); v.sura = false; v.agafaPorta(); v.ma.copy(LLOCS.magatzem.p); v.nMa.copy(LLOCS.magatzem.n); so.cop(420, 0.12, 0.3); await espera(0.8); await entra(); }
 function toca(): void {      // la E i el clic, en prémer
+  if (aLaPorta()) { void truca(); return; }
   if (v.gel) { v.deixaGel(); so.cop(500, 0.08, 0.2); return; }
   const g = v.estat === 'vola' ? v.abastGel(gels) : null; if (g) { v.agafaGel(g); so.cop(260, 0.2, 0.4); un('tegel', () => L('nf-gel3')); }
 }
@@ -255,7 +259,7 @@ function pas(dt: number): void {
 function pinta(dt: number): void {
   mouCamera(dt); est.pas(e.t, v.pos, dt); llum.position.copy(v.pos).addScaledVector(cap, 0.5).setY(v.pos.y + 0.6); llum.target.position.copy(llum.position).addScaledVector(cap, 10); halo.position.copy(v.pos).addScaledVector(cap, -0.8).setY(v.pos.y + 1);
   if (engolit && pla.hi) { halo.position.copy(LLOCS.boca.p).addScaledVector(enfora(353), 0.8).add(V(0, 3.4, 0)); halo.intensity = 10; halo.distance = 14; halo.color.set(0xffd9a0); } else if (halo.distance > 7) { halo.intensity = e.nit ? 2.2 : 0; halo.distance = 7; halo.color.set(0xcfe0ff); }
-  const agaf = v.estat === 'agafada', gel = !v.gel && v.estat === 'vola' ? v.abastGel(gels) : null, prop = !v.gel && v.estat === 'vola' && v.proper.d < v.k.abast, text = pla.hi ? '' : v.gel ? X.deixaGel : gel ? X.agafaGel : agaf ? (tecles.has('KeyE') || clic ? X.deixa : X.primer) : prop ? X.agafat : '';
+  const agaf = v.estat === 'agafada', gel = !v.gel && v.estat === 'vola' ? v.abastGel(gels) : null, porta = aLaPorta(), prop = !v.gel && !porta && v.estat === 'vola' && v.proper.d < v.k.abast, text = pla.hi ? '' : porta ? X.entra : v.gel ? X.deixaGel : gel ? X.agafaGel : agaf ? (tecles.has('KeyE') || clic ? X.deixa : X.primer) : prop ? X.agafat : '';
   el('accio').classList.toggle('hi', !!text && !e.canvia); if (text) el('accio').innerHTML = `<kbd>E</kbd> ${text}`; hPunt.classList.toggle('hi', !pla.hi && (agaf || v.sura || prop)); hPunt.style.setProperty('--f', agaf ? v.forca.toFixed(2) : '0');
   const d = v.proper.d; hVest.classList.add('hi'); hVest.innerHTML = `${X.aigua} ${v.litres.toFixed(2).replace('.', ',')} l<br>${v.vel.length().toFixed(1).replace('.', ',')} m/s${d > v.k.lliure ? `<br><span class="zona">${X.zona} · ${Math.round(d)} m</span>` : ''}`;
   ajudaT -= dt; hAjuda.classList.toggle('hi', ajudaT > 0); el('pista').classList.toggle('hi', tempsJoc() < pistaFins); marca();
