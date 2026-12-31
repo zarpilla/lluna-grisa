@@ -409,6 +409,9 @@ les preguntes d'interfon). S'hi arriba amb el botó «Continua amb la Vet» del 
   mateixa planta i les mateixes mides (si es toca una, també l'altra), el que topa, el que es veu a fora, i els botons i les pantalletes que es mouen; on va
   cada un ho escriu `proa.py` a `public/cisterna/llumets.json`. El passadís, la bodega i la sala de la bomba són de `models/buc.py`, amb els mateixos materials:
   cada sala és una secció estirada, i la de la bomba s'acaba en un fons rodó amb la trapa del túnel. L'epíleg hi col·loca les escenes amb `marc(s)` i `davant(s, d, y)`.
+- **La Cantimplora per fora** (40 × 18 m, la mida del cànon de Vesper): `models/cantimplora.py` (`npm run cantimplora`, un minut) la cou a `public/cantimplora/`, amb la
+  planta i les finestres de `proa.py`; al joc la fa `feCantimplora` (`src/gris/cantimplora.ts`). Surt a fora de Nimbus, al pròleg i al pla final de l'epíleg
+  (`src/gris/epileg/fora.ts`, 10 s; per veure'l sol, `?inici=epileg&tros=fora`). La lluna i el raig de la Draga, compartits, són a `src/gris/grisa.ts`.
 - **L'acabat** (tasca 1411): `models/cisterna.py` fa servir `models/sales.py` (el de la presa) amb els seus materials i llums, i cou
   `public/cisterna/` (`npm run cisterna`; només uns atles, `-- --nomes proa,cantimplora`): la cabina, a part (a dalt), la Cantimplora (verd de vaixell i llum càlida), el túnel (lona i cèrcols) i Nimbus (panells nets i llum freda). Les caixes surten de `models/cisterna.json`, que fa `npx tsx models/caixes-cisterna.mts`
   sense navegador: s'ha de refer si canvien les caixes fixes de `cisterna/sales.ts`. Al joc el posa `AcabatSales` (`presa/acabat.ts`, amb la

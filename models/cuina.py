@@ -516,6 +516,7 @@ def uneix(objs, nom):
     o = bpy.context.object; o.name = nom; o.data.name = nom; return o
 
 
+ESCALA = None                                                      # (cantimplora.py) material → quants texels li toquen: 1, com els altres
 def desplega(objs, marge):
     textos.nomes()
     bpy.ops.object.select_all(action='DESELECT')
@@ -529,6 +530,8 @@ def desplega(objs, marge):
         for p in d.polygons:
             if nm[p.material_index].startswith(('sostre', 'biga')) and (p.center.z > 2.7 or p.center.z < .1):
                 for l in p.loop_indices: uv[l].uv *= .45
+            elif ESCALA and (e := ESCALA(nm[p.material_index])) != 1:
+                for l in p.loop_indices: uv[l].uv *= e
     bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.select_all(action='SELECT'); bpy.ops.uv.pack_islands(rotate=True, rotate_method='CARDINAL', margin_method='FRACTION', margin=marge, shape_method='AABB'); bpy.ops.object.mode_set(mode='OBJECT')
 
 

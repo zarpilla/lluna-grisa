@@ -28,6 +28,7 @@ import type { Linia } from '../veus';
 import { despres, tempsJoc } from '../temps';
 import { escalfa } from '../escalfa';
 import { Quadre, Resolucio } from '../quadre';
+import { DURA, Fora } from './fora';
 
 const Q = new URLSearchParams(location.search), el = (id: string) => document.getElementById(id)!, V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const espera = (s: number) => new Promise<void>((r) => despres(r, s * 1000));
@@ -36,6 +37,8 @@ const { renderer, confia } = await creaRenderer(T.ui.grafica);
 await RAPIER.init();
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 0.1, 400); scene.background = new THREE.Color('#0b0d10');
 const quadreGrafic = new Quadre(renderer, scene, camera, Q.get('vores')), qualitat = new Resolucio(renderer, quadreGrafic, [scene]);      // (1724) el detall s'adapta a la gràfica
+/** L'últim pla, la nau per fora: una escena a part, amb el mateix repàs de les vores que la de dins. */
+const fora = new Fora(), quadreFora = new Quadre(renderer, fora.scene, fora.camera, Q.get('vores')); let aFora = false;
 const mon = new RAPIER.World({ x: 0, y: -9.81, z: 0 }), caixes = new Caixes(scene, mon), s = feSales(scene, caixes), veus = new Veus(), so = new So(), musica = new Musica();
 /** La música: «dins» fins a la pausa del final, i llavors «vall», amb el tema de seguida. Si encara no sonava (cal una tecla o un clic), entra amb la primera. */
 let ambientM: 'dins' | 'vall' = 'dins', temaAra = false;
@@ -43,7 +46,7 @@ const posaMusica = () => { musica.posa(ambientM); if (temaAra) musica.aviat(0); 
 const engega = () => { so.engega(); if (!Q.has('sensemusica')) { musica.engega(); posaMusica(); } };
 window.addEventListener('keydown', (v) => { engega(); if (v.code === 'KeyE' || v.code === 'Enter' || v.code === 'Space') veus.avanca(); if (v.code === 'KeyG' && Q.has('dbg')) art.canvia(); });
 renderer.domElement.addEventListener('mousedown', () => { engega(); veus.avanca(); });
-window.addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
+window.addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); fora.mida(); renderer.setSize(innerWidth, innerHeight); });
 
 const ambient = new THREE.HemisphereLight(0xdfe4ea, 0x5a5148, 0.85), focus = new THREE.SpotLight(0xffe6c4, 52, 16, 1.05, 0.85, 1.6), omple = new THREE.PointLight(0xc9dcf0, 12, 18, 1.5);
 focus.castShadow = true; focus.shadow.mapSize.set(1024, 1024); focus.shadow.bias = -0.0006; focus.shadow.normalBias = 0.02; scene.add(ambient, focus, focus.target, omple);
@@ -133,7 +136,8 @@ const taula = () => { posa(V(-34.4, 2.2, 5.5), V(-36.4, 1.25, 1.2)); fov(55); om
 const cara = (b: Bruna) => { const x = b === vet ? 0.55 : -0.6; posa(V(b.pos.x + x, 1.56 * b.mida, b.pos.z - 1.2), V(b.pos.x - x * 0.25, 1.45 * b.mida, b.pos.z)); fov(42); omple.intensity = 2.5; focus.intensity = 20; s.llumRadio.intensity = 0.5; };      // (la llumeta verda, tan a prop, li tenyia la cara)
 
 async function escena(): Promise<void> {
-  const t0 = tempsJoc(); await espera(0.8);
+  const t0 = tempsJoc(); if (Q.get('tros') === 'fora') { ambientM = 'vall'; temaAra = true; posaMusica(); negre = false; fora.posa(0); aFora = true; return; }      // (de prova: només l'últim pla)
+  await espera(0.8);
   // 1 · El túnel: per on la Vet va marxar, ara n'entren dues
   negre = false; void camina(vet, V(52, 0.05, 2.75)); const vaIri = camina(iri, V(53.4, 0.05, 3.25));
   await espera(2.5); await veus.diu('ep-g1'); await vaIri; await espera(0.8);
@@ -181,13 +185,15 @@ async function escena(): Promise<void> {
   mouCamera(F(0, 1.62, 5.2), F(0, 1.8, 0.3));
   ambientM = 'vall'; temaAra = true; posaMusica(); musica.posaVolum(1.25);
   await espera(8);
+  // i per fora: de les finestres a la nau sencera, amb la Grisa i el raig (fora.ts)
+  fora.posa(0); aFora = true; await espera(DURA);
   // 8 · A la vall, sense targeta ni clic: el pla de la teulada, i els crèdits per sobre (volta.ts; 1572)
   negre = true; await espera(1.4); if (!Q.has('inici')) desaTemps('epileg', { epileg: (tempsJoc() - t0) / 1000 });      // (1621) a la taula del final
   partSeguent('surt'); vesA(location.pathname + '?inici=negada-vol&tros=epileg');
 }
 
-(window as any).__epileg = { vet, iri, veus, camera, scene, s, banderolaR, lluna, F, posa: (p: THREE.Vector3, m: THREE.Vector3) => posa(p, m) };
-await escalfa(renderer, scene, () => quadreGrafic.prepara(), () => quadreGrafic.pinta());
+(window as any).__epileg = { fora, vet, iri, veus, camera, scene, s, banderolaR, lluna, F, posa: (p: THREE.Vector3, m: THREE.Vector3) => posa(p, m) };
+await Promise.all([fora.carrega(), escalfa(renderer, scene, () => quadreGrafic.prepara(), () => quadreGrafic.pinta())]); await escalfa(renderer, fora.scene, () => quadreFora.prepara(), () => quadreFora.pinta());
 engega(); await esperaTitol();      // (2026-12-24) la targeta «La Cantimplora · totes dues», una estona a la vista
 el('portada').remove(); el('foscor').style.transition = 'opacity .8s';
 posaMusica();
@@ -220,5 +226,5 @@ await renderer.setAnimationLoop(() => {
   el('foscor').classList.toggle('negre', negre); el('foscor').classList.toggle('fora', !negre);
   musica.actualitza(false);
   so.ambient(dt, { vent: 0, dins: true, bomba: vet.pos.x < 0 && vet.pos.x > -10 ? 0.6 : 0, radio: vet.pos.x < -32 ? 0.4 : 0, aigua: vet.pos.x > 2 ? 0.7 : 0, motor: 0.3 }); so.camina(vet, 'metall'); so.sala('petita');
-  qualitat.pinta(negre || frame < 60);
+  if (aFora) { fora.pas(dt); quadreFora.vores = quadreGrafic.vores; quadreFora.pinta(); } else qualitat.pinta(negre || frame < 60);
 });

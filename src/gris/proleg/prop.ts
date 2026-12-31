@@ -6,6 +6,7 @@
 import * as THREE from 'three/webgpu';
 import { cameraPosition, color, dot, exp, float, mix, normalWorld, positionWorld, smoothstep, texture, uniform, uv, vec3 } from 'three/tsl';
 import { carregaPeces } from '../peces';
+import { feCantimplora } from '../cantimplora';
 import { T } from '../veus';
 import { SOL } from './espai';
 
@@ -21,7 +22,7 @@ const SUMA = { transparent: true, depthWrite: false, blending: THREE.CustomBlend
 
 export class Prop {
   readonly scene = new THREE.Scene(); readonly camera = new THREE.PerspectiveCamera(66, innerWidth / innerHeight, 0.04, 400);
-  readonly carlinga = new THREE.Group(); readonly nau = new THREE.Group(); readonly para = new THREE.Group();
+  readonly carlinga = new THREE.Group(); readonly nau = new THREE.Group(); readonly para = new THREE.Group(); /** La Cantimplora, lluny, que segueix la ruta (només al primer pla). */ readonly canti = new THREE.Group();
   /** On és cada agulla, de 0 a 1. */
   readonly rellotges = [0.5, 0.62, 0.71, 0.83, 0.3];
   /** Si hi ha corrent: els llums del quadre. */
@@ -39,7 +40,7 @@ export class Prop {
   async carrega(): Promise<void> {
     const { scene } = this; scene.add(this.sol, this.sol.target, this.cel, this.carlinga, this.nau);
     this.sol.position.copy(SOL).multiplyScalar(12); this.sol.castShadow = true; this.sol.shadow.mapSize.set(2048, 2048); this.sol.shadow.bias = -0.0004; this.sol.shadow.normalBias = 0.004; this.sol.shadow.camera.near = 1; this.sol.shadow.camera.far = 30;
-    const [p, n] = await Promise.all([carregaPeces('carlinga', 'carlinga', ['carlinga', 'palanca', 'gas', 'fre', 'planta', 'agulla'], { metall: 0.2 }), carregaPeces('llavor', 'llavor', ['llavor', 'vidre'])]);
+    const [canti, p, n] = await Promise.all([feCantimplora(2048), carregaPeces('carlinga', 'carlinga', ['carlinga', 'palanca', 'gas', 'fre', 'planta', 'agulla'], { metall: 0.2 }), carregaPeces('llavor', 'llavor', ['llavor', 'vidre'])]);
     this.p = p; this.carlinga.add(p.carlinga); for (const k of ['palanca', 'gas', 'fre', 'planta'] as const) { p[k].position.copy(LLOCS[k]); this.carlinga.add(p[k]); }
     const q = new THREE.Group(); q.matrixAutoUpdate = false; q.matrix.copy(QUADRE); this.carlinga.add(q);
     for (const [x, y, r, nom] of RELLOTGES) { const eix = new THREE.Group(); eix.position.set(x, y, 0.0075); const f = new THREE.Mesh(new THREE.CircleGeometry(r * 0.965, 48), this.esfera(nom, nom === T.models.caAigua)); f.position.set(x, y, 0.0050); f.receiveShadow = true; q.add(f); const a = p.agulla.clone(); a.castShadow = false; a.scale.set(r / 0.05, r / 0.05, 1); eix.add(a); q.add(eix); this.agulles.push(eix); }
@@ -50,6 +51,7 @@ export class Prop {
     this.quadre.position.set(0, -0.31, -0.50); this.vermell.position.set(0, -0.20, -0.30); this.llumFre.position.copy(LLOCS.fre).add(V(-0.03, -0.09, 0.14)); this.carlinga.add(this.quadre, this.vermell, this.llumFre);
     this.cable.position.copy(LLOCS.fre); this.carlinga.add(this.cable); this.feGotes(); this.feCristalls();
 
+    canti.grup.traverse((o) => { o.castShadow = o.receiveShadow = false; }); this.canti.add(canti.grup); this.canti.visible = false; scene.add(this.canti);      // (l'ombra del sol només arriba al voltant de la Llavor)
     this.nau.add(n.llavor, n.vidre); n.vidre.castShadow = false;
     const vid = new THREE.MeshStandardNodeMaterial({ transparent: true, roughness: 0.08, metalness: 0, depthWrite: false }), cara = dot(normalWorld, cameraPosition.sub(positionWorld).normalize()).abs(); vid.colorNode = color('#20343a'); vid.opacityNode = float(1).sub(cara).pow(2).mul(0.6).add(0.28); n.vidre.material = vid;
     // la flama de cada tovera

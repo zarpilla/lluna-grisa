@@ -65,7 +65,7 @@ const AZ = 0.708, EL = 0.575, nau = new Vol(espai, AZ), nasQ = nau.nas; nau.onSo
 const  capQ = new THREE.Quaternion(), M = new THREE.Matrix4(), E = new THREE.Euler(0, 0, 0, 'YXZ'), mira = V();
 type Pla = 'portada' | 'fora' | 'dins' | 'para' | 'res';
 const e = { pla: 'portada' as Pla, t: 0, tPla: 0, cau: -1, /** segons des que ha tocat a terra (−1: encara no) */ xoc: -1, boira: 0, potFre: false, freT: 0, freFet: false, plou: 0, acabat: false, ajuda: 0, /** mentre no passi res, no arriba fins al raig */ xerra: false, /** s'ha dit gairebé tot: hi va més de pressa encara que no es toqui la W */ pressa: false };
-const posaPla = (p: Pla) => { e.pla = p; e.tPla = 0; prop.mostra(p === 'dins' ? 'dins' : p === 'fora' || p === 'para' ? 'fora' : 'res'); };
+const posaPla = (p: Pla) => { e.pla = p; e.tPla = 0; prop.mostra(p === 'dins' ? 'dins' : p === 'fora' || p === 'para' ? 'fora' : 'res'); prop.canti.visible = p === 'fora'; };
 const pos = (az: number, elv: number, d: number, o = V()) => o.set(Math.cos(elv) * Math.sin(az), Math.sin(elv), Math.cos(elv) * Math.cos(az)).multiplyScalar(d).add(espai.vall);
 const negre = (si: boolean, s = 0.6) => { const f = el('foscor'); f.style.transition = `opacity ${s}s`; f.classList.toggle('fora', !si); f.classList.toggle('negre', si); };
 
@@ -127,6 +127,8 @@ async function escena(): Promise<void> {
   // 7 · toca a terra, s'hi arrossega i s'atura. Silenci, tot es fa fosc, i el pilot d'alarma batega, fa una pampalluga i s'apaga
   musica.talla(); e.xoc = 0; so.xoc(ATURA); nau.xoca(); await espera(ATURA); if (e.acabat) return; e.plou = 0; await espera(5.1); if (e.acabat) return; negre(true, 0.3); await espera(0.7); await surt();
 }
+/** La Cantimplora al primer pla, en metres i respecte de la càmera: on és, cap on va (m/s) i cap on mira. */
+const RUTA = { de: V(34, 19, -105), va: V(1.9, 0.25, -1.0), gir: new THREE.Euler(0.10, -1.12, -0.06, 'YXZ') };
 /** Quants segons dura la baixada amb paracaigudes, per fora. */
 const BAIXA = 7.6;
 let radio = 0, tocs = 0, /** des de quan la tinta ho va tapant tot, al final (−1: encara no) */ tancaT = -1;
@@ -183,6 +185,8 @@ function pas(dt: number): void {
     M.lookAt(C.position, mira.copy(espai.vall).add(V(0, para ? (C.position.y - espai.vall.y) * 0.80 : 0, 0)), C.up); C.quaternion.setFromRotationMatrix(M).multiply(capQ.setFromEuler(E.set(para ? 0 : 0.10, para ? -0.42 : e.pla === 'fora' ? -0.13 : 0.37, para ? Math.sin(u * 1.1) * 0.012 : 0))); P.position.set(0, 0, 0);
     // per fora, la càmera se'n va cap a l'esquerra mentre la nau avança: la lluna llisca per davant d'Hèlix, i la nau, que és a tocar, encara més
     const va = e.pla === 'fora' ? smootherstep(u, -1.5, 9) - smootherstep(0, -1.5, 9) : 0; if (va) { C.position.add(V(-420 * va, 0, 0).applyQuaternion(C.quaternion)); C.quaternion.multiply(capQ.setFromEuler(E.set(0, 0.045 * va, 0))); }
+    // la Cantimplora, lluny, que segueix la ruta: la Llavor se'n va cap a una altra banda
+    if (e.pla === 'fora') { const n = prop.canti; n.position.set(RUTA.de.x + RUTA.va.x * u, RUTA.de.y + RUTA.va.y * u, RUTA.de.z + RUTA.va.z * u).applyQuaternion(C.quaternion); n.quaternion.copy(C.quaternion).multiply(capQ.setFromEuler(RUTA.gir)); }
     if (e.pla === 'fora') { const k = u / 7.4, z = -4.2 - 62 * k ** 1.7 * 1.6, n = prop.nau; n.position.set(lerp(5.6, -3.2, Math.min(1, k * 1.05)) + 0.9 * va - z * 0.10 * va, lerp(-2.9, -2.4, k) + z * 0.115 * smootherstep(k, 0, 0.9), z).applyQuaternion(C.quaternion); n.quaternion.copy(C.quaternion).multiply(capQ.setFromEuler(E.set(0.02 - 0.10 * smootherstep(k, 0.05, 0.8), 0.20 - k * 0.14, 0.16 - k * 0.22 + Math.sin(u * 0.7) * 0.02))); prop.motor = 1 - 0.8 * smootherstep(k, 0.25, 0.7); }
     if (para) { const n = prop.nau, o = Math.min(1, u / 0.55), k = o < 1 ? 0.12 + 0.9 * o * o : 1 + 0.12 * Math.exp(-(u - 0.55) * 3) * Math.cos((u - 0.55) * 11); prop.obrePara(k); n.position.set(lerp(-1.5, -4.2, u / BAIXA) + Math.sin(u * 1.3) * 0.5, lerp(-1.8, -5.2, u / BAIXA), -26).applyQuaternion(C.quaternion); n.quaternion.copy(C.quaternion).multiply(capQ.setFromEuler(E.set(-0.95 + Math.sin(u * 1.7) * 0.05, 0.55, Math.sin(u * 1.3) * 0.10))); }
   }
@@ -209,7 +213,7 @@ renderer.setAnimationLoop(() => {
   const ara = performance.now(), ms = acabaDeReprendre() ? 16 : ara - abans; abans = ara; if (++frame === 120) confia();
   qualitat.pas(ms, e.tPla < 0.5 || e.pla === 'portada'); const dt = Math.min(ms / 1000, 1 / 20); pas(dt); if (!pintaGravat(dt)) tub.render();
 });
-if (Q.has('proleg')) (window as any).proleg = { grav, e, nau, prop, espai, tecles, veus, so, musica, sostre };
+if (Q.has('proleg')) (window as any).proleg = { RUTA, grav, e, nau, prop, espai, tecles, veus, so, musica, sostre };
 await entraFora(renderer.domElement, engega);
 // (1804) la imatge es fon cap al negre amb què comença l'escena: a sota ja és tot fosc, i la lluna no es veu fins que toca
 { const p = el('portada'); negre(true, 0); p.style.transition = 'opacity .9s'; p.style.pointerEvents = 'none'; p.style.opacity = '0'; await espera(0.95); p.remove(); }
