@@ -386,7 +386,8 @@ export class Guio {
     this.negre = true; await espera(0.8); this.vestit(false); this.bruna.casc = null; this.l.nau.vestit.visible = true;
     await this.targeta('nau');      // (2026-12-24) el pròleg del casc s'ha acabat: comença el joc
     this.intro = 'casc'; this.vista = { pos: b.clone().addScaledVector(f, -2.6).addScaledVector(dr, -0.8).setY(b.y + 1.7), a: b.clone().addScaledVector(f, 2).setY(b.y + 1.1) }; await espera(0.3); this.negre = false;
-    await espera(2.4); this.vista = null; this.intro = null; this.reobre = this.t + 10; this.camaNau = true;      // (1530) el control, amb la càmera darrere mirant la nau
+    // la foscor triga 3,4 s a marxar (index.html): el pla s'aguanta fins que es veu bé, i d'aquí la càmera recula sense tall fins a la del joc (main.ts, `recula`)
+    await espera(4.6); this.vista = null; this.intro = null; this.reobre = this.t + 10; this.camaNau = true;      // (1530) el control, amb la càmera darrere mirant la nau
   }
   // ---- L'autosave (desa.ts) ----
   /** El que cal per tornar on era, o null si ara passa alguna cosa (una conversa, una escena, l'escala, la bici): llavors val la foto d'abans. */

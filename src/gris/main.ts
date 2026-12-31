@@ -300,6 +300,8 @@ async function main() {
   const resolucio = new Resolucio(renderer, quadre, [scene]); resolucio.fixa ||= Q.has('resfixa');
   const mesures = new Mesures(), mirada = new Mirada(renderer.domElement), rellotge = new THREE.Timer(), mira = bruna.pos.clone().setY(bruna.pos.y + 1.45);
   const tall = { pos: new THREE.Vector3(), mira: new THREE.Vector3() };
+  /** En acabar l'obertura, d'on ve la càmera: va del pla de prop a la del joc sense tallar. */
+  let recula: { t: number; pos: THREE.Vector3; a: THREE.Vector3; fov: number } | null = null;
   let frame = 0, yawTecles = yaw, yawFix = 0, fi = false, pitchCam = pitch, distCam = dist;
   // l'autosave: cada 2 s, i en sortir de la pàgina (F5, tancar la pestanya)
   // (1542) mai una posició dins l'aigua: l'Iri, on era seca; i la bici, si s'ha quedat al llac, al seu costat (però si l'ha tapada la riuada, es queda on era: 1909, 1910)
@@ -387,7 +389,7 @@ async function main() {
     const t = (...c: string[]) => (c.some((x) => tecles.has(x)) ? 1 : 0);
     let e: Entrada = { z: t('KeyW', 'ArrowUp') - t('KeyS', 'ArrowDown'), x: t('KeyD', 'ArrowRight') - t('KeyA', 'ArrowLeft'), esprint: false, camina: bloqMaj === !!t('ShiftLeft', 'ShiftRight') };   // camina; amb Maj, corre. Amb BloqMaj, al revés
     if (guio.finalT >= 0 || guio.vista || guio.parada || guio.aDins || guio.intro || guio.negre && guio.p3) e = { x: 0, z: 0, esprint: false, camina: true };
-    if (guio.camaNau) { guio.camaNau = false; yaw = Math.atan2(bruna.pos.x - NAU.x, bruna.pos.z - NAU.z); pitch = -0.3; }
+    if (guio.camaNau) { guio.camaNau = false; recula = { t: 0, pos: camera.position.clone(), a: camera.position.clone().add(camera.getWorldDirection(new THREE.Vector3()).multiplyScalar(4.7)), fov: camera.fov }; yaw = Math.atan2(bruna.pos.x - NAU.x, bruna.pos.z - NAU.z); pitch = -0.3; }
     if (guio.camaA) { yaw = Math.atan2(bruna.pos.x - guio.camaA.x, bruna.pos.z - guio.camaA.z); pitch = 0.02; guio.camaA = null; }
     if (guio.camFixa) { const k = guio.camFixa; yaw = Math.atan2(k.pos.x - k.a.x, k.pos.z - k.a.z); }      // (la cambra de bombes: les tecles van com la càmera)
     // a dins, la càmera no es mou: el rumb de les tecles es guarda mentre es premen, perquè un canvi d'habitació no les giri
@@ -486,6 +488,7 @@ async function main() {
 
     // ---- La càmera ----
     let gira = false;
+    if (recula && (guio.vista || dins)) recula = null;
     if (volta?.fase === 'fi' || volta?.fase === 'deixa') volta.camera(camera); else if (vol) vol.camera(camera, yaw, pitch, dt);
     else if (guio.finalT >= 0) {
       // el final: primer el raig (que s'encén) i després la presa, acostant-s'hi amb l'objectiu mentre baixa l'aigua
@@ -529,6 +532,10 @@ async function main() {
       // de les espatlles, i llavors mira cap on volia mirar (el llac, la presa) en lloc de mirar l'Iri des dels turmells
       const sobre = bruna.pos.y - ter.alcada(bruna.pos.x, bruna.pos.z) > 1.5, espatlles = bruna.pos.y + 1.35;
       if (sobre && camera.position.y < espatlles) { camera.position.y = espatlles; camera.lookAt(camera.position.clone().sub(dir)); } else camera.lookAt(mira);
+      if (recula) {      // (si ja camina, s'afanya: el control és seu)
+        recula.t += dt * (e.x || e.z ? 2 : 1); const k = THREE.MathUtils.smootherstep(recula.t, 0, RECULA);
+        if (k >= 1) recula = null; else { posaFov(THREE.MathUtils.lerp(recula.fov, camera.fov, k)); camera.position.lerpVectors(recula.pos, camera.position, k); camera.lookAt(new THREE.Vector3().lerpVectors(recula.a, mira, k)); }      // (el que gira és el punt on mira: així l'Iri no surt del quadre)
+      }
     }
     mirada.aplica(camera, dt, new THREE.Vector3(bruna.pos.x, bruna.pos.y + 1.1, bruna.pos.z), gira);      // (1693)
     if (guio.p3?.pas !== 'dins') lloc.casa.llums.cuina.intensity = lloc.casa.llums.taller.intensity = dins ? 9 : 0;      // (a la cambra de la guarda, els fa servir negada.ts)
@@ -577,6 +584,8 @@ function triaMusica(g: Guio, z: Zona, p: THREE.Vector3): Ambient {
   return 'vall';
 }
 
+/** Quant triga la càmera a recular del pla de l'obertura a la del joc (s). */
+const RECULA = 4;
 const dirCam = (y: number, p: number) => new THREE.Vector3(Math.sin(y) * Math.cos(p), -Math.sin(p), Math.cos(y) * Math.cos(p));
 
 /** Els fps i les estrebades al cartell del final: només per provar (?fps, ?bot), no per a la jugadora (1535). */
