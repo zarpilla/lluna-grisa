@@ -123,7 +123,6 @@ if (agulla) agullaEsfera(scene, V(x, y, z + 0.01), r).rotation.z = -0.4 - Math.r
   cx(123, 126, 1.0, 2.4, 0.02, 0.12, '#e6dfcd', false); const quadreTorns = placa(scene, T.retols.cisterna.torns, V(124.5, 1.7, 0.13), 2.8, 1.2);
   cx(127.4, 130.6, 0.5, 2.2, 0.02, 0.3, FERRO);
   // (2026-12-24) la purga ja no s'hi desvia: perd per fora, i l'aigua de la 6 ve del gel (nimbus/main.ts)
-  placa(scene, T.retols.cisterna.purga, V(129, 2.02, 0.32), 0.62, 0.17, { fons: '#e8e4da', tinta: '#2a2c2e' });
   const agullaGran = agullaEsfera(scene, V(132, 1.6, 0.16), 0.48); cx(131.4, 132.6, 1.2, 2.2, 0.02, 0.14, '#e6dfcd', false); esfera(132, 1.6, 0.145, 0.48, '', false);      // sense nom: l'acció ja diu què és
   // (2026-12-31) el cargol que en regula la marxa: la Vet el pot afluixar perquè compti menys
   const cargol = new THREE.Group(), llauto = new THREE.MeshStandardNodeMaterial({ color: '#b08d4a', roughness: 0.35, metalness: 0.8 }); cargol.position.set(CARGOL.x, CARGOL.y, CARGOL.z); scene.add(cargol);
