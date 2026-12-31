@@ -24,6 +24,7 @@ import { esperaTitol, partSeguent, vesA } from '../part';
 import { ESCALES, MESTRA_ON, feSales } from './sales';
 import { AcabatSales } from './acabat';
 import { LlumFalla, Extractor } from './viu';
+import { Claror } from './claror';
 import { decideix, decidit, desa, desaPresa, desaTemps, esborraPresa, llegeix, llegeixPresa, posaZona } from '../desa';
 import { statsTram } from '../estadistiques';
 import { Mirada } from '../mirada';
@@ -48,6 +49,7 @@ const ambient = new THREE.HemisphereLight(0xdfe4ea, 0x5a5148, 0.85), focus = new
 // ---- L'acabat definitiu (models/sales.py); ?gris, les caixes; la tecla G canvia ----
 const art = new AcabatSales(scene, caixes), llumFalla = new LlumFalla(); art.zones = llumFalla.zones; art.zonesDif = llumFalla.zonesDif; art.factor = (x) => llumFalla.factor(x); if (!Q.has('gris')) await art.inicia(renderer, s);
 focus.castShadow = true; focus.shadow.mapSize.set(1024, 1024); focus.shadow.bias = -0.0006; focus.shadow.normalBias = 0.02; focus.shadow.camera.near = 0.3; scene.add(ambient, focus, focus.target, omple);
+const claror = new Claror(scene);      // el que es veu per la porta de la caseta
 
 const VET = Q.get('qui') === 'vet', bruna = new Bruna(mon, VET ? 'vet' : 'iri-real');
 const INICIS: Record<string, [number, number, number]> = { resclosa: [5.5, 7, 1], bombes: [13.5, 7, 4], gabia: [36.2, 2, 3.4], comptadors: [32, 12, 3.4], menjador: [17, 12, 4.9], tunel: [90, 7, 4.35], oficines: [-3, 16.4, 2], caseta: [-16, 23.2, 2] };
@@ -78,10 +80,10 @@ const quieta = () => e.desti === null, aGabia = (p = bruna.pos) => p.x > 35.15 &
 const radio = new Radio(scene, e.radio), extractor = new Extractor(scene); let radioParla = false, radioDiu = false, preuDiu = false; const espera = (t: number) => new Promise<void>((r) => despres(r, t * 1000));
 /** (1842) El que es diu per la ràdio: mentre dura (també als silencis), no s'hi pot parlar a sobre. */
 const parlen = (f: () => Promise<void>): void => { radioDiu = true; void f().finally(() => { radioDiu = false; }); };
-const MICRO = V(-19.8, 24, 0.58), clic = () => so.cop(2400, 0.018, 0.22);
-/** (1873) La porta de fora baixa: «Tancada.», quan és a baix del tot. */
 /** El rètol «COTA 90» de la paret, al costat de la ràdio (sales.ts): l'Iri el mira quan en senten els números. */
 const COTA = V(-20.66, 25.3, 1.3);
+const MICRO = V(-19.8, 24, 0.58), clic = () => so.cop(2400, 0.018, 0.22);
+/** (1873) La porta de fora baixa: «Tancada.», quan és a baix del tot. */
 let tancant = false;
 /** (1886) Les mans, mentre fa girar una roda o mou una palanca, i els poms de les tres palanques dels comptadors, on són ara. */
 const mans = new Mans(), poms = s.palanques.map(() => V(0, 0, 0)), posaPoms = () => s.palanques.forEach((p, i) => p.localToWorld(poms[i].set(0, 0.39, 0)));
@@ -324,7 +326,7 @@ function mou(dt: number): void {
   if (!mans.venen) s.vidres.forEach((m, i) => { m.position.x = damp(m.position.x, 11 + e.vidres[i] * 0.85, 7, dt); s.nanses[i].position.x = [9.4, 11, 12.6][i] + (m.position.x - 11) * 0.5; });
   s.mestra.material.opacity = damp(s.mestra.material.opacity, ensenyada ? 1 : 0, 4, dt);
   s.portaDalt.solida(e.dalt < 0.5); s.portaDalt.mesh.position.z = damp(s.portaDalt.mesh.position.z, 1.3 + e.dalt * 1.75, 3, dt);
-  if (e.final >= 0) s.portaCaseta.mesh.position.z = damp(s.portaCaseta.mesh.position.z, 5, 3, dt);
+  if (e.final >= 0) s.portaCaseta.mesh.position.z = damp(s.portaCaseta.mesh.position.z, 5, 3, dt); claror.actualitza(e.final, s.portaCaseta.mesh.position.z, bruna.pos);
 }
 /** El pla de la taula de llum, amb el dibuix sencer, o el de la vàlvula mestra (1660); null, la càmera de sempre. */
 let cine: 'taula' | 'mestra' | 'guarda' | null = null; const pla = { x: 0 }; let ensenyada = e.planol;
@@ -432,9 +434,9 @@ await renderer.setAnimationLoop(() => {
   qualitat.pinta(frame < 60);
 });
 
-/** El final: es fon a negre i torna a la vall, on el pla de fora (la presa de debò, el llac que tapa la porta, l'Iri que surt de la caseta) és a guio.ts, acte4() (1481). */
+/** El final: es veu un moment la claror de fora (claror.ts), es fon a negre i torna a la vall, on el pla de fora (la presa de debò, el llac que tapa la porta, l'Iri que surt de la caseta) és a guio.ts, acte4() (1481). */
 function final(): boolean {
-  if (e.final < 1.6) { if (e.final > 0.6) el('foscor').className = 'negre'; return false; }
+  if (e.final < 2.3) { if (e.final > 1.2) el('foscor').className = 'negre'; return false; }
   if (!acabat) {
     acabat = true; if (DESA) esborraPresa(); for (const id of ['accio', 'pista']) el(id).classList.remove('hi');
     if (DESA) desaTemps('presa', { presa: e.t });
