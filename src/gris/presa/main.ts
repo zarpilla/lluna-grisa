@@ -23,7 +23,7 @@ import { T, Veus } from '../veus';
 import { esperaTitol, partSeguent, vesA } from '../part';
 import { ESCALES, MESTRA_ON, feSales } from './sales';
 import { AcabatSales } from './acabat';
-import { LlumFalla, Ventilador } from './viu';
+import { LlumFalla, Extractor } from './viu';
 import { decideix, decidit, desa, desaPresa, desaTemps, esborraPresa, llegeix, llegeixPresa, posaZona } from '../desa';
 import { statsTram } from '../estadistiques';
 import { Mirada } from '../mirada';
@@ -75,7 +75,7 @@ if (PARTIDA && !e.fletxa && !e.ple) e.bomba = true;      // (1873: a les partide
 const fet = new Set<string>(PARTIDA?.fet ?? []), un = (id: string, f: () => void) => { if (!fet.has(id)) { fet.add(id); f(); } }, L = (...ids: Parameters<Veus['diu']>) => void veus.diu(...ids), C = (...ids: Parameters<Veus['diu']>) => void veus.comenta(...ids);
 const quieta = () => e.desti === null, aGabia = (p = bruna.pos) => p.x > 35.15 && p.x < 37.55 && Math.abs(p.y - e.y) < 0.6, aprop = (a: number, b: number) => Math.abs(a - b) < 0.01;
 
-const radio = new Radio(scene, e.radio), ventilador = new Ventilador(scene); let radioParla = false, radioDiu = false, preuDiu = false; const espera = (t: number) => new Promise<void>((r) => despres(r, t * 1000));
+const radio = new Radio(scene, e.radio), extractor = new Extractor(scene); let radioParla = false, radioDiu = false, preuDiu = false; const espera = (t: number) => new Promise<void>((r) => despres(r, t * 1000));
 /** (1842) El que es diu per la ràdio: mentre dura (també als silencis), no s'hi pot parlar a sobre. */
 const parlen = (f: () => Promise<void>): void => { radioDiu = true; void f().finally(() => { radioDiu = false; }); };
 const MICRO = V(-19.8, 24, 0.58), clic = () => so.cop(2400, 0.018, 0.22);
@@ -294,7 +294,7 @@ const propGabia = () => clamp(1.15 - Math.hypot(bruna.pos.x - 36.3, bruna.pos.y 
 function mou(dt: number): void {
   // la resclosa
   e.fora = damp(e.fora, e.foraObj, 1.6, dt); s.portaFora.mesh.position.y = 8.85 + (1 - e.fora) * 3.55; s.portaFora.solida(e.foraObj > 0); if (tancant && e.fora > 0.97) { tancant = false; C('pr-tancada'); }
-  s.palancaB.actualitza(dt, e.foraObj); goteja(dt); llumFalla.actualitza(dt, bruna.pos.x, zonaAra === 'tunel', (v) => so.cop(2700, 0.012, 0.13 * v)); if (bruna.pos.x < -14) ventilador.actualitza(dt, ara); radio.emissora = e.radio; radio.actualitza(mans.venen ? 0 : dt, ara); radioParla = veus.parlant;
+  s.palancaB.actualitza(dt, e.foraObj); goteja(dt); llumFalla.actualitza(dt, bruna.pos.x, zonaAra === 'tunel', (v) => so.cop(2700, 0.012, 0.13 * v)); if (bruna.pos.x < -14) extractor.actualitza(dt, ara); radio.emissora = e.radio; radio.actualitza(mans.venen ? 0 : dt, ara); radioParla = veus.parlant;
   s.portaDins.solida(e.dins < 0.5); s.portaDins.mesh.rotation.y = damp(s.portaDins.mesh.rotation.y, -e.dins * 1.55, 2, dt);
   // les bombes
   const passa = e.entrada && e.bomba, alPes = passa && !valvula.t && e.fletxa && e.y < 2.1 && !e.buida;      // (1894) l'aigua hi va quan la roda ja ha fet tota la volta

@@ -1,6 +1,6 @@
 /**
  * (1830) Les dues coses petites que es mouen soles a les sales quietes de la presa (la tercera, la gota de la resclosa, és a main.ts): un llum del túnel
- * que falla de tant en tant, i el ventilador de la taula de la caseta, que mou la punta d'un paper. No es toquen, i no van mai a compàs.
+ * que falla de tant en tant, i l'extractor d'humitat de la caseta. No es toquen, i no van mai a compàs.
  */
 import * as THREE from 'three/webgpu';
 import { float, positionWorld, step, uniform } from 'three/tsl';
@@ -39,24 +39,16 @@ export class LlumFalla {
   private prop(x: number): number { return Math.max(0, 1 - Math.abs(x - FALLA_X) / 16); }
 }
 
-/** L'origen de caseta.py, el boixó de les aspes i cap on mira (al voltant de y); la tassa que aguanta el paper, i la mida del paper. */
-const ORIGEN = new THREE.Vector3(-20, 23.2, 0), BOIXO = new THREE.Vector3(0.34, 0.985, 0.25), GIR = 0.36, TASSA = new THREE.Vector3(0.6, 0.7762, 0.55), PAPER = [0.15, 0.21] as const;
+/** L'extractor d'humitat de la paret de la caseta (models/caseta.py): l'origen del model, el centre de les aspes i el radi del tub. */
+const ORIGEN = new THREE.Vector3(-20, 23.2, 0), CENTRE = new THREE.Vector3(0.65, 2.08, 0), RADI = 0.194;
 
-export class Ventilador {
-  private aspes = new THREE.Group(); private eix = new THREE.Vector3(Math.sin(GIR), 0, Math.cos(GIR)); private paper: THREE.Mesh<THREE.PlaneGeometry>; private quiet: Float32Array; private gir = 0; private alt = 0;
+/** Gira a poc a poc i, a contrallum, les aspes van tapant la claror que entra per la persiana de fora. */
+export class Extractor {
+  private aspes = new THREE.Group();
   constructor(scene: THREE.Object3D) {
-    this.aspes.position.copy(ORIGEN).add(BOIXO); scene.add(this.aspes); vesteix('dins', [{ nom: 'aspes', pare: this.aspes, pos: BOIXO.clone().negate(), grisos: [] }], 'caseta');
-    // un paper escrit, amb una cantonada sota la tassa: la que queda lliure s'aixeca i torna a caure
-    const c = document.createElement('canvas'); c.width = 192; c.height = 268; const g = c.getContext('2d')!; g.fillStyle = '#d9d1bb'; g.fillRect(0, 0, 192, 268); g.fillStyle = '#4b4f55'; g.fillRect(18, 24, 82, 7);
-    for (let k = 0; k < 11; k++) g.fillRect(18, 52 + k * 17, 150 - (k * 47 % 5) * 16, 3); const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4;
-    const geo = new THREE.PlaneGeometry(PAPER[0], PAPER[1], 8, 12).rotateX(-Math.PI / 2).translate(-PAPER[0] / 2 + 0.03, 0, PAPER[1] / 2 - 0.03).rotateY(-0.22); this.quiet = Float32Array.from(geo.attributes.position.array);
-    this.paper = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map, roughness: 0.95, side: THREE.DoubleSide })); this.paper.position.copy(ORIGEN).add(TASSA); this.paper.receiveShadow = true; this.paper.frustumCulled = false; scene.add(this.paper);
+    this.aspes.position.copy(ORIGEN).add(CENTRE); scene.add(this.aspes); vesteix('dins', [{ nom: 'aspes', pare: this.aspes, pos: CENTRE.clone().negate(), grisos: [] }], 'caseta');
+    const claror = new THREE.Mesh(new THREE.CircleGeometry(RADI, 40), new THREE.MeshBasicMaterial({ color: 0x6e797d })); claror.position.copy(this.aspes.position).setZ(0.004); scene.add(claror);
   }
-  actualitza(dt: number, t: number): void {
-    this.gir -= dt * 7.5; this.aspes.quaternion.setFromAxisAngle(this.eix, this.gir);
-    const vent = Math.max(0, 0.35 + 0.4 * Math.sin(t * 0.83) + 0.35 * Math.sin(t * 2.17 + 1)); this.alt += (vent - this.alt) * (1 - Math.exp(-dt * 6));
-    const p = this.paper.geometry.attributes.position as THREE.BufferAttribute, q = this.quiet;
-    for (let i = 0; i < p.count; i++) { const x = q[i * 3], z = q[i * 3 + 2], d = Math.max(0, Math.hypot(x, z) - 0.09) / 0.13; p.setY(i, d * d * (0.1 * this.alt + 0.006 * this.alt * Math.sin(t * 19 - d * 5))); }
-    p.needsUpdate = true; this.paper.geometry.computeVertexNormals();
-  }
+  /** El motor és vell: no va mai ben bé a la mateixa velocitat. */
+  actualitza(dt: number, t: number): void { this.aspes.rotation.z -= dt * (3.4 + 0.5 * Math.sin(t * 0.7) + 0.35 * Math.sin(t * 1.9 + 1)); }
 }
