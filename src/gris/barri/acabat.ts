@@ -9,7 +9,7 @@ import type { Carrers, Munta } from './carrers';
 import { C, CASES, FANALS, FINESTRA, MARQUES, PARETS, PORTA, SURT, TRASTOS, alPati, buit, cobert, RESPON } from './formes';
 
 const PARETS_ = ['b_llisa', 'b_xapa', 'b_dogues', 'b_planxa', 'b_finestra', 'v_finestra', 'b_porta', 'b_tubs', 'd_xapa', 'd_llistons', 'd_finestra', 'v_alta', 'd_planxa', 'cornisa', 'canto', 'sostre', 'cobert'];
-const COSES = ['roba1', 'roba2', 'cables', 'fanal', 'bidons', 'caixes', 'r_terra', 'porta_gran', 'got', 'diposit', 'xemeneia', 'planta', 'pols'];
+const COSES = ['roba1', 'roba2', 'cables', 'fanal', 'bidons', 'caixes', 'porta_gran', 'got', 'diposit', 'xemeneia', 'planta', 'pols'];
 /** Un nombre fix de 0 a 1 per a cada lloc. */
 const atzar = (a: number, b: number, k = 0) => { const s = Math.sin(a * 127.1 + b * 311.7 + k * 74.7) * 43758.5453; return s - Math.floor(s); };
 const Y = new THREE.Vector3(0, 1, 0);
@@ -34,7 +34,6 @@ export class Acabat implements Munta {
       if ((n === 'b_finestra' || n === 'b_porta') && (w.pati || trasto || fanal || fosc) || n === 'b_tubs' && (trasto || w.pati) || n === ultim) n = ['b_xapa', 'b_planxa', 'b_dogues'].filter((k) => k !== ultim)[b < 0.5 ? 0 : 1];
       if (marca || porta) n = 'b_llisa'; if (prop(FINESTRA, w.x, w.z, 0.4) && w.nx === 1) n = 'b_finestra'; const respon = w.nz === 1 && prop(RESPON, w.x, w.z, 0.4); if (respon) n = 'b_finestra'; ultim = n;
       P(n, w.x, 0, w.z, g); if (n === 'b_finestra') P(respon ? 'v_respon' : prop(FINESTRA, w.x, w.z, 0.4) || t < 0.45 ? 'v_ences' : 'v_finestra', w.x, 0, w.z, g);
-      if (n === 'b_dogues' && !w.pati && !trasto && t < 0.35) P('r_terra', w.x, 0, w.z, g);
       if (!porta) P('pols', w.x + w.nx * 0.07, 0, w.z + w.nz * 0.07, g, 1, 0.7 + b * 0.7, 1);
       if (n === 'b_finestra' && b < 0.5) P('planta', w.x + w.nx * 0.28 + w.nz * 0.75, 0, w.z + w.nz * 0.28 - w.nx * 0.75, t * 6);
       if (porta) { const s = w.nx === 1 ? SURT.clone().setX(w.x) : PORTA.clone().setZ(w.z); P('porta_gran', s.x + w.nx * 0.06, 0, s.z + w.nz * 0.06, g); }

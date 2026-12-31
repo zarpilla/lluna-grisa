@@ -293,8 +293,7 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
   terra(1, 18, 12); sostre(1, 18, 15.4); pX(18, 12, 15.4, 0, FONS, [4.1, 5.7, 2.3], true); pX(0.7, 12, 15.4, 0, FONS, [3.7, 6.2, 2.6], true); pZ(-G, 12, 15.4, 1, 18); pZ(FONS, 12, 15.4, 1, 18);
   for (const [x0, x1] of [[1, 9], [10.4, 18]]) { cx(x0, x1, 12, 12.9, 3.5, 3.6, FERRO); cx(x0, x1, 14.6, 15.4, 3.5, 3.6, FERRO); vidre(scene, x1 - x0, 1.7, V((x0 + x1) / 2, 13.75, 3.55), 0, 0.55, 0.08); const s = solta(x0, x1, 12.9, 14.6, 3.5, 3.6, FERRO); s.mesh.visible = false; }
   cx(9, 10.4, 14.4, 15.4, 3.5, 3.6, FERRO);
-  // el vidre ja no és una placa blanca: perfils i bastiment (cuits amb la sala, models/sales.py; 1718), i un cartell de la Kessel a dins (1378)
-  placa(scene, T.retols.nivellDiem, V(13.5, 13.9, FONS - 0.03), 1.1, 0.8, { ry: Math.PI, fons: '#d9cfb3', tinta: '#5a2a1e' });
+  // el vidre ja no és una placa blanca: perfils i bastiment (cuits amb la sala, models/sales.py; 1718)
   cx(1.2, 2.9, 12, 12.9, 0, 0.65, '#d2cdbf');                                                                  // la cuineta del menjador
   // (1838) els mobles nous (models/sales.py, `cantina`): el taulell, la nevera, la tauleta amb les dues cadires i les jaquetes
   for (const [x0, x1, h, z0, z1] of [[12, 14.8, 0.95, 0, 1.2], [17.1, 17.8, 1.4, 0, 0.95], [15.42, 16.08, 0.75, 1.87, 2.53], [15.02, 15.42, 0.9, 2.1, 2.5], [16.3, 16.7, 0.9, 1.68, 2.08], [17.62, 18, 1.8, 1.65, 2.75]]) solta(x0, x1, 12, 12 + h, z0, z1, FUSTA).mesh.visible = false;
@@ -330,7 +329,6 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
     t(0.45, 0.05, 0.42, FERRO, -19.22, 23.68, 1.2); t(0.45, 0.5, 0.04, FERRO, -19.22, 23.95, 1.42); for (const [dx, dz] of [[-0.2, -0.18], [0.2, -0.18], [-0.2, 0.18], [0.2, 0.18]]) t(0.03, 0.46, 0.03, FERRO, -19.22 + dx, 23.43, 1.2 + dz);
     solta(-20.65, -19, 23.2, 24, 0, 0.8, FUSTA).mesh.visible = false; solta(-19.57, -18.87, 23.2, 24, 0.9, 1.5, FERRO).mesh.visible = false;      // (1696)
     vesteix('dins', [{ nom: 'caseta', pare: scene, pos: V(-20, 23.2, 0), grisos: [g] }], 'caseta');
-    placa(scene, T.retols.guardia, V(-18.4, 24.9, 0.02), 0.45, 0.55, { fons: '#ece6d6' });
     rotul(scene, T.retols.cota90, V(-20.66, 25.3, 1.3), 0.9, 0.25, Math.PI / 2, '#2f2d29', 0.7); } barana(V(-15, 23.2, 2.3), V(-15.02, 23.2, 2.3));
 
   // ---- 4 · El túnel i la pista, que només es veu darrere d'un vidre ----

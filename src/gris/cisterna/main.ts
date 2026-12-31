@@ -21,6 +21,7 @@ import { T, Veus, type Linia, type Tria } from '../veus';
 import { esperaTitol, passaA, segueixProva } from '../part';
 import { Recordatori, grupDe } from '../recordatori';
 import { placa } from '../presa/sales';
+import { quadreTorns } from '../quadre-torns';
 import { CARGOL, FONS, HANGAR, HANGAR_X, NAUS, RESCLOSES, acabatPeces, feSales, type Pla } from './sales';
 import { LLOCS, foraConsola } from './proa';
 import { ENTRADA, LLOCS_T, TUNEL } from './tunel';
@@ -270,7 +271,7 @@ a('quadre', () => (la6() ? 'ciQuadre' : 'ciQuadreMira'), V(124.5, 1.3, 0.4), () 
     ocupada = clavada = false; if (r === 'ci-t-n17') { e.quadre = true; pintaQuadre(); L('ci-q-fet', 'ci-q-fet2'); } else if (r === 'ci-t-n41') C('ci-q-41'); else if (r) C('ci-q-mal'); })();
 }, 1.8);
 let plaquaQuadre = s.quadreTorns;
-function pintaQuadre(): void { const p = plaquaQuadre.position.clone(); scene.remove(plaquaQuadre); plaquaQuadre = placa(scene, T.retols.cisterna.tornsProva, p, 2.8, 1.2); }
+function pintaQuadre(): void { const p = plaquaQuadre.position.clone(); scene.remove(plaquaQuadre); scene.add(plaquaQuadre = quadreTorns(['blava', 'blava', 'taronja'], p)); }
 a('panell', () => 'ciPanell', V(129, 1.2, 0.4), () => e.cap, () => { const k = la6() ? 'panell' : 'panell0'; if (fet.has(k)) C('ci-a1'); else { fet.add(k); C('ci-a1', la6() ? 'ci-a2' : 'ci-a0'); } }, 1.6);
 // (2026-12-31) el comptador de la mànega: opcional, i cap pista no en parla. Afluixat, compta menys de la meitat, i la Kessel li cobra el que diu (baixar)
 a('comptador', () => 'ciComptador', V(CARGOL.x, 1.29, 0.35), () => e.fase === 'nimbus' && e.cap && !e.comptador, () => void (async () => {

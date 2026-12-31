@@ -17,6 +17,7 @@ import { agullaEsfera, esferaTex } from '../terminal/sales';
 import { ombra, peca, placa } from '../presa/sales';
 import { pintaLluna } from '../lluna';
 import { finestraGent } from '../finestra';
+import { quadreTorns } from '../quadre-torns';
 import { feTunel } from './tunel';
 import { feProa } from './proa';
 import { tempsJoc } from '../temps';
@@ -98,7 +99,7 @@ if (agulla) agullaEsfera(scene, V(x, y, z + 0.01), r).rotation.z = -0.4 - Math.r
   // els vestidors: les granotes penjades, la bugaderia, el cistell de les brutes, el banc amb la caixa d'eines i l'armari
   const granotes = Array.from({ length: 12 }, (_, i) => granota(scene, V(90.75 + i * 0.4, 1.78, 0.35), i % 3 ? '#8d9297' : '#9aa0a5')); granotes.forEach((g) => (g.rotation.y = 0.65));      // (1561) les granotes, de debò
   cx(90.4, 95.6, 1.8, 1.86, 0.1, 0.6, FERRO);
-  cx(96.4, 97.8, 0, 1.28, 0.1, 1.3, BLANC); const rentadoraGris = rentadora(scene, 97.1, 1.3); const comptadorBug = placa(scene, T.retols.cisterna.granotes, V(97.1, 1.75, 0.03), 1.4, 0.22, { fons: '#1d2124', tinta: '#e8e2c0' });
+  cx(96.4, 97.8, 0, 1.28, 0.1, 1.3, BLANC); const rentadoraGris = rentadora(scene, 97.1, 1.3);
   const cistellGris = cistell(scene, V(98.95, 0, 0.7)); solta(98.5, 99.4, 0, 0.7, 0.3, 1.1, BLANC).mesh.visible = false;
   const bancGris = banc(scene, 92.5, 94.4, 4.7, 5.2, 0.45); solta(92.5, 94.4, 0, 0.45, 4.66, 5.24, FUSTA).mesh.visible = false; const caixa = caixaEines(scene, V(93.4, 0.6, 4.95), TOCA);
   const armari = feArmari(scene, 100.2, 101.8, 0.1, 1.15, 2.3);
@@ -120,7 +121,7 @@ if (agulla) agullaEsfera(scene, V(x, y, z + 0.01), r).rotation.z = -0.4 - Math.r
   const cables = [120.0, 120.5, 121.0].map((x) => placa(scene, '·', V(x, 0.985, 1.09), 0.36, 0.15, { rx: -0.8, fons: '#2a2c2e', tinta: '#e8e2c0' }));      // (1757) cadascuna, al faristol del seu born (models/peces_cisterna.py, banc_adaptador)
   const llumAdaptador = peca(scene, new THREE.SphereGeometry(0.07, 12, 8), '#3a2a20', V(121.35, 0.99, 0.8)); llumAdaptador.scale.setScalar(0.65);
   // comptadors: el quadre de torns, el panell de la purga (vàlvules A i B), el comptador gran i el vidre del cap de torn
-  cx(123, 126, 1.0, 2.4, 0.02, 0.12, '#e6dfcd', false); const quadreTorns = placa(scene, T.retols.cisterna.torns, V(124.5, 1.7, 0.13), 2.8, 1.2);
+  cx(123, 126, 1.0, 2.4, 0.02, 0.12, '#e6dfcd', false); const torns = quadreTorns(['blava', 'blava', null], V(124.5, 1.7, 0.13)); scene.add(torns);
   cx(127.4, 130.6, 0.5, 2.2, 0.02, 0.3, FERRO);
   // (2026-12-24) la purga ja no s'hi desvia: perd per fora, i l'aigua de la 6 ve del gel (nimbus/main.ts)
   const agullaGran = agullaEsfera(scene, V(132, 1.6, 0.16), 0.48); cx(131.4, 132.6, 1.2, 2.2, 0.02, 0.14, '#e6dfcd', false); esfera(132, 1.6, 0.145, 0.48, '', false);      // sense nom: l'acció ja diu què és
@@ -133,7 +134,6 @@ if (agulla) agullaEsfera(scene, V(x, y, z + 0.01), r).rotation.z = -0.4 - Math.r
   NAUS.forEach(([x, z, n, gir]) => { const l = llancadora(n); l.position.set(x, 0, z); l.rotation.y = gir; scene.add(l); b.prisma(PLANTA, x, 0, z, 3.4, gir); });
   cossosNimbus(solta, b);
   const carroGris = carroRecanvis(scene, 161.1, 162, 5.8, 6.8, 0.9); solta(160.8, 162.1, 0, 0.95, 5.8, 6.9, FERRO).mesh.visible = false;      // (1561) el cub gris era això
-  placa(scene, T.retols.cisterna.servei, V(165.5, 1.9, 5.12), 1.5, 0.34, { fons: '#e8c94a' });
   const diposit6 = peca(scene, new THREE.CylinderGeometry(0.052, 0.052, 1, 20), '#3f93aa', V(168.2, 0.5, 5.2)); cx(168.1, 168.3, 0, 2.0, 5.1, 5.14, '#2a2c2e', false);
   finestraGent(scene, V(166.5, 4.6, 0.03), 3.6, 1.1, { peus: -1.15, marc: 'marcCtl', home: 'b', alt: 1.06, llum: 1.2 });
   cx(164.5, 168.5, 0, 0.9, 0.02, 0.35, FERRO);      // (1720) l'armari de les mànegues: a l'acabat, armari_manegues() de models/cisterna.py
@@ -159,8 +159,8 @@ if (agulla) agullaEsfera(scene, V(x, y, z + 0.01), r).rotation.z = -0.4 - Math.r
   const vista6 = vistaFinal(scene, V(202, 1.4, 0.03)), cabina = cabina6(scene, esferaTex);
 
   b.fes();
-  return { proa, llumRadio, filtre, agullaSoroll, pantalla, peces, agullaBomba, trapa, tunel, porta1, comptadorBug, caixa, armari, vella, cables, llumAdaptador,
-    quadreTorns, agullaGran, cargol, diposit6, portaHangar, la6, passa, vista6, cabina, PECES_BOMBA,
+  return { proa, llumRadio, filtre, agullaSoroll, pantalla, peces, agullaBomba, trapa, tunel, porta1, caixa, armari, vella, cables, llumAdaptador,
+    quadreTorns: torns, agullaGran, cargol, diposit6, portaHangar, la6, passa, vista6, cabina, PECES_BOMBA,
     /** (1595) el que l'acabat de Blender substitueix: només amb les caixes grises */
     grisos: [bombaGris, ...cabina.gris, rodet2, trapa, contenidorsGris, ...granotes, rentadoraGris, cistellGris, bancGris,
       ...armari.grup.children.filter((o) => o !== armari.porta), ...prestatges, carroGris] };

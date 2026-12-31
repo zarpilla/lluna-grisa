@@ -169,16 +169,16 @@ def camp():
     # la reixa dels ganxos: les mascaretes, cadascuna amb el seu número
     def masc(on, m='goma'): loft([(0, -.075, .03), (0, -.04, .055), (0, .0, .062), (0, .045, .05), (0, .075, .034)], [(.045, .03), (.062, .045), (.064, .05), (.045, .038), (.02, .018)], m, on, 18); [rev((s * .045, -.03, .075), [(.036, 0), (.042, .01), (.042, .045), (.036, .055), (0, .056)], 'closca', on, (s * .8, -.25, .55), 18) for s in (-1, 1)]; rev((0, -.028, .09), [(.022, 0), (.024, .018), (.018, .028), (0, .03)], 'ferro', on, 'z', 14)
     on = peca('petit', 'mascareta'); masc(on); [tubx([(s * .058, y, .035), (s * .088, y + .012, -.03), (s * .082, y + .025, -.09)], .007, 'goma', on, n=6) for s in (-1, 1) for y in (-.03, .02)]
-    on = peca('petit', 'penjador'); caixa((0, 1.5, .03), (1.9, 1.1, .05), 'fosc', on, bis=.015); caixa((0, 1.94, .065), (1.7, .16, .012), 'crema', on, bis=.004); lletra(txt('mascaretes'), (0, 1.94, .073), .085, 'negre', on)
+    on = peca('petit', 'penjador'); caixa((0, 1.5, .03), (1.9, 1.1, .05), 'fosc', on, bis=.015);
     for k in range(10):
         x, y = -.72 + (k % 5) * .36, 1.62 - (k // 5) * .42
         if k == 9: continue
         tubx([(x, y + .13, .05), (x, y + .13, .11), (x, y + .16, .12)], .008, 'acer', on, n=6); caixa((x, y + .185, .06), (.12, .05, .01), 'blanc', on); lletra(str((36, 37, 38, 39, 40, 42, 43, 44, 45)[k]), (x, y + .185, .067), .045, 'negre', on)
         if k not in (2, 6): en(T(x, y, .06)); masc(on); en(None)
-    en(T(.72, 1.2, .06)); caixa((0, .17, 0), (.2, .05, .01), 'taronja', on); lletra(txt('visites'), (0, .17, .007), .04, 'negre', on); en(None)
+    en(T(.72, 1.2, .06)); caixa((0, .17, 0), (.2, .05, .01), 'taronja', on); en(None)
     on = peca('petit', 'visites'); masc(on, 'closca'); caixa((0, 0, .07), (.23, .27, .13), 'plastic', on, bis=.045)
     # el quadre de les sirenes, i la comporta
-    on = peca('petit', 'quadre'); caixa((0, 1.45, .1), (1.1, .9, .2), 'fosc', on, bis=.03); caixa((0, 1.72, .205), (.95, .2, .012), 'crema', on, bis=.004); lletra(txt('sirenesMoll'), (0, 1.72, .213), .085, 'negre', on); tubx([(.3, 1.05, .1), (.3, .0, .1)], .035, 'ferro', on)
+    on = peca('petit', 'quadre'); caixa((0, 1.45, .1), (1.1, .9, .2), 'fosc', on, bis=.03); tubx([(.3, 1.05, .1), (.3, .0, .1)], .035, 'ferro', on)
     for k in range(5): x = -.36 + k * .18; disc((x, 1.5, .2), .04, .02, 'groc', on, n=16); lletra(str(k + 1), (x, 1.59, .207), .06, 'blanc', on); caixa((x, 1.27, .205), (.07, .2, .012), 'negre', on, bis=.003); caixa((x, 1.3, .25), (.028, .1, .1), 'taronja', on, R(-.5, 'x'), bis=.008)
     # (la roda de la comporta, el joc la separa pel lloc on és, per girar-la: src/gris/volant.ts, 1886)
     on = peca('petit', 'comporta'); caixa((0, .5, 0), (.5, 1., .4), 'p_ferro', on, bis=.03); caixa((0, 1.15, .02), (.36, .4, .34), 'ferro', on, bis=.04); rev((0, 1.15, .18), [(.05, 0), (.05, .2)], 'acer', on, 'z', 14); anell((0, 1.15, .33), .33, .385, .05, 'taronja', on, 'z', 32); [caixa((0, 1.15, .355), (.68, .045, .03), 'taronja', on, R(PI * k / 3), bis=.008) for k in range(3)]; rev((0, 1.35, 0), [(.05, 0), (.05, 1.2), (0, 1.22)], 'acer', on, 'y', 12);

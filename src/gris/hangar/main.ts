@@ -88,7 +88,6 @@ const purgaGrisa = peca(scene, new THREE.TorusGeometry(0.2, 0.035, 8, 20), '#c84
 const cambraBona = Q.has('gris') ? null : await carregaPeces('cambra', 'hangar', ['hangar', 'roda5']).then((p) => ({ sala: p.hangar, roda: p.roda5 }));
 const posaCambra = (bo: boolean): void => { if (!cambraBona) return; cambraBona.sala.visible = cambraBona.roda.visible = bo; purgaGrisa.visible = !bo; for (const m of cambra.malles.values()) m.visible = !bo; };
 if (cambraBona) { cambraBona.sala.position.set(C0, 0, 0); scene.add(cambraBona.sala); purga.add(cambraBona.roda); posaCambra(true); }
-placa(scene, RH.purga, V(C0 + 0.02, 1.62, 2.1), 0.5, 0.14, { ry: Math.PI / 2, fons: '#e8e4da', tinta: '#2a2c2e' });
 // la banderola de la plaça (banderola.ts): tapa la reixa en dues files, de punta a punta
 const banderolaR = new Banderola(11, 0.2, 0.3), banderola = banderolaR.mesh; banderolaR.aire.value = 0.15;
 const TAPA = [V(C1 - 0.13, 0.68, 1.12), V(C1 - 0.13, 0.68, 2.08), V(C1 - 0.11, 0.4, 2.08), V(C1 - 0.11, 0.4, 1.12)]; banderolaR.posa(TAPA, 0.03); banderola.visible = false; scene.add(banderola);

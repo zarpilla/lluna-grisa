@@ -625,7 +625,6 @@ def cabina6():
         for k in range(5): caixa((x - .16 + k * .08, -.18, .07), (.05, .035, .02), 'baquelita', on, bis=.004)
     for i in range(8):
         x, y = .95 + (i % 4) * .09, -.12 + (i // 4) * .09; anell((x, y, .06), .022, .03, .014, 'cromat', on, 'z', 16)
-    caixa((1.085, .14, .062), (.36, .06, .004), 'alumini', on, bis=.001); lletra(txt('avisos'), (1.085, .14, .065), .03, 'negre', on)
     for i in range(6): interruptor((-1.3 + i * .12, -.2, .06), on, i % 2 == 0)
     for x in (-1.7, -.12, .8, 1.7):
         for y in (-.27, .27): disc((x, y, .06), .007, .003, 'cromat', on, n=8)

@@ -15,6 +15,7 @@ import { placaSortida } from '../sortida';
 import { feLector, fePinca } from '../eines-ma';
 import { vesteix, type Vestit } from '../portes';
 import { finestraGent } from '../finestra';
+import { quadreTorns } from '../quadre-torns';
 import { T } from '../veus';
 
 export const FONS = 6.2, TALLER = 9, HANGAR = 16;
@@ -108,7 +109,7 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
   const roda = peca(scene, new THREE.TorusGeometry(1.4, 0.16, 10, 36), GROC, V(20.5, 1.75, 1.0)); cx(19, 22, 0, 0.3, 0.3, 1.7, FERRO); cx(19.1, 19.3, 0.3, 3.4, 0.9, 1.1, FERRO, false); cx(21.7, 21.9, 0.3, 3.4, 0.9, 1.1, FERRO, false);
   for (const a of [0, Math.PI / 2, Math.PI / 4, -Math.PI / 4]) { const r = new THREE.Mesh(new THREE.BoxGeometry(2.7, 0.12, 0.12), roda.material); r.rotation.z = a; roda.add(r); }
   solta(19, 22.1, 0, 3.4, 0.55, 1.3, FERRO).mesh.visible = false;      // (1696) la roda, que es travessava
-  const RODA = V(20.5, 1.2, 2.2); R(T.retols.terminal.recanvi, V(20.5, 3.8, 0.03), 2.6, 0.4);
+  const RODA = V(20.5, 1.2, 2.2);
   // l'interfon del taller, i una finestra al fons amb el raig
   cx(12.2, 12.6, 1.2, 1.55, 0.02, 0.12, '#3a3c3f', false); const INTERFON_T = V(12.4, 1.2, 0.6);
   const finestra = new THREE.Mesh(new THREE.PlaneGeometry(4, 2.2), new THREE.MeshBasicNodeMaterial({ color: new THREE.Color('#8b939a') })); finestra.position.set(4, 3.4, 0.02); scene.add(finestra);
@@ -136,7 +137,7 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
     const c = document.createElement('canvas'); c.width = 256; c.height = 64; const g = c.getContext('2d')!; const gr = g.createRadialGradient(128, 32, 20, 128, 32, 140); gr.addColorStop(0, 'rgba(40,40,30,0)'); gr.addColorStop(1, 'rgba(40,40,30,0.75)'); g.fillStyle = gr; g.fillRect(0, 0, 256, 64);
     const taca = new THREE.Mesh(new THREE.PlaneGeometry(3.14, 0.74), new THREE.MeshBasicNodeMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false })); taca.position.set(26, 1.8, 0.098); scene.add(taca); }
   // el quadre de sirenes: sis botons, el del taller i els dels cinc molls
-  cx(32.4, 36.6, 0.9, 2.2, 0.02, 0.18, FERRO, false); R(T.retols.terminal.sirenes, V(34.5, 2.42, 0.03), 1.6, 0.3);
+  cx(32.4, 36.6, 0.9, 2.2, 0.02, 0.18, FERRO, false);
   const SIRENES = [-1, 0, 1, 2, 3, 4].map((k, i) => V(32.8 + i * 0.68, 1.45, 0.25));
   const botons = SIRENES.map((p, i) => { const m = peca(scene, new THREE.CylinderGeometry(0.09, 0.09, 0.08, 14), i ? TOCA : '#7c8085', p); m.rotation.x = Math.PI / 2; return m; });
   SIRENES.forEach((p, i) => i && placa(scene, T.retols.terminal.moll.replace('{n}', numMoll(i - 1)), p.clone().add(V(0, -0.33, -0.045)), 0.5, 0.14, { fons: '#e8e4da', tinta: '#2a2c2e' }));
@@ -157,7 +158,7 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
   cx(49.6, 52, 0, 0.8, 0.3, 1.2, FUSTA); const registre = peca(scene, new THREE.BoxGeometry(0.5, 0.04, 0.35), '#e6dfcd', V(50.8, 0.82, 0.75));
   const REGISTRE = V(50.8, 1, 1.6);
   // el quadre de torns, i el vidre del cap de torn
-  cx(53, 56, 1.0, 2.4, 0.02, 0.12, '#e6dfcd', false); const quadre = placa(scene, T.retols.terminal.torns, V(54.5, 1.7, 0.13), 2.8, 1.2);
+  cx(53, 56, 1.0, 2.4, 0.02, 0.12, '#e6dfcd', false); const quadre = quadreTorns([null, null, null], V(54.5, 1.7, 0.13)); scene.add(quadre);
   finestraGent(scene, V(58.2, 1.35, 0.02), 1.8, 1.4, { peus: -1.35, marc: 'marcTorn', home: 'b', alt: 1.06, terra: 0, recorregut: 0.4 });
   // l'ombra d'existències: asseguda d'esquena, a la taula del costat de la paret de la càmera
   cx(43, 45.4, 0, 0.8, 4.6, 5.6, FUSTA); const nivells = ombra(scene, true, true); nivells.position.set(44.2, 0.79, 4.45); nivells.rotation.y = Math.PI;

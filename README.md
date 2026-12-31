@@ -438,6 +438,9 @@ Les lletres dels cartells i les parets no són als models: el joc les escriu en 
 
 - Els scripts de Blender fan les lletres catalanes i les couen, per tenir-ne el color i la llum, i apunten on van (`models/retols/<script>.json`,
   `models/textos.py`). `npm run build` les treu del `.glb` (`npm run retols`) i ho deixa tot a `src/gris/retols/llocs.json`.
+- **A l'art hi ha els mínims textos possibles** (1955): un de nou, només si sense ell no s'entén una cosa important o si diu una direcció; si no, un objecte que es
+  miri amb la E. La llista dels que hi ha, i per què, és a `src/gris/retols/permesos.json`, i `npm run textos-art` (també a `npm run build`) falla si n'hi ha cap més.
+- Treure una placa d'un model sense tornar-lo a coure: `eines/treu-placa.mjs`.
 - Rètol nou o mogut: cal tornar a coure el model, com sempre. `blender -b -P models/<script>.py -- --retols` només torna a apuntar on van, sense coure.
 - El que no surt de `text()` (números, matrícules) es queda al model. «KESSEL» a la paret de la presa està pintat a la textura.
 - Si falta un caràcter: `CARACTERS` a `models/lletra.py` i `npm run lletra`.

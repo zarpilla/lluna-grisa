@@ -72,8 +72,8 @@ def andana():
     m = [V((x1 - .9, Y0 - .35, s * (w - .15))).lerp(V((pot(.54), H * .54, s * pot(.54))), .45) for s in (-1, 1)]; tubx([tuple(m[0]), tuple(m[1])], .07, 'p_ferro', on, n=8)
     # el rètol, a la banda del camp (-z) i a l'altra
     for s in (-1, 1):
-        en(T(xm, Y0 - .95, s * (w + .1)) @ (R(PI, 'y') if s < 0 else Matrix())); caixa((0, 0, 0), (6.2, 1.15, .08), 'p_franja', on, bis=.02); caixa((0, .5, .03), (6.1, .04, .06), 'blanc', on, bis=0); caixa((0, -.5, .03), (6.1, .04, .06), 'blanc', on, bis=0); lletra(txt('aiguaNimbus'), (.35, 0, .05), .74, 'blanc', on)
-        caixa((-2.72, -.08, .05), (.12, .5, .02), 'blanc', on, bis=0); [caixa((-2.72 + k * .13, .13, .05), (.12, .42, .02), 'blanc', on, R(k * .75), 0) for k in (-1, 1)]; en(None); [caixa((xm + q * 2.6, Y0 - .4, s * (w + .06)), (.08, .3, .06), 'p_ferro', on, bis=.01) for q in (-1, 1)]
+        en(T(xm, Y0 - .95, s * (w + .1)) @ (R(PI, 'y') if s < 0 else Matrix())); caixa((0, 0, 0), (6.2, 1.15, .08), 'p_franja', on, bis=.02); caixa((0, .5, .03), (6.1, .04, .06), 'blanc', on, bis=0); caixa((0, -.5, .03), (6.1, .04, .06), 'blanc', on, bis=0);
+        caixa((0, -.08, .05), (.12, .5, .02), 'blanc', on, bis=0); [caixa((k * .13, .13, .05), (.12, .42, .02), 'blanc', on, R(k * .75), 0) for k in (-1, 1)]; en(None); [caixa((xm + q * 2.6, Y0 - .4, s * (w + .06)), (.08, .3, .06), 'p_ferro', on, bis=.01) for q in (-1, 1)]
     # la bomba, el quadre i les mànegues enrotllades, a tocar de la passera
     caixa((x0 + .5, Y0 + .62, -2.5), (.75, 1.2, 1.1), 'blau', on, bis=.03); [rev((x0 + .9, Y0 + .95, z), [(.11, 0), (.11, .03), (.09, .035), (0, .03)], 'blanc', on, 'x', 18) for z in (-2.75, -2.35)]; [anell((x0 + .89, Y0 + .95, z), .105, .13, .05, 'ferro', on, 'x', 18) for z in (-2.75, -2.35)]; [caixa((x0 + .5, Y0 + .3 + k * .07, -1.94), (.5, .025, .02), 'ferro', on, bis=0) for k in range(5)]
     tubx([(x0 + .3, Y0 + 1.2, -2.5), (x0 + .3, Y0 + 1.75, -2.5), (1.6, Y0 + 1.75, -1.1), (1., Y0 + 1.75, -.6)], .09, 'blau', on, rodo=.3, n=10)

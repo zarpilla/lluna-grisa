@@ -122,8 +122,8 @@ async function posaMascareta(): Promise<void> {
 let salta = false; const mira = async (s: number) => { salta = false; for (let q = 0; q < s && !salta; q += 0.05) await espera(0.05); }, Y = V(0, 1, 0), cap_ = (de: THREE.Vector3, a: THREE.Vector3) => Math.atan2(a.x - de.x, a.z - de.z);
 /** Amb la mascareta posada: a la torre, una llançadora acaba de carregar i se'n va. */
 async function surt(): Promise<void> {
-  if (!pujada || fet.has('enlaira')) { L('cf-masc1', 'cf-masc2', 'cf-surt'); return; } e.ocupada = true; fet.add('enlaira');
-  await veus.diu('cf-masc1', 'cf-masc2'); const B = bruna.pos.clone(), torre = (x: number, y: number, z: number) => V(x, 0, z).applyAxisAngle(Y, GIR).add(LLOCS.torre).setY(y), nau = torre(ANDANA.x, ANDANA.y + 1.6, 0);
+  if (!pujada || fet.has('enlaira')) { L('cf-masc2', 'cf-surt'); return; } e.ocupada = true; fet.add('enlaira');
+  await veus.diu('cf-masc2'); const B = bruna.pos.clone(), torre = (x: number, y: number, z: number) => V(x, 0, z).applyAxisAngle(Y, GIR).add(LLOCS.torre).setY(y), nau = torre(ANDANA.x, ANDANA.y + 1.6, 0);
   pujada.enlaira(); for (const q of [0, 700, 1400]) despres(() => so.to(590, 590, 0.35, 0.09), q); bruna.rumb = cap_(B, nau);
   pla.posa([torre(17.6, 21.9, 6.2), nau], [torre(16.8, 22.5, 6.8), nau.clone().add(V(0, 0.5, 0))], 5, 44); await mira(4.6);
   const ull = B.clone().add(V(0.75, 0.55, 0)).addScaledVector(V(Math.sin(bruna.rumb), 0, Math.cos(bruna.rumb)), -2.5), on = pujada.mig; pla.va(() => { on.lerp(pujada.mig, 0.12); const d = on.clone().sub(ull).normalize(); return [ull, ull.clone().add(d.setY(Math.min(d.y, 0.62)))]; }, 50); await mira(5.4);

@@ -78,7 +78,6 @@ def boca():
     for s in (-1, 1):                                                   # les dues fulles, obertes
         en(T(0, .85, s * 2.25) @ R(s * .5, 'x')); caixa((0, 1.0, 0), (4.0, 2.0, .14), 'blau', on, bis=.03); [caixa((x, 1.0, -s * .1), (.12, 1.8, .1), 'llis', on, bis=.02) for x in (-1.5, 0, 1.5)]; tubx([(-1.9, 0, 0), (1.9, 0, 0)], .09, 'ferro', on, rodo=.001, n=12); caixa((0, 1.8, -s * .16), (.9, .07, .16), 'groc', on, bis=.02); en(None)
         for x in (-1.7, 1.7): tubx([(x, .8, s * 2.5), (x, 1.5, s * 2.85)], .06, 'acer', on, rodo=.001, n=10); tubx([(x, .5, s * 2.4), (x, 1.05, s * 2.62)], .09, 'ferro', on, rodo=.001, n=10)
-    en(T(0, .5, 2.24)); lletra(txt('bocaCarrega'), (0, 0, .012), .2, 'blanc', on); en(None)
     tubx([(2.75, -.1, 0), (2.75, 2.1, 0)], .07, 'ferro', on, rodo=.001, n=10); rev((2.75, -.05, 0), [(.22, 0), (.22, .05), (.1, .1)], 'ferro', on, 'y', 14); rev((2.75, 2.1, 0), [(.16, 0), (.16, .06)], 'ferro', on, 'y', 16)
     P['forat'] = []; disc((0, .195, 0), COLL + .03, .01, 'negre', P['forat'], 'y', 48)
     P['llum_boca'] = []; rev((2.75, 2.16, 0), [(.13, 0), (.14, .18), (.1, .26), (0, .29)], 'blanc', P['llum_boca'], 'y', 18)

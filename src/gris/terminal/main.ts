@@ -26,7 +26,7 @@ import { IriReal } from '../iri-real';
 import { carregaPeces } from '../peces';
 import { placaGuarda } from '../planols';
 import { Recordatori, grupDe } from '../recordatori';
-import { placa } from '../presa/sales';
+import { quadreTorns } from '../quadre-torns';
 import { CameraLliure } from '../camera-lliure';
 import { FONS, GUARDA_Y, HANGAR, MOLLS, MOLL_IRI, TALLER, cosGuarda, numMoll, alcaMoll, cosGuarda3, feSales, foraGuarda } from './sales';
 import { decidit, desaFora, desaTemps, desaTerminal, esborraHangar, esborraTerminal, llegeixTerminal, posaZona } from '../desa';
@@ -263,7 +263,7 @@ a('quadre', () => 'teQuadre', V(54.5, 1.3, 0.5), () => e.radio && !e.revisio && 
 /** (1691) Mentre la Vet signava, la dona de Lessa ha plegat: al banc ja no hi ha ningú. */
 function plega(): void { s.nivells.visible = s.paper.visible = false; }
 let plaquaQuadre = s.quadre;
-function pintaQuadre(): void { const p = plaquaQuadre.position.clone(); scene.remove(plaquaQuadre); plaquaQuadre = placa(scene, T.retols.terminal.tornsG3, p, 2.8, 1.2); }
+function pintaQuadre(): void { const p = plaquaQuadre.position.clone(); scene.remove(plaquaQuadre); scene.add(plaquaQuadre = quadreTorns(['taronja', null, null], p)); }
 
 // ================= Acte 4 · El moll 4 (el de la Guarda 3) =================
 a('lector', () => 'tePorta', s.LECTOR, () => !e.porta, () => { if (!e.targeta) { C('te-h-porta'); return; } e.porta = true; s.lector.obre(true); so.cop(700, 0.2, 0.3); so.to(70, 55, 2, 0.1); void (async () => { const y0 = s.porta.mesh.position.y; for (let k = 0; k < 1; k += 0.03 / 1.8) { s.porta.mesh.position.y = y0 + 2.7 * THREE.MathUtils.smoothstep(k, 0, 1); await espera(0.03); } s.porta.posa(false); s.porta.mesh.position.y = y0; })(); }, 1.3);
