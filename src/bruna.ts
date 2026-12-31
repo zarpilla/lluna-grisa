@@ -44,7 +44,7 @@ export interface Graons { peu: THREE.Vector3; dir: THREE.Vector3; n: number; alt
 export interface PeuMunta { on: THREE.Vector3; w: number; fi: number; vola: number; pol: THREE.Vector3; punta?: number }
 /** Mentre hi puja o en baixa (munta.ts): el pes de cada mà, cada peu (l'esquerre primer), quant s'ajup endavant i quant decanta els malucs (radians; negatiu, cap a la seva esquerra); `colzes`: quant els té enrere, arran del cos, en lloc d'oberts (0–1); `malucs`: quant es doblega endavant des dels malucs (radians). */
 export interface Munta { mans: [number, number]; peus: [PeuMunta, PeuMunta]; ajup: number; tomba?: number; colzes?: number; malucs?: number }
-export interface Muntada { seient: THREE.Vector3; mans: [THREE.Vector3, THREE.Vector3]; pedals: [THREE.Vector3, THREE.Vector3]; gir: THREE.Quaternion; w: number; peu: number; terra: THREE.Vector3; talo: [number, number]; munta?: Munta | null; /** (1967) els punys són drets, com els d'un volant d'avió: els palmells es miren i els dits els volten */ punys?: boolean }
+export interface Muntada { seient: THREE.Vector3; mans: [THREE.Vector3, THREE.Vector3]; pedals: [THREE.Vector3, THREE.Vector3]; gir: THREE.Quaternion; w: number; peu: number; terra: THREE.Vector3; talo: [number, number]; munta?: Munta | null; /** (1967) els punys són drets, com els d'un volant d'avió: els palmells es miren i els dits els volten */ punys?: boolean; /** (1979) quant han girat els punys amb el volant (cap a la seva dreta) i cap on té girat el cap: cap a l'esquerra i cap avall */ volta?: number; cap?: [number, number] }
 const RECOLZA = 0.58;                                                // quina part de la passa té el peu al graó
 const GRAO = 0.36, PUJA = 0.85;                                      // dels graons a l'eix del cos; m/s a l'escala
 const ESGLAO = 0.25;                                                   // el que puja caminant: un graó. Una cadira o un banc, no (1695)
@@ -862,6 +862,7 @@ export class Bruna {
     const U = m.munta; if (U && U.ajup) { this.giraMon('Spine', esq, U.ajup * 0.6); this.giraMon('Spine1', esq, U.ajup * 0.4); this.giraMon('Head', esq, -U.ajup * 0.5); }
     if (U?.malucs) { this.giraMon('Pelvis', esq, U.malucs); this.giraMon('Neck', esq, -U.malucs * 0.3); this.giraMon('Head', esq, -U.malucs * 0.35); }
     if (U?.tomba) { this.giraMon('Pelvis', davant, U.tomba); this.giraMon('Spine', davant, -U.tomba * 0.5); this.giraMon('Head', davant, -U.tomba * 0.4); }
+    if (m.cap) { this.giraMon('Neck', amunt, m.cap[0] * 0.4); this.giraMon('Head', amunt, m.cap[0] * 0.6); this.giraMon('Head', esq, m.cap[1]); }
     const B_ = this.abasta; if (B_.w > 0) for (const n of ['Spine', 'Spine1']) this.giraMon(n, davant, (B_.i ? 0.3 : -0.3) * B_.w);
     for (const [c, s, i] of [['L', 1, 0], ['R', -1, 1]] as const) {
       // la part davantera del peu, al pedal; parada, l'esquerre a terra
@@ -873,7 +874,7 @@ export class Bruna {
       // les mans, tancades als punys del manillar
       T.copy(m.mans[i]).addScaledVector(davant, -0.075).addScaledVector(amunt, 0.04); if (m.punys) T.addScaledVector(esq, s * 0.05).addScaledVector(amunt, -0.03); if (B_.w > 0 && B_.i === i) T.lerp(B_.on, B_.w); P.copy(amunt).multiplyScalar(-1).addScaledVector(esq, s * (0.65 - 0.45 * (U?.colzes ?? 0))).addScaledVector(davant, -0.35 - 0.95 * (U?.colzes ?? 0)); this.doblega(`${c} UpperArm`, `${c} Forearm`, `${c} Hand`, T, P, wm);
       P.copy(davant).addScaledVector(amunt, -0.22).addScaledVector(esq, -s * 0.12); this.apuntaMon(`${c} Hand`, `${c} Finger2`, P, wm);
-      if (m.punys) { const e = this.eix(`${c} Hand`, `${c} Finger2`), k = this.eix(`${c} Finger1`, `${c} Finger4`).projectOnPlane(e).normalize(), avall = amunt.clone().multiplyScalar(-1).projectOnPlane(e).normalize();      // l'índex a dalt i el petit a baix
+      if (m.punys) { const e = this.eix(`${c} Hand`, `${c} Finger2`), k = this.eix(`${c} Finger1`, `${c} Finger4`).projectOnPlane(e).normalize(), avall = amunt.clone().multiplyScalar(-1).applyAxisAngle(davant, m.volta ?? 0).projectOnPlane(e).normalize();      // l'índex a dalt i el petit a baix
         this.giraMon(`${c} Hand`, e, Math.atan2(k.clone().cross(avall).dot(e), k.dot(avall)) * wm);
         for (const k of [1, 2, 3, 4]) { P.copy(davant).multiplyScalar(0.55).addScaledVector(esq, -s * 0.85); this.apuntaMon(`${c} Finger${k}`, `${c} Finger${k}1`, P, wm); P.copy(davant).multiplyScalar(-0.75).addScaledVector(esq, -s * 0.6); this.apuntaMon(`${c} Finger${k}1`, `${c} Finger${k}2`, P, wm); } }
       else for (const k of [1, 2, 3, 4]) { P.copy(davant).multiplyScalar(0.7).addScaledVector(amunt, -0.8); this.apuntaMon(`${c} Finger${k}`, `${c} Finger${k}1`, P, wm); P.copy(davant).multiplyScalar(-0.7).addScaledVector(amunt, -0.7); this.apuntaMon(`${c} Finger${k}1`, `${c} Finger${k}2`, P, wm); }

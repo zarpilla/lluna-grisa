@@ -159,6 +159,7 @@
     "titolControls": "Controls",
     "controls": {
       "proleg": [["Ratolí", "Mirar, i cap on va la Llavor"], ["W", "Acostar-s'hi"], ["E", "Passar el text; premuda, estirar el fre"], ["Retorn", "Saltar el pròleg"], ["M", "Treure o posar la música"], ["Esc P", "Pausa"]],
+      "vol6": [["Ratolí", "Portar la llançadora"], ["A D", "Girar"], ["W", "Empènyer el volant: morro avall i més de pressa"], ["S", "Estirar-lo: morro amunt i més a poc a poc"], ["E", "Passar el text"], ["Esc P", "Pausa"]],
       "barri": [
         ["Ratolí", "Mirar"],
         ["W A S D", "Caminar"],
@@ -292,6 +293,7 @@
     "radio": "ràdio", "soroll": "…", "titol": "Fi de la prova", "torna": "Torna-hi", "total": "Total",
     "trams": { "nau": "A la nau, fins que es talla la ràdio", "cami": "El camí, fins a ser dins la casa", "casa": "La casa, fins a tenir la vàlvula", "tornada": "La tornada", "final": "Muntar-la i el final", "antena": "L'antena", "escola": "L'escola, fins a tenir la goma", "tapar": "Tapar el dipòsit i el final", "desguas": "El desguàs, fins a la porta", "acte4": "Fugir, fins al salt" },
     "clicaCisterna": "Clica per començar",
+    "ajudaVol6": "Ratolí o <b>A D</b>: girar · <b>W</b>: empènyer el volant · <b>S</b>: estirar-lo",
     "ajudaCisterna": "Ratolí: mirar · <b>WASD</b>: moure's · <b>Maj</b>: córrer (<b>Bloq Maj</b>: sempre)<br><b>E</b>: tocar i passar el text · <b>1–4</b>: triar què dir · <b>Q</b>: una pista · <b>Esc</b>: pausa i controls",
     "tramsCisterna": { "cantimplora": "La Cantimplora, fins al túnel", "manega": "El túnel", "nimbus": "Nimbus, fins a la revisió", "baixar": "Baixar" },
     "tramsNegada": { "nit": "La nit i l'alba", "barca": "La corda i la barca", "guarda": "A rem, fins a la guarda", "cabal": "Fins a Cabal" },

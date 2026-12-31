@@ -109,21 +109,22 @@ export function cabina6(scene: THREE.Scene) {
   const planxa = mat('#4a4d50', 0.6, 0.5), tela = mat('#3b3530', 0.9, 0), v = (p: number[]) => V(p[0], p[1], p[2]);
   // (Blender escriu les matrius per columnes, com three)
   const a = (o: THREE.Mesh, m: number[]) => { o.applyMatrix4(new THREE.Matrix4().fromArray(m)); g.add(o); return o; };
-  C6.pantalles.forEach((p, i) => a(new THREE.Mesh(new THREE.PlaneGeometry(p.w, p.h), new THREE.MeshBasicNodeMaterial({ map: pantalla6(i) })), p.m));
+  const pantalles = [pantalla6(0), pantalla6(1)]; C6.pantalles.forEach((p, i) => a(new THREE.Mesh(new THREE.PlaneGeometry(p.w, p.h), new THREE.MeshBasicNodeMaterial({ map: pantalles[i].t })), p.m));
   const groc = new THREE.MeshBasicNodeMaterial({ color: '#ffb347' }), vermell = new THREE.MeshBasicNodeMaterial({ color: '#d8402a' }), apagat = new THREE.MeshBasicNodeMaterial({ color: '#2a1c10' });
   C6.llumets.forEach((m, i) => a(new THREE.Mesh(new THREE.CircleGeometry(0.0125, 14).translate(0, 0, 0.004), i === 5 ? vermell : i % 3 === 1 ? groc : apagat), m));
   const [x, y, z, w, d] = C6.llum, llum = new THREE.Mesh(new THREE.PlaneGeometry(w, d).rotateX(Math.PI / 2), new THREE.MeshBasicNodeMaterial({ color: new THREE.Color(1, 0.95, 0.86).multiplyScalar(2) })); llum.position.set(x, y, z); g.add(llum);
   const seient = v(C6.seient), gris: THREE.Object3D[] = [posa(g, new RoundedBoxGeometry(2.6, 0.8, 0.5, 2, 0.05), planxa, V(202, 0.45, seient.z - 1.05))];
   for (const s of [seient.x, 404 - seient.x]) gris.push(posa(g, new RoundedBoxGeometry(0.5, 0.3, 0.5, 2, 0.05), tela, V(s, 0.2, seient.z)), posa(g, new RoundedBoxGeometry(0.5, 0.8, 0.1, 2, 0.04), tela, V(s, 0.75, seient.z + 0.3)));
-  return { grup: g, gris, seient, mans: C6.mans.map(v) as [THREE.Vector3, THREE.Vector3], peus: C6.peus.map(v) as [THREE.Vector3, THREE.Vector3] };
+  return { grup: g, gris, /** l'horitzó de la pantalla: quant s'inclina i quant puja (1979) */ horitzo: pantalles[0].pinta, seient, mans: C6.mans.map(v) as [THREE.Vector3, THREE.Vector3], peus: C6.peus.map(v) as [THREE.Vector3, THREE.Vector3] };
 }
 /** Les dues pantalles de la 6, verdes i sense lletres: l'horitzó amb l'escala d'inclinació (0) i el relleu que té a sota (1). */
-function pantalla6(quina: number): THREE.CanvasTexture {
-  const c = document.createElement('canvas'); c.width = 384; c.height = 256; const g = c.getContext('2d')!;
+function pantalla6(quina: number) {
+  const c = document.createElement('canvas'); c.width = 384; c.height = 256; const g = c.getContext('2d')!, t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  const pinta = (tomb = -0.07, puja = 0) => {
   g.fillStyle = '#07150f'; g.fillRect(0, 0, 384, 256); g.strokeStyle = g.fillStyle = '#58d694'; g.lineWidth = 3;
   const linia = (...p: number[]) => { g.beginPath(); g.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) g.lineTo(p[i], p[i + 1]); g.stroke(); };
   if (quina === 0) {
-    g.save(); g.translate(192, 136); g.rotate(-0.07); g.globalAlpha = 0.2; g.fillRect(-300, 0, 600, 300); g.globalAlpha = 1; linia(-300, 0, 300, 0);
+    g.save(); g.translate(192, 136); g.rotate(tomb); g.translate(0, puja); g.globalAlpha = 0.2; g.fillRect(-300, 0, 600, 300); g.globalAlpha = 1; linia(-300, 0, 300, 0);
     for (const k of [-2, -1, 1, 2]) linia(-26 - (k % 2 ? 0 : 18), k * 36, 26 + (k % 2 ? 0 : 18), k * 36); g.restore();
     g.lineWidth = 5; linia(120, 136, 164, 136, 176, 148); linia(264, 136, 220, 136, 208, 148); g.fillRect(189, 133, 6, 6);
     g.lineWidth = 2; for (const x of [24, 360]) { linia(x, 30, x, 236); for (let k = 0; k <= 10; k++) linia(x, 30 + k * 20.6, x + (x < 100 ? 1 : -1) * (k % 5 ? 8 : 16), 30 + k * 20.6); }
@@ -131,5 +132,6 @@ function pantalla6(quina: number): THREE.CanvasTexture {
     g.lineWidth = 2; for (let f = 0; f < 6; f++) { const p: number[] = []; for (let x = 16; x <= 368; x += 8) p.push(x, 214 - f * 26 - (20 + f * 7) * Math.max(0, Math.sin(x * 0.021 + f * 0.9) + 0.6 * Math.sin(x * 0.053 + f * 2.1)) * Math.abs((x - 192) / 190)); g.globalAlpha = 1 - f * 0.13; linia(...p); }
     g.globalAlpha = 1; g.lineWidth = 3; linia(192, 236, 192, 196); linia(182, 208, 192, 196, 202, 208);
   }
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+  t.needsUpdate = true; };
+  pinta(); return { t, pinta };
 }
