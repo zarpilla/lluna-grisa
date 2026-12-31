@@ -141,38 +141,61 @@ export class AcabatSales {
 
   /** Els llums de les coses de la sala: no són a l'escena, només els veuen els materials de `quiets`. */
   private llumsCoses: THREE.PointLight[] = [];
+  private repassa: (() => void) | null = null; private tomb = 0;
+  /** Les sales d'una part d'un sol pis: d'on a on van i, si no és el de LLUM, el color de la llum. Les coses només tenen els llums de la sala on és ella (no fan ombra,
+   *  i travessarien les parets). A la presa, que té pisos, no n'hi ha: es miren els del pis. */
+  sales: [number, number, THREE.Color?][] | null = null;
 
   /** Tot el que no és cuit ni és cap personatge deixa de rebre `focus` (el que segueix l'Iri) i té els llums del sostre, amb la resta de llums de
-   *  l'escena. S'ha de cridar quan ja hi és tot; `fora` diu quines coses no s'han de tocar. */
+   *  l'escena. S'ha de cridar quan ja hi són tots els llums; les coses que arriben tard es repassen soles. `fora` diu quines no s'han de tocar. */
   quiets(focus: THREE.Light, fora: (o: THREE.Object3D) => boolean = () => false): void {
-    const { scene } = this, resta: THREE.Light[] = [], personatges = new Set<THREE.Object3D>(), seus = new Set<THREE.Material>();
-    const mats = (o: THREE.Object3D) => (o instanceof THREE.Mesh ? ([] as THREE.Material[]).concat(o.material) : []);
-    scene.traverse((o) => {
-      if (o instanceof THREE.Light && o !== focus && !this.llums.includes(o as THREE.PointLight)) resta.push(o);
-      if (o instanceof THREE.SkinnedMesh) { let a: THREE.Object3D = o; while (a.parent && a.parent !== scene) a = a.parent; personatges.add(a); }
-    });
-    for (const p of personatges) p.traverse((o) => mats(o).forEach((m) => seus.add(m)));
-    for (let i = 0; i < 6; i++) this.llumsCoses.push(new THREE.PointLight(LLUM, 0, 14, 1.6));
+    const { scene } = this, resta: THREE.Light[] = [], copies = new Map<THREE.Material, THREE.Material>();
+    scene.traverse((o) => { if (o instanceof THREE.Light && o !== focus && !this.llums.includes(o as THREE.PointLight)) resta.push(o); });
+    for (let i = 0; i < (this.sales ? 8 : 6); i++) this.llumsCoses.push(new THREE.PointLight(LLUM, 0, 14, 1.6));
     const node = lights([...resta, ...this.llumsCoses]);
-    const mira = (o: THREE.Object3D) => {
-      if (personatges.has(o) || fora(o)) return;
-      for (const m of mats(o) as THREE.MeshStandardNodeMaterial[]) if (m.isMeshStandardNodeMaterial && !m.lightsNode && !seus.has(m) && !this.grises.includes(m) && m !== this.caixes.material) { m.lightsNode = node; m.needsUpdate = true; }
-      o.children.forEach(mira);
+    this.repassa = () => {
+      const deixa = new Set<THREE.Object3D>(), seus = new Set<THREE.Material>(), coses: THREE.Mesh[] = [];
+      scene.traverse((o) => {
+        if (fora(o)) deixa.add(o);
+        if (o instanceof THREE.SkinnedMesh) { let a: THREE.Object3D = o; while (a.parent && a.parent !== scene) a = a.parent; deixa.add(a); }
+      });
+      for (const d of deixa) d.traverse((o) => { if (o instanceof THREE.Mesh) for (const m of [o.material].flat()) seus.add(m); });
+      const mira = (o: THREE.Object3D) => { if (deixa.has(o)) return; if (o instanceof THREE.Mesh) coses.push(o); o.children.forEach(mira); };
+      scene.children.forEach(mira);
+      for (const o of coses) {
+        const m = o.material as THREE.MeshStandardNodeMaterial;
+        if (!m.isMeshStandardNodeMaterial || m.lightsNode || this.grises.includes(m) || m === this.caixes.material) continue;
+        // (si també el porta un personatge, una còpia)
+        if (seus.has(m)) { let c = copies.get(m) as THREE.MeshStandardNodeMaterial | undefined; if (!c) { c = m.clone(); c.lightsNode = node; copies.set(m, c); } o.material = c; }
+        else { m.lightsNode = node; m.needsUpdate = true; }
+      }
     };
-    scene.children.forEach(mira);
+    this.repassa();
+  }
+
+  /** Els llums de les coses, a cada fotograma: els més pròxims a `p`. S'apaguen de mica en mica amb la distància: si canviessin de cop, es veuria. */
+  private segueixCoses(p: THREE.Vector3): void {
+    if (!this.repassa) return;
+    if (++this.tomb % 60 === 0) this.repassa();
+    const talla = (x: number) => Math.min(1, Math.max(0, x)), sala = this.sales?.find(([a, b]) => p.x >= a && p.x < b), bombes = p.x > 12 && p.x < 33 && p.y < 7.5;
+    const a = this.fonts.filter((f) => f[5] < 1000 && (this.sales ? !!sala && f[0] >= sala[0] && f[0] < sala[1] : true)).map((f) => {
+      const dy = f[1] - p.y, d = Math.hypot(f[0] - p.x, dy, f[2] - p.z), abast = this.sales ? 14 * Math.max(1, f[1] / 5) : 14;
+      const pis = this.sales || (bombes && f[1] < 10.7) ? 1 : talla(dy * 2) * talla((5.6 - dy) / 0.8);
+      return { f, d, abast, k: talla((abast + 2 - d) / 5) * pis };
+    }).filter((x) => x.k > 0).sort((x, y) => x.d - y.d);
+    const seg = a[this.llumsCoses.length]?.d ?? Infinity;      // (el primer que no hi cap)
+    this.llumsCoses.forEach((l, i) => {
+      if (!a[i]) { l.intensity = 0; return; }
+      const { f, d, abast, k } = a[i]; l.position.set(f[0], f[1] - 0.3, f[2]); l.updateMatrixWorld(); l.distance = abast; l.color.copy(sala?.[2] ?? LLUM);
+      l.intensity = f[5] * FORCA_COSES * k * talla((seg - d) / (0.25 * d)) * this.forca.value * (this.factor?.(f[0]) ?? 1);
+    });
   }
 
   /** Els llums del sostre més pròxims a `p` il·luminen les peces que es mouen. */
   segueix(p: THREE.Vector3): void {
+    this.segueixCoses(p);
     if (!this.llums.length) return;
     const a = this.fonts.map((f) => [(f[0] - p.x) ** 2 + (f[1] - p.y) ** 2 + (f[2] - p.z) ** 2, f] as const).sort((x, y) => x[0] - y[0]);
-    // (els de les coses, només els del pis on és, que no fan ombra i travessarien el sostre; s'apaguen de mica en mica amb la distància: si canviessin de cop, es veuria)
-    const talla = (x: number) => Math.min(1, Math.max(0, x)), bombes = p.x > 12 && p.x < 33 && p.y < 7.5;
-    const pis = a.map(([d, f]) => { const dy = f[1] - p.y; return [f, talla((16 - Math.sqrt(d)) / 5) * (bombes && f[1] < 10.7 ? 1 : talla(dy * 2) * talla((5.6 - dy) / 0.8))] as const; }).filter(([f, k]) => k > 0 && f[5] < 1000);
-    this.llumsCoses.forEach((l, i) => {
-      if (!pis[i]) { l.intensity = 0; return; }
-      const [f, k] = pis[i]; l.position.set(f[0], f[1] - 0.3, f[2]); l.updateMatrixWorld(); l.intensity = f[5] * FORCA_COSES * k * this.forca.value * (this.factor?.(f[0]) ?? 1);
-    });
     this.llums.forEach((l, i) => { const f = a[i]?.[1]; if (!f || a[i][0] > 400) { l.intensity = 0; return; } l.position.set(f[0], f[1] - 0.3, f[2]); l.intensity = this.bo ? f[5] * 0.05 * this.forca.value * (this.factor?.(f[0]) ?? 1) : 0; });
   }
 

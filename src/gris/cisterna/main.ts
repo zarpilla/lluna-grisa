@@ -584,6 +584,11 @@ el('ajuda').innerHTML = T.ui.ajudaCisterna; posaControls(() => (lliure.activa ? 
 if (e.filtre.some((f, i) => f !== FILTRE[i])) for (const m of s.filtre) m.rotation.z = 0; for (const k of ['acoblament', 'rodet', 'filtre'] as const) { s.peces[k].position.copy(e.bomba[k] ? LLOC_P[k] : DEIXA[k]); MANS['bomba-' + k].copy(s.peces[k].position); }
 if (e.cables.some((c, i) => c !== i)) pintaCables(); if (e.quadre) pintaQuadre();
 // (1619) d'una altra part, com totes: sense clic, la targeta una estona a la vista (el so arrenca amb la primera tecla o clic); obrint la pàgina, la portada
+// el focus que segueix la Vet, només per a ella i la gent: les portes i els mobles tenen els llums de la seva sala
+if (FONDARIA) {
+  const N = new THREE.Color(0.92, 0.95, 1), H = new THREE.Color(0.95, 0.95, 0.93);
+  art.sales = [[-45, -32], [-32, -26], [-26, -10], [-10, 2], [2, 80], [80, 90, N], [90, 102, N], [102, 112, N], [112, 122, N], [122, 134, N], [134, 180, H], [199, 206]]; art.quiets(focus);
+}
 await escalfa(renderer, scene, () => quadreGrafic.prepara(), () => quadreGrafic.pinta());
 if (document.documentElement.dataset.part) await esperaTitol();
 else { el('estat').textContent = T.ui.clicaCisterna; await new Promise<void>((r) => addEventListener('pointerdown', () => { engega(); r(); }, { once: true })); }
@@ -624,7 +629,7 @@ await renderer.setAnimationLoop(() => {
   const p = bruna.pos, alt = z === 'manega' ? 2.2 : z === 'hangar' ? 4.8 : 2.9, fosc = z === 'cabina' ? llum.fosc : 0, amb = (ences: number, apagat: number) => ences + (apagat - ences) * fosc;
   focus.position.lerp(V(p.x + 1.1, p.y + alt, clamp(p.z - 0.5, 1, z === 'hangar' ? HANGAR - 1 : 5)), frame < 3 ? 1 : 1 - Math.exp(-dt * 4)); focus.target.position.set(p.x - 0.3, p.y, clamp(p.z - 0.4, 0.8, z === 'hangar' ? HANGAR : 5));
   focus.intensity = amb(alt > 4 ? 130 : z === 'manega' ? 30 : 52, 4); ambient.intensity = amb(z === 'hangar' ? 0.6 : 0.85, 0.08); for (const l of focusNaus) l.intensity = z === 'hangar' ? 170 : 0; art.forca.value = amb(z === 'manega' ? 1.25 : 1, 0.12); art.consola.value = amb(1, 1.8); art.tubs.value = amb(1, 0.12); s.proa.fora.visible = z === 'cabina' || z === 'passadis'; s.proa.viu.visible = p.x < 3; tunel.fora.visible = z === 'manega'; s.proa.pas(art.forca.value);
-  art.peus.value.copy(p); omple.intensity = amb(14 * lliure.llum, 0); omple.position.copy(camera.position);
+  art.peus.value.copy(p); art.segueix(p); omple.intensity = amb(14 * lliure.llum, 0); omple.position.copy(camera.position);
   // (1672) a l'acoblament i els vestidors, la llum ve del llum de sostre més pròxim, i entremig n'hi ha menys
   if (FONDARIA && !fosc && (z === 'acoblament' || z === 'vestidors')) { const l = llumProper(p); focus.position.lerp(V(l.x, 3.4, 3.1), 1 - Math.exp(-dt * 6)); focus.intensity = 62 * l.k; omple.intensity = 7; ambient.intensity = 0.6; }
   el('foscor').classList.toggle('negre', negre); el('foscor').classList.toggle('fora', !negre);

@@ -585,6 +585,12 @@ let ara = 0, frame = 0, snap = true, zonaAra: Zona = zona(actiu().pos), yawFix =
 (window as any).__hangar = { lliure, mon, e, vet, iri, veus, toca, prova, camera, scene, s, accions, pista, fi: () => acabat, ocupada: () => ocupada, tecles, llum: () => llumCasc, surt, marc, cine: () => cine, banderolaR, banderolaMaR };
 if (!Q.has('inici')) posaZona('hangar');
 el('ajuda').innerHTML = T.ui.ajudaHangar; posaControls(() => (lliure.activa ? 'hangar' : 'sales'));
+// el focus que segueix la Vet, només per a ella i la gent. A la cambra és el llum del casc, i aquí sí que ho il·lumina tot; les banderoles hi van i en vénen, i el marc de l'escotilla és del primer pla
+if (!Q.has('gris')) {
+  const T1 = new THREE.Color(0.95, 0.96, 1), S1 = new THREE.Color(0.92, 0.95, 1), C1_ = new THREE.Color(0.85, 0.95, 0.95);
+  art.sales = [[0, 24, T1], [24, 28, S1], [28, 40, S1], [40, 60, S1], [60, 91, C1_], [91, 153, S1]];
+  const casc = new Set<THREE.Object3D>([marc, banderola, manyoc, fil, banderolaMa, ...estesa.map((x) => x.b.mesh)]), on = new THREE.Vector3(); art.quiets(focus, (o) => casc.has(o) || (o instanceof THREE.Mesh && o.getWorldPosition(on).x > 195));
+}
 await escalfa(renderer, scene, () => quadreGrafic.prepara(), () => quadreGrafic.pinta());
 await esperaTitol();      // (1619) la targeta de la part, una estona a la vista, com a les altres
 el('portada').remove(); el('foscor').style.transition = 'opacity .8s'; el('foscor').classList.add('fora');
@@ -683,7 +689,7 @@ await renderer.setAnimationLoop(() => {
     focus.position.lerp(V(p.x + 1.1, p.y + alt, clamp(p.z - 0.5, 1, z === 'hangar' ? 14 : 5)), 1 - Math.exp(-dt * 4)); focus.target.position.set(p.x - 0.3, p.y, clamp(p.z - 0.4, 0.8, z === 'hangar' ? 14 : 5));
     focus.intensity = alt > 4 ? 160 : z === 'canal' ? 30 : 52;
   }
-  omple.position.copy(camera.position); omple.intensity *= lliure.llum; art.peus.value.copy(p).y += alcaMoll(p); s.obreEscotilla(portaEsc);
+  omple.position.copy(camera.position); omple.intensity *= lliure.llum; art.segueix(p); art.peus.value.copy(p).y += alcaMoll(p); s.obreEscotilla(portaEsc);
   el('foscor').classList.toggle('negre', negre); el('foscor').classList.toggle('fora', !negre);
 
   { const fx = p.x + Math.sin(b.rumb) * 0.55, fz = p.z + Math.cos(b.rumb) * 0.55; accio = accions.filter(potTocar).sort((x, w) => Math.hypot(x.on.x - fx, x.on.z - fz) - Math.hypot(w.on.x - fx, w.on.z - fz))[0] ?? null; }      // (1563) el que té al davant, no el que té més a prop

@@ -354,6 +354,12 @@ el('ajuda').innerHTML = T.ui.ajudaTerminal; posaControls(() => (lliure.activa ? 
 // la comporta del moll 4 és oberta: l'ha oberta ella, des de fora
 s.comportes[MOLL_IRI].porta.position.y = 1.3; s.sortida.porta.position.y = 1.3; s.corrent.color.set('#3a5f58');
 posa6(); if (e.revisio) { pintaQuadre(); plega(); } s.pinca.visible = e.revisio && !e.pinca && !e.targeta; if (e.porta) { s.porta.posa(false); s.lector.obre(true); }
+// el focus que segueix la Vet, només per a ella i la gent: les portes i els mobles tenen els llums de la seva sala (als comptadors, els que no ha apagat el supervisor)
+if (FONDARIA) {
+  const T1 = new THREE.Color(0.95, 0.96, 1), S1 = new THREE.Color(0.92, 0.95, 1), C1_ = new THREE.Color(0.85, 0.95, 0.95);
+  art.sales = [[0, 24, T1], [24, 28, S1], [28, 40, S1], [40, 60, S1], [60, 91, C1_], [91, 153, S1]];
+  art.factor = (x) => (x > 40 && x < 60 ? Llanterna.claror(x) : 1); art.quiets(focus);
+}
 await escalfa(renderer, scene, () => quadreGrafic.prepara(), () => quadreGrafic.pinta());
 await esperaTitol();      // (1619) la targeta de la part, una estona a la vista, com a les altres
 el('portada').remove(); el('foscor').style.transition = 'opacity .8s'; el('foscor').classList.add('fora');
@@ -398,7 +404,7 @@ await renderer.setAnimationLoop(() => {
   // (1730, 1740) als plans curts: la cambra, fosca com a la part 5; i la cara de la Vet, sense cremar
   if (cine) { const i = llumI.intensity > 0; focus.intensity = i ? 0 : 20; omple.intensity = i ? 0.5 : 2.5; ambient.intensity = i ? 0.14 : 0.6; }
   llanterna?.pas(dt);
-  art.peus.value.copy(p).y += alcaMoll(p);
+  art.segueix(p); art.peus.value.copy(p).y += alcaMoll(p);
   el('foscor').classList.toggle('negre', negre); el('foscor').classList.toggle('fora', !negre);
 
   if (DESA && ara - desatT > 2) { desatT = ara; desaAra(); }
