@@ -64,6 +64,15 @@ function formulari(nom: string, text: string, fes: (nom: string) => void): HTMLF
 }
 const quan = (t: number) => new Date(t).toLocaleString(T.llengua, { day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' });
 
+/** Començar de nou deixa la partida d'ara: es pregunta abans. El «No» queda on hi havia el botó, que un doble clic no ho faci sense voler. */
+function pintaPeu(pregunta = false): void {
+  const P = T.partides, peu = caixa!.querySelector<HTMLElement>('.peu')!; peu.classList.toggle('pregunta', pregunta);
+  if (!pregunta) { peu.replaceChildren(boto(P.tanca, tanca, 'fort tanca'), boto(P.nova, () => pintaPeu(true), 'nova')); return; }
+  const p = document.createElement('p'), no = boto(P.noNova, deixaPregunta, 'fort'); p.id = 'segurNova'; p.textContent = P.segurNova; no.setAttribute('aria-describedby', p.id);
+  peu.replaceChildren(p, boto(P.siNova, comencaDeNou, 'segur'), no); no.focus();
+}
+function deixaPregunta(): void { pintaPeu(); caixa!.querySelector<HTMLElement>('.nova')!.focus(); }
+
 function pinta(): void {
   const P = T.partides, l = llista(), ul = caixa!.querySelector('ul')!, guarda = caixa!.querySelector<HTMLElement>('.guarda')!; ul.replaceChildren(); guarda.replaceChildren();
   if (jugant) {
@@ -97,7 +106,7 @@ function pinta(): void {
 /** `enJoc`: des de la pausa, on també es pot guardar. */
 export function obrePartides(enJoc: boolean): void {
   if (!caixa) return; if (!caixa.classList.contains('hi')) { jugant = enJoc; tornaA = document.activeElement as HTMLElement | null; }
-  pinta(); avisa(''); caixa.classList.add('hi'); const nom = caixa.querySelector<HTMLInputElement>('.guarda input');
+  pinta(); pintaPeu(); avisa(''); caixa.classList.add('hi'); const nom = caixa.querySelector<HTMLInputElement>('.guarda input');
   if (nom) { nom.focus(); nom.select(); } else caixa.querySelector<HTMLElement>('.tanca')!.focus();
 }
 function tanca(): void { caixa!.classList.remove('hi'); tornaA?.focus(); }
@@ -107,9 +116,9 @@ export function engegaPartides(): void {
   if (!esPotGuardar) return; const P = T.partides;
   caixa = document.createElement('div'); caixa.id = 'partides'; caixa.setAttribute('role', 'dialog'); caixa.setAttribute('aria-modal', 'true'); caixa.setAttribute('aria-label', P.titol);
   caixa.innerHTML = `<div><h2>${P.titol}</h2><div class="guarda"></div><p class="avis" role="status"></p><ul></ul><p class="nota">${P.copia}</p><div class="peu"></div></div>`;
-  caixa.querySelector('.peu')!.append(boto(P.tanca, tanca, 'fort tanca'), boto(P.nova, comencaDeNou)); document.body.append(caixa);
+  pintaPeu(); document.body.append(caixa);
   for (const n of ['pointerdown', 'mousedown', 'click']) caixa.addEventListener(n, (e) => e.stopPropagation());
-  window.addEventListener('keydown', (e: KeyboardEvent) => { if (!caixa!.classList.contains('hi')) return; e.stopImmediatePropagation(); if (e.code === 'Escape' && !e.repeat) { e.preventDefault(); tanca(); } }, true);
+  window.addEventListener('keydown', (e: KeyboardEvent) => { if (!caixa!.classList.contains('hi')) return; e.stopImmediatePropagation(); if (e.code === 'Escape' && !e.repeat) { e.preventDefault(); if (caixa!.querySelector('.peu.pregunta')) deixaPregunta(); else tanca(); } }, true);
 
   // a la portada; passant d'una part a l'altra no n'hi ha (part.ts)
   const portada = document.getElementById('portada'); if (!portada || document.documentElement.dataset.part || !llista().length && !copia()) return;

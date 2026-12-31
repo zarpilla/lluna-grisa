@@ -26,6 +26,8 @@ export class Moto {
   readonly on = V(0, 0, 0); readonly centre = V(0, 0, 0);
   /** Si hi és (abans de sortir de la presa, no), si l'Iri hi va, i si ara és damunt de l'aigua. */
   hiEs = false; muntada = false; aLAigua = false;
+  /** La Kessel l'ha cridada amb l'Iri a sobre (persecucio.ts): no fa cas del manillar i va per aquests punts. Només es pot frenar i saltar-ne. */
+  crida: THREE.Vector2[] | null = null;
   /** El que ha passat aquest fotograma, per als sons: un cop contra una paret, o la caiguda després d'un salt (m/s). */
   cop = 0; aterra = 0; /** Quant empeny (0–1). */ motor = 0;
   /** A on pot anar (main.ts): fals, i es queda on era. */
@@ -65,12 +67,19 @@ export class Moto {
   puja(): void {
     if (this.muntada || !this.hiEs || this.sola) return; const b = this.bruna; this.muntada = true; this.frena = false; this.xoc.setEnabled(false); this.w = 0; this.gir = 0; this.vel.set(0, 0, 0); this.vy = 0; this.aire = 0;
     const s = this.bandaDe(b.pos), gira_ = Math.abs(VOLTA(b.rumb - this.rumb)), lluny = b.pos.distanceTo(this.alCostat(s, 0.38, -0.1));
-    this.tram = { baixa: false, P: b.pos.clone(), rumb: b.rumb, peus: b.comencaMunta(), s, t: 0, prep: M.clamp(Math.max(gira_ / 4.5, lluny / 1.6), 0.3, 1.1), dura: 1.05 };
+    this.tram = { baixa: false, P: b.pos.clone(), rumb: b.rumb, peus: b.comencaMunta(), s, t: 0, prep: M.clamp(Math.max(gira_ / 4.5, lluny / 1.6), 0.3, 1.1), dura: 1.2 };
   }
   /** Se'n va tota sola cap a `a`, i quan ja és lluny desapareix. */
   torna(a: THREE.Vector3): void { if (this.muntada || !this.hiEs) return; this.sola = a.clone(); this.solaT = 0; this.frena = false; this.vel.set(0, 0, 0); this.vy = 0; this.aire = 0; this.xoc.setEnabled(false); }
   get marxant(): boolean { return !!this.sola; }
   treu(): void { this.hiEs = this.grup.visible = false; this.sola = null; this.motor = 0; this.xoc.setEnabled(false); }
+  /** (1896) On s'ha de posar per pujar-hi: a peu, al seu costat. Si ve de davant o de darrere, primer per la cantonada del costat lliure: si no, la travessava. */
+  lloc(): THREE.Vector3[] {
+    const b = this.bruna.pos, a = Math.sin(this.rumb), c = Math.cos(this.rumb), x = b.x - this.pos.x, z = b.z - this.pos.z, llarg = x * a + z * c; let s = this.bandaDe(b);
+    if (Math.abs(x * c - z * a) > 0.7) return [this.alCostat(s, 0.78, -0.1)];
+    if (this.mon.castRay(new RAPIER.Ray(this.pos.clone().setY(this.pos.y + 0.7), { x: c * s, y: 0, z: -a * s }), 1.2, true, F, undefined, this.xoc)) s = s > 0 ? -1 : 1;
+    return [this.alCostat(s, 0.85, Math.sign(llarg) * 1.6), this.alCostat(s, 0.78, -0.1)];
+  }
   private bandaDe(p: THREE.Vector3): 1 | -1 { return (p.x - this.pos.x) * Math.cos(this.rumb) - (p.z - this.pos.z) * Math.sin(this.rumb) >= 0 ? 1 : -1; }
   private alCostat(s: number, x: number, z: number): THREE.Vector3 {
     const a = Math.sin(this.rumb), c = Math.cos(this.rumb), p = V(this.pos.x + c * s * x + a * z, this.pos.y, this.pos.z - a * s * x + c * z), h = this.mon.castRay(new RAPIER.Ray({ x: p.x, y: p.y + 1, z: p.z }, { x: 0, y: -1, z: 0 }), 3.5, true, F, undefined, this.xoc);
@@ -82,8 +91,8 @@ export class Moto {
     this.cap += (-M.clamp(Math.atan2(y(0.85, 0) - y(-0.8, 0), 1.65), -0.6, 0.6) - this.cap) * k; this.roll += (M.clamp(Math.atan2(y(0, 0.35) - y(0, -0.35), 0.7), -0.4, 0.4) - this.roll) * k;
   }
   /**
-   * Pujar-hi, o baixar-ne (el mateix, enrere), com a la bici: s'hi posa al costat, entre les dues carcasses, agafa el manillar, passa la cama de fora per
-   * damunt de la cua i s'asseu; l'altre peu va a l'estrep quan la moto s'engega i s'aixeca.
+   * Pujar-hi, o baixar-ne (el mateix, enrere), com a la bici: s'hi posa al costat, entre les dues carcasses, agafa el manillar, es doblega
+   * endavant decantant els malucs, passa la cama de fora, gairebé estirada, arran de la cua, i s'asseu; l'altre peu va a l'estrep quan la moto s'engega i s'aixeca.
    */
   private pasTram(dt: number, q: Tram): void {
     const b = this.bruna, { a, v, fet } = avanca(q, dt), U = this.U, s = q.s, g = this.grup;
@@ -92,11 +101,11 @@ export class Moto {
     const C = this.alCostat(s, 0.38, -0.1), k = suau(a, 0, 1); b.posaBici(q.P.clone().lerp(C, k).lerp(this.pos, suau(v, 0.12, 0.8)), dt); b.rumb = gira(q.rumb, this.rumb, k);
     const fora = s > 0 ? 1 : 0, dins = 1 - fora, enTerra = (x: number, z: number) => this.alCostat(s, x, z).add(V(0, b.turmell - 0.03, 0)), quiet = enTerra(0.37, 0.02), surt = enTerra(0.4, -0.22), Fo = U.peus[fora], D = U.peus[dins];
     const esq = V(Math.cos(this.rumb), 0, -Math.sin(this.rumb)), davant = V(Math.sin(this.rumb), 0, Math.cos(this.rumb)), L = (x: number, y: number, z: number) => g.localToWorld(V(s * x, y, z)), p = M.clamp((v - 0.06) / 0.7, 0, 1);
-    Fo.on.copy(v > 0 ? cami([surt, L(0.5, 0.8, -0.5), L(0.24, 1.12, -0.66), L(-0.12, 1.14, -0.62), L(-0.38, 0.8, -0.28), L(-0.24, 0.47, -0.02)], M.lerp(p, suau(p, 0, 1), 0.6)) : passa(q.peus[fora], surt, M.clamp(a * 2, 0, 1), 0.07));
-    Fo.vola = campana(p, 0, 1); Fo.fi = suau(v, 0.72, 0.9); Fo.pol.copy(davant).multiplyScalar(0.35).addScaledVector(esq, -s * 0.9).add(V(0, 0.25, 0)).normalize();
+    Fo.on.copy(v > 0 ? cami([surt, L(0.46, 0.78, -0.66), L(0.22, 1.07, -0.82), L(-0.12, 1.08, -0.80), L(-0.40, 0.82, -0.42), L(-0.24, 0.47, -0.02)], M.lerp(p, suau(p, 0, 1), 0.6)) : passa(q.peus[fora], surt, M.clamp(a * 2, 0, 1), 0.07));
+    Fo.vola = campana(p, 0, 1); Fo.fi = suau(v, 0.72, 0.9); Fo.pol.copy(davant).multiplyScalar(0.35).addScaledVector(esq, -s * 0.9).normalize();
     const puja = M.clamp((v - 0.74) / 0.26, 0, 1); D.on.copy(passa(q.peus[dins], quiet, M.clamp(a * 2 - 1, 0, 1), 0.07)).y += Math.sin(Math.PI * puja) * 0.07; D.vola = 0; D.fi = suau(puja, 0, 1);
     for (const f of U.peus) f.w = q.baixa ? suau(a, 0, 0.3) : 1;
-    U.mans[dins] = suau(a, 0.35, 1); U.mans[fora] = suau(v, 0, 0.25); U.ajup = 0.3 * suau(a, 0.4, 1) * (1 - suau(v, 0.6, 1)) + 0.3 * campana(v, 0, 0.85);
+    U.mans[dins] = suau(a, 0.35, 1); U.mans[fora] = suau(v, 0, 0.25); U.ajup = 0.22 * suau(a, 0.4, 1) * (1 - suau(v, 0.6, 1)) + 0.06 * campana(v, 0, 0.85); U.malucs = 0.42 * campana(v, 0, 0.8); U.tomba = -s * 0.38 * campana(v, 0, 0.78);
     this.m.munta = U; this.anima(dt); if (!fet) return;
     this.tram = null; this.m.munta = null;
     if (q.baixa) { this.muntada = false; this.w = 0; this.fixa(); b.rumb = this.rumb; b.teletransporta(q.P); }
@@ -113,7 +122,7 @@ export class Moto {
   }
   baixa(): void { if (this.muntada && !this.tram) this.frena = true; }
   /** Un salt (Espai): prou per passar l'ampit de la presa o una tanca. */
-  salta(): boolean { if (!this.muntada || this.tram || this.aire > 0.15 || this.frena) return false; this.vy = BOT; this.enlaira = 0.12; this.aire = 0.13; return true; }
+  salta(): boolean { if (!this.muntada || this.crida || this.tram || this.aire > 0.15 || this.enlaira > 0 || this.frena) return false; this.vy = BOT; this.enlaira = 0.12; this.aire = 0.13; return true; }
   private enlaira = 0;
   /** L'estabilitzador: quant d'espai té al voltant (0, entre cases; 1, camp obert) i a quina velocitat pot anar per no estavellar-se. */
   espai = 1; private limit = Infinity;
@@ -125,6 +134,16 @@ export class Moto {
     const v = this.v, u = v > 1 ? this.vel.clone().divideScalar(v) : f; let d = 26; for (const a of [0, 0.16, -0.16]) { const c = Math.cos(a), n = Math.sin(a); d = Math.min(d, raig(u.x * c + u.z * n, u.z * c - u.x * n, 26)); }
     this.limit = d < 26 ? 2.5 + Math.sqrt(2 * 9 * Math.max(0, d - LLARG - 0.4)) : Infinity;
   }
+
+  /** Cridada, cap on tira: de dret al punt, o pel costat lliure més a prop si hi ha alguna cosa al mig (s'encallava en un cartell). Si tot i així no avança, s'atura i en pot baixar. */
+  private esquiva(dt: number, q: THREE.Vector2): THREE.Vector3 {
+    const a0 = Math.atan2(q.x - this.pos.x, q.y - this.pos.z), max = Math.min(9, Math.hypot(q.x - this.pos.x, q.y - this.pos.z));
+    const lliure = (a: number) => { const x = Math.sin(a), z = Math.cos(a); return [0, 0.8, -0.8].every((l) => [0.5, 1].every((y) => { const h = this.mon.castRayAndGetNormal(new RAPIER.Ray({ x: this.pos.x + z * l, y: this.pos.y + y, z: this.pos.z - x * l }, { x, y: 0, z }), max, true, F, undefined, this.xoc); return !h || h.normal.y >= 0.6; })); };
+    const s = this.banda, d = [0, 0.35, -0.35, 0.7, -0.7, 1.05, -1.05, 1.4, -1.4, 1.75, -1.75].map((k) => k * s).find((k) => lliure(a0 + k)) ?? 0; if (d) this.banda = d > 0 ? 1 : -1;
+    this.encallada = this.v < 1 ? this.encallada + dt : 0; if (this.encallada > 3 && this.baixada()) { this.encallada = 0; this.crida = null; this.frena = true; }
+    return V(Math.sin(a0 + d), 0, Math.cos(a0 + d));
+  }
+  private banda = 1; private encallada = 0;
 
   pas(dt: number, e: Entrada, yaw: number): void {
     this.cop = this.aterra = 0; if (!this.hiEs) return; let cop = 0, aterra = 0;
@@ -142,13 +161,14 @@ export class Moto {
       const y = this.pos.y; this.pos.y += (s.y + this.alt - y) * (1 - Math.exp(-dt * 5)); this.assenta(1 - Math.exp(-dt * 4)); this.pinta(dt); if (Math.abs(this.cos.translation().y - this.pos.y) > 0.05) this.fixa(); return;
     }
     // ---- Cap on vol anar: el rumb gira cap a la càmera, i la velocitat el segueix amb una mica de derrapada
-    const vol = this.sola ? this.sola.clone().sub(this.pos).setY(0).normalize() : V(-Math.sin(yaw) * e.z + Math.cos(yaw) * e.x, 0, -Math.cos(yaw) * e.z - Math.sin(yaw) * e.x), vull = vol.lengthSq() > 0.01 && !this.frena, v = this.v;
+    if (this.crida) { const q = this.crida; while (q.length && Math.hypot(q[0].x - this.pos.x, q[0].y - this.pos.z) < 7) q.shift(); if (!q.length) { this.crida = null; this.frena = true; } }
+    const vol = this.sola ? this.sola.clone().sub(this.pos).setY(0).normalize() : this.crida ? this.esquiva(dt, this.crida[0]) : V(-Math.sin(yaw) * e.z + Math.cos(yaw) * e.x, 0, -Math.cos(yaw) * e.z - Math.sin(yaw) * e.x), vull = vol.lengthSq() > 0.01 && !this.frena, v = this.v;
     const dif = vull ? VOLTA(Math.atan2(vol.x, vol.z) - this.rumb) : 0, enrere = Math.abs(dif) > 2.1 && v > 3;
     const wMax = M.lerp(2.6, 1.5, M.clamp(v / VEL.fons, 0, 1)); this.gir += ((vull && !enrere ? M.clamp(dif * 3, -wMax, wMax) : 0) - this.gir) * (1 - Math.exp(-dt * 5)); this.rumb = VOLTA(this.rumb + this.gir * dt);
     const f = V(Math.sin(this.rumb), 0, Math.cos(this.rumb)), c = V(f.z, 0, -f.x), enTerra = this.aire < 0.12;
     let vf = this.vel.dot(f), vc = this.vel.dot(c);
     this.mira(dt, f); const poble = M.lerp(VEL.poble, VEL.fons, M.smoothstep(this.espai, 0.5, 0.85));
-    const sostre = Math.min(this.limit, poble, e.camina ? VEL.va : VEL.fons) * M.clamp(1 + Math.sin(this.cap) * 0.7, 0.55, 1.2) * Math.max(0.25, Math.cos(dif));
+    const sostre = Math.min(this.limit, poble, this.crida ? 10.5 : e.camina ? VEL.va : VEL.fons) * M.clamp(1 + Math.sin(this.cap) * 0.7, 0.55, 1.2) * Math.max(0.25, Math.cos(dif));
     if (this.frena || enrere) vf -= Math.sign(vf) * Math.min(Math.abs(vf), 13 * dt); else if (vull) vf += M.clamp((sostre - vf) * (vf > this.limit ? 6 : 1.5), vf > this.limit && enTerra ? -16 : -5, e.camina ? 6 : 9) * dt; else vf *= Math.exp(-dt * 0.55);
     vc *= Math.exp(-dt * (enTerra ? (this.aLAigua ? 1.9 : 3.2) : 0.3)); this.vel.copy(f).multiplyScalar(vf).addScaledVector(c, vc);
     this.motor += ((vull ? (e.camina ? 0.65 : 1) : 0.3) - this.motor) * (1 - Math.exp(-dt * 4));
@@ -182,7 +202,7 @@ export class Moto {
     this.cap += (-(pend + tira) - this.cap) * (1 - Math.exp(-dt * 8)); this.roll += (M.clamp(-Math.atan(v * this.gir / 9.8) * 0.75, -0.6, 0.6) - this.roll) * (1 - Math.exp(-dt * 6));
     this.pinta(dt); if (this.sola) return; b.rumb = this.rumb; b.posaBici(this.pos, dt); this.anima(dt);
     if (this.frena && this.v < 0.7) {
-      this.vel.set(0, 0, 0); this.frena = false; this.gir = 0; const P = this.baixada(); if (P) this.tram = { baixa: true, P, rumb: this.rumb, peus: turmells(P, this.rumb, b.turmell - 0.04), s: this.bandaDe(P), t: 0, prep: 0.35, dura: 0.95 };
+      this.vel.set(0, 0, 0); this.frena = false; this.gir = 0; const P = this.baixada(); if (P) this.crida = null; if (P) this.tram = { baixa: true, P, rumb: this.rumb, peus: turmells(P, this.rumb, b.turmell - 0.04), s: this.bandaDe(P), t: 0, prep: 0.35, dura: 1.1 };
     }
   }
 

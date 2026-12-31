@@ -5,8 +5,8 @@ Genera `public/models/vet.glb` (6,5 MB), `vet.json` i les textures de `public/ve
 `~/.cache/tebia-tmp/vet/`, que enllaça els paquets (`packs/`, `tex/`) de la carpeta de l'Iri. Al joc: `?qui=vet` (a la vall i a `?presa`).
 
 Com és: pell clara (decidit el 2026-12-22; a la Cota 90 i a Aigua Verne era morena), la cara barrejada de tres proves (sobretot europea, amb un toc asiàtic i un d'africà), cabell negre amb la clenxa al mig i dos monyos de corda torçada, les ulleres de
-treball posades al cap, la granota blava amb les mànigues arremangades fins sota el colze, el cinturó de cuir amb la bossa d'eines, una
-bosseta i la clau anglesa, i botes d'aigua fosques.
+treball posades al cap, la granota blava amb les mànigues arremangades fins sota el colze, el cinturó de cuir amb una
+bosseta al darrere i la clau anglesa, i botes d'aigua fosques.
 
 Ordre (`bash run.sh <script> …`):
 
@@ -17,9 +17,11 @@ Ordre (`bash run.sh <script> …`):
 5. `node models/vet/botes.mjs`: els baixos de la granota, dins de les botes.
 6. `node models/vet/camal.mjs`: cus la falca de tela que falta per fora del camal dret (1716) i posa al dia `ulleres.json`.
 7. `coll.py` i després `node models/vet/coll.mjs`: el coll i les espatlles de la granota original, en lloc dels que l'alleugeriment de
-   v5 deixava trencats (1854); també aprima la pell que hi queda a sota.
-8. `v7.py` i després `python3 v8.py`: la pell (amb el fons del cabell i les celles pintats) i els webp. `CLAR=<exponent>` aclareix la
+   v5 deixava trencats, i les butxaques del pit, noves (1854). També aprima la pell que hi queda a sota i treu triangles mal pintats.
+8. `node models/vet/bossa.mjs`: treu la bossa d'eines del costat dret del cinturó, que hi topava el braç (2026-12-31).
+9. `v7.py` i després `python3 v8.py`: la pell (amb el fons del cabell i les celles pintats) i els webp. `CLAR=<exponent>` aclareix la
    pell (per defecte .4; 1, el to de MakeHuman).
+10. `python3 models/vet/relleu.py`, un sol cop després de v8: treu del relleu les taques negres i hi pinta la tela de les butxaques.
 
 `cabell.py` fa el cabell, els monyos i les ulleres; `vista.py` fa vistes d'un `.blend` qualsevol. La textura de la granota, sense les
 etiquetes de marca, és `granota.png` a la carpeta de treball (l'original és `overallstexture1.png`, amb dos rectangles pintats del blau de fons).

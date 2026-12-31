@@ -62,7 +62,8 @@ passes iguals; el cap mira una mica cap als costats i els dits van mig plegats (
     npm run iri          # l'Iri d'abans, la dels estils de dibuix (models/bruna.py)
     npm run dev          # http://localhost:5210/?inici=cuina
 
-La tecla **G** la compara amb les caixes grises, i amb `?dbg`, `[` i `]` hi canvien l'aire.
+Amb `?dbg`, la tecla **G** la compara amb les caixes grises, i `[` i `]` hi canvien l'aire. (La G, a totes les parts, i la H, el casc de l'Iri, només
+responen amb `?dbg` a l'adreça: són de proves.)
 
 - **L'habitació** (`models/cuina.py`): tota per programa, sense cap textura de fora. Els materials són procedurals i es cuinen en un sol
   atles (color 4096, normals 2048, rugositat 1024). Les cares que la càmera fixa no veu mai no s'exporten.
@@ -109,33 +110,18 @@ cases tenen el mateix acabat amb menys detall. La tecla **G** també ho compara 
   (WebGL2). Iris Xe davant la façana: 25 ms per fotograma amb l'acabat i 23 amb caixes en els millors casos (WebGL2), fins a 42 en els
   pitjors; 27 fps amb WebGPU. La partida sencera a la RTX: 58 fps de mitjana i 11 fotogrames de més de 50 ms (abans del carrer, cap).
 
-### Els estils de dibuix
+### El gravat de les pistes
 
-La tecla **V** passa d'un estil a l'altre (Maj+V, enrere): gravat a fora i tinta a dins, tinta, gravat i realista. També amb
-`?estil=refugi`, `tinta` o `gravat`. Tots surten de la mateixa escena dibuixada; només canvia el pas final (`fets`, a
-`src/gris/dibuix.ts`). Les ratlles del gravat van enganxades al món; a l'Iri, la segueixen a la pantalla. (La línia clara, l'aquarel·la i
-la risografia, descartades, són al commit 16ca74c.)
+La tecla **Q** ensenya la vall uns segons en gravat: una sola tinta sobre paper, amb el que es pot tocar en vermell. Es veu també a dins de casa. Malles,
+càmeres i lògica són les mateixes; només canvien els materials i un pas final (`fets`, a `src/gris/dibuix.ts`; la cuina i el taller, a
+`src/gris/cuina-dibuix.ts`). Les ratlles van enganxades al món; a l'Iri, la segueixen a la pantalla. És l'únic estil dibuixat que queda: la
+tinta i la prova de la finestra que es trencava (tecles V i T) es van treure el 2026-12-30, i la línia clara, l'aquarel·la i la risografia són
+al commit 16ca74c.
 
-**La prova de la finestra** (`index.html?inici=cuina&estil=refugi`, tecla **T**; una altra T, la torna a posar): la tinta és on hi ha aire i
-el gravat, on no n'hi ha. La finestra de la cuina peta i el buit s'escampa des d'allà (`src/gris/cuina-dibuix.ts`). El vermell del gravat
-marca la canonada, les peces que es toquen i la jaqueta de l'Iri.
-
-- `blender -b -P models/cuina.py -- --dibuix` cou els colors dibuixats de la cuina sobre el `cuina.glb` que hi ha (menys d'un minut; no
-  toca la realista). La llum és la mateixa, retallada en quatre tons.
-- El taller també té els colors dibuixats (`models/taller.py -- --dibuix`). El primer cop que s'entra a la cuina hi ha una estrebada d'1 s aproximadament (compila els materials).
-- Mesures de la cuina (WebGL2 sense límit): Iris Xe, 121–142 fps en tinta i 84–96 en gravat; RTX 3060, més de 300. La partida sencera:
-  54 fps de mitjana i 25 fotogrames de més de 50 ms.
-
-Qualsevol dels estils ensenya tot el que hi ha a fora dibuixat: colors plans, llum de dos tons amb ombres malves i línia de
-tinta. Malles, càmeres i lògica són les mateixes; només canvien els materials i un pas final (`src/gris/dibuix.ts`).
-
-- `npm run carrer` també cou els colors dibuixats (`*_d.webp`, 1,8 MB), amb les mateixes UV. Només es baixen si s'activa l'estil.
-- El terreny, l'herba, la nau i les altres cases es dibuixen sols a partir del material realista.
-- El primer cop que s'activa hi ha una estrebada, mentre es compilen els materials (uns 4 s en la primera prova).
-- **Mesures (2026-12-19, 1600×900, WebGL2 sense límit, tres vistes del carrer):** RTX 3060, 198–225 fps amb tinta i 153–198 realista.
-  Iris Xe: **les mesures ballen massa per ordenar els estils.** La tinta ha donat de 38 a 81 fps segons la tanda, i els altres quatre, de 30
-  a 83; el realista, 36–47 en una sola tanda. WebGPU a la Iris Xe (Chrome amb finestra, límit de 60): 42–60 fps. La partida sencera amb tinta
-  a la RTX: 60 fps i un fotograma de més de 50 ms.
+- Els colors dibuixats (`*_d.webp`, 6 MB) tenen les mateixes UV que els realistes i es baixen en carregar la vall. Els cou cada script
+  (`npm run carrer`, etc.); la cuina i el taller, a part i sobre el model que hi ha: `blender -b -P models/cuina.py -- --dibuix` (o `taller.py`).
+- El terreny, l'herba i les altres cases es dibuixen sols a partir del material realista.
+- Els materials es compilen en carregar (`prepara`), perquè la primera pista no faci una estrebada.
 
 ## Les quatre proves
 
@@ -274,7 +260,10 @@ Quatre coses per trobar que no calen per avançar: un pou entre la nau i el pobl
 camí, i un trampolí en una bassa seca. El codi és a `src/gris/racons.ts`, els llocs a `RACONS` (`src/gris/mides.ts`) i el model a
 `models/racons.py` (`npm run racons`, un minut). El pou, la barca i el cartell diuen una altra cosa quan el llac ja ha baixat.
 
-## Les veus (prova)
+Dos més (1694), amb un model a part, `models/troballes.py`: la maleta de l'herba, davant del poble (`src/gris/maleta.ts`, `MALETA` a `mides.ts`), i el micròfon
+de sota el termos, a la caseta de la pols de Cabal (`elMicro`, a `src/gris/cabal/main.ts`). El que hi diu la Vet depèn de la ràdio de la presa.
+
+## Les veus
 
 L'Iri i la Vet, amb ElevenLabs i les veus d'Aigua Verne (els mateixos personatges), des del pròleg fins que s'arriba al poble. La resta surt escrita,
 com sempre, i `?veus=no` les treu totes.
@@ -288,8 +277,9 @@ com sempre, i `?veus=no` les treu totes.
 
 ## La música
 
-Sintetitzada, amb el tema d'Aigua Verne (el mateix món): `python3 eines/musica.py` fa `public/so/musica/*.ogg` (cal numpy i ffmpeg). Cinc ambients
-(vall, poble, dins, presa, kessel), cadascun amb un fons que sona sempre fluix i un tema que entra de tant en tant i se'n va (`src/gris/musica.ts`).
+Sintetitzada, amb el tema d'Aigua Verne (el mateix món): `python3 eines/musica.py` fa `public/so/musica/*.ogg` (cal numpy i ffmpeg). Set ambients
+(vall, poble, dins, presa, kessel, seguir —el barri de Cabal— i fora —Nimbus amb el vestit—), cadascun amb un fons que sona sempre fluix i un tema que entra de tant en tant i se'n va (`src/gris/musica.ts`). A sobre de qualsevol, la tensió
+(`tensio`: una nota greu i un pols), i la música del pròleg, que torna al vol del final i creix (`forca`). Tot comparteix compàs.
 `main.ts` (`triaMusica`) tria l'ambient per on és l'Iri i per la fase; a la presa, `presa/main.ts`. Tecla M, a totes les parts: l'apaga o l'encén (es recorda; el volum, al menú de pausa); `?sensemusica`.
 
 ## L'obertura
@@ -349,7 +339,7 @@ per a l'Iri (unes caixes a part, a x = 200). El joc canvia sol de l'una a l'altr
 i la purga des de dins. La cursa: la Guarda 2 descarrega, l'Iri tapa la reixa amb la banderola (mantenir E) i la Vet corre fins a la comporta abans que
 es tanqui la porta del canal (11 s; si no, la volta llarga). L'aigua de la cambra no puja mentre parlen. Després, la trobada: una escena sense res a fer
 (l'escotilla s'obre, primer pla des de dins, sense música fins que l'Iri és a la passarel·la). I el paper: al quadre del moll, el motiu de la sortida
-(tres respostes; la bona la diu el rètol del costat), i la guarda s'enlaira; si la Vet va parlar amb l'ombra dels nivells a la part 4 (`desa.ts`,
+(tres respostes; la bona és el que va fer la 6 en sortir de Nimbus: prova de vol), i la guarda s'enlaira; si la Vet va parlar amb l'ombra d'existències a la part 4 (`desa.ts`,
 `marcaOmbra`), és a baix i mira amunt. S'hi arriba amb el botó del final de la part 4; `?inici=` `cambra5`, `purga5`, `cursa5`, `trobada5` o `paper5`
 (`&ombra`: com si hi hagués parlat) comença més endavant. Sense `?inici` es desa sola (`desa.ts`, `lluna-grisa-hangar`): si es recarrega a mitges
 d'una escena, es torna just abans (la cursa, amb la porta oberta fins que la Vet arrenca). Al final, el botó «Continua: el vol» posa la zona `vol`.
@@ -368,8 +358,8 @@ agafar la barca), plaça, teulada de l'escola i raig. `&tros=porta` comença amb
 
 ## La part 5, l'epíleg «Setze» (`?inici=epileg`)
 
-Una escena sense res a fer, a `src/gris/epileg/main.ts`, a la Cantimplora de la part 2 (`cisterna/sales.ts`, amb el seu acabat): totes dues entren per la
-mànega, la Kessel fa l'última broma (a negre), la Vet torna a posar el rodet, el Moll 7 a la ràdio, l'Iri penja la banderola a la finestra de la cabina, i els
+Una escena sense res a fer, a `src/gris/epileg/main.ts`, a la Cantimplora de la part 2 (`cisterna/sales.ts`, amb el seu acabat): totes dues entren pel
+túnel d'acoblament, la Kessel fa l'última broma (a negre), la Vet torna a posar el rodet, el Moll 7 a la ràdio, l'Iri penja la banderola a la cabina, de costella a costella per davant de dues finestres, i els
 crèdits (`ui.credits` a `ca.json`; hi ha d'haver els autors CC-BY de la roba). El botó «La vall» porta al pla final, `?inici=negada-vol&tros=epileg`:
 la barca a la teulada de l'escola, la corda de les banderoles i el raig, i «Fi».
 
@@ -388,8 +378,8 @@ de les guardes) i `src/gris/terminal/main.ts`. S'hi arriba amb el botó «Contin
 - **La ràdio als racons:** al lavabo, la primera conversa amb l'Iri. Després, al lavabo i al canal, «Parlar amb l'Iri» li pregunta què ha sentit.
 - **Escoltar:** les sirenes del passadís (cada moll, el seu to; l'Iri diu si l'ha sentida a sobre, darrere d'una paret o lluny), les
   comportes del canal (primer la sortida al comptador tancada; si no, el comptador ho nota) i el registre de precintes de comptadors.
-- **La revisió:** amb les tres coses, el quadre de torns (dues preguntes del cap de torn), i la targeta i la pinça al taller. L'ombra dels
-  nivells, a comptadors, és opcional.
+- **La revisió:** amb les tres coses, el quadre de torns (dues preguntes del cap de torn), i la targeta i la pinça al taller. L'ombra
+  d'existències, a comptadors, és opcional.
 - **El moll 3:** la targeta obre l'hangar; picar a l'escotilla de la Guarda 3 acaba la part.
 - `window.__terminal` serveix per jugar-la des de la consola. Amb un bot dura uns 3 minuts i mig.
 - **L'acabat** (tasca 1413): `models/terminal.py`, com el de la cisterna (amb els seus materials, i una paret de Cabal més vella i humida),
@@ -406,21 +396,40 @@ les preguntes d'interfon). S'hi arriba amb el botó «Continua amb la Vet» del 
 (`lluna-grisa-cisterna`, a `desa.ts`).
 
 - **La Cantimplora:** el filtre de la ràdio (tres peces; l'agulla diu quantes en són bones), el Moll 7, la ruta, la bomba (cal treure un rodet,
-  no l'acoblament: ho diu la placa) i la tornada. La trapa de la mànega no s'obre fins que tot és fet.
-- **La mànega:** cinc trams de 12 m. Cada tram fa una purga cada 11 s (3 s de llum vermella i 3 d'aigua). La vàlvula del tram l'atura, però la 2a
-  i la 4a són encallades: aquells trams s'han de passar entre purga i purga. Si l'agafa, torna a la cambra de vàlvula d'abans.
+  no l'acoblament: ho diu la Vet si el treu) i la tornada. La trapa del túnel no s'obre fins que tot és fet.
+- **El túnel d'acoblament** (2026-12-30, tasca 1879; abans, una mànega amb vàlvules i purgues): `src/gris/cisterna/tunel.ts`, de x 40 a 80, rodó, amb la mànega de l'aigua
+  a la paret del fons i tres portes. A la unió (x 60) es gira la roda i es connecta la mànega; la Kessel diu que no surtin i, després, que hi vagi algú a signar el retard, i
+  obre la porta. A la de Nimbus es tria el motiu (el curt). A dins, la porta es tanca i compta una visita, i la dels vestidors no s'obre mentre n'hi ha: se signa a la
+  finestreta i, quan l'ombra es gira, s'obre i es tanca la porta sense passar-hi. `e.unio`, `e.crida`, `e.motiu`, `e.entrat` i `e.signat` diuen on és.
+  `models/tunel.py` (el crida `cisterna.py`) en fa el model, amb les mateixes mides: el tub, a l'atles `manega`; el que es mou, a `peces.glb`, en repòs (portes tancades
+  i mànega connectada). L'escletxa de la unió la tanca una manxa, i l'anell s'amaga mentre es cou el terra, que el travessa.
 - **Nimbus:** la granota del cistell de les brutes i la caixa d'eines, la porta del passadís (interfon), l'adaptador del magatzem (tres cables:
   les potes de la vella, en l'ordre de la placa de la 6), el cap de torn (pregunta en entrar a comptadors i diu «disset» quan contesta una porta),
-  el quadre de torns, les vàlvules A i B de la purga (cada 14 s), i la revisió del control a l'hangar. Una resposta dolenta fa venir el
+  el quadre de torns, la purga, i la revisió del control a l'hangar. Una resposta dolenta fa venir el
   supervisor: cal sortir de la sala o amagar-se a l'armari dels vestidors; si no, torna als vestidors. Res no es perd.
+- **El comptador de la mànega** (2026-12-31), a comptadors: opcional, i cap pista no en parla. La Vet n'afluixa el cargol (`CARGOL`, `e.comptador`), l'agulla va més a poc a poc
+  i, quan la Cantimplora marxa, li cobren quatre contenidors en lloc de setze. No en parla ningú més endavant.
+- **Res de cartells que expliquin el joc** (2026-12-30, tasca 1880): què s'ha de contestar a cada interfon se sent abans, d'un altre (`escolta()` a `cisterna/main.ts`: l'altaveu
+  dels vestidors, la porta del passadís i el cap de torn), i si la Vet s'equivoca, ho torna a sentir. A la porta de les visites, el mateix comptador (una figura i un número,
+  `tunel.compta`) és a sobre de les dues portes. A les parets només queda el que és de l'objecte: noms de comptadors, etiquetes, números.
+  A Cabal i a l'hangar, igual (tasca 1881): de quins molls és cada sirena, canonada i comporta ho diu la Vet quan les toca, i al barri no hi ha cap cartell de la Kessel.
 - **El final:** escenes en una cabina amb una finestra pintada (`vistaFinal`), i la tria de baixar a buscar l'Iri o seguir el pla de vol.
 - `window.__cisterna` (`e`, `toca`, `prova.va`, `pista`…) serveix per jugar-la des de la consola. La partida sencera amb un bot dura uns 10 minuts
   sense llegir res; jugada de debò, n'hauria de fer uns 70 (guió).
+- **La cabina** (2026-12-30): a la proa, ovalada, amb finestres tot al voltant i la consola en ferradura. `models/proa.py` (el crida `cisterna.py`) en fa la
+  closca, la consola, la ràdio, la pantalla de la ruta i les butaques, a l'atles `proa`; la llum de la consola es cou a part i en color (`proa_c.webp`,
+  `extra` a `llum.json`), per això, amb els llums del sostre apagats, només il·lumina ella (`art.consola`). La part comença amb la llum encesa; l'interruptor taronja de la
+  consola (acció `llum`, objecte `llum` a `main.ts`) l'apaga, i al cap de 4,5 s la Vet sempre la torna a encendre («No. Millor encesa.»). `src/gris/cisterna/proa.ts` té la
+  mateixa planta i les mateixes mides (si es toca una, també l'altra), el que topa, el que es veu a fora, i els botons i les pantalletes que es mouen; on va
+  cada un ho escriu `proa.py` a `public/cisterna/llumets.json`. El passadís, la bodega i la sala de la bomba són de `models/buc.py`, amb els mateixos materials:
+  cada sala és una secció estirada, i la de la bomba s'acaba en un fons rodó amb la trapa del túnel. L'epíleg hi col·loca les escenes amb `marc(s)` i `davant(s, d, y)`.
+- **La Cantimplora per fora** (40 × 18 m, la mida del cànon de Vesper): `models/cantimplora.py` (`npm run cantimplora`, un minut) la cou a `public/cantimplora/`, amb la
+  planta i les finestres de `proa.py`; al joc la fa `feCantimplora` (`src/gris/cantimplora.ts`). Surt a fora de Nimbus, al pròleg i al pla final de l'epíleg
+  (`src/gris/epileg/fora.ts`, 10 s; per veure'l sol, `?inici=epileg&tros=fora`). La lluna i el raig de la Draga, compartits, són a `src/gris/grisa.ts`.
 - **L'acabat** (tasca 1411): `models/cisterna.py` fa servir `models/sales.py` (el de la presa) amb els seus materials i llums, i cou
-  `public/cisterna/` (`npm run cisterna`, uns 4 minuts): tres atles, la Cantimplora (verd de vaixell i llum càlida), la mànega (lona i llums
-  petits) i Nimbus (panells nets i llum freda). Les caixes surten de `models/cisterna.json`, que fa `npx tsx models/caixes-cisterna.mts`
+  `public/cisterna/` (`npm run cisterna`; només uns atles, `-- --nomes proa,cantimplora`): la cabina, a part (a dalt), la Cantimplora (verd de vaixell i llum càlida), el túnel (lona i cèrcols) i Nimbus (panells nets i llum freda). Les caixes surten de `models/cisterna.json`, que fa `npx tsx models/caixes-cisterna.mts`
   sense navegador: s'ha de refer si canvien les caixes fixes de `cisterna/sales.ts`. Al joc el posa `AcabatSales` (`presa/acabat.ts`, amb la
-  carpeta `cisterna`). La tecla **G** el compara amb les caixes grises, `?gris` les deixa grises, i al pròleg la llum cuita baixa.
+  carpeta `cisterna`). La tecla **G** el compara amb les caixes grises, `?gris` les deixa grises, i amb els llums de la cabina apagats la llum cuita baixa.
 
 ## Els rètols dels models
 
@@ -439,7 +448,8 @@ Les lletres dels cartells i les parets no són als models: el joc les escriu en 
 Les set sales de dins de la presa, a la mateixa pàgina que la vall però en una escena a part (`src/gris/joc.ts` tria quina es carrega; el pas d'una
 a l'altra recarrega la pàgina, i `lluna-grisa-zona`, a `desa.ts`, recorda on és el jugador perquè un F5 hi torni; `presa.html` només hi redirigeix): `src/gris/presa/sales.ts` (les parets i les peces) i
 `src/gris/presa/main.ts` (els trencaclosques, les càmeres i la gent). Amb `?presa` s'hi entra, i s'hi pot començar a qualsevol sala amb `?inici=` `resclosa`, `bombes`,
-`gabia`, `tunel`, `comptadors`, `menjador`, `oficines` o `caseta`. La gent de la Kessel no es veu mai: són ombres (`ombra()`) i veus.
+`gabia`, `tunel`, `comptadors`, `menjador`, `oficines` o `caseta`. La gent de la Kessel no es veu mai: són ombres (`ombra()`) i veus. Les ombres són homes
+(làmines de `models/silueta.py` i `silueta_seu.py`), tret de la dona de Lessa de Cabal, que és un personatge.
 
 S'hi arriba des de la vall: quan s'acaba l'acte 2, l'Iri obre el desguàs de dalt de la presa (`src/gris/desguas.ts`), el llac baixa a 2,15 m i la porta
 de sota porta a la presa. `index.html?inici=desguas` comença dalt de la presa i `?inici=porta`, amb el llac ja buit. La comporta no s'obre fins

@@ -1,4 +1,4 @@
-/** La targeta de l'hangar de Cabal: la que la dona dels nivells dona a la Vet (barri/main.ts). A mida real (17 × 11 cm, de cara amunt). */
+/** La targeta de l'hangar de Cabal: la que la dona de Lessa dona a la Vet (barri/main.ts). A mida real (17 × 11 cm, de cara amunt). */
 import * as THREE from 'three/webgpu';
 import { T } from './veus';
 

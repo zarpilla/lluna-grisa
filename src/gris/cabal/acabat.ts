@@ -4,7 +4,9 @@ import { tancaImatge } from '../textures';
 import { carregaGlb } from '../glb';
 import { texture, uv } from 'three/tsl';
 import type { Camp } from './camp';
-import { CANAL, CANONADES, DIPOSITS, EDIFICIS, LIMIT, LLOCS, PALS, PONTS, PORTES, REIXA, R_DIP, SIRENES, TRASTOS, mursBarana, trams, type Barri, type Pont } from './formes';
+import { Volant } from '../volant';
+import { CANAL, CANONADES, DIPOSITS, EDIFICIS, LIMIT, LLOCS, PALS, PONTS, PORTES, REIXA, R_DIP, SIRENES, TRASTOS, mursBarana, pecaToc, trams, type Barri, type Pont } from './formes';
+import { fitxer } from '../../fitxers';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), UN = V(1, 1, 1), Y = V(0, 1, 0);
 /** A (x, y, z), girat al voltant de la vertical i estirat. */
@@ -15,17 +17,37 @@ const ATLES: Record<string, string[]> = {
   vells: ['aqua', 'ferrum'], nous: ['terra2', 'lessa'],
   edificis: ['mur', 'mur_finestra', 'vidre', 'mur_clima', 'fris', 'canto', 'porta', 'llum_porta', 'mur_h', 'moll', 'num1', 'num2', 'num3', 'num4', 'num5', 'sostre', 'sirena'],
   camp: ['mur_canal', 'pont', 'tanca_pont', 'barana', 'cano', 'colze', 'toc', 'tanca', 'reixa', 'bidons', 'caixes', 'caseta'],
-  petit: ['escala', 'nivell', 'sortida', 'n_aqua', 'n_ferrum', 'n_terra2', 'n_lessa', 'guix', 'pal', 'bombeta', 'mascareta', 'penjador', 'visites', 'quadre', 'comporta', 'r_fora', 'r_pols', 'r_guarda'],
+  petit: ['escala', 'nivell', 'sortida', 'n_aqua', 'n_ferrum', 'n_terra2', 'n_lessa', 'pal', 'bombeta', 'mascareta', 'penjador', 'visites', 'quadre', 'comporta'],
   lluny: ['sostre_dip', 'torre', 'portal'], penya: ['penya', 'duna', 'duna_gran'],
 };
 
+/** Els traços de cada signe, en una casella d'1 × 1,6 (la y, cap avall): és lletra feta a mà. */
+const TRACOS: Record<string, number[][]> = {
+  2: [[0.05, 0.4, 0.2, 0.08, 0.55, 0, 0.88, 0.18, 0.9, 0.5, 0.6, 0.95, 0, 1.55, 0.98, 1.5]], 3: [[0.05, 0.15, 0.45, 0, 0.85, 0.2, 0.8, 0.55, 0.4, 0.75, 0.88, 0.95, 0.9, 1.35, 0.5, 1.6, 0.02, 1.42]],
+  7: [[0, 0.05, 0.95, 0, 0.35, 1.6], [0.2, 0.8, 0.85, 0.75]], 9: [[0.88, 0.5, 0.5, 0.82, 0.1, 0.55, 0.15, 0.18, 0.55, 0, 0.88, 0.25, 0.85, 0.9, 0.6, 1.6]], 0: [[0.5, 0, 0.1, 0.35, 0.05, 1.1, 0.4, 1.6, 0.85, 1.25, 0.9, 0.4, 0.45, 0]],
+  N: [[0.05, 1.6, 0.08, 0.02, 0.88, 1.58, 0.92, 0]], E: [[0.9, 0.02, 0.08, 0.05, 0.05, 1.58, 0.9, 1.55], [0.07, 0.8, 0.7, 0.76]], C: [[0.9, 0.25, 0.5, 0, 0.1, 0.5, 0.1, 1.15, 0.5, 1.6, 0.92, 1.35]], T: [[0, 0.04, 1, 0], [0.5, 0.03, 0.46, 1.6]], A: [[0, 1.6, 0.48, 0, 0.95, 1.58], [0.2, 1.02, 0.78, 1]],
+};
+/** Els números que la dona de Lessa escriu amb guix al dipòsit: on és l'aigua (els mateixos de la ràdio, `pr-ra-n`). A sota, els d'abans, que algú ha esborrat amb la mà. */
+function numerosDeGuix(): THREE.Mesh {
+  const c = document.createElement('canvas'); c.width = 1024; c.height = 768; const g = c.getContext('2d')!; let llavor = 5; const r = (): number => (llavor = (llavor * 16807) % 2147483647) / 2147483647 - 0.5; g.lineCap = g.lineJoin = 'round';
+  const escriu = (files: string[], x0: number, y0: number, w: number, alfa: number): void => { g.strokeStyle = `rgba(250,248,240,${alfa})`; files.forEach((t, f) => { let x = x0 + r() * 20; for (const s of t) { const O = TRACOS[s === 'O' ? '0' : s]; if (!O) { x += w * 0.6; continue; }
+    const dy = y0 + f * w * 2.15 + r() * w * 0.1; for (const p of O) { g.lineWidth = w * (0.2 + r() * 0.04); g.beginPath(); for (let i = 0; i < p.length; i += 2) g.lineTo(x + (p[i] + r() * 0.05) * w, dy + (p[i + 1] + r() * 0.05) * w); g.stroke(); } x += w * 1.32; } }); };
+  escriu(['32 N 7 E', 'COTA 90'], 130, 90, 90, 0.34);
+  for (let i = 0; i < 34; i++) { const y = 70 + i * 18; g.strokeStyle = `rgba(74,68,58,${0.1 + (r() + 0.5) * 0.09})`; g.lineWidth = 34; g.beginPath(); g.moveTo(90 + r() * 90, y + r() * 30); g.quadraticCurveTo(480, y - 40 + r() * 40, 900 + r() * 120, y + 20 + r() * 40); g.stroke(); }      // la mà que ho esborra
+  escriu(['32 N 7 E', 'COTA 90'], 70, 330, 104, 0.95);
+  g.globalCompositeOperation = 'destination-out'; for (let i = 0; i < 9000; i++) { g.fillStyle = `rgba(0,0,0,${0.3 + (r() + 0.5) * 0.6})`; g.fillRect((r() + 0.5) * 1024, (r() + 0.5) * 768, 2 + (r() + 0.5) * 3, 2 + (r() + 0.5) * 2); }      // el gra
+  const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8;
+  const geo = new THREE.PlaneGeometry(1.5, 1.125, 12, 1), p = geo.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, -(p.getX(i) ** 2) / (2 * R_DIP));      // corbat, com la paret
+  const o = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map, transparent: true, depthWrite: false, roughness: 1 })); o.receiveShadow = true; return o;
+}
+
 export class Acabat {
-  readonly peces: Record<string, THREE.Mesh> = {}; visites!: THREE.Object3D; private grup = new THREE.Group(); private guarda!: THREE.Group;
+  readonly peces: Record<string, THREE.Mesh> = {}; visites!: THREE.Object3D; /** (1886) la roda de la comporta */ volant!: Volant; private grup = new THREE.Group(); private guarda!: THREE.Group;
   private llum = ['#2cff7a', '#ffb52e', '#ff3322'].map((c) => new THREE.MeshBasicNodeMaterial({ color: c })); private bombetes: THREE.InstancedMesh[] = [];
 
   async carrega(): Promise<void> {
     const tex = async (n: string, srgb = false) => {
-      const b = await fetch(`cabal/${n}.webp`).then((r) => { if (!r.ok) throw new Error(`cabal/${n}: ${r.status}`); return r.blob(); }), t = new THREE.Texture(await createImageBitmap(b, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }));
+      const b = await fetch(fitxer(`cabal/${n}.webp`)).then((r) => { if (!r.ok) throw new Error(`cabal/${n}: ${r.status}`); return r.blob(); }), t = new THREE.Texture(await createImageBitmap(b, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }));
       t.flipY = false; t.anisotropy = 8; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.needsUpdate = true; tancaImatge(t); return t;
     };
     const gl = carregaGlb, glb = await gl.loadAsync('cabal/cabal.glb'); this.guarda = (await gl.loadAsync('models/guarda.glb')).scene;
@@ -53,9 +75,9 @@ export class Acabat {
     }
     P('sostre_dip', DIPOSITS.flatMap((d) => vuit(d))); P('escala', DIPOSITS.map((d, i) => aDip(d, 0.75 + i * 1.3, 0, 0.3))); P('nivell', DIPOSITS.map((d, i) => aDip(d, 2.5 + i * 0.9, 0, 0.18))); P('sortida', DIPOSITS.flatMap((d, i) => [aDip(d, 0.4 + i * 1.9), aDip(d, 3.7 + i * 1.1)]));
     P('duna', DIPOSITS.flatMap((d, i) => [a(d.x, 0, d.z, -1.57 + (i % 3) * 0.3), a(d.x, 0, d.z, 1.5 + (i % 4) * 0.25, V(1, 1.4, 1)), a(d.x, 0, d.z, 3.5 + (i % 5) * 0.3, V(1, 0.7, 1))]));
-    { const d = DIPOSITS.find((k) => k.x > 100 && k.barri === 'lessa')!; P('guix', [aDip(d, Math.atan2(LLOCS.guix.x - d.x, LLOCS.guix.z - d.z), 0, 0.02)]); }
+    { const d = DIPOSITS.find((k) => k.x > 100 && k.barri === 'lessa')!; const o = numerosDeGuix(); aDip(d, Math.atan2(LLOCS.guix.x - d.x, LLOCS.guix.z - d.z), 1.45, 0.05).decompose(o.position, o.quaternion, o.scale); this.grup.add(o); }
     // els edificis: parets de mòduls, cantoneres i sostre
-    const nets = [LLOCS.mascareta, LLOCS.retolFora, LLOCS.sirenes, LLOCS.retolPols, LLOCS.retolBarri, LLOCS.comporta, ...Object.values(PORTES).map((p) => p.p)];      // on hi ha coses penjades, la paret és llisa
+    const nets = [LLOCS.mascareta, LLOCS.sirenes, LLOCS.comporta, ...Object.values(PORTES).map((p) => p.p)];      // on hi ha coses penjades, la paret és llisa
     const M: Record<string, THREE.Matrix4[]> = {}, m = (k: string, q: THREE.Matrix4) => (M[k] ??= []).push(q);
     for (const [nom, [x0, x1, z0, z1, h]] of Object.entries(EDIFICIS)) {
       const gran = nom === 'hangar', w = gran ? 6.2 : 3.6, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2; m('sostre', a(cx, h + (gran ? 0 : 0.05), cz, 0, V(x1 - x0 + 0.3, 1, z1 - z0 + 0.3)));
@@ -74,14 +96,14 @@ export class Acabat {
     for (const t of trams(CANAL)) for (const s of [-1, 1]) mur(t.x + Math.sin(t.gir) * s * 3, t.z + Math.cos(t.gir) * s * 3, t.l + 0.3, t.gir + (s < 0 ? Math.PI : 0)); mur(10.7, 98, 26, 0); mur(-2.2, 90, 16, -Math.PI / 2); mur(23.6, 90, 16, Math.PI / 2); mur(2.6, 82, 10, Math.PI); mur(18.7, 82, 10, Math.PI); P('mur_canal', K);
     P('pont', Object.values(PONTS).map((p) => a(p.x, 0, p.z, p.gir))); for (const [n, p] of Object.entries(PONTS) as [Pont, { x: number; z: number; gir: number }][]) { const g = new THREE.Group(); g.position.set(p.x, 1.14, p.z); g.rotation.y = p.gir; for (const s of [-1, 1]) this.posa('tanca_pont', [a(s * 3.2, 0, 0, s * Math.PI / 2)], g); g.visible = false; this.grup.add(g); c.tanques[n] = g; }
     const N: THREE.Matrix4[] = [], Z: THREE.Matrix4[] = []; for (const q of CANONADES) { for (const t of trams(q.punts)) { const n = Math.max(1, Math.round(t.l / 4)); for (let k = 0; k < n; k++) { const u = (k + 0.5) * t.l / n - t.l / 2; N.push(a(t.x + Math.cos(t.gir) * u, 0, t.z - Math.sin(t.gir) * u, t.gir, V(t.l / n / 4, 1, 1))); } } q.punts.slice(1).forEach(([x, z]) => Z.push(a(x, 0, z))); } P('cano', N); P('colze', Z);
-    P('toc', CANONADES.map((q) => { const t = trams(q.punts).map((k) => { const dx = q.toc.x - k.x, dz = q.toc.z - k.z, u = THREE.MathUtils.clamp(dx * Math.cos(k.gir) - dz * Math.sin(k.gir), -k.l / 2, k.l / 2), x = k.x + Math.cos(k.gir) * u, z = k.z - Math.sin(k.gir) * u; return { x, z, d: Math.hypot(x - q.toc.x, z - q.toc.z) }; }).sort((x, y) => x.d - y.d)[0]; return a(t.x, 0, t.z, Math.atan2(q.toc.x - t.x, q.toc.z - t.z)); }));
+    P('toc', CANONADES.map((q) => { const t = pecaToc(q); return a(t.x, 0, t.z, t.gir); }));
     // les baranes, la tanca, els pals i els trastos
     P('barana', mursBarana().map((b) => a(b.x, 0, b.z, b.gir, V(b.l / 4.1, 1, 1)))); { const T: THREE.Matrix4[] = []; for (let x = -LIMIT.x + 3; x < LIMIT.x; x += 6) if (Math.abs(x - 10.7) > 15) T.push(a(x, 0, LIMIT.z1)); for (let z = LIMIT.z0 + 3; z < LIMIT.z1; z += 6) T.push(a(LIMIT.x, 0, z, -Math.PI / 2), a(-LIMIT.x, 0, z, Math.PI / 2)); for (let x = -LIMIT.x + 3; x < LIMIT.x; x += 6) T.push(a(x, 0, LIMIT.z0, 0)); P('tanca', T); }
     P('reixa', [a((REIXA.x0 + REIXA.x1) / 2, 0, REIXA.z)]); P('pal', PALS.map(([x, z, g]) => a(x, 0, z, g))); [3.35, 3.7, 4.05].forEach((y, k) => this.bombetes[k] = P('bombeta', PALS.map(([x, z, g]) => a(x + Math.sin(g) * 0.22, y, z + Math.cos(g) * 0.22, g))) as THREE.InstancedMesh);
     P('bidons', TRASTOS.filter((t) => t.bidons).map((t) => a(t.x, 0, t.z, t.gir))); P('caixes', TRASTOS.filter((t) => !t.bidons).map((t) => a(t.x, 0, t.z, t.gir)));
     // el que es toca i el que es mira (la pila i l'andana de la torre, de models/torre.py: enlairament.ts i main.ts)
     const LL = LLOCS, est = Math.PI / 2; P('caseta', [a(LL.caseta.x, 0, LL.caseta.z)]); P('penjador', [a(-103.88, 0, LL.mascareta.z + 0.72, est)]); this.visites = P('visites', [a(-103.8, 1.2, LL.mascareta.z, est)]);
-    P('r_fora', [a(-103.88, 0, LL.retolFora.z, est)]); P('r_pols', [a(-17.18, 0, LL.retolPols.z, est)]); P('quadre', [a(-17.22, 0, LL.sirenes.z, est)]); P('comporta', [a(LL.comporta.x, 0, LL.comporta.z - 0.5)]); P('r_guarda', [a(LL.guarda4.x, 0, LL.guarda4.z + 3.9)]);
+    P('quadre', [a(-17.22, 0, LL.sirenes.z, est)]); this.volant = new Volant(P('comporta', [a(LL.comporta.x, 0, LL.comporta.z - 0.5)]), { centre: V(0, 1.15, 0.355), eix: V(0, 0, 1), radi: 0.36, dins: (p) => p.z > 0.28 && Math.hypot(p.x, p.y - 1.15) < 0.42 });
     P('torre', [a(LL.torre.x, 0, LL.torre.z, 0.4)]); P('portal', [a(30, 0, 398, Math.PI)]); P('penya', [a(30, 0, 402, Math.PI)]);
     // la Guarda 4, mig colgada
     { const g = this.guarda, l = LL.guarda4; g.traverse((o) => { if (/^flama/.test(o.name)) o.visible = false; if ((o as THREE.Mesh).isMesh) { o.castShadow = o.receiveShadow = true; const q = ((o as THREE.Mesh).material as THREE.MeshStandardMaterial).clone(); q.color.lerp(new THREE.Color('#8d8472'), 0.35); q.emissiveIntensity = 0; q.roughness = Math.max(q.roughness, 0.8); (o as THREE.Mesh).material = q; } }); g.position.set(l.x, 0.05, l.z); g.rotation.set(0.35, 2.6, -0.42); this.grup.add(g); }

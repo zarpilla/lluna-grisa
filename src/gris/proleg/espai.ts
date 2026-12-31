@@ -4,6 +4,7 @@
  */
 import * as THREE from 'three/webgpu';
 import { Discard, Fn, abs, asin, atan, attribute, cameraPosition, dot, exp, float, mix, mx_noise_float, normalWorldGeometry, positionLocal, positionWorld, smoothstep, texture, time, uniform, uv, vec2, vec3, vec4 } from 'three/tsl';
+import { fitxer } from '../../fitxers';
 
 export const RADI = 1000;
 /** Com a models/lluna.py: d'on ve la llum (les ombres hi són cuites), mig costat del tros amb relleu, i el radi de la vall. */
@@ -30,7 +31,7 @@ export class Espai {
 
   async carrega(): Promise<void> {
     this.scene.background = new THREE.Color(0x020306);
-    const [lluna, llunaN, tros, trosL, trosN, helix, bin] = await Promise.all([tex('lluna', true, true), tex('lluna_n', false, true), tex('tros', true), tex('tros_l', false), tex('tros_n', false), tex('helix', true, true), fetch('proleg/tros.bin').then((r) => r.arrayBuffer())]);
+    const [lluna, llunaN, tros, trosL, trosN, helix, bin] = await Promise.all([tex('lluna', true, true), tex('lluna_n', false, true), tex('tros', true), tex('tros_l', false), tex('tros_n', false), tex('helix', true, true), fetch(fitxer('proleg/tros.bin')).then((r) => r.arrayBuffer())]);
     for (const t of [lluna, llunaN, helix]) t.wrapS = THREE.RepeatWrapping;
     const sol = uniform(SOL), solCol = vec3(2.75, 2.25, 1.75);
 

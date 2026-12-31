@@ -18,6 +18,11 @@ const Q = new URLSearchParams(location.search), id = (i: string) => document.get
 
 /** Quins controls s'han d'ensenyar (ho diu la vall: a peu, en bici, amb la barca, la nit negada o el vol). */
 export function posaControls(f: () => Controls): void { controls = f; }
+/** Un botó més al menú, per saltar-se l'escena d'ara (el pròleg): tanca el menú, sense tornar a demanar el ratolí, i ho fa. */
+export function posaSalta(text: string, fes: () => void): void {
+  if (!menu) return; const b = document.createElement('button'); b.type = 'button'; b.className = 'secundari salta'; b.textContent = text; menu.querySelector('button')!.after(b);
+  b.addEventListener('click', () => { if (!enPausa()) return; menu.classList.remove('hi'); b.blur(); repren(); fes(); });
+}
 /** El joc deixa anar el ratolí perquè s'ha acabat la part: no és cap pausa. */
 export function alliberaRatoli(): void { alliberat = true; document.exitPointerLock?.(); }
 
@@ -62,7 +67,7 @@ export function engegaPausa(): void {
   menu = document.createElement('div'); menu.id = 'pausa'; menu.setAttribute('role', 'dialog'); menu.setAttribute('aria-modal', 'true'); menu.setAttribute('aria-label', P.titol);
   menu.innerHTML = `<div><h2>${P.titol}</h2><button type="button">${P.continua}</button>${esPotGuardar ? `<button type="button" class="secundari partides">${T.partides.guarda} · ${T.partides.carrega}</button>` : ''}<div class="cos"><div class="opcions">${tira('so', 0, 100)}${tira('musica', 0, 100)}${tira('ratoli', 20, 300)}
     <label class="sencera"><input type="checkbox" name="sencera"><span>${P.sencera}</span></label><p>${P.desat}</p></div><table class="controls"></table></div></div>`;
-  const clica = document.createElement('div'); clica.id = 'clicaRatoli'; clica.className = 'hud'; clica.textContent = P.clica; document.body.append(menu, clica);
+  const clica = document.createElement('div'); clica.id = 'clicaRatoli'; clica.className = 'hud'; clica.textContent = P.clica; const musica = document.createElement('div'); musica.id = 'avisMusica'; musica.setAttribute('role', 'status'); let musicaT = 0; document.body.append(menu, clica, musica);
 
   menu.querySelector('button')!.addEventListener('click', tanca); menu.querySelector('.partides')?.addEventListener('click', () => obrePartides(true));
   for (const i of menu.querySelectorAll<HTMLInputElement>('input[type=range]')) {
@@ -76,7 +81,7 @@ export function engegaPausa(): void {
     const surt = e.code === 'Escape' || e.code === 'KeyP';
     if (enPausa()) { e.stopImmediatePropagation(); if (surt && !e.repeat) { e.preventDefault(); tanca(); } return; }
     if (e.repeat || !potser()) return;
-    if (e.code === 'KeyM') commutaMusica();
+    if (e.code === 'KeyM') { commutaMusica(); clearTimeout(musicaT); musicaT = window.setTimeout(() => musica.classList.remove('hi'), 1800); musica.textContent = opcions.musica ? P.musicaPosada : P.musicaTreta; musica.classList.add('hi'); }
     if (surt && !(e.code === 'Escape' && ambPista())) { e.preventDefault(); e.stopImmediatePropagation(); obre(); }
   }, true);
   document.addEventListener('pointerlockchange', () => { if (document.pointerLockElement) clica.classList.remove('hi'); else if (!ambPista()) obre(); else if (!es3D() || controls() === 'hangar') dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape' })); });      // (capturat, l'Esc no arriba al joc: la pista es tanca des d'aquí; la vall ja ho fa ella)

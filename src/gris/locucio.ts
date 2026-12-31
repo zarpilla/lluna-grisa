@@ -4,6 +4,7 @@
  *   ?veus=no   sense veus
  */
 import type { Alineacio } from './boca';
+import { fitxer } from '../fitxers';
 import { parla, sortida } from './opcions';
 import { apuntaSo } from './temps';
 
@@ -21,8 +22,8 @@ export class Locucio {
 
   constructor() {
     const zona = document.documentElement.dataset.zona, si = (zona === 'proleg' || zona === 'vall') && new URLSearchParams(location.search).get('veus') !== 'no';
-    this.index = !si ? Promise.resolve({}) : fetch(BASE + 'index.json').then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
-    void this.index.then((x) => { for (const id in x) if (id.startsWith('pl-') === (zona === 'proleg')) this.dades.set(id, fetch(`${BASE}${id}.mp3`).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null)); });
+    this.index = !si ? Promise.resolve({}) : fetch(fitxer(BASE + 'index.json')).then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
+    void this.index.then((x) => { for (const id in x) if (id.startsWith('pl-') === (zona === 'proleg')) this.dades.set(id, fetch(fitxer(`${BASE}${id}.mp3`)).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null)); });
     if (si) for (const n of ['pointerdown', 'keydown'] as const) addEventListener(n, () => { if (this.c?.state === 'suspended') void this.c.resume(); });
   }
   async te(id: string): Promise<boolean> { return id in await this.index; }
@@ -42,11 +43,11 @@ export class Locucio {
   /** L'estàtica d'un forat de la ràdio. */
   private estatica(c: AudioContext, t: number, s: number): void { const f = c.createBufferSource(), g = c.createGain(); f.buffer = this.soroll; f.connect(g).connect(this.sorollG); g.gain.setValueAtTime(1, t); g.gain.setTargetAtTime(0, t + s * 0.7, s * 0.12); f.start(t, Math.random() * 0.3, s); }
 
-  /** Diu la línia i torna quant dura i els temps de cada lletra, o null si no té gravació o el navegador encara no deixa sonar res. */
-  async diu(id: string, com: 'net' | 'radio' | 'casc'): Promise<Dient | null> {
+  /** Diu la línia i torna quant dura i els temps de cada lletra, o null si no té gravació, si ja s'ha tallat o si el navegador encara no deixa sonar res. */
+  async diu(id: string, com: 'net' | 'radio' | 'casc', tallada: () => boolean = () => false): Promise<Dient | null> {
     const x = (await this.index)[id]; if (!x) return null; const dades = await this.dades.get(id); if (!dades) return null;
     const c = this.engega(); if (c.state !== 'running') { await Promise.race([c.resume(), new Promise((r) => setTimeout(r, 250))]); if ((c.state as string) !== 'running') return null; }
-    let buf: AudioBuffer; try { buf = await c.decodeAudioData(dades.slice(0)); } catch { return null; }
+    let buf: AudioBuffer; try { buf = await c.decodeAudioData(dades.slice(0)); } catch { return null; } if (tallada()) return null;
     const f = c.createBufferSource(), g = c.createGain(), t = c.currentTime + 0.01; f.buffer = buf; f.connect(g).connect(com === 'radio' ? this.radio : com === 'casc' ? this.casc : this.net); g.gain.setValueAtTime(1, t);
     for (const [a, b] of FORATS[id] ?? []) { const de = t + (a ? x.s[a] : 0), fi = t + x.s[b]; g.gain.setValueAtTime(0, de); g.gain.setValueAtTime(1, fi); this.estatica(c, de, fi - de); }
     if (A_MITGES.has(id)) this.estatica(c, t + x.d, 0.45);

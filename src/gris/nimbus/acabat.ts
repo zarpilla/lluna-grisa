@@ -8,8 +8,10 @@ import { tancaImatge } from '../textures';
 import { carregaGlb } from '../glb';
 import { Discard, Fn, If, cameraPosition, float, max, mix, modelWorldMatrixInverse, mx_noise_float, normalLocal, normalView, normalWorld, normalize, output, positionGeometry, positionViewDirection, positionWorld, sin, smoothstep, texture, uniform, uv, vec2, vec3, vec4 } from 'three/tsl';
 import { carregaPeces } from '../peces';
+import { feCantimplora, type Cantimplora } from '../cantimplora';
 import { T } from '../veus';
 import { LLOCS, MATES, PAL, RADI, TUB, aRoda, enfora, HANGAR_G } from './formes';
+import { fitxer } from '../../fitxers';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), Y = V(0, 1, 0), rad = THREE.MathUtils.degToRad;
 const M4 = (p: THREE.Vector3, q = new THREE.Quaternion(), s = 1) => new THREE.Matrix4().compose(p, q, V(s, s, s)), base = (x: THREE.Vector3, y: THREE.Vector3, z: THREE.Vector3, p: THREE.Vector3) => new THREE.Matrix4().makeBasis(x, y, z).setPosition(p);
@@ -25,20 +27,20 @@ const aDalt = (g: number, u: number, w = 0) => { const s = centre(g), t = tang(s
 const ATLES: Record<string, string[]> = {
   diposit: ['diposit'], roda: ['unio', 'brac', 'eix', 'pal', 'penell', 'cara', 'cara_b', 'tapa'],
   fora: ['porta_fora', 'llum_porta', 'finestra', 'vidre', 'clima', 'antena', 'manega', 'mirador', 'pantalla4', 'porta4', 'valvula4', 'peu_llum', 'llum_vermell', 'cable'],
-  cantimplora: ['cantimplora', 'vidres_cabina'], gel: ['mata0', 'mata1', 'mata2', 'mata3'],
+  gel: ['mata0', 'mata1', 'mata2', 'mata3'],
   persona: ['motxilla', 'casc', 'visor', 'pit', 'puny', 'guant', 'junta_cos', 'bota', 'canya'], draga: ['draga'],
 };
 
 export class Acabat {
   readonly grup = new THREE.Group(); readonly peces: Record<string, THREE.Mesh> = {};
-  readonly pintor = new THREE.Group(); readonly bras = new THREE.Group(); valvula!: THREE.Mesh;
+  readonly pintor = new THREE.Group(); readonly bras = new THREE.Group(); valvula!: THREE.Mesh; private canti!: Cantimplora;
   /** De nit, les finestres fan més llum. */
   readonly encesa = uniform(0.6); readonly verda = uniform(1); readonly groga = uniform(1); readonly vermelles: THREE.Mesh[] = [];
   private llums = { calida: new THREE.MeshBasicNodeMaterial(), verda: new THREE.MeshBasicNodeMaterial(), groga: new THREE.MeshBasicNodeMaterial(), vermella: new THREE.MeshBasicNodeMaterial({ color: 0xff2a18 }), pantalla: new THREE.MeshBasicNodeMaterial() };
 
   async carrega(): Promise<void> {
     const tex = async (n: string, srgb = false) => {
-      const b = await fetch(`nimbus/${n}.webp`).then((r) => { if (!r.ok) throw new Error(`nimbus/${n}: ${r.status}`); return r.blob(); }), t = new THREE.Texture(await createImageBitmap(b, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }));
+      const b = await fetch(fitxer(`nimbus/${n}.webp`)).then((r) => { if (!r.ok) throw new Error(`nimbus/${n}: ${r.status}`); return r.blob(); }), t = new THREE.Texture(await createImageBitmap(b, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }));
       t.flipY = false; t.anisotropy = 8; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.needsUpdate = true; tancaImatge(t); return t;
     };
     const glb = await carregaGlb.loadAsync('nimbus/nimbus.glb');
@@ -53,6 +55,7 @@ export class Acabat {
     }
     Object.assign(this.peces, await carregaPeces('pintor', 'pintor', ['pintor', 'pintor_brac', 'guant_e', 'guant_d']));
     Object.assign(this.peces, await carregaPeces('boca', 'boca', ['boca', 'forat', 'llum_boca']), await carregaPeces('boca', 'bloc', ['bloc'], { metall: 0 }), await carregaPeces('la4', 'la4', ['interior4']), await carregaPeces('portes', 'hangar', ['portaH']));
+    this.canti = await feCantimplora();
     this.peces.forat.material = new THREE.MeshBasicNodeMaterial({ color: 0x000000, fog: false }); this.peces.forat.castShadow = false; this.vidraBloc();
     const L = this.llums, pg = positionGeometry;
     // els vidres: la llum de dins, amb una persiana mig baixada i més clara a dalt
@@ -62,7 +65,7 @@ export class Acabat {
       const c = document.createElement('canvas'); c.width = 1024; c.height = 500; const x = c.getContext('2d')!, [titol, ...files] = T.linies['nf-4a'][1].replace(/\.$/, '').split('. '); x.fillStyle = '#07180e'; x.fillRect(0, 0, 1024, 500); x.fillStyle = '#58d884'; x.textBaseline = 'middle';
       x.font = '700 64px ui-monospace, monospace'; x.fillText(titol, 60, 92, 904); x.fillRect(60, 142, 904, 4); x.font = '500 52px ui-monospace, monospace'; files.forEach((f, k) => x.fillText(f, 60, 212 + k * 84, 904)); x.fillRect(60, 440, 26, 34);
       const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; L.pantalla.colorNode = texture(t, vec2(pg.x.div(0.86).add(0.5), pg.y.sub(0.55).div(0.42).add(0.5))).rgb.mul(sin(pg.y.mul(900)).mul(0.12).add(1.05)); }
-    const lluen: Record<string, THREE.Material> = { vidre: L.calida, vidres_cabina: L.calida, llum_porta: L.verda, llum_boca: L.groga, llum_vermell: L.vermella, pantalla4: L.pantalla };
+    const lluen: Record<string, THREE.Material> = { vidre: L.calida, llum_porta: L.verda, llum_boca: L.groga, llum_vermell: L.vermella, pantalla4: L.pantalla };
     for (const [n, m] of Object.entries(lluen)) { this.peces[n].material = m; this.peces[n].castShadow = this.peces[n].receiveShadow = false; }
     { // el visor: gairebé no es veu, tret de la vora i d'un reflex del sol
       const m = new THREE.MeshStandardNodeMaterial({ color: 0x9fc0c8, roughness: 0.06, metalness: 0, transparent: true, depthWrite: false }); m.opacityNode = float(1).sub(normalView.dot(positionViewDirection).abs()).pow(1.6).mul(0.55).add(0.10); this.peces.visor.material = m; this.peces.visor.castShadow = false; }
@@ -105,7 +108,7 @@ export class Acabat {
     this.posa('finestra', fin); this.posa('vidre', fin);
     this.posa('boca', [aDalt(353, RADI * Math.tan(rad(8)))]); this.posa('forat', [aDalt(353, RADI * Math.tan(rad(8)))]); this.posa('llum_boca', [aDalt(353, RADI * Math.tan(rad(8)))]); this.posa('clima', [aDalt(285, -5.5, -1.6), aDalt(315, -5, -1.6)]); this.posa('antena', [aDalt(285, 4.5, -2), X(aDalt(345, -6, -2.8), gir('y', 2))]);
     // la mànega, la Cantimplora i el mirador
-    this.posa('manega', Array.from({ length: 12 }, (_, k) => X(mou(-RADI - TUB - 60 + 5 * k, 0, 0), gir('x', (k % 2) * Math.PI)))); { const c = X(mou(LLOCS.nau.x, LLOCS.nau.y, LLOCS.nau.z), gir('y', Math.PI)); this.posa('cantimplora', [c]); this.posa('vidres_cabina', [c]); }
+    this.posa('manega', Array.from({ length: 12 }, (_, k) => X(mou(-RADI - TUB - 60 + 5 * k, 0, 0), gir('x', (k % 2) * Math.PI)))); { const { grup } = this.canti; grup.position.copy(LLOCS.nau); grup.rotation.y = Math.PI; this.grup.add(grup); }
     const mi = LLOCS.mirador, n = enfora(225), t = tang(225); this.posa('mirador', [base(t.clone().negate(), Y, n, mi)]);
     const cables: [THREE.Vector3, THREE.Vector3][] = [-1.9, 1.9].flatMap((s) => [[-1.4, 1.2, -4.25], [1.35, 2.2, -3.8]].map(([w, r, y]) => [mi.clone().addScaledVector(t, s).addScaledVector(n, w), aRoda(225, RADI + r, y).addScaledVector(t, s)] as [THREE.Vector3, THREE.Vector3]));
     LLOCS.retirades.forEach((p, i) => { for (const x of [-0.6, 1.6]) cables.push([p.clone().add(V(i === 1 ? -x : x, 3.6, 0)), aRoda(188 - i * 8, RADI + 1.5, -4.4)]); });

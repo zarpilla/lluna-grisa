@@ -10,7 +10,7 @@ import { vesteix } from './portes';
 /** De l'eix a la paret on va cargolat el suport. */
 export const FONS_PALANCA = 0.162;
 /** La barra, amunt (0) i avall (1). */
-const AMUNT = -0.8, AVALL = 0.5, MANEC = new THREE.Vector3(0, 0, 0.49), LLUNY = 0.92;
+const AMUNT = -0.8, AVALL = 0.5, MANEC = new THREE.Vector3(0, 0, 0.49), LLUNY = 0.85;
 const suau = (k: number) => k * k * (3 - 2 * k);
 
 export class Palanca {
@@ -23,6 +23,8 @@ export class Palanca {
     this.barra.rotation.x = AMUNT; this.grup.add(this.barra);
     vesteix('metall', [{ nom: 'palancaBase', pare: this.grup, grisos: [] }, { nom: 'palanca', pare: this.barra, grisos: [] }], 'trastos');
   }
+  /** On s'ha de posar qui l'acciona: hi camina (Bruna.vesI) abans d'estirar-la. Si l'estira d'on sigui, de costat no hi arriba i estira l'aire. */
+  lloc(): THREE.Vector3 { this.grup.updateWorldMatrix(true, false); return this.grup.localToWorld(new THREE.Vector3(0, 0, LLUNY)); }
   /** Algú l'agafa i la porta fins a `a` (0 amunt, 1 avall; entremig, una estrebada que no arriba). S'acaba quan hi arriba. */
   estira(qui: Bruna, a: number, dura = 0.75): Promise<void> {
     this.deixa(); return new Promise((fet) => { this.tiba = { qui, t: 0, de: this.k, a, fase: 0, dura, fet }; });
@@ -35,16 +37,38 @@ export class Palanca {
     const s = this.tiba;
     if (!s) { const d = vol - this.k; this.k += Math.sign(d) * Math.min(Math.abs(d), dt * 3); }
     else {
-      s.t += dt; this.grup.updateWorldMatrix(true, false); const lloc = this.grup.localToWorld(new THREE.Vector3(0, 0, LLUNY)), eix = this.grup.getWorldPosition(new THREE.Vector3());
+      s.t += dt; const lloc = this.lloc(), eix = this.grup.getWorldPosition(new THREE.Vector3());
       const lluny = Math.hypot(lloc.x - s.qui.pos.x, lloc.z - s.qui.pos.z);
-      if (s.fase < 2) { s.qui.arrossega(lloc, dt); s.qui.rumb = Math.atan2(eix.x - lloc.x, eix.z - lloc.z); }
-      // les mans hi van quan ja hi és a prop, i no estira fins que l'han agafada
-      if (s.fase === 0) { if (lluny < 0.15 || s.t > 1.2) { s.fase = 1; s.t = -0.3; } }
+      const r = Math.atan2(eix.x - lloc.x, eix.z - lloc.z) - s.qui.rumb, falta = Math.atan2(Math.sin(r), Math.cos(r));
+      if (s.fase < 2) { s.qui.arrossega(lloc, dt); s.qui.rumb += Math.sign(falta) * Math.min(Math.abs(falta), dt * 8); }
+      // les mans hi van quan ja hi és a prop i de cara, i no estira fins que l'han agafada
+      if (s.fase === 0) { if (lluny < 0.15 && Math.abs(falta) < 0.2 || s.t > 1.2) { s.fase = 1; s.t = -0.3; } }
       else if (s.fase === 1) { this.k = THREE.MathUtils.lerp(s.de, s.a, suau(THREE.MathUtils.clamp(s.t / s.dura, 0, 1))); if (s.t >= s.dura) { s.fase = 2; s.t = 0; s.fet(); } }
       this.barra.rotation.x = THREE.MathUtils.lerp(AMUNT, AVALL, this.k); this.barra.updateWorldMatrix(true, false);
       s.qui.agafat = s.fase > 0 && lluny < 0.45 ? this.barra.localToWorld(MANEC.clone()) : null;
       if (s.fase === 2 && (s.t > 0.35 || lluny > 0.45)) this.deixa();
     }
     this.barra.rotation.x = THREE.MathUtils.lerp(AMUNT, AVALL, this.k);
+  }
+}
+
+/**
+ * (1886) Les mans a una cosa que es mou i no és una `Palanca` (una roda, un pom, una cadena, un dial): la segueixen fins que s'acaba, o fins que se'n va.
+ * Mentre `venen`, encara no hi són, i la cosa s'espera.
+ */
+export class Mans {
+  private s: { qui: Bruna; on: () => THREE.Vector3; t: number; dura: number; de: THREE.Vector3; dreta: boolean; mentre?: () => boolean } | null = null;
+  /** Té les mans posades en alguna cosa. */
+  get ocupades(): boolean { return !!this.s; }
+  get venen(): boolean { return !!this.s && this.s.t < 0.25; }
+  /** `dreta`: la cosa és petita i la porta la mà dreta; l'esquerra queda al costat. `mentre`: la deixa quan torna fals. */
+  agafa(qui: Bruna, on: () => THREE.Vector3, dura: number, dreta = false, mentre?: () => boolean): void {
+    const p = on(); if (qui.estat !== 'terra' || Math.hypot(p.x - qui.pos.x, p.z - qui.pos.z) > 1.3) return;      // (de lluny, no: la cosa va sola)
+    this.s = { qui, on, t: 0, dura, de: qui.pos.clone(), dreta, mentre }; qui.agafaBaix = p.y - qui.pos.y < 0.7;
+  }
+  actualitza(dt: number): void {
+    const s = this.s; if (!s) return; s.t += dt;
+    if (s.t > s.dura || s.mentre?.() === false || s.qui.estat !== 'terra' || s.qui.pos.distanceTo(s.de) > 0.3) { s.qui.agafat = null; s.qui.agafaBaix = false; this.s = null; return; }
+    const r = s.qui.rumb, k = s.dreta ? 0.075 : 0; s.qui.agafat = s.on().clone().add(new THREE.Vector3(Math.cos(r) * k, 0, -Math.sin(r) * k));
   }
 }

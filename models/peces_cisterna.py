@@ -1,12 +1,10 @@
 """
-Els objectes de la cisterna de debò (1595), que eren models de three (cisterna/peces.ts i mobles.ts): la bomba de la mànega, la taula de la ràdio i la
-caixa de la cabina, la cabina de la 6 (el final), la trapa, els contenidors de la bodega, les vàlvules de la mànega, la boca de l'acoblament, els vestidors (granotes, rentadora,
+Els objectes de la cisterna de debò (1595), que eren models de three (cisterna/peces.ts i mobles.ts): la bomba de la mànega, la cabina de la 6 (el final), la trapa, els contenidors de la bodega, els vestidors (granotes, rentadora,
 cistell, banc), l'armari, els prestatges del magatzem, el carro de recanvis i el panell de la purga. Els fa cisterna.py, i van a un atles propi d'alta
 resolució (public/cisterna/peces.glb, peces.webp i peces_l.webp, amb la llum cuita), no al de les sales, perquè tenen molt de detall petit.
 
 Fixes: les de FIXES (el joc les posa i prou). Les que es mouen (PECES), cadascuna amb el nom de la peça de three que les porta (cisterna/sales.ts):
-`acoblament`, `rodet` i `filtre` (la bomba), `filtre0..2` (les tres peces del filtre de la ràdio, que giren), `agulla` (la del soroll), `valvula0..4`
-(els volants), `armariPorta`, `caixaEines`, `purgaA` i `purgaB`. Totes en coordenades del món i en repòs.
+`acoblament`, `rodet` i `filtre` (la bomba), `filtre0..2` (els tres selectors de la ràdio, que giren) i `agulla` (la del soroll), que fa proa.py, `armariPorta`, `caixaEines`, `purgaA` i `purgaB`; i les del túnel, que hi posa tunel.py. Totes en coordenades del món i en repòs.
 
 La bomba: una bomba peristàltica (de mànega): el motor, l'acoblament de mordasses, el reductor i el capçal obert, amb la mànega fent la volta i el
 rotor amb els dos rodets; a la sortida, el filtre. El que es toca va pintat de taronja de taller (l'aranya de l'acoblament, el tap del rodet i el
@@ -24,9 +22,8 @@ from textos import text as txt
 GB = Matrix(((1, 0, 0, 0), (0, 0, -1, 0), (0, 1, 0, 0), (0, 0, 0, 1)))      # del joc (x, y amunt, z cap a la càmera) a Blender
 V = Vector
 EIX = {'x': (1, 0, 0), 'y': (0, 1, 0), 'z': (0, 0, 1)}
-FIXES = {k: [] for k in ('bomba', 'radio', 'caixa', 'manometre', 'cabina', 'trapa', 'valvules', 'contenidors', 'boca', 'vestidors', 'armari', 'magatzem', 'carro', 'purga', 'cabina6')}
-PECES = {k: [] for k in ('acoblament', 'rodet', 'filtre', 'filtre0', 'filtre1', 'filtre2', 'agulla', 'agullaBomba', 'valvula0', 'valvula1', 'valvula2', 'valvula3', 'valvula4',
-                         'armariPorta', 'caixaEines', 'purgaA', 'purgaB')}
+FIXES = {k: [] for k in ('bomba', 'radio', 'butaques', 'manometre', 'trapa', 'contenidors', 'vestidors', 'armari', 'magatzem', 'carro', 'purga', 'cabina6')}
+PECES = {k: [] for k in ('acoblament', 'rodet', 'filtre', 'filtre0', 'filtre1', 'filtre2', 'agulla', 'agullaBomba',                         'armariPorta', 'caixaEines', 'purgaA', 'purgaB')}
 
 
 def R(a, eix='z'): return Matrix.Rotation(a, 4, V(EIX[eix]))
@@ -247,141 +244,6 @@ def bomba():
     hexa((FX, .975, FZ), .032, .026, 'acer', L, 'y')
 
 
-# ─── La taula de la ràdio (la cabina, x -43,4..-39) ───────────────────────────
-
-PF = .378                              # la cara del panell
-FILTRES = (-42.5, -41.7, -40.9)        # on són les tres peces del filtre (y 1,35), com a sales.ts
-AGULLA = (-39.9, 1.2)                  # l'eix de l'agulla del soroll
-
-
-def radio():
-    on = FIXES['radio']
-    # la taula: el sobre, tres columnes de calaixos (la del mig, un calaix i dues portes), el sòcol
-    caixa((-41.2, .865, .64), (3.68, .04, 1.01), 'fusta_u', on, bis=.006)
-    caixa((-41.2, .425, .62), (3.62, .84, .96), 'fusta_y', on, bis=.006)
-    caixa((-41.2, .03, 1.095), (3.58, .06, .02), 'negre', on, bis=.003)
-    for x0, x1 in ((-43.0, -42.16), (-40.24, -39.4)):
-        for y0, y1 in ((.07, .33), (.35, .59), (.61, .83)):
-            cx = (x0 + x1) / 2; caixa((cx, (y0 + y1) / 2, 1.112), (x1 - x0 - .02, y1 - y0 - .012, .025), 'fusta_u', on, bis=.006)
-            caixa((cx, (y0 + y1) / 2 + .02, 1.13), (.13, .022, .018), 'llauto', on, bis=.005)
-            caixa((cx, y1 - .04, 1.127), (.07, .03, .006), 'llauto', on, bis=.001); caixa((cx, y1 - .04, 1.129), (.058, .02, .004), 'paper', on, bis=0)
-    caixa((-41.2, .72, 1.112), (1.88, .2, .025), 'fusta_u', on, bis=.006); caixa((-41.2, .74, 1.13), (.16, .022, .018), 'llauto', on, bis=.005)
-    for s in (-1, 1):
-        caixa((-41.2 + s * .47, .34, 1.112), (.92, .52, .025), 'fusta_u', on, bis=.006)
-        caixa((-41.2 + s * .1, .38, 1.13), (.022, .1, .018), 'llauto', on, bis=.005)
-    # l'aparell: la caixa, tres plafons cargolats, les nanses
-    caixa((-41.2, 1.375, .205), (4.42, 1.06, .33), 'panell', on, bis=.02)
-    plafons = ((-43.38, -42.79), (-42.77, -40.53), (-40.51, -39.02))
-    for x0, x1 in plafons:
-        caixa(((x0 + x1) / 2, 1.38, PF - .006), (x1 - x0, .99, .012), 'panell', on, bis=.003)
-        for x in (x0 + .03, x1 - .03):
-            for y in (.915, 1.845): rev((x, y, PF), [(0, 0), (.009, 0), (.009, .002), (.006, .005), (0, .006)], 'cromat', on, 'z', 12)
-    for x in (-43.32, -39.08): tub([(x, 1.12, PF), (x, 1.12, PF + .05), (x, 1.64, PF + .05), (x, 1.64, PF)], .011, 'cromat', on, rodo=.03, n=10)
-    # els dos rellotges de l'esquerra
-    for y in (1.62, 1.28):
-        x = -43.07
-        disc((x, y, PF), .074, .006, 'escala', on, n=48)
-        rev((x, y, PF), [(.071, 0), (.092, 0), (.092, .016), (.078, .022), (.073, .008), (.071, 0)], 'baquelita', on, 'z', 48, False, False)
-        for k in range(11):
-            a = math.radians(150 - k * 12); caixa((x + .056 * math.cos(a), y - .02 + .056 * math.sin(a), PF + .0065), (.003, .012 if k % 5 else .018, .001), 'negre', on, R(a - math.pi / 2), bis=0)
-        caixa((x - .01, y + .005, PF + .0075), (.003, .062, .001), 'negre', on, R(math.radians(25)), bis=0)
-        disc((x, y - .02, PF + .006), .008, .003, 'negre', on, n=12)
-    # els comandaments petits de baix a l'esquerra
-    for x in (-43.2, -42.94):
-        rev((x, .99, PF), [(0, 0), (.032, 0), (.032, .02), (.026, .03), (0, .032)], 'baquelita', on, 'z', 24)
-        caixa((x, 1.012, PF + .031), (.004, .016, .002), 'escala', on, bis=0)
-    # el dial de sintonia, a dalt: l'escala, les ratlles, l'índex vermell, el marc; i el botó gran
-    caixa((-41.7, 1.8, PF + .002), (1.8, .1, .004), 'escala', on, bis=.001)
-    for k in range(61):
-        x = -42.55 + k * 1.7 / 60; caixa((x, 1.785 + (.008 if k % 5 == 0 else 0), PF + .0045), (.0025, .022 if k % 5 else .04, .001), 'negre', on, bis=0)
-    caixa((-41.35, 1.8, PF + .006), (.004, .09, .002), 'vermell_b', on, bis=0)
-    for y in (1.745, 1.855): caixa((-41.7, y, PF + .006), (1.84, .012, .012), 'cromat', on, bis=.003)
-    for x in (-42.615, -40.785): caixa((x, 1.8, PF + .006), (.012, .122, .012), 'cromat', on, bis=.003)
-    rev((-40.27, 1.66, PF), [(0, 0), (.065, 0), (.065, .014), (.052, .018), (.05, .05), (.04, .058), (0, .06)], 'baquelita', on, 'z', 48)
-    # els tres selectors del filtre: l'escut d'alumini, les tres marques i la lletra; el botó és una peça
-    for i, x in enumerate(FILTRES):
-        disc((x, 1.35, PF), .12, .003, 'alumini', on, n=48)
-        anell((x, 1.35, PF), .118, .127, .0045, 'cromat', on, 'z', 48)
-        for a in (0, 2 * math.pi / 3, 4 * math.pi / 3):
-            d = (-math.sin(a), math.cos(a)); caixa((x + d[0] * .104, 1.35 + d[1] * .104, PF + .0035), (.008, .022, .001), 'negre', on, R(a), bis=0)
-        caixa((x, 1.165, PF + .002), (.07, .045, .004), 'alumini', on, bis=.002)
-        lletra('ABC'[i], (x, 1.165, PF + .004), .032, 'negre', on)
-        L = PECES['filtre' + str(i)]
-        rev((x, 1.35, PF + .003), [(0, 0), (.085, 0), (.085, .01), (.062, .016), (.056, .022), (.056, .05), (.046, .058), (0, .061)], 'baquelita', L, 'z', 48)
-        for k in range(18):
-            a = k * math.tau / 18; caixa((x + .057 * math.cos(a), 1.35 + .057 * math.sin(a), PF + .039), (.006, .006, .03), 'baquelita', L, R(a), bis=.002)
-        caixa((x, 1.35 + .058, PF + .0155), (.02, .064, .005), 'taronja', L, bis=.0015)
-        caixa((x, 1.35 + .024, PF + .0635), (.012, .042, .004), 'taronja', L, bis=.001)
-    # els interruptors i el pilot verd, sota els selectors
-    for x in (-42.1, -41.3):
-        hexa((x, 1.03, PF), .016, .01, 'cromat', on); tub([(x, 1.03, PF + .008), (x, 1.05, PF + .045)], .0045, 'cromat', on, rodo=.001, n=8)
-    anell((-40.95, 1.03, PF), .016, .022, .012, 'cromat', on, 'z', 20)
-    rev((-40.95, 1.03, PF + .01), [(0, 0), (.017, 0), (.016, .008), (.01, .015), (0, .017)], 'vidre_verd', on, 'z', 20)
-    # el rellotge del soroll: el marc, l'esfera, l'escala (vermella a la dreta, on hi ha soroll) i el botó de l'eix; l'agulla és una peça
-    ax, ay = AGULLA
-    caixa((ax, 1.275, PF + .004), (.5, .4, .008), 'baquelita', on, bis=.003)
-    caixa((ax, 1.275, PF + .009), (.44, .34, .002), 'escala', on, bis=0)
-    for k in range(23):
-        a = math.radians(90 - 66 + k * 132 / 22); r0 = .19
-        vermell = k < 7
-        caixa((ax + r0 * math.cos(a), ay + r0 * math.sin(a), PF + .0105), (.003 if k % 2 else .004, .014 if k % 2 else .024, .001), 'vermell_b' if vermell else 'negre', on, R(a - math.pi / 2), bis=0)
-    for k in range(30):
-        a = math.radians(90 - 66 + k * 40 / 29); caixa((ax + .215 * math.cos(a), ay + .215 * math.sin(a), PF + .0105), (.01, .008, .001), 'vermell_b', on, R(a - math.pi / 2), bis=0)
-    for k in range(60):
-        a = math.radians(90 - 66 + k * 132 / 59); caixa((ax + .177 * math.cos(a), ay + .177 * math.sin(a), PF + .0105), (.006, .002, .001), 'negre', on, R(a - math.pi / 2), bis=0)
-    caixa((ax, 1.105, PF + .0105), (.11, .03, .001), 'escala', on, bis=0)
-    rev((ax, ay, PF + .01), [(0, 0), (.022, 0), (.022, .006), (0, .008)], 'baquelita', on, 'z', 24)
-    L = PECES['agulla']
-    caixa((ax, ay + .1, PF + .015), (.0035, .2, .0015), 'negre', L, bis=0)
-    caixa((ax, ay - .025, PF + .015), (.012, .03, .0015), 'negre', L, bis=0)
-    disc((ax, ay, PF + .016), .008, .004, 'cromat', L, n=16)
-    # l'altaveu: el con de tela i la reixa cromada
-    sx, sy, sr = -39.5, 1.66, .16
-    disc((sx, sy, PF), sr, .004, 'tela_alt', on, n=56)
-    rev((sx, sy, PF), [(sr - .004, 0), (sr + .016, 0), (sr + .016, .012), (sr + .004, .016), (sr - .002, .006), (sr - .004, 0)], 'cromat', on, 'z', 56, False, False)
-    for k in range(-6, 7):
-        y = sy + k * .022; w = 2 * math.sqrt(max(sr ** 2 - (k * .022) ** 2, 0)) - .01
-        if w > .03: caixa((sx, y, PF + .007), (w, .008, .005), 'cromat', on, bis=.002)
-    # les preses dels auriculars i del micròfon
-    for x in (-40.2, -39.7):
-        anell((x, .99, PF), .008, .02, .012, 'cromat', on, 'z', 16)
-        disc((x, .99, PF + .001), .008, .002, 'negre', on, n=12)
-    # damunt de la taula: els auriculars (amb el cable fins a la presa), el micròfon, la llibreta i el llapis, el manipulador
-    T = .885
-    for x in (-40.32, -40.1):
-        rev((x, T, .82), [(0, 0), (.046, 0), (.048, .012), (.046, .034), (.036, .04), (0, .04)], 'baquelita', on, 'y', 32)
-        rev((x, T + .04, .82), [(0, 0), (.04, 0), (.04, .004), (0, .006)], 'negre', on, 'y', 24)
-    tub([(-40.32, T + .03, .82), (-40.32, T + .1, .82), (-40.21, T + .14, .82), (-40.1, T + .1, .82), (-40.1, T + .03, .82)], .007, 'cromat', on, rodo=.06, n=10)
-    tub([(-40.32, T + .01, .78), (-40.4, T + .004, .62), (-40.3, T + .004, .5), (-40.2, T + .02, .42), (-40.2, .99, PF + .014)], .0035, 'negre', on, rodo=.1, n=8)
-    mx, mz = -41.75, .62
-    rev((mx, T, mz), [(0, 0), (.075, 0), (.075, .012), (.06, .028), (0, .03)], 'baquelita', on, 'y', 40)
-    tub([(mx, T + .025, mz), (mx, T + .19, mz)], .008, 'cromat', on, rodo=.01, n=10)
-    rev((mx, T + .19, mz), [(0, 0), (.03, 0), (.038, .02), (.038, .07), (.03, .09), (0, .095)], 'cromat', on, 'y', 32)
-    for k in range(5): anell((mx, T + .207 + k * .013, mz), .036, .0395, .006, 'negre', on, 'y', 32)
-    caixa((mx + .05, T + .02, mz + .03), (.03, .012, .05), 'baquelita', on, bis=.003)
-    tub([(mx - .04, T + .005, mz - .05), (mx - .2, T + .004, .42), (-39.7, T + .004, .4), (-39.7, .99, PF + .014)], .0035, 'negre', on, rodo=.12, n=8)
-    caixa((-42.45, T + .006, .84), (.21, .012, .29), 'paper', on, R(.18, 'y'), bis=.002)
-    caixa((-42.45, T + .0125, .74), (.18, .002, .03), 'paper', on, R(.18, 'y'), bis=0)
-    tub([(-42.56, T + .016, .88), (-42.36, T + .016, .78)], .004, 'ocrem', on, rodo=.01, n=6)
-    caixa((-42.85, T + .012, .58), (.16, .024, .09), 'fusta_u', on, bis=.004)
-    caixa((-42.85, T + .04, .58), (.13, .008, .016), 'llauto', on, R(.06), bis=.002)
-    rev((-42.79, T + .044, .58), [(0, 0), (.02, 0), (.02, .012), (.016, .018), (0, .02)], 'baquelita', on, 'y', 20)
-
-
-def caixa_fusta():
-    """La caixa de fusta (x -43,85..-43,25, z 1,5..2,1, 0,5 d'alt): taulons, cantoneres i la tapa. Entre la taula i la paret: al mig tapava la peça del mig del filtre (1621)."""
-    on = FIXES['caixa']; cx, cz = -43.55, 1.8
-    for k in range(4):
-        y = .065 + k * .123
-        for s in (-1, 1):
-            caixa((cx, y, cz + s * .31), (.62, .118, .02), 'biga_u', on, bis=.004)
-            caixa((cx + s * .31, y, cz), (.02, .118, .62), 'biga_v', on, bis=.004)
-    for k in range(4): caixa((cx, .51, cz - .225 + k * .15), (.64, .02, .145), 'biga_u', on, bis=.004)
-    for sx in (-1, 1):
-        for sz in (-1, 1): caixa((cx + sx * .3, .25, cz + sz * .3), (.05, .5, .05), 'biga_y', on, bis=.006)
-    for s in (-1, 1): caixa((cx, .5, cz + s * .325), (.6, .05, .012), 'biga_u', on, bis=.003)
-
-
 # ─── La resta de la cisterna (1595): el que eren models de three (cisterna/peces.ts i mobles.ts) ─────────────
 
 def loft(punts, radis, mat, on, n=14, tapes=True):
@@ -441,24 +303,6 @@ def trapa():
     en(None)
 
 
-def valvules():
-    """Les cinc vàlvules de la mànega (a la paret z 2,2, entre tram i tram): el tub que puja, el cos, el bonet, la tija i el volant (una peça)."""
-    on = FIXES['valvules']
-    for i in range(5):
-        x, y, z = 10 + i * 12 + 1.1, 1.05, 2.2; enc = i in (1, 3)
-        tubx([(x - .34, 0, z + .07), (x - .34, y, z + .07), (x - .13, y, z + .07)], .045, 'ferro', on, rodo=.1, n=14)
-        tubx([(x + .13, y, z + .07), (x + .34, y, z + .07), (x + .34, 2.05, z + .07)], .045, 'ferro', on, rodo=.1, n=14)
-        for xx, yy in ((x - .34, .45), (x - .34, .8), (x + .34, 1.65)): caixa((xx, yy, z + .03), (.13, .03, .08), 'ferro', on); anell((xx, yy - .03, z + .07), .045, .06, .06, 'ferro', on, 'y', 16)
-        for s_ in (-1, 1):
-            rev((x + s_ * .13, y, z + .07), [(0, 0), (.075, 0), (.075, .022), (0, .022)], 'ferro', on, (s_, 0, 0), 20)
-            for k in range(4): a = k * math.pi / 2 + math.pi / 4; hexa((x + s_ * .152, y + .06 * math.cos(a), z + .07 + .06 * math.sin(a)), .011, .01, 'acer', on, (s_, 0, 0))
-        rev((x - .11, y, z + .07), [(0, 0), (.05, 0), (.085, .05), (.085, .17), (.05, .22), (0, .22)], 'ferro', on, 'x', 28)      # el cos
-        rev((x, y, z + .1), [(0, 0), (.06, 0), (.06, .025), (.045, .03), (.035, .06), (0, .06)], 'ferro', on, 'z', 24)               # el bonet
-        rev((x, y, z + .155), [(0, 0), (.014, 0), (.014, .05), (0, .05)], 'acer' if not enc else 'rovell', on, 'z', 12)
-        en(None); L = PECES['valvula' + str(i)]
-        roda_maniobra((x, y, z + .18), .13, 'rovell' if enc else 'vermell', L, 3)
-
-
 def contenidors():
     """La cara de les portes dels vuit contenidors de davant (la bodega, z 3,25): pals, cantoneres, les dues fulles amb nervis, les barres i les frontisses."""
     on = FIXES['contenidors']; h, z = 2.1, 3.25
@@ -481,24 +325,6 @@ def contenidors():
             caixa((cx + dx + .03 * (1 if dx > 0 else -1), .8, z + .075), (.035, .3, .03), 'ferro', on, bis=.008)
             caixa((cx + dx, .97, z + .07), (.05, .04, .035), 'ferro', on, bis=.008)
         caixa((cx, 1.06, z + .02), (.012, 1.86, .012), 'negre', on, bis=0)
-
-
-def boca():
-    """La boca de l'acoblament a Nimbus (c = (80, 0,75, 3,1), al llarg de x): el tub, la brida amb cargols, el forat, els peus, la placa i la tapa oberta."""
-    on = FIXES['boca']; c = V((80, .75, 3.1)); en(Matrix.Translation(c))
-    rev((0, 0, 0), [(.55, 0), (.62, 0), (.62, .87), (.75, .87), (.75, .97), (.55, .97), (.55, 0)], 'nimbus', on, 'x', 64, False, False)
-    rev((-.4, 0, 0), [(0, 0), (.56, 0), (.56, .02), (0, .02)], 'negre', on, 'x', 48)
-    for k in range(16): a = k * math.tau / 16; hexa((.97, .68 * math.cos(a), .68 * math.sin(a)), .028, .022, 'acer', on, 'x')
-    for z in (-.45, .45): caixa((.45, -.64, z), (.16, .22, .1), 'nimbus_t', on, bis=.012)
-    caixa((1.6, -.744, 0), (1.4, .012, 1.9), 'franja', on, bis=0)
-    rev((1.0, -.2, -.78), [(0, 0), (.06, 0), (.06, .4), (0, .4)], 'acer', on, 'y', 14)
-    en(Matrix.Translation(c + V((1.0, 0, -.78))) @ R(1.9, 'y'))
-    rev((0, 0, .75), [(0, 0), (.72, 0), (.72, .12), (0, .12)], 'nimbus', on, 'x', 64)
-    rev((.12, 0, .75), [(0, 0), (.5, 0), (.5, .1), (0, .1)], 'nimbus_t', on, 'x', 48)
-    for k in range(16): a = k * math.tau / 16; hexa((.0, .64 * math.cos(a), .75 + .64 * math.sin(a)), .025, .03, 'acer', on, (-1, 0, 0))
-    en(Matrix.Translation(c + V((1.0, 0, -.78))) @ R(1.9, 'y') @ Matrix.Translation(V((.24, 0, .75))) @ R(math.pi / 2, 'y'))
-    roda_maniobra((0, 0, 0), .26, 'acer', on, 4)
-    en(None)
 
 
 def roba(files, mat, on, tapa=None):
@@ -713,69 +539,6 @@ def manometre():
     disc((x, y, .128), .012, .006, 'cromat', L, n=16)
 
 
-def cabina():
-    """La llitera de la Vet, el prestatge (tassa, llibres, la foto, la llanterna) i la consola de la ruta, amb la pantalla (la de three, a sobre)."""
-    on = FIXES['cabina']
-    x0, x1, z0, z1 = -43.85, -43.0, 2.6, 4.6; cx, cz = (x0 + x1) / 2, (z0 + z1) / 2
-    for x in (x0 + .03, x1 - .03):
-        for z in (z0 + .03, z1 - .03): rev((x, 0, z), [(0, 0), (.022, 0), (.022, .5), (0, .5)], 'ferro', on, 'y', 10); rev((x, 0, z), [(0, 0), (.03, 0), (.03, .015), (0, .015)], 'goma', on, 'y', 10)
-        tubx([(x, .42, z0 + .03), (x, .42, z1 - .03)], .02, 'ferro', on, rodo=.01, n=10)
-    for z in (z0 + .03, z1 - .03):
-        tubx([(x0 + .03, .42, z), (x1 - .03, .42, z)], .02, 'ferro', on, rodo=.01, n=10)
-        tubx([(x0 + .03, .5, z), (x0 + .03, .78, z), (x1 - .03, .78, z), (x1 - .03, .5, z)], .016, 'ferro', on, rodo=.06, n=10)
-    for k in range(9): tubx([(x0 + .06, .43, z0 + .2 + k * .2), (x1 - .06, .43, z0 + .2 + k * .2)], .005, 'acer', on, rodo=.01, n=6)
-    # el matalàs (de vores rodones, amb els botons), la manta caiguda d'un costat i el coixí
-    caixa((cx, .52, cz), (x1 - x0 - .07, .14, z1 - z0 - .08), 'tela_m', on, bis=.05)
-    for i in range(3):
-        for j in range(8): disc((x0 + .2 + i * .22, .59, z0 + .25 + j * .22), .012, .004, 'tela_m', on, 'y', 8)
-    bm = bmesh.new(); nu, nv = 10, 14; W, D = x1 - x0 + .14, 1.2
-    vs = [[bm.verts.new((0, 0, 0)) for i in range(nu + 1)] for j in range(nv + 1)]
-    for j in range(nv + 1):
-        for i in range(nu + 1):
-            u, v = i / nu, j / nv; x = x0 - .07 + u * W; z = z1 - .05 - v * D
-            yy = .603 + .006 * (1 + math.sin(v * 9 + u * 3)) + .004 * (1 + math.sin(u * 14))
-            if x > x1 - .02: yy -= (x - (x1 - .02)) * 3.2; x = x1 - .02 + (x - (x1 - .02)) * .3
-            if x < x0 + .02: yy -= (x0 + .02 - x) * 3.2; x = x0 + .02 - (x0 + .02 - x) * .3
-            vs[j][i].co = GB.to_3x3() @ V((x, yy, z))
-    for j in range(nv):
-        for i in range(nu): bm.faces.new((vs[j][i], vs[j][i + 1], vs[j + 1][i + 1], vs[j + 1][i]))
-    bmesh.ops.solidify(bm, geom=bm.faces[:], thickness=.012); bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:]); obj('manta', bm, 'manta', True, on)
-    bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=3, radius=1)
-    for v in bm.verts: d = v.co.copy(); v.co = V((d.x * .26 * (1 - .15 * d.z ** 2), d.y * .15, d.z * .07 * (1 - .3 * d.x ** 2)))
-    bm.transform(GB @ Matrix.Translation(V((cx, .65, z0 + .26))) @ R(.08, 'y') @ R(math.pi / 2, 'x')); obj('coixi', bm, 'coixi', True, on)
-    # el prestatge: la lleixa, les mènsules, cinc llibres (un de tombat), la tassa, la foto i la llanterna
-    p0, p1, y = -34.3, -32.5, 1.65
-    caixa(((p0 + p1) / 2, y, .14), (p1 - p0, .035, .26), 'fusta_u', on, bis=.006)
-    for x in (p0 + .15, p1 - .15): caixa((x, y - .09, .02), (.03, .16, .03), 'ferro', on); caixa((x, y - .03, .12), (.03, .03, .2), 'ferro', on); tubx([(x, y - .16, .03), (x, y - .03, .2)], .008, 'ferro', on, rodo=.01, n=6)
-    for i, (m, h) in enumerate((('llibre1', .2), ('llibre2', .24), ('llibre3', .22), ('llibre4', .2), ('llibre1', .21))):
-        caixa((p0 + .12 + i * .05, y + .02 + h / 2, .14), (.042, h, .16), m, on, R(.25 if i == 4 else 0), bis=.004)
-        caixa((p0 + .12 + i * .05 - (.0 if i < 4 else .02), y + .02 + h / 2, .221), (.03, h - .02, .002), 'paper', on, R(.25 if i == 4 else 0), bis=0)
-    tx = p0 + .7
-    rev((tx, y + .018, .15), [(0, 0), (.04, 0), (.045, .1), (.041, .1), (.036, .01), (0, .01)], 'esmalt', on, 'y', 28)
-    tubx([(tx + .044, y + .08, .15), (tx + .075, y + .075, .15), (tx + .075, y + .04, .15), (tx + .042, y + .035, .15)], .007, 'esmalt', on, rodo=.02, n=8)
-    en(Matrix.Translation(V((p0 + 1.05, y + .13, .12))) @ R(-.15, 'x'))
-    caixa((0, 0, 0), (.18, .22, .015), 'fusta_u', on, bis=.004); caixa((0, 0, .008), (.14, .18, .002), 'foto', on, bis=0)
-    en(None)
-    rev((p0 + 1.36, y + .05, .16), [(0, 0), (.03, 0), (.03, .14), (.038, .16), (.038, .2), (0, .2)], 'vermell', on, 'x', 20)
-    disc((p0 + 1.56, y + .05, .16), .03, .002, 'vidre', on, 'x', 16)
-    # la consola de la ruta: el moble (portes, reixetes, botons), el pupitre inclinat i la caixa de la pantalla, que mira com la de three (rx -0,5)
-    on = FIXES['cabina']; x0, x1, z0, z1 = -36.4, -34.6, .2, 1.0; cx = (x0 + x1) / 2
-    caixa((cx, .52, (z0 + z1) / 2), (x1 - x0 + .02, 1.04, z1 - z0 + .02), 'panell', on, bis=.02)
-    caixa((cx, .04, z1 - .02), (x1 - x0 - .04, .08, .03), 'negre', on, bis=.004)
-    for s in (-1, 1):
-        caixa((cx + s * .45, .5, z1 + .012), (.84, .76, .012), 'panell', on, bis=.006)
-        for k in range(8): caixa((cx + s * .45, .2 + k * .025, z1 + .02), (.4, .01, .006), 'negre', on, bis=0)
-        caixa((cx + s * .08, .55, z1 + .03), (.02, .12, .02), 'cromat', on, bis=.006)
-    caixa((cx, 1.0, z1 - .15), (x1 - x0 + .04, .06, .4), 'panell', on, R(-.35, 'x'), bis=.012)
-    for k in range(6):
-        rev((x0 + .25 + k * .26, 1.03, z1 - .06), [(0, 0), (.022, 0), (.022, .02), (.017, .03), (0, .03)], ['verd_b', 'vermell_b', 'baquelita'][k % 3], on, (0, .94, .34), 16)
-    T = Matrix.Translation(V((-35.5, 1.45, .7))) @ R(-.5, 'x'); en(T)
-    caixa((0, 0, -.07), (1.46, .78, .12), 'panell', on, bis=.03)
-    for (px, py, w, h) in ((0, .355, 1.46, .07), (0, -.355, 1.46, .07), (-.695, 0, .07, .78), (.695, 0, .07, .78)): caixa((px, py, .0), (w, h, .02), 'baquelita', on, bis=.006)
-    caixa((0, -.5, -.18), (.3, .5, .08), 'panell', on, R(.5, 'x'), bis=.01)
-    en(None)
-
-
 def banc_adaptador():
     """El banc de l'adaptador al magatzem (x 119,4..121,6, z 0,2..1,2, 0,9 d'alt): el tauler, els peus, el calaix, l'estant de sota, un cargol de banc."""
     on = FIXES['magatzem']; x0, x1, z0, z1, alt = 119.4, 121.6, .2, 1.2, .9; cx, cz = (x0 + x1) / 2, (z0 + z1) / 2
@@ -931,8 +694,8 @@ def cabina6():
 
 
 def fes():
-    mats(); bomba(); radio(); caixa_fusta(); manometre(); cabina(); banc_adaptador(); cabina6()
-    trapa(); valvules(); contenidors(); boca(); granotes(); vestidors(); armari(); magatzem(); carro(); purga()
+    mats(); bomba(); manometre(); banc_adaptador(); cabina6()
+    trapa(); contenidors(); granotes(); vestidors(); armari(); magatzem(); carro(); purga()
     print('cantimplora', {k: len(v) for k, v in {**FIXES, **PECES}.items()}, flush=True)
 
 
@@ -948,14 +711,15 @@ def cou(OUT, desplega, suau, rapid):
     textos.a_atles({'peces': noms}); desplega(tot, .002); d = 1024 if rapid else 4096
     C.cycles(16); C.desa(C.cuina_([tot], 'peces', d, 'EMIT', 'color'), 'peces.webp', 90)
     # (1663) la caixa d'eines s'agafa: mentre es cou la llum, 1,2 m més amunt; si no, al banc hi quedava un rectangle negre
-    def alca(d):
-        k = noms.index('caixaEines'); vs = {v for f, i in zip(tot.data.polygons, tot.data.attributes['peca'].data) if i.value == k for v in f.vertices}
-        for v in vs: tot.data.vertices[v].co.z += d
+    # el tram solt de la mànega travessa l'anell de la unió: tres metres enrere i cap al mig del tub, que si no a l'anell obert hi queda un quadret negre
+    def alca(nom, *d):
+        k = noms.index(nom); vs = {v for f, i in zip(tot.data.polygons, tot.data.attributes['peca'].data) if i.value == k for v in f.vertices}
+        for v in vs: tot.data.vertices[v].co += V(d)      # (x, -z del joc, y del joc)
         tot.data.update()
-    alca(1.2)
+    alca('caixaEines', 0, 0, 1.2); alca('racord', -3, -.7, .5)
     C.cycles(32 if rapid else 256)
     a = C.pix(C.cuina_([tot], 'peces_l', d // 2, 'DIFFUSE', pass_filter={'DIRECT', 'INDIRECT'}, flotant=True, marge=8))[..., :3].mean(2)
-    alca(-1.2)
+    alca('caixaEines', 0, 0, -1.2); alca('racord', 3, .7, -.5)
     a = suau(a, 1); g_ = .92 / max(np.percentile(a[a > 0], 99.5), 1e-4)
     y = np.clip(a * g_, 0, 1) ** .5; im = bpy.data.images.new('peces_l', d // 2, d // 2); im.colorspace_settings.name = 'sRGB'
     im.pixels.foreach_set(np.stack([y, y, y, np.ones_like(y)], 2).astype(np.float32).ravel()); C.desa(im, 'peces_l.webp', 93)

@@ -10,6 +10,7 @@ import { fractal as mx_fractal_noise_float } from './soroll-pantalla';
 import { simplex, fbm } from './soroll';
 import type { Atmosfera } from './atmosfera';
 import { cs, relleu, rocaArran } from './tsl';
+import { fitxer } from './fitxers';
 
 type Roca = [x: number, y: number, z: number, mida: number, gir: number, forma: number];
 const FORMES = 6, RADI_FISICA = 180;
@@ -22,7 +23,7 @@ export class Roques {
   constructor(private scene: THREE.Scene, private atm: Atmosfera, private mon: RAPIER.World, private dir = 'mon') {}
 
   async inicia(): Promise<void> {
-    this.llista = await (await fetch(`${this.dir}/roques.json`)).json();
+    this.llista = await (await fetch(fitxer(`${this.dir}/roques.json`))).json();
     const mat = new THREE.MeshStandardNodeMaterial({ roughness: 0.95, metalness: 0 });
     mat.colorNode = Fn(() => {
       const p = positionWorld;

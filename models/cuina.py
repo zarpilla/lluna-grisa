@@ -241,7 +241,8 @@ def torn(u, y, v, perfil, mat, n=28, eix=None, on=None, tapa=True):
 
 def tub(punts, r, mat, on=None, rodo=.06, n=14):
     cu = bpy.data.curves.new('tub', 'CURVE'); cu.dimensions = '3D'; cu.bevel_depth = r; cu.bevel_resolution = 4; cu.use_fill_caps = True; sp = cu.splines.new('POLY'); Q = [P(*p) for p in punts]; pts = [Q[0]]
-    for A, B, C in zip(Q, Q[1:], Q[2:]):      # els colzes, arrodonits
+    if not rodo: pts += Q[1:-1]; cu.bevel_resolution = 2      # una corba que ja és suau, tal com ve i amb menys cares
+    for A, B, C in zip(Q, Q[1:], Q[2:]) if rodo else ():      # els colzes, arrodonits
         a, c = (A - B), (C - B); ra = min(rodo, a.length / 2, c.length / 2); p0, p1 = B + a.normalized() * ra, B + c.normalized() * ra
         pts += [p0.lerp(B, t).lerp(B.lerp(p1, t), t) for t in [k / 6 for k in range(7)]]
     pts.append(Q[-1]); sp.points.add(len(pts) - 1)
@@ -515,6 +516,7 @@ def uneix(objs, nom):
     o = bpy.context.object; o.name = nom; o.data.name = nom; return o
 
 
+ESCALA = None                                                      # (cantimplora.py) material → quants texels li toquen: 1, com els altres
 def desplega(objs, marge):
     textos.nomes()
     bpy.ops.object.select_all(action='DESELECT')
@@ -528,6 +530,8 @@ def desplega(objs, marge):
         for p in d.polygons:
             if nm[p.material_index].startswith(('sostre', 'biga')) and (p.center.z > 2.7 or p.center.z < .1):
                 for l in p.loop_indices: uv[l].uv *= .45
+            elif ESCALA and (e := ESCALA(nm[p.material_index])) != 1:
+                for l in p.loop_indices: uv[l].uv *= e
     bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.select_all(action='SELECT'); bpy.ops.uv.pack_islands(rotate=True, rotate_method='CARDINAL', margin_method='FRACTION', margin=marge, shape_method='AABB'); bpy.ops.object.mode_set(mode='OBJECT')
 
 

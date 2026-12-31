@@ -1,5 +1,5 @@
 """
-La bicicleta del poble: vella, blava, amb portaequipatges i una caixa de fruita lligada al darrere. L'Iri hi munta (src/gris/bici.ts).
+La bicicleta del poble: vella, blava, de passeig (sense barra alta), amb portaequipatges i una caixa de fruita lligada al darrere. L'Iri hi munta (src/gris/bici.ts).
 
     blender -b -P models/bici.py -- --render carpeta [--rapid] [--nomes vista]
     blender -b -P models/bici.py                                                 public/bici: bici.glb i les textures
@@ -54,7 +54,9 @@ def roda(z, on):
 def quadre():
     q = lambda z, y, x=0.: (x, y, z); pz, py = EIX; t = lambda a, b_, r=.0145, m='pintura': tub([q(*a), q(*b_)], r, m, QUADRE, n=12)
     dalt, cap0, cap1 = (-.235, .74), (.375, .615), (.318, .825)
-    t((pz, py), dalt, .0150); t(cap0, cap1, .0200); t((pz, py), (.362, .655), .0165); t((-.205, .665), (.327, .785), .0140)
+    t((pz, py), dalt, .0150); t(cap0, cap1, .0200); t((pz, py), (.362, .655), .0165);
+    # quadre de passeig: sense barra alta, un tub corbat i baix, que l'Iri hi pugui passar la cama per davant (la caixa no la deixa passar per darrere)
+    tub([q(.334, .772), q(.235, .625), q(.085, .490), q(-.098, .424)], .0140, 'pintura', QUADRE, .12, 14)
     for s in (-1, 1):
         tub([q(pz - .02, py, s * .030), q(-.20, py + .012, s * .048), q(DAR, R, s * .060)], .0090, 'pintura', QUADRE, .06, 10); tub([q(-.222, .70, s * .018), q(-.27, .65, s * .045), q(DAR, R, s * .060)], .0075, 'pintura', QUADRE, .05, 10)
         torn(s * .050, R, DAR, [(0, 0), (.020, 0), (.020, s * .012 if s > 0 else .012), (0, .014)], 'cromat', 14, (s, 0, 0), QUADRE)

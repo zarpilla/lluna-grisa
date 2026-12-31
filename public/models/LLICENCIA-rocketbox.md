@@ -5,8 +5,8 @@ del model `Adults/Female_Adult_04`) i les animacions (`f_idle_neutral_01`, `f_wa
 `f_run_fast_01`) són de [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox), commit
 `0943055db6ec570bcef9f2c8b41c9e5467c808f9`.
 
-A dona.glb i ronda.glb (models/dona.py, models/ronda.py), els cossos i les textures de sota la roba afegida (`Medical_Female_02`, `Female_Adult_09`,
-`Female_Adult_04`) i els moviments també són de Rocketbox, del mateix commit.
+A dona.glb, ronda.glb i vei.glb (models/dona.py, models/ronda.py, models/vei.py), els cossos i les textures de sota la roba afegida (`Medical_Female_02`, `Female_Adult_09`,
+`Gardener_Male_01`, `Female_Adult_04`) i els moviments també són de Rocketbox, del mateix commit.
 
 ```
 MIT License

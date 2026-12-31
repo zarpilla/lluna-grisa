@@ -2,7 +2,7 @@
 export const BATEC = 0.75, POLSOS = [1.95, 3.05], PAMPALLUGA_E = [[2.36, 2.41, 0.8], [2.49, 2.52, 0.35], [2.63, 2.68, 0.55]], PAMPALLUGA = [[4.10, 4.17, 1], [4.24, 4.27, 0.5], [4.36, 4.48, 0.9], [4.53, 4.56, 0.35], [4.70, 4.74, 0.6]];
 
 /**
- * La Llavor toca a terra: el cop, greu i amb el vidre que s'esquerda; el fregament de la panxa contra el terra durant `atura` segons; el segon cop, que
+ * La Llavor toca a terra: el cop, greu, amb el cap de l'Iri contra el casc i els trastos que salten; el fregament de la panxa contra el terra durant `atura` segons; el segon cop, que
  * l'atura; i després, gairebé res: terra que cau, el metall que es refreda i un xiulet a les orelles.
  */
 export function xoc(c: BaseAudioContext, surt: AudioNode, soroll: AudioBuffer, atura: number): void {
@@ -13,17 +13,19 @@ export function xoc(c: BaseAudioContext, surt: AudioNode, soroll: AudioBuffer, a
   const n = (dt: number, tipus: BiquadFilterType, f0: number, f1: number, q: number, dur: number, v: number, atac = 0.002, on: AudioNode = bus) => { const s = c.createBufferSource(), b = c.createBiquadFilter(), g = c.createGain(); s.buffer = soroll; s.loop = true; b.type = tipus; b.Q.value = q; b.frequency.setValueAtTime(f0, t + dt); b.frequency.exponentialRampToValueAtTime(f1, t + dt + atac + dur); sobre(g.gain, dt, atac, v, dur); s.connect(b).connect(g).connect(on); s.start(t + dt, Math.random() * 2); s.stop(t + dt + atac + dur + 0.02); };
   const o = (dt: number, forma: OscillatorType, f0: number, f1: number, dur: number, v: number, atac = 0.003, on: AudioNode = bus) => { const s = c.createOscillator(), g = c.createGain(); s.type = forma; s.frequency.setValueAtTime(f0, t + dt); s.frequency.exponentialRampToValueAtTime(f1, t + dt + atac + dur); sobre(g.gain, dt, atac, v, dur); s.connect(g).connect(on); s.start(t + dt); s.stop(t + dt + atac + dur + 0.02); };
   const cop = (dt: number, k: number) => { o(dt, 'sine', 105, 24, 1.1, 1.5 * k); n(dt, 'lowpass', 2600, 110, 0.7, 0.7, 1.5 * k); n(dt, 'bandpass', 900, 420, 1.1, 0.35, 0.8 * k); for (const [f, v] of [[312, 0.20], [467, 0.16], [731, 0.12], [1190, 0.07]]) o(dt + 0.01, 'triangle', f, f * 0.93, 0.9, v * k); };
-  const vidre = (dt: number, k: number) => { n(dt, 'highpass', 5200, 3800, 0.8, 0.16, 0.7 * k); for (let i = 0; i < 9; i++) n(dt + 0.03 + Math.random() * 0.45, 'bandpass', 3200 + Math.random() * 4200, 3000 + Math.random() * 2500, 9, 0.05, 0.4 * k); };
-  cop(0, 1); vidre(0.02, 0.7);
+  // el cap de l'Iri contra el casc: un toc sord, i poca cosa més; i els trastos de la carlinga, que salten i reboten cada cop més seguit
+  const casc = (dt: number, k: number) => { o(dt, 'sine', 230, 88, 0.16, 0.9 * k); n(dt, 'lowpass', 1100, 240, 1.2, 0.13, 0.9 * k); };
+  const trastos = (dt: number, k: number) => { for (const [f, d0] of [[1240, 0.10], [1890, 0.16], [2530, 0.07]]) { let d = d0, pas = 0.20 + Math.random() * 0.08, v = 0.34 * k; for (let i = 0; i < 5; i++) { n(dt + d, 'bandpass', f, f * 0.85, 6, 0.06, v); o(dt + d, 'triangle', f * 0.93, f * 0.9, 0.10, v * 0.2); d += pas; pas *= 0.66; v *= 0.62; } } };
+  cop(0, 1); casc(0.05, 0.7); trastos(0.02, 0.7);
   // la panxa que grata: soroll greu, la grava que pica a sota i el ferro que es queixa
   frega = true; n(0.08, 'lowpass', 900, 170, 0.8, atura, 0.75, 0.08); n(0.1, 'bandpass', 1500, 520, 0.8, atura - 0.1, 0.34, 0.1); o(0.25, 'sawtooth', 236, 128, atura - 0.4, 0.07, 0.15); o(0.3, 'sawtooth', 331, 171, atura - 0.45, 0.045, 0.2); frega = false;
   for (let d = 0.15; d < atura; d += 0.06 + Math.random() * 0.13) n(d, 'bandpass', 300 + Math.random() * 1300, 260, 3, 0.09, 0.3 + Math.random() * 0.45);
-  cop(atura, 0.85); vidre(atura + 0.02, 1);
+  cop(atura, 0.85); casc(atura + 0.06, 1); trastos(atura + 0.02, 1);
   // després, sense la saturació: terra que plou damunt del buc, el metall que es refreda i el xiulet a les orelles
   n(atura + 0.25, 'highpass', 2600, 4200, 0.6, 1.7, 0.05, 0.1, surt); for (const d of [0.9, 1.35, 2.2, 3.3]) { const f = 1700 + Math.random() * 1300; o(atura + d, 'triangle', f, f * 0.99, 0.10, 0.035, 0.002, surt); }
   for (const [d, v] of [[BATEC, 0.34], [POLSOS[0], 0.20], [POLSOS[1], 0.13]]) o(atura + d, 'sine', 58, 38, 0.55, v, 0.02, surt);      // (un batec a cada llum d'alarma: main.ts)
   for (const [d, , v] of [...PAMPALLUGA_E, ...PAMPALLUGA]) n(atura + d, 'bandpass', 3400, 2600, 5, 0.03, 0.16 * v, 0.001, surt);      // (i un espetec elèctric, molt fluix, a cada espurna)
-  o(atura + 0.1, 'sine', 4180, 4150, 3.6, 0.013, 0.25, surt);
+  o(atura + 0.1, 'sine', 4180, 4150, 3.6, 0.022, 0.25, surt);
 }
 
 /**

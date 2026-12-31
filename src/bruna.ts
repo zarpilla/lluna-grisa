@@ -19,9 +19,12 @@ import { Mirada } from './mirada';
 import { carregaGlb } from './gris/glb';
 import { AlsUlls } from './gris/als-ulls';
 import { Boca } from './gris/boca';
+import { fitxer } from './fitxers';
 
 export const GRAVETAT = Number(new URLSearchParams(location.search).get('g') ?? 3.4);
 const ALCADA = 1.62, RADI = 0.3, MIG = ALCADA / 2 - RADI;          // càpsula: 1,62 m
+/** Quant fan, dretes i sense els monyos (m), i quant fan els models. La càpsula no canvia: passen pels mateixos llocs. */
+const FAN = { iri: 1.625, 'iri-real': 1.68, vet: 1.70 }, MODEL = 1.625;
 const CORRE = 4.2, ESPRINT = 6.5, CAMINA = 1.5, SALT = 2.1;         // m/s (les del mocap: 1,1 / 3 / 5); salt en metres
 const ENFILA = 1.5, RESIST = 10;                                     // m/s a la paret; segons de resistència
 const SOLA = 0.03;                                                   // el controlador la deixa 3 cm amunt del terra (l'offset): el model hi baixa
@@ -37,10 +40,10 @@ export const PAS = 0.3;                                              // entre gr
 /** Una escala de graons. `peu`: a terra, just sota la primera contrapetja i al mig del camí; `dir`: cap on puja. `barana`: de l'eix del camí fins a la barana (no s'hi agafa: 1829). */
 export interface Graons { peu: THREE.Vector3; dir: THREE.Vector3; n: number; alt: number; fons: number; barana: THREE.Vector3 }
 /** Dalt de la bicicleta (gris/bici.ts): on han d'anar el cul, les mans i els pedals (esquerra i dreta, al món), com està inclinada, quant hi és ja (w, 0–1) i quant té el peu esquerre a terra. */
-/** Un peu mentre hi puja o en baixa: on és el turmell (al món), quant hi va (`w`), quant va ja cap al pedal o el reposapeus (`fi`) i si és enlaire (`vola`, amb el genoll cap a `pol`). */
-export interface PeuMunta { on: THREE.Vector3; w: number; fi: number; vola: number; pol: THREE.Vector3 }
-/** Mentre hi puja o en baixa (munta.ts): el pes de cada mà, cada peu (l'esquerre primer) i quant s'ajup endavant (radians). */
-export interface Munta { mans: [number, number]; peus: [PeuMunta, PeuMunta]; ajup: number }
+/** Un peu mentre hi puja o en baixa: on és el turmell (al món), quant hi va (`w`), quant va ja cap al pedal o el reposapeus (`fi`) i si és enlaire (`vola`, amb el genoll cap a `pol` i la punta `punta` radians avall). */
+export interface PeuMunta { on: THREE.Vector3; w: number; fi: number; vola: number; pol: THREE.Vector3; punta?: number }
+/** Mentre hi puja o en baixa (munta.ts): el pes de cada mà, cada peu (l'esquerre primer), quant s'ajup endavant i quant decanta els malucs (radians; negatiu, cap a la seva esquerra); `colzes`: quant els té enrere, arran del cos, en lloc d'oberts (0–1); `malucs`: quant es doblega endavant des dels malucs (radians). */
+export interface Munta { mans: [number, number]; peus: [PeuMunta, PeuMunta]; ajup: number; tomba?: number; colzes?: number; malucs?: number }
 export interface Muntada { seient: THREE.Vector3; mans: [THREE.Vector3, THREE.Vector3]; pedals: [THREE.Vector3, THREE.Vector3]; gir: THREE.Quaternion; w: number; peu: number; terra: THREE.Vector3; talo: [number, number]; munta?: Munta | null }
 const RECOLZA = 0.58;                                                // quina part de la passa té el peu al graó
 const GRAO = 0.36, PUJA = 0.85;                                      // dels graons a l'eix del cos; m/s a l'escala
@@ -65,6 +68,11 @@ const QUIETES: Record<'iri' | 'vet', { surt: Record<string, number>; pausa: [num
   vet: { surt: { dreta2: 1.2, dreta3: 0.8, dreta4: 0.4, dreta5: 0.8, dreta6: 0.4, dreta7: 3, dreta8: 3 }, pausa: [4.5, 11] },
 };
 const MIRA = 'mira';                                // (no és cap clip: només s'ho mira)
+/** (2026-12-31) Quant obre els braços quan està dreta i quieta (graus, de mínim a màxim), a sobre dels de la captura, que van enganxats al cos: cada cop que s'atura, un de nou per a cada braç.
+ *  Amb el vestit, més: és ample, i les bosses del cinturó entraven a la màniga. */
+const OBRE: Record<string, [number, number]> = { vet: [2, 4], 'iri-real': [2, 4], vestit: [5, 7] };
+/** I caminant (graus); corrent, gens. */
+const OBRE_CAMINA = 3;
 const ESPOLSA = 'dreta6', CADA_ESPOLSA = 45;      // (s) un gest tan clar, si es repeteix de seguida, es nota
 const TOCA = 0.45;                                                     // quan hi arriba la mà (s): sons-accions.ts, MA
 const Q = new THREE.Quaternion(), Q2 = new THREE.Quaternion(), A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3();
@@ -96,6 +104,12 @@ export class Bruna {
   private gira = { x: 0, y: 0, vx: 0, vy: 0, tx: 0, ty: 0, espera: 1.5 };
   /** Quieta una estona, de tant en tant fa una altra manera d'estar dreta (QUIETES) i torna a la de sempre. `abans`: l'última que ha fet; `gest`: quant fa que no s'espolsa. */
   private quieta = { t: 0, proper: 3, n: '', u: 0, w: 0, fins: 0, abans: '', gest: 20 };
+  /** Els braços una mica oberts (OBRE): els graus que els toquen quieta (l'esquerre primer), els que tenen ara, i si ja els ha triat per a la pròxima parada. */
+  private obre = { g: [0, 0], ara: [0, 0], triat: false };
+  /** L'Iri porta el vestit amb casc, i no la caçadora (ho diu IriReal.posa). */
+  get ambVestit(): boolean { return this.ambVestit_; } set ambVestit(v: boolean) { if (v !== this.ambVestit_) { this.ambVestit_ = v; this.triaObre(); } }
+  private ambVestit_ = false;
+  private triaObre(): void { const G = OBRE[this.ambVestit_ ? 'vestit' : this.qui]; if (G) this.obre.g = this.obre.g.map(() => G[0] + Math.random() * (G[1] - G[0])); }
   /** Sense variants de quieta (durant les converses: res que distregui). */
   quietaFixa = false;
   /** Porta alguna cosa a la mà: quieta, no s'espolsa. */
@@ -107,16 +121,26 @@ export class Bruna {
   private gesto: { n: string; u: number; fase: 0 | 1 | 2; t: number; w: number; v: number; on: THREE.Vector3; talla: boolean; aguanta?: boolean } | null = null;
   /** (1674) Ajupida mentre sigui cert (amagar-se): el gest de collir de terra, aturat a baix i sense allargar la mà. */
   ajupida = false;
+  /** (1886) El que té a les mans (`agafat`) és tan baix que s'hi ha de quedar ajupida: ho diu `Mans` (gris/palanca.ts); les palanques, no, que pugen i baixen. */
+  agafaBaix = false;
   /** Estirar una corda amb les dues mans: `w` el pes (0 res), `on` on són les mans (al món) i `enrere` quant es tira el cos enrere (0–1). */
   readonly tiba = { w: 0, on: new THREE.Vector3(), enrere: 0 };
   /** Una cosa petita al palmell de les dues mans, una al costat de l'altra (`w`, 0–1), a `on`. On ha quedat el sot de les mans, `sot`. */
   readonly portant = { w: 0, on: new THREE.Vector3(), sot: new THREE.Vector3() };
   /** (1850) La mà dreta, que agafa una cosa petita que li donen: `on`, on es troben els dits i el polze (al món). La força, `w`, la mou qui ho fa servir. */
   readonly pinca = { w: 0, on: new THREE.Vector3() };
-  rumb = 0;                                  // cap on mira (radians, 0 = +z)
+  /** (1891) Asseguda (als rems), una mà (`i`: 0, l'esquerra) deixa el que té i va a `on` (el canell), amb el cos que s'hi tomba. */
+  readonly abasta = { w: 0, i: 1 as 0 | 1, on: new THREE.Vector3() };
+  /** Cap on mira (radians, 0 = +z). Posar-lo és de cop, i atura el que estigués girant: a la vista, millor `giraCap`. */
+  get rumb(): number { return this.rumb_; } set rumb(r: number) { this.rumb_ = r; this.girA = null; }
+  private rumb_ = 0; private girA: { r: number; v: number } | null = null;
+  /** (1883, 1888) Es gira cap a `r` a poc a poc, com a molt a `v` rad/s, mentre no camini (caminar mana). */
+  giraCap(r: number, v = 4): void { this.girA = { r, v }; }
+  /** Com `giraCap`, cap a un punt. */
+  giraCapA(p: { x: number; z: number }, v = 4): void { if (Math.hypot(p.x - this.pos.x, p.z - this.pos.z) > 0.15) this.giraCap(Math.atan2(p.x - this.pos.x, p.z - this.pos.z), v); }
   /** Treure's el casc: de 0 a 1 (null, si no). Les mans hi van, el desenrosca, l'aixeca i el baixa fins a la panxa, i allà el té. */
   casc: number | null = null;
-  private cascRepos: { p: THREE.Vector3; q: THREE.Quaternion } | null = null;
+  private cascRepos: { p: THREE.Vector3; q: THREE.Quaternion; /** com està girat al món, amb el model en repòs i mirant cap a +z */ m: THREE.Quaternion } | null = null;
   private normal = new THREE.Vector3();             // de la paret on és
   private pujada = { t: 0, de: new THREE.Vector3(), a: new THREE.Vector3() };
   private saltAbans = false;
@@ -130,25 +154,30 @@ export class Bruna {
   private mixer!: THREE.AnimationMixer;
   private accions = new Map<string, THREE.AnimationAction>();
   private info!: Info;
+  /** (1920) Quantes petjades ha fet: una cada cop que un peu toca a terra caminant (so.ts en fa el so). */
+  petjades = 0; private petjadaT = 0;
   private fase = 0; private faseParet = 0; private aireT = 0; private velSuau = 0;
   private pesAire = 0; private pesParet = 0;
   private body!: RAPIER.RigidBody; private col!: RAPIER.Collider; private kcc!: RAPIER.KinematicCharacterController;
 
   constructor(private mon: RAPIER.World, private qui: 'iri' | 'iri-real' | 'vet' = 'iri', private lliure = false) {}
+  /** Quantes vegades el model: el que se li posa a la cara o a les mans, també. */
+  get mida(): number { return FAN[this.qui] / MODEL; }
 
   async inicia(scene: THREE.Scene, on: THREE.Vector3): Promise<void> {
-    const [gltf, info] = await Promise.all([carregaGlb.loadAsync(`models/${this.qui}.glb`), fetch(`models/${this.qui}.json`).then((r) => r.json())]);
-    const g = gltf.scene; this.info = info;
-    this.cos.add(g); this.grup.add(this.cos); scene.add(this.grup);
+    const [gltf, info] = await Promise.all([carregaGlb.loadAsync(`models/${this.qui}.glb`), fetch(fitxer(`models/${this.qui}.json`)).then((r) => r.json())]);
+    const g = gltf.scene, mida = this.mida; this.info = Object.fromEntries(Object.entries(info as Info).map(([n, x]) => [n, { ...x, velocitat: x.velocitat * mida }]));      // (la cama més llarga fa la passa més llarga)
+    this.cos.scale.setScalar(mida); this.cos.add(g); this.grup.add(this.cos); scene.add(this.grup);
     g.traverse((o) => {
       if ((o as THREE.Mesh).isMesh) { o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; }
       if ((o as THREE.Bone).isBone) this.ossos.set(o.name.replace(/^Bip01_?/, '').replace(/_/g, ' ').trim(), o as THREE.Bone);
     });
-    { const c = this.ossos.get('Casc'); if (c) this.cascRepos = { p: c.position.clone(), q: c.quaternion.clone() }; }
-    this.grup.updateMatrixWorld(true); this.trena = Trena.de(this.ossos); this.ulls = Mirada.de(g, this.ossos); this.boca = Boca.de(g, this.qui === 'vet' ? 'vet' : 'iri');
+    { const c = this.ossos.get('Casc'); this.grup.updateMatrixWorld(true); if (c) this.cascRepos = { p: c.position.clone(), q: c.quaternion.clone(), m: c.getWorldQuaternion(new THREE.Quaternion()) }; } this.trena = Trena.de(this.ossos); this.ulls = Mirada.de(g, this.ossos); this.boca = Boca.de(g, this.qui === 'vet' ? 'vet' : 'iri');
     { const p = this.ossos.get('L Foot')!.getWorldPosition(new THREE.Vector3()), d = this.ossos.get('L Toe0')!.getWorldPosition(new THREE.Vector3()); this.peuAlt = p.y; this.peuLlarg = Math.hypot(d.x - p.x, d.z - p.z); this.peuCau = (d.y - p.y) / this.peuLlarg; }
     this.mixer = new THREE.AnimationMixer(g);
     for (const c of ['L', 'R']) for (const n of ['Thigh', 'Calf', 'Foot', 'Toe0']) { const o = this.ossos.get(`${c} ${n}`); if (o) this.cames.push({ o, q: o.quaternion.clone() }); }
+    // (1869) i l'esquena, el cap i els braços: si el clip està aturat (la mà a la clau de pas), el mixer no els torna a escriure, i el gir del cap se sumava a cada fotograma
+    for (const n of ['Spine', 'Spine1', 'Spine2', 'Neck', 'Head', ...['L', 'R'].flatMap((c) => ['Clavicle', 'UpperArm', 'Forearm', 'Hand'].map((k) => `${c} ${k}`))]) { const o = this.ossos.get(n); if (o) this.cames.push({ o, q: o.quaternion.clone() }); }
     for (const clip of gltf.animations) this.accions.set(clip.name, this.mixer.clipAction(clip));
     const corre = gltf.animations.find((c) => c.name === 'corre')!.clone(); corre.name = 'aire';
     this.accions.set('aire', this.mixer.clipAction(corre));
@@ -176,35 +205,47 @@ export class Bruna {
   os(nom: string): THREE.Bone | undefined { return this.ossos.get(nom); }
 
   /** Es gira cap a `p` i hi allarga la mà. Amb la família de l'acció (sons-accions.ts), un gest de mocap segons què és i a quina alçada
-   *  (1390); sense (les escenes), el braç amb IK. */
-  allarga(p: THREE.Vector3, fam?: string): void {
-    if (this.estat === 'terra') this.rumb = Math.atan2(p.x - this.pos.x, p.z - this.pos.z);
-    if (this.agafat) return;
+   *  (1390); sense (les escenes), el braç amb IK. Torna si hi va la mà (si només s'ho mira o hi parla, no). */
+  allarga(p: THREE.Vector3, fam?: string): boolean {
+    if (fam === 'res') return false;
+    if (this.estat === 'terra') this.giraCapA(p, 9);
+    if (this.agafat) return false;
     const n = fam ? this.triaGesto(p, fam) : null;
-    if (n === MIRA) { this.ullada.t = 1.8; this.ullada.on.copy(p); return; }
-    if (!n) { this.gest.t = 0; this.gest.on.copy(p); return; }
+    if (n === MIRA) { this.ullada.t = 1.8; this.ullada.on.copy(p); return false; }
+    if (!n) { this.gest.t = 0; this.gest.on.copy(p); return true; }
     if (this.gesto && this.gesto.n !== n) this.accions.get(this.gesto.n)!.setEffectiveWeight(0);
     const G = GESTOS[n], dur = this.info[n].durada;
     this.gest.t = 1; this.gesto = { n, u: 0, fase: 0, t: 0, w: this.gesto?.n === n ? this.gesto.w : 0, v: THREE.MathUtils.clamp((G.toca * dur) / TOCA, 0.8, 2.4), on: p.clone(), talla: false };
+    return true;
   }
   /** Quin gest fa per tocar `p`: ajupida si és a terra, enfilant la mà si és alt; entremig, segons què és (rodes i aixetes amb les dues mans,
    *  palanques i baldes estirant, portes empenyent, la resta amb una mà). */
   private triaGesto(p: THREE.Vector3, fam: string): string | null {
-    if (this.estat !== 'terra' || fam === 'cap' || fam === 'escala' || fam === 'munta') return null;
-    const dy = p.y - this.pos.y;
-    // (1809) una porta s'obre dreta, encara que el punt sigui a la frontissa, arran de terra; i per mirar una cadira no cal ajupir-s'hi ni tocar-la
-    const obre = fam === 'porta' || fam === 'baldo'; if (fam === 'mira' && dy >= 0.3 && dy < 0.6) return MIRA;
+    const dy = p.y - this.pos.y; if (fam === 'mira') return MIRA;      // (1809, 1884) mirar no és tocar, sigui a l'alçada que sigui
+    if (this.estat !== 'terra' || fam === 'cap' || fam === 'escala' || (fam === 'munta' && dy >= 0.6)) return null;
+    // (1809) una porta s'obre dreta, encara que el punt sigui a la frontissa, arran de terra; els baldons d'una cosa que és a terra (la maleta), ajupida
+    const obre = fam === 'porta' || (fam === 'baldo' && dy >= 0.35);
     const n = dy < 0.6 && !obre ? 'g_ajup' : dy > 1.75 ? 'g_alt'
       : fam === 'palanca' || fam === 'baldo' ? 'g_estira' : fam === 'porta' || fam === 'trapa' ? 'g_empeny'
       : fam === 'roda' || fam === 'aixeta' ? (dy < 1.15 ? 'g_taula' : 'g_pit') : dy < 1.2 ? 'g_agafa' : 'g_alt';
     return this.accions.has(n) && this.info[n] ? n : null;
   }
   /** (1390) Una acció sobre un element: si és a més de `d`, primer hi camina (fins a `d`, o fins on la deixin passar), s'hi gira i llavors la fa i hi
-   *  allarga la mà (amb el gest de la família `fam`). Qualsevol tecla de moure's ho atura (i l'acció no es fa). */
+   *  allarga la mà (amb el gest de la família `fam`). Qualsevol tecla de moure's ho atura (i l'acció no es fa). (1882) `fes` es crida quan la mà hi
+   *  arriba, no en començar el gest: res no passa abans de tocar-ho. Si només és mirar o parlar, de seguida i des d'on és. */
   acosta(on: THREE.Vector3, fes: () => void, d = 0.7, fam?: string): void {
-    if (this.estat !== 'terra' || Math.hypot(on.x - this.pos.x, on.z - this.pos.z) <= d + 0.15) { this.anar = null; this.allarga(on, fam); fes(); return; }
+    if (this.pendent) return;
+    if (this.estat !== 'terra' || fam === 'mira' || fam === 'res' || Math.hypot(on.x - this.pos.x, on.z - this.pos.z) <= d + 0.15) { this.anar = null; this.enTocar(on, fes, fam); return; }
     this.anar = { on: on.clone(), d, fes, t: 0, quiet: 0, de: this.pos.clone(), fam };
   }
+  /** El gest, i `fes` quan la mà hi és (TOCA). Mentrestant no camina: si no, el gest es talla i la cosa passaria sense la mà. */
+  private enTocar(on: THREE.Vector3, fes: () => void, fam?: string): void {
+    if (fam === 'escala' || !this.allarga(on, fam) || this.estat !== 'terra') { fes(); return; }
+    this.vel.x = this.vel.z = 0; this.pendent = { t: 0, fes };
+  }
+  private pendent: { t: number; fes: () => void } | null = null;
+  /** Just mentre es crida el `fes` d'un gest: la mà acaba d'arribar. Qui hi mira si es pot fer no ha de tornar a comptar si algú parla. */
+  tocant = false;
   /** Camina fins a `on` i llavors fa `fes`, sense allargar la mà i sense que les tecles ho aturin (per pujar a la bici o a la barca). */
   vesI(on: THREE.Vector3, fes: () => void): void {
     if (this.estat !== 'terra' || Math.hypot(on.x - this.pos.x, on.z - this.pos.z) < 0.25) { this.anar = null; fes(); return; }
@@ -215,8 +256,8 @@ export class Bruna {
     return [0.35, 0.7].some((y) => { const h = this.mon.castRayAndGetNormal(new RAPIER.Ray({ x: this.pos.x, y: this.pos.y + y, z: this.pos.z }, { x, y: 0, z }), RADI + 0.08, true, RAPIER.QueryFilterFlags.EXCLUDE_SENSORS, undefined, this.col);
       return !!h && Math.abs(h.normal.y) < 0.5 && h.normal.x * x + h.normal.z * z < -0.7; });
   }
-  /** Si va cap a fer una acció (acosta). */
-  get anant(): boolean { return !!this.anar; }
+  /** Si va cap a fer una acció, o la mà encara no hi ha arribat (acosta). */
+  get anant(): boolean { return !!this.anar || !!this.pendent; }
   private anar: { on: THREE.Vector3; d: number; fes: () => void; t: number; quiet: number; de: THREE.Vector3; fam?: string; tossut?: boolean } | null = null;
 
   /** Puja o baixa una escala de mà, tota sola. */
@@ -276,6 +317,7 @@ export class Bruna {
 
   /** `yaw`: cap on mira la càmera, per fer les tecles relatives a la càmera. */
   pas(dt: number, e: Entrada, yaw: number): void {
+    if (this.pendent) { const p = this.pendent; p.t += dt; if (p.t >= TOCA) { this.pendent = null; this.tocant = true; p.fes(); this.tocant = false; } }
     if (this.estat === 'escala') { this.pasEscala(dt); this.anima(dt); return; }
     const salta = this.lliure && !!e.salta && !this.saltAbans && !this.aDins; this.saltAbans = !!e.salta;
     if (this.estat !== 'terra') this.terraT = 0;
@@ -283,7 +325,7 @@ export class Bruna {
     const fw = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw)), dr = new THREE.Vector3(-fw.z, 0, fw.x);
     const vol = fw.multiplyScalar(e.z).add(dr.multiplyScalar(e.x));
     if (vol.lengthSq() > 1) vol.normalize();
-    if (this.ajupida) this.anar = null;
+    if (this.ajupida) this.anar = null; if (this.pendent) vol.set(0, 0, 0);
     if (this.anar) {                                                  // (1390) cap a l'element d'una acció: camina fins a tocar-lo i la fa
       const a = this.anar; a.t += dt;
       if (vol.lengthSq() > 0.01 && !a.tossut || this.estat !== 'terra') this.anar = null;
@@ -292,7 +334,7 @@ export class Bruna {
         // (1808) si una taula o una paret no l'hi deixa acostar més, fa l'acció d'on és. Compta el que s'hi acosta, no el que es mou: de cara a la taula hi
         // lliscava uns mil·límetres, no comptava com a quieta i caminava sense moure's de lloc fins a 2,5 s. I si ja hi toca, ni una passa
         const guanya = Math.hypot(a.on.x - a.de.x, a.on.z - a.de.z) - h; a.quiet = a.t > 0.2 && guanya < 0.35 * dt ? a.quiet + dt : 0; a.de.copy(this.pos);
-        if (h <= a.d || a.t > 2.5 || a.quiet > 0.08 || (h < 1.6 && this.topaDavant(dx / h, dz / h))) { this.anar = null; this.vel.x = this.vel.z = 0; if (!a.tossut) this.allarga(a.on, a.fam); a.fes(); if ((this.estat as Estat) !== 'terra') { this.anima(dt); return; } }      // (1704) pujar una escala de mà ja és un altre estat: si continués caminant, tornaria a «terra»
+        if (h <= a.d || a.t > 2.5 || a.quiet > 0.08 || (h < 1.6 && this.topaDavant(dx / h, dz / h))) { this.anar = null; this.vel.x = this.vel.z = 0; if (a.tossut) a.fes(); else this.enTocar(a.on, a.fes, a.fam); if ((this.estat as Estat) !== 'terra') { this.anima(dt); return; } }      // (1704) pujar una escala de mà ja és un altre estat: si continués caminant, tornaria a «terra»
         else { vol.set(dx / h, 0, dz / h); e = { ...e, camina: true, esprint: false }; }
       }
     }
@@ -504,12 +546,13 @@ export class Bruna {
     // la fase de passa, compartida: avança amb la freqüència barrejada, escalada perquè els peus no rellisquin
     let vb = 0, fq = 0;
     for (const n of LOCO) { const w = pes.get(n)!; if (n === 'dreta') continue; vb += w * I[n].velocitat; fq += w / I[n].durada; }
-    const enrere = this.esc && !this.esc.amunt ? -1 : 1;
+    const enrere = this.esc && !this.esc.amunt ? -1 : 1, mitja = () => Math.floor(this.fase * 2), peu = mitja(); this.petjadaT += dt;
     if (vb > 0.05) this.fase = (this.fase + 1 + enrere * dt * fq * Math.min(1.6, v / vb) / Math.max(0.05, 1 - pes.get('dreta')!)) % 1;
     if (enGraons) {                                                  // els braços van amb les cames de l'escala
       const f = this.passaGraons(0).f, vol = Math.cos(this.rumb) * this.tram!.g.dir.z + Math.sin(this.rumb) * this.tram!.g.dir.x > 0 ? f : fraccio(RECOLZA - f);
       this.fase = fraccio(this.fase + (fraccio(vol - this.fase + 0.5) - 0.5) * (1 - Math.exp(-dt * 12)));
     }
+    if (mitja() !== peu && v > 0.35 && this.petjadaT > 0.16 && (this.estat === 'terra' || enGraons)) { this.petjades++; this.petjadaT = 0; }
     for (const n of [...LOCO, 'camina2', 'camina3']) {
       const a = this.accions.get(n); if (!a) continue;
       a.time = n === 'dreta' ? (a.time + dt) % I.dreta.durada : ((this.fase + I[n].esquerre) % 1) * I[n].durada;
@@ -530,10 +573,11 @@ export class Bruna {
     this.fesGesto(dt, hv);
     this.alsUlls?.desfes(); this.mescla();
     this.grup.position.copy(this.pos).y -= SOLA;
+    if (this.girA) { const G = this.girA, f = Math.atan2(Math.sin(G.r - this.rumb_), Math.cos(G.r - this.rumb_)), k = dt * Math.min(G.v, Math.max(0.6, Math.abs(f) * 8)); if (Math.abs(f) <= k) { this.rumb_ = G.r; this.girA = null; } else this.rumb_ += Math.sign(f) * k; }
     this.grup.rotation.set(0, this.rumb, 0);
     this.cos.position.set(0, 0, this.lliure ? this.pesParet * 0.12 : 0);
     this.cos.rotation.x = 0;
-    this.mira(dt, v); this.relaxa(1 - this.pesParet);
+    this.mira(dt, v); this.relaxa(1 - this.pesParet); this.obreBracos(dt, pes.get('dreta')! * resta, pes.get('camina')! * resta);
     if (this.tram && this.pesGraons > 0.01) this.alsGraons(this.pesGraons, dt); else if (!enGraons) this.tram = null;
     if (this.pesParet > 0.01) { if (this.lliure) this.enfila(this.pesParet); else if (this.esc) this.aLEscala(this.esc.e, this.pesParet); }
     this.peusATerra(dt, v);
@@ -545,7 +589,7 @@ export class Bruna {
       this.gest.t = Math.min(1, this.gest.t + dt / 0.9);
       const w = Math.sin(this.gest.t * Math.PI);
       this.grup.updateMatrixWorld(true);
-      const d = this.gest.on.clone().sub(this.pos).setY(this.gest.on.y - this.pos.y - 1.3).applyQuaternion(this.grup.quaternion.clone().invert()).normalize();
+      const d = this.gest.on.clone().sub(this.pos).setY(this.gest.on.y - this.pos.y - 1.3 * this.mida).applyQuaternion(this.grup.quaternion.clone().invert()).normalize();
       this.apunta('R UpperArm', 'R Forearm', d.x - 0.15, d.y - 0.25, d.z, w); this.apunta('R Forearm', 'R Hand', d.x, d.y + 0.1, d.z, w);
     }
     this.alManec(dt);
@@ -609,7 +653,7 @@ export class Bruna {
   }
   private alManec(dt: number): void {
     const A = this.agafa; if (this.agafat) A.on.copy(this.agafat); A.w = THREE.MathUtils.clamp(A.w + (this.agafat ? dt : -dt) * 4, 0, 1); if (A.w < 0.01) return;
-    const r = this.rumb, f = new THREE.Vector3(Math.sin(r), 0, Math.cos(r)), esq = new THREE.Vector3(f.z, 0, -f.x), w = A.w * A.w * (3 - 2 * A.w); this.grup.updateMatrixWorld(true);
+    const r = this.rumb, f = new THREE.Vector3(Math.sin(r), 0, Math.cos(r)), esq = new THREE.Vector3(f.z, 0, -f.x), w = A.w * A.w * (3 - 2 * A.w); this.grup.updateMatrixWorld(true); this.inclina(A.on, w);
     for (const [c, s] of [['L', 1], ['R', -1]] as const) {
       this.doblega(`${c} UpperArm`, `${c} Forearm`, `${c} Hand`, A.on.clone().addScaledVector(esq, s * 0.075).addScaledVector(f, -0.075).setY(A.on.y + 0.045), esq.clone().multiplyScalar(s * 0.7).setY(-1), w);
       this.apuntaMon(`${c} Hand`, `${c} Finger2`, f.clone().setY(-0.35), w);
@@ -617,7 +661,9 @@ export class Bruna {
   }
   /** (1390) El gest de mocap (allarga): avança el clip i el barreja amb la resta (que hi deixa lloc). Si es mou o deixa de ser a terra, es fon. */
   private fesGesto(dt: number, hv: number): void {
-    const baix = this.ajupida && this.estat === 'terra' && this.accions.has('g_ajup') && !!this.info.g_ajup;
+    // (1886) si té les mans en una cosa baixa (la vàlvula de la presa), s'hi queda ajupida fins que la deixa
+    const baix = (this.ajupida || !!this.agafat && this.agafaBaix) && this.estat === 'terra' && this.accions.has('g_ajup') && !!this.info.g_ajup;
+    if (baix && this.gesto?.n === 'g_ajup') this.gesto.aguanta = true;
     if (baix && !this.gesto?.aguanta) { if (this.gesto && this.gesto.n !== 'g_ajup') this.accions.get(this.gesto.n)!.setEffectiveWeight(0); this.gest.t = 1; this.gesto = { n: 'g_ajup', u: 0, fase: 0, t: 0, w: 0, v: THREE.MathUtils.clamp(this.info.g_ajup.durada / TOCA, 0.8, 2.4), on: this.pos.clone(), talla: false, aguanta: true }; }
     const g = this.gesto; if (!g) return;
     if (g.aguanta) { if (baix) { g.talla = false; if (g.fase === 2) g.fase = 0; g.t = 0; hv = 0; } else if (g.fase !== 2) g.fase = 2; }
@@ -638,18 +684,24 @@ export class Bruna {
     const g = this.gesto; if (!g || g.aguanta || this.estat !== 'terra') return; const G = GESTOS[g.n]; if (!G.mans) return;
     const k = 0.65 * THREE.MathUtils.smoothstep(g.w, 0, 1) * THREE.MathUtils.smoothstep(g.u / (this.info[g.n].durada * G.toca), 0.4, 1); if (k < 0.01) return;
     const r = this.rumb, esq = new THREE.Vector3(Math.cos(r), 0, -Math.sin(r));
-    this.grup.updateMatrixWorld(true);
+    this.grup.updateMatrixWorld(true); const K = k * (1 + 0.45 * this.inclina(g.on, k / 0.65));
     for (const [c, s] of (G.mans === 2 ? [['L', 1], ['R', -1]] : [['R', -1]]) as ['L' | 'R', number][]) {
       const T = g.on.clone().addScaledVector(esq, G.mans === 2 ? s * 0.1 : 0), P = esq.clone().multiplyScalar(s * 0.6).setY(-1);
-      this.doblega(`${c} UpperArm`, `${c} Forearm`, `${c} Hand`, T, P, k);
+      this.doblega(`${c} UpperArm`, `${c} Forearm`, `${c} Hand`, T, P, K);
     }
+  }
+  /** (1885) Si amb el braç estirat encara no arriba a `p` (hi ha un banc pel mig), inclina el cos endavant el que falta. Torna si li cal (0–1). */
+  private inclina(p: THREE.Vector3, w: number): number {
+    const e = this.ossos.get('R UpperArm')!.getWorldPosition(new THREE.Vector3()), falta = e.distanceTo(p) - 0.52 * this.mida; if (falta < 0.02) return 0;
+    const r = this.rumb, esq = new THREE.Vector3(Math.cos(r), 0, -Math.sin(r)), a = Math.min(0.62, falta * 1.7) * w;
+    this.giraMon('Spine1', esq, a * 0.5); this.giraMon('Spine2', esq, a * 0.5); this.giraMon('Neck', esq, -a * 0.5); this.grup.updateMatrixWorld(true); return Math.min(1, falta * 5);      // (de l'os «Spine» pengen les cames)
   }
   /** Les dues mans a la corda (`tiba.on`), els colzes avall i el cos enrere. */
   private estiraCorda(): void {
     const w = this.estat === 'terra' ? this.tiba.w : 0; if (w < 0.01) return;
     const r = this.rumb, esq = new THREE.Vector3(Math.cos(r), 0, -Math.sin(r)), cap = this.tiba.on.clone().sub(this.pos).setY(0).normalize();
     this.grup.updateMatrixWorld(true);
-    this.giraMon('Spine', esq, -0.28 * this.tiba.enrere * w); this.giraMon('Spine1', esq, -0.12 * this.tiba.enrere * w);
+    if (this.tiba.enrere) { this.giraMon('Spine', esq, -0.28 * this.tiba.enrere * w); this.giraMon('Spine1', esq, -0.12 * this.tiba.enrere * w); } else this.inclina(this.tiba.on, w);
     for (const [c, s] of [['L', 1], ['R', -1]] as const) {
       const T = this.tiba.on.clone().addScaledVector(esq, s * 0.05).addScaledVector(cap, s * 0.07), P = esq.clone().multiplyScalar(s * 0.6).setY(-1);
       this.doblega(`${c} UpperArm`, `${c} Forearm`, `${c} Hand`, T, P, w);
@@ -696,24 +748,45 @@ export class Bruna {
   }
   /** On té els ulls (al món): per a la càmera de dins del casc. */
   ull(): THREE.Vector3 { const c = this.ossos.get('Head'); return c ? c.localToWorld(new THREE.Vector3(0, 0, 0)).add(new THREE.Vector3(0, 0.1, 0)).addScaledVector(new THREE.Vector3(Math.sin(this.rumb), 0, Math.cos(this.rumb)), 0.1) : this.pos.clone().setY(this.pos.y + 1.55); }
-  /** El casc a les mans (`casc`, 0–1). El casc és un os sol, fill de l'esquena: aquí es posa al món, i les mans l'agafen pels costats. */
+  /** El casc a les mans (`casc`, 0–1). El casc és un os sol, fill de l'esquena: aquí es posa al món, i les mans l'agafen per fora, pels costats i una
+   *  mica per sota. Primer puja fins que el cap n'és fora, després va endavant i al final baixa fins davant de la panxa: no travessa la cara. */
   private treuCasc(): void {
     const os = this.ossos.get('Casc'), r = this.cascRepos; if (!os || !r) return;
     os.position.copy(r.p); os.quaternion.copy(r.q); const t = this.casc; if (t === null) return;
-    const s = (a: number, b: number) => THREE.MathUtils.smootherstep(t, a, b), mans = s(0, 0.22) * (1 - s(0.96, 1.2) * 0);
-    const gir = s(0.22, 0.34) * 0.4 - s(0.6, 0.85) * 0.4, amunt = s(0.22, 0.34) * 0.02 + s(0.34, 0.6) * 0.3 - s(0.6, 0.88) * 0.62, endavant = s(0.34, 0.6) * 0.14 + s(0.6, 0.88) * 0.2, inclina = s(0.6, 0.88) * 0.25;
+    const s = (a: number, b: number) => THREE.MathUtils.smootherstep(t, a, b), mans = s(0, 0.2), baixa = s(0.62, 0.92);
+    const gir = (s(0.2, 0.32) - s(0.42, 0.62)) * 0.35, amunt = s(0.2, 0.32) * 0.015 + s(0.32, 0.56) * 0.265 - baixa * 0.645, endavant = s(0.48, 0.72) * 0.35, inclina = baixa * 0.4;
     this.grup.updateMatrixWorld(true);
     const P0 = os.getWorldPosition(new THREE.Vector3()), Q0 = os.getWorldQuaternion(new THREE.Quaternion()), G = this.grup.quaternion;
     const R = new THREE.Quaternion().setFromEuler(new THREE.Euler(inclina, gir, 0, 'YXZ')), Qd = G.clone().multiply(R).multiply(G.clone().invert()).multiply(Q0);
     const D = P0.clone().add(new THREE.Vector3(0, amunt, endavant).applyQuaternion(G));
     const pare = os.parent!; pare.updateMatrixWorld(true); os.position.copy(pare.worldToLocal(D.clone())); os.quaternion.copy(pare.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(Qd)); os.updateMatrixWorld(true);
-    // les mans, als dos costats del casc (el centre de l'os és una mica per sota del de la closca)
-    const g = new THREE.Quaternion().setFromAxisAngle(Y, this.rumb + gir);
+    // la closca, vista des del casc (+x a la seva esquerra, +z la visera): un el·lipsoide. `sobre`: el punt de la superfície cap a `u`, a `h` metres per fora
+    const H = Qd.clone().multiply(r.m.clone().invert()), Hi = H.clone().invert(), m = this.mida, C = D.clone().add(new THREE.Vector3(0, -0.02, 0.02).multiplyScalar(m).applyQuaternion(H)), E = new THREE.Vector3(0.151, 0.166, 0.163).multiplyScalar(m);
+    const normal = (u: THREE.Vector3) => u.clone().divide(E).divide(E).normalize(), sobre = (u: THREE.Vector3, h: number) => u.clone().multiplyScalar(1 / u.clone().divide(E).length()).addScaledVector(normal(u), h);
+    const alCasc = (p: THREE.Vector3) => p.clone().sub(C).applyQuaternion(Hi), alMon = (p: THREE.Vector3) => p.clone().applyQuaternion(H).add(C);
+    const ang = THREE.MathUtils.lerp(1.45, 1.1, baixa), fora = 0.034 + (1 - mans) * 0.07;
     for (const [c, k] of [['L', 1], ['R', -1]] as const) {
-      const ma = D.clone().add(new THREE.Vector3(k * 0.2, 0.0, -0.01).applyQuaternion(g)), pol = new THREE.Vector3(k * 1, -1, -0.4).applyQuaternion(g);
-      this.doblega(`${c} UpperArm`, `${c} Forearm`, `${c} Hand`, ma, pol, mans);
-      this.apuntaMon(`${c} Hand`, `${c} Finger2`, D.clone().sub(ma).add(new THREE.Vector3(0, 0.12, 0)), mans);
+      // el palmell, pla contra la closca; els dits, amunt mentre l'aixeca i més cap endavant quan el té davant
+      const u = new THREE.Vector3(k * 0.86, -0.46, 0.02 - baixa * 0.3).normalize(), n = normal(u), dits = new THREE.Vector3(0, Math.sin(ang), Math.cos(ang)); dits.addScaledVector(n, -dits.dot(n)).normalize();
+      const canell = alMon(sobre(u, fora).addScaledVector(dits, -0.055)), pol = new THREE.Vector3(k * THREE.MathUtils.lerp(1, 0.55, baixa), -1, THREE.MathUtils.lerp(0.25, -0.5, baixa)).applyQuaternion(G);
+      this.doblega(`${c} UpperArm`, `${c} Forearm`, `${c} Hand`, canell, pol, mans);
+      this.orientaMa(c, k, dits.clone().applyQuaternion(H), n.clone().applyQuaternion(H).negate(), mans);
+      // els dits resseguint la closca, un os darrere l'altre; el polze, separat, cap a l'altra banda
+      const costat = n.clone().cross(dits).multiplyScalar(-k);
+      for (const i of [0, 1, 2, 3, 4]) {
+        const cap = dits.clone().multiplyScalar(i ? 1 : 0.55).addScaledVector(costat, i ? (2.5 - i) * 0.1 : 0.85).normalize();
+        for (const [de, a, llarg] of [[`${c} Finger${i}`, `${c} Finger${i}1`, 0.03], [`${c} Finger${i}1`, `${c} Finger${i}2`, 0.026], [`${c} Finger${i}2`, '', 0.024]] as const) {
+          const o = this.ossos.get(de); if (!o) continue; const p = alCasc(o.getWorldPosition(new THREE.Vector3())), on = sobre(p.clone().addScaledVector(cap, llarg), i ? 0.015 : 0.018).sub(p).applyQuaternion(H);
+          if (a) this.apuntaMon(de, a, on, mans); else this.apuntaPunta(o, on, mans);
+        }
+      }
     }
+  }
+  /** Com apuntaMon, per a l'últim os d'un dit, que no té cap fill: va cap on el portaria el d'abans si el dit fos recte. */
+  private apuntaPunta(o: THREE.Bone, dir: THREE.Vector3, w: number): void {
+    const q = o.getWorldQuaternion(new THREE.Quaternion()), ara = o.position.clone().normalize().applyQuaternion(q);
+    const gira = new THREE.Quaternion().slerp(new THREE.Quaternion().setFromUnitVectors(ara, dir.clone().normalize()), w);
+    o.quaternion.copy(o.parent!.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(gira).multiply(q)); o.updateMatrixWorld(true);
   }
   /** El que va després de la pose: els ulls i la trena. */
   private acaba(dt: number, v: number): void {
@@ -787,15 +860,18 @@ export class Bruna {
     const esq = new THREE.Vector3(1, 0, 0).applyQuaternion(this.grup.quaternion), davant = new THREE.Vector3(0, 0, 1).applyQuaternion(this.grup.quaternion), amunt = new THREE.Vector3(0, 1, 0).applyQuaternion(this.grup.quaternion), T = new THREE.Vector3(), P = new THREE.Vector3();
     const k = inclina * w; this.giraMon('Pelvis', esq, 0.14 * k); this.giraMon('Spine', esq, 0.10 * k); this.giraMon('Spine1', esq, 0.08 * k); this.giraMon('Neck', esq, -0.16 * k); this.giraMon('Head', esq, -0.12 * k); this.relaxa(1);
     const U = m.munta; if (U && U.ajup) { this.giraMon('Spine', esq, U.ajup * 0.6); this.giraMon('Spine1', esq, U.ajup * 0.4); this.giraMon('Head', esq, -U.ajup * 0.5); }
+    if (U?.malucs) { this.giraMon('Pelvis', esq, U.malucs); this.giraMon('Neck', esq, -U.malucs * 0.3); this.giraMon('Head', esq, -U.malucs * 0.35); }
+    if (U?.tomba) { this.giraMon('Pelvis', davant, U.tomba); this.giraMon('Spine', davant, -U.tomba * 0.5); this.giraMon('Head', davant, -U.tomba * 0.4); }
+    const B_ = this.abasta; if (B_.w > 0) for (const n of ['Spine', 'Spine1']) this.giraMon(n, davant, (B_.i ? 0.3 : -0.3) * B_.w);
     for (const [c, s, i] of [['L', 1, 0], ['R', -1, 1]] as const) {
       // la part davantera del peu, al pedal; parada, l'esquerre a terra
       const u = U?.peus[i], wp = u ? u.w : w, wm = U ? U.mans[i] : w, t = m.talo[i], peu = i ? 0 : m.peu, L = this.peuLlarg;
       T.copy(m.pedals[i]).addScaledVector(davant, -L * 0.85 * Math.cos(t)).addScaledVector(amunt, this.peuAlt - 0.01 - L * 0.85 * Math.sin(t));
       if (peu > 0.01) T.lerp(P.copy(m.terra).setY(m.terra.y + this.peuAlt), peu); if (u) T.lerp(u.on, 1 - u.fi);
       P.copy(davant).addScaledVector(esq, s * THREE.MathUtils.lerp(0.12, 0.4, peu)).addScaledVector(amunt, 0.2); if (u) P.normalize().lerp(u.pol, u.vola); this.doblega(`${c} Thigh`, `${c} Calf`, `${c} Foot`, T, P, wp);
-      P.copy(davant).addScaledVector(esq, s * 0.08).addScaledVector(amunt, this.peuCau).applyAxisAngle(esq, u ? -t * (1 - peu) * u.fi + u.vola * 0.6 : -t * (1 - peu)); this.apuntaMon(`${c} Foot`, `${c} Toe0`, P, wp);
+      P.copy(davant).addScaledVector(esq, s * 0.08).addScaledVector(amunt, this.peuCau).applyAxisAngle(esq, u ? -t * (1 - peu) * u.fi + u.vola * (u.punta ?? 0.6) : -t * (1 - peu)); this.apuntaMon(`${c} Foot`, `${c} Toe0`, P, wp);
       // les mans, tancades als punys del manillar
-      T.copy(m.mans[i]).addScaledVector(davant, -0.075).addScaledVector(amunt, 0.04); P.copy(amunt).multiplyScalar(-1).addScaledVector(esq, s * 0.65).addScaledVector(davant, -0.35); this.doblega(`${c} UpperArm`, `${c} Forearm`, `${c} Hand`, T, P, wm);
+      T.copy(m.mans[i]).addScaledVector(davant, -0.075).addScaledVector(amunt, 0.04); if (B_.w > 0 && B_.i === i) T.lerp(B_.on, B_.w); P.copy(amunt).multiplyScalar(-1).addScaledVector(esq, s * (0.65 - 0.45 * (U?.colzes ?? 0))).addScaledVector(davant, -0.35 - 0.95 * (U?.colzes ?? 0)); this.doblega(`${c} UpperArm`, `${c} Forearm`, `${c} Hand`, T, P, wm);
       P.copy(davant).addScaledVector(amunt, -0.22).addScaledVector(esq, -s * 0.12); this.apuntaMon(`${c} Hand`, `${c} Finger2`, P, wm);
       for (const k of [1, 2, 3, 4]) { P.copy(davant).multiplyScalar(0.7).addScaledVector(amunt, -0.8); this.apuntaMon(`${c} Finger${k}`, `${c} Finger${k}1`, P, wm); P.copy(davant).multiplyScalar(-0.7).addScaledVector(amunt, -0.7); this.apuntaMon(`${c} Finger${k}1`, `${c} Finger${k}2`, P, wm); }
     }
@@ -852,7 +928,7 @@ export class Bruna {
     this.ullada.t = Math.hypot(this.vel.x, this.vel.z) > 0.4 ? 0 : Math.max(0, this.ullada.t - dt);
     const c = this.gira, a = this.atenta ?? (this.ullada.t > 0 ? this.ullada.on : null), lliure = this.estat === 'terra' && this.pesParet < 0.01; c.espera -= dt;
     if (this.atenta && lliure) { c.tx = c.ty = 0; c.espera = 0.8; }      // (1853) d'això se n'encarrega als-ulls.ts, que compensa el moviment de repòs
-    else if (a && lliure) { const dx = a.x - this.pos.x, dz = a.z - this.pos.z, y = Math.atan2(dx, dz) - this.rumb; c.tx = THREE.MathUtils.clamp(Math.atan2(Math.sin(y), Math.cos(y)), -0.95, 0.95); c.ty = THREE.MathUtils.clamp(-Math.atan2(a.y - this.pos.y - 1.55, Math.hypot(dx, dz)), -0.35, 0.35); c.espera = 0.8; }
+    else if (a && lliure) { const dx = a.x - this.pos.x, dz = a.z - this.pos.z, y = Math.atan2(dx, dz) - this.rumb; c.tx = THREE.MathUtils.clamp(Math.atan2(Math.sin(y), Math.cos(y)), -0.95, 0.95); c.ty = THREE.MathUtils.clamp(-Math.atan2(a.y - this.pos.y - 1.55 * this.mida, Math.hypot(dx, dz)), -0.35, 0.35); c.espera = 0.8; }
     else if (!lliure || v > 0.3 || this.ajupida || this.agafat || this.gesto || this.quieta.n === ESPOLSA) { c.tx = c.ty = 0; c.espera = Math.max(c.espera, 1.2); }
     else if (c.espera < 0) { const torna = Math.abs(c.tx) > 0.2 && Math.random() < 0.55; c.tx = torna ? (Math.random() - 0.5) * 0.2 : (Math.random() < 0.5 ? -1 : 1) * (0.28 + Math.random() * 0.5); c.ty = torna ? 0 : -0.12 + Math.random() * 0.26; if (this.quietaFixa) { c.tx *= 0.3; c.ty *= 0.4; } c.espera = torna ? 2 + Math.random() * 3.5 : 1.2 + Math.random() * 2.6; }
     const W = a ? 5 : 3.6, h = Math.min(dt, 0.05); c.vx += (W * W * (c.tx - c.x) - 2 * W * c.vx) * h; c.vy += (W * W * (c.ty - c.y) - 2 * W * c.vy) * h; c.x += c.vx * h; c.y += c.vy * h;
@@ -872,6 +948,15 @@ export class Bruna {
       const palma = DIR2.set(Math.cos(this.rumb) * -s, 0, Math.sin(this.rumb) * s), d = this.eix(`${c} Hand`, `${c} Finger2`);
       for (const i of [1, 2, 3, 4]) for (const [a, b, k] of [[`${c} Finger${i}`, `${c} Finger${i}1`, 0.28 + i * 0.05], [`${c} Finger${i}1`, `${c} Finger${i}2`, 0.85 + i * 0.10]] as const) this.apuntaMon(a, b, DIR.copy(d).addScaledVector(palma, k), w * 0.85);
     }
+  }
+  /** Els braços una mica separats del cos, dreta i quieta (OBRE) i caminant (OBRE_CAMINA). Corrent, amb les mans ocupades o fent un gest, els de la captura. */
+  private obreBracos(dt: number, dreta: number, camina: number): void {
+    const o = this.obre; if (!OBRE[this.qui]) return; if (!o.g[0]) this.triaObre();
+    if (dreta > 0.9) o.triat = false; else if (dreta < 0.3 && !o.triat) { this.triaObre(); o.triat = true; }
+    const lliures = this.estat === 'terra' && !this.mansPlenes && !this.agafat && !this.gesto && this.gest.t >= 1 && !this.ajupida && this.casc === null && this.tiba.w < 0.01 && this.portant.w < 0.01 && this.pinca.w < 0.01 && this.quieta.n !== ESPOLSA;
+    o.ara = o.ara.map((x, i) => x + ((lliures ? o.g[i] * dreta + OBRE_CAMINA * camina : 0) - x) * Math.min(1, dt * (lliures ? 4 : 7))); if (Math.max(...o.ara) < 0.02) return;
+    this.grup.updateMatrixWorld(true); const davant = new THREE.Vector3(Math.sin(this.rumb), 0, Math.cos(this.rumb));
+    this.giraMon('L UpperArm', davant, o.ara[0] * Math.PI / 180); this.giraMon('R UpperArm', davant, -o.ara[1] * Math.PI / 180);
   }
   /** Gira un os al voltant d'un eix del món (de fora: després de `pas`, per abaixar el cap en una escena). */
   giraMon(nom: string, eix: THREE.Vector3, angle: number): void {

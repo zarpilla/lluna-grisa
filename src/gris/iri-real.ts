@@ -11,7 +11,7 @@ import { textures } from './textures';
 export class IriReal {
   private grups: Record<'j' | 'v', THREE.Object3D[]> = { j: [], v: [] };
   /** Porta el vestit i el casc? */
-  casc = false;
+  casc = false; private bruna: Bruna | null = null;
   /** El material de les peces del vestit (el casc, la motxilla, les botes...), per al que en deixa a terra (lloc.ts, 1628). */
   matVestit: THREE.Material | null = null;
   /** (1739) Quant es veu de clara la roba i el cabell (1, tal com són): dins de la presa el focus els té a un metre i mig, i es cremaven. */
@@ -20,7 +20,7 @@ export class IriReal {
   enfosqueix(roba: number, cabell: number): void { this.to.roba.value = roba; this.fons.value = cabell; for (const m of this.to.cabell) m.color.setScalar(cabell); }
 
   async inicia(bruna: Bruna, atm: Atmosfera, renderer: THREE.WebGPURenderer): Promise<void> {
-    const aniso = Math.min(8, renderer.getMaxAnisotropy());
+    this.bruna = bruna; const aniso = Math.min(8, renderer.getMaxAnisotropy());
     const tex = async (n: string, srgb = false) => { const t = await textures.carrega(`iri/${n}.webp`, srgb); t.anisotropy = aniso; t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; };
     const [jc, jn, jo, vc, vn, vo, pell, cabell, trena, ull] = await Promise.all([tex('j_color', true), tex('j_nrm'), tex('j_orm'), tex('v_color', true), tex('v_nrm'), tex('v_orm'), tex('pell', true), tex('cabell', true), tex('trena', true), tex('ull', true)]);
     // un entorn senzill (cel a dalt, pols a baix): sense això, el metall i la visera no tenen res per reflectir
@@ -66,5 +66,5 @@ export class IriReal {
     this.posa(this.casc);
   }
 
-  posa(casc: boolean): void { this.casc = casc; for (const o of this.grups.j) o.visible = !casc; for (const o of this.grups.v) o.visible = casc; }
+  posa(casc: boolean): void { this.casc = casc; if (this.bruna) this.bruna.ambVestit = casc; for (const o of this.grups.j) o.visible = !casc; for (const o of this.grups.v) o.visible = casc; }
 }

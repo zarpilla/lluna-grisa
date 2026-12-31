@@ -5,6 +5,7 @@
 import * as THREE from 'three/webgpu';
 import RAPIER from '@dimforge/rapier3d-compat';
 import type { Escala } from '../bruna';
+import type { Maleta } from './maleta';
 import type { Mesurador } from './mesurador';
 import { ECO, RACONS } from './mides';
 
@@ -25,6 +26,8 @@ export class Racons {
   get llocBarca(): THREE.Vector3 { return this.a('barca', 0, 0, 0); }
   /** (1770) El mesurador de cabal, darrere la presa. */
   mesurador!: Mesurador;
+  /** (1694) La maleta de l'herba. */
+  maleta!: Maleta;
   /** On es crida, al peu de la paret de ponent (1769). */
   readonly eco = V(ECO.x, 0, ECO.z);
   private xocBarca: RAPIER.Collider[] = [];

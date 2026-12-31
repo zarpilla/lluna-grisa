@@ -36,10 +36,13 @@ def llargs(p, rng, so, vol, acords=MENOR, octava=0, pan=0.6, atac=2.2, veus=(0, 
             p.posa(so(midi(v[j] + 12 * octava), d, rng) * env(d, atac, 3.2), 2 * i * COMPAS, pan=-pan + 2 * pan * j / 3, vol=vol)
 
 
-def baixos(p, vol, acords=MENOR, octava=0):
+def baixos(p, vol, acords=MENOR, octava=0, cos=0.0):
+    """El bordó. `cos`: els harmònics de sobre, que en un altaveu petit fan sentir la nota encara que la greu no hi surti (1913)."""
     for i, (b, _) in enumerate(acords):
-        d = 2 * COMPAS + 2
-        p.posa(osc(midi(b + 12 * octava), d) * env(d, 1.2, 2.5), 2 * i * COMPAS, vol=vol)
+        d = 2 * COMPAS + 2; f = midi(b + 12 * octava); x = osc(f, d)
+        for h, v in ((3, 1), (4, 0.7), (5, 0.45), (6, 0.3)):
+            x = x + cos * v * osc(f * h, d)
+        p.posa(x * env(d, 1.2, 2.5), 2 * i * COMPAS, vol=vol)
 
 
 def canta(p, so, vol, octava=0, pan=0.0, eco=0.35, major=False, frases=(0, 1), cada=None):
@@ -86,7 +89,7 @@ def vall_tema(p, rng):
 
 def poble_fons(p, rng):
     """Les campanes del poble, que ningú no toca: cordes fosques i alguna gota."""
-    baixos(p, 0.08); llargs(p, rng, cordes, 0.015, atac=3)
+    baixos(p, 0.045, cos=0.10); llargs(p, rng, cordes, 0.019, atac=3)
     for c, n in ((0, 52), (6, 55), (12, 47)):
         p.posa(band(campana(midi(n + 12), 6), 160, 3600), quan(c, 0), pan=0.5, vol=0.035)
     gotes(p, rng, 0.3, 0.025)
@@ -104,7 +107,7 @@ def poble_tema(p, rng):
 
 def dins_fons(p, rng):
     """A dins: un pad que gairebé no se sent i la gota d'una aixeta."""
-    llargs(p, rng, pad, 0.012, octava=-1); baixos(p, 0.05); gotes(p, rng, 0.5, 0.03)
+    llargs(p, rng, pad, 0.008, octava=-1); llargs(p, rng, pad, 0.013, atac=3); baixos(p, 0.016, cos=0.12); gotes(p, rng, 0.5, 0.02)
 
 
 def dins_tema(p, rng):
@@ -135,10 +138,10 @@ def presa_tema(p, rng):
 
 def kessel_fons(p, rng):
     """Fred: un pols molt greu i puntets de màquina, lluny."""
-    llargs(p, rng, sinte, 0.010); baixos(p, 0.07)
+    llargs(p, rng, sinte, 0.022); baixos(p, 0.026, cos=0.14)
     for c in range(N):
         for k in (0, 4):
-            p.posa(osc(46, 0.3) * env(0.3, 0.01, 0.1, 0.08), quan(c, k), vol=0.08 if k == 0 else 0.04)
+            p.posa(osc(46, 0.3) * env(0.3, 0.01, 0.1, 0.08) + 0.25 * band(osc(184, 0.3, 'saw'), 180, 700) * env(0.3, 0.01, 0.1, 0.06), quan(c, k), vol=0.05 if k == 0 else 0.025)
         for _ in range(2):
             p.posa(bip(midi(rng.choice([83, 86, 88, 91])), 0.12), quan(c, rng.integers(0, 16) / 2), pan=rng.uniform(-0.9, 0.9), vol=0.006)
 
@@ -154,7 +157,7 @@ def tensio_nota(p, rng):
     """Una nota greu que no se'n va, amb una altra gairebé igual que hi batega, i de tant en tant un frec agut, molt lluny."""
     d = DUR + 4
     for f, pan, v in ((midi(28), 0, 0.09), (midi(28) * 1.012, -0.4, 0.05), (midi(40) * 0.995, 0.4, 0.03), (midi(41), 0.2, 0.012)):
-        p.posa(band(osc(f, d, 'saw'), 30, 260) * env(d, 0.05, 0.05), -2, pan=pan, vol=v)
+        x = osc(f, d, 'saw'); p.posa((band(x, 30, 260) + 0.8 * band(x, 240, 620)) * env(d, 0.05, 0.05), -2, pan=pan, vol=v)      # (el de dalt, per als altaveus petits: 1913)
     for c, n, pan in ((1, 77, -0.7), (5, 76, 0.6), (9, 77, 0.3), (13, 71, -0.5)):
         x = cordes(midi(n), 2.2 * COMPAS, rng); p.posa(x * env(len(x) / SR, 3.5, 2.5), quan(c, 0), pan=pan, vol=0.010)
 
@@ -164,8 +167,46 @@ def tensio_pols(p, rng):
     for c in range(N):
         for k, v in ((0, 1), (0.75, 0.6), (4, 0.85), (4.75, 0.5)):
             p.posa(osc(np.linspace(62, 41, int(SR * 0.32)), 0.32) * env(0.32, 0.006, 0.12, 0.1), quan(c, k), vol=0.17 * v)
+            p.posa(fusta(262, 0.2) + band(osc(np.linspace(330, 205, int(SR * 0.2)), 0.2, 'saw'), 200, 900) * env(0.2, 0.004, 0.08, 0.05), quan(c, k), vol=0.080 * v)      # (el cop, que també arribi als altaveus petits: 1913)
         for k in ((2, 6), (2, 6.5), (3, 6), (2, 7))[c % 4]:
             p.posa(band(rng.normal(0, 1, int(SR * 0.05)), 1800, 5200) * env(0.05, 0.001, 0.02, 0.012), quan(c, k), pan=0.5 if c % 2 else -0.4, vol=0.016)
+
+
+# ─── El barri de Cabal: seguir-la sense que et vegi (1914) ───
+
+def seguir_fons(p, rng):
+    """Un contrabaix que camina a passes curtes i s'atura a escoltar, i una escombreta que gairebé no hi és."""
+    llargs(p, rng, pad, 0.004)
+    for c in range(N):
+        b = MENOR[c // 2][0]; b += 12 if b < 40 else 0
+        for e, n, v in (((0, 0, 1), (1.5, 0, 0.6), (3, 7, 0.8), (4, 6, 0.55)), ((0, 0, 0.9), (3, 3, 0.7)), ((0, 0, 1), (1.5, 0, 0.6), (3, 7, 0.8), (6, 10, 0.6)), ((2, 5, 0.6), (3, 3, 0.7)))[c % 4]:
+            p.posa(contrabaix(midi(b + n), 0.7), quan(c, e), vol=0.13 * v); p.posa(guitarra(midi(b + n), 0.5, 0.25), quan(c, e), pan=0.1, vol=0.05 * v)
+        for e in ((2, 6), (6,), (2, 5, 6), ())[c % 4]:
+            p.posa(escombreta(rng, 0.2), quan(c, e), pan=-0.4, vol=0.014)
+
+
+def seguir_tema(p, rng):
+    """Trossos del tema al vibràfon, molt avall: qui va al davant no s'ha de girar."""
+    canta(p, vibrafon, 0.05, octava=-1, pan=0.35, eco=0.3, cada=(0, 1, 4, 5, 8, 9, 12, 13))
+    for c in (3, 7, 11, 15):
+        _, v = MENOR[c // 2]; p.posa(vibrafon(midi(v[3]), 2.5), quan(c, 2), pan=-0.4, vol=0.03); p.posa(vibrafon(midi(v[2]), 2.5), quan(c, 3), pan=-0.4, vol=0.022)
+
+
+# ─── Per fora de Nimbus, amb el vestit (1914): cap paret, i tot arriba apagat ───
+
+def fora_fons(p, rng):
+    """Quintes obertes molt llargues, que pugen i se'n van; no diuen si és major o menor."""
+    for i, (b, _) in enumerate(MAJOR):
+        b += 12 if b < 38 else 0; d = 2 * COMPAS + 5
+        for n, v, pan, atac in ((b, 0.030, 0, 3), (b + 12, 0.030, -0.5, 4), (b + 19, 0.026, 0.5, 5), (b + 24, 0.016, -0.7, 6), (b + 31, 0.009, 0.7, 6)):
+            p.posa(cordes(midi(n), d, rng) * env(d, atac, 5), 2 * i * COMPAS, pan=pan, vol=v)
+
+
+def fora_tema(p, rng):
+    """La frase que se'n va amunt, a mig fer i molt lluny, com per dins del casc."""
+    canta(p, lambda f, d: cordes(f, d + 1.2, rng) * env(d + 1.2, 0.35, 1.4), 0.05, pan=-0.3, major=True, frases=(1,), eco=0.45)
+    for c, n in ((1, 76), (3, 83), (5, 79), (7, 74)):
+        p.posa(rhodes(midi(n), 3.5), quan(c, 0), pan=0.5, vol=0.022); p.posa(rhodes(midi(n), 3.5), quan(c, 3), pan=-0.5, vol=0.011)
 
 
 # ─── El pròleg: el vol fins a la vall (src/gris/proleg/musica-vol.ts) ────────
@@ -214,12 +255,14 @@ def vol_cau(p, rng):
 
 
 DURADES = {'vol_fons': NV * COMPAS, 'vol_pols': NV * COMPAS, 'vol_tema': NV * COMPAS, 'vol_cau': 5 * COMPAS}
-CAPES = {'-'.join(f.__name__.rsplit('_', 1)): f for f in (vall_fons, vall_tema, poble_fons, poble_tema, dins_fons, dins_tema, presa_fons, presa_tema, kessel_fons, kessel_tema, tensio_nota, tensio_pols, vol_fons, vol_pols, vol_tema, vol_cau)}
-SALA = {'vall': (0.6, 5, 3600), 'poble': (0.8, 5, 2400), 'dins': (0.5, 2.5, 3000), 'presa': (0.7, 5, 3000), 'kessel': (0.7, 5, 3200), 'tensio': (0.5, 3.5, 2600), 'vol': (0.45, 3.5, 3600)}
+CAPES = {'-'.join(f.__name__.rsplit('_', 1)): f for f in (vall_fons, vall_tema, poble_fons, poble_tema, dins_fons, dins_tema, presa_fons, presa_tema, kessel_fons, kessel_tema, seguir_fons, seguir_tema, fora_fons, fora_tema, tensio_nota, tensio_pols, vol_fons, vol_pols, vol_tema, vol_cau)}
+SALA = {'vall': (0.6, 5, 3600), 'poble': (0.8, 5, 2400), 'dins': (0.5, 2.5, 3000), 'presa': (0.7, 5, 3000), 'kessel': (0.7, 5, 3200), 'tensio': (0.5, 3.5, 2600), 'seguir': (0.35, 1.8, 2800), 'fora': (0.85, 7, 1700), 'vol': (0.45, 3.5, 3600)}
 
 
 def escriu(nom, lr):
-    lr = lr - lr.mean(axis=1, keepdims=True); lr = lr * (0.075 if nom.endswith('fons') else 0.07) / np.sqrt(np.mean(lr ** 2)); lr = np.tanh(lr / 0.9) * 0.9
+    lr = lr - lr.mean(axis=1, keepdims=True); so = lambda x: np.sqrt(np.mean(x ** 2))
+    # els fons, tots igual de forts en el que sent un altaveu petit (de 200 Hz amunt: 1913); el del pròleg, com estava
+    lr = lr * 0.050 / so(np.stack([band(x, 200) for x in lr])) if nom.endswith('fons') and not nom.startswith('vol') else lr * (0.075 if nom.endswith('fons') else 0.07) / so(lr); lr = np.tanh(lr / 0.9) * 0.9
     with tempfile.NamedTemporaryFile(suffix='.wav') as tmp:
         with wave.open(tmp.name, 'wb') as w:
             w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR); w.writeframes((np.clip(lr.T, -1, 1) * 32767).astype('<i2').tobytes())

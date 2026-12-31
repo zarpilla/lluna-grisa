@@ -73,8 +73,8 @@ function rotul(scene: THREE.Object3D, text: string, p: THREE.Vector3, w: number,
 }
 
 /** La gent de la Kessel no es veu mai: només una ombra desenfocada. Dreta o asseguda. */
-/** `home`: un dels dos homes dels comptadors (1846); si no, la dona de sempre. */
-export function ombra(scene: THREE.Object3D, seu: boolean, esquena = false, home?: 'a' | 'b'): THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicNodeMaterial> {
+/** `home`: un dels homes de models/silueta.py; si no, la dona. Asseguda, de cara a la taula és un home, i d'esquena, la dona de Lessa, la de Cabal (models/silueta_seu.py). */
+export function ombra(scene: THREE.Object3D, seu: boolean, esquena = false, home?: 'a' | 'b' | 'mira'): THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicNodeMaterial> {
   if (typeof window !== 'undefined') return seu ? ombraSeu(scene, esquena) : ombraDreta(scene, home);
   const c = document.createElement('canvas'); c.width = 256; c.height = 384; const g = c.getContext('2d')!; g.filter = 'blur(9px)'; g.fillStyle = '#000';
   g.beginPath(); g.ellipse(128, 74, 34, 43, 0, 0, 7); g.fill(); g.fillRect(114, 100, 28, 40); g.beginPath(); g.roundRect(66, 128, 124, 250, 44); g.fill();
@@ -109,7 +109,7 @@ function fum(scene: THREE.Object3D, p: THREE.Vector3, llavor: number): THREE.Mes
   o.onBeforeRender = (_r, _s, cam) => { o.rotation.y = Math.atan2(cam.position.x - p.x, cam.position.z - p.z); }; return o;
 }
 /** L'ombra d'algú dret o que passa: la silueta d'una persona de debò (models/silueta.py), que camina quan es mou i mira al voltant quan no (1706). */
-function ombraDreta(scene: THREE.Object3D, home?: 'a' | 'b'): THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicNodeMaterial> {
+function ombraDreta(scene: THREE.Object3D, home?: 'a' | 'b' | 'mira'): THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicNodeMaterial> {
   const on = uniform(new THREE.Vector4(0, 0, 0, 1)), mat = new THREE.MeshBasicNodeMaterial({ color: '#000000', transparent: true, opacity: 0.72, depthWrite: false, side: THREE.DoubleSide }), l = vec2(uv().x.sub(0.5).mul(on.w).add(0.5).clamp(0.01, 0.99), uv().y.clamp(0.005, 0.995));
   const casella = (i: any): any => texture(silueta(home), vec2(i.mod(8).add(l.x).div(8), float(3).sub(i.div(8).floor()).add(l.y).div(4))).r; mat.opacityNode = mix(casella(on.x), casella(on.y), on.z).mul(materialOpacity) as any;
   const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 2).translate(0, 0.01, 0), mat), abans = new THREE.Vector3(1e9), ara = new THREE.Vector3(), q = new THREE.Vector3(); let t0 = 0, pas = 0, quieta = 0, anant = 0; m.renderOrder = 4; scene.add(m);
@@ -270,11 +270,11 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
   // ---- 3 · Els comptadors, i l'armari per amagar-s'hi ----
   terra(20, 33, 12); sostre(20, 33, 15.4); pX(33, 12, 15.4, 0, FONS, [2.4, 4.4, 2.4], true); pX(19.7, 12, 15.4, 0, FONS, [4.1, 5.7, 2.3], true); pZ(-G, 12, 15.4, 20, 33); pZ(FONS, 12, 15.4, 20, 33);
   cx(21, 32.4, 12, 12.5, 0, 0.55, FERRO); cx(21, 32.4, 12.5, 15, 0, 0.25, '#55524c');
-  for (const [x0, x1, h, z0, z1] of [[22, 23, 1.2, 2.2, 3.02], [22.3, 22.7, 0.5, 3.2, 3.6], [31.95, 32.5, 0.5, 5.25, 5.9]]) solta(x0, x1, 12, 12 + h, z0, z1, FUSTA).mesh.visible = false;      // (1696) l'escriptori, el tamboret i la paperera (models/sales.py)
+  for (const [x0, x1, h, z0, z1] of [[22, 23, 1.2, 2.2, 3.02], [22.3, 22.7, 0.5, 3.2, 3.6]]) solta(x0, x1, 12, 12 + h, z0, z1, FUSTA).mesh.visible = false;      // (1696) l'escriptori i el tamboret (models/sales.py)
   const agulles: { m: THREE.Mesh; v: number }[] = [];
   // (1594) comptadors de debò (comptadors.ts), i les agulles més lentes (l'AQUA anava a 4 rad/s)
   const rellotge = (x: number, y: number, r: number, nom: string, v: number) => { agulles.push({ m: comptador(scene, x, y, r), v: v * 0.28 }); placa(scene, nom, V(x, y - r * 1.13 - 0.12, 0.28), Math.max(0.7, r * 1.8), 0.17, { px: nom.length > 10 ? 52 : 80 }); return agulles.length - 1; };
-  const iA = rellotge(24, 13.75, 0.3, T.retols.pouLessa, 1), iB = rellotge(26.5, 13.75, 0.3, T.retols.pouCanRos, 0.7), iC = rellotge(29.6, 14.05, 0.62, T.retols.aqua, 4);
+  const iA = rellotge(24, 13.75, 0.3, T.retols.pouLessa, 1), iB = rellotge(26.5, 13.75, 0.3, T.retols.pouRoig, 0.7), iC = rellotge(29.6, 14.05, 0.62, T.retols.aqua, 4);
   rellotge(22, 14.1, 0.5, T.retols.ferrum, 2.5); rellotge(31.6, 14.1, 0.4, T.retols.terra2, 2); for (let i = 0; i < 5; i++) rellotge([23.1, 25.2, 25.2, 27.8, 27.8][i], [14.6, 14.6, 13.4, 14.6, 13.4][i], 0.2, `${T.retols.pou} ${[11, 12, 14, 15, 16][i]}`, 0.4 + i * 0.2);
   // les palanques giren des de l'eix, a la base (abans, pel mig)
   const bancs = [24, 26.5, 29.6].map((x) => palancaBanc(scene, x, 12.5, 0.5, TOCA)), palanques = bancs.map((p) => p.pal), basesPalanca = bancs.map((p) => p.base);
@@ -282,7 +282,10 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
   const preu = marcador(scene, T.retols.preu, V(32.97, 14.0, 1.25), -Math.PI / 2);
   cx(28, 30.9, 12, 13.8, 4.35, 4.95, '#66707a'); cx(28, 28.55, 12, 13.8, 4.95, FONS, '#66707a');      // (1836) en L: el racó no es veu ni des del menjador ni des de la porta de la gàbia
   const timbre = peca(scene, new THREE.SphereGeometry(0.13), '#6b2a1e', V(20.1, 14.75, 4.9));
-  const portaMenjador = solta(19.75, 19.9, 12, 14.35, 4.05, 5.75, '#a4553f'), ull = vidre(scene, 0.9, 0.8, V(20.02, 13.65, 4.9), Math.PI / 2, 0.95, 0.9), ombraPorta = ombra(scene, false, false, 'a'); ombraPorta.position.set(20.04, 13.5, 4.9); ombraPorta.rotation.y = Math.PI / 2; ombraPorta.scale.set(0.53, 0.445, 1);
+  const portaMenjador = solta(19.75, 19.9, 12, 14.35, 4.05, 5.75, '#a4553f'), ull = vidre(scene, 0.95, 0.8, V(19.92, 13.65, 4.9), Math.PI / 2, 0.95, 0.9), ombraPorta = ombra(scene, false, false, 'a'); ombraPorta.position.set(19.928, 13.03, 4.9); ombraPorta.rotation.y = Math.PI / 2; ombraPorta.scale.setScalar(1.08);
+  // el vidre és encaixat al marc, d'una banda a l'altra (flotava 10 cm endavant i, de gairell, es veia la porta per la vora);
+  // l'ombra és de mida real, amb els peus a terra, i només se'n veu el que cau dins del vidre (sortia per sota, damunt de la porta)
+  { const m = ombraPorta.material, w: any = positionWorld, dins = (v: any, a: number, b: number): any => smoothstep(a, a + 0.012, v).mul(smoothstep(b, b - 0.012, v)); m.opacityNode = (m.opacityNode as any).mul(dins(w.y, 13.25, 14.05)).mul(dins(w.z, 4.425, 5.375)); }
   const passen = [ombra(scene, false, false, 'a'), ombra(scene, false, false, 'b')]; for (const o of passen) { o.rotation.y = Math.PI; o.scale.setScalar(1.54); o.visible = false; }
   pas(18.3, 19.7, 12, 4.1, 5.7, 2.4);
 

@@ -6,12 +6,13 @@ import { Fn, float, length, mix, cameraPosition, mx_fractal_noise_float, mx_nois
 import { Caixes } from '../caixes';
 import { llancadora } from '../llancadora';
 import { Acabat } from './acabat';
+import { RAIG_ALT, feGrisa, foratA } from '../grisa';
 import { T } from '../veus';
 import { LLOCS, RADI, TUB, aRoda, cossos, enfora, formes, type Grup } from './formes';
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const LLUEN: Grup[] = ['llum', 'finestra', 'groc', 'verd'], NOM = T.retols.nimbusNom;
-const GRIS = { r: 3000, y: -3350 }, FORAT = (() => { const x = -640, z = 520; return V(x, GRIS.y + Math.sqrt(GRIS.r ** 2 - x * x - z * z), z); })();
+const GRIS = { y: -3350 }, FORAT = foratA(-640, 520, GRIS.y);
 
 export class Estacio {
   /** 1 de dia, 0 de nit. */
@@ -40,20 +41,7 @@ export class Estacio {
     this.solDeProp(null); this.lluna.position.set(-60, 70, 45); scene.add(this.sol, this.sol.target, this.cel, this.lluna);
 
     // ---- La Gris, a sota, amb el forat als núvols i una cosa que hi brilla; el raig i la Draga ----
-    const mg = new THREE.MeshBasicNodeMaterial(); mg.colorNode = Fn(() => {
-      const p = positionWorld, w = vec3(mx_noise_float(p.mul(0.0011)), mx_noise_float(p.mul(0.0011).add(17)), mx_noise_float(p.mul(0.0011).add(41))).mul(420), q = p.add(w).mul(vec3(0.0016, 0.0016, 0.0042));
-      // la pols: bandes llargues, enrotllades pel vent, i a sobre, vels més fins
-      const b1 = mx_fractal_noise_float(q, 5, 2.1, 0.55).mul(0.5).add(0.5), b2 = mx_fractal_noise_float(q.mul(3.7).add(9), 4, 2.2, 0.55).mul(0.5).add(0.5), n = smoothstep(0.22, 0.8, b1.mul(0.72).add(b2.mul(0.28)));
-      const llum = smoothstep(-0.25, 1.0, normalWorld.dot(vec3(-0.6, 0.47, 0.64))), vora0 = float(1).sub(normalWorld.dot(normalize(cameraPosition.sub(p)))).pow(3);
-      const d = length(p.sub(vec3(FORAT.x, FORAT.y, FORAT.z))).add(mx_noise_float(p.mul(0.03)).mul(22)), dins = smoothstep(55, 95, d).oneMinus(), vora = smoothstep(90, 170, d).oneMinus().sub(dins).max(0);
-      const nuvols = mix(vec3(0.075, 0.07, 0.066), vec3(0.36, 0.335, 0.30), n).add(vec3(0.16, 0.17, 0.19).mul(vora0)).mul(llum).mul(mix(float(0.035), float(1), this.dia as any)).add(vora.mul(vec3(0.10, 0.22, 0.25)));
-      const brilla = smoothstep(0, 13, length(p.sub(vec3(FORAT.x + 14, FORAT.y, FORAT.z - 10)))).oneMinus().mul(sin(time.mul(0.9)).mul(0.5).add(0.5).pow(6));
-      return mix(nuvols, vec3(0.03, 0.05, 0.06), dins).add(vec3(0.7, 0.95, 1).mul(brilla).mul(3)); })();
-    const gris = new THREE.Mesh(new THREE.SphereGeometry(GRIS.r, 160, 120), mg); gris.position.y = GRIS.y; scene.add(gris);
-    // (el raig: el cor clar, la vora esfumada i grumolls d'aigua que pugen)
-    const mr = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }), cor = normalView.dot(positionViewDirection).abs(), puja = mx_noise_float(vec3(positionGeometry.x.mul(0.12), positionGeometry.y.mul(0.02).sub(time.mul(0.55)), positionGeometry.z.mul(0.12))).mul(0.5).add(0.5);
-    mr.colorNode = mix(vec3(0.25, 0.62, 0.72), vec3(0.85, 1, 1), cor.pow(3)); mr.opacityNode = cor.pow(1.8).mul(puja.mul(0.6).add(0.3)).mul(mix(float(0.75), float(0.5), this.dia as any));
-    const alt = 900, raig = new THREE.Mesh(new THREE.CylinderGeometry(7, 15, alt, 40, 1, true), mr); raig.position.copy(FORAT).setY(FORAT.y + alt / 2); scene.add(raig);
+    const alt = RAIG_ALT, { gris, raig } = feGrisa(this.dia, FORAT, GRIS.y); scene.add(gris, raig);
     const draga = new THREE.Mesh(new THREE.BoxGeometry(150, 34, 60), new THREE.MeshStandardNodeMaterial({ color: 0x4a4f55, roughness: 1 })); draga.position.copy(raig.position).setY(FORAT.y + alt + 15); this.gris.add(draga);
     if (art) { const d = art.peces.draga.clone(); d.position.copy(raig.position).setY(FORAT.y + alt + 120); d.scale.setScalar(5); d.rotation.set(-Math.PI / 2, 0, 0.7); d.castShadow = d.receiveShadow = false; art.grup.add(d); this.draga = d; }
     // les estrelles
@@ -106,12 +94,12 @@ export class Estacio {
     this.dia.value = si ? 1 : 0; this.sol.intensity = si ? 4.6 : 0; this.cel.intensity = si ? 1.7 : 0.4; this.lluna.intensity = si ? 0 : 0.75; this.scene.background = new THREE.Color(si ? '#07090d' : '#030407');
     for (const l of this.lletres) (l.material as THREE.MeshStandardNodeMaterial).emissiveIntensity = si ? 0.16 : 0.012; if (this.art) this.art.encesa.value = si ? 0.75 : 1.7;
   }
-  pas(t: number, vet: THREE.Vector3): void {
+  pas(t: number, vet: THREE.Vector3, dt = 1 / 60): void {
     const encesa = (i: number) => (t * 0.7 + i * 0.13) % 1 < 0.35;
     this.vermells.forEach((l, i) => { l.visible = encesa(i); l.scale.setScalar(Math.max(1, l.position.distanceTo(vet) * 0.045)); });
     this.art?.vermelles.forEach((l, i) => { l.visible = encesa(i); l.scale.setScalar(Math.max(1, LLOCS.retirades[i].distanceTo(vet) * 0.04)); });
     if (this.art) this.art.groga.value = this.dia.value < 0.5 ? 1 : t % 1.6 < 1.1 ? 1 : 0;
-    this.saluda = Math.max(0, this.saluda - 1 / 60); const z = this.saluda > 0 ? 2.5 + Math.sin(t * 9) * 0.35 : 0.2 + Math.sin(t * 1.4) * 0.12, y = this.saluda > 0 ? Math.atan2(vet.x - this.pintor.position.x, vet.z - this.pintor.position.z) : 0.4 + Math.sin(t * 0.3) * 0.15;
-    for (const [b, p] of [[this.bras, this.pintor], ...(this.art ? [[this.art.bras, this.art.pintor]] : [])]) { b.rotation.z += (z - b.rotation.z) * 0.12; p.rotation.y += (y - p.rotation.y) * 0.06; }
+    this.saluda = Math.max(0, this.saluda - dt); const z = this.saluda > 0 ? 2.5 + Math.sin(t * 9) * 0.35 : 0.2 + Math.sin(t * 1.4) * 0.12, y = this.saluda > 0 ? Math.atan2(vet.x - this.pintor.position.x, vet.z - this.pintor.position.z) : 0.4 + Math.sin(t * 0.3) * 0.15;
+    for (const [b, p] of [[this.bras, this.pintor], ...(this.art ? [[this.art.bras, this.art.pintor]] : [])]) { b.rotation.z += (z - b.rotation.z) * (1 - Math.exp(-dt * 7.7)); p.rotation.y += (y - p.rotation.y) * (1 - Math.exp(-dt * 3.7)); }
   }
 }

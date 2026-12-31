@@ -18,6 +18,8 @@ const ON = V(47, CASA.y, -52), Y0 = -0.1, PLE = 1.55, BUIDA = 26;               
 /** D'un punt de l'escola (x al llarg de la façana, z cap a la plaça) al món. */
 export const aEscola = (x: number, y: number, z: number) => V(x, y, z).applyAxisAngle(Y, GIR_ESCOLA).add(ON);
 const PIVOTS = { porta: [-3.68, 0, 3.84], goma: [0, 0, 0], volant: [7.42, 0.98, 1.4], comp_carrer: [0, 0, 0], comp_horts: [0, 0, 0], barca1: [0, 0, 0], barca2: [0, 0, 0], barca3: [0, 0, 0] } as const;
+/** Fins on van: la roda i la porta (rad), i les comportes (m). */
+const RODA = Math.PI * 2.2, OBERTA = 1.8, PUJA = 0.3;
 export type PecaEscola = keyof typeof PIVOTS;
 export const PECES_ESCOLA = Object.keys(PIVOTS) as PecaEscola[];
 const BARQUES = [['barca1', 2.2, 2.5, 0.4], ['barca2', -1.9, -0.6, 2], ['barca3', 4.3, 2.9, 4]] as const;
@@ -117,7 +119,7 @@ export class Escola {
     if (corre) { const q = Math.min(this.aigua, dt / BUIDA); this.aigua -= q; if (this.aigua < 1e-4) this.aigua = 0; if (g.carrer) this.alCarrer += dues ? q / 2 : q; if (g.horts) this.alsHorts += dues ? q / 2 : q; }
     const y = 0.015 + (PLE - 0.015) * this.aigua; this.nivell.value = this.aigua > 0 ? ON.y + y : ON.y - 0.2; this.mullat.value = cap(this.mullat.value, this.aigua > 0 ? 0 : 1, 0.5); this.sec.value = this.mullat.value >= 1 ? Math.min(1, this.sec.value + dt / 300) : 0;      // (cinc minuts per eixugar-se els bassals)
     this.sup.visible = this.aigua > 0.004; this.sup.position.y = y;
-    a.volant = cap(a.volant, this.roda ? Math.PI * 2.2 : 0, 5); a.carrer = cap(a.carrer, g.carrer ? 0.3 : 0, 0.6); a.horts = cap(a.horts, g.horts ? 0.3 : 0, 0.6); a.porta = cap(a.porta, this.oberta ? 1.8 : 0, 1.5);
+    a.volant = cap(a.volant, this.roda ? RODA : 0, 5); a.carrer = cap(a.carrer, g.carrer ? PUJA : 0, 0.6); a.horts = cap(a.horts, g.horts ? PUJA : 0, 0.6); a.porta = cap(a.porta, this.oberta ? OBERTA : 0, 1.5);
     m.porta.rotation.y = a.porta; m.volant.rotation.y = a.volant; m.comp_carrer.position.y = a.carrer; m.comp_horts.position.y = a.horts; m.goma.visible = this.goma;
     // les barques suren i, quan ja no n'hi ha, es queden tombades al terra
     BARQUES.forEach(([k, x, z, r], i) => { const o = m[k], sura = M.smoothstep(this.aigua, 0.01, 0.06), t = this.t * 0.5 + i * 2; o.position.set(x + Math.sin(t * 0.31) * 0.22 * sura, this.aigua > 0.03 ? y - 0.03 : 0.015, z + Math.cos(t * 0.23) * 0.18 * sura); o.rotation.set((1 - sura) * (i % 2 ? 0.62 : -0.62) + Math.sin(t * 1.7) * 0.05 * sura, r + Math.sin(t * 0.17) * 0.5 * sura, Math.sin(t * 1.3) * 0.04 * sura); });
@@ -128,6 +130,10 @@ export class Escola {
     const ple = this.encallada ? 0.28 : corre ? 0.10 : Y0 + 0.02; this.pica.position.y = cap(this.pica.position.y, ple, 0.16); this.pica.visible = this.pica.position.y > Y0 + 0.04; this.raig.visible = this.roda && this.aigua > 0 && !(this.encallada && this.pica.position.y > 0.27);
   }
   obre(): void { this.oberta = true; this.xocPorta.setEnabled(false); }
+  /** Una peça, per posar-hi les mans (guio.ts, posaMans). */
+  peca(k: PecaEscola): THREE.Object3D { return this.malles[k]; }
+  /** Una partida desada: tot ja al seu lloc, sense tornar a girar. */
+  assenta(): void { Object.assign(this.angles, { porta: this.oberta ? OBERTA : 0, volant: this.roda ? RODA : 0, carrer: this.comporta.carrer ? PUJA : 0, horts: this.comporta.horts ? PUJA : 0 }); }
 }
 
 const PICAZ = 1.4;

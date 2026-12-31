@@ -1,0 +1,14 @@
+{
+ "dreta": {
+  "velocitat": 0.0,
+  "durada": 11.0
+ },
+ "mira": {
+  "velocitat": 0.0,
+  "durada": 4.633
+ },
+ "camina": {
+  "velocitat": 1.348,
+  "durada": 1.067
+ }
+}

@@ -6,6 +6,7 @@ import * as THREE from 'three/webgpu';
 import { dot, max, mix, smoothstep, texture, uv, vec3 } from 'three/tsl';
 import { carregaGlb } from './glb';
 import { tancaImatge } from './textures';
+import { fitxer } from '../fitxers';
 
 /** Els models, un sol cop cadascun (n'hi ha amb més d'un atles). Van comprimits: eines/comprimeix.mjs. */
 const models = new Map<string, Promise<THREE.Group>>();
@@ -16,7 +17,7 @@ const mapes = new Map<string, Promise<THREE.Texture>>();
 function mapa(url: string, srgb: boolean, costat?: number): Promise<THREE.Texture> {
   const clau = `${url}·${costat ?? ''}`; let m = mapes.get(clau); if (m) return m;
   m = (async () => {
-    const blob = await fetch(url).then((r) => { if (!r.ok) throw new Error(`${url}: ${r.status}`); return r.blob(); });
+    const blob = await fetch(fitxer(url)).then((r) => { if (!r.ok) throw new Error(`${url}: ${r.status}`); return r.blob(); });
     const im = await createImageBitmap(blob, { premultiplyAlpha: 'none', colorSpaceConversion: 'none', ...(costat ? { resizeWidth: costat, resizeHeight: costat, resizeQuality: 'high' as const } : {}) });
     const t = new THREE.Texture(im); t.name = url; t.flipY = false; t.anisotropy = 8; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.needsUpdate = true; tancaImatge(t); return t;
   })();
@@ -24,7 +25,14 @@ function mapa(url: string, srgb: boolean, costat?: number): Promise<THREE.Textur
 }
 
 /** Les peces d'un atles, per nom. `costat`: les textures, reduïdes a aquesta mida (si només es veu de lluny). `marro`: quant de marró i de rovell es queda (0–1). */
-export async function carregaPeces(carpeta: string, atles: string, noms: string[], o: { costat?: number; metall?: number; marro?: number } = {}): Promise<Record<string, THREE.Mesh>> {
+export function carregaPeces(carpeta: string, atles: string, noms: string[], o: { costat?: number; metall?: number; marro?: number } = {}): Promise<Record<string, THREE.Mesh>> {
+  const p = carrega(carpeta, atles, noms, o); demanades.add(p); void p.then(() => {}, () => {}).then(() => demanades.delete(p)); return p;
+}
+const demanades = new Set<Promise<unknown>>();
+/** Espera les peces ja demanades (com a molt `ms`), perquè entrin a l'escalfament (escalfa.ts) i no es compilin el primer cop que es veuen. */
+export const pecesLlestes = (ms = 6000) => Promise.race([Promise.allSettled([...demanades]).then(() => new Promise<void>((r) => setTimeout(r))), new Promise<void>((r) => setTimeout(r, ms))]);
+
+async function carrega(carpeta: string, atles: string, noms: string[], o: { costat?: number; metall?: number; marro?: number }): Promise<Record<string, THREE.Mesh>> {
   const tex = (n: string, srgb = false) => mapa(`${carpeta}/${atles}${n}.webp`, srgb, o.costat);
   const [escena, map, normalMap, roughnessMap, aoMap] = await Promise.all([model(carpeta), tex('', true), tex('_n'), tex('_r'), tex('_o')]);
   const m = new THREE.MeshStandardNodeMaterial({ map, normalMap, roughnessMap, aoMap, metalness: o.metall ?? 0.12 });

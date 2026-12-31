@@ -39,6 +39,10 @@
     ],
     "tall": [["i-tall", "Que no hi hagi què? Vet?"], ["i-tall2", "[sighs] Que no hi hagi què, Vet."]],
     "cami": [["i-cami1", "[quietly] Ni una petjada a l'herba. Fa temps que per aquí no hi passa ningú."], ["rc-valvula-que-i"], ["rc-valvula-on-i"], ["rc-a1-q-i"]],
+    "lluny": [["v-lluny", "[urgent] Iri! On vas? Primer mira't bé la nau. És molt important que em diguis què li falta."], ["i-lluny"]],
+    "lluny-munta": [["v-lluny-munta", "[exasperated] Iri, torna! Tens la vàlvula a la mà. Munta-la, i després ja passejaràs."]],
+    "nau-res": [["v-no-se-tot", "[dry] La mala cara ja me la imagino. Digue'm una cosa que hagis vist."]],
+    "cami-0": [["rc-valvula-on0-i"]],
     "crida": [["rc-nau-que-v", "[impatient] Iri? Et parlo per l'altaveu de la nau, a tot volum. Que la nau no s'arreglarà mirant el paisatge."], ["rc-nau-on-v"], ["rc-a1-q-v"]]
   }
 }

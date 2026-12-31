@@ -29,8 +29,6 @@ export class Cuina {
   acabat = true;
   readonly sec = uniform(0); private guany = uniform(1);
   readonly taller = new Taller(this);
-  /** Quant estira el buit la cortina (0–1), quan es trenca la finestra (cuina-dibuix.ts). */
-  readonly xucla = uniform(0);
   /** Els materials i les textures que cuina-dibuix.ts canvia o aprofita. */
   mats!: Record<'fix' | 'mat' | 'agulla' | 'llauto' | 'cortina' | 'raig' | 'vidre', THREE.Material>;
   tex!: Record<'color' | 'llum1' | 'llum2', THREE.Texture>;
@@ -92,8 +90,7 @@ export class Cuina {
     mc.positionNode = Fn(() => {
       const p = positionLocal, w = p.add(vec3(CASA.x, CASA.y, CASA.z)), baix = sub(1, p.y.div(2.2)).clamp(0, 1), d = w.xz.sub(atm.peus.xz);
       const prop = exp(d.dot(d).mul(-7)).mul(baix), cap = smoothstep(-0.15, 0.15, d.x).mul(2).sub(1);
-      const est = this.xucla.mul(baix).mul(sin(time.mul(11).add(p.z.mul(23))).mul(0.10).add(0.55));
-      return p.add(vec3(sin(time.mul(0.9).add(p.z.mul(9))).mul(0.008).mul(baix).add(prop.mul(cap).mul(0.22)).sub(est), est.mul(0.35), prop.mul(d.y).mul(0.8).sub(est.mul(0.5))));
+      return p.add(vec3(sin(time.mul(0.9).add(p.z.mul(9))).mul(0.008).mul(baix).add(prop.mul(cap).mul(0.22)), 0, prop.mul(d.y).mul(0.8)));
     })();
     cort.material = mc; cort.castShadow = cort.receiveShadow = true; this.grup.add(cort);
 

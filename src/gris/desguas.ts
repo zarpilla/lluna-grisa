@@ -37,6 +37,8 @@ export class Desguas {
   readonly grup = new THREE.Group(); private raja = new THREE.Group();
   /** La roda petita: omple el tub. */
   omple = false; igual = 0; obert = false; baixat = 0;
+  /** Mentre es veu sortir la porta de l'aigua (guio.ts, buida), el llac baixa de pressa: en `segons`, fins que `baixat` arriba a `fins`. */
+  depressa: { fins: number; segons: number } | null = null;
   private ple = 0; private t = 0; private roda = new THREE.Group(); readonly palanca: Palanca; private agulles: THREE.Object3D[] = []; private pilot: THREE.Mesh;
 
   constructor(fora: THREE.Object3D, mon: RAPIER.World, private atm: Atmosfera) {
@@ -89,10 +91,14 @@ export class Desguas {
   tanca(): void { this.obert = false; this.raja.visible = false; }
   /** Torna el llac al seu lloc o el deixa buit del tot (per començar a mitges). */
   salta(): void { this.omple = true; this.igual = 1; this.obre(); this.baixat = 1; }
+  /** La roda, per posar-hi les mans (guio.ts, posaMans). */
+  get volant(): THREE.Object3D { return this.roda; }
+  /** Una partida desada: la roda i la palanca ja al seu lloc, sense tornar a girar. */
+  assenta(): void { this.roda.rotation.z = this.omple ? -Math.PI * 3 : 0; this.palanca.actualitza(9, this.obert ? 1 : 0); }
 
   actualitza(dt: number, corrent: boolean): void {
     this.t += dt; this.igual = THREE.MathUtils.clamp(this.igual + (this.omple ? dt / 6 : -dt / 2.5), 0, 1);
-    if (this.obert) { this.baixat = Math.min(1, this.baixat + dt / BAIXA); const n = THREE.MathUtils.lerp(this.ple, BUIT, THREE.MathUtils.smootherstep(this.baixat, 0, 1)); this.atm.nivell = n; this.atm.aigua.value = n; }
+    if (this.obert) { const r = this.depressa; this.baixat = Math.min(1, this.baixat + (r && this.baixat < r.fins ? dt * r.fins / r.segons : dt / BAIXA)); const n = THREE.MathUtils.lerp(this.ple, BUIT, THREE.MathUtils.smootherstep(this.baixat, 0, 1)); this.atm.nivell = n; this.atm.aigua.value = n; }
     const cap = (o: THREE.Object3D, k: 'x' | 'z', a: number, v: number) => { const d = a - o.rotation[k]; o.rotation[k] += Math.sign(d) * Math.min(Math.abs(d), v * dt); };
     cap(this.roda, 'z', this.omple ? -Math.PI * 3 : 0, 7); this.palanca.actualitza(dt, this.obert ? 1 : 0);
     const g = (k: number) => 2.2 - k * 4.1, llac = this.obert ? 1 - 0.85 * this.baixat : 0.86; this.agulles[0].rotation.z = g(llac); this.agulles[1].rotation.z = g(this.igual * llac) + (this.omple && !this.equilibrat ? Math.sin(this.t * 21) * 0.03 : 0);

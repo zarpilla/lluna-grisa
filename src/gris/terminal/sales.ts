@@ -12,6 +12,7 @@ import { aiguaDins } from '../aigua-dins';
 import { ombra, peca, placa } from '../presa/sales';
 import { PLANTA, llancadora } from '../llancadora';
 import { placaSortida } from '../sortida';
+import { feLector, fePinca } from '../eines-ma';
 import { vesteix, type Vestit } from '../portes';
 import { finestraGent } from '../finestra';
 import { T } from '../veus';
@@ -103,10 +104,7 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
   vesteix('grua', [{ nom: 'carro', pare: carro, grisos: [carro] }], 'grua');      // (1630)
   // els bancs i el banc de la pinça, la roda groga i el rètol
   cx(13, 17, 0, 0.9, 0.2, 1.1, BANC); cx(13, 17, 0.9, 2.4, 0.02, 0.2, FERRO);      // (1596) el banc, a l'acabat, és de debò (models/terminal.py, banc)
-  const pinca = new THREE.Group(); pinca.position.set(49.9, 0.81, 0.75); scene.add(pinca); pinca.visible = false;
-  { const fe = new THREE.MeshStandardNodeMaterial({ color: '#4c5257', roughness: 0.35, metalness: 0.9 }), mang = new THREE.MeshStandardNodeMaterial({ color: '#b02a1e', roughness: 0.6 });
-    for (const s of [-1, 1]) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.012, 0.018), mang); b.position.set(0.12, 0.006, s * 0.02); b.rotation.y = -s * 0.12; pinca.add(b);
-      const p = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.012, 0.012), fe); p.position.set(0.035, 0.006, s * 0.006); pinca.add(p); } }
+  const pinca = fePinca(); pinca.position.set(49.9, 0.81, 0.75); scene.add(pinca); pinca.visible = false;
   const roda = peca(scene, new THREE.TorusGeometry(1.4, 0.16, 10, 36), GROC, V(20.5, 1.75, 1.0)); cx(19, 22, 0, 0.3, 0.3, 1.7, FERRO); cx(19.1, 19.3, 0.3, 3.4, 0.9, 1.1, FERRO, false); cx(21.7, 21.9, 0.3, 3.4, 0.9, 1.1, FERRO, false);
   for (const a of [0, Math.PI / 2, Math.PI / 4, -Math.PI / 4]) { const r = new THREE.Mesh(new THREE.BoxGeometry(2.7, 0.12, 0.12), roda.material); r.rotation.z = a; roda.add(r); }
   solta(19, 22.1, 0, 3.4, 0.55, 1.3, FERRO).mesh.visible = false;      // (1696) la roda, que es travessava
@@ -143,13 +141,10 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
   const botons = SIRENES.map((p, i) => { const m = peca(scene, new THREE.CylinderGeometry(0.09, 0.09, 0.08, 14), i ? TOCA : '#7c8085', p); m.rotation.x = Math.PI / 2; return m; });
   SIRENES.forEach((p, i) => i && placa(scene, T.retols.terminal.moll.replace('{n}', numMoll(i - 1)), p.clone().add(V(0, -0.33, -0.045)), 0.5, 0.14, { fons: '#e8e4da', tinta: '#2a2c2e' }));
   vesteix('sirenes', [{ nom: 'sirenes', pare: scene, pos: V(34.5, 1.55, 0.18), grisos: [] }, ...botons.map((m, i) => ({ nom: i ? 'polsadorV' : 'polsadorG', pare: scene, pos: V(SIRENES[i].x, 1.45, 0.25), grisos: [m] }))], 'quadres');      // (1753, models/trastos.py)
-  const RETOLS = { salut: V(12.15, 2.05, 0.03), revisa: V(38, 2.2, 0.03), precinte: V(46, 3.22, 0.03), aigua: V(66, 2.1, 0.03), corre: V(62.6, 2.1, 0.03) };
-  R(T.retols.terminal.salut, RETOLS.salut, 1.5, 0.5); R(T.retols.terminal.revisa, RETOLS.revisa, 1.9, 0.5);
-  const passa = ombra(scene, false); passa.position.set(34, 1.0, 0.5); passa.visible = false;
+  const passa = ombra(scene, false, false, 'a'); passa.scale.setScalar(1.06); passa.position.set(34, 1.06, 0.5); passa.visible = false;
 
   // ================= Comptadors =================
   sala(40, 60, 3.6); trav(60, 3.6, [3.9, FONS, 2.4]); const portaF = solta(59.85, 60.15, 0, 2.4, 4.05, 6.05, FERRO), marcF = new THREE.Group(); portaF.mesh.scale.z = marcF.scale.z = 1.15; marcF.position.set(60, 1.2, 5.05); scene.add(marcF);      // la porta de fora: al canal ja no s'hi passa per dins
-  R(T.retols.terminal.precinte, RETOLS.precinte, 2.2, 0.5);
   // els rellotges: Aqua, Ferrum, Terra-2 i Lessa
   const RELLOTGES = T.retols.terminal.rellotges;
   const agulles = RELLOTGES.map((t, i) => {
@@ -163,8 +158,8 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
   const REGISTRE = V(50.8, 1, 1.6);
   // el quadre de torns, i el vidre del cap de torn
   cx(53, 56, 1.0, 2.4, 0.02, 0.12, '#e6dfcd', false); const quadre = placa(scene, T.retols.terminal.torns, V(54.5, 1.7, 0.13), 2.8, 1.2);
-  finestraGent(scene, V(58.2, 1.35, 0.02), 1.8, 1.4, { peus: -1.35, marc: 'marcTorn', terra: 0, recorregut: 0.4 });
-  // l'ombra dels nivells: asseguda d'esquena, a la taula del costat de la paret de la càmera
+  finestraGent(scene, V(58.2, 1.35, 0.02), 1.8, 1.4, { peus: -1.35, marc: 'marcTorn', home: 'b', alt: 1.06, terra: 0, recorregut: 0.4 });
+  // l'ombra d'existències: asseguda d'esquena, a la taula del costat de la paret de la càmera
   cx(43, 45.4, 0, 0.8, 4.6, 5.6, FUSTA); const nivells = ombra(scene, true, true); nivells.position.set(44.2, 0.79, 4.45); nivells.rotation.y = Math.PI;
   const paper = peca(scene, new THREE.BoxGeometry(0.4, 0.02, 0.3), '#e6dfcd', V(44.2, 0.82, 5.0)); const NIVELLS = V(44.2, 1, 4.0);
 
@@ -174,7 +169,6 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
   const toAigua = uniform(new THREE.Color(AIGUA));
   const aigua = new THREE.Mesh(new THREE.PlaneGeometry(29.6, PASSERA - 0.18).rotateX(-Math.PI / 2), aiguaDins({ x0: 60.15, x1: 89.85, z0: 0, z1: PASSERA - 0.18, fons: -0.75, sostre: 2.8, llums: [64, 70, 76, 82, 88].map((x) => [x, 5, 0.7, 0.16]), claror: 0.62, corre: 0.35, to: toAigua.mul(0.75) as any })); aigua.position.set(75, 0.045, (PASSERA - 0.18) / 2); scene.add(aigua);
   cx(60, 90, 0, 1.05, PASSERA - 0.18, PASSERA - 0.12, FERRO);
-  R(T.retols.terminal.aigua, RETOLS.aigua, 1.9, 0.5); R(T.retols.terminal.corre, RETOLS.corre, 1.4, 0.5);
   /** Una comporta: la roda a la barana i, a l'aigua, la fulla que puja i baixa; la de la sortida, igual. (El model, a portes.ts.) */
   const vestits: Vestit[] = [];
   const comporta = (x: number, nom?: string) => {
@@ -201,7 +195,7 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
   sala(92, 152, 12, HANGAR); trav(152, 12, undefined, HANGAR);
   cx(90, 92, -G, 0, 3.9, FONS, TERRA); cx(90, 92, 2.8, 3.1, 3.9, FONS, SOSTRE); cx(90, 92, 0, 2.8, 3.6, 3.9, MUR); cx(90, 92, 0, 2.8, FONS, FONS + G, MUR);      // el pas entre el canal i l'hangar
   cx(92 - G / 2, 92 + G / 2, 0, 12, 0, 3.9, MUR); cx(92 - G / 2, 92 + G / 2, 0, 12, FONS, HANGAR, MUR); cx(92 - G / 2, 92 + G / 2, 2.8, 12, 3.9, FONS, MUR);
-  const porta = solta(91.85, 92.15, 0, 2.8, 3.9, FONS, FERRO); cx(90.8, 91.2, 1.2, 1.55, 3.7, 3.85, '#3a3c3f', false); const LECTOR = V(91, 1.2, 4.6);
+  const porta = solta(91.85, 92.15, 0, 2.8, 3.9, FONS, FERRO); cx(90.8, 91.2, 1.2, 1.55, 3.7, 3.85, '#3a3c3f', false); const LECTOR = V(91, 1.2, 4.6), lector = feLector(); lector.g.position.set(91, 1.37, 3.9); scene.add(lector.g);
   vesteix('canal', [...vestits, { nom: 'portaC', pare: porta.mesh, grisos: [porta.mesh] }, { nom: 'marcC', pare: scene, pos: V(92, 1.4, (3.9 + FONS) / 2), grisos: [] }]);
   vesteix('porta', [{ nom: 'porta', pare: portaT.mesh, grisos: [portaT.mesh] }, { nom: 'marc', pare: scene, pos: V(24, 1.2, 3.2), grisos: [] },
     { nom: 'porta', pare: portaF.mesh, grisos: [portaF.mesh] }, { nom: 'marc', pare: marcF, grisos: [] }]);
@@ -209,7 +203,7 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
   for (const x of MOLLS) { solta(x + 2.95, x + 3.65, 0, 4, 0, 0.7, FERRO).mesh.visible = false; solta(x + 5.65, x + 6.35, 0, 4, 0, 0.5, FERRO).mesh.visible = false; }
   // els molls: una plataforma i el número a terra; les guardes (models/guarda.glb), dretes, i el 4 buit
   const guardes: (THREE.Object3D | null)[] = MOLLS.map(() => null);
-  MOLLS.forEach((x, i) => { cx(x - 4.5, x + 4.5, 0, 0.15, 3, 12.5, '#61666a', false); placa(scene, numMoll(i), V(x, 0.012, 13.5), 1.2, 1.2, { px: 420, rx: -Math.PI / 2, fons: '#c9a43a', tinta: '#23211e' }); });
+  MOLLS.forEach((x, i) => { cx(x - 4.5, x + 4.5, 0, 0.15, 3, 12.5, '#61666a');      /* (s'hi puja: si no, la Vet hi caminava amb les botes enfonsades) */ solta(x - 4.5, x + 4.5, 0, 0.15, 12.5, 12.8, FERRO).mesh.visible = false;      /* (la vora de fora, que surt 0,3) */ placa(scene, numMoll(i), V(x, 0.012, 13.5), 1.2, 1.2, { px: 420, rx: -Math.PI / 2, fons: '#c9a43a', tinta: '#23211e' }); });
   // (1692) la vora de les plataformes: a l'acabat és negra (la càmera d'abans no la veia)
   { const v: { nom: string; pare: THREE.Object3D; grisos: [] }[] = [], vora = (nom: string, x: number, z: number, gir: number) => { const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = gir; scene.add(g); v.push({ nom, pare: g, grisos: [] }); };
     for (const x of MOLLS) { vora('voraF', x, 3, Math.PI); vora('voraF', x, 12.8, 0);      /* (amb la franja de perill, que surt 0,3 enfora) */ for (const s of [-1, 1]) vora('voraL', x + s * 4.5, 7.75, s * Math.PI / 2); }
@@ -234,18 +228,17 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
     cx(x1, x1 + GRAONS * PETJA, PIS, PIS + 0.04, PAS1 - 0.04, PAS1, P, false);                                                            // (el passamà, de cara)
     cx(x + 4.4, x + 4.45, 0.15, 1.9, 11.42, 11.47, FERRO);                                                                               // el pal del quadre
   });
-  // la Guarda 3: el precinte vermell, a la porta de l'escotilla; el rètol, a la barana. La porta (el node «escotilla» del model) s'obre amb obreEscotilla.
+  // la Guarda 3: el precinte vermell, a la porta de l'escotilla. La porta (el node «escotilla» del model) s'obre amb obreEscotilla.
   const xi = MOLLS[MOLL_IRI], PE = PORTA_ESC(xi);
-  cx(xi + 5.53, xi + 5.58, 0.15, 1.9, 11.42, 11.47, FERRO); placa(scene, T.retols.terminal.provada, V(xi + 5.56, 1.55, 11.5), 1.1, 0.46, { fons: '#e8e4da', tinta: '#2a2c2e' });     // el rètol del moll 4 (la part 5 en treu la resposta)
-  solta(xi + 3.8, xi + 6.2, 0, 1.9, 11.32, 11.55, FERRO).mesh.visible = false;      // (1696) el quadre i el rètol, amb els seus pals
+  solta(xi + 3.8, xi + 5.05, 0, 1.9, 11.32, 11.55, FERRO).mesh.visible = false;      // (1696) el quadre, amb el seu pal
   const precinte = peca(scene, new THREE.BoxGeometry(0.62, 0.16, 0.05), TOCA, PE.clone().add(V(0, -0.12, 0.09))); precinte.rotation.x = -0.16;
   const retolPrecinte = placa(scene, T.retols.terminal.precintat, V(xi, PIS + 0.78, PAS1 + 0.03), 1.6, 0.26, { fons: TOCA, tinta: '#f2efe4' }); const ESCOTILLA = V(xi, 2.85, 10.0);
   /** Obre (1) o tanca (0) la porta de l'escotilla de la Guarda 3: gira a la frontissa, cap enfora. */
   const EIX = V(0.158, 0.987, 0).normalize();
-  const obreEscotilla = (k: number) => { const p = guardes[MOLL_IRI]?.getObjectByName('escotilla'); p?.quaternion.setFromAxisAngle(EIX, k * 1.75); };
-  R(T.retols.terminal.guardes, V(122, 4.9, 0.08), 3, 0.6);
+  let fulla: THREE.Object3D | undefined;      // (guardada: a l'escena de la trobada la porta surt sola, sense la guarda)
+  const obreEscotilla = (k: number) => { const p = fulla ??= guardes[MOLL_IRI]?.getObjectByName('escotilla'); p?.quaternion.setFromAxisAngle(EIX, k * 1.75); };
 
   b.fes();
-  return { retolPrecinte, portaT, la6, cos6, cos6b, carro, cables, piques, pinca, roda, RODA, INTERFON_T, raig, SIRENES, botons, RETOLS, passa, agulles, registre, REGISTRE, quadre, nivells, paper, NIVELLS,
-    comportes, sortida, corrent, porta, LECTOR, guardes, obreEscotilla, precinte, ESCOTILLA };
+  return { retolPrecinte, portaT, la6, cos6, cos6b, carro, cables, piques, pinca, roda, RODA, INTERFON_T, raig, SIRENES, botons, passa, agulles, registre, REGISTRE, quadre, nivells, paper, NIVELLS,
+    comportes, sortida, corrent, porta, LECTOR, lector, guardes, obreEscotilla, precinte, ESCOTILLA };
 }

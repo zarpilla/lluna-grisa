@@ -3,12 +3,10 @@
  *   ?inici=poble|casa|cuina|tornada   comença més endavant; entrada|escola|hort|presa|moll|congost, a cada zona, i final, al pla final; acte2 antena i goma (l'escola), al segon acte (INICIS); aula, a dins de l'escola buida
  *   ?inici=bici, ?bici          al costat de la bicicleta, o amb la bicicleta allà on es comenci
  *   ?bot, ?bot=perdut           la juga sola (bot.ts)
- *   ?dbg                        mesures en pantalla, i [ i ] canvien l'aire
+ *   ?dbg                        mesures en pantalla, [ i ] canvien l'aire, i les tecles G i H
  *   tecla Q                     una pista: uns segons en gravat, amb el que es pot tocar en vermell i un cercle on s'ha d'anar (guio.pista)
- *   tecla G                     la cuina i el carrer acabats, o les caixes grises
- *   tecla V, ?estil=refugi, tinta o gravat   els estils de dibuix (dibuix.ts); Maj+V, enrere
- *   tecla T                     trenca la finestra de la cuina i l'aire s'escapa (cuina-dibuix.ts); una altra T, la torna a posar
- *   tecla H, ?casc              l'Iri realista amb el vestit i el casc, o amb la caçadora; ?iri=vella, el model d'abans (als estils de dibuix, sempre)
+ *   tecla G (amb ?dbg)          la cuina i el carrer acabats, o les caixes grises
+ *   tecla H (amb ?dbg), ?casc   l'Iri realista amb el vestit i el casc, o amb la caçadora; ?iri=vella, el model d'abans
  *   ?inici=negada, negada-barca, negada-rem, negada-boia, negada-dins   la part 3, la vall negada (negada.ts)
  *   tecla L                     a la part 3, el llum del casc
  *   ?vol, ?inici=vol            prova de vol: es pilota la Guarda 3 per les balises, amb l'estabilitzador (vol.ts)
@@ -34,7 +32,8 @@ import { AIRE, Guio, type Accio, type Pista } from './guio';
 import { CASA, NAU, POBLE, SOLC } from './mides';
 import { Veus, T } from './veus';
 import { esperaTitol, partSeguent, passaA, vesA } from './part';
-import { So } from './so';
+import { So, type Terra } from './so';
+import { alCami } from './cami';
 import { Musica, type Ambient } from './musica';
 import { Bot } from './bot';
 import { desa, desaTemps, esborra, esborraPresa, llegeix, llegeixVol, posaZona, zonaDesada } from './desa';
@@ -50,7 +49,7 @@ import { aEscola, GIR_ESCOLA } from './escola';
 import { Quadre, Resolucio } from './quadre';
 import { Cami } from './cami-joc';
 import { Desguas, ESCALA_PORTA } from './desguas';
-import { Buidatge } from './buidatge';
+import { Buidatge, foraDeLaPila } from './buidatge';
 import { costatLlac, mascaraRiuada } from './riuada';
 import { GIR_PRESA, dePresa } from './vall';
 import { IriReal } from './iri-real';
@@ -58,12 +57,13 @@ import { VetReal } from './vet-real';
 import { ProvaVol, type Balisa } from './vol';
 import { INICI_VOLTA, RUTA_VOLTA, Volta } from './volta';
 import { Congost, SURT_CABAL } from './congost';
-import { Dibuix, ESTILS, type Estil } from './dibuix';
+import { Dibuix } from './dibuix';
 import { textures } from './textures';
 import { Recordatori } from './recordatori';
-import { acabaDeReprendre, cancella, despres, tempsJoc } from './temps';
+import { acabaDeReprendre, despres, tempsJoc } from './temps';
 import { opcions } from './opcions';
 import { escalfa } from './escalfa';
+import { pecesLlestes } from './peces';
 import { alliberaRatoli, posaControls } from './pausa';
 import { Mirada } from './mirada';
 import { comencaDeNou } from './partides';
@@ -80,7 +80,7 @@ const VOLTA = INICI === 'negada-vol', VOL = INICI === 'vol' || VOLTA;
 const DESA = (!Q.get('inici') || P3) && !Q.has('bot') && !VOL;
 if (Q.has('nou')) esborra();
 const PARTIDA = DESA ? llegeix() : null;
-if (P3 && PARTIDA) { PARTIDA.fase = 'negada-inici'; delete PARTIDA.p3; PARTIDA.iri.pos = [aEscola(-0.5, 4.35, 0.5).x, aEscola(-0.5, 4.35, 0.5).y, aEscola(-0.5, 4.35, 0.5).z]; desa(PARTIDA); }      // (1651) desada ja: el senyal de sessionStorage només val un cop, i un F5 o una partida guardada al pròleg tornarien a la fugida
+if (PARTIDA && (P3 || PARTIDA.fase === 'negada-inici')) { PARTIDA.fase = 'negada-inici'; delete PARTIDA.p3; PARTIDA.iri.pos = [aEscola(-0.5, 4.35, 0.5).x, aEscola(-0.5, 4.35, 0.5).y, aEscola(-0.5, 4.35, 0.5).z]; desa(PARTIDA); }      // (1651) desada ja: el senyal de sessionStorage només val un cop, i un F5 o una partida guardada al pròleg tornarien a la fugida
 const el = (id: string) => document.getElementById(id)!;
 const C = (s: string) => new THREE.Color(s);
 const GRIS: Paleta = {
@@ -118,7 +118,7 @@ async function main() {
   const zonaIni = INICI ? INICIS[INICI] : undefined;
   const surtPresa = PARTIDA?.fase === 'acte4-inici';           // acaba de sortir de la presa per la caseta (presa/main.ts)
   if (surtPresa) { const p = aPresa(-20.7, 23.3, 3.8); PARTIDA!.iri = { pos: [p.x, p.y, p.z], rumb: GIR_PRESA }; }
-  const on = PARTIDA ? new THREE.Vector3(...PARTIDA.iri.pos).add(new THREE.Vector3(0, 0.05, 0)) : zonaIni ? new THREE.Vector3(zonaIni[0], 0, zonaIni[1]) : INICI === 'poble' ? new THREE.Vector3(POBLE.x - 8, 0, POBLE.z + 22) : INICI === 'casa' ? new THREE.Vector3(CASA.x + 1, 0, CASA.z + 6) : INICI === 'cuina' ? new THREE.Vector3(CASA.x - 0.3, 0, CASA.z + 1.6) : INICI === 'tornada' ? new THREE.Vector3(NAU.x, 0, NAU.z - 24) : new THREE.Vector3(NAU.x + 3.5, 0, NAU.z + 7);
+  const on = PARTIDA ? foraDeLaPila(new THREE.Vector3(...PARTIDA.iri.pos)).add(new THREE.Vector3(0, 0.05, 0)) : zonaIni ? new THREE.Vector3(zonaIni[0], 0, zonaIni[1]) : INICI === 'poble' ? new THREE.Vector3(POBLE.x - 8, 0, POBLE.z + 22) : INICI === 'casa' ? new THREE.Vector3(CASA.x + 1, 0, CASA.z + 6) : INICI === 'cuina' ? new THREE.Vector3(CASA.x - 0.3, 0, CASA.z + 1.6) : INICI === 'tornada' ? new THREE.Vector3(NAU.x, 0, NAU.z - 24) : new THREE.Vector3(NAU.x + 3.5, 0, NAU.z + 7);
   camera.position.set(on.x, 80, on.z); textures.posa(on);          // el que hi ha a prop, ja sencer (1384)
   while (true) {
     ter.actualitza(camera.position, on);
@@ -128,7 +128,7 @@ async function main() {
   if (!PARTIDA) on.y = INICI && INICI in DALT ? DALT[INICI] : INICI === 'cuina' ? CASA.y + 0.02 : ter.alcada(on.x, on.z) + 0.3;
   const lloc = await feLloc(scene, fisica, (x, z) => ter.alcada(x, z));
   feEscala(fora);
-  const vet = Q.get('qui') === 'vet', real = !Q.has('estil') && Q.get('iri') !== 'vella', bruna = new Bruna(fisica, vet ? 'vet' : real ? 'iri-real' : 'iri'); await bruna.inicia(scene, on); bruna.rumb = PARTIDA ? PARTIDA.iri.rumb : Math.PI + (zonaIni?.[2] ?? 0);
+  const vet = Q.get('qui') === 'vet', real = Q.get('iri') !== 'vella', bruna = new Bruna(fisica, vet ? 'vet' : real ? 'iri-real' : 'iri'); await bruna.inicia(scene, on); bruna.rumb = PARTIDA ? PARTIDA.iri.rumb : Math.PI + (zonaIni?.[2] ?? 0);
   const iri = real && !vet ? new IriReal() : null; if (iri) { iri.casc = Q.has('casc'); await iri.inicia(bruna, atm, renderer); } else if (vet) await new VetReal().inicia(bruna, atm, renderer);
   if (iri?.matVestit) void lloc.posaVestit(iri.matVestit);
   roques.actualitza(bruna.pos); fisica.step();
@@ -136,7 +136,7 @@ async function main() {
   const carrer = new Carrer(fora, atm, lloc, renderer); await carrer.inicia();
   const zones = new Zones(fora, carrer.acabat, lloc, fisica, renderer, atm); await zones.inicia((x, z) => ter.alcada(x, z), ter.material.colorNode, cami); lloc.nau.obj = zones.llavor;      // (la que s'enlaira a l'acte 4)
   const bici = new Bici(fisica, bruna); await zones.feBici(bici); fisica.step();
-  if (PARTIDA) bici.aparca(new THREE.Vector3(...PARTIDA.bici.pos), PARTIDA.bici.rumb); else if (Q.has('bici')) bici.aparca(on.clone().add(new THREE.Vector3(1.1, 0, -0.6)), bruna.rumb); else bici.aparca(new THREE.Vector3(CASA.x + 2.75, CASA.y, CASA.z + 4.02), Math.PI / 2);
+  if (PARTIDA) bici.aparca(foraDeLaPila(new THREE.Vector3(...PARTIDA.bici.pos)), PARTIDA.bici.rumb); else if (Q.has('bici')) bici.aparca(on.clone().add(new THREE.Vector3(1.1, 0, -0.6)), bruna.rumb); else bici.aparca(new THREE.Vector3(CASA.x + 2.75, CASA.y, CASA.z + 4.02), Math.PI / 2);
   // l'aigua que surt: per la purga de l'antena, darrere la presa, i pel dipòsit de la nau, falda avall
   zones.antena.raig = feFil([[5.62, 23.82], [6.1, 23.75], [6.6, 23.5], [7.1, 22.9], [7.6, 21.9], [8.1, 20.4], [8.6, 18.2], [9.2, 14.5], [9.7, 10]].map(([d, y]) => { const p = aPresa(37.7, y, -d); return { x: p.x, y: p.y, z: p.z, w: 0.1 }; }), atm, 0.03);
   const aNau = (l: number, k: number) => ({ x: NAU.x + l * Math.cos(SOLC.gir) + k * Math.sin(SOLC.gir), z: NAU.z - l * Math.sin(SOLC.gir) + k * Math.cos(SOLC.gir) }), terra = (l: number, k: number) => { const q = aNau(l, k); return { ...q, y: ter.alcada(q.x, q.z) }; };
@@ -153,8 +153,7 @@ async function main() {
   const buidatge = new Buidatge(fora, ter.alcada.bind(ter));
   const riuada = feAigua(ter, atm, { x: 0, z: 0, mida: ter.info.aigua?.mida ?? 1536, mascara: mascaraRiuada }, estela); riuada.visible = false; fora.add(riuada);      // l'acte 4: l'aigua surt del llac
   estela.malla = feAigua(ter, atm, { x: 0, z: 0, mida: 0, mascara: mascaraRiuada }, estela, true); estela.malla.visible = false; fora.add(estela.malla); estela.posa(barca, () => atm.aigua.value as number, fora);      // l'aigua de prop de la barca, amb ones
-  const dibuix = new Dibuix(renderer, scene, camera, fora, atm, ter, carrer, cuina, zones); const estil = Q.get('estil'); if (estil) { if (estil in ESTILS) dibuix.estil = estil as Estil; await dibuix.posa(true); }
-  const cartell = document.createElement('div'); cartell.style.cssText = 'position:fixed;top:16px;left:50%;transform:translateX(-50%);padding:6px 16px;background:#1b1a1ecc;color:#fff;font:600 18px system-ui;border-radius:6px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:9'; document.body.append(cartell); let cartellFi = 0;
+  const dibuix = new Dibuix(renderer, scene, camera, fora, atm, ter, carrer, cuina, zones);
   const senyal = document.createElement('div'); senyal.style.cssText = 'position:fixed;left:50%;top:69%;transform:translateX(-50%);padding:4px 12px;background:#0b0d10a0;color:#cfe7ff;font:600 16px system-ui;letter-spacing:.08em;border-radius:6px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:9'; document.body.append(senyal);      // la ràdio del plat (1545)
   let congost: Congost | null = null; if (VOLTA) { const c = congost = new Congost(fora, fisica); await c.carrega(); if (Q.get('congost') !== 'caixes') await c.acaba(ter.material); }      // (abans de compilar, que si no fa una estrebada quan surt cada peça)
   el('estat').textContent = T.ui.compilant;
@@ -162,21 +161,27 @@ async function main() {
   // també el que ara és amagat (els llums de la nau, la bici muntada, l'escala...): si no, es compila el primer cop que surt i fa una estrebada (1467)
   { const amagats: THREE.Object3D[] = []; scene.traverse((o) => { if (!o.visible) { amagats.push(o); o.visible = true; } });
     try { await renderer.compileAsync(scene, camera); } finally { for (const o of amagats) o.visible = false; } }
-  if (!estil) await dibuix.prepara();
-  const quadre = new Quadre(renderer, scene, camera, Q.get('vores')); if (!estil) await escalfa(renderer, scene, ...(['cuina', 'taller', 'fora'] as const).map((z) => () => { cuina.actualitza(z); carrer.actualitza(cuina.acabat); zones.actualitza(cuina.acabat); quadre.pinta(); }), () => quadre.prepara(), () => quadre.pinta());      // (1635) la roba de l'Iri té un material a cada lloc
+  await dibuix.prepara();
+  const quadre = new Quadre(renderer, scene, camera, Q.get('vores')); await escalfa(renderer, scene, ...(['cuina', 'taller', 'fora'] as const).map((z) => () => { cuina.actualitza(z); carrer.actualitza(cuina.acabat); zones.actualitza(cuina.acabat); quadre.pinta(); }), () => quadre.prepara(), () => quadre.pinta());      // (1635) la roba de l'Iri té un material a cada lloc
 
   const veus = new Veus(), so = new So();
   // ---- Comença amb un clic: cal per al ratolí i per al so ----
   const ambBot = Q.has('bot');
   // la portada (1368): amb partida desada, «Continua» i «Partida nova»; un clic a qualsevol altre lloc també continua
   // (1551) si ve d'una altra part, la targeta d'aquella part, sense «Partida nova»; i de la presa, sense clic: continua sola
+  // «Partida nova» pregunta abans (només hi és si ja n'hi ha una de començada); mentre pregunta, un clic a fora no fa continuar. El «No», a la dreta: un doble clic no ho confirma
+  const portadaTria = (pregunta = false): void => {
+    const P = T.partides, estat = el('estat'), b = (text: string, fes?: () => void, classe = '') => { const x = document.createElement('button'); x.type = 'button'; x.textContent = text; x.className = classe; if (fes) { x.addEventListener('pointerdown', (ev) => ev.stopPropagation()); x.addEventListener('click', fes); } return x; };
+    el('portada').onpointerdown = pregunta ? (ev) => ev.stopPropagation() : null;
+    if (!pregunta) { estat.replaceChildren(b(T.ui.continua), b(T.ui.nova, () => portadaTria(true), 'secundari')); return; }
+    const p = document.createElement('p'), no = b(P.noNova, () => portadaTria()); p.textContent = P.segurPortada; estat.replaceChildren(p, b(P.siNova, comencaDeNou, 'secundari'), no); no.focus();
+  };
   const PART = document.documentElement.dataset.part, sola = !!PART;      // (1619) d'una altra part, sempre sense clic (també de l'epíleg al pla final de la vall: 1572)
   if (PART) { el('estat').textContent = ''; await esperaTitol(); }
   else if (PARTIDA) {
-    el('estat').innerHTML = `<button>${T.ui.continua}</button><button class="secundari" id="nova">${T.ui.nova}</button>`;
-    el('nova').addEventListener('pointerdown', (ev) => { ev.stopPropagation(); comencaDeNou(); });
+    portadaTria();
   } else el('estat').textContent = T.ui.clica;
-  const deNou = (ev: KeyboardEvent) => { if (ev.code === 'KeyN' && PARTIDA) comencaDeNou(); }; window.addEventListener('keydown', deNou);
+  const deNou = (ev: KeyboardEvent) => { if (!PARTIDA || PART || ev.repeat) return; if (ev.code === 'KeyN') portadaTria(true); else if (ev.code === 'Escape' && el('estat').querySelector('p')) portadaTria(); }; window.addEventListener('keydown', deNou);
   if (!ambBot && !Q.has('auto') && !sola) await new Promise<void>((r) => window.addEventListener('pointerdown', () => r(), { once: true }));
   const musica = new Musica(); if (!Q.has('sensemusica')) musica.engega();
   so.engega(); if (!ambBot && !Q.has('auto') && !sola) void renderer.domElement.requestPointerLock();
@@ -185,7 +190,7 @@ async function main() {
   let surt = Infinity;          // el fos d'entrada (#foscor: 0,4 s + 3 s): sense rètols damunt del negre (1381)
   const guio = new Guio(lloc, veus, so, atm, bruna, zones.antena, bici, barca, zones.escola, zones.racons, desguas, buidatge, INICI === 'aula' ? 'goma' : INICI, PARTIDA);
   if (iri) guio.vestit = (casc) => iri.posa(casc);
-  guio.escena = scene; guio.mon = fisica; await guio.preparaPassada(); riuadaAra = () => guio.riuada; guio.dinsLlac = (x, z) => ter.esLlac(x, z);
+  guio.escena = scene; guio.mon = fisica; await guio.preparaPassada(); await guio.preparaPersecucio(); riuadaAra = () => guio.riuada; guio.dinsLlac = (x, z) => ter.esLlac(x, z); guio.estela = estela;
   guio.solid = (p, m, gir) => { fisica.createCollider(RAPIER.ColliderDesc.cuboid(m[0], m[1], m[2]).setTranslation(p.x, p.y, p.z).setRotation(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), gir)).setFriction(0.8)); };
   if (INICI === 'aula') { zones.escola.aigua = 0; zones.escola.alsHorts = 1; zones.escola.obre(); }
 
@@ -196,7 +201,16 @@ async function main() {
   await zones.feMoto(moto);
   if (Q.has('moto')) moto.aparca(on.clone().add(new THREE.Vector3(Math.cos(bruna.rumb) * 1.5, 0, -Math.sin(bruna.rumb) * 1.5)), bruna.rumb);
   // la prova de vol: la guarda surt de davant de la presa, i la ruta passa pel poble, la nau, l'aigua, la presa i el congost (cap a Cabal)
+  /** (1920) Què trepitja: l'aigua si n'hi ha, la fusta de dins i dels molls, la pedra de la plaça, els graons i la presa, el camí o l'herba. */
+  const trepitja = (dins: boolean): Terra => {
+    const p = bruna.pos, h = ter.alcada(p.x, p.z), aigua = atm.aigua.value as number; if (guio.p3?.pas === 'dins') return 'metall'; if (dins) return 'fusta';
+    if ((ter.esLlac(p.x, p.z) || (guio.riuada && costatLlac(p.x, p.z))) && p.y < aigua + 0.03 && h < aigua) return 'aigua';
+    if (bruna.estat === 'graons' || Math.hypot(p.x - POBLE.x, p.z - POBLE.z) < 17) return 'pedra';
+    if (p.y - h > 0.35) return p.x > 150 ? 'pedra' : 'fusta';
+    return alCami(p.x, p.z) < 1.5 ? 'cami' : 'herba';
+  };
   const superficie = (x: number, z: number) => { const h = ter.alcada(x, z); return ter.esLlac(x, z) || (guio.riuada && costatLlac(x, z)) ? Math.max(h, atm.aigua.value as number) : h; };
+  guio.superficie = superficie; if (guio.persec) guio.persec.superficie = superficie;
   const RUTA: Balisa[] = [[aEscola(0, 0, 0), 16], [new THREE.Vector3(NAU.x, 0, NAU.z), 14], [aPresa(0, 0, 40), 6], [aPresa(0, 0, -30), 10], [new THREE.Vector3(318, 0, -330), 18], [new THREE.Vector3(372, 0, -412), 25]].map(([p, alt]) => ({ x: (p as THREE.Vector3).x, z: (p as THREE.Vector3).z, alt: alt as number }));
   const vol = VOL ? new ProvaVol(scene, fisica, superficie, (x, z) => (x > 300 && z < -330 ? 640 : 560), VOLTA ? RUTA_VOLTA : RUTA, T.vol, so, !VOLTA, corredor) : null;
   // (1637) el vol surt de Cabal, a dos quilòmetres: la vall ja és feta; ara, els trossos d'allà
@@ -215,27 +229,27 @@ async function main() {
   const bot = ambBot ? new Bot(bruna, guio, veus, Q.get('bot') === 'perdut', toca) : null;
   // (2026-12-24) si fa estona que no avança i és lluny d'on ha d'anar, la Vet (o l'Iri) li recorda el pla (recordatori.ts)
   const recorda = !vol && !bot ? new Recordatori({
-    acte: () => guio.acte, fita: () => guio.fita, objectiu: () => guio.pista(zonaAra), pos: () => bruna.pos, vet: () => guio.vetSent,
+    acte: () => guio.acte, fita: () => guio.fita, objectiu: () => guio.pista(zonaAra), pos: () => bruna.pos, vet: () => guio.vetSent, versio: (id) => guio.recordatori(id),
     ocupat: () => !!(guio.intro || guio.vista || guio.negre || guio.finalT >= 0 || guio.acabat || guio.aDins || pista || canviant || document.body.classList.contains('targeta')),
   }, veus, DESA) : null;
 
   // ---- Les pistes ----
-  const ONS = el('on'), PISTA = 9; let pista: { p: Pista; fi: number; abans: { actiu: boolean; estil: Estil } } | null = null, canviant = false;
-  /** El canvi d'estil, tapat amb un full de paper que entra i surt fos (si fos de cop, faria pampallugues). */
+  const ONS = el('on'), PISTA = 9; let pista: { p: Pista; fi: number } | null = null, canviant = false;
+  /** El pas al gravat i la tornada, tapat amb un full de paper que entra i surt fos (si fos de cop, faria pampallugues). */
   const paper = async (fes: () => Promise<void>) => { const p = el('paper'); p.classList.add('hi'); await new Promise((r) => setTimeout(r, 150)); await fes(); requestAnimationFrame(() => requestAnimationFrame(() => p.classList.remove('hi'))); };
   const tancaPista = async () => {
-    if (!pista || canviant) return; canviant = true; const { abans } = pista; pista = null; el('pista').classList.remove('hi'); ONS.classList.remove('hi');
-    await paper(async () => { dibuix.pista.value = 0; dibuix.estil = abans.estil; await dibuix.posa(abans.actiu); }); canviant = false;
+    if (!pista || canviant) return; canviant = true; pista = null; el('pista').classList.remove('hi'); ONS.classList.remove('hi');
+    await paper(() => dibuix.posa(false)); canviant = false;
   };
   const demanaPista = async () => {
     if (pista) return tancaPista();
     const p = guio.pista(zonaAra); if (!p || canviant) return; canviant = true; recorda?.activitat();
-    const abans = { actiu: dibuix.actiu, estil: dibuix.estil }; await paper(async () => { dibuix.estil = 'gravat'; await dibuix.posa(true); dibuix.pista.value = 1; });
-    pista = { p, fi: tempsJoc() + PISTA * 1000, abans }; canviant = false;
+    await paper(() => dibuix.posa(true));
+    pista = { p, fi: tempsJoc() + PISTA * 1000 }; canviant = false;
   };
   /** Cada fotograma: el que es pot tocar ara i on cau l'objectiu a la pantalla (si no s'hi veu, una fletxa a la vora). */
   const pintaPista = () => {
-    if (!pista) return; if (guio.finalT >= 0 || tempsJoc() > pista.fi) { void tancaPista(); return; }
+    if (!pista) return; if (guio.finalT >= 0 || guio.negre || guio.aDins || tempsJoc() > pista.fi) { void tancaPista(); return; }
     pista.p = guio.pista(zonaAra) ?? pista.p; const { text, on, tub } = pista.p;
     dibuix.pistaTub.value = tub ? 1 : 0; dibuix.marca(guio.accions.filter((a) => a.zona === zonaAra && a.si()).map((a) => a.caixa), bruna.pos);
     const t = el('pista'); if (t.dataset.s !== text) { t.dataset.s = text; t.textContent = T.pistes[text]; } t.classList.add('hi');
@@ -257,7 +271,7 @@ async function main() {
     // (1556) mai a sobre del requadre de la pista: si hi cau, just a sota (la fletxa apunta on apuntava)
     const angle = Math.atan2(y, x); { const r = t.getBoundingClientRect(), sx = W / 2 + x, sy = H / 2 + y; if (r.width && sx > r.left - 50 && sx < r.right + 50 && sy < r.bottom + 50 && sy > r.top - 50) y = r.bottom + 52 - H / 2; }
     ONS.classList.toggle('fora', fora); ONS.style.transform = `translate(${W / 2 + x}px, ${H / 2 + y}px)`; (ONS.querySelector('.fletxa') as SVGElement).style.transform = `rotate(${angle}rad)`;
-    const m = on.distanceTo(bruna.pos); ONS.querySelector('span')!.textContent = tapat ? T.ui.altraBanda : tapaIri ? T.ui.darrere : m > 12 ? `${Math.round(m / 5) * 5} m` : '';
+    const m = on.distanceTo(bruna.pos); ONS.querySelector('span')!.textContent = tapat ? T.ui.altraBanda : tapaIri && m <= 12 ? T.ui.darrere : m > 12 ? `${Math.round(m / 5) * 5} m` : '';
   };
 
   el('ajuda').innerHTML = guio.p3 ? T.ui.ajudaNegada : T.ui.ajuda;                                 // (a la part 3 no hi ha timbre, i cal la L: 1666)
@@ -268,15 +282,13 @@ async function main() {
     tecles.add(e.code); guio.activitat(); if (e.repeat) return;
     const n = /^(?:Digit|Numpad)([1-9])$/.exec(e.code); if (n) veus.numero(Number(n[1]));
     // E: si hi ha res a tocar, ho toca; si no, passa la línia
-    if (e.code === 'KeyE' && !((volta ? veus.comentant_ : veus.retoca(accio ? accio.id + ':' + accio.nom : null)) && (volta ? volta.toca() : toca())) && !veus.avanca()) { if (volta) volta.toca(); else toca(); }      // (1563) durant un comentari del que s'acaba de tocar, la E torna a tocar (girar la manovella)      // si algú parla, la E passa el text i prou; si no, toca el que hi ha a prop (1373)
+    if (e.code === 'KeyE' && !((volta ? veus.comentant_ : veus.retoca(accio ? accio.id + ':' + accio.nom : null)) && (volta ? volta.toca() : toca())) && !veus.avanca()) { if (volta) volta.toca(); else if (!veus.triant.length || veus.triant[0] === 'nose') toca(); }      // (triant, la E no fa res: el rètol no hi és)      // (1563) durant un comentari del que s'acaba de tocar, la E torna a tocar (girar la manovella)      // si algú parla, la E passa el text i prou; si no, toca el que hi ha a prop (1373)
     if (e.code === 'Space' && bici.muntada) so.timbre(); if (e.code === 'Space' && moto.salta()) so.to(110, 260, 0.25, 0.2);
     if (e.code === 'KeyQ') { if (volta) volta.demanaPista(); else void demanaPista(); }
     if (e.code === 'KeyL') guio.p3?.tecla();                                     // la part 3: el llum del casc
-    if (e.code === 'Escape' && pista) void tancaPista();                          // Esc surt de la pista i torna a l'estil d'abans (el realista)
-    if (e.code === 'KeyG') cuina.acabat = !cuina.acabat;                        // compara l'acabat amb les caixes grises
-    if (e.code === 'KeyV' && !pista && !canviant) void dibuix.seguent(e.shiftKey ? -1 : 1).then((n) => { cartell.textContent = n; cartell.style.opacity = '1'; cancella(cartellFi); cartellFi = despres(() => (cartell.style.opacity = '0'), 1800); });      // l'estil següent
-    if (e.code === 'KeyH' && iri) iri.posa(!iri.casc);                           // l'Iri realista: la caçadora, o el vestit amb casc
-    if (e.code === 'KeyT' && !pista && !canviant) void (async () => { if (!dibuix.actiu || dibuix.estil === 'gravat') { dibuix.estil = 'refugi'; await dibuix.posa(true); } const si = !dibuix.cuina.trencada; dibuix.cuina.trenca(si); if (si) so.finestra(); })();      // trenca la finestra de la cuina, o la torna a posar
+    if (e.code === 'Escape' && pista) void tancaPista();                          // Esc surt de la pista
+    if (DBG && e.code === 'KeyG') cuina.acabat = !cuina.acabat;                        // compara l'acabat amb les caixes grises
+    if (DBG && e.code === 'KeyH' && iri) iri.posa(!iri.casc);                           // l'Iri realista: la caçadora, o el vestit amb casc
     if (e.code === 'Enter') veus.avanca();
     if (volta && (e.code === 'KeyE' || e.code === 'Space' || e.code === 'Enter')) volta.credits.rapid = true;      // els crèdits, més de pressa
   });
@@ -297,14 +309,16 @@ async function main() {
   const resolucio = new Resolucio(renderer, quadre, [scene]); resolucio.fixa ||= Q.has('resfixa');
   const mesures = new Mesures(), mirada = new Mirada(renderer.domElement), rellotge = new THREE.Timer(), mira = bruna.pos.clone().setY(bruna.pos.y + 1.45);
   const tall = { pos: new THREE.Vector3(), mira: new THREE.Vector3() };
+  /** En acabar l'obertura, d'on ve la càmera: va del pla de prop a la del joc sense tallar. */
+  let recula: { t: number; pos: THREE.Vector3; a: THREE.Vector3; fov: number } | null = null;
   let frame = 0, yawTecles = yaw, yawFix = 0, fi = false, pitchCam = pitch, distCam = dist;
   // l'autosave: cada 2 s, i en sortir de la pàgina (F5, tancar la pestanya)
-  // (1542) mai una posició dins l'aigua: l'Iri, on era seca; i la bici, si s'ha quedat al llac, al seu costat
+  // (1542) mai una posició dins l'aigua: l'Iri, on era seca; i la bici, si s'ha quedat al llac, al seu costat (però si l'ha tapada la riuada, es queda on era: 1909, 1910)
   const aLAigua = (p: THREE.Vector3, marge: number) => (ter.esLlac(p.x, p.z) || (guio.riuada && costatLlac(p.x, p.z))) && ter.alcada(p.x, p.z) < (atm.aigua.value as number) - marge;
   let desatT = 0; const desaAra = () => {
     if (!DESA || fi) return; const f = guio.foto(); if (!f) return;
     if (aLAigua(bruna.pos, 0.3) && secaOn.lengthSq() > 0) f.iri.pos = [secaOn.x, secaOn.y, secaOn.z];
-    if (aLAigua(bici.pos, 0.05)) { const [x, y, z] = f.iri.pos; f.bici.pos = [x + 1.1, y, z - 0.6]; }
+    if (!guio.riuada && aLAigua(bici.pos, 0.05)) { const [x, y, z] = f.iri.pos; f.bici.pos = [x + 1.1, y, z - 0.6]; }
     desa(f);
   };
   addEventListener('pagehide', desaAra); document.addEventListener('visibilitychange', () => { if (document.hidden) desaAra(); });
@@ -329,6 +343,8 @@ async function main() {
   const posaFov = (f: number) => { if (Math.abs(camera.fov - f) > 0.01) { camera.fov = f; camera.near = f < 40 ? THREE.MathUtils.mapLinear(f, 40, 5, 0.1, 3) : 0.1; camera.updateProjectionMatrix(); } };
 
   const boira = atm.boiraFar.value as number; let llarg = false, eraMuntada = false, giraCam: number | null = null, anant = 0, aula = INICI === 'aula' ? 1 : 0, solBase = atm.sol.intensity, nit = false; const celBase = [new THREE.Color(), new THREE.Color()];
+  /** De l'aigua a un lloc sec, amb un fos: si no, l'Iri desapareixia d'un lloc i sortia a l'altre de cop. */
+  const rescata = (on: THREE.Vector3, posa = () => bruna.teletransporta(on)) => { if (guio.negre) return; guio.negre = true; despres(() => { posa(); molles.length = 0; despres(() => { guio.negre = false; }, 250); }, 500); };
   const premuda: { tecla: string; sentit: -1 | 0 | 1 } = { tecla: '', sentit: 0 };
   /** A l'escala del taller només es puja o es baixa: cap on va (1 amunt, -1 avall, 0 quieta), o null si no hi és. */
   const graons = (e: Entrada, yaw: number): -1 | 0 | 1 | null => {
@@ -338,13 +354,22 @@ async function main() {
     if (!hi) {
       if (u < 3.4 || u > 4.75 || d < -0.6 || d > 3.6) return null;
       const peu = h < 0.2 && nord > (oest ? 0.85 : 0.3),      // (cap a la dreta no hi ha res més que l'escala)
-         mig = h > (oest && nord < 0.85 ? 0.45 : 0.2) && h < 3.1 && d < 2.95, dalt = h > 3.1 && n > 0 && lloc.casa.trapa.mesh.rotation.z !== 0;      // (damunt del forat, cap on sigui: baixa, 1461)
+         mig = h > (oest && nord < 0.85 ? 0.45 : 0.2) && h < 3.1 && d < 2.95, dalt = h > 3.1 && n > 0 && (d < 3.05 || nord < -0.3) && lloc.casa.trapa.mesh.rotation.z !== 0;      // (damunt del forat, cap on sigui: baixa, 1461; a l'últim graó, que ja és el terrat, només si hi va: pujant amb la tecla premuda, tornava a baixar)
       if (!peu && !mig && !dalt) return null;
     }
     // mentre no canvia de tecles, continua cap al mateix lloc, encara que a mitja escala canviï la càmera
     const sentit = !hi && h > 3.1 ? -1 : d < 0.6 && oest && nord < 0.85 ? -1 : nord > 0.3 ? 1 : nord < -0.3 || n > 0 && d < 0.6 ? -1 : 0, tecla = `${e.x},${e.z}`;      // (a baix de tot, cap als costats també en surt)
     if (!hi || bot || tecla !== premuda.tecla || !n) { premuda.tecla = tecla; premuda.sentit = sentit; }
     return premuda.sentit;
+  };
+
+  /** Si empeny una estona cap al forat de la trapa pel costat o per darrere (lloc.ts hi posa barana), fa la volta fins a dalt de l'escala, i d'allà baixa. */
+  let foratT = 0;
+  const voltaForat = (dt: number, e: Entrada, yaw: number) => {
+    const u = bruna.pos.x - CASA.x, v = bruna.pos.z - CASA.z, n = Math.hypot(e.x, e.z) || 1, est = (e.x * Math.cos(yaw) - e.z * Math.sin(yaw)) / n, nord = (e.z * Math.cos(yaw) + e.x * Math.sin(yaw)) / n;
+    const costat = u > 2.9 && u < 3.25 && v > -2.5 && v < 0.5 && est > 0.8, sud = v > 0.55 && v < 0.95 && u > 3.2 && u < 4.9 && nord > 0.8;
+    foratT = !bot && bruna.estat === 'terra' && bruna.pos.y > CASA.y + 3.1 && lloc.casa.trapa.mesh.rotation.z !== 0 && (costat || sud) ? foratT + dt : 0; if (foratT < 0.35) return; foratT = 0;
+    const per = [...(sud ? [[2.85, 0.95]] : []), ...(v > -1 ? [[2.85, -1.2]] : []), [2.85, -3.15], [4.0, -3.15], [4.1, -2.7]], va = (i: number) => { if (i < per.length) bruna.vesI(new THREE.Vector3(CASA.x + per[i][0], bruna.pos.y, CASA.z + per[i][1]), () => va(i + 1)); }; va(0);
   };
 
   /** L'escala de la porta de la presa (desguas.ts): s'hi entra pels dos caps, i es puja o es baixa segons on van les tecles. */
@@ -363,7 +388,8 @@ async function main() {
     return premuda.sentit;
   };
 
-  if (!estil) await escalfa(renderer, scene, () => quadre.prepara(), () => quadre.pinta());      // (el que s'ha afegit després del clic: la guarda del vol, la barca… Per a totes dues vores: si no, estrebada quan la qualitat s'adapta)
+  await pecesLlestes(); await dibuix.prepara();      // (altre cop, amb el que és només de la part 3: la primera pista hi feia una estrebada de 2 s)
+  await escalfa(renderer, scene, () => quadre.prepara(), () => quadre.pinta());      // (el que s'ha afegit després del clic: la guarda del vol, la barca… Per a totes dues vores: si no, estrebada quan la qualitat s'adapta)
   if (iri) iri.posa(iri.casc);                                                                     // (escalfa torna a deixar-ho tot com era abans; si el guió li ha posat el vestit mentrestant, el desfeia: 1655)
   el('portada').remove(); let bons = 0; const obrim = performance.now() + 3000; surt = tempsJoc() + 5400; rellotge.update();
   renderer.setAnimationLoop(() => {
@@ -380,8 +406,9 @@ async function main() {
 
     const t = (...c: string[]) => (c.some((x) => tecles.has(x)) ? 1 : 0);
     let e: Entrada = { z: t('KeyW', 'ArrowUp') - t('KeyS', 'ArrowDown'), x: t('KeyD', 'ArrowRight') - t('KeyA', 'ArrowLeft'), esprint: false, camina: bloqMaj === !!t('ShiftLeft', 'ShiftRight') };   // camina; amb Maj, corre. Amb BloqMaj, al revés
-    if (guio.finalT >= 0 || guio.vista || guio.aDins || guio.intro || guio.negre && guio.p3) e = { x: 0, z: 0, esprint: false, camina: true };
-    if (guio.camaNau) { guio.camaNau = false; yaw = Math.atan2(bruna.pos.x - NAU.x, bruna.pos.z - NAU.z); pitch = -0.3; }
+    if (guio.finalT >= 0 || guio.vista || guio.parada || guio.aDins || guio.intro || guio.negre && guio.p3) e = { x: 0, z: 0, esprint: false, camina: true };
+    if (guio.camaNau) { guio.camaNau = false; recula = { t: 0, pos: camera.position.clone(), a: camera.position.clone().add(camera.getWorldDirection(new THREE.Vector3()).multiplyScalar(4.7)), fov: camera.fov }; yaw = Math.atan2(bruna.pos.x - NAU.x, bruna.pos.z - NAU.z); pitch = -0.3; }
+    if (guio.camaA) { yaw = Math.atan2(bruna.pos.x - guio.camaA.x, bruna.pos.z - guio.camaA.z); pitch = 0.02; guio.camaA = null; }
     if (guio.camFixa) { const k = guio.camFixa; yaw = Math.atan2(k.pos.x - k.a.x, k.pos.z - k.a.z); }      // (la cambra de bombes: les tecles van com la càmera)
     // a dins, la càmera no es mou: el rumb de les tecles es guarda mentre es premen, perquè un canvi d'habitació no les giri
     if (dins) { const k = CAMERES[z as 'cuina']; yawFix = Math.atan2(k.pos.x - k.mira.x, k.pos.z - k.mira.z); }
@@ -398,14 +425,14 @@ async function main() {
       vol.pas(dt, { endavant: (t('KeyW', 'ArrowUp') - t('KeyS', 'ArrowDown')) * lent, costat: t('KeyD', 'ArrowRight') - t('KeyA', 'ArrowLeft'), amunt: t('Space') - t('KeyC'), fons: lent === 1 && !!t('ShiftLeft', 'ShiftRight') }, yaw); volta?.pas(dt);
       if (vol.guarda.vel.length() > 3 && tempsJoc() - ratoliT > 1500) yaw += Math.atan2(Math.sin(vol.guarda.rumb + Math.PI - yaw), Math.cos(vol.guarda.rumb + Math.PI - yaw)) * Math.min(1, dt * 0.8);
       bruna.teletransporta(vol.guarda.pos); bruna.grup.visible = false;
-      if (volta) { const k = volta.accio, A = el('accio'); A.classList.toggle('hi', !!k && (!veus.parlant || veus.comentant_) && !veus.triant.length && tempsJoc() > surt); if (k && A.dataset.s !== k) { A.dataset.s = k; A.innerHTML = `<kbd>E</kbd> ${T.accions[k]}`; } }
-      so.ambient(dt, { vent: 0.3 + Math.min(1, vol.guarda.vel.length() / 30), dins: false, bomba: 0, radio: 0, aigua: 0, motor: vol.guarda.apagada ? vol.guarda.motor : 0.4 + vol.guarda.motor * 1.4, passes: 0 });
+      if (volta) { const k = volta.accio, A = el('accio'); A.classList.toggle('hi', !!k && !veus.tapaAccio && !veus.triant.length && tempsJoc() > surt); if (k && A.dataset.s !== k) { A.dataset.s = k; A.innerHTML = `<kbd>E</kbd> ${T.accions[k]}`; } }
+      so.ambient(dt, { vent: 0.3 + Math.min(1, vol.guarda.vel.length() / 30), dins: false, bomba: 0, radio: 0, aigua: 0, motor: vol.guarda.apagada ? vol.guarda.motor : 0.4 + vol.guarda.motor * 1.4 });
     } else {
     const abans = bruna.pos.clone();
     bruna.quietaFixa = veus.parlant || veus.triant.length > 0;   // durant les converses, sense variants de quieta
     const aPeu = !bici.muntada && !barca.muntada && !moto.muntada;
-    let g = guio.finalT < 0 && aPeu ? graonsPorta(e, yawE) : null;
-    if (g === null && guio.finalT < 0 && aPeu) { g = graons(e, yawE); if (g !== null) escalaAra = GRAONS; }
+    let g = guio.finalT < 0 && aPeu && !bruna.anant ? graonsPorta(e, yawE) : null;
+    if (g === null && guio.finalT < 0 && aPeu && !bruna.anant) {      /* (si ja va cap a una cosa, l'escala no l'atura a mig camí) */ g = graons(e, yawE); if (g !== null) escalaAra = GRAONS; else voltaForat(dt, e, yawE); }
     // (1537) en pujar a la barca, la càmera va a l'aigua, a l'altra banda de la barca: des d'on era l'Iri (una teulada, un moll) quedava darrere la vora
     // (1617) pujant-hi a tocar de l'escola, la càmera sempre al cantó del llac, mirant la barca i la paret: si l'Iri ja era dins de la barca el primer
     // fotograma, la càmera es quedava on era, damunt de la teulada, i la teulada tapava la barca
@@ -415,7 +442,8 @@ async function main() {
     else if (barca.muntada && !eraMuntada && Math.hypot(barca.pos.x - bruna.pos.x, barca.pos.z - bruna.pos.z) > 0.3) { giraCam = Math.atan2(barca.pos.x - bruna.pos.x, barca.pos.z - bruna.pos.z); pitch = -0.22; if (guio.negre) yaw = giraCam; }      // (a peu, hi gira a poc a poc: es veu com hi puja)
     eraMuntada = barca.muntada;
     barca.pas(dt, barca.muntada ? e : null, yawE); if (barca.cop) so.rem(barca.cop);
-    if (barca.muntada) {
+    if (guio.salto) { /* és a dins de la Llavor, o quieta a la teulada: la posa salt.ts */ if (!guio.salto.dins) bruna.pas(dt, e, yawE); }
+    else if (barca.muntada) {
       // als rems va d'esquena a proa: si no es toca el ratolí, la càmera es posa a popa, de cara a ella
       if (barca.v > 0.8 && tempsJoc() - ratoliT > 1500) yaw += Math.atan2(Math.sin(barca.rumb + Math.PI - yaw), Math.cos(barca.rumb + Math.PI - yaw)) * Math.min(1, dt * 0.6);
     } else if (moto.muntada) {
@@ -440,12 +468,12 @@ async function main() {
     }
     // si tot i així l'aigua la cobreix (un forat, una roca), torna on era seca (1466)
     if (!dins && !barca.muntada && !moto.muntada && !guio.amagada && !guio.vista && guio.finalT < 0) { const aig = (ter.esLlac(bruna.pos.x, bruna.pos.z) || (guio.riuada && costatLlac(bruna.pos.x, bruna.pos.z))) && bruna.pos.y < (atm.aigua.value as number) - 1.1;
-      if (!aig) { submergida = 0; if (bruna.pos.y > (atm.aigua.value as number) + 0.3 || !ter.esLlac(bruna.pos.x, bruna.pos.z)) secaOn.copy(bruna.pos); } else if ((submergida += dt) > 2 && secaOn.lengthSq() > 0) { submergida = 0; bruna.teletransporta(secaOn.clone().setY(Math.max(secaOn.y, superficie(secaOn.x, secaOn.z)) + 0.2)); } }
+      if (!aig) { submergida = 0; if (bruna.pos.y > (atm.aigua.value as number) + 0.3 || !ter.esLlac(bruna.pos.x, bruna.pos.z)) secaOn.copy(bruna.pos); } else if ((submergida += dt) > 2 && secaOn.lengthSq() > 0) { submergida = 0; rescata(secaOn.clone().setY(Math.max(secaOn.y, superficie(secaOn.x, secaOn.z)) + 0.2)); } }
     // (1654) la vall negada: si cau de la teulada de l'escola o de la boia, l'aigua no la cobreix prou per a la regla de dalt i quedava clavada; torna a dalt.
     // També val per a una partida desada a l'aigua
     { const p3 = guio.p3, b = bruna.pos; if (!p3 || dins || barca.muntada || moto.muntada || guio.vista || guio.negre || b.y > aiguaAra - 0.4 || aiguaAra - ter.alcada(b.x, b.z) < 1.2) caiguda = 0;
       else if ((caiguda += dt) > 1.2) { caiguda = 0; const { TEULADA: t, BOIA: o } = p3.punts, on = b.distanceTo(t) < b.distanceTo(o) ? t.clone().setY(t.y + 0.23) : o.clone().setY(aiguaAra + 0.45);
-        if (Math.hypot(b.x - on.x, b.z - on.z) < 40) { bruna.teletransporta(on); abans.copy(on); molles.length = 0; } } }
+        if (Math.hypot(b.x - on.x, b.z - on.z) < 40) rescata(on); } }
     if (!dins && !barca.muntada && !moto.muntada && !guio.vista && guio.finalT < 0 && (bruna.estat === 'terra' || bici.muntada) && !bruna.anant) {
       if (!molles.length || bruna.pos.distanceTo(molles[molles.length - 1]) > 2) { molles.push(bruna.pos.clone()); if (molles.length > 8) molles.shift(); }
       if (e.x || e.z) {
@@ -453,14 +481,14 @@ async function main() {
         const a = yawE + Math.atan2(e.x, e.z); encalla.t += dt; encalla.x += Math.cos(a) * dt; encalla.z += Math.sin(a) * dt; encalla.n++;
         if (encalla.t > 2.5 && Math.hypot(encalla.x, encalla.z) / encalla.t < 0.6) {
           const m = [...molles].reverse().find((q) => q.distanceTo(bruna.pos) > 3.5);
-          if (m) { if (bici.muntada) bici.v = 0; bruna.teletransporta(m.clone().setY(m.y + 0.15)); molles.length = 0; molles.push(m.clone()); }
+          if (m) { if (bici.muntada) bici.v = 0; rescata(m.clone().setY(m.y + 0.15)); }      // (1896: amb un fos)
           encalla.n = 0;
         }
       }
     } else encalla.n = 0;
     // (1612) si tot i així va a parar al fons, entre els contraforts d'aigües avall (un pou sense sortida, 22 m sota la coronació), torna a dalt
     { const q = dePresa(bruna.pos.x, bruna.pos.z); if (!dins && Math.abs(q.llarg) > 7 && Math.abs(q.llarg) < 48 && q.llac < -5.4 && q.llac > -26 && bruna.pos.y < 18) {
-      if (moto.muntada) { moto.pos.copy(aPresa(q.llarg, 23.8, -3.4)); moto.vel.set(0, 0, 0); } else { if (bici.muntada) bici.v = 0; bruna.teletransporta(aPresa(q.llarg, 23.35, -3.4)); } molles.length = 0; } }
+      const on = foraDeLaPila(aPresa(q.llarg, 23.35, -3.4)); if (bici.muntada) bici.v = 0; rescata(on, moto.muntada ? () => { moto.pos.copy(on).setY(on.y + 0.45); moto.vel.set(0, 0, 0); } : undefined); } }
     riuada.visible = guio.riuada;
     const tope = bruna.pos.x > 300 && bruna.pos.z < -330 ? 640 : 560;          // (al congost, l'esllavissada és més enllà)
     if (Math.hypot(bruna.pos.x, bruna.pos.z) > tope && Math.hypot(bruna.pos.x, bruna.pos.z) > Math.hypot(abans.x, abans.z) && !moto.muntada) bruna.teletransporta(abans);   // la vall s'acaba aquí (provisional)
@@ -468,16 +496,18 @@ async function main() {
     if (bici.muntada && bruna.estat === 'terra') { bruna.estat = 'bici'; bici.v = 0; }
     }
     fisica.step();
+    if (!vol) { so.camina(bruna, trepitja(dins)); so.sala(guio.p3?.pas === 'dins' ? 'petita' : 'cap'); }
     if (!vol || volta) guio.pas_(dt, z); fuita.visible = guio.fuita; estela.riuada.value = guio.riuada ? 1 : 0;
     // l'aire de la guarda a l'aigua: com més baix vola i més empeny, més (a sobre de terra, gens)
     { const G = vol?.guarda, n = atm.aigua.value as number, E = estela.guarda; E.s = 0; if (G && G.grup.visible) { const s = superficie(G.pos.x, G.pos.z); E.p.copy(G.pos); E.v.copy(G.vel); if (s <= n + 0.01) E.s = G.apagada ? 0 : (1 - THREE.MathUtils.smoothstep(G.pos.y - 2.8 - n, 3, 26)) * (0.55 + 0.45 * G.motor); }
       else if (moto.hiEs && moto.aLAigua && (moto.muntada || moto.motor > 0.05) && moto.pos.y - n < 2) { E.p.copy(moto.pos); E.v.copy(moto.vel); E.s = Math.min(0.62, 0.22 + moto.v * 0.03) * Math.min(1, moto.motor * 2); } }
-    estela.pas(dt, camera.position); recorda?.pas(dt);
+    guio.salto?.aire(estela.guarda); guio.salto?.pinta(dt, camera); estela.pas(dt, camera.position); recorda?.pas(dt);
     if (guio.p3 && !mat3) { mat3 = true; for (const o of [llac, riuada, estela.malla!]) (o.material as THREE.MeshStandardNodeMaterial).roughness = 0.32; }      // la vall negada: amb 0,16, el sol a contrallum feia taques blanques cremades a l'aigua (1507)
     el('foscor').classList.toggle('negre', guio.negre);
 
     // ---- La càmera ----
     let gira = false;
+    if (recula && (guio.vista || dins)) recula = null;
     if (volta?.fase === 'fi' || volta?.fase === 'deixa') volta.camera(camera); else if (vol) vol.camera(camera, yaw, pitch, dt);
     else if (guio.finalT >= 0) {
       // el final: primer el raig (que s'encén) i després la presa, acostant-s'hi amb l'objectiu mentre baixa l'aigua
@@ -490,16 +520,16 @@ async function main() {
       camera.position.y = Math.max(camera.position.y, ter.alcada(camera.position.x, camera.position.z) + 0.5);
       const cel = camera.position.clone().add(new THREE.Vector3(-180, 190, -500));
       camera.lookAt(new THREE.Vector3().lerpVectors(tall.mira, cel, s).lerp(a, baixa)); posaFov(THREE.MathUtils.lerp(60, 5, zoom)); llarg = true; atm.boiraFar.value = THREE.MathUtils.lerp(boira, 3200, zoom);      // (amb l'objectiu llarg, la boira ho rentaria tot)
-      bruna.rumb = Math.atan2(d.x, d.z);
+      bruna.giraCap(Math.atan2(d.x, d.z), 1.6);      // (1888: de cop, amb la càmera encara de partida, es veia el salt)
     } else if (guio.intro === 'visera' || guio.intro === 'ulls') {
       // dins del casc, o ja sense: des dels ulls; el ratolí mira, o mira on diu el guió
       bruna.grup.updateMatrixWorld(true); const ull = bruna.ull(); bruna.grup.visible = false; camera.position.copy(ull); camera.lookAt(guio.intro === 'ulls' && guio.vista ? guio.vista.a : ull.clone().sub(dirCam(yaw, pitch))); posaFov(64);
     } else if (guio.vista) {
-      bruna.grup.visible = !guio.amagada; camera.position.copy(guio.vista.pos); camera.lookAt(guio.vista.a); posaFov(guio.vista.fov ?? 50);
+      guio.vista.cada?.(); bruna.grup.visible = !guio.amagada; camera.position.copy(guio.vista.pos); camera.lookAt(guio.vista.a); posaFov(guio.vista.fov ?? 50);
     } else if (guio.camFixa) {
       const k = guio.camFixa; bruna.grup.visible = true; camera.position.copy(k.pos); camera.lookAt(new THREE.Vector3(bruna.pos.x, bruna.pos.y + 1, bruna.pos.z).lerp(k.a, 0.5)); posaFov(72); gira = true;
     } else if (dins) {
-      const k = CAMERES[z as 'cuina']; camera.position.copy(k.pos);
+      const k = CAMERES[z as 'cuina']; camera.position.copy(k.pos); bruna.grup.visible = true;      // (a fora, amb la càmera a tocar, s'amaga: si entrava així, a dins no es veia)
       // segueix una mica la cara, com qui gira el cap
       const aprop = THREE.MathUtils.smoothstep(Math.hypot(bruna.pos.x - k.pos.x, bruna.pos.z - k.pos.z), 1.2, 2.6);      // (si és a tocar de la càmera, la mira més a ella: 1460)
       camera.lookAt(new THREE.Vector3(bruna.pos.x, bruna.pos.y + 1, bruna.pos.z).lerp(k.mira, 0.3 + 0.42 * aprop)); posaFov(z === 'cuina' ? 60 : 57); gira = true;
@@ -521,9 +551,13 @@ async function main() {
       // de les espatlles, i llavors mira cap on volia mirar (el llac, la presa) en lloc de mirar l'Iri des dels turmells
       const sobre = bruna.pos.y - ter.alcada(bruna.pos.x, bruna.pos.z) > 1.5, espatlles = bruna.pos.y + 1.35;
       if (sobre && camera.position.y < espatlles) { camera.position.y = espatlles; camera.lookAt(camera.position.clone().sub(dir)); } else camera.lookAt(mira);
+      if (recula) {      // (si ja camina, s'afanya: el control és seu)
+        recula.t += dt * (e.x || e.z ? 2 : 1); const k = THREE.MathUtils.smootherstep(recula.t, 0, RECULA);
+        if (k >= 1) recula = null; else { posaFov(THREE.MathUtils.lerp(recula.fov, camera.fov, k)); camera.position.lerpVectors(recula.pos, camera.position, k); camera.lookAt(new THREE.Vector3().lerpVectors(recula.a, mira, k)); }      // (el que gira és el punt on mira: així l'Iri no surt del quadre)
+      }
     }
     mirada.aplica(camera, dt, new THREE.Vector3(bruna.pos.x, bruna.pos.y + 1.1, bruna.pos.z), gira);      // (1693)
-    lloc.casa.llums.cuina.intensity = dins ? 9 : 0; lloc.casa.llums.taller.intensity = dins ? 9 : 0;
+    if (guio.p3?.pas !== 'dins') lloc.casa.llums.cuina.intensity = lloc.casa.llums.taller.intensity = dins ? 9 : 0;      // (a la cambra de la guarda, els fa servir negada.ts)
     if (DBG && guio.finalT < 0) { if (tecles.has('BracketLeft')) atm.posa(atm.densitat - dt * 0.2); if (tecles.has('BracketRight')) atm.posa(atm.densitat + dt * 0.2); }
     cuina.actualitza(z);
     // a l'aula hi arriba menys cel que a fora, i els ulls s'hi acostumen
@@ -539,18 +573,25 @@ async function main() {
     ter.actualitza(camera.position, bruna.pos); if (frame % 15 === 0) roques.actualitza(bruna.pos);
     herba?.actualitza(camera); atm.segueix(bruna.pos, camera);
     // la música: on és i què passa (la Kessel, quan ella hi toca); el tema no entra mentre es parla o hi ha una escena
-    if (frame % 15 === 0) musica.posa(triaMusica(guio, z, bruna.pos)); musica.actualitza(!!(guio.intro || guio.vista || guio.radio));
-    so.aire(dins && dibuix.actiu ? 1 - THREE.MathUtils.smoothstep(dibuix.cuina.radi.value as number, 1, 6.5) : 1);
+    // «La Puntual», vista de lluny (anant en bici, posem): a la pantalla, a menys de 70 m i sense res al davant. De prop, ja ho diu guio.ts
+    if (frame % 15 === 7 && !guio.vist.has('puntual') && !dins && !guio.vista && !guio.intro && !guio.negre) {
+      const on = barca.pos.clone(); on.y += 0.9; const cap = on.clone().sub(camera.position), d = cap.length(), q = on.clone().project(camera);
+      if (d < 70 && q.z < 1 && Math.abs(q.x) < 0.9 && Math.abs(q.y) < 0.9 && !fisica.castRay(new RAPIER.Ray(camera.position, cap.divideScalar(d)), Math.max(0.1, d - 3), true, RAPIER.QueryFilterFlags.EXCLUDE_KINEMATIC)) guio.vist.add('puntual');
+    }
+    if (frame % 15 === 0) { const p = guio.perill; if (volta) volta.posaMusica(musica); else if (guio.p3) guio.p3.posaMusica(musica); else { if (p) musica.tensio(0.36, 0.3, 0.5, 0.5); else musica.tensio(0, 0); musica.posa(p ? 'kessel' : triaMusica(guio, z, bruna.pos)); } }
+    musica.actualitza(!!(guio.intro || guio.vista || veus.parlant || veus.triant.length));      // (1912) mentre parlen, i no tota l'estona que la ràdio és oberta: a partir del segon acte ho és sempre
+    guio.persec?.pasBoira(dt, guio.onEs === 'acte4', atm.aigua.value as number, camera);
     pintaPista();
     resolucio.pas(dtReal * 1000, frame < 180 || ter.pendents > 0 || canviant);
-    if (!dibuix.pinta(dins, dt)) quadre.pinta();
+    if (!dibuix.pinta(dins)) quadre.pinta();
 
     // ---- El que es llegeix ----
     accio = vol ? null : guio.tria(z);
     const A = el('accio'), diuL = !volta && !!guio.p3?.demanaLlum; if (diuL) { accio = null; if (A.dataset.s !== 'L') { A.dataset.s = 'L'; A.innerHTML = `<kbd>L</kbd> ${T.accions.nLlum}`; } }
-    if (!volta) A.classList.toggle('hi', (diuL || !!accio) && !(bici.muntada && bici.v > 2.5) && !(moto.muntada && moto.v > 2.5) && !pista && (!veus.parlant || veus.comentant_) && !veus.triant.length && tempsJoc() > surt); /* mentre parlen, la E passa el text (1381) */ if (accio) {      /* amb la pista, el gravat parla sol (1379) */ const s = T.accions[accio.nom]; if (A.dataset.s !== s) { A.dataset.s = s; A.innerHTML = `<kbd>E</kbd> ${s}`; } }
+    if (!volta) A.classList.toggle('hi', (diuL || !!accio) && (!bruna.agafat || !!accio?.ja) && !(bici.muntada && bici.v > 2.5) && !(moto.muntada && moto.v > 2.5 && !moto.crida) && !pista && !veus.tapaAccio && !veus.triant.length && tempsJoc() > surt); /* mentre parlen, la E passa el text (1381) */ if (accio) {      /* amb la pista, el gravat parla sol (1379) */ const s = T.accions[accio.nom]; if (A.dataset.s !== s) { A.dataset.s = s; A.innerHTML = `<kbd>E</kbd> ${s}`; } }
     { const sp = guio.senyalPlat; senyal.style.opacity = sp === null ? '0' : '1'; if (sp !== null) { const n = Math.round(sp * 8), s = `${T.ui.senyal} ${'▮'.repeat(n)}${'▯'.repeat(8 - n)}`; if (senyal.textContent !== s) senyal.textContent = s; } }
     el('visera').classList.toggle('hi', guio.intro === 'visera'); if (guio.intro === 'visera' && frame % 6 === 0) pintaVisera(el('visera'), ara());
+    { const a = guio.avis_, A = el('avis'); if (a && A.dataset.s !== a) { A.dataset.s = a; const [t, d] = T.ui.avisos[a]; A.innerHTML = `<b>${t}</b>${d}`; } A.classList.toggle('hi', !!a && !pista); }
     el('radio').classList.toggle('hi', guio.radio); el('esquitx').style.opacity = String(guio.esquitx * 0.7);
     if (DESA && tempsJoc() - desatT > 2000) { desatT = tempsJoc(); desaAra(); }
     if (guio.aDins && !bot && !fi) { if (DESA) { const f = llegeix(); if (f) { guio.posaTemps(f); desa(f); } } fi = true; esborraPresa(); posaZona('presa'); partSeguent('presa'); try { sessionStorage.setItem('lluna-grisa-de-la-vall', '1'); } catch { /* res */ } const q = new URLSearchParams(location.search); for (const k of ['inici', 'nou', 'bici', 'auto']) q.delete(k); vesA(location.pathname + (q.size ? '?' + q : '')); }
@@ -560,7 +601,6 @@ async function main() {
 }
 
 function triaMusica(g: Guio, z: Zona, p: THREE.Vector3): Ambient {
-  if (g.p3) return g.p3.pas === 'dins' ? 'dins' : g.p3.pas === 'rem' ? 'presa' : 'vall';
   if (g.onEs === 'acte3' || g.onEs === 'porta' || g.onEs === 'acte4' || g.onEs === 'salt' || g.finalT >= 0) return 'kessel';
   if (z !== 'fora') return 'dins';
   if (Math.hypot(p.x - POBLE.x, p.z - POBLE.z) < 75) return 'poble';
@@ -568,6 +608,8 @@ function triaMusica(g: Guio, z: Zona, p: THREE.Vector3): Ambient {
   return 'vall';
 }
 
+/** Quant triga la càmera a recular del pla de l'obertura a la del joc (s). */
+const RECULA = 4;
 const dirCam = (y: number, p: number) => new THREE.Vector3(Math.sin(y) * Math.cos(p), -Math.sin(p), Math.cos(y) * Math.cos(p));
 
 /** Els fps i les estrebades al cartell del final: només per provar (?fps, ?bot), no per a la jugadora (1535). */

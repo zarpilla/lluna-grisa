@@ -28,7 +28,19 @@ const F = RAPIER.QueryFilterFlags.EXCLUDE_KINEMATIC | RAPIER.QueryFilterFlags.EX
 const llarga = (p: THREE.Vector3) => Math.abs(p.z) > 1.2;
 /** A partir de quina alçada (des de la quilla) no hi passa la cama: s'hi salta. */
 const SALT = 1.4;
+/** El contorn del buc (racons.py, costat), per saber si topa amb una paret; i el que s'hi pot arribar a fregar (m). */
+const CONTORN = [0, 0.7, 1.3, 1.8, 2.1].flatMap((z) => { const a = AMPLE * (1 - (z / 2.1) ** 2.6) ** 0.6; return a < 0.01 ? [[0, z], [0, -z]] : z ? [[a, z], [-a, z], [a, -z], [-a, -z]] : [[a, 0], [-a, 0]]; }), FREC = 0.03;
 export type Estat = 'cavallets' | 'aigua' | 'sec';
+/** D'on penja la campana (racons.py). */
+const FERRO = V(0, 1.79, 1.74);
+/** La campana és dins la malla del casc: en treu els triangles, sense tornar a coure el model, i els torna en una malla a part que cau al mateix lloc. */
+function despenja(casc: THREE.Mesh): THREE.Mesh {
+  casc.updateMatrix(); const g = casc.geometry, p = g.attributes.position, ix = g.index!, q = V(0, 0, 0), seus: number[] = [], resta: number[] = [];
+  const dins = Array.from({ length: p.count }, (_, i) => { q.fromBufferAttribute(p, i).applyMatrix4(casc.matrix); return Math.abs(q.x) < 0.115 && q.y > 1.15 && q.y < 1.797 && q.z > 1.62 && q.z < 1.86; });
+  for (let i = 0; i < ix.count; i += 3) { const t = [ix.getX(i), ix.getX(i + 1), ix.getX(i + 2)]; (t.every((k) => dins[k]) ? seus : resta).push(...t); }
+  const nova = (l: number[]) => { const n = new THREE.BufferGeometry(); for (const k of Object.keys(g.attributes)) n.setAttribute(k, g.attributes[k]); n.setIndex(l); return n; };
+  casc.geometry = nova(resta); const o = new THREE.Mesh(nova(seus), casc.material); o.castShadow = casc.castShadow; o.receiveShadow = casc.receiveShadow; o.position.copy(casc.position); o.rotation.copy(casc.rotation); return o;
+}
 
 export class Barca {
   readonly grup = new THREE.Group();
@@ -49,11 +61,16 @@ export class Barca {
   /** Quan entra i surt la pala: per al so. */
   cop: 'entra' | 'surt' | null = null;
 
+  /** (1886) La campana, amb el batall i la corda, penjada del seu ferro; i quant fa que l'han tocada (s). */
+  private campana = new THREE.Group(); private campanaT = Infinity;
+  tocaCampana(): void { this.campanaT = 0; }
+
   constructor(private mon: RAPIER.World, private bruna: Bruna, private alcada: (x: number, z: number) => number, private esLlac: (x: number, z: number) => boolean, private nivell: () => number) {}
 
   /** `casc` i `rem` vénen de racons.glb: el casc és a x = 20 i girat `gir`, com a racons.py; el rem, a x = 80, amb l'escàlem a l'origen. */
   munta(casc: THREE.Mesh, rem: THREE.Mesh, gir: number, x: number, lloc: THREE.Vector3): void {
     casc.rotation.y = -gir; casc.position.set(-x, 0, 0).applyAxisAngle(Y, -gir); this.grup.add(casc);
+    { const o = despenja(casc); o.position.sub(FERRO); this.campana.position.copy(FERRO); this.campana.add(o); this.grup.add(this.campana); }
     for (const s of [1, -1]) {
       const g = new THREE.Group(), m = s > 0 ? rem : rem.clone(); m.position.set(-80, 0, 0); const dins = new THREE.Group(); dins.add(m); if (s < 0) dins.rotation.y = Math.PI;
       g.add(dins); g.position.copy(ESCALEM).setX(s * ESCALEM.x); this.grup.add(g); this.rems.push(g);
@@ -81,6 +98,26 @@ export class Barca {
       if (this.mon.castRay(new RAPIER.Ray({ x: o.x, y, z: o.z }, { x: dir.x, y: 0, z: dir.z }), l + 0.15, true, F, undefined, this.xoc)) return true;
     }
     return false;
+  }
+
+  /** (1856) Quant entra el contorn del buc a una paret (m), amb la barca a `p` i de cara a `rumb`, i cap on n'hauria de sortir. `topa` només mira cap on avança: girant, o quan
+   *  s'aparta sola, la proa i la popa hi entraven. */
+  private fica(p: THREE.Vector3, rumb: number): { d: number; surt: THREE.Vector3 } {
+    const n = this.nivell(), s = Math.sin(rumb), c = Math.cos(rumb), pitjor = { d: 0, surt: V(0, 0, 0) };
+    for (const [a, b] of CONTORN) {
+      const x = a * c + b * s, z = -a * s + b * c, l = Math.hypot(x, z);
+      for (const h of [0.1, 0.55]) {
+        const t = this.mon.castRayAndGetNormal(new RAPIER.Ray({ x: p.x, y: n + h, z: p.z }, { x: x / l, y: 0, z: z / l }), l, true, F, undefined, this.xoc); if (!t) continue;
+        const fora = V(t.normal.x, 0, t.normal.z); if (fora.lengthSq() < 0.05) fora.set(-x, 0, -z); fora.normalize(); if (fora.x * x + fora.z * z > 0) fora.negate();
+        const d = (l - t.timeOfImpact) * Math.abs(fora.x * x + fora.z * z) / l; if (d > pitjor.d) { pitjor.d = d; pitjor.surt = fora; }
+      }
+    }
+    return pitjor;
+  }
+  /** El lloc més a prop de `p` on el buc hi cap, empès per les parets que toca (o null). */
+  private aparta(p: THREE.Vector3, rumb: number): THREE.Vector3 | null {
+    const q = p.clone(); for (let i = 0; i < 4; i++) { const f = this.fica(q, rumb); if (f.d <= FREC) return q; q.addScaledVector(f.surt, f.d + 0.01); }
+    return this.fica(q, rumb).d <= FREC ? q : null;
   }
 
   /** «Avarar»: la treu dels cavallets (o d'on s'ha quedat en sec) i la deixa a l'aigua més propera, amb la proa cap a fora i l'Iri que hi puja. Fals si no troba aigua. */
@@ -133,12 +170,13 @@ export class Barca {
   private cercaRiba(): Barca['acosta'] {
     const n = this.nivell(), terra = (x: number, z: number) => { const h = this.mon.castRay(new RAPIER.Ray({ x, y: n + 2.2, z }, { x: 0, y: -1, z: 0 }), 2.85, true, F, undefined, this.xoc); return !!h; };
     let hiHa = false; for (let k = 0; k < 16 && !hiHa; k++) for (const r of [2.6, 4.2]) if (terra(this.pos.x + Math.sin(k * Math.PI / 8) * r, this.pos.z + Math.cos(k * Math.PI / 8) * r)) { hiHa = true; break; }
-    if (!hiHa) return null;
+    if (!hiHa) return null; let frega: Barca['acosta'] = null;
     for (let r = 0.5; r <= 3.1; r += 0.5) for (let k = 0; k < 16; k++) {
       const ang = this.rumb + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * Math.PI / 8, a = this.pos.clone().add(V(Math.sin(ang) * r, 0, Math.cos(ang) * r)); if (this.calat(a, this.rumb) < 0.4 || this.topa(this.pos, a, this.rumb)) continue;
-      const p = this.llocs(0.65, 1.5, a)[0]; if (p && !this.aLaBoia(p)) return { a, rumb: this.rumb, p };
+      const p = this.llocs(0.65, 1.5, a)[0]; if (!p || this.aLaBoia(p)) continue;
+      if (this.camiNet(a, this.rumb)) return { a, rumb: this.rumb, p }; frega ??= { a, rumb: this.rumb, p };      // (1856: millor un lloc on el buc no toqui la paret)
     }
-    return null;
+    return frega;
   }
   /** La boia (negada.ts): té barana i només s'hi puja per un pas. On s'amarra la barca, amb quin gir, i on queda dreta l'Iri, a dalt. */
   pas_: { centre: THREE.Vector3; radi: number; on: THREE.Vector3; gir: number; dalt: THREE.Vector3 } | null = null;
@@ -168,6 +206,8 @@ export class Barca {
       if (!h) continue; const y = n + alt + 0.7 - h.timeOfImpact; if (y < n - fons || y > n + alt) continue;
       // que hi càpiga dreta
       if (this.mon.castRay(new RAPIER.Ray({ x: p.x, y: y + 0.1, z: p.z }, { x: 0, y: 1, z: 0 }), 1.7, true, F, undefined, this.xoc)) continue;
+      // i que els peus hi tinguin lloc: una barana (la del replà de la presa, amb el llac encara alt) no és terra
+      if ([[0.2, 0], [-0.2, 0], [0, 0.2], [0, -0.2]].filter(([x, z]) => this.mon.castRay(new RAPIER.Ray({ x: p.x + x, y: y + 0.45, z: p.z + z }, { x: 0, y: -1, z: 0 }), 0.9, true, F, undefined, this.xoc)).length < 3) continue;
       bons.push({ p: p.setY(y + 0.05), k: Math.abs(a) + Math.abs(b) - (y > n - 0.1 ? 0.5 : 0) + Math.max(0, n - 0.35 - y) * 2 });
     }
     return bons.sort((a, b) => a.k - b.k).map((q) => q.p);
@@ -229,6 +269,7 @@ export class Barca {
   /** Cada fotograma: flota, encalla o es queda on és. Si l'Iri hi va, `e` i `yaw` són les tecles i la càmera. */
   pas(dt: number, e: Entrada | null, yaw: number): void {
     this.t += dt; this.cop = null;
+    if (this.campanaT < 5) { this.campanaT += dt; this.campana.rotation.z = 0.34 * Math.sin(this.campanaT * 5.2) * Math.exp(-this.campanaT * 0.95) * (1 - S(this.campanaT, 4, 5)); }
     if (this.estat !== 'cavallets') {
       // (la vora és una paret, no un fons: si en toca, no s'hi pot ficar més, però sura igual; si no, a l'amarra de l'escola s'enfonsava, 1582)
       const c = this.calat(this.pos, this.rumb, false), fonda = c <= 0.3 && !this.ronda && this.fons(this.pos.x, this.pos.z, false) > CALAT; this.estat = c > 0.22 || this.ronda || fonda ? 'aigua' : 'sec';
@@ -250,14 +291,20 @@ export class Barca {
    *  lliure més propera, millor cap on vol anar: on és l'aigua, cap a on mira la proa, i d'on surt. */
   private surt: { a: THREE.Vector3; rumb: number; de: THREE.Vector3; rumb0: number; t: number; baixa?: THREE.Vector3 } | null = null;
   private quiet = 0; private quietDe = new THREE.Vector3();
-  private sortida(vol: THREE.Vector3): { a: THREE.Vector3; rumb: number } | null {
+  private sortida(vol: THREE.Vector3, neta = true): { a: THREE.Vector3; rumb: number } | null {
     const vull = vol.lengthSq() > 0.01 ? Math.atan2(vol.x, vol.z) : this.rumb; let millor: { a: THREE.Vector3; rumb: number } | null = null, m = Infinity;
     for (let r = 0.8; r <= 8; r += 0.4) for (let k = 0; k < 32; k++) {
       const ang = k / 32 * Math.PI * 2, p = this.pos.clone().add(V(Math.sin(ang) * r, 0, Math.cos(ang) * r)), nota = r - Math.cos(VOLTA(ang - vull)) * 1.5; if (nota >= m) continue;
-      const rumb = [vull, ang, this.rumb].find((q) => this.calat(p, q) > 0.45); if (rumb === undefined || this.topa(this.pos, p, ang)) continue;
+      const rumb = [vull, ang, this.rumb].find((q) => this.calat(p, q) > 0.45 && (!neta || this.camiNet(p, q))); if (rumb === undefined || this.topa(this.pos, p, ang)) continue;
       m = nota; millor = { a: p, rumb };
     }
-    return millor;
+    return millor ?? (neta ? this.sortida(vol, false) : null);      // (si no n'hi ha cap de neta, qualsevol: val més fregar que quedar-s'hi encallada)
+  }
+  /** Si, anant d'on és a `a` mentre gira cap a `rumb`, el buc no entra a cap paret (més del que ja hi és). */
+  private camiNet(a: THREE.Vector3, rumb: number): boolean {
+    const d0 = Math.max(FREC, this.fica(this.pos, this.rumb).d), n = Math.ceil(Math.max(this.pos.distanceTo(a) / 0.4, Math.abs(VOLTA(rumb - this.rumb)) / 0.2, 1));
+    for (let i = n; i > 0; i--) if (this.fica(this.pos.clone().lerp(a, i / n), this.rumb + VOLTA(rumb - this.rumb) * i / n).d > (i === n ? FREC : d0)) return false;
+    return true;
   }
   private rem(dt: number, e: Entrada, yaw: number) {
     const M = THREE.MathUtils, vol = V(-Math.sin(yaw) * e.z + Math.cos(yaw) * e.x, 0, -Math.cos(yaw) * e.z - Math.sin(yaw) * e.x), vull = vol.lengthSq() > 0.01;
@@ -279,8 +326,12 @@ export class Barca {
     // gira: amb un rem que tiba i l'altre que frena, també parada
     const g = vull ? M.clamp(dif * 1.4, -0.75, 0.75) : 0; this.gir += (g - this.gir) * (1 - Math.exp(-dt * 2.5));
     const r2 = VOLTA(this.rumb + this.gir * dt), ara = this.calat(this.pos, this.rumb), nou = this.calat(this.pos, r2);      // (girant, tampoc no es fica dins la vora: 1582)
-    if (nou > 0.25 || nou >= ara) this.rumb = r2; else this.gir = 0;
+    const p0 = this.pos.clone(), r0 = this.rumb; if (nou > 0.25 || nou >= ara) this.rumb = r2; else this.gir = 0;
     this.avanca(dt);
+    // (1856) si el buc toca una paret, la paret l'empeny; i si allà no hi cap (un passadís estret), es queda com estava
+    const f = this.fica(this.pos, this.rumb); if (f.d <= FREC) return;
+    const q = this.aparta(this.pos, this.rumb), c1 = q ? this.calat(q, this.rumb) : -9; if (q && (c1 > 0.25 || c1 >= ara)) { this.pos.copy(q); this.v *= Math.exp(-dt * 1.5); return; }
+    if (f.d >= this.fica(p0, r0).d) { this.pos.copy(p0); this.rumb = r0; this.gir = 0; this.v *= 0.5; }
   }
   private avanca(dt: number) {
     const d = V(Math.sin(this.rumb), 0, Math.cos(this.rumb)), q = this.pos.clone().addScaledVector(d, this.v * dt), ara = this.calat(this.pos, this.rumb), nou = this.calat(q, this.rumb);

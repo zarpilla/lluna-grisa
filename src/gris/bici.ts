@@ -63,8 +63,8 @@ export class Bici {
   }
   puja(): void {
     if (this.muntada) return; const b = this.bruna; this.muntada = true; this.frena = false; this.xoc.setEnabled(false); this.w = 0; this.peu = 1; this.v = 0; this.y = this.pos.y;
-    const s = this.bandaDe(b.pos), gir = Math.abs(VOLTA(b.rumb - this.rumb)), lluny = b.pos.distanceTo(this.alCostat(s, 0.3, -0.12));
-    this.tram = { baixa: false, P: b.pos.clone(), rumb: b.rumb, peus: b.comencaMunta(), s, t: 0, prep: THREE.MathUtils.clamp(Math.max(gir / 4.5, lluny / 1.6), 0.3, 0.9), dura: 1.0 };
+    const s = this.bandaDe(b.pos), gir = Math.abs(VOLTA(b.rumb - this.rumb)), lluny = b.pos.distanceTo(this.alCostat(s, 0.50, -0.16));
+    this.tram = { baixa: false, P: b.pos.clone(), rumb: b.rumb, peus: b.comencaMunta(), s, t: 0, prep: THREE.MathUtils.clamp(Math.max(gir / 4.5, lluny / 1.6), 0.35, 0.9), dura: 1.25 };
   }
   /** Frena i, quan gairebé està aturada, en baixa. */
   baixa(): void { if (this.muntada && !this.tram) this.frena = true; }
@@ -76,28 +76,31 @@ export class Bici {
   /** Si hi està pujant o n'està baixant (no hi va). */
   get enfilant(): boolean { return !!this.tram; }
   private desmunta() {
-    const P = this.costat(); this.v = 0; this.tram = { baixa: true, P, rumb: this.rumb, peus: turmells(P, this.rumb, this.bruna.turmell - 0.04), s: this.bandaDe(P), t: 0, prep: 0.35, dura: 0.95 };
+    const P = this.costat(); this.v = 0; this.tram = { baixa: true, P, rumb: this.rumb, peus: turmells(P, this.rumb, this.bruna.turmell - 0.04), s: this.bandaDe(P), t: 0, prep: 0.4, dura: 1.15 };
   }
   /**
-   * Pujar-hi, o baixar-ne (el mateix, enrere). S'hi posa al costat, de cara endavant, i agafa el manillar; la cama de fora passa per darrere de la caixa mentre
-   * el cos es posa damunt del selló; i plega el cavallet. Per l'esquerra, la cama que passa és la dreta i va al pedal; per la dreta, l'esquerra, i acaba a terra.
+   * Pujar-hi, o baixar-ne (el mateix, enrere). S'hi posa al costat, de cara endavant, agafa el manillar i s'inclina la bici cap a ella; la cama de fora
+   * passa per davant del selló, per damunt del tub, que és baix (bici.py: per darrere hi ha la caixa, i s'hauria d'obrir de cames fins a un metre d'alt); es
+   * queda dreta amb una cama a cada banda i s'asseu enrere. Per l'esquerra, la cama que passa és la dreta i va al pedal; per la dreta, l'esquerra, i acaba a terra.
    */
   private pasTram(dt: number, q: Tram): void {
-    const M = THREE.MathUtils, b = this.bruna, { a, v, fet } = avanca(q, dt), U = this.U, s = q.s, g = this.grup;
-    this.w = S(v, 0.32, 0.88); this.roll = M.lerp(0.11, -0.10, S(v, 0.35, 0.95)); this.dir = 0.28 * (1 - S(v, 0, 0.6)); this.plega = S(v, 0.78, 1); this.peu = 1; this.pinta();
-    const C = this.alCostat(s, 0.3, -0.12), k = S(a, 0, 1), dalt = S(v, 0.12, 0.8);
-    b.posaBici(q.P.clone().lerp(C, k).lerp(this.pos.clone().setY(this.y), dalt), dt); b.rumb = gira(q.rumb, this.rumb, k);
+    const M = THREE.MathUtils, b = this.bruna, { a, v, fet } = avanca(q, dt), U = this.U, s = q.s, g = this.grup, seu = S(v, 0.6, 0.96);
+    this.w = seu; this.roll = M.lerp(M.lerp(0.11, -s * 0.2, S(a, 0.45, 1)), -0.10, S(v, 0.36, 0.74)); this.dir = 0.28 * (1 - S(a, 0.4, 1)); this.plega = S(v, 0, 0.22); this.peu = 1; this.pinta();
+    // el cos: al costat; damunt del tub, entre el selló i el manillar; i al selló (amb w)
+    const C = this.alCostat(s, 0.50, -0.16), D0 = this.alCostat(s, 0.03, 0.0), k = S(a, 0, 1);
+    b.posaBici(q.P.clone().lerp(C, k).lerp(D0, S(v, 0.2, 0.6)).lerp(this.pos.clone().setY(this.y), seu), dt); b.rumb = gira(q.rumb, this.rumb, k);
     // els peus: a la preparació, una passa cada un; després, el de fora per sobre, i l'altre aguanta
-    const fora = s > 0 ? 1 : 0, dins = 1 - fora, alt = b.turmell - 0.03, enTerra = (x: number, z: number) => this.alCostat(s, x, z).add(V(0, alt, 0)), quiet = enTerra(0.3, -0.02), surt = enTerra(0.2, -0.26);
+    const fora = s > 0 ? 1 : 0, dins = 1 - fora, alt = b.turmell - 0.03, enTerra = (x: number, z: number) => this.alCostat(s, x, z).add(V(0, alt, 0)), quiet = enTerra(0.52, -0.13), surt = enTerra(0.37, -0.20);
     const F = U.peus[fora], D = U.peus[dins], esq = V(Math.cos(this.rumb), 0, -Math.sin(this.rumb)), davant = V(Math.sin(this.rumb), 0, Math.cos(this.rumb));
-    const p = M.clamp((v - 0.06) / 0.7, 0, 1), final = (fora ? this.m.pedals[1] : enTerra(-0.3, -0.02)).clone(); if (fora) final.addScaledVector(davant, -0.12).y += 0.1;
+    const p = M.clamp((v - 0.04) / 0.68, 0, 1), final = (fora ? this.m.pedals[1] : enTerra(-0.3, -0.02)).clone(); if (fora) final.addScaledVector(davant, -0.12).y += 0.1;
     const L = (x: number, y: number, z: number) => g.localToWorld(V(s * x, y, z));
-    F.on.copy(v > 0 ? cami([surt, L(0.40, 0.55, -0.72), L(0.20, 1.10, -0.93), L(-0.14, 1.12, -0.90), L(-0.36, 0.72, -0.45), final], M.lerp(p, S(p, 0, 1), 0.6)) : passa(q.peus[fora], surt, M.clamp(a * 2, 0, 1), 0.07));
-    F.vola = campana(p, 0, 1); F.fi = S(v, 0.72, 0.9); F.pol.copy(davant).multiplyScalar(0.35).addScaledVector(esq, -s * 0.9).add(V(0, 0.25, 0)).normalize();
-    const puja = dins ? M.clamp((v - 0.78) / 0.22, 0, 1) : 0; D.on.copy(passa(q.peus[dins], quiet, M.clamp(a * 2 - 1, 0, 1), 0.07)).y += Math.sin(Math.PI * puja) * 0.06; D.vola = 0; D.fi = dins ? S(puja, 0, 1) : S(v, 0.8, 1);
+    F.on.copy(v > 0 ? cami([surt, L(0.24, 0.42, -0.10), L(0.10, 0.65, -0.05), L(-0.09, 0.66, -0.04), L(-0.18, 0.60, -0.06), final], M.lerp(p, S(p, 0, 1), 0.6)) : passa(q.peus[fora], surt, M.clamp(a * 2, 0, 1), 0.07));
+    F.vola = campana(p, 0, 1); F.fi = S(v, 0.72, 0.9); F.pol.copy(davant).addScaledVector(esq, s * 0.1).add(V(0, 0.6, 0)).normalize(); F.punta = -0.1;
+    // l'altre: s'està quiet fins que ella ja és damunt; llavors, una passa curta fins on es recolza, o al pedal
+    const puja = M.clamp((v - 0.66) / 0.3, 0, 1); D.on.copy(passa(q.peus[dins], quiet, M.clamp(a * 2 - 1, 0, 1), 0.07)).y += Math.sin(Math.PI * puja) * 0.06; D.vola = 0; D.fi = S(puja, 0, 1);
     for (const f of U.peus) f.w = q.baixa ? S(a, 0, 0.3) : 1;
-    // les mans: la del costat, de seguida; l'altra, quan ja s'ajup
-    U.mans[dins] = S(a, 0.35, 1); U.mans[fora] = S(v, 0, 0.25); U.ajup = 0.12 * S(a, 0.4, 1) * (1 - S(v, 0.7, 1)) + 0.38 * campana(v, 0, 0.85);
+    // les mans, totes dues al manillar abans d'aixecar la cama; i el cos, una mica enfora, per fer-li lloc
+    U.mans[dins] = S(a, 0.35, 0.9); U.mans[fora] = S(a, 0.5, 1); U.ajup = 0.16 * S(a, 0.4, 1) * (1 - S(v, 0.15, 0.5)); U.colzes = S(a, 0.3, 0.9) * (1 - seu); U.tomba = -s * 0.12 * campana(v, 0, 0.62);
     this.m.munta = U; this.anima(dt);
     if (!fet) return;
     this.tram = null; this.m.munta = null;

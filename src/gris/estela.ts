@@ -139,6 +139,11 @@ export class Estela {
 
   // ---- Cada fotograma ----
   private gota(p: THREE.Vector3, v: THREE.Vector3, r: number): void { const g = this.g[this.seg]; this.seg = (this.seg + 1) % GOTES; g.p.copy(p); g.v.copy(v); g.r = r; g.viva = true; }
+  /** Un cop gros a l'aigua (salt.ts): el forat, la rotllana d'escuma i `n` gotes que salten, més la velocitat que portava el que hi cau. */
+  esquitx(x: number, y: number, z: number, r: number, k: number, n: number, v: THREE.Vector3): void {
+    this.camp.cop(x, z, r * 0.6, -0.15 * k, 0.5 * k); for (let q = 0; q < 14; q++) { const a = q / 14 * Math.PI * 2; this.camp.cop(x + Math.cos(a) * r, z + Math.sin(a) * r, r * 0.3, 0.09 * k, 0.55 * k); }
+    for (let q = 0; q < n; q++) { const a = Math.random() * Math.PI * 2, e = (0.8 + Math.random() * 3.4) * Math.sqrt(k), d = Math.random() * r; this.gota(new THREE.Vector3(x + Math.cos(a) * d, y + 0.05, z + Math.sin(a) * d), new THREE.Vector3(Math.cos(a) * e + v.x * 0.25, (1.5 + Math.random() * 5) * Math.sqrt(k), Math.sin(a) * e + v.z * 0.25), 0.012 + Math.random() ** 2 * 0.035); }
+  }
   pas(dt: number, camera: THREE.Vector3): void {
     const b = this.barca, G = this.guarda, camp = this.camp, n = this.nivell(); if (!b || !this.malla) return; const sura = b.estat === 'aigua' && camera.distanceTo(b.pos) < 120, vola = G.s > 0.02;
     this.viu = sura || vola ? 5 : this.viu - dt;          // (quan la guarda se'n va, les ones encara duren una mica)

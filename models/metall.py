@@ -86,13 +86,14 @@ def fulla(u, y, w, h, r, z, g, mat, on, bis=.006):
     bm.faces.new(files[-1]); bm.transform(GB @ ESPAI[0] @ T(u, y, z)); return obj('f', bm, mat, on=on)
 
 
-def cou_oclusio(nom, atles, llocs={}, sense=()):
+def cou_oclusio(nom, atles, llocs={}, sense=(), prop=.5):
     """Com zona.cou, però sense llum cuita: color, normal, rugositat i oclusió (`_o`). atles: {nom: (la malla de Z.ajunta, mida)}. Surt a public/<nom>/.
     llocs: {peça: (x, y, z)}, on s'ha posat cada peça perquè no es facin ombra entre elles; en exportar, torna a l'origen.
+    prop: fins a quants metres una cosa en fosqueix una altra.
     sense: malles que ja porten la seva textura (i la UV «bake»): només s'exporten, però fan ombra a les altres."""
     import bpy
     C.OUT = os.path.join(C.AQUI, '..', 'public', nom); os.makedirs(C.OUT, exist_ok=True); C.SAGNA = 3
-    w = S.world or bpy.data.worlds.new('w'); S.world = w; w.light_settings.distance = .5
+    w = S.world or bpy.data.worlds.new('w'); S.world = w; w.light_settings.distance = prop
     textos.desfes(llocs); textos.a_atles({n: [o] for n, (o, _) in atles.items()})
     for n, (o, d) in atles.items(): C.desplega([o], .0011)
     for n, (o, d) in atles.items():

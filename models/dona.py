@@ -1,5 +1,5 @@
 """
-La dona dels nivells (src/gris/barri/, tasques 1691 i 1850): el cos de Medical_Female_02 i el cap de Business_Female_01, de Microsoft Rocketbox (MIT), que
+La dona de Lessa (src/gris/barri/, tasques 1691 i 1850): el cos de Medical_Female_02 i el cap de Business_Female_01, de Microsoft Rocketbox (MIT), que
 tenen el mateix esquelet. La bata es tenyeix d'abric gris blavós i el cabell és fosc; la gorra de llana, la bufanda, les botes, la motxilla i el fanalet són fets aquí. Els moviments, de
 captura (Rocketbox), amb el braç dret sempre endavant, que duu el fanalet. El guix de les mans el posa el joc (src/gris/barri/persona.ts).
 

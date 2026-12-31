@@ -37,7 +37,7 @@ jobs:
           npm ci --no-audit --no-fund
           npm run gris
           npm run build
-          test -s dist/mon-gris/mon.json
+          ls dist/assets/f/mon-gris/mon.*.json
           test -s dist/index.html
 
       - name: Configura SSH

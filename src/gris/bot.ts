@@ -23,7 +23,7 @@ export class Bot {
   constructor(private b: Bruna, private g: Guio, private v: Veus, private perdut: boolean, accio: (id: string) => boolean) {
     this.prem = accio;
     const n = (id: string): Pas => ({ ves: [g.accions.find((a) => a.id === id)!.on.x, g.accions.find((a) => a.id === id)!.on.z], r: id === 'diposit' ? 2.3 : 1.95 });
-    const casa: Pas[] = [C(0.6, 4.9, 0.8), { toca: 'portaFora' }, { ves: [CASA.x + 7.4, CASA.z + 4.6] }, C(6.3, 2.72, 0.4), { toca: 'escalaPuja' }, { si: () => b.estat === 'terra' && b.pos.y > CASA.y + 3 }, C(2.2, 2.4, 0.4), C(2.6, -1.2), { toca: 'trapa' }, { espera: 1 }, C(2.9, -3.2, 0.3), C(4.0, -3.15, 0.3), C(4.0, 0.9)];
+    const casa: Pas[] = [C(0.6, 4.4, 0.4), { toca: 'portaFora' }, { ves: [CASA.x + 7.4, CASA.z + 4.6] }, C(6.3, 2.72, 0.4), { toca: 'escalaPuja' }, { si: () => b.estat === 'terra' && b.pos.y > CASA.y + 3 }, C(2.2, 2.4, 0.4), C(2.6, -1.2), { toca: 'trapa' }, { espera: 1 }, C(2.9, -3.2, 0.3), C(4.0, -3.15, 0.3), C(4.0, 0.9)];
     const regs: Pas[] = perdut
       ? [C(2.0, -0.6), { toca: 'ganxo' }, { toca: 'ganxoAgafa' }, C(0.8, 0.9, 0.2), C(-1.1, -1.9), { toca: 'bomba' }, { toca: 'bombaTreu' }, C(0.8, 0.9, 0.2), C(2.6, -0.9), { toca: 'armari' }, { toca: 'clauTanca' }, C(0.8, 0.9, 0.2), C(-1.1, -1.9), { toca: 'bombaTreu' }, C(-2.9, -2.0), { toca: 'aixetaObre' }]
       : [C(2.0, -1.8), { toca: 'capsa' }, C(2.6, -0.9), { toca: 'armari' }, { toca: 'clauTanca' }, C(0.8, 0.9, 0.2), C(-1.1, -1.9), { toca: 'bomba' }, C(-2.9, -2.0), { toca: 'aixetaObre' }];
@@ -63,6 +63,7 @@ export class Bot {
     const e: Entrada = { x: 0, z: 0, esprint: false, camina: true }; let yaw = 0;
     this.t += dt;
     if (this.fins && (this.arribat ||= this.g.onEs === this.fins)) return { e, yaw };
+    if (this.b.anant) { this.t = 0; return { e, yaw }; }          // (s'acosta a l'element que ha tocat: moure's li cancel·lava l'acció)
     if (this.g.intro) return { e, yaw };                          // l'obertura (el casc): només mira
     const ops = this.v.triant;
     if (ops.length) {

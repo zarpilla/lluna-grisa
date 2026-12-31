@@ -3,7 +3,7 @@
  * escala ni bicicleta): si es recarrega a mitges d'una cosa, es torna just abans i es pot tornar a fer. El joc no té atzucacs, i amb això n'hi ha prou.
  * La vall i la presa es desen a part: entrar a la presa des de la vall la comença de zero, i acabar-la n'esborra la partida.
  * `zona` diu on és el jugador, per tornar-hi en obrir el joc (joc.ts).
- * Amb ?inici= o ?bot no es llegeix ni es desa (són proves); ?nou l'esborra i comença de zero, i a la pantalla de començar, la tecla N també.
+ * Amb ?inici= o ?bot no es llegeix ni es desa (són proves); ?nou l'esborra i comença de zero, i a la pantalla de començar, la tecla N també (pregunta abans).
  * Les partides guardades amb nom (partides.ts) són còpies de tot això, i no s'esborren mai soles.
  */
 import { statsFeta } from './estadistiques';
@@ -14,7 +14,7 @@ const CLAU_FORA = { nimbus: 'lluna-grisa-nimbus', cabal: 'lluna-grisa-cabal', ba
 let congelat = false;
 function escriu(k: string, v: string): void { if (!congelat) localStorage.setItem(k, v); }
 export const CLAU_MUSICA = 'lluna-grisa-musica';
-/** Si la dona dels nivells li va donar la targeta (part 4, el barri): la part 5 ho fa servir al final de l'hangar, i l'epíleg. Dura fins que es comença de zero. */
+/** Si la dona de Lessa li va donar la targeta (part 4, el barri): la part 5 ho fa servir al final de l'hangar, i l'epíleg. Dura fins que es comença de zero. */
 const CLAU_OMBRA = 'lluna-grisa-ombra';
 export function marcaOmbra(): void { try { escriu(CLAU_OMBRA, '1'); } catch { /* res */ } }
 export function ombraVista(): boolean { try { return localStorage.getItem(CLAU_OMBRA) === '1'; } catch { return false; } }
@@ -30,12 +30,11 @@ export function ombraVista(): boolean { try { return localStorage.getItem(CLAU_O
  *   pintor-si / pintor-no   si la Vet va tornar la salutació al que pinta la closca de Nimbus (part 2, per fora): ell respon per ella, i l'epíleg ho recorda
  *   cosa-cullera / cosa-sabata / cosa-pissarra   què s'emporta la Vet de la pila dels filtres (part 4, Cabal per fora): a l'epíleg, l'Iri el veu
  *   desvia         la Vet va voler baixar a buscar l'Iri des de la llançadora (final de la part 2): a la part 3 l'Iri la veu baixar, i l'epíleg ho recorda
- *   marques        l'Iri ha explicat a la Vet les marques de la paret de la presa (part 1): davant dels nivells de Lessa (part 4), la Vet se'n recorda
+ *   marques        l'Iri ha explicat a la Vet les marques de la paret de la presa (part 1): de moment, no canvia res més endavant
  *   esquerda / semafor   al congost (part 5), si van passar per l'esquerda, o per la ruta revisada i en vermell: la Guarda 2 en parla, i a qui s'ha esperat el busca més a poc a poc
- *   passada        la guarda que passa pel poble la va veure (part 1, passada.ts): a la part 3, el focus va més de pressa
  */
 const CLAU_DECISIONS = 'lluna-grisa-decisions';
-export type Decisio = 'coixa' | 'aqua-aturada' | 'radio-nivells' | 'radio-resposta' | 'horts' | 'carrer' | 'vista' | 'llibreta' | 'bomba-rodet' | 'bomba-filtre' | 'motiu-arreglo' | 'motiu-cap' | 'desvia' | 'pintor-si' | 'pintor-no' | 'cosa-cullera' | 'cosa-sabata' | 'cosa-pissarra' | 'marques' | 'esquerda' | 'semafor' | 'passada';
+export type Decisio = 'coixa' | 'aqua-aturada' | 'radio-nivells' | 'radio-resposta' | 'horts' | 'carrer' | 'vista' | 'llibreta' | 'bomba-rodet' | 'bomba-filtre' | 'motiu-arreglo' | 'motiu-cap' | 'desvia' | 'pintor-si' | 'pintor-no' | 'cosa-cullera' | 'cosa-sabata' | 'cosa-pissarra' | 'marques' | 'previst' | 'planta' | 'bici' | 'esquerda' | 'semafor';
 const decisions = (): Set<Decisio> => { try { return new Set(JSON.parse(localStorage.getItem(CLAU_DECISIONS) ?? '[]')); } catch { return new Set(); } };
 export function decideix(d: Decisio, si = true): void {
   const s = decisions(); if (si) s.add(d); else s.delete(d);
@@ -135,7 +134,7 @@ export function esborraTerminal(): void { try { localStorage.removeItem(CLAU_TER
 // ---- Per fora: Nimbus (la part 2, el vol amb el vestit) i Cabal (la part 4, el camp de dipòsits), entre sala i sala ----
 /** Una sortida, fins que se'n torna. La cisterna o la terminal, abans d'obrir la porta, hi deixen la fase i es desen elles mateixes ja al lloc on tornaran a entrar. */
 export type Fora = 'nimbus' | 'cabal' | 'barri';
-export interface PartidaFora { v: number; e: Record<string, unknown>; fet: string[]; tancats?: Record<string, boolean>; on?: { pos: V3; rumb: number } }
+export interface PartidaFora { v: number; e: Record<string, unknown>; fet: string[]; tancats?: Record<string, boolean>; on?: { pos: V3; rumb: number; gel?: boolean } }
 export function llegeixFora(z: Fora): PartidaFora | null {
   try { const p = JSON.parse(localStorage.getItem(CLAU_FORA[z]) ?? 'null') as PartidaFora | null; return p && p.v === VERSIO ? p : null; } catch { return null; }
 }

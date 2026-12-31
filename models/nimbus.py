@@ -6,8 +6,8 @@ repeteixen (el joc les posa on toca, src/gris/nimbus/acabat.ts), i cada peça de
     blender -b -P models/nimbus.py                                   public/nimbus
 
 Els tubs van al llarg de +x, i el quart va de +y (a = 0) a +z (a = 90°). Per sobre de la pintura grisa de la Kessel, gastada, hi surt la d'abans, crema i blava:
-la de l'estació meteorològica. La Cantimplora i la Draga són les de Vesper (vesper/models/*.glb), amb els materials i el detall d'aquí.
-Atles: diposit (el dipòsit), roda (la resta de l'estructura), fora (les peces que es toquen o es miren de prop), cantimplora, gel, persona (el vestit
+la de l'estació meteorològica. La Draga és la de Vesper (vesper/models/draga.glb), amb els materials d'aquí. La Cantimplora, a cantimplora.py.
+Atles: diposit (el dipòsit), roda (la resta de l'estructura), fora (les peces que es toquen o es miren de prop), gel, persona (el vestit
 de la Vet) i draga.
 """
 import math, os, random, sys
@@ -24,8 +24,8 @@ from textos import text as txt
 C.LLEU = True
 PI, TAU = math.pi, math.tau
 VESPER = os.path.join(C.AQUI, '..', '..', 'vesper', 'models')
-ATLES = {k: {} for k in ('diposit', 'roda', 'fora', 'cantimplora', 'gel', 'persona', 'draga')}
-MIDES = {'diposit': 3072, 'roda': 3072, 'fora': 3072, 'cantimplora': 3072, 'gel': 1024, 'persona': 1536, 'draga': 1024}
+ATLES = {k: {} for k in ('diposit', 'roda', 'fora', 'gel', 'persona', 'draga')}
+MIDES = {'diposit': 3072, 'roda': 3072, 'fora': 3072, 'gel': 1024, 'persona': 1536, 'draga': 1024}
 
 
 def tubx(punts, r, mat, on, rodo=.06, n=14):
@@ -278,7 +278,6 @@ def fora():
     for s in (-1, 1): tubx([(s * 1.5, -1.3, .15), (s * 1.5, -1.3, .48), (s * 1.5, 1.3, .48), (s * 1.5, 1.3, .15)], .038, 'groc', on, rodo=.1, n=10); [rev((s * 1.5, y, .19), [(.09, 0), (.09, .03), (.04, .05)], 'soldat', on, 'z', 12) for y in (-1.3, 1.3)]
     caixa((0, -1.72, .45), (1.7, .05, .55), 'ferro', on, bis=.01); [caixa((-.75 + k * .1, -1.69, .45), (.03, .03, .5), 'acer', on, bis=0) for k in range(16)]
     caixa((0, 1.72, .32), (1.5, .3, .34), 'fosc', on, bis=.05); planxa(-1.0, 1.0, -1.42, -1.24, 'groc', on, .41, .008, .002)
-    lletra(txt('foraNo1'), (0, -.52, .4225), .115, 'blanc', on); lletra(txt('foraNo2'), (0, -.68, .4225), .115, 'blanc', on)
     on = peca('fora', 'llum_porta'); en(T(0, 1.72, .49)); fulla(0, 0, 1.2, .16, .07, 0, .05, 'blanc', on, .02); en(None)
     # la finestra i el vidre (que fa llum)
     on = peca('fora', 'finestra'); fulla(0, 0, 2.3, 1.6, .38, 0, .13, 'llis', on, .03); contorn(0, 0, 1.86, 1.16, .26, .14, .045, 'goma', on); [hexa((a, b_, .12), .032, .03, 'acer', on) for a, b_ in _rodo(2.12, 1.42, .32, 4)]; caixa((0, .86, .16), (2.1, .06, .34), 'fosc', on, bis=.015)
@@ -427,37 +426,13 @@ def importa(nom, mapa, treu, on, detall=None):
 
 
 def naus():
-    on = peca('cantimplora', 'cantimplora'); mapa = {'oliva': 'oliva', 'oliva_fosc': 'oliva2', 'taronja': 'taronja_nau', 'crema_tanc': 'crema', 'ferro': 'ferro', 'avis': 'groc', 'ratlles': 'groc', 'negre_popa': 'negre', 'rovell': 'coure', 'fosc': 'negre', 'llum_babord': 'vermell', 'llum_estribord': 'blau'}
-    importa('cantimplora', mapa, ('finestra', 'flama', 'llum_popa', 'rovell', 'junta'), on)
-    for o in on:                                                        # el buc és x-z al revés: les planxes hi van al llarg de z del joc
-        for p in o.data.polygons: p.use_smooth = True
-        o.modifiers.new('n', 'EDGE_SPLIT').split_angle = math.radians(34)
-    from mathutils.bvhtree import BVHTree
-    bucs = [o for o in on if o.name.startswith('buc')]; bv = BVHTree.FromObject(bucs[0], bpy.context.evaluated_depsgraph_get()); JG = GB.inverted()
-    def pell(x, y, z, x0=0., y0=0.):
-        """El punt del buc que es troba anant de l'eix cap a (x, y), a la z que es digui, i cap on mira."""
-        o = GB @ V((x0, y0, z)); d = (GB @ V((x, y, z)) - o).normalized(); h = bv.ray_cast(o, d); return JG @ h[0], (JG @ h[1]).normalized() * (1 if h[1].dot(d) > 0 else -1)
-    for z in (-14.6, -11.9, -8.6, -3, 2.6, 8.4, 13.5):                  # les costures, reblonades de debò
-        p = [(lambda q: q[0] + q[1] * .01)(pell(math.sin(a), math.cos(a), z)) for a in [TAU * k / 64 for k in range(65)]]; tubx(p, .05, 'oliva2', on, rodo=.02, n=6)
-    # la cabina: el marc de cada finestra (els vidres els fa el joc)
-    vd = peca('cantimplora', 'vidres_cabina')
-    def finestra(x, y, z, w, h):
-        q, n = pell(x, y, z); m = n.to_track_quat('Z', 'Y').to_matrix().to_4x4(); en(T(*q) @ m); fulla(0, 0, w + .34, h + .34, .28, -.3, .4, 'oliva2', on, .04); contorn(0, 0, w + .03, h + .03, .17, .11, .045, 'goma', on); fulla(0, 0, w, h, .16, .1, .02, 'blanc', vd, .004)
-        [hexa((a, b_, .09), .03, .03, 'acer', on) for a, b_ in _rodo(w + .2, h + .2, .22, 3)]; en(None)
-    for s in (-1, 1):
-        for z, a in ((-10.4, 52), (-11.9, 53), (-13.3, 54), (-14.6, 55)): finestra(s * math.sin(math.radians(a)), math.cos(math.radians(a)), z, 1.0, .72)
-    for a in (-24, 0, 24): finestra(math.sin(math.radians(a)), math.cos(math.radians(a)), -15.6, .95, .8)
-    def barra(ps, alt=.24):
-        P_ = [pell(math.sin(math.radians(a)), math.cos(math.radians(a)), z) for a, z in ps]; q = [p + n * alt for p, n in P_]; tubx([P_[0][0], *q, P_[-1][0]], .04, 'groc', on, rodo=.12, n=8)
-        for (p, n), t in zip(P_, q): tubx([p, t], .026, 'groc', on, rodo=.001, n=6); rev(p - n * .02, [(.08, 0), (.08, .04), (.04, .06)], 'soldat', on, tuple(n), 10)
-    for s in (-1, 1): barra([(s * 66, z) for z in (-9, -7, -5, -3.4)]); barra([(s * 36, z) for z in (-15, -13.6, -12.2, -10.8, -9.4)])
     dr = peca('draga', 'draga'); importa('draga', {'draga': 'grana', 'draga2': 'grana', 'acer': 'ferro', 'faixa_draga': 'negre', 'fosc': 'negre', 'hangar_draga': 'negre', 'crema': 'crema', 'aire_robat': 'blanc', 'vermell': 'vermell', 'avis_draga': 'groc'}, ('col_', 'colesf', 'h_', 'pad', 'fin', 'flama', 'llum', 'mestra', 'valvula', 'tub_valv', 'ull', 'mano', 'dent', 'kessel'), dr)
     m = Matrix.Scale(.1, 4)                                             # (a escala 1:10, que als materials els costa menys; el joc la torna a la mida)
     for o in dr: o.data.transform(m)
 
 
 def main():
-    mats(); nomes = ARG('--peces'); fets = {'diposit': diposit, 'roda': lambda: (roda(), sales()), 'fora': fora, 'gel': gel, 'persona': persona, 'cantimplora': naus}
+    mats(); nomes = ARG('--peces'); fets = {'diposit': diposit, 'roda': lambda: (roda(), sales()), 'fora': fora, 'gel': gel, 'persona': persona, 'draga': naus}
     for k, f in fets.items():
         if not nomes or k in nomes.split(','): f()
     for a in ATLES.values():
@@ -491,8 +466,8 @@ def control():
     gira('diposit'); gira('unio', T(13.4, 0, 0)); [gira('cara' if k % 2 else 'cara_b', T(18.1 + k * 5.8, 0, 0)) for k in range(4)]; gira('tapa', T(15.2, 0, 0) @ R(PI, 'y')); posa('porta_fora', T(24, 0, 4.7)); posa('llum_porta', T(24, 0, 4.7)); posa('finestra', T(29.7, .1, 4.55)); posa('vidre', T(29.7, .1, 4.55)); posa('clima', T(22, 4.5, 0)); posa('antena', T(26.5, 4.5, -2)); posa('mirador', T(-4, -11, 3)); [posa('manega', T(-34 + 5 * k, 0, 0)) for k in range(3)]
     gira('eix', T(0, 60, 0) @ R(PI / 2)); posa('pal', T(0, 67, 0)); posa('penell', T(0, 71.5, 0)); gira('brac', T(9, 60, 0)); [posa(f'mata{i}', T(-60 + i * 11, 0, 0)) for i in range(4)];
     for i, k in enumerate(('motxilla', 'casc', 'pit', 'puny', 'guant', 'junta_cos', 'bota', 'canya', 'valvula4', 'peu_llum', 'llum_vermell')): posa(k, T(60 + (0 if k in ('casc',) else i * .7), .45 if k == 'casc' else 0, 0))
-    posa('visor', T(60, .45, 0)); posa('porta4', T(74.5, 0, .1) @ R(-2, 'y')); posa('cantimplora', T(120, 0, 0)); posa('vidres_cabina', T(120, 0, 0)); posa('draga', T(200, 0, 0))
-    Z.imatges({'diposit': ((-9, 5, 15), (1, 0, 0), 42), 'sales': ((20, 7, 17), (27, 1.2, 0), 45), 'eix': ((9, 72, 17), (1, 61, 0), 45), 'penell': ((2.5, 74, 7), (0, 73, 0), 42), 'mirador': ((-1.5, -9, 8), (-4, -10.6, 3), 42), 'manega': ((-31, 1.5, 7), (-27, 0, 0), 45), 'gel': ((-44, 9, 26), (-44, 5, 0), 45), 'persona': ((61.6, .5, 3.2), (62.4, .1, 0), 42), 'esquena': ((61, .5, -2.6), (60.3, .15, 0), 38), 'cantimplora': ((98, 8, -30), (119, 0, -3), 38), 'cabina': ((128, 6, -22), (121, 2.6, -13), 42), 'draga': ((160, 25, -60), (200, 0, 0), 42)})
+    posa('visor', T(60, .45, 0)); posa('porta4', T(74.5, 0, .1) @ R(-2, 'y')); posa('draga', T(200, 0, 0))
+    Z.imatges({'diposit': ((-9, 5, 15), (1, 0, 0), 42), 'sales': ((20, 7, 17), (27, 1.2, 0), 45), 'eix': ((9, 72, 17), (1, 61, 0), 45), 'penell': ((2.5, 74, 7), (0, 73, 0), 42), 'mirador': ((-1.5, -9, 8), (-4, -10.6, 3), 42), 'manega': ((-31, 1.5, 7), (-27, 0, 0), 45), 'gel': ((-44, 9, 26), (-44, 5, 0), 45), 'persona': ((61.6, .5, 3.2), (62.4, .1, 0), 42), 'esquena': ((61, .5, -2.6), (60.3, .15, 0), 38), 'cabina': ((128, 6, -22), (121, 2.6, -13), 42), 'draga': ((160, 25, -60), (200, 0, 0), 42)})
 
 
 if __name__ == '__main__': main()

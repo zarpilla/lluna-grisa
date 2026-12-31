@@ -1,5 +1,5 @@
 /**
- * La targeta d'un acte, dins de la vall (2026-12-24): el lloc i qui hi juga («L'antena i l'escola · l'Iri»), sense números, com les de les parts
+ * La targeta d'un acte, dins de la vall (2026-12-24): el lloc i qui hi juga («L'antena i l'escola · Iri»), sense números, com les de les parts
  * (part.ts) però sense recarregar. Només el títol: el negre el posa el guió (guio.negre), que ja hi és entre un acte i el següent. Espera que no
  * parli ningú, i mentre hi és, la resta de la UI s'amaga (index.html, body.targeta).
  */

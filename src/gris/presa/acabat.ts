@@ -5,17 +5,22 @@
  *
  * Les peces que es mouen (portes, rodes, palanques, la gàbia…) són a peces.glb, en coordenades del món i en repòs: cada una es penja de la
  * seva peça grisa, que deixa de pintar-se, i es mou amb ella. Aquestes sí que tenen llum de debò: els llums del sostre més pròxims a l'Iri.
+ * El focus que segueix l'Iri és només per als personatges (`quiets`): les parets, cuites, no el reben, i a les portes, als números del penjador o a
+ * les rodes s'hi veia un cercle de llum que caminava amb ella.
  *
  * La tecla G ho compara amb les caixes grises.
  */
 import * as THREE from 'three/webgpu';
 import { carregaGlb } from '../glb';
-import { cameraPosition, float, length, mx_noise_float, positionWorld, smoothstep, sub, texture, uniform, uv, vec3 } from 'three/tsl';
+import { cameraPosition, float, length, lights, mx_noise_float, positionWorld, smoothstep, sub, texture, uniform, uv, vec3 } from 'three/tsl';
 import type { Caixes } from '../caixes';
 import type { Sales } from './sales';
 import { textures } from '../textures';
+import { fitxer } from '../../fitxers';
 
 const ATLES = ['baix', 'mig', 'dalt', 'pista'];
+/** De la potència d'un llum de Blender a la d'un de three, per a les coses de la sala: que quedin com la paret del costat. */
+const FORCA_COSES = 0.2;
 /** (1698, 1707) De prop, els atles no tenen prou píxels: els materials es desfan en taques. El gra hi torna el detall que falta (porus, esquitxos i ratllades
  *  de la paret, el terra i la pintura) des de prop, calculat al punt del món, i es fon amb la distància. */
 const gra = (): any => {
@@ -31,6 +36,10 @@ export class AcabatSales {
   readonly peus = uniform(new THREE.Vector3(0, -99, 0));
   /** Quanta llum fan els llums (0 apagats, 1 encesos). */
   readonly forca = uniform(1);
+  /** Quanta llum fa la consola de la cabina (cisterna, models/proa.py): cuita a part i en color, no s'apaga amb els llums del sostre. */
+  readonly consola = uniform(1);
+  /** Els tubs del sostre: 0, apagats (amb `forca` baixa, encara es veien blancs). */
+  readonly tubs = uniform(1);
   /** (1672) Un factor de llum propi de les sales (per exemple, bassals sota els llums), si n'hi ha. */
   zones?: THREE.Node<"float">;
   /** El mateix, per als difusors dels llums. */
@@ -58,20 +67,22 @@ export class AcabatSales {
     const aniso = Math.min(8, renderer.getMaxAnisotropy());
     const tex = async (n: string, srgb: boolean) => { const t = await textures.carrega(`${this.carpeta}/${n}.webp`, srgb); t.anisotropy = aniso; return t; };
     this.tex = tex;
-    const [glb, info, ...ts] = await Promise.all([carregaGlb.loadAsync(`${this.carpeta}/sales.glb`), fetch(`${this.carpeta}/llum.json`).then((r) => r.json()), ...this.atles.flatMap((n) => [tex(n, true), tex(n + '_l', false)])]);
+    const [glb, info, ...ts] = await Promise.all([carregaGlb.loadAsync(`${this.carpeta}/sales.glb`), fetch(fitxer(`${this.carpeta}/llum.json`)).then((r) => r.json()), ...this.atles.flatMap((n) => [tex(n, true), tex(n + '_l', false)])]);
     const nodes = new Map(glb.scene.children.map((o) => [o.name, o as THREE.Mesh]));
     if (s) await this.peces(s, tex);
     this.fonts = info.llums ?? []; this.guany = info.guany;
     // l'ombra de l'Iri: una taca tova sota els peus, més com més a prop del terra
     const d = positionWorld.sub(this.peus), ombra = sub(1, smoothstep(0.75, 0.1, length(d.xz)).mul(smoothstep(0.7, 0.05, d.y.abs())).mul(0.55)); this.ombra = ombra;
+    const extra = new Map(await Promise.all(this.atles.filter((n) => info.extra?.[n]).map(async (n) => [n, await tex(n + '_c', false)] as const)));
     this.atles.forEach((n, i) => {
       const o = nodes.get(n); if (!o) return;
       const l = texture(ts[i * 2 + 1], uv()).r, m = new THREE.MeshBasicNodeMaterial();
-      m.colorNode = texture(ts[i * 2], uv()).rgb.mul(gra()).mul(l.mul(l).div(info.guany[n] as number)).mul(((c) => vec3(c.r, c.g, c.b))(this.tons[n] ?? LLUM)).mul(this.forca).mul(this.zones ? ombra.mul(this.zones) : ombra);
+      const llum: any = l.mul(l).div(info.guany[n] as number).mul(((c) => vec3(c.r, c.g, c.b))(this.tons[n] ?? LLUM)).mul(this.forca), c: any = extra.has(n) ? texture(extra.get(n)!, uv()).rgb : null;
+      m.colorNode = texture(ts[i * 2], uv()).rgb.mul(gra()).mul(c ? llum.add(c.mul(c).div(info.extra[n] as number).mul(this.consola)) : llum).mul(this.zones ? ombra.mul(this.zones) : ombra);
       o.material = m; this.grup.add(o); this.malles[n] = { malla: o, color: ts[i * 2] };
     });
     const dif = nodes.get('difusors');
-    if (dif) { const m = new THREE.MeshBasicNodeMaterial(); m.colorNode = vec3(LLUM.r, LLUM.g, LLUM.b).mul(float(5)).mul(this.forca).mul(this.zonesDif ?? float(1)); dif.material = m; this.grup.add(dif); }
+    if (dif) { const m = new THREE.MeshBasicNodeMaterial(); m.colorNode = vec3(LLUM.r, LLUM.g, LLUM.b).mul(float(5)).mul(this.forca).mul(this.tubs).mul(this.zonesDif ?? float(1)); dif.material = m; this.grup.add(dif); }
     this.posa(true);
   }
 
@@ -128,8 +139,61 @@ export class AcabatSales {
   /** Objectes de three que l'acabat substitueix: només es veuen amb les caixes grises. */
   nomesGris(...objs: THREE.Object3D[]): void { this.amagades.push(...objs); this.posa(this.bo); }
 
+  /** Els llums de les coses de la sala: no són a l'escena, només els veuen els materials de `quiets`. */
+  private llumsCoses: THREE.PointLight[] = [];
+  private repassa: (() => void) | null = null; private tomb = 0;
+  /** Les sales d'una part d'un sol pis: d'on a on van i, si no és el de LLUM, el color de la llum. Les coses només tenen els llums de la sala on és ella (no fan ombra,
+   *  i travessarien les parets). A la presa, que té pisos, no n'hi ha: es miren els del pis. */
+  sales: [number, number, THREE.Color?][] | null = null;
+
+  /** Tot el que no és cuit ni és cap personatge deixa de rebre `focus` (el que segueix l'Iri) i té els llums del sostre, amb la resta de llums de
+   *  l'escena. S'ha de cridar quan ja hi són tots els llums; les coses que arriben tard es repassen soles. `fora` diu quines no s'han de tocar. */
+  quiets(focus: THREE.Light, fora: (o: THREE.Object3D) => boolean = () => false): void {
+    const { scene } = this, resta: THREE.Light[] = [], copies = new Map<THREE.Material, THREE.Material>();
+    scene.traverse((o) => { if (o instanceof THREE.Light && o !== focus && !this.llums.includes(o as THREE.PointLight)) resta.push(o); });
+    for (let i = 0; i < (this.sales ? 8 : 6); i++) this.llumsCoses.push(new THREE.PointLight(LLUM, 0, 14, 1.6));
+    const node = lights([...resta, ...this.llumsCoses]);
+    this.repassa = () => {
+      const deixa = new Set<THREE.Object3D>(), seus = new Set<THREE.Material>(), coses: THREE.Mesh[] = [];
+      scene.traverse((o) => {
+        if (fora(o)) deixa.add(o);
+        if (o instanceof THREE.SkinnedMesh) { let a: THREE.Object3D = o; while (a.parent && a.parent !== scene) a = a.parent; deixa.add(a); }
+      });
+      for (const d of deixa) d.traverse((o) => { if (o instanceof THREE.Mesh) for (const m of [o.material].flat()) seus.add(m); });
+      const mira = (o: THREE.Object3D) => { if (deixa.has(o)) return; if (o instanceof THREE.Mesh) coses.push(o); o.children.forEach(mira); };
+      scene.children.forEach(mira);
+      for (const o of coses) {
+        const m = o.material as THREE.MeshStandardNodeMaterial;
+        if (!m.isMeshStandardNodeMaterial || m.lightsNode || this.grises.includes(m) || m === this.caixes.material) continue;
+        // (si també el porta un personatge, una còpia)
+        if (seus.has(m)) { let c = copies.get(m) as THREE.MeshStandardNodeMaterial | undefined; if (!c) { c = m.clone(); c.lightsNode = node; copies.set(m, c); } o.material = c; }
+        else { m.lightsNode = node; m.needsUpdate = true; }
+      }
+    };
+    this.repassa();
+  }
+
+  /** Els llums de les coses, a cada fotograma: els més pròxims a `p`. S'apaguen de mica en mica amb la distància: si canviessin de cop, es veuria. */
+  private segueixCoses(p: THREE.Vector3): void {
+    if (!this.repassa) return;
+    if (++this.tomb % 60 === 0) this.repassa();
+    const talla = (x: number) => Math.min(1, Math.max(0, x)), sala = this.sales?.find(([a, b]) => p.x >= a && p.x < b), bombes = p.x > 12 && p.x < 33 && p.y < 7.5;
+    const a = this.fonts.filter((f) => f[5] < 1000 && (this.sales ? !!sala && f[0] >= sala[0] && f[0] < sala[1] : true)).map((f) => {
+      const dy = f[1] - p.y, d = Math.hypot(f[0] - p.x, dy, f[2] - p.z), abast = this.sales ? 14 * Math.max(1, f[1] / 5) : 14;
+      const pis = this.sales || (bombes && f[1] < 10.7) ? 1 : talla(dy * 2) * talla((5.6 - dy) / 0.8);
+      return { f, d, abast, k: talla((abast + 2 - d) / 5) * pis };
+    }).filter((x) => x.k > 0).sort((x, y) => x.d - y.d);
+    const seg = a[this.llumsCoses.length]?.d ?? Infinity;      // (el primer que no hi cap)
+    this.llumsCoses.forEach((l, i) => {
+      if (!a[i]) { l.intensity = 0; return; }
+      const { f, d, abast, k } = a[i]; l.position.set(f[0], f[1] - 0.3, f[2]); l.updateMatrixWorld(); l.distance = abast; l.color.copy(sala?.[2] ?? LLUM);
+      l.intensity = f[5] * FORCA_COSES * k * talla((seg - d) / (0.25 * d)) * this.forca.value * (this.factor?.(f[0]) ?? 1);
+    });
+  }
+
   /** Els llums del sostre més pròxims a `p` il·luminen les peces que es mouen. */
   segueix(p: THREE.Vector3): void {
+    this.segueixCoses(p);
     if (!this.llums.length) return;
     const a = this.fonts.map((f) => [(f[0] - p.x) ** 2 + (f[1] - p.y) ** 2 + (f[2] - p.z) ** 2, f] as const).sort((x, y) => x[0] - y[0]);
     this.llums.forEach((l, i) => { const f = a[i]?.[1]; if (!f || a[i][0] > 400) { l.intensity = 0; return; } l.position.set(f[0], f[1] - 0.3, f[2]); l.intensity = this.bo ? f[5] * 0.05 * this.forca.value * (this.factor?.(f[0]) ?? 1) : 0; });

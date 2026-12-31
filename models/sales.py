@@ -50,6 +50,8 @@ def atles_de(x, y, z, grup):
 ATLES = {'baix': [], 'mig': [], 'dalt': [], 'pista': []}
 DIFUSORS = []      # el vidre dels llums: no es cou, el joc el fa brillar
 MIDES = {'baix': 4096, 'mig': 4096, 'dalt': 4096, 'pista': 4096}      # el color; la llum, la meitat
+PES = {}           # material → quants texels té, respecte dels altres (desplega); si no hi és, segons cap on mira
+EXTRA = {}         # atles → una funció(malla, mida) que en cou una altra llum a part (proa.py) i en torna el guany
 LLUMS = []          # (x, y, z, ample, fons, potència): els llums de sostre; el joc no els fa servir (són cuits)
 
 
@@ -640,7 +642,6 @@ def objectes():
     pupitre()
     C.torn(22.5, 12, 3.4, [(0, 0), (.16, 0), (.12, .02), (.1, .6), (.17, .62), (.17, .66), (0, .66)], 'ferro', 16, None, ATLES[M_])
     for k in range(5): b(24.6 + k * .42, 13.3 + (k % 2) * .05, 6.17, .3, .42, .005, 'paper', gir=(k - 2) * .03, on=ATLES[M_])
-    C.torn(32.2, 12, 5.6, [(0, 0), (.17, 0), (.2, .45), (0, .45)], 'armari', 16, None, ATLES[M_])                              # la paperera
     # les oficines: la prestatgeria dels arxivadors, el cubell dels plànols enrotllats, piles de papers als escriptoris i el rellotge
     for xx in (1.3, 4.9): b(xx, 16.4, 5.95, .05, 2.0, .4, 'ferro', bisell=.004, on=ATLES[D])
     for y in (16.45, 17.1, 17.75, 18.35): b(3.1, y, 5.95, 3.6, .03, .4, 'ferro', bisell=.004, on=ATLES[D])
@@ -912,10 +913,13 @@ def desplega(o, marge=.0008):
     uv = o.data.uv_layers.new(name='bake'); o.data.uv_layers.active = uv; uv.active_render = True
     bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT')
     bpy.ops.uv.smart_project(angle_limit=math.radians(60), island_margin=0, area_weight=0, correct_aspect=True, scale_to_bounds=False)
+    if 'parm' in o.data.uv_layers:      # (tunel.py) el que porta el seu desplegat, en metres: smart_project el tallava a trossets i la llum hi feia pedaços
+        bpy.ops.object.mode_set(mode='OBJECT'); d = o.data; n = len(d.loops); a, z = np.empty(2 * n, np.float32), np.empty(2 * n, np.float32); d.uv_layers['parm'].data.foreach_get('uv', a); d.uv_layers['bake'].data.foreach_get('uv', z)
+        a, z = a.reshape(n, 2), z.reshape(n, 2); te = a[:, 0] > 0; z[te] = a[te]; d.uv_layers['bake'].data.foreach_set('uv', z.ravel()); d.uv_layers.active = d.uv_layers['bake']; bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT')
     bpy.ops.uv.select_all(action='SELECT'); bpy.ops.uv.average_islands_scale(); bpy.ops.object.mode_set(mode='OBJECT')
     d, uvd = o.data, o.data.uv_layers['bake'].data; nm = [q.material.name for q in o.material_slots]
     for p_ in d.polygons:
-        k = 2.2 if nm[p_.material_index] in ('manega', 'llauto') else .45 if nm[p_.material_index] == 'sostre' or p_.normal.z < -.7 else .55 if p_.normal.y > .7 else 1.
+        k = PES[nm[p_.material_index]] if nm[p_.material_index] in PES else 2.2 if nm[p_.material_index] in ('manega', 'llauto') else .45 if nm[p_.material_index] == 'sostre' or p_.normal.z < -.7 else .55 if p_.normal.y > .7 else 1.
         if k != 1:
             for l in p_.loop_indices: uvd[l].uv *= k
     bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.select_all(action='SELECT')
@@ -959,7 +963,7 @@ def cou():
     for nom, objs in ATLES.items(): units[nom] = o = C.uneix(objs, nom); desplega(o)
     # amb NOMES s'hi empelten malles del glb que hi ha: si està comprimit (npm run build), surt un fitxer malmès
     if NOMES: subprocess.run(['node', os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'eines', 'comprimeix.mjs'), '--desfes', os.path.basename(os.path.normpath(OUT)) + '/sales'], check=True)
-    vell = json.load(open(os.path.join(OUT, 'llum.json')))['guany'] if NOMES else {}
+    info = json.load(open(os.path.join(OUT, 'llum.json'))) if NOMES else {}; vell, extra = info.get('guany', {}), info.get('extra', {})
     for nom, o in units.items():
         if NOMES and nom not in NOMES: guany[nom] = vell[nom]; print('es queda', nom, flush=True); continue
         d = MIDES[nom] // (4 if RAPID else 1)
@@ -971,13 +975,14 @@ def cou():
         y = np.clip(a * g_, 0, 1) ** .5; im = bpy.data.images.new(nom + '_l', d // 2, d // 2); im.colorspace_settings.name = 'sRGB'
         im.pixels.foreach_set(np.stack([y, y, y, np.ones_like(y)], 2).astype(np.float32).ravel()); C.desa(im, nom + '_l.webp', 93)
         print('llum', nom, 'mitjana', float(a[a > 0].mean()), 'guany', g_, flush=True)
-    json.dump({'guany': guany, 'llums': LLUMS}, open(os.path.join(OUT, 'llum.json'), 'w'))
+        if nom in EXTRA: extra[nom] = EXTRA[nom](o, d)
+    json.dump({'guany': guany, 'llums': LLUMS, **({'extra': extra} if extra else {})}, open(os.path.join(OUT, 'llum.json'), 'w'))
     dif = C.uneix(DIFUSORS, 'difusors'); nu = bpy.data.materials.new('nu'); tots = list(units.values()) + [dif]
     bpy.ops.object.select_all(action='DESELECT')
     for o in tots:
         o.data.materials.clear(); o.data.materials.append(nu); o.select_set(True)
         for q in [q for q in o.data.uv_layers if q.name != 'bake']: o.data.uv_layers.remove(q)
-        for at in [at.name for at in o.data.attributes if at.name in ('sol', 'loc')]: o.data.attributes.remove(o.data.attributes[at])
+        for at in [at.name for at in o.data.attributes if at.name in ('sol', 'loc', 'sy')]: o.data.attributes.remove(o.data.attributes[at])
     glb = os.path.join(OUT, 'sales.glb'); vell = llegeix_glb(glb) if NOMES else None
     bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, 'sales.glb'), export_format='GLB', use_selection=True, export_yup=True, export_materials='EXPORT', export_animations=False)
     if NOMES: empelta(vell, llegeix_glb(glb), glb, [n for n in units if n not in NOMES])

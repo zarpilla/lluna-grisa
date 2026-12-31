@@ -30,7 +30,7 @@ export const LLOCS = {
   /** Les tres retirades: el centre de la base, i l'escotilla de la 4 (al costat que mira a la roda). */
   retirades: [V(-15, -29, 96), V(0, -27, 95), V(15, -30, 97)] as const, escotilla: V(-0.6, -25.55, 93.4),
   /** La Cantimplora: el mig del buc (la proa, cap al sud), i les finestres de la cabina. */
-  nau: V(-121.6, 0, 5.5), cabina: V(-119, 3.6, 18),
+  nau: V(-121.6, 0, 5.5), cabina: V(-121, 1.2, 23),
   lletres: aRoda(125, RADI, -TUB),
 };
 
@@ -95,8 +95,11 @@ export function formes(): Forma[] {
   // ---- La mànega i la Cantimplora ----
   cilindre('mànega', V(-RADI - TUB + 1.2, 0, 0), V(-RADI - TUB - 60, 0, 0), 1.7, '#b9a27a');
   for (let i = 1; i < 12; i++) cilindre('mànega', V(-RADI - TUB - i * 5 - 0.25, 0, 0), V(-RADI - TUB - i * 5 + 0.25, 0, 0), 1.95, '#94805d');
-  { const n = LLOCS.nau, c = (z0: number, z1: number, r: number) => cilindre('cantimplora', n.clone().add(V(0, 0, z0)), n.clone().add(V(0, 0, z1)), r, '#47592f');
-    c(-13, 9, 6.6); c(9, 13, 5.4); c(13, 16.2, 4); c(16.2, 17.8, 2.2); c(-17.5, -13, 5); caixa('cantimplora', n.clone().add(V(0, 7, -3)), new THREE.Quaternion(), 12.5, 6.5, 17, '#cbbf9f'); }
+  { // (les mides, de models/cantimplora.py, que té la popa cap a +z: aquí va girada, amb la proa al sud)
+    const P = (x: number, y: number, z: number) => LLOCS.nau.clone().add(V(-x, y, -z)), c = (z0: number, z1: number, r: number, x = 0, y = 0) => cilindre('cantimplora', P(x, y, z0), P(x, y, z1), r, '#47592f'), b = (x: number, y: number, z: number, w: number, h: number, d: number, col = '#47592f') => caixa('cantimplora', P(x, y, z), new THREE.Quaternion(), w, h, d, col);
+    c(-12.7, -8.5, 5.6); c(-8.5, -4, 6.8); c(-4, 11.5, 7.2); c(11.5, 15.8, 6.4); c(15.8, 18, 4.6); for (const s of [-1, 1]) { c(17.6, 22, 1.65, s * 2.45, -0.45); b(s * 7.5, 0.5, 15, 4.3, 0.6, 4); }
+    b(0, 0.55, -13.6, 6.7, 4.3, 3.8); b(0, 0.55, -16.4, 4.8, 3.9, 2.4); c(-16.8, -13, 0.95, 0, -1.5); b(0, 8.2, 15.6, 0.5, 4.6, 4.4);
+    for (const z of [-6.4, 1, 8.4]) for (const a of [-0.7, 0, 0.7]) cilindre('cantimplora', P(Math.sin(a) * 6.8, Math.cos(a) * 6.8, z), P(Math.sin(a) * 9.9, Math.cos(a) * 9.9, z), 2.15, '#cbbf9f'); }
 
   // ---- Les retirades: els cossos (les naus són el model de debò) i els cables que les lliguen a la roda ----
   LLOCS.retirades.forEach((p, i) => { cilindre('roda', aRoda(188 - i * 8, RADI + 2, -3.8), p.clone().add(V(0, 3.3, 0)), 0.09, '#4d5258', false); });

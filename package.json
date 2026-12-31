@@ -20,6 +20,8 @@
     "taller": "${BLENDER:-$HOME/.local/opt/blender-5.2.5-linux-x64/blender} -b -P models/taller.py",
     "carrer": "${BLENDER:-$HOME/.local/opt/blender-5.2.5-linux-x64/blender} -b -P models/carrer.py",
     "nau": "${BLENDER:-$HOME/.local/opt/blender-5.2.5-linux-x64/blender} -b -P models/nau.py",
+    "cantimplora": "${BLENDER:-$HOME/.local/opt/blender-5.2.5-linux-x64/blender} -b -P models/cantimplora.py",
+    "material": "${BLENDER:-$HOME/.local/opt/blender-5.2.5-linux-x64/blender} -b -P models/material.py",
     "presa": "${BLENDER:-$HOME/.local/opt/blender-5.2.5-linux-x64/blender} -b -P models/presa.py",
     "sales": "${BLENDER:-$HOME/.local/opt/blender-5.2.5-linux-x64/blender} -b -P models/sales.py",
     "cisterna": "${BLENDER:-$HOME/.local/opt/blender-5.2.5-linux-x64/blender} -b -P models/cisterna.py",
@@ -34,7 +36,8 @@
     "guarda": "${BLENDER:-$HOME/.local/opt/blender-5.2.5-linux-x64/blender} -b -P models/guarda.py",
     "trastos": "${BLENDER:-$HOME/.local/opt/blender-5.2.5-linux-x64/blender} -b -P models/trastos.py",
     "barri": "${BLENDER:-$HOME/.local/opt/blender-5.2.5-linux-x64/blender} -b -P models/barri.py",
-    "dona": "bash models/rocketbox.sh && ${BLENDER:-$HOME/.local/opt/blender-5.2.5-linux-x64/blender} -b -P models/dona.py"
+    "dona": "bash models/rocketbox.sh && ${BLENDER:-$HOME/.local/opt/blender-5.2.5-linux-x64/blender} -b -P models/dona.py",
+    "vei": "bash models/rocketbox.sh && ${BLENDER:-$HOME/.local/opt/blender-5.2.5-linux-x64/blender} -b -P models/vei.py"
   },
   "dependencies": {
     "@dimforge/rapier3d-compat": "0.21.0",

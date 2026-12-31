@@ -8,19 +8,32 @@ import { carregaGlb } from './glb';
 import { abs, attribute, cos, max, mix, mx_noise_float, positionWorld, sin, smoothstep, sub, texture, uv, vec2 } from 'three/tsl';
 import type { Acabat } from './acabat';
 import type { Lloc } from './lloc';
-import { CASA, MOLL, NAU, PRESA, SOLC } from './mides';
+import { CASA, MOLL, NAU, PILA, PRESA, SOLC } from './mides';
 import { GIR_PRESA } from './vall';
 import { Antena } from './antena';
 import type { Bici, Peca } from './bici';
 import type { Moto, PecaMoto } from './moto';
 import { Escola, PECES_ESCOLA, GIR_ESCOLA, aEscola, type PecaEscola } from './escola';
 import type { Barca } from './barca';
+import { Maleta } from './maleta';
 import { Mesurador } from './mesurador';
 import { Racons, type Raco } from './racons';
 import { fesFites } from './fites';
 import type { Atmosfera } from '../atmosfera';
 import { carregaPeces } from './peces';
 import { textures } from './textures';
+
+/** On és el contacte de la Llavor (coordenades de nau.py): al casc, entre el nom i la cabina, a l'alçada del pit. Abans el punt era al ventre, sense res dibuixat, i l'Iri s'ajupia per engegar. */
+export const CONTACTE = new THREE.Vector3(-0.83, 0.603, -1.74);
+/** El botó taronja d'engegar, amb la placa i l'anella: penja de la nau (i se'n va amb ella a l'acte 4), amb la mateixa POSE que nau.py. */
+function contacte(): THREE.Group {
+  const g = new THREE.Group(), V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z), n = V(-0.753, 0.658, 0), pose = new THREE.Matrix4().compose(V(0, 0.75, 0), new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.16, 0.35, 0.12, 'YXZ')), V(1, 1, 1));
+  const mat = (color: string, roughness: number, metalness = 0) => new THREE.MeshStandardNodeMaterial({ color, roughness, metalness }), fosc = mat('#2c2e30', 0.62), acer = mat('#85898b', 0.42, 0.7), taronja = mat('#c8501e', 0.45);
+  const posa = (geo: THREE.BufferGeometry, m: THREE.Material, x: number, y: number, z: number) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; g.add(o); }, disc = (r0: number, r1: number, h: number, k = 24) => new THREE.CylinderGeometry(r1, r0, h, k).rotateX(Math.PI / 2);
+  posa(new THREE.BoxGeometry(0.21, 0.17, 0.05), fosc, 0, 0, 0); posa(disc(0.066, 0.060, 0.03), acer, 0, 0, 0.035); posa(disc(0.044, 0.042, 0.04), taronja, 0, 0, 0.055); posa(new THREE.SphereGeometry(0.042, 24, 8, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.35, 1).rotateX(Math.PI / 2), taronja, 0, 0, 0.075);
+  for (const x of [-1, 1]) for (const y of [-1, 1]) posa(disc(0.009, 0.007, 0.01, 6), acer, x * 0.088, y * 0.068, 0.028);
+  g.matrixAutoUpdate = false; g.matrix.copy(pose).multiply(new THREE.Matrix4().makeBasis(V(0, 0, 1), V(0.658, 0.753, 0), n).setPosition(CONTACTE)); return g;
+}
 
 /** D'un punt de la presa (com a presa.py: x al llarg, z cap al llac) al món. */
 export const aPresa = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z).applyAxisAngle(new THREE.Vector3(0, 1, 0), GIR_PRESA).add(new THREE.Vector3(PRESA.x, 0, PRESA.z));
@@ -54,7 +67,7 @@ export class Zones {
     const { peça, mats: [mn, mr, ms, mg] } = await this.carrega('nau', ['nau', 'runa', 'solc', 'gra']), y0 = alcada(NAU.x, NAU.z);
     this.nau.position.set(NAU.x, y0, NAU.z); this.fora.add(this.nau);
     const solc = peça('solc', ms, false), runa = peça('runa', mr), gra = peça('gra', mg), vidre = peça('vidre', this.ac.vidre(new THREE.Color(0.10, 0.30, 0.27), 0.24), false);
-    vidre.renderOrder = 3; vidre.receiveShadow = false; this.llavor.add(peça('nau', mn), vidre); this.nau.add(this.llavor, runa, gra, solc);
+    vidre.renderOrder = 3; vidre.receiveShadow = false; this.llavor.add(peça('nau', mn), vidre); this.llavor.getObjectByName('nau')!.add(contacte()); this.nau.add(this.llavor, runa, gra, solc);
     // el terra i la runa són plans: segueixen el terreny
     const xocRuna = trossosQueTopen(runa.geometry);
     for (const o of [solc, runa, gra]) {
@@ -95,6 +108,7 @@ export class Zones {
     solid(0, T - 0.55, 0, 97, 0.55, 10.6); solid(0, T, 4.95, 97, 1.35, 0.35); solid(0, T, -4.95, 97, 1.4, 0.3);      // (1612: la d'avall, més gruixuda i alta, que la bici no la salti)
     solid(-16.5, T, -0.4, 8.5, 4.2, 5.2); solid(-16.5, T + 4.2, -0.4, 9.7, 0.35, 6.6);
     for (const x of [-27.5, -16.5]) solid(x, T, 4.2, 3.9, 1.1, 1.5);
+    solid(PILA.x, T, PILA.z, PILA.w, PILA.h, PILA.d);
     for (const x of [-44, -33, 0, 22, 33, 44]) solid(x, T, 4.4, 0.16, 4.6, 0.16);
     for (const x of [24.2, 30.8]) { for (const z of [-3.2, 3.2]) solid(x, T, z, 0.3, 5, 0.3); solid(x, T, -2.4, 0.3, 1.9, 1.7); }
     // (1550) on el terraplè s'ajunta amb la presa, aigües avall hi ha un estimball de 15 m fins al peu de la presa: una paret (invisible, a tocar de
@@ -141,6 +155,8 @@ export class Zones {
   /** L'escola, el desguàs i l'hort (models/escola.py i escola.ts). */
   private async feEscola(): Promise<void> {
     const { peça, mats: [mf, ma, mh, mm] } = await this.carrega('escola', ['fora', 'aula', 'hort', 'mob']), xoc = peça('xoc', mf), e = this.escola;
+    // (la llosa del terrat, on es veu: a 4,25. Al model cuit encara és a 4,3, i l'Iri hi flotava 5 cm; escola.py ja ho té bé per quan es torni a coure)
+    { const p = xoc.geometry.attributes.position; for (let i = 0; i < p.count; i++) if (p.getY(i) > 4.25) p.setY(i, 4.25); }
     this.mon.createCollider(RAPIER.ColliderDesc.trimesh(new Float32Array(xoc.geometry.attributes.position.array), new Uint32Array(xoc.geometry.index!.array)).setTranslation(CASA.x, CASA.y, CASA.z).setFriction(0.8));
     // (1548) el racó entre l'espantaocells i la cantonada del filat (escola.py: l'espantaocells a 19, -1,2; el filat a x 19,8 i z -2,8): tancat, que no s'hi encalli
     { const c = aEscola(19.47, 0, -2.07); this.mon.createCollider(RAPIER.ColliderDesc.cuboid(0.38, 0.6, 0.78).setTranslation(c.x, CASA.y + 0.5, c.z).setRotation(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), GIR_ESCOLA)).setFriction(0.8)); }
@@ -152,6 +168,7 @@ export class Zones {
     const { peça, mats: [m] } = await this.carrega('racons', ['racons']); this.racons.munta(Object.fromEntries((['pou', 'barca', 'retol', 'trampoli'] as Raco[]).map((n) => [n, peça(n === 'barca' ? 'cavallets' : n, m)])) as Record<Raco, THREE.Mesh>, alcada, this.mon); this.fora.add(this.racons.grup);
     this.puntual = { casc: peça('barca', m), rem: peça('rem', m) };      // la barca, a part dels cavallets: se'n va a l'aigua (barca.ts)
     const w = await carregaPeces('mesurador', 'mesurador', ['peu', 'agulla', 'molinet']); this.racons.mesurador = new Mesurador(w as Record<'peu' | 'agulla' | 'molinet', THREE.Mesh>, alcada, this.mon); this.fora.add(this.racons.mesurador.grup);      // (1770)
+    this.racons.maleta = new Maleta(await carregaPeces('troballes', 'maleta', ['maleta', 'tapa']) as Record<'maleta' | 'tapa', THREE.Mesh>, alcada, this.mon); this.fora.add(this.racons.maleta.grup);      // (1694)
     this.fora.add(fesFites(alcada, this.mon, this.atm));      // el rec, el molló i la tanca del camí (1371)
   }
 

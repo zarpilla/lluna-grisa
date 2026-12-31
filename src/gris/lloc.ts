@@ -92,7 +92,7 @@ export async function feLloc(scene: THREE.Scene, mon: RAPIER.World, alcada: (x: 
     for (const [u, v, r] of [[0.98, 3.85, 0.19], [1.35, 3.75, 0.15], [-1.38, 3.78, 0.17], [-5.35, 3.2, 0.22]]) test(CASA.x + u, CASA.z + v, r); test(3.85, 2.75, 0.22); }   // els del carrer
   // (1696) el que surt dels models i no tenia cos: la xarxa de la porteria, els seients dels gronxadors, les canyes dels dos horts, el tronc de la plaça, la roba
   // del costat de la casa i els testos de les altres portes
-  { const h = T - 0.1; solid(33.57, h, -52.17, 3.1, 1.7, 0.75, -0.674); solid(-14.85, h, -33.5, 4.9, 1.7, 0.75, -1.382); solid(24.9, h, -46.85, 0.6, 3, 0.55); solid(12.1, h, -60.2, 2.6, 1.6, 0.35);
+  { const h = T - 0.1; solid(33.1, h, -53.23, 3.1, 1.7, 0.75, 0.418); solid(-14.85, h, -33.5, 4.9, 1.7, 0.75, -1.382); solid(24.9, h, -46.85, 0.6, 3, 0.55); solid(12.1, h, -60.2, 2.6, 1.6, 0.35);
     const gE = Math.atan2(P.x - 47, P.z + 52), s = V(3.6, 0, 10).applyAxisAngle(V(0, 1, 0), gE).add(V(47, 0, -52)); solid(s.x, h, s.z, 2.3, 1.3, 0.6, gE);
     for (const [x, b] of [[14.4, 1], [17.4, -1]]) { const q = aEscola(x, 0, 1.4 + b * 1.85); solid(q.x, h, q.z, 1.4, 1.7, 2.6, GIR_ESCOLA); }
     for (const [z, w, d] of [[4.1, 0.75, 1.9], [5.6, 0.85, 1.2], [6.8, 0.9, 1.4]]) solid(4.4, T, z, w, 0.45, d);                                       // les maletes del punt de recollida
@@ -122,6 +122,11 @@ export async function feLloc(scene: THREE.Scene, mon: RAPIER.World, alcada: (x: 
   // el terrat, amb el forat de l'escala (u 3,4–4,7 · v -2,9–0,4) i la trapa
   b(-0.8, 3, 0, 8.4, 0.25, 7, FOSC); b(4.2, 3, -3.2, 1.6, 0.25, 0.6, FOSC); b(4.2, 3, 1.95, 1.6, 0.25, 3.1, FOSC); b(4.85, 3, -1.25, 0.3, 0.25, 3.3, FOSC);
   const trapa = c.solta(X + 4.05, H + 3.25, Z - 1.25, 1.5, 0.1, 3.5, TOCA, { pivot: [0.75, 0, 0] });
+  // oberta, el forat té una barana que no es veu a tots els costats menys al nord, on hi ha el primer graó: de costat no s'hi pot caure (cos cinemàtic: la càmera
+  // no hi topa)
+  const cosForat = mon.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased());
+  const vores = [[3.4, -1.03, 0.03, 1.47], [4.09, 0.43, 0.72, 0.03], [4.78, -1.23, 0.03, 1.67]].map(([u, v, w, d]) => { const k = mon.createCollider(RAPIER.ColliderDesc.cuboid(w, 0.55, d).setTranslation(X + u, H + 3.8, Z + v).setFriction(0), cosForat); k.setEnabled(false); return k; });
+  const obreTrapa = () => { trapa.solida(false); for (const k of vores) k.setEnabled(true); };
   // l'escala: deu graons plens fins a terra, i l'armari a sota
   c.grup = 'taller'; b(4.05, 0, -3.05, 1.3, 2.955, 0.3, MOBLE);
   for (let i = 0; i < 10; i++) b(4.05, 0, -2.75 + i * 0.3, 1.3, 3.25 - 0.295 * (i + 1), 0.3, i % 2 ? MOBLE : '#6c655f');
@@ -237,9 +242,10 @@ export async function feLloc(scene: THREE.Scene, mon: RAPIER.World, alcada: (x: 
   c.fes();
   return {
     posaVestit,
-    nau: { obj: nau as THREE.Object3D, engega: aNau(-0.75, 0.15, -1.7), motor: aNau(1.35, 0.2, 1.7), agulla: aNau(-0.75, 0.1, -0.35), diposit: aNau(0.3, 0.1, 1.35), centre: V(NAU.x, yNau, NAU.z), llums, velles, vestit, casc },
+    nau: { obj: nau as THREE.Object3D, engega: aNau(-0.90 / 1.6, 0.66 / 1.6, -1.74 / 1.6), motor: aNau(1.35, 0.2, 1.7), agulla: aNau(-0.67, 0.1, -0.35), diposit: aNau(0.3, 0.1, 1.35), centre: V(NAU.x, yNau, NAU.z), llums, velles, vestit, casc },
     poble: { girs: { plats: plats.gir, botiga: botiga.gir, escola: escola.gir }, plats: plats.finestra, botiga: botiga.porta, escola: escola.finestra, tauler: V(P.x - 6, T + 1.4, P.z + 9.1), aixeta: aixetaPlaca, gota, pintada },
-    casa: { trapa, portaCasa, aixeta, raig, valvula, agulla, capsa, ganxo, armari, clau, llibreta: V(X - 2.2, H + 0.8, Z + 0.6), rebut: rebut.position, cadira: V(X - 0.9, H + 0.5, Z - 0.5), llums: { cuina: llumCuina, taller: llumTaller } },
+    casa: { trapa, obreTrapa, portaCasa, aixeta, aixetaOn: V(X - 3.1, H + 1.148, Z - 2.95),      /* (2026-12-30) la maneta que es veu (models/cuina.py); la caixa grisa era 24 cm més amunt i la mà anava a la finestra */
+      raig, valvula, agulla, capsa, ganxo, armari, clau, llibreta: V(X - 2.2, H + 0.8, Z + 0.6), rebut: rebut.position, cadira: V(X - 0.9, H + 0.5, Z - 0.5), llums: { cuina: llumCuina, taller: llumTaller } },
     portaPresa, raigForca, caixes: c,
   };
 }
