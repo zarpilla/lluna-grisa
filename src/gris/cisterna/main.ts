@@ -571,7 +571,7 @@ function mostraFi(): void {
 // ---- L'autosave: cada 2 s i en sortir, només quan no passa res ----
 let desatT = 0;
 function desaAra(): void {
-  if (!DESA || acabat || ocupada || negre || amagada || sup.t >= 0 || e.fase === 'proleg' || e.fase === 'final' || veus.parlant || veus.triant.length || bruna.estat !== 'terra') return;
+  if (!DESA || acabat || ocupada || negre || amagada || sup.t >= 0 || e.fase === 'proleg' || e.fase === 'final' || !veus.totCallat || veus.triant.length || bruna.estat !== 'terra') return;
   const b = bruna.pos;
   desaCisterna({ v: 1, e: JSON.parse(JSON.stringify(e)), fet: [...fet], iri: { pos: [b.x, b.y, b.z], rumb: bruna.rumb } });
 }

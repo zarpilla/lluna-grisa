@@ -132,7 +132,7 @@ async function laQuatre(): Promise<void> {
 }
 /** El que pinta: ell, de prop, que saluda; i ella, si li torna la salutació. */
 async function elPintor(): Promise<void> {
-  pintant = true; e.canvia = true; v.sura = false; const P = est.pintorPos, d = v.pos.clone().sub(P).normalize(), c = V().crossVectors(d, V(0, 1, 0)).normalize(); miraCap(d.clone().negate()); est.saluda = 1e3;
+  pintant = true; e.canvia = true; veus.talla(); v.sura = false; const P = est.pintorPos, d = v.pos.clone().sub(P).normalize(), c = V().crossVectors(d, V(0, 1, 0)).normalize(); miraCap(d.clone().negate()); est.saluda = 1e3;
   const de = (l: number, x: number, y: number) => { const q = d.clone().multiplyScalar(l).addScaledVector(c, x).add(V(0, y, 0)), m = q.length(); return P.clone().addScaledVector(q.divideScalar(m), lliure(P, q, m)); };
   pla.posa([de(3.1, 0.9, 0.1), P.clone().add(V(0, 0.05, 0))], [de(2.3, 0.6, 0.2), P.clone().add(V(0, 0.2, 0))], 7, 46); await veus.diu('nf-pintor'); const r = await veus.tria('nf-t-saluda', 'nf-t-res'); e.saluda = r === 'nf-t-saluda';
   if (DESA) { decideix('pintor-si', e.saluda); decideix('pintor-no', !e.saluda); }
@@ -156,12 +156,12 @@ const veuPintor = () => { const d = v.pos.clone().sub(est.pintorPos), l = d.leng
 const tocant = (p: THREE.Vector3, d: number, s: number) => v.estat === 'agafada' && v.agafT > s && v.ma.distanceTo(p) < d;
 function llocs(): void {
   if (v.sura) un('impuls', () => L('nf-impuls'));
-  if (e.fase === 'anada' && tocant(LLOCS.escotilla, 2.6, 0.7)) void laQuatre();
-  if (e.fase === 'tornada' && !e.canvia && tocant(LLOCS.magatzem.p, 3.2, 0.5) && veus.totCallat && !veus.triant.length) void entra();
+  if (e.fase === 'anada' && !ruta.quieta && tocant(LLOCS.escotilla, 2.6, 0.7)) void laQuatre();
+  if (e.fase === 'tornada' && !e.canvia && tocant(LLOCS.magatzem.p, 3.2, 0.5) && veus.totCallat && !ruta.quieta) void entra();
   if (aprop(LLOCS.penell, 7)) un('penell', () => L('nf-penell')); if (tocant(LLOCS.mirador, 4, 0.4)) un('mirador', () => L('nf-mirador1', 'nf-mirador2', 'nf-mirador3'));
   if (aprop(LLOCS.cabina, 9)) un('cantimplora', () => L('nf-canti1', 'nf-canti2'));
   if (!e.nit && v.pos.y < -30 && cap.y > 0.3 && Math.hypot(v.pos.x - LLOCS.lletres.x * 0.7, v.pos.z - LLOCS.lletres.z * 0.7) < 38) un('nom', () => L('nf-nom1', 'nf-nom2', 'nf-nom3', 'nf-nom4'));
-  if (!e.nit && !ruta.quieta && veus.totCallat && !veus.triant.length && aprop(est.pintorPos, 16) && !fet.has('pintor') && veuPintor()) un('pintor', () => void elPintor());
+  if (!e.nit && !ruta.quieta && !veus.triant.length && aprop(est.pintorPos, 16) && !fet.has('pintor') && veuPintor()) un('pintor', () => void elPintor());
   if (e.nit) {
     if (tocant(LLOCS.comptadors.p, 6, 0.8)) un('bondia', () => L('nf-f1', 'nf-f2', 'nf-f3', 'nf-f4', 'nf-f5')); if (tocant(LLOCS.control.p, 6, 0.8) && (!DESA || llegeixCisterna()?.e.quadre)) un('control', () => L('nf-c1', 'nf-c2', 'nf-c3'));
     if (aprop(LLOCS.gelera, 26)) { un('gelera', () => L('nf-gel1')); purgaFins = Math.min(purgaFins, 5); }
@@ -246,7 +246,7 @@ function pas(dt: number): void {
   gels.forEach((g, i) => { const m = mallesGel[i]; m.visible = true; m.position.copy(g.pos); m.scale.setScalar(g.surt ? 0.25 + 0.75 * smoothstep(g.surt.t, 0, 0.6) : 1); if (g === v.gel) m.quaternion.slerp(new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), cos.rumb), 1 - Math.exp(-dt * 3)); else m.quaternion.premultiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(g.gir.x * dt, g.gir.y * dt, g.gir.z * dt))); });
   cos.gel = v.gel ? mallesGel[gels.indexOf(v.gel)] ?? null : null; cos.gel?.updateMatrixWorld(); cos.pas(dt, v, cap);      // (després del gel: les mans el toquen on és ara)
   if (engolit) { const g = engolit, u = (g.t += dt), B = LLOCS.boca.p, k = smoothstep(u, 0, 1.1); g.m.visible = u < 3; g.m.position.lerpVectors(g.de, B.clone().add(V(0, 1.75, 0)), k).y -= 3.4 * smoothstep(u, 1.0, 2.8); g.m.quaternion.copy(g.q).slerp(new THREE.Quaternion().setFromUnitVectors(V(1, 0, 0), V(0, 1, 0)), k); }
-  if (e.fase === 'gel' && !e.canvia && !veus.triant.length) { const b = LLOCS.boca.p.clone().add(V(0, 1.4, 0)), i = gels.findIndex((g) => g.pos.distanceTo(b) < 2.7); if (i >= 0) { if (gels[i] === v.gel) v.deixaGel(); gels.splice(i, 1); const m = mallesGel.splice(i, 1)[0]; mallesGel.push(m); for (const x of mallesGel) x.visible = false; void laBoca(m); } }
+  if (e.fase === 'gel' && !e.canvia && !ruta.quieta) { const b = LLOCS.boca.p.clone().add(V(0, 1.4, 0)), i = gels.findIndex((g) => g.pos.distanceTo(b) < 2.7); if (i >= 0) { if (gels[i] === v.gel) v.deixaGel(); gels.splice(i, 1); const m = mallesGel.splice(i, 1)[0]; mallesGel.push(m); for (const x of mallesGel) x.visible = false; void laBoca(m); } }
   for (let i = 0; i < N; i++) { const g = grans[i]; for (const c of ['x', 'y', 'z'] as const) { const d = g[c] - v.pos[c]; if (d > 18) g[c] -= 36; else if (d < -18) g[c] += 36; } pols.setMatrixAt(i, M.copy(giraPols[i]).setPosition(g)); } pols.instanceMatrix.needsUpdate = true;
 }
 

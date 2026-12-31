@@ -226,7 +226,7 @@ async function surtFora(f: Travessa): Promise<void> {
   if (f === 'barri') { desaFora('barri', { v: 1, e: {}, fet: [] }); posaZona('barri'); passaA('barri', location.pathname); return; }
   desaFora('cabal', { v: 1, e: { fase: f, llum: e.llum }, fet: e.pila ? ['pila'] : [], ...(f === 'tempesta' ? { on: { pos: [-15.7, 0.05, -3.9], rumb: Math.PI / 2 } } : {}) }); posaZona('cabal'); passaA(TITOL[f], location.pathname);      // (la tempesta des d'aquí: només una partida d'abans del barri, amb la targeta ja agafada)
 }
-a('foraT', () => 'teFora', V(23.4, 1, 3.2), () => e.fase === 'serveis' && zonaAra === 'taller', () => void surtFora('calma'), 1.5);
+a('foraT', () => 'teFora', V(23.4, 1, 3.2), () => e.fase === 'serveis' && zonaAra === 'taller', () => void (fet.has('roda') ? surtFora('calma') : miraRoda()), 1.5);      // (la roda s'ha de veure abans de sortir)
 a('foraC', () => 'teFora', V(59.4, 1, 5.05), () => zonaAra === 'comptadors' && (e.targeta || e.pinca || e.fase === 'escolta' && !(e.sirena && e.aigua)), () => sup.t >= 0 ? C('te-fora-sup') : void surtFora(e.targeta ? 'tempesta' : e.pinca ? 'barri' : 'vent'), 1.6);
 
 // ================= Acte 2 · Escoltar =================
@@ -310,7 +310,7 @@ function arriba(z: Zona): void {
   if (e.fase === 'serveis' && z === 'lavabo' && !ocupada) un('primera', () => void primeraRadio());
   if (z === 'canal' && e.radio) un('canal', () => C('te-c1', 'te-c-raco'));
   if (z === 'comptadors' && e.sirena && e.aigua && !e.revisio && !ocupada && sup.t < 0 && veus.totCallat) un('dos', () => void (async () => { ocupada = true; await veus.diu('te-dos', 'te-i-puja', e.registre ? 'te-v-puja' : 'te-v-puja0'); if (DECISIO('bomba-rodet') && llanterna) { await veus.diu('te-b-rodet', 'te-b-rodet-v'); ocupada = false; supervisor(); } ocupada = false; })());      // (1778) l'aigua que puja, abans que la Vet tingui pressa
-  if (z === 'taller' && e.taller && !ocupada && veus.totCallat && !fet.has('roda') && bruna.pos.x > 18.2) void miraRoda();
+  if (z === 'taller' && e.taller && !ocupada && !veus.parlant && !fet.has('roda') && bruna.pos.x > 18.2) void miraRoda();
   if (z === 'comptadors' && llanterna && e.radio && !e.revisio && bruna.pos.x > 43.5 && !ocupada && sup.t < 0 && veus.totCallat) un('amaga', () => C('te-amaga'));      // (1674) abans que li faci falta
   if (z === 'hangar' && e.porta && bruna.pos.x > 92.6) un('hangar', () => C('te-h1'));
 }
@@ -342,7 +342,7 @@ function mostraFi(): void {
 // ---- L'autosave ----
 let desatT = 0;
 function desaAra(): void {
-  if (!DESA || acabat || ocupada || negre || sup.t >= 0 || e.fase === 'final' || veus.parlant || veus.triant.length || bruna.estat !== 'terra') return;
+  if (!DESA || acabat || ocupada || negre || sup.t >= 0 || e.fase === 'final' || !veus.totCallat || veus.triant.length || bruna.estat !== 'terra') return;
   const b = bruna.pos; desaTerminal({ v: 1, e: JSON.parse(JSON.stringify(e)), fet: [...fet], iri: { pos: [b.x, b.y, b.z], rumb: bruna.rumb } });
 }
 addEventListener('pagehide', desaAra); document.addEventListener('visibilitychange', () => { if (document.hidden) desaAra(); });

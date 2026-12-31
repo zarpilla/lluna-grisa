@@ -110,9 +110,9 @@ const accions: Accio[] = [
   } },
   { id: 'cadena', nom: () => 'prCadena', on: V(36.2, 0, 1.2), abast: 1.1, si: () => aGabia() && quieta() && !e.buida && tibada < 0 && e.ple > 0.95 && e.y > 2.1, fes: () => { tibada = 0; mans.agafa(bruna, () => s.cadena.localToWorld(V(0, -0.54, 0)), 1.1); } },
 
-  ...[0, 1].map((i): Accio => ({ id: 'pou' + i, nom: () => (['prPouA', 'prPouB', 'prPouAe', 'prPouBe'] as const)[i + (e.pou[i] ? 2 : 0)], on: poms[i], abast: 1.3, si: () => avall[i] === e.pou[i], fes: () => { mans.agafa(bruna, () => poms[i], 0.85); avall[i] = !e.pou[i]; despres(() => { e.pou[i] = avall[i]; e.preuObj += e.pou[i] ? 0.37 : -0.06; if (!e.pou[i]) C('pr-pou2'); else if (fet.has('preu')) C('pr-pou'); else un('preu', () => void veus.diu('pr-pou').then(() => new Promise((r) => despres(r, 1400))).then(() => veus.diu('pr-preu', 'pr-preu2')).then(() => new Promise((r) => despres(r, 3500))).then(() => { if (e.gent === 'sopen' && e.pou[i]) L('pr-pou-ningu'); })); }, BAIXA); } })),      // (1578) el preu puja, i quan torna a rajar, gairebé no baixa
+  ...[0, 1].map((i): Accio => ({ id: 'pou' + i, nom: () => (['prPouA', 'prPouB', 'prPouAe', 'prPouBe'] as const)[i + (e.pou[i] ? 2 : 0)], on: poms[i], abast: 1.3, si: () => avall[i] === e.pou[i], fes: () => { mans.agafa(bruna, () => poms[i], 0.85); avall[i] = !e.pou[i]; despres(() => { e.pou[i] = avall[i]; e.preuObj += e.pou[i] ? 0.37 : -0.06; if (!e.pou[i]) C('pr-pou2'); else if (fet.has('preu')) C('pr-pou'); else un('preu', () => void veus.diu('pr-pou').then(() => new Promise((r) => despres(r, 1400))).then(() => (e.gent === 'sopen' ? veus.diu('pr-preu', 'pr-preu2') : undefined)).then(() => new Promise((r) => despres(r, 3500))).then(() => { if (e.gent === 'sopen' && e.pou[i]) L('pr-pou-ningu'); })); }, BAIXA); } })),      // (1578) el preu puja, i quan torna a rajar, gairebé no baixa
   { id: 'preu', nom: () => 'prPreu', on: V(32.9, 13.8, 1.25), abast: 1.6, si: () => true, fes: () => (fet.has('preu') ? L('pr-val', 'pr-val2', 'pr-val3', 'pr-val4') : C('pr-val0')) },      // (1873) que val més com menys en surt, quan ho ha vist
-  { id: 'aqua', nom: () => 'prAqua', on: poms[2], abast: 1.3, si: () => e.gent === 'sopen' && !avall[2], fes: () => { mans.agafa(bruna, () => poms[2], 0.85); avall[2] = true; despres(() => { fet.add('aqua-aturada'); if (DESA) decideix('aqua-aturada'); if (e.gent === 'sopen') { e.gent = 'avisats'; e.gentT = 0; L('pr-timbre', 'pr-timbre2', 'pr-timbre3'); } }, BAIXA); } },
+  { id: 'aqua', nom: () => 'prAqua', on: poms[2], abast: 1.3, si: () => e.gent === 'sopen' && !avall[2], fes: () => { mans.agafa(bruna, () => poms[2], 0.85); avall[2] = true; despres(() => { fet.add('aqua-aturada'); if (DESA) decideix('aqua-aturada'); if (e.gent === 'sopen') { e.gent = 'avisats'; e.gentT = 0; veus.talla(); L('pr-timbre', 'pr-timbre2', 'pr-timbre3'); } }, BAIXA); } },
   { id: 'portaMenjador', nom: () => 'prPorta', on: V(19.68, 13, 4.9), ma: maneta(19.75, 19.9, 13.13, 4.23), abast: 1.4, si: () => e.porta < 0.5, fes: () => { if (e.gent === 'fora') { e.porta = 1; so.cop(700, 0.2, 0.3); } else C('pr-ara-no'); } },
   { id: 'sopa', nom: () => 'prSopa', on: V(8, 12.8, 1.9), abast: 1.9, si: () => true, fes: () => C('pr-sopa4') },
 
@@ -382,7 +382,7 @@ let ara = 0, frame = 0, zonaAra: Zona = zona(bruna.pos), yawFix = 0, yaw = 0, ac
 // ---- L'autosave: cada 2 s i en sortir, només quan no passa res (cap conversa, gàbia en marxa, ombres ni final) ----
 let desatT = 0;
 function desaAra(): void {
-  if (!DESA || acabat || e.final >= 0 || !quieta() && aGabia() || e.gent === 'passen' || mostrant || veus.parlant || veus.triant.length || bruna.estat !== 'terra') return;
+  if (!DESA || acabat || e.final >= 0 || !quieta() && aGabia() || e.gent === 'passen' || mostrant || !veus.totCallat || veus.triant.length || bruna.estat !== 'terra') return;
   const b = bruna.pos; desaPresa({ v: 1, e: { ...e, pou: [...e.pou], vidres: [...e.vidres] }, fet: [...fet], iri: { pos: [b.x, b.y, b.z], rumb: bruna.rumb } });
 }
 addEventListener('pagehide', desaAra); document.addEventListener('visibilitychange', () => { if (document.hidden) desaAra(); });

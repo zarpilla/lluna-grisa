@@ -237,7 +237,7 @@ export class Guio {
   private pasAvis(b: THREE.Vector3): void {
     const f = this.fase, dN = Math.hypot(b.x - NAU.x, b.z - NAU.z), dP = Math.hypot(b.x - POBLE.x, b.z - POBLE.z), n = this.avisN;
     if (dN < 25) n.nau = n.munta = 0; if (dP < 45) n.valvula = n.goma = 0;
-    const nau = f === 'munta' || f === 'engega' ? 'munta' as const : this.aviat ? 'nau' as const : null;
+    const nau = f === 'munta' || f === 'engega' ? 'munta' as const : this.aviat && f !== 'treu' ? 'nau' as const : null;
     const cas = nau ?? (f === 'poble' && !this.sobre.has('bona') && !this.sobre.has('seca') && n.valvula !== undefined ? 'valvula' as const : f === 'goma' && this.fuita && this.esc.goma && dN < 200 ? 'goma' as const : null);
     const nivell = !cas ? 0 : nau ? (dN > 150 ? 2 : dN > 60 ? 1 : 0) : dP > 75 ? 1 : 0;
     if (this.avis_ && (this.avis_ !== cas || !nivell || this.t > this.avisFins)) this.avis_ = null;
@@ -393,7 +393,7 @@ export class Guio {
   foto(): Partida | null {
     const p3 = this.p3?.foto(); if (this.p3 && !p3) return null;
     if (this.persec?.activa) return null;      // (a mitja persecució no es desa: si es torna a obrir, torna a sortir de la caseta)
-    if (this.passada?.activa && !this.passada.lluny || this.intro || this.vista || this.negre || this.ombra || this.fase === 'salt' || this.finalT >= 0 || this.aDins || this.acabat || this.veus.parlant || this.veus.triant.length || this.barca.muntada || (this.moto?.muntada && (this.moto.enfilant || this.moto.aLAigua || !this.moto.baixada())) || (this.bici.muntada ? this.bici.enfilant : !this.moto?.muntada && this.bruna.estat !== 'terra') || this.xop > 0) return null;
+    if (this.passada?.activa && !this.passada.lluny || this.intro || this.vista || this.negre || this.ombra || this.fase === 'salt' || this.finalT >= 0 || this.aDins || this.acabat || !this.veus.totCallat || this.tallant || this.veus.triant.length || this.barca.muntada || (this.moto?.muntada && (this.moto.enfilant || this.moto.aLAigua || !this.moto.baixada())) || (this.bici.muntada ? this.bici.enfilant : !this.moto?.muntada && this.bruna.estat !== 'terra') || this.xop > 0) return null;
     // (1599) en bici també es desa: la bici on és, i l'Iri a peu al seu costat (els trams en bici són llargs, i un F5 els perdia sencers)
     const iri = this.bici.muntada ? this.bici.costat() : this.moto?.muntada ? this.moto.baixada()! : this.bruna.pos;
     const v = (p: THREE.Vector3): [number, number, number] => [p.x, p.y, p.z], E = this.esc, A = this.ant, D = this.des;
@@ -428,7 +428,7 @@ export class Guio {
     // la fase
     const f = p.fase as typeof this.fase;
     if (f === 'conversa') { this.fase = 'nau'; this.radio = false; }
-    else if (f === 'tornada') { this.fase = 'poble'; this.radio = false; }
+    else if (f === 'tornada' || f === 'poble') { this.fase = 'poble'; this.radio = false; }      // (desada mentre la Vet encara parlava de la vàlvula vella, la ràdio es quedava oberta i ja no trucava mai més)
     else if (f === 'final') { this.fase = this.sobre.has('bona') || this.sobre.has('seca') ? 'munta' : 'engega'; this.radio = false; }
     else if (f === 'acte2') void this.acte2();
     else if (f === 'connecta') void this.connecta();
@@ -687,10 +687,12 @@ export class Guio {
     // (la porta de la caseta és a la cara de ponent, al costat de la finestra: lloc.ts) surt per la porta i s'allunya un parell de passes
     this.bruna.teletransporta(aPresa(-21.15, iri.y, 1.5)); this.bruna.rumb = GIR_PRESA - Math.PI / 2; this.amagada = false; this.passeig = aPresa(-23.6, iri.y, 2.6);
     this.vista = { pos: aPresa(-28, iri.y + 2.1, 4.6), a: aPresa(-21, iri.y + 1.1, 1.0), fov: 45 }; await espera(3.4); this.vista = null; this.passeig = null; this.camaA = aPresa(-28, iri.y, -3.6);      // (cap a la moto i la sortida: si no, la moto li queda a l'esquena)
-    await espera(1.5); if (this.persec) { for (const f of [660, 550, 440]) { this.so.to(f, f, 0.5, 0.22); await espera(0.32); } for (const l of ['k-a4', 'k-a4b', ...(this.vist.has('aqua-aturada') ? ['k-a4-aqua'] as const : []), 'i-pe-boira'] as const) if (!this.vist.has('pe-inici')) await this.veus.diu(l); }      // (si ja és a la moto, la Kessel passa a parlar de la moto)
+    this.a4Parla = true; await espera(1.5); if (this.persec) { for (const f of [660, 550, 440]) { this.so.to(f, f, 0.5, 0.22); await espera(0.32); } for (const l of ['k-a4', 'k-a4b', ...(this.vist.has('aqua-aturada') ? ['k-a4-aqua'] as const : []), 'i-pe-boira'] as const) if (!this.vist.has('pe-inici')) await this.veus.diu(l); }      // (si ja és a la moto, la Kessel passa a parlar de la moto)
     else await this.avis('k-a4', 'k-a4b', ...(this.vist.has('aqua-aturada') ? ['k-a4-aqua'] as const : []));      // (si va aturar Aqua a la presa, la Kessel ho ha notat: l'aigua torna més de pressa)
     await espera(0.8); for (const l of ['v-a4', 'i-a4', 'v-a4c'] as const) if (!this.vist.has('pe-inici')) await this.veus.diu(l);      // (si ja la persegueixen, la conversa no la destorba)
+    this.a4Parla = false;
   }
+  private a4Parla = false;
   /** Cada fotograma de l'acte 4: l'aigua puja, però si l'Iri hi és a dins, no li passa dels genolls (puja quan se'n va). I el que es diu pel camí. */
   private puja(dt: number, zona: Zona) {
     const b = this.bruna.pos, abans = this.nivell4;
@@ -708,7 +710,7 @@ export class Guio {
     this.atm.nivell = this.nivell4; this.atm.aigua.value = this.nivell4;
     if (this.fase !== 'acte4' || this.veus.parlant || this.vista) return;
     const passa = (h: number) => abans < h && this.nivell4 >= h, prop = (p: { x: number; z: number }, r: number) => Math.hypot(b.x - p.x, b.z - p.z) < r;
-    if (this.nivell4 >= 12.1 && !this.vist.has('k-nivell')) { this.vist.add('k-nivell'); void this.avis('k-nivell'); }      // (si l'aigua hi passa durant el pla de la porta, 1586, el diu després)
+    if (this.nivell4 >= 12.1 && !this.a4Parla && !this.vist.has('k-nivell')) { this.vist.add('k-nivell'); void this.avis('k-nivell'); }      // (si l'aigua hi passa durant el pla de la porta, 1586, el diu després)
     if (passa(16.95)) void this.avis('k-a4-previst');
     if (this.nivell4 > 15.05 && !this.vist.has('a4-placa') && prop(POBLE, 70)) { this.vist.add('a4-placa'); void this.veus.comenta(this.vist.has('aqua-aturada') ? 'i-a4-placa-aqua' : 'i-a4-placa'); }
     else if (this.nivell4 > 15.3 && !this.vist.has('a4-escola') && prop(ES.centre, 30)) { this.vist.add('a4-escola'); void this.veus.comenta('i-a4-escola'); }
@@ -730,7 +732,7 @@ export class Guio {
   private pelCami(b: THREE.Vector3, zona: Zona) {
     if (zona === 'fora' && !this.vista) this.pelViatge(b);
     if (this.t - this.viaT < 25) return;      // (1793) entre línia i línia no parla ningú: una frase del camí hi entrava i tallava la conversa
-    if (zona !== 'fora' || this.passada?.activa || this.veus.parlant || this.vista || this.bici.muntada && this.fase !== 'antena' && this.fase !== 'goma' && this.fase !== 'poble') return;
+    if (zona !== 'fora' || this.passada?.activa || !this.veus.totCallat || this.tallant || this.vista || this.bici.muntada && this.fase !== 'antena' && this.fase !== 'goma' && this.fase !== 'poble') return;
     const dN = Math.hypot(b.x - NAU.x, b.z - NAU.z), dP = Math.hypot(b.x - POBLE.x, b.z - POBLE.z), entre = dN > 30 && dP > 30 && dN + dP < Math.hypot(NAU.x - POBLE.x, NAU.z - POBLE.z) * 1.25;
     const torna = this.sobre.has('bona') || this.sobre.has('seca');
     if (entre && this.fase === 'poble' && !torna && !this.vist.has('cami1')) this.veu('cami1', 'i-cami1');
@@ -1008,11 +1010,13 @@ export class Guio {
     }
     await this.veus.diu('v-diagnosi'); this.fase = 'treu';
   }
+  /** Des que treu la vàlvula vella fins que s'acaba d'estranyar que s'hagi tallat: res del camí no s'hi fica. */
+  private tallant = false;
   private async trauVella() {
-    this.fase = 'poble'; this.sobre.add('vella'); this.pintaSobre(); this.so.cop(800, 0.2, 0.3);
+    this.tallant = true; this.fase = 'poble'; this.sobre.add('vella'); this.pintaSobre(); this.so.cop(800, 0.2, 0.3);
     await this.veus.diu('i-treta', 'v-membrana', 'i-xiclet', 'i-poble', 'v-llac', 'i-llac', 'v-busca', 'v-poble');
     this.radio = false; this.acabaTram('nau');
-    await this.veus.diu('i-tall'); await espera(1.5); await this.veus.diu('i-tall2');
+    await this.veus.diu('i-tall'); await espera(1.5); await this.veus.diu('i-tall2'); this.tallant = false;
   }
   private async segona() {
     this.fase = 'tornada'; this.radio = true; this.acabaTram('tornada');
@@ -1138,7 +1142,7 @@ export class Guio {
       return;
     }
     const aLaNau = Math.hypot(b.x - NAU.x, b.z - NAU.z) < 16;
-    this.callada = this.veus.parlant || this.veus.triant.length ? 0 : this.callada + dt;
+    this.callada = this.veus.parlant || this.tallant || this.veus.triant.length ? 0 : this.callada + dt;
     this.quieta = !this.callada || this.intro || this.vista || this.bruna.estat !== 'terra' || Math.hypot(this.bruna.vel.x, this.bruna.vel.z) > 0.2 ? 0 : this.quieta + dt;
     // la ràdio: la primera passada, quan ja ha mirat tota la nau (o si fa estona que no fa res); la segona, quan torna amb alguna cosa
     // la Vet torna a trucar quan hi ha alguna cosa nova per dir-li (si no, la conversa només tindria «No ho sé», 1373)
@@ -1156,7 +1160,7 @@ export class Guio {
       this.vist.add(id); if (kessel) void this.avis(f.k!); else if (!this.vist.has('k-' + f.id)) void this.veus.comenta(f.l); break;
     }
     if (zona !== 'fora') this.acabaTram('cami');
-    if (zona === 'fora' && this.sobre.has('bona') && !this.vist.has('parada') && this.fase === 'poble' && this.trams.casa !== undefined && this.vist.has('gota') && Math.hypot(b.x - POBLE.x, b.z - POBLE.z) < 17) { this.vist.add('parada'); void this.veus.diu('i-parada', 'i-parada2'); }
+    if (zona === 'fora' && this.sobre.has('bona') && this.veus.totCallat && !this.passada?.activa && !this.presenta && !this.vist.has('parada') && this.fase === 'poble' && this.trams.casa !== undefined && this.vist.has('gota') && Math.hypot(b.x - POBLE.x, b.z - POBLE.z) < 17) { this.vist.add('parada'); void this.veus.diu('i-parada', 'i-parada2'); }
 
     // si baixa del trampolí sense fer servir l'escala
     if (this.bruna.estat === 'terra') { if (this.rac.dalt(b)) this.alTrampoli = true; else if (this.alTrampoli) { this.alTrampoli = false; this.so.cop(180, 0.2, 0.4); this.veu('salt', 'i-salt'); } }

@@ -61,7 +61,7 @@ const figura = new Persona(model, { guix: true, llum: scene }), guarda = new Ron
 const got = new THREE.Mesh<THREE.BufferGeometry, THREE.Material>(new THREE.CylinderGeometry(0.045, 0.035, 0.12, 14), new THREE.MeshStandardNodeMaterial({ color: '#bcd6de', roughness: 0.1, transparent: true, opacity: 0.75 })); got.position.copy(FINESTRA).y += 0.06; if (acabat) { got.geometry = acabat.got(); got.position.y = FINESTRA.y; } got.visible = false; scene.add(got); const GOT_ON = got.position.clone();
 const dona = new Dona(mon, (q, on, dir) => {
   if (q === 'cantonada') { posaMans(true); cuaMans.push({ on, dir, p: (marca(on, dir)?.p ?? on).clone() }); }      // (1892) la hi deixa quan hi passa, no en tombar
-  else if (q === 'vista') { so.cop(240, 0.2, 0.3); if (dona.vegades <= 4) C(dona.vegades % 2 ? 'ba-vist' : 'ba-vist2'); }
+  else if (q === 'vista') { so.cop(240, 0.2, 0.3); if (dona.vegades <= 4 && (!veus.parlant || veus.comentant_)) C(dona.vegades % 2 ? 'ba-vist' : 'ba-vist2'); }
   else if (q === 'ronda') { ronda.i = 1; ronda.torna = []; ronda.on = true; ronda.plega = false; ronda.t = 0; guarda.g.position.copy(RONDA[0]).lerp(RONDA[1], 0.25); guarda.g.visible = true; un('ronda', () => C(veuA(dona.pos) ? 'ba-ronda0' : 'ba-ronda1')); }
   else if (q === 'doble') { creua.on = true; creua.i = 1; doble.g.position.copy(DOBLE[0]); doble.g.visible = true; }
   else if (q === 'fi') e.fase = 'pati';
@@ -192,7 +192,7 @@ async function surtACabal(): Promise<void> {
 /** Es desa mentre ella camina i no passa res: ni ronda, ni ningú que es creui, ni conversa. Si no, es torna a uns moments abans. */
 let desatT = 0;
 function desaAra(): void {
-  if (!DESA || fora || !engegat || e.ocupada || e.negre || veus.parlant || veus.triant.length || ronda.on || creua.on || e.fase === 'segueix' && !['camina', 'espera'].includes(dona.estat)) return; const b = bruna.pos;
+  if (!DESA || fora || !engegat || e.ocupada || e.negre || !veus.totCallat || veus.triant.length || ronda.on || creua.on || e.fase === 'segueix' && !['camina', 'espera'].includes(dona.estat)) return; const b = bruna.pos;
   desaFora('barri', { v: 1, e: { ...JSON.parse(JSON.stringify(e)), dona: dona.foto }, fet: [...fet], on: { pos: [b.x, b.y, b.z], rumb: bruna.rumb } });
 }
 addEventListener('pagehide', desaAra); document.addEventListener('visibilitychange', () => { if (document.hidden) desaAra(); });

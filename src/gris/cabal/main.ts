@@ -77,14 +77,14 @@ const ara = { ...TEMPS[e.fase] }, tint = new THREE.Color(ara.tint), solBase = ne
 /** Les dues notes de la megafonia. */
 const crida = () => { so.to(520, 520, 0.3, 0.09); despres(() => so.to(390, 390, 0.45, 0.09), 320); };
 // ---- El que es toca ----
-let sonant = false;
+let sonant = false, /** ha picat una canonada, i encara no li han respost */ picant = false;
 interface Accio { id: string; nom: keyof typeof T.accions; on: THREE.Vector3; abast: number; si: () => boolean; fes: () => void; /** on va la mà, si no és a `on` */ ma?: THREE.Vector3 }
 const accions: Accio[] = [], a = (id: string, nom: Accio['nom'], on: THREE.Vector3, si: () => boolean, fes: () => void, abast = 1.7, ma?: THREE.Vector3) => accions.push({ id, nom, on, si, fes, abast, ma });
 a('mascareta', 'cfMascareta', LLOCS.mascareta, () => !e.masc, () => void posaMascareta());
 a('serveis', 'cfEntra', PORTES.serveisO.p.clone().setY(1), () => e.fase === 'calma' && e.masc, () => void passa('vent'), 2);
 a('comptadors', 'cfEntraC', PORTES.serveisE.p.clone().setY(1), () => e.fase === 'vent' && e.sir && e.can && e.com, () => void passa('tempesta'), 1.9);
-a('sirenes', 'cfSirenes', LLOCS.sirenes, () => e.fase === 'vent' && !sonant, () => { sonant = true; void (async () => { if (!fet.has('sir-r')) { fet.add('sir-r'); await veus.diu('cf-sir-r'); while (e.ocupada) await espera(0.1); if (aPla(bruna.pos, MANS.sirenes) > 1.1) { sonant = false; return; } bruna.allarga(MANS.sirenes, 'boto'); await espera(MA); so.accio('boto'); }      /* (si se n'ha anat, no les toca) */ SIRENES.forEach((_, i) => despres(() => sirena(i), i * 900)); await espera(4.9); sonant = false; if (!e.sir) { e.sir = true; await veus.diu('cf-sir1', 'cf-sir2'); } else C('cf-sir1', 'cf-sir2'); })(); }, 1.7, MANS.sirenes);
-CANONADES.forEach((c, i) => a('canonada' + i, 'cfCanonada', c.toc, () => e.fase === 'vent', () => { so.cop(620, 0.3, 0.6); so.to(310, 290, 1.4, 0.12); void espera(1.3).then(async () => { while (e.ocupada) await espera(0.2); if (!c.lessa) C('cf-ca-no'); else if (!e.can) { e.can = true; L('cf-ca1', 'cf-ca-r', 'cf-ca3', 'cf-ca4'); } else C('cf-ca1', 'cf-ca-r'); }); }, 2.2, MANS.canonades[i]));
+a('sirenes', 'cfSirenes', LLOCS.sirenes, () => e.fase === 'vent' && !sonant, () => { sonant = true; void (async () => { if (!fet.has('sir-r')) { fet.add('sir-r'); await veus.diu('cf-sir-r'); while (e.ocupada) await espera(0.1); if (aPla(bruna.pos, MANS.sirenes) > 1.1) { sonant = false; return; } bruna.allarga(MANS.sirenes, 'boto'); await espera(MA); so.accio('boto'); }      /* (si se n'ha anat, no les toca) */ SIRENES.forEach((_, i) => despres(() => sirena(i), i * 900)); await espera(4.9); while (e.ocupada) await espera(0.2); sonant = false; if (!e.sir) { e.sir = true; await veus.diu('cf-sir1', 'cf-sir2'); } else C('cf-sir1', 'cf-sir2'); })(); }, 1.7, MANS.sirenes);
+CANONADES.forEach((c, i) => a('canonada' + i, 'cfCanonada', c.toc, () => e.fase === 'vent' && !picant, () => { picant = true; so.cop(620, 0.3, 0.6); so.to(310, 290, 1.4, 0.12); void espera(1.3).then(async () => { while (e.ocupada) await espera(0.2); picant = false; if (!c.lessa) C('cf-ca-no'); else if (!e.can) { e.can = true; L('cf-ca1', 'cf-ca-r', 'cf-ca3', 'cf-ca4'); } else C('cf-ca1', 'cf-ca-r'); }); }, 2.2, MANS.canonades[i]));
 a('comporta', 'cfComporta', LLOCS.comporta, () => e.fase === 'vent' && !e.com, () => void giraComporta(), 1.7, MANS.comporta);
 a('comporta2', 'cfComportaE', LLOCS.comporta, () => e.fase === 'vent' && e.com, () => C('cf-co1', 'cf-co-r'), 1.7, MANS.comporta);      // (oberta, ja no es gira més; però s'hi pot tornar a escoltar)
 a('pila', 'cfPila', LLOCS.pilaToc, () => e.fase !== 'calma' && !fet.has('pila'), () => un('pila', () => void laPila()), 3.2);
@@ -154,7 +154,7 @@ async function elMicro(): Promise<void> {
 let picaAbans = 0;
 DIPOSITS.forEach((d, i) => a('dip' + i, 'cfPica', V(d.x, 1, d.z), () => e.masc, () => {
   oida.pica(!!d.buit); if (e.fase !== 'tempesta') return; const l = aPla(bruna.pos, SIRENES[MOLL_IRI]), p = picaAbans; picaAbans = l;
-  void espera(1.2).then(() => { if (!p) L('cf-p1'); else if (l < p - 4) { if (fet.has('prop')) C('cf-p2'); else { fet.add('prop'); L('cf-p2', 'cf-p3'); } } else if (l > p + 4) C('cf-p4'); else C('cf-p1'); });
+  void espera(1.2).then(async () => { while (e.ocupada) await espera(0.2); if (!p) L('cf-p1'); else if (l < p - 4) { if (fet.has('prop')) C('cf-p2'); else { fet.add('prop'); L('cf-p2', 'cf-p3'); } } else if (l > p + 4) C('cf-p4'); else C('cf-p1'); });
 }, R_DIP + 1.5));
 
 /** D'on surt a cada travessa: amb vent, dels serveis; a la tempesta, de la porta de llevant del barri (1691), davant del pont del sud. */
@@ -183,7 +183,7 @@ async function torna(f: Fase): Promise<void> {
 }
 let desatT = 0;
 function desaAra(): void {
-  if (!DESA || fora || !engegat || e.ocupada || e.negre || veus.parlant || veus.triant.length) return; const b = bruna.pos;
+  if (!DESA || fora || !engegat || e.ocupada || e.negre || !veus.totCallat || veus.triant.length) return; const b = bruna.pos;
   desaFora('cabal', { v: 1, e: JSON.parse(JSON.stringify(e)), fet: [...fet], tancats: { ...tancats }, on: { pos: [b.x, b.y, b.z], rumb: bruna.rumb } });
 }
 addEventListener('pagehide', desaAra); document.addEventListener('visibilitychange', () => { if (document.hidden) desaAra(); });
@@ -296,9 +296,9 @@ function pas(dt: number): void {
   if (rafega > 0.4 && !agafada) n.maxim = e.fase === 'tempesta' ? 2.6 : 1.9; bruna.quietaFixa = veus.triant.length > 0; art?.volant.actualitza(dt); bruna.pas(dt, n, y); mon.timestep = Math.max(dt, 1e-3); mon.step(); pasRondes(dt);
   if (e.fase === 'calma' && e.masc && aPla(bruna.pos, LLOCS.compta) < 14) un('compta', () => { so.to(1800, 900, 0.5, 0.05); L('cf-comp1', 'cf-comp2'); });
   // (1726) per què a la vall s'hi respira i aquí no: a la primera sortida per ràdio, caminant, quan ningú no parla i no hi ha res a tocar
-  if (e.fase === 'vent' && !e.ocupada && !e.negre && !accio && veus.totCallat && !veus.triant.length && aPla(bruna.pos, LLOCS.sirenes) > 10) un('aire', () => L('cf-ai1', 'cf-ai2', 'cf-ai3', 'cf-ai4'));
+  if (e.fase === 'vent' && !e.ocupada && !e.negre && !accio && !sonant && !picant && veus.totCallat && !veus.triant.length && aPla(bruna.pos, LLOCS.sirenes) > 10) un('aire', () => L('cf-ai1', 'cf-ai2', 'cf-ai3', 'cf-ai4'));
   // (1792) la megafonia busca la 41, cada cop més a prop: amb dos sons fets, i a la tempesta passat el pont
-  if (!e.ocupada && !e.negre && veus.totCallat && !veus.triant.length && !sonant) {
+  if (!e.ocupada && !e.negre && veus.totCallat && !veus.triant.length && !sonant && !picant) {
     if (e.fase === 'vent' && +e.sir + +e.can + +e.com >= 2) un('mg2', () => { crida(); L('cf-mg2', 'cf-mg2-i', 'cf-mg2-v'); }); else if (e.fase === 'tempesta' && bruna.pos.x > 28) un('mg5', () => { crida(); L('cf-mg5', 'cf-mg5-v'); });
   }
   if (e.fase === 'tempesta' && !e.ocupada && !e.negre && veus.totCallat && SIRENES.some((k) => aPla(bruna.pos, k) < 14)) un('sota-sirena', () => L('cf-t6'));

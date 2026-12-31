@@ -293,13 +293,14 @@ export class Volta {
     if (this.fase === 'deixa') { const d = LLIT.clone().sub(RAIG).setY(0).normalize(); c.position.copy(LLIT).addScaledVector(d, 13).add(V(0, 5, 0)); c.lookAt(LLIT.clone().add(V(0, 3, 0))); }
   }
 
+  private placaDiu = false;
   /** Cada fotograma, després de moure la guarda. */
   pas(dt: number): void {
     this.t += dt; const G = this.vol.guarda; this.pasCongost(dt);
     if (this.fase === 'va' && this.vol.seguent >= B.vall && !this.vist.has('vall')) { this.vist.add('vall'); if (this.desa) desaVol('vall'); }
-    if (this.fase === 'porta' && this.vol.seguent > B.placa && !this.vist.has('placa')) { this.vist.add('placa'); void this.veus.diu('vo-k-nau', 'vo-p1'); }
+    if (this.fase === 'porta' && this.vol.seguent > B.placa && !this.vist.has('placa')) { this.vist.add('placa'); this.placaDiu = true; void this.veus.diu('vo-k-nau', 'vo-p1').then(() => { this.placaDiu = false; }); }
     // (1791) qui va passar en vermell: la Guarda 2 ja surt mentre encara porten la barca, i no quan l'han deixada
-    if (this.fase === 'porta' && this.infraccions && !this.aviat && this.vist.has('placa') && this.vol.seguent === B.escola && !this.veus.parlant) { this.aviat = true; this.cerca.mode = 'ronda'; this.so.to(520, 390, 0.5, 0.2); this.dit = this.g.p3!.avis('vo-h1s').then(() => (this.fase === 'porta' ? this.veus.diu('vo-h2b', 'vo-h2c') : undefined)); }
+    if (this.fase === 'porta' && this.infraccions && !this.aviat && this.vist.has('placa') && this.vol.seguent === B.escola && !this.placaDiu && !this.veus.parlant) { this.aviat = true; this.cerca.mode = 'ronda'; this.so.to(520, 390, 0.5, 0.2); this.dit = this.g.p3!.avis('vo-h1s').then(() => (this.fase === 'porta' ? this.veus.diu('vo-h2b', 'vo-h2c') : undefined)); }
     // el focus va i ve sobre el mig del llac: per la vora no hi arriba mai, i recte sempre l’enxampa un cop o dos (48 fases calculades); si la troba amb la barca, la guarda s’atura fins que passa.
     // El primer cop, només s'atura (i la Vet avisa); des del segon, la Kessel la fa tornar 40 m enrere, cap a la boia: anar pel mig ja no surt a compte (1524)
     const veu = this.g.p3!.escombraVol(dt, this.fase === 'porta' ? this.barcaP : null) && (this.vol.seguent === B.vora || this.vol.seguent === B.placa) && this.t > this.lliureT && Math.hypot(this.barcaP.x - POBLE.x, this.barcaP.z - POBLE.z) > 110;      // (entre les teulades ja no l'enxampa)

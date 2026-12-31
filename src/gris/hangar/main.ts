@@ -189,7 +189,7 @@ const toca = (id?: string): boolean => {      // (1390) amb la E, primer s'acost
 for (const n of ['keydown', 'keyup', 'mousemove'] as const) window.addEventListener(n, (v) => { bloqMaj = v.getModifierState('CapsLock'); });
 window.addEventListener('keydown', (v) => {
   engega(); tecles.add(v.code); if (v.repeat) return;
-  if (v.code === 'KeyE' && !(veus.retoca(accio ? accio.id + ':' + accio.nom() : null) && toca()) && !veus.avanca()) toca();      /* (1563) durant un comentari, la E torna a tocar */ if (v.code === 'Enter') veus.avanca();
+  if (v.code === 'KeyE' && !((e.fase === 'cursa' || e.fase === 'roda') && accio?.id === 'comporta' + MOLL_IRI && toca())      /* (a la cursa, la roda gira encara que parlin) */ && !(veus.retoca(accio ? accio.id + ':' + accio.nom() : null) && toca()) && !veus.avanca()) toca();      /* (1563) durant un comentari, la E torna a tocar */ if (v.code === 'Enter') veus.avanca();
   const n = /^(?:Digit|Numpad)([1-9])$/.exec(v.code); if (n) veus.numero(Number(n[1]));
   if (v.code === 'Escape') pistaFi = 0;
   if (v.code === 'KeyG' && Q.has('dbg')) { art.canvia(); posaCambra(!cambraBona?.sala.visible); }
@@ -605,7 +605,7 @@ if (PARTIDA) {
 }
 let desatT = 0;
 function desaAra(): void {
-  if (!DESA || acabat || ocupada || negre || cine || e.fase === 'final' || e.fase === 'surt' || veus.parlant || veus.triant.length || actiu().estat !== 'terra') return;
+  if (!DESA || acabat || ocupada || negre || cine || e.fase === 'final' || e.fase === 'surt' || !veus.totCallat || veus.triant.length || actiu().estat !== 'terra') return;
   const pv = vet.pos, pi = iri.pos;
   desaHangar({ v: 1, e: JSON.parse(JSON.stringify(e)), fet: [...fet], vet: { pos: [pv.x, pv.y, pv.z], rumb: vet.rumb }, iri: { pos: [pi.x, pi.y, pi.z], rumb: iri.rumb } });
 }
