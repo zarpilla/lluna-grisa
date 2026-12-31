@@ -68,6 +68,11 @@ const QUIETES: Record<'iri' | 'vet', { surt: Record<string, number>; pausa: [num
   vet: { surt: { dreta2: 1.2, dreta3: 0.8, dreta4: 0.4, dreta5: 0.8, dreta6: 0.4, dreta7: 3, dreta8: 3 }, pausa: [4.5, 11] },
 };
 const MIRA = 'mira';                                // (no és cap clip: només s'ho mira)
+/** (2026-12-31) Quant obre els braços quan està dreta i quieta (graus, de mínim a màxim), a sobre dels de la captura, que van enganxats al cos: cada cop que s'atura, un de nou per a cada braç.
+ *  Amb el vestit, més: és ample, i les bosses del cinturó entraven a la màniga. */
+const OBRE: Record<string, [number, number]> = { vet: [2, 4], 'iri-real': [2, 4], vestit: [5, 7] };
+/** I caminant (graus); corrent, gens. */
+const OBRE_CAMINA = 3;
 const ESPOLSA = 'dreta6', CADA_ESPOLSA = 45;      // (s) un gest tan clar, si es repeteix de seguida, es nota
 const TOCA = 0.45;                                                     // quan hi arriba la mà (s): sons-accions.ts, MA
 const Q = new THREE.Quaternion(), Q2 = new THREE.Quaternion(), A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3();
@@ -99,6 +104,12 @@ export class Bruna {
   private gira = { x: 0, y: 0, vx: 0, vy: 0, tx: 0, ty: 0, espera: 1.5 };
   /** Quieta una estona, de tant en tant fa una altra manera d'estar dreta (QUIETES) i torna a la de sempre. `abans`: l'última que ha fet; `gest`: quant fa que no s'espolsa. */
   private quieta = { t: 0, proper: 3, n: '', u: 0, w: 0, fins: 0, abans: '', gest: 20 };
+  /** Els braços una mica oberts (OBRE): els graus que els toquen quieta (l'esquerre primer), els que tenen ara, i si ja els ha triat per a la pròxima parada. */
+  private obre = { g: [0, 0], ara: [0, 0], triat: false };
+  /** L'Iri porta el vestit amb casc, i no la caçadora (ho diu IriReal.posa). */
+  get ambVestit(): boolean { return this.ambVestit_; } set ambVestit(v: boolean) { if (v !== this.ambVestit_) { this.ambVestit_ = v; this.triaObre(); } }
+  private ambVestit_ = false;
+  private triaObre(): void { const G = OBRE[this.ambVestit_ ? 'vestit' : this.qui]; if (G) this.obre.g = this.obre.g.map(() => G[0] + Math.random() * (G[1] - G[0])); }
   /** Sense variants de quieta (durant les converses: res que distregui). */
   quietaFixa = false;
   /** Porta alguna cosa a la mà: quieta, no s'espolsa. */
@@ -566,7 +577,7 @@ export class Bruna {
     this.grup.rotation.set(0, this.rumb, 0);
     this.cos.position.set(0, 0, this.lliure ? this.pesParet * 0.12 : 0);
     this.cos.rotation.x = 0;
-    this.mira(dt, v); this.relaxa(1 - this.pesParet); if (this.qui === 'vet') this.separaBracos(1 - this.pesParet);
+    this.mira(dt, v); this.relaxa(1 - this.pesParet); this.obreBracos(dt, pes.get('dreta')! * resta, pes.get('camina')! * resta);
     if (this.tram && this.pesGraons > 0.01) this.alsGraons(this.pesGraons, dt); else if (!enGraons) this.tram = null;
     if (this.pesParet > 0.01) { if (this.lliure) this.enfila(this.pesParet); else if (this.esc) this.aLEscala(this.esc.e, this.pesParet); }
     this.peusATerra(dt, v);
@@ -938,19 +949,14 @@ export class Bruna {
       for (const i of [1, 2, 3, 4]) for (const [a, b, k] of [[`${c} Finger${i}`, `${c} Finger${i}1`, 0.28 + i * 0.05], [`${c} Finger${i}1`, `${c} Finger${i}2`, 0.85 + i * 0.10]] as const) this.apuntaMon(a, b, DIR.copy(d).addScaledVector(palma, k), w * 0.85);
     }
   }
-  /** (2026-12-30) Els moviments són d'algú sense cinturó: amb el de la Vet, la bossa i la clau, els avantbraços li entraven fins a 10 cm a la cintura.
-   *  S'obre cada braç des de l'espatlla el just perquè quedi fora d'una el·lipse al voltant dels malucs (les mides, preses del model). */
-  private separaBracos(w: number): void {
-    if (w < 0.01) return; this.grup.updateMatrixWorld(true);
-    const r = this.rumb, davant = new THREE.Vector3(Math.sin(r), 0, Math.cos(r)), P = this.ossos.get('Pelvis')!.getWorldPosition(new THREE.Vector3()), E = new THREE.Vector3(), H = new THREE.Vector3(), X = new THREE.Vector3(), S = THREE.MathUtils.smoothstep;
-    for (const [c, s, ample] of [['L', 1, 0.19], ['R', -1, 0.212]] as const) for (let volta = 0; volta < 2; volta++) {
-      const espatlla = this.ossos.get(`${c} UpperArm`)!.getWorldPosition(A).y; this.ossos.get(`${c} Forearm`)!.getWorldPosition(E); this.ossos.get(`${c} Hand`)!.getWorldPosition(H); let obre = 0;
-      for (let k = 0; k <= 5; k++) {      // del colze als dits
-        X.lerpVectors(E, H, k * 0.25).sub(P); const gruix = Math.max(0.03, 0.058 - k * 0.008), y = X.y, x = s * (X.x * davant.z - X.z * davant.x), z = X.x * davant.x + X.z * davant.z, f = z / (0.14 + gruix); if (Math.abs(f) >= 1) continue;
-        const entra = ((ample + gruix) * Math.sqrt(1 - f * f) - x) * S(y, -0.22, -0.14) * (1 - S(y, 0.13, 0.24)); obre = Math.max(obre, entra / Math.max(0.2, espatlla - P.y - y));
-      }
-      if (obre > 0.002) this.giraMon(`${c} UpperArm`, davant, s * Math.min(0.4, obre) * w);
-    }
+  /** Els braços una mica separats del cos, dreta i quieta (OBRE) i caminant (OBRE_CAMINA). Corrent, amb les mans ocupades o fent un gest, els de la captura. */
+  private obreBracos(dt: number, dreta: number, camina: number): void {
+    const o = this.obre; if (!OBRE[this.qui]) return; if (!o.g[0]) this.triaObre();
+    if (dreta > 0.9) o.triat = false; else if (dreta < 0.3 && !o.triat) { this.triaObre(); o.triat = true; }
+    const lliures = this.estat === 'terra' && !this.mansPlenes && !this.agafat && !this.gesto && this.gest.t >= 1 && !this.ajupida && this.casc === null && this.tiba.w < 0.01 && this.portant.w < 0.01 && this.pinca.w < 0.01 && this.quieta.n !== ESPOLSA;
+    o.ara = o.ara.map((x, i) => x + ((lliures ? o.g[i] * dreta + OBRE_CAMINA * camina : 0) - x) * Math.min(1, dt * (lliures ? 4 : 7))); if (Math.max(...o.ara) < 0.02) return;
+    this.grup.updateMatrixWorld(true); const davant = new THREE.Vector3(Math.sin(this.rumb), 0, Math.cos(this.rumb));
+    this.giraMon('L UpperArm', davant, o.ara[0] * Math.PI / 180); this.giraMon('R UpperArm', davant, -o.ara[1] * Math.PI / 180);
   }
   /** Gira un os al voltant d'un eix del món (de fora: després de `pas`, per abaixar el cap en una escena). */
   giraMon(nom: string, eix: THREE.Vector3, angle: number): void {
