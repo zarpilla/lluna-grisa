@@ -627,9 +627,9 @@ export class Guio {
     // mentre baixa (1394): les marques de la paret, des de la barana, i el rètol del camí, al fang
     const nivell = () => this.atm.aigua.value as number;
     a('marques', 'marques', aPresa(-2.1, DALT + 1.05, 4.7), 'fora', () => this.fase === 'porta' && nivell() < 10.5, () => void (async () => {
-      if (this.vist.has('marques')) { if (this.desa) decideix('previst'); this.veu('marques2', 'i-marques3', 'v-marques3'); return; }
+      if (this.vist.has('marques')) { this.veu('marques2', 'i-marques3'); return; }
       this.vist.add('marques'); this.vista = { pos: aPresa(2.5, 9, 30), a: aPresa(-2.4, Math.max(5, nivell() + 1.5), 4) };
-      await this.veus.diu('i-marques', 'v-marques', 'i-marques2', 'v-marques2'); this.vista = null; if (this.desa) decideix('marques');
+      await this.veus.diu('i-marques', 'v-marques', 'i-marques2', 'v-marques2', 'i-marques3', 'v-marques3'); this.vista = null; if (this.desa) { decideix('marques'); decideix('previst'); }
     })(), 2, [1.0, 0.5, 0.3], GIR_PRESA);
     a('retolVell', 'retolVell', this.bt.retol, 'fora', () => nivell() < this.bt.surtRetol - 0.3,      /* (amb el llac a mitges, només hi arriba la barca) */ () => this.veu('retolVell', 'i-retol-vell'), 2.2, [0.7, 0.25, 0.1], GIR_PRESA + 2.3);
     a('portaPresa', 'portaPresa', porta, 'fora', () => this.fase === 'porta' && D.baixat > 0.9 && this.vist.has('des-fet') && this.bruna.pos.y > 5.5 && !this.negre, () => void this.entraPresa(), 3.4, [2.7, 2.05, 0.3], GIR_PRESA);
