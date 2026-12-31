@@ -397,7 +397,7 @@ let deLaVall = Q.has('inici'); try { deLaVall ||= sessionStorage.getItem('lluna-
 if (!Q.has('gris')) art.quiets(focus, (o) => o === s.draga);      // el focus, només per a l'Iri i la gent
 await escalfa(renderer, scene, () => quadreGrafic.prepara(), () => quadreGrafic.pinta());
 if (!deLaVall) { el('estat').textContent = T.ui.clicaPresa; await new Promise<void>((r) => addEventListener('pointerdown', () => { engega(); r(); }, { once: true })); }
-else await esperaTitol();      // (2026-12-24) de la vall, sense clic: la targeta «La presa · l'Iri» es queda una estona a la vista
+else { engega(); await esperaTitol(); }      // (2026-12-24) de la vall, sense clic: la targeta «La presa · l'Iri» es queda una estona a la vista
 el('portada').remove(); if (Q.has('inici')) el('foscor').style.transition = 'opacity .8s'; el('foscor').classList.add('fora');      // (el fos llarg, només quan s'hi arriba des de la vall)
 
 await renderer.setAnimationLoop(() => {
@@ -430,7 +430,8 @@ await renderer.setAnimationLoop(() => {
   if (DESA && ara - desatT > 2) { desatT = ara; desaAra(); }
   { const fx = p.x + Math.sin(bruna.rumb) * 0.55, fz = p.z + Math.cos(bruna.rumb) * 0.55, d = (a: Accio) => Math.hypot(a.on.x - fx, a.on.z - fz) - (a.id === 'micro' ? 0.1 : 0); accio = accions.filter((a) => potTocar(a)).sort((a, b) => d(a) - d(b))[0] ?? null; }      // (el micròfon és a un pam del dial: davant de tots dos, primer parlar-hi; un pas a l'esquerra, el dial)      // (1563) el que té al davant, no el que té més a prop
   el('accio').classList.toggle('hi', !!accio && !veus.tapaAccio); if (accio) el('accio').innerHTML = `<kbd>E</kbd> ${T.accions[accio.nom()]}`; if (e.final > 0.6) pistaFi = 0; el('pista').classList.toggle('hi', tempsJoc() < pistaFi);
-  so.ambient(dt, { vent: e.final > 0 ? 0.5 : 0, dins: true, bomba: p.x < 34 && p.y < 10 ? (e.bomba ? 1.4 : 0.25) : 0, radio: p.x < -14 ? radio.soroll(radioParla) * clamp(1.4 - p.distanceTo(radio.on) / 6, 0.25, 1) : 0, aigua: (e.entrada && e.bomba ? 0.5 : 0) + (e.buida ? 0.8 : 0), motor: quieta() ? 0 : 0.8, passes: Math.hypot(bruna.vel.x, bruna.vel.z) });
+  so.ambient(dt, { vent: e.final > 0 ? 0.5 : 0, dins: true, bomba: p.x < 34 && p.y < 10 ? (e.bomba ? 1.4 : 0.25) : 0, radio: p.x < -14 ? radio.soroll(radioParla) * clamp(1.4 - p.distanceTo(radio.on) / 6, 0.25, 1) : 0, aigua: (e.entrada && e.bomba ? 0.5 : 0) + (e.buida ? 0.8 : 0), motor: quieta() ? 0 : 0.8 });
+  so.camina(bruna, z === 'gabia' || z === 'pas' ? 'metall' : 'pedra'); so.sala(e.final > 0 ? 'cap' : z === 'tunel' || z === 'escala' || z === 'escala2' || z === 'pas' || z === 'gabia' ? 'passadis' : z === 'oficines' || z === 'replà' || z === 'taula' || z === 'caseta' ? 'petita' : 'formigo');
   qualitat.pinta(frame < 60);
 });
 

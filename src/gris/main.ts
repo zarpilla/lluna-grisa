@@ -32,7 +32,8 @@ import { AIRE, Guio, type Accio, type Pista } from './guio';
 import { CASA, NAU, POBLE, SOLC } from './mides';
 import { Veus, T } from './veus';
 import { esperaTitol, partSeguent, passaA, vesA } from './part';
-import { So } from './so';
+import { So, type Terra } from './so';
+import { alCami } from './cami';
 import { Musica, type Ambient } from './musica';
 import { Bot } from './bot';
 import { desa, desaTemps, esborra, esborraPresa, llegeix, llegeixVol, posaZona, zonaDesada } from './desa';
@@ -200,6 +201,14 @@ async function main() {
   await zones.feMoto(moto);
   if (Q.has('moto')) moto.aparca(on.clone().add(new THREE.Vector3(Math.cos(bruna.rumb) * 1.5, 0, -Math.sin(bruna.rumb) * 1.5)), bruna.rumb);
   // la prova de vol: la guarda surt de davant de la presa, i la ruta passa pel poble, la nau, l'aigua, la presa i el congost (cap a Cabal)
+  /** (1920) Què trepitja: l'aigua si n'hi ha, la fusta de dins i dels molls, la pedra de la plaça, els graons i la presa, el camí o l'herba. */
+  const trepitja = (dins: boolean): Terra => {
+    const p = bruna.pos, h = ter.alcada(p.x, p.z), aigua = atm.aigua.value as number; if (guio.p3?.pas === 'dins') return 'metall'; if (dins) return 'fusta';
+    if ((ter.esLlac(p.x, p.z) || (guio.riuada && costatLlac(p.x, p.z))) && p.y < aigua + 0.03 && h < aigua) return 'aigua';
+    if (bruna.estat === 'graons' || Math.hypot(p.x - POBLE.x, p.z - POBLE.z) < 17) return 'pedra';
+    if (p.y - h > 0.35) return p.x > 150 ? 'pedra' : 'fusta';
+    return alCami(p.x, p.z) < 1.5 ? 'cami' : 'herba';
+  };
   const superficie = (x: number, z: number) => { const h = ter.alcada(x, z); return ter.esLlac(x, z) || (guio.riuada && costatLlac(x, z)) ? Math.max(h, atm.aigua.value as number) : h; };
   guio.superficie = superficie; if (guio.persec) guio.persec.superficie = superficie;
   const RUTA: Balisa[] = [[aEscola(0, 0, 0), 16], [new THREE.Vector3(NAU.x, 0, NAU.z), 14], [aPresa(0, 0, 40), 6], [aPresa(0, 0, -30), 10], [new THREE.Vector3(318, 0, -330), 18], [new THREE.Vector3(372, 0, -412), 25]].map(([p, alt]) => ({ x: (p as THREE.Vector3).x, z: (p as THREE.Vector3).z, alt: alt as number }));
@@ -417,7 +426,7 @@ async function main() {
       if (vol.guarda.vel.length() > 3 && tempsJoc() - ratoliT > 1500) yaw += Math.atan2(Math.sin(vol.guarda.rumb + Math.PI - yaw), Math.cos(vol.guarda.rumb + Math.PI - yaw)) * Math.min(1, dt * 0.8);
       bruna.teletransporta(vol.guarda.pos); bruna.grup.visible = false;
       if (volta) { const k = volta.accio, A = el('accio'); A.classList.toggle('hi', !!k && !veus.tapaAccio && !veus.triant.length && tempsJoc() > surt); if (k && A.dataset.s !== k) { A.dataset.s = k; A.innerHTML = `<kbd>E</kbd> ${T.accions[k]}`; } }
-      so.ambient(dt, { vent: 0.3 + Math.min(1, vol.guarda.vel.length() / 30), dins: false, bomba: 0, radio: 0, aigua: 0, motor: vol.guarda.apagada ? vol.guarda.motor : 0.4 + vol.guarda.motor * 1.4, passes: 0 });
+      so.ambient(dt, { vent: 0.3 + Math.min(1, vol.guarda.vel.length() / 30), dins: false, bomba: 0, radio: 0, aigua: 0, motor: vol.guarda.apagada ? vol.guarda.motor : 0.4 + vol.guarda.motor * 1.4 });
     } else {
     const abans = bruna.pos.clone();
     bruna.quietaFixa = veus.parlant || veus.triant.length > 0;   // durant les converses, sense variants de quieta
@@ -487,6 +496,7 @@ async function main() {
     if (bici.muntada && bruna.estat === 'terra') { bruna.estat = 'bici'; bici.v = 0; }
     }
     fisica.step();
+    if (!vol) { so.camina(bruna, trepitja(dins)); so.sala(guio.p3?.pas === 'dins' ? 'petita' : 'cap'); }
     if (!vol || volta) guio.pas_(dt, z); fuita.visible = guio.fuita; estela.riuada.value = guio.riuada ? 1 : 0;
     // l'aire de la guarda a l'aigua: com més baix vola i més empeny, més (a sobre de terra, gens)
     { const G = vol?.guarda, n = atm.aigua.value as number, E = estela.guarda; E.s = 0; if (G && G.grup.visible) { const s = superficie(G.pos.x, G.pos.z); E.p.copy(G.pos); E.v.copy(G.vel); if (s <= n + 0.01) E.s = G.apagada ? 0 : (1 - THREE.MathUtils.smoothstep(G.pos.y - 2.8 - n, 3, 26)) * (0.55 + 0.45 * G.motor); }
@@ -568,7 +578,8 @@ async function main() {
       const on = barca.pos.clone(); on.y += 0.9; const cap = on.clone().sub(camera.position), d = cap.length(), q = on.clone().project(camera);
       if (d < 70 && q.z < 1 && Math.abs(q.x) < 0.9 && Math.abs(q.y) < 0.9 && !fisica.castRay(new RAPIER.Ray(camera.position, cap.divideScalar(d)), Math.max(0.1, d - 3), true, RAPIER.QueryFilterFlags.EXCLUDE_KINEMATIC)) guio.vist.add('puntual');
     }
-    if (frame % 15 === 0) { const p = guio.perill; if (!guio.p3) { if (p) musica.tensio(0.36, 0.3, 0.5, 0.5); else musica.tensio(0, 0); } musica.posa(p ? 'kessel' : triaMusica(guio, z, bruna.pos)); } musica.actualitza(!!(guio.intro || guio.vista || guio.radio));
+    if (frame % 15 === 0) { const p = guio.perill; if (volta) volta.posaMusica(musica); else if (guio.p3) guio.p3.posaMusica(musica); else { if (p) musica.tensio(0.36, 0.3, 0.5, 0.5); else musica.tensio(0, 0); musica.posa(p ? 'kessel' : triaMusica(guio, z, bruna.pos)); } }
+    musica.actualitza(!!(guio.intro || guio.vista || veus.parlant || veus.triant.length));      // (1912) mentre parlen, i no tota l'estona que la ràdio és oberta: a partir del segon acte ho és sempre
     guio.persec?.pasBoira(dt, guio.onEs === 'acte4', atm.aigua.value as number, camera);
     pintaPista();
     resolucio.pas(dtReal * 1000, frame < 180 || ter.pendents > 0 || canviant);
@@ -590,7 +601,6 @@ async function main() {
 }
 
 function triaMusica(g: Guio, z: Zona, p: THREE.Vector3): Ambient {
-  if (g.p3) return g.p3.pas === 'dins' ? 'dins' : g.p3.pas === 'rem' ? 'presa' : 'vall';
   if (g.onEs === 'acte3' || g.onEs === 'porta' || g.onEs === 'acte4' || g.onEs === 'salt' || g.finalT >= 0) return 'kessel';
   if (z !== 'fora') return 'dins';
   if (Math.hypot(p.x - POBLE.x, p.z - POBLE.z) < 75) return 'poble';

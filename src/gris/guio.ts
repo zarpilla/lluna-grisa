@@ -1171,7 +1171,7 @@ export class Guio {
     if (zona === 'fora' && Math.hypot(b.x - this.barca.pos.x, b.z - this.barca.pos.z) < 22) this.vist.add('puntual');      // ha vist «La Puntual» (1895)
     if (this.p3) {
       this.p3.pas_(dt); this.giraCaixes(); this.l.poble.gota.visible = false; if (this.p3.pas === 'vol') return;      // (volant, el so el fa main.ts)
-      this.so.ambient(dt, { vent: this.atm.vent.value as number, dins: false, bomba: 0, radio: this.radio ? 1 : 0, aigua: Math.max(0, ((this.l.raigForca.value as number) - RAIG.sempre) * 0.8), motor: 0, passes: this.bruna.estat === 'terra' ? Math.hypot(this.bruna.vel.x, this.bruna.vel.z) : 0 });
+      this.so.ambient(dt, { vent: this.atm.vent.value as number, dins: false, bomba: 0, radio: this.radio ? 1 : 0, aigua: Math.max(0, ((this.l.raigForca.value as number) - RAIG.sempre) * 0.8), motor: this.p3.soMotor });
       return;
     }
     const aLaNau = Math.hypot(b.x - NAU.x, b.z - NAU.z) < 16;
@@ -1231,8 +1231,7 @@ export class Guio {
     const A = this.ant, dA = aPresa(39, 24, -3.7).distanceTo(b), prop = zona === 'fora' ? Math.max(0, 1 - dA / 18) : 0, plat = A.corrent && this.fase === 'antena' ? prop * (1 - A.falten * 0.1) : 0;
     this.pasPassada(dt, b, zona); this.pasPersecucio(dt, b); A.actualitza(dt); const D = this.des; D.actualitza(dt, A.corrent); if (this.vista === PLA_PORTA.surt) { const n = this.atm.aigua.value as number; PLA_PORTA.surt.pos.y = Math.max(10.6, n + 1.3); PLA_PORTA.surt.a.y = n + 1.4; }      /* (la càmera baixa amb l'aigua) */ this.bt.actualitza(dt); if (this.fase === 'porta') this.mentreBaixa(zona); this.sotaPorta(); this.pelCami(b, zona); if (this.fase === 'acte4' || this.fase === 'salt') this.puja(dt, zona); const propD = zona !== 'fora' ? 0 : this.vista ? 1 : Math.max(D.omple && !D.equilibrat ? Math.max(0, 0.6 - TOCA_DESGUAS.roda.distanceTo(b) / 20) : 0, D.obert ? Math.max(0, 1 - aPresa(0, 4, -10).distanceTo(b) / 60) : 0);
     this.giraCaixes(); this.so.bici(dt, this.bici.muntada ? this.bici.v : 0, this.bici.pedala);
-    this.so.ambient(dt, { vent: this.atm.vent.value as number, dins: zona !== 'fora', bomba: zona !== 'fora' && this.pas ? 1 : 0, radio: Math.max(this.radio ? 1 : 0, plat * 1.6), aigua: (this.aixeta && this.pressio > 0 && zona !== 'fora') || this.xop > 0 ? 1 : Math.max(A.raja ? prop : 0, propE, propD, zona === 'fora' ? ((this.l.raigForca.value as number) - RAIG.sempre) * 0.8 : 0), motor: Math.max((this.moto?.motor ?? 0) * (zona === 'fora' ? 1.6 : 0), this.passada?.so(b) ?? 0, this.persec?.so_(b) ?? 0, this.motor * (this.fase === 'final' || aLaNau ? 1 : 0), A.corrent ? prop * 0.7 : 0),
-      passes: this.bruna.estat === 'graons' ? Math.abs(this.bruna.vel.y) * 2.4 : this.bruna.estat === 'terra' ? Math.hypot(this.bruna.vel.x, this.bruna.vel.z) : 0 });
+    this.so.ambient(dt, { vent: this.atm.vent.value as number, dins: zona !== 'fora', bomba: zona !== 'fora' && this.pas ? 1 : 0, radio: Math.max(this.radio ? 1 : 0, plat * 1.6), aigua: (this.aixeta && this.pressio > 0 && zona !== 'fora') || this.xop > 0 ? 1 : Math.max(A.raja ? prop : 0, propE, propD, zona === 'fora' ? ((this.l.raigForca.value as number) - RAIG.sempre) * 0.8 : 0), motor: Math.max((this.moto?.motor ?? 0) * (zona === 'fora' ? 1.6 : 0), this.passada?.so(b) ?? 0, this.persec?.so_(b) ?? 0, this.motor * (this.fase === 'final' || aLaNau ? 1 : 0), A.corrent ? prop * 0.7 : 0) });
   }
   /** L'esquitx de la bomba: quant (0–1) tapa la pantalla. */
   get esquitx(): number { return Math.min(1, this.xop); }

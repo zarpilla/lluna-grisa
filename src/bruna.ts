@@ -143,6 +143,8 @@ export class Bruna {
   private mixer!: THREE.AnimationMixer;
   private accions = new Map<string, THREE.AnimationAction>();
   private info!: Info;
+  /** (1920) Quantes petjades ha fet: una cada cop que un peu toca a terra caminant (so.ts en fa el so). */
+  petjades = 0; private petjadaT = 0;
   private fase = 0; private faseParet = 0; private aireT = 0; private velSuau = 0;
   private pesAire = 0; private pesParet = 0;
   private body!: RAPIER.RigidBody; private col!: RAPIER.Collider; private kcc!: RAPIER.KinematicCharacterController;
@@ -533,12 +535,13 @@ export class Bruna {
     // la fase de passa, compartida: avança amb la freqüència barrejada, escalada perquè els peus no rellisquin
     let vb = 0, fq = 0;
     for (const n of LOCO) { const w = pes.get(n)!; if (n === 'dreta') continue; vb += w * I[n].velocitat; fq += w / I[n].durada; }
-    const enrere = this.esc && !this.esc.amunt ? -1 : 1;
+    const enrere = this.esc && !this.esc.amunt ? -1 : 1, mitja = () => Math.floor(this.fase * 2), peu = mitja(); this.petjadaT += dt;
     if (vb > 0.05) this.fase = (this.fase + 1 + enrere * dt * fq * Math.min(1.6, v / vb) / Math.max(0.05, 1 - pes.get('dreta')!)) % 1;
     if (enGraons) {                                                  // els braços van amb les cames de l'escala
       const f = this.passaGraons(0).f, vol = Math.cos(this.rumb) * this.tram!.g.dir.z + Math.sin(this.rumb) * this.tram!.g.dir.x > 0 ? f : fraccio(RECOLZA - f);
       this.fase = fraccio(this.fase + (fraccio(vol - this.fase + 0.5) - 0.5) * (1 - Math.exp(-dt * 12)));
     }
+    if (mitja() !== peu && v > 0.35 && this.petjadaT > 0.16 && (this.estat === 'terra' || enGraons)) { this.petjades++; this.petjadaT = 0; }
     for (const n of [...LOCO, 'camina2', 'camina3']) {
       const a = this.accions.get(n); if (!a) continue;
       a.time = n === 'dreta' ? (a.time + dt) % I.dreta.durada : ((this.fase + I[n].esquerre) % 1) * I[n].durada;

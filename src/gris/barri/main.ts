@@ -12,6 +12,7 @@ import { Bruna, type Entrada } from '../../bruna';
 import { creaRenderer } from '../../motor';
 import { VetReal } from '../vet-real';
 import { So } from '../so';
+import { Musica } from '../musica';
 import { familia } from '../sons-accions';
 import { T, Veus, type Linia } from '../veus';
 import { posaControls } from '../pausa';
@@ -39,7 +40,8 @@ const espera = (s: number) => new Promise<void>((r) => despres(r, s * 1000)), aP
 const { renderer, confia } = await creaRenderer(T.ui.grafica); await RAPIER.init();
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.1, 900), mon = new RAPIER.World({ x: 0, y: -9.81, z: 0 }); cossos(mon);
 const quadreGrafic = new Quadre(renderer, scene, camera, Q.get('vores')), qualitat = new Resolucio(renderer, quadreGrafic, [scene]);      // (1724) el detall s'adapta a la gràfica
-const GRIS = Q.has('gris'), [peces, vestit] = await Promise.all([carregaOmbres(), carregaRonda()]), model = await carregaDona(), vei = await carregaVei(model.escena.getObjectByName('fanalet')!, vestit.mats.fanalet), acabat = GRIS ? null : await Acabat.carrega(), carrers = new Carrers(scene, acabat), veus = new Veus(), so = new So(), bruna = new Bruna(mon, 'vet'), pla = new Pla();
+const GRIS = Q.has('gris'), [peces, vestit] = await Promise.all([carregaOmbres(), carregaRonda()]), model = await carregaDona(), vei = await carregaVei(model.escena.getObjectByName('fanalet')!, vestit.mats.fanalet), acabat = GRIS ? null : await Acabat.carrega(), carrers = new Carrers(scene, acabat), veus = new Veus(), so = new So(), musica = new Musica(), bruna = new Bruna(mon, 'vet'), pla = new Pla();
+const engega = () => { so.engega(); if (!Q.has('sensemusica')) musica.engega(); };
 await bruna.inicia(scene, SURT.clone().setY(0.05)); bruna.rumb = Math.PI / 2;
 const vetReal = new VetReal(); vetReal.posaGrisa(true); await vetReal.inicia(bruna, { solDir: uniform(V(-40, 26, 18).normalize()), solColor: uniform(new THREE.Color(0.6, 0.42, 0.28)), horitzo: uniform(new THREE.Color('#5d564a')), zenit: uniform(new THREE.Color('#39404a')) } as never, renderer); mon.step();
 let careta: THREE.Object3D | null = null; const caretes: THREE.Object3D[] = [];
@@ -256,7 +258,11 @@ function pinta(dt: number): void {
   const p = bruna.pos; for (const o of [figura, guarda, doble]) o.pinta(dt); carrers.pas(p); mouCamera(dt); aEllaV.copy(figura.g.position).setY(1.3); accio = accions.filter(potTocar).sort((x, w) => aPla(x.on, p) - aPla(w.on, p))[0] ?? null;
   const trasto = TRASTOS.some((k) => Math.hypot(k.x - p.x, k.z - p.z) < 1.9), diuC = trasto && !fet.has('ajup') && !e.ocupada && e.fase === 'segueix'; el('accio').classList.toggle('hi', (!!accio || diuC) && !e.negre && (veus.totCallat || diuC)); if (accio) el('accio').innerHTML = `<kbd>E</kbd> ${T.accions[accio.nom]}`; else if (diuC) el('accio').innerHTML = `<kbd>C</kbd> ${X.ajup}`;
   mostraAjuda -= dt; hAjuda.classList.toggle('hi', mostraAjuda > 0); el('pista').classList.toggle('hi', tempsJoc() < pistaFins); el('foscor').classList.toggle('negre', e.negre); el('foscor').classList.toggle('fora', !e.negre);
-  so.ambient(dt, { vent: 0.22, dins: e.negre, bomba: 0, radio: 0.08, aigua: 0, motor: 0, passes: Math.hypot(bruna.vel.x, bruna.vel.z) }); qualitat.pinta(e.negre || frame < 60);
+  if (frame % 15 === 0) {      // (1914) seguir-la; amb la ronda a prop, el pols; al pati, calma
+    const d = ronda.on && e.fase === 'segueix' ? clamp(1.15 - aPla(guarda.g.position, p) / 22, 0, 1) : 0; musica.posa(e.fase === 'segueix' ? 'seguir' : 'dins'); if (d > 0) musica.tensio(0.12 + 0.24 * d, ronda.vista > 0 ? 0.45 : 0.3 * d, 1 - 0.4 * d, 0.6); else musica.tensio(0, 0);
+  }
+  musica.actualitza(false);
+  so.ambient(dt, { vent: 0.22, dins: e.negre, bomba: 0, radio: 0.08, aigua: 0, motor: 0 }); so.camina(bruna, 'cami'); so.sala(e.negre ? 'cap' : 'passadis'); qualitat.pinta(e.negre || frame < 60);
 }
 /** Per a les proves: començar en un punt del camí. */
 function salta(tros: string): void {
@@ -271,8 +277,8 @@ if (PARTIDA?.on) {
 }
 figura.g.position.copy(dona.pos); bruna.pas(0.02, { x: 0, z: 0, esprint: false, camina: true }, 0); careta = peces.mascareta(bruna, scene, 0.073 * bruna.mida, -0.034 * bruna.mida, bruna.mida); { const v = guarda.g.visible; guarda.g.visible = true; guarda.pinta(0.02); guarda.g.visible = v; } for (const o of [figura, doble]) { const v = o.g.visible; o.g.visible = true; o.pinta(0.02); caretes.push(peces.mascareta(o, scene, 0.085, 0.008, 1.12));      // (1850) que li tapi el nas
    o.g.visible = v; } mouCamera(1); await escalfa(renderer, scene, () => quadreGrafic.prepara(), () => quadreGrafic.pinta());
-if (DESA || PART && document.documentElement.dataset.part) await entraFora(renderer.domElement, () => { so.engega(); so.repren(); });
-else { el('estat').textContent = X.clica; await new Promise<void>((r) => addEventListener('pointerdown', () => { so.engega(); void renderer.domElement.requestPointerLock()?.catch?.(() => {}); r(); }, { once: true })); }
+if (DESA || PART && document.documentElement.dataset.part) await entraFora(renderer.domElement, engega);
+else { el('estat').textContent = X.clica; await new Promise<void>((r) => addEventListener('pointerdown', () => { engega(); void renderer.domElement.requestPointerLock()?.catch?.(() => {}); r(); }, { once: true })); }
 if (e.t > 0) mostraAjuda = 0;
 el('portada').remove(); el('foscor').style.transition = 'opacity .8s'; engegat = true; if (!Q.has('tros') && !(e.t > 0)) void veus.diu('ba-i1', 'ba-i2', 'ba-i3');
 await renderer.setAnimationLoop(() => { rellotge.update(); const dt = Math.min(rellotge.getDelta(), 0.05); if (++frame === 120) confia(); pas(dt); pinta(dt); if (DESA && e.t - desatT > 2) { desatT = e.t; desaAra(); } });

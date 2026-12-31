@@ -19,6 +19,7 @@ import type { Bruna } from '../bruna';
 import type { Barca } from './barca';
 import { Manega } from './manega';
 import { Motors } from './motors';
+import type { Musica } from './musica';
 import type { Bici } from './bici';
 import type { Lloc } from './lloc';
 import type { So } from './so';
@@ -618,6 +619,17 @@ export class Negada {
   /** Per a la prova automàtica. */
   /** On és la guarda, si es veu (la càmera s'hi atura: main.ts, 1667). */
   get guardaOn(): THREE.Vector3 | null { return this.guarda.visible ? this.guarda.position : null; }
+  /** (1915) La música de la nit negada: el poble a les fosques, el focus que la busca, la guarda que beu a la boia i la cambra on es tanca. */
+  posaMusica(m: Musica): void {
+    if (this.pas === 'vol') { m.posa('vall'); return m.tensio(0, 0); }
+    if (this.pas === 'dins') { m.posa('dins', false); return m.tensio(0.3, 0, 0.5); }
+    m.posa(this.pas === 'nit' ? 'poble' : 'presa'); if (this.pas !== 'rem') return m.tensio(0, 0);
+    if (this.enxampada > 0.05) return m.tensio(0.42, 0.45, 0.4, 0.25);
+    const g = this.estat === 'fora' ? 0 : THREE.MathUtils.clamp(1.25 - this.guarda.position.distanceTo(this.bruna.pos) / 110, 0, 1), base = this.vist.has('bondia') ? 0.16 : 0;
+    m.tensio(Math.max(base, 0.36 * g), Math.max(base * 0.5, 0.32 * g), 1 - 0.4 * g, 0.8);
+  }
+  /** (1918) Els motors de la guarda, segons si és lluny: se sent que ve i que se'n va; mentre beu, només el ralentí. */
+  get soMotor(): number { return this.guarda.visible && this.pas !== 'dins' ? THREE.MathUtils.clamp(1.15 - this.guarda.position.distanceTo(this.bruna.pos) / 170, 0, 1) * (this.estat === 'beu' ? 0.35 : 1) : 0; }
   get estatGuarda(): string { return `${this.estat} ${this.purga} ${this.estatT.toFixed(1)}`; }
   get punts() { return { TEULADA, XEMENEIA, GANXO, BARCA0, AMARRA, BOIA, DOC, ESCOTILLA, FOCUS, SALA }; }
 }

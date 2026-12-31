@@ -85,7 +85,7 @@ window.addEventListener('resize', mida); function mida(): void { for (const c of
 
 /** Cap a la vall (part.ts): el títol, i l'Iri que es desperta dins del casc. */
 async function surt(): Promise<void> {
-  if (e.acabat) return; e.acabat = true; negre(true, 0.5); so.ambient(0, { vent: 0, dins: true, bomba: 0, radio: 0, aigua: 0, motor: 0, passes: 0 }); musica.talla(0.12); await espera(0.7);
+  if (e.acabat) return; e.acabat = true; negre(true, 0.5); so.ambient(0, { vent: 0, dins: true, bomba: 0, radio: 0, aigua: 0, motor: 0 }); musica.talla(0.12); await espera(0.7);
   try { sessionStorage.setItem('lluna-grisa-proleg', 'fet'); } catch { /* res */ }
   const n = new URLSearchParams(); for (const k of ['gris', 'sensemusica']) if (Q.has(k)) n.set(k, Q.get(k)!); passaA('inici', location.pathname + (n.size ? `?${n}` : ''));
 }
@@ -191,7 +191,7 @@ function pas(dt: number): void {
   dVall.value = C.position.distanceTo(espai.vall); espai.pas(); prop.pas(dt, t, { nas: e.pla === 'dins' ? nasQ : C.quaternion, velocitat: e.xoc >= 0 ? 3.2 * Math.max(0.1, 1 - e.xoc / ATURA) : e.pla === 'para' ? 0.7 : cau ? 2.2 : nau.vel / 15, guinyada: nau.palanca.x * 0.7, capcineig: nau.palanca.y * 0.5, tremolor: e.pla === 'dins' ? nau.tremolor : 0 });
 
   // ---- el so i els rètols ----
-  const dins = e.pla === 'dins', callat = e.pla === 'portada' || e.acabat; if (!callat) so.ambient(dt, { vent: e.xoc >= 0 ? 0 : cau ? Math.min(1.6, 0.25 + e.cau * 0.12) * (dins ? 7 : 1) : 0, dins, bomba: 0, radio: radio + (veus.parlant ? 0.12 : 0), aigua: e.plou && dins ? (cau ? 0.7 : 0.15) : 0, motor: 0, passes: 0 }); so.nau(dins ? nau.gas : 0.8 * Math.max(0, 1 - e.tPla / 5), callat || e.xoc >= 0 ? 0 : cau ? (dins ? 1 : 0.35) : dins ? nau.tremolor * 0.5 : 0, callat || cau ? 0 : dins ? 1 : e.pla === 'fora' ? Math.max(0, 1 - e.tPla / 5) : 0);
+  const dins = e.pla === 'dins', callat = e.pla === 'portada' || e.acabat; if (!callat) so.ambient(dt, { vent: e.xoc >= 0 ? 0 : cau ? Math.min(1.6, 0.25 + e.cau * 0.12) * (dins ? 7 : 1) : 0, dins, bomba: 0, radio: radio + (veus.parlant ? 0.12 : 0), aigua: e.plou && dins ? (cau ? 0.7 : 0.15) : 0, motor: 0 }); so.nau(dins ? nau.gas : 0.8 * Math.max(0, 1 - e.tPla / 5), callat || e.xoc >= 0 ? 0 : cau ? (dins ? 1 : 0.35) : dins ? nau.tremolor * 0.5 : 0, callat || cau ? 0 : dins ? 1 : e.pla === 'fora' ? Math.max(0, 1 - e.tPla / 5) : 0);
   // la música: el pols empeny amb el gas i amb l'acostament, i el tema entra quan apareix la vall
   if (dins && !cau && !e.acabat) { const a = 1 - smootherstep(nau.dist, ARRIBA, 400); musica.nivells(1, 0.42 + 0.30 * nau.gas + 0.35 * a, smootherstep(ARRIBA + 95 - nau.dist, 0, 55), 0.6); }
   e.ajuda -= dt; const aj = dins && e.ajuda > 0 ? T.ui.proleg.ajuda : ''; if (el('ajuda').innerHTML !== aj) el('ajuda').innerHTML = aj;

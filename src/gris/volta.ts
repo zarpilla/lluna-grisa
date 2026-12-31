@@ -9,6 +9,7 @@
  * L'escena (la boia, el focus, la teulada, el llac a dalt) és la de la part 3 (negada.ts, pas 'vol'). main.ts la crea i li passa cada fotograma.
  */
 import * as THREE from 'three/webgpu';
+import type { Musica } from './musica';
 import type { Barca } from './barca';
 import type { Guio } from './guio';
 import type { Lloc } from './lloc';
@@ -294,6 +295,15 @@ export class Volta {
   }
 
   private placaDiu = false;
+  /** (1915) La música del vol: la del pròleg, a mig gas, pel congost; la vall, amb la barca; només la nota greu, amagades de la Guarda 2; i arran del raig, la del pròleg que creix fins a dalt. */
+  posaMusica(m: Musica): void {
+    const c = this.cerca, f = this.fase, clamp = THREE.MathUtils.clamp;
+    if (f === 'va' && this.vol.seguent < B.vall) { m.posa('vol'); m.forca(0.22 + 0.2 * clamp(this.vol.seguent / B.vall, 0, 1)); return m.tensio(0, 0); }
+    if (f === 'amaga') { m.posa(null); return c.mode === 'sobre' || this.alLlum > 0 ? m.tensio(0.45, 0.42, 1, 0.4) : m.tensio(0.36, 0); }
+    if (f === 'raig' || f === 'fi' && !this.epileg) { m.posa('vol'); m.forca(f === 'fi' ? 1 : 0.35 + 0.65 * clamp((this.vol.guarda.pos.y - N - 15) / 85, 0, 1)); return m.tensio(0, 0); }
+    m.posa('vall'); if (f === 'fi') { if (m.descans[0] > 6) { m.descans = [6, 0]; m.aviat(1); } return m.tensio(0, 0); }      // (els crèdits: el tema de la vall, sense silencis llargs)
+    if (f === 'porta' && this.alFocus > 0) m.tensio(0.4, 0.4, 0.5, 0.3); else if (f === 'porta' && this.vol.seguent >= B.vora && this.vol.seguent <= B.placa) m.tensio(0.16, 0.06); else m.tensio(0, 0);
+  }
   /** Cada fotograma, després de moure la guarda. */
   pas(dt: number): void {
     this.t += dt; const G = this.vol.guarda; this.pasCongost(dt);

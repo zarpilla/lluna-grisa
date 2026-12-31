@@ -13,6 +13,7 @@ import { creaRenderer } from '../../motor';
 import { VetReal } from '../vet-real';
 import { Ulleres } from '../ulleres';
 import { So } from '../so';
+import { Musica } from '../musica';
 import { MA, familia } from '../sons-accions';
 import { T, Veus, type Linia, type Tria } from '../veus';
 import { posaControls } from '../pausa';
@@ -37,7 +38,8 @@ const { renderer, confia } = await creaRenderer(T.ui.grafica); await RAPIER.init
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.1, 2600), mon = new RAPIER.World({ x: 0, y: -9.81, z: 0 }), tanca = cossos(mon);
 const quadreGrafic = new Quadre(renderer, scene, camera, Q.get('vores')), qualitat = new Resolucio(renderer, quadreGrafic, [scene]);      // (1724) el detall s'adapta a la gràfica
 const art = Q.has('gris') ? null : new Acabat(); await art?.carrega();
-const camp = new Camp(scene, art), veus = new Veus(), so = new So(), oida = new Oida(), bruna = new Bruna(mon, 'vet');
+const camp = new Camp(scene, art), veus = new Veus(), so = new So(), musica = new Musica(), oida = new Oida(), bruna = new Bruna(mon, 'vet');
+const engega = () => { so.engega(); if (!Q.has('sensemusica')) musica.engega(); };
 /** On va la mascareta: amunt i endavant de l'os del cap (m). */
 const CARETA = [-0.034, 0.073];
 const D0 = PORTES.taller.p.clone().add(V(1.4, 0.05, 0)); await bruna.inicia(scene, D0); bruna.rumb = Math.PI / 2;
@@ -316,7 +318,8 @@ function pinta(dt: number): void {
   accio = accions.filter(potTocar).sort((x, w) => (x.id.startsWith('dip') ? 1 : 0) - (w.id.startsWith('dip') ? 1 : 0) || aPla(x.on, p) - aPla(w.on, p))[0] ?? null; el('accio').classList.toggle('hi', !!accio && !e.negre && veus.totCallat); if (accio) el('accio').innerHTML = `<kbd>E</kbd> ${T.accions[accio.nom]}`;
   const s = e.t - senti.t, o = e.fase === 'tempesta' && s < 0.9 ? Math.sin(Math.min(1, s / 0.9) * Math.PI) * (0.25 + 0.75 * senti.f) : 0; hOida.classList.toggle('hi', o > 0); hOida.style.opacity = String(o); hOida.style.transform = `rotate(${senti.a}rad)`; vel.style.opacity = String(rafega * 0.9);
   mostraAjuda -= dt; hAjuda.classList.toggle('hi', mostraAjuda > 0); el('pista').classList.toggle('hi', tempsJoc() < pistaFins); el('foscor').classList.toggle('negre', e.negre); el('foscor').classList.toggle('fora', !e.negre); marca();
-  so.ambient(dt, { vent: 0.25 + rafega * 0.9 + (e.fase === 'tempesta' ? 0.4 : 0), dins: e.negre, bomba: 0, radio: e.masc ? 0.12 : 0, aigua: Math.max(clamp(1 - Math.abs(p.x - 12) / 16, 0, 0.6), (pujada?.soroll ?? 0) * clamp(2.4 - aPla(p, LLOCS.torre) / 60, 0.1, 2)), motor: (pujada?.soroll ?? 0) * clamp(2.4 - aPla(p, LLOCS.torre) / 60, 0.1, 2), passes: Math.hypot(bruna.vel.x, bruna.vel.z) }); qualitat.pinta(e.negre || frame < 60);
+  if (frame % 15 === 0) { musica.posa(e.fase === 'tempesta' ? null : 'kessel'); if (e.fase === 'vent') musica.tensio(0.2, 0); else if (e.fase === 'tempesta') musica.tensio(0.3, 0); else musica.tensio(0, 0); } musica.actualitza(!veus.totCallat);      // (1914) a la tempesta, només la nota greu: les sirenes i els dipòsits s'han de sentir
+  so.ambient(dt, { vent: 0.25 + rafega * 0.9 + (e.fase === 'tempesta' ? 0.4 : 0), dins: e.negre, bomba: 0, radio: e.masc ? 0.12 : 0, aigua: Math.max(clamp(1 - Math.abs(p.x - 12) / 16, 0, 0.6), (pujada?.soroll ?? 0) * clamp(2.4 - aPla(p, LLOCS.torre) / 60, 0.1, 2)), motor: (pujada?.soroll ?? 0) * clamp(2.4 - aPla(p, LLOCS.torre) / 60, 0.1, 2) }); so.camina(bruna, Object.values(PONTS).some((k) => Math.hypot(k.x - p.x, k.z - p.z) < 4.5) ? 'metall' : 'cami'); qualitat.pinta(e.negre || frame < 60);
 }
 (window as any).__cabal = { pujada, pla, coses, surt, laPila, atura, e, bruna, camp, veus, accions, toca, passa, prova, camera, scene, renderer, mon, rondes, tancats, posaPont, escolta, fet, pas, mira: (y: number, p = -0.1) => { yaw = y; pitch = p; }, ocupada: () => e.ocupada, raf: (v: number) => { buf = v; rafT = 9; rafega = v; }, info: () => ({ fase: e.fase, pos: bruna.pos.toArray().map((x) => +x.toFixed(1)), accio: accio?.id, sir: e.sir, can: e.can, com: e.com, agafada: e.agafada, cosa: e.cosa, triant: veus.triant, senti }) };
 
@@ -328,8 +331,8 @@ if (PARTIDA?.on) { const on = V(...PARTIDA.on.pos); bruna.teletransporta(aDinsDU
 if (e.fase !== 'calma') pujada?.amaga(); else if (e.masc) pujada?.ja(); for (const c of ['cullera', 'sabata', 'pissarra'] as const) if (coses[c] && fet.has('pila') && (e.cosa === `cf-t-${c}` || DESA && decidit(`cosa-${c}`))) coses[c].visible = false;
 camp.avis = e.fase === 'calma' ? 0 : e.fase === 'vent' ? 1 : 2; if (art && e.masc) art.visites.visible = false; Object.assign(ara, TEMPS[e.fase]); camp.lluny.value = ara.lluny; camp.clar.value = ara.clar; camp.sol.intensity = ara.sol; camp.cel.intensity = ara.cel; (camp.tint.value as THREE.Color).copy(tint); bruna.pas(0.02, { x: 0, z: 0, esprint: false, camina: true }, 0); posaCareta(); mouCamera(1);
 await escalfa(renderer, scene, () => quadreGrafic.prepara(), () => quadreGrafic.pinta());
-if (DESA || PART && document.documentElement.dataset.part) await entraFora(renderer.domElement, () => { so.engega(); so.repren(); oida.engega(); });
-else { el('estat').textContent = X.clica; await new Promise<void>((r) => addEventListener('pointerdown', () => { so.engega(); oida.engega(); void renderer.domElement.requestPointerLock()?.catch?.(() => {}); r(); }, { once: true })); }
+if (DESA || PART && document.documentElement.dataset.part) await entraFora(renderer.domElement, () => { engega(); oida.engega(); });
+else { el('estat').textContent = X.clica; await new Promise<void>((r) => addEventListener('pointerdown', () => { engega(); oida.engega(); void renderer.domElement.requestPointerLock()?.catch?.(() => {}); r(); }, { once: true })); }
 if (PART && (e.fase !== 'calma' || e.t > 0)) mostraAjuda = 0;
 el('portada').remove(); el('foscor').style.transition = 'opacity .8s'; engegat = true; if (e.t > 0) { /* de tornada a una travessa començada: ja s'ha dit */ } else if (e.fase === 'tempesta') L('cf-k', 'cf-t1', 'cf-t2', 'cf-t3', 'cf-t4', 'cf-t5'); else if (e.fase === 'vent') L('cf-k');
 await renderer.setAnimationLoop(() => { rellotge.update(); const dt = Math.min(rellotge.getDelta(), 0.05); if (++frame === 120) confia(); pas(dt); pinta(dt); if (DESA && e.t - desatT > 2) { desatT = e.t; desaAra(); } });

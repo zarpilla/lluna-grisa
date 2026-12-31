@@ -361,7 +361,7 @@ if (FONDARIA) {
   art.factor = (x) => (x > 40 && x < 60 ? Llanterna.claror(x) : 1); art.quiets(focus);
 }
 await escalfa(renderer, scene, () => quadreGrafic.prepara(), () => quadreGrafic.pinta());
-await esperaTitol();      // (1619) la targeta de la part, una estona a la vista, com a les altres
+engega(); await esperaTitol();      // (1619) la targeta de la part, una estona a la vista, com a les altres
 el('portada').remove(); el('foscor').style.transition = 'opacity .8s'; el('foscor').classList.add('fora');
 if (e.fase === 'taller' && !PARTIDA) void (async () => { ocupada = true; await espera(1.2); await veus.diu('te-p1', 'te-p2'); ocupada = false; })();
 
@@ -395,7 +395,7 @@ await renderer.setAnimationLoop(() => {
   mirada.aplica(camera, dt, V(bruna.pos.x, bruna.pos.y + 1.1, bruna.pos.z), !cine);
   yawFix = Math.atan2(k.pos.x - mira.x, k.pos.z - mira.z);
   }
-  if (frame % 15 === 0) musica.posa('kessel'); musica.actualitza(false);
+  if (frame % 15 === 0) { musica.posa('kessel', !RACONS.includes(z)); musica.supervisor(sup.t); } musica.actualitza(false);      // (1915)
   const p = bruna.pos, alt = z === 'hangar' ? 7 : z === 'taller' ? 4.5 : 2.9;
   focus.position.lerp(V(p.x + 1.1, p.y + alt, clamp(p.z - 0.5, 1, z === 'hangar' ? 14 : z === 'taller' ? 8 : 5)), frame < 3 ? 1 : 1 - Math.exp(-dt * 4)); focus.target.position.set(p.x - 0.3, p.y, clamp(p.z - 0.4, 0.8, z === 'hangar' ? 14 : z === 'taller' ? 8.4 : 5));
   focus.intensity = alt > 4 ? 160 : z === 'canal' ? 30 : 52; omple.position.copy(camera.position); omple.intensity = 14 * lliure.llum; ambient.intensity = 0.85;
@@ -415,6 +415,7 @@ await renderer.setAnimationLoop(() => {
   // (1674) la C es diu a tocar dels bidons o del carro fins que l'ha provada, i sempre que ve el supervisor
   const diuC = !!llanterna && z === 'comptadors' && !bruna.ajupida && !ocupada && (sup.t >= 0 || !accio && fet.has('amaga') && !fet.has('ajup') && !e.revisio && !!aProp(p));
   el('accio').classList.toggle('hi', (!!accio || diuC) && !acabat); if (diuC) el('accio').innerHTML = `<kbd>C</kbd> ${T.accions.teAjup}`; else if (accio) el('accio').innerHTML = `<kbd>E</kbd> ${T.accions[accio.nom()]}`; if (negre) pistaFi = 0; el('pista').classList.toggle('hi', tempsJoc() < pistaFi);
-  so.ambient(dt, { vent: 0, dins: true, bomba: 0, radio: RACONS.includes(z) && e.radio ? 0.25 : 0, aigua: z === 'canal' ? 0.8 : 0, motor: 0, passes: Math.hypot(bruna.vel.x, bruna.vel.z) });
+  so.ambient(dt, { vent: 0, dins: true, bomba: 0, radio: RACONS.includes(z) && e.radio ? 0.25 : 0, aigua: z === 'canal' ? 0.8 : 0, motor: 0 });
+  so.camina(bruna, z === 'hangar' || z === 'canal' ? 'metall' : 'pedra'); so.sala(z === 'hangar' || z === 'taller' ? 'gran' : z === 'passadis' || z === 'canal' ? 'passadis' : 'petita');
   qualitat.pinta(negre || frame < 60);
 });

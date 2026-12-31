@@ -423,7 +423,7 @@ async function trobada(): Promise<void> {
   marc.visible = false; llumCasc = 'cares'; iri.grup.visible = true; if (g3) g3.visible = true; if (fulla && mare) { mare.add(fulla); sola.removeFromParent(); }
   iri.teletransporta(IRI_T); vet.teletransporta(VET_T); iri.rumb = 1.07; vet.rumb = -1.07; esMiren(true); banderolaMa.visible = true;      // (1857: la porta a la mà des que surt; abans apareixia de cop en acabar-se de treure el casc)
   cine = dues(); snap = true;
-  await espera(0.3); negre = false; musica.posaVolum(1);
+  await espera(0.3); negre = false; musica.posaVolum(1); musica.aviat(1);
   vet.allarga(V(xi + 0.04, 2.9, 10.42)); iri.allarga(V(xi - 0.04, 2.9, 10.42)); await espera(2.0);
   iri.giraCap(1.07, 3); vet.giraCap(-1.07, 3);
   // l'Iri es treu el casc (com a l'obertura): ara la Vet li veu la cara
@@ -592,7 +592,7 @@ if (!Q.has('gris')) {
   const casc = new Set<THREE.Object3D>([marc, banderola, manyoc, fil, banderolaMa, ...estesa.map((x) => x.b.mesh)]), on = new THREE.Vector3(); art.quiets(focus, (o) => casc.has(o) || (o instanceof THREE.Mesh && o.getWorldPosition(on).x > 195));
 }
 await escalfa(renderer, scene, () => quadreGrafic.prepara(), () => quadreGrafic.pinta());
-await esperaTitol();      // (1619) la targeta de la part, una estona a la vista, com a les altres
+engega(); await esperaTitol();      // (1619) la targeta de la part, una estona a la vista, com a les altres
 el('portada').remove(); el('foscor').style.transition = 'opacity .8s'; el('foscor').classList.add('fora');
 // ---- La partida desada: es torna just abans de l'escena on era ----
 if (PARTIDA) {
@@ -655,7 +655,11 @@ await renderer.setAnimationLoop(() => {
   mirada.aplica(camera, dt, V(p.x, p.y + 1.1, p.z), !!k && !cine);
   if (k) yawFix = Math.atan2(k.pos.x - mira.x, k.pos.z - mira.z);
   }
-  if (frame % 15 === 0) musica.posa(z === 'cambra' ? 'dins' : 'kessel'); musica.actualitza(false);
+  if (frame % 15 === 0) {      // (1915) la cursa amb la comporta que baixa, la cambra, i el piano quan es troben
+    if (e.fase === 'final' || e.fase === 'paper' || e.fase === 'surt') { musica.posa('poble'); musica.tensio(0, 0); }
+    else { if (z === 'cambra') musica.posa('dins'); else musica.posa('kessel', z !== 'lavabo' && z !== 'canal'); if (e.fase === 'cursa' || e.fase === 'roda') musica.tensio(0.3 + 0.14 * e.porta, 0.24 + 0.26 * e.porta, 0.5, 0.5); else musica.tensio(z === 'cambra' ? 0.14 : 0, 0); }
+  }
+  musica.actualitza(false);
   // la llum: a la cambra, fosc i el llum del casc; a fora, com a la terminal
   // la banderola, a la mà de l'Iri
   if (banderolaMa.visible) {
@@ -694,6 +698,7 @@ await renderer.setAnimationLoop(() => {
 
   { const fx = p.x + Math.sin(b.rumb) * 0.55, fz = p.z + Math.cos(b.rumb) * 0.55; accio = accions.filter(potTocar).sort((x, w) => Math.hypot(x.on.x - fx, x.on.z - fz) - Math.hypot(w.on.x - fx, w.on.z - fz))[0] ?? null; }      // (1563) el que té al davant, no el que té més a prop
   el('accio').classList.toggle('hi', !!accio && !acabat); if (accio) el('accio').innerHTML = `<kbd>E</kbd> ${T.accions[accio.nom()]}`; if (negre) pistaFi = 0; el('pista').classList.toggle('hi', tempsJoc() < pistaFi);
-  so.ambient(dt, { vent: 0, dins: true, bomba: z === 'cambra' ? 0.3 : 0, radio: 0, aigua: z === 'cambra' ? (raig.visible || e.h > 0.3 ? 0.8 : 0.3) : z === 'canal' ? 0.6 : 0, motor: g2.baixa && !g2.descarrega ? 0.6 : 0, passes: Math.hypot(b.vel.x, b.vel.z) });
+  so.ambient(dt, { vent: 0, dins: true, bomba: z === 'cambra' ? 0.3 : 0, radio: 0, aigua: z === 'cambra' ? (raig.visible || e.h > 0.3 ? 0.8 : 0.3) : z === 'canal' ? 0.6 : 0, motor: g2.baixa && !g2.descarrega ? 0.6 : 0 });
+  so.camina(b, z === 'cambra' ? (e.h > 0.04 ? 'aigua' : 'metall') : z === 'hangar' || z === 'canal' ? 'metall' : 'pedra'); so.sala(z === 'hangar' || z === 'taller' ? 'gran' : z === 'passadis' || z === 'canal' ? 'passadis' : 'petita');
   qualitat.pinta(negre || frame < 60);
 });

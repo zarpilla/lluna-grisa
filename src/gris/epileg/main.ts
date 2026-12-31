@@ -39,7 +39,7 @@ const quadreGrafic = new Quadre(renderer, scene, camera, Q.get('vores')), qualit
 const mon = new RAPIER.World({ x: 0, y: -9.81, z: 0 }), caixes = new Caixes(scene, mon), s = feSales(scene, caixes), veus = new Veus(), so = new So(), musica = new Musica();
 /** La música: «dins» fins a la pausa del final, i llavors «vall», amb el tema de seguida. Si encara no sonava (cal una tecla o un clic), entra amb la primera. */
 let ambientM: 'dins' | 'vall' = 'dins', temaAra = false;
-const posaMusica = () => { musica.posa(ambientM); if (temaAra) (musica as unknown as { proper: number }).proper = 0; };      // (el tema, ara: si no, entra al cap de 25–45 s)
+const posaMusica = () => { musica.posa(ambientM); if (temaAra) musica.aviat(0); };      // (el tema, ara: si no, entra al cap de 12–25 s)
 const engega = () => { so.engega(); if (!Q.has('sensemusica')) { musica.engega(); posaMusica(); } };
 window.addEventListener('keydown', (v) => { engega(); if (v.code === 'KeyE' || v.code === 'Enter' || v.code === 'Space') veus.avanca(); if (v.code === 'KeyG' && Q.has('dbg')) art.canvia(); });
 renderer.domElement.addEventListener('mousedown', () => { engega(); veus.avanca(); });
@@ -188,7 +188,7 @@ async function escena(): Promise<void> {
 
 (window as any).__epileg = { vet, iri, veus, camera, scene, s, banderolaR, lluna, F, posa: (p: THREE.Vector3, m: THREE.Vector3) => posa(p, m) };
 await escalfa(renderer, scene, () => quadreGrafic.prepara(), () => quadreGrafic.pinta());
-await esperaTitol();      // (2026-12-24) la targeta «La Cantimplora · totes dues», una estona a la vista
+engega(); await esperaTitol();      // (2026-12-24) la targeta «La Cantimplora · totes dues», una estona a la vista
 el('portada').remove(); el('foscor').style.transition = 'opacity .8s';
 posaMusica();
 void escena();
@@ -219,6 +219,6 @@ await renderer.setAnimationLoop(() => {
   s.proa.pas(1); omple.position.copy(camera.position); art.peus.value.copy(vet.pos);
   el('foscor').classList.toggle('negre', negre); el('foscor').classList.toggle('fora', !negre);
   musica.actualitza(false);
-  so.ambient(dt, { vent: 0, dins: true, bomba: vet.pos.x < 0 && vet.pos.x > -10 ? 0.6 : 0, radio: vet.pos.x < -32 ? 0.4 : 0, aigua: vet.pos.x > 2 ? 0.7 : 0, motor: 0.3, passes: Math.hypot(vet.vel.x, vet.vel.z) });
+  so.ambient(dt, { vent: 0, dins: true, bomba: vet.pos.x < 0 && vet.pos.x > -10 ? 0.6 : 0, radio: vet.pos.x < -32 ? 0.4 : 0, aigua: vet.pos.x > 2 ? 0.7 : 0, motor: 0.3 }); so.camina(vet, 'metall'); so.sala('petita');
   qualitat.pinta(negre || frame < 60);
 });
