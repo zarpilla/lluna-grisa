@@ -302,12 +302,12 @@ async function main() {
   const tall = { pos: new THREE.Vector3(), mira: new THREE.Vector3() };
   let frame = 0, yawTecles = yaw, yawFix = 0, fi = false, pitchCam = pitch, distCam = dist;
   // l'autosave: cada 2 s, i en sortir de la pàgina (F5, tancar la pestanya)
-  // (1542) mai una posició dins l'aigua: l'Iri, on era seca; i la bici, si s'ha quedat al llac, al seu costat
+  // (1542) mai una posició dins l'aigua: l'Iri, on era seca; i la bici, si s'ha quedat al llac, al seu costat (però si l'ha tapada la riuada, es queda on era: 1909, 1910)
   const aLAigua = (p: THREE.Vector3, marge: number) => (ter.esLlac(p.x, p.z) || (guio.riuada && costatLlac(p.x, p.z))) && ter.alcada(p.x, p.z) < (atm.aigua.value as number) - marge;
   let desatT = 0; const desaAra = () => {
     if (!DESA || fi) return; const f = guio.foto(); if (!f) return;
     if (aLAigua(bruna.pos, 0.3) && secaOn.lengthSq() > 0) f.iri.pos = [secaOn.x, secaOn.y, secaOn.z];
-    if (!guio.p3 && aLAigua(bici.pos, 0.05)) { const [x, y, z] = f.iri.pos; f.bici.pos = [x + 1.1, y, z - 0.6]; }
+    if (!guio.riuada && aLAigua(bici.pos, 0.05)) { const [x, y, z] = f.iri.pos; f.bici.pos = [x + 1.1, y, z - 0.6]; }
     desa(f);
   };
   addEventListener('pagehide', desaAra); document.addEventListener('visibilitychange', () => { if (document.hidden) desaAra(); });

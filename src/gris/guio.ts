@@ -392,8 +392,8 @@ export class Guio {
   /** El que cal per tornar on era, o null si ara passa alguna cosa (una conversa, una escena, l'escala, la bici): llavors val la foto d'abans. */
   foto(): Partida | null {
     const p3 = this.p3?.foto(); if (this.p3 && !p3) return null;
-    if (this.persec?.activa) return null;      // (a mitja persecució no es desa: si es torna a obrir, torna a sortir de la caseta)
-    if (this.passada?.activa && !this.passada.lluny || this.intro || this.vista || this.negre || this.ombra || this.fase === 'salt' || this.finalT >= 0 || this.aDins || this.acabat || !this.veus.totCallat || this.tallant || this.a4Parla || this.perDir > 0 || this.veus.triant.length || this.barca.muntada || (this.moto?.muntada && (this.moto.enfilant || this.moto.aLAigua || !this.moto.baixada())) || (this.bici.muntada ? this.bici.enfilant : !this.moto?.muntada && this.bruna.estat !== 'terra') || this.xop > 0) return null;
+    if (this.persec?.perill) return null;      // (a mitja persecució no es desa: si es torna a obrir, torna a sortir de la caseta)
+    if (this.passada?.activa && !this.passada.lluny || this.intro || this.vista || this.negre || this.ombra || this.fase === 'salt' || this.finalT >= 0 || this.aDins || this.acabat || !this.veus.totCallat || this.tallant || this.a4Parla || this.cridant || this.perDir > 0 || this.veus.triant.length || this.barca.muntada || (this.moto?.muntada && (this.moto.enfilant || this.moto.aLAigua || !this.moto.baixada())) || (this.bici.muntada ? this.bici.enfilant : !this.moto?.muntada && this.bruna.estat !== 'terra') || this.xop > 0) return null;
     // (1599) en bici també es desa: la bici on és, i l'Iri a peu al seu costat (els trams en bici són llargs, i un F5 els perdia sencers)
     const iri = this.bici.muntada ? this.bici.costat() : this.moto?.muntada ? this.moto.baixada()! : this.bruna.pos;
     const v = (p: THREE.Vector3): [number, number, number] => [p.x, p.y, p.z], E = this.esc, A = this.ant, D = this.des;
@@ -539,7 +539,7 @@ export class Guio {
     // (1770) el mesurador de la Kessel: marca zero amb el molinet girant a dins del riu; amb un cop puja a la xifra de debò, s'hi està un moment i torna a zero
     const Q = R.mesurador; a('mesurador', 'mesurador', Q.esfera, 'fora', () => !Q.puja, () => {
       this.so.cop(520, 0.12, 0.35); this.so.to(310, 285, 0.5, 0.1); Q.cop(this.fase === 'acte3' || this.fase === 'porta' ? 0.95 : 0.62); despres(() => this.so.cop(2600, 0.03, 0.12), 160); despres(() => { this.so.cop(1500, 0.05, 0.2); this.so.to(900, 860, 0.25, 0.04); }, 3660);
-      const l = !this.vist.has('mesura') ? 'i-mesura' : this.vist.has('caseta') ? 'i-mesura-full' : 'i-mesura2'; this.vist.add('mesura'); despres(() => void this.veus.comenta(l), 2000);
+      const l = !this.vist.has('mesura') ? 'i-mesura' : this.vist.has('caseta') ? 'i-mesura-full' : 'i-mesura2'; this.vist.add('mesura'); this.perDir++; despres(() => { this.perDir--; void this.veus.comenta(l); }, 2000);
     }, 1.9, [0.2, 0.25, 0.12], MESURADOR.gir);
     // (1694) la maleta de l'herba: s'obre, i el que hi ha a dins. Si la torna a mirar i ja ha vist el cartell del punt de recollida, lliga per què és aquí
     a('maleta', 'maleta', R.maleta.on, 'fora', () => this.fase !== 'negada' && !this.vist.has('maleta'), () => {
