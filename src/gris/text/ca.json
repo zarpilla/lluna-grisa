@@ -114,7 +114,6 @@
     "boia": "KESSEL S.A. · RECOLLIDA 3\nNO HI TOQUIN",
     "nimbusNom": "ESTACIÓ METEOROLÒGICA NIMBUS",
     "cisterna": {
-      "esferes": ["ALT", "VEL", "RUMB"],
       "pantalla": "NIMBUS ·\nKESSEL S.A.",
       "comptadors": ["AQUA", "FERRUM", "TERRA-2", "LESSA", "CABAL", "NIMBUS"],
       "resclosaV": "VESTIDORS",
@@ -1942,8 +1941,7 @@
     "ferrum": "FERRUM", "lessa": "LESSA",
     "kesselCurt": "KESSEL", "cabal": "CABAL", "sortidaGuardes": "KESSEL S.A. · SORTIDA DE GUARDES",
     "pasTancat": "PAS TANCAT", "pontLessa": "PONT DE LESSA", "confraria1": "CONFRARIA", "confraria2": "DE L'AIGUA",
-    "esferaAlt": "ALT", "esferaVel": "VEL", "esferaRumb": "RUMB",
-    "esferaPres": "PRES", "esferaTemp": "TEMP", "kesselCabal": "KESSEL S.A. · CABAL" },
+    "kesselCabal": "KESSEL S.A. · CABAL" },
   "barri": { "_": "El barri de Cabal (barri/main.ts). «clica», «fi» i «cops» només surten a la prova, ?barri.", "clica": "La prova del barri de Cabal\nClica per començar",
     "ajuda": "<b>Segueix-la sense que et vegi</b>\n<kbd>ratolí</kbd> mirar · <kbd>W</kbd><kbd>S</kbd><kbd>A</kbd><kbd>D</kbd> caminar · <kbd>Maj</kbd> córrer (fa soroll)\n<kbd>C</kbd> ajupir-se darrere d'uns bidons · <kbd>Q</kbd> una pista\nQuan abaixa el fanalet, es girarà.",
     "ajup": "Mantingues-la premuda per ajupir-te",

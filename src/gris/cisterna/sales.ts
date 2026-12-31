@@ -154,9 +154,9 @@ if (agulla) agullaEsfera(scene, V(x, y, z + 0.01), r).rotation.z = -0.4 - Math.r
   // una ombra que passa a contrallum pel fons del passadís, de tant en tant
   const passa = ombra(scene, false, false, 'b'); passa.scale.setScalar(1.06); passa.position.set(110.5, 1.06, 0.5); passa.visible = false;
 
-  // ---- La cabina de la 6, per al final: una finestra on es pinta el que es veu ----
+  // ---- La cabina de la 6, per al final: la caixa que l'embolcalla, i davant del parabrisa i dels costats, el que es veu a fora ----
   sala(200, 204, 2.4, '#55585b', '#3e4042', '#55585b', 3); trav(200, 2.4, '#55585b', undefined, 3); trav(204, 2.4, '#55585b', undefined, 3);
-  const vista6 = vistaFinal(scene, V(202, 1.4, 0.03)), cabina = cabina6(scene, esferaTex);
+  const vista6 = vistaFinal(scene), cabina = cabina6(scene);
 
   b.fes();
   return { proa, llumRadio, filtre, agullaSoroll, pantalla, peces, agullaBomba, trapa, tunel, porta1, caixa, armari, vella, cables, llumAdaptador,
@@ -177,9 +177,17 @@ function cossosNimbus(solta: (x0: number, x1: number, y0: number, y1: number, z0
 /** Què es veu des de la cabina de la 6 al final: l'hangar, el raig, la vall negada de la part 1 i la vall que queda enrere, camí de Cabal.
  *  Són captures del joc mateix (1492: public/cisterna/vista-*.webp; les de fora, de la vall negada des de dalt), i s'hi apropen a poc a poc, com qui vola. */
 export type Pla = 'hangar' | 'raig' | 'vall' | 'cabal';
-function vistaFinal(scene: THREE.Scene, p: THREE.Vector3) {
+function vistaFinal(scene: THREE.Scene) {
   const c = document.createElement('canvas'); c.width = 1024; c.height = 512; const g = c.getContext('2d')!, t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 1.7), new THREE.MeshBasicNodeMaterial({ map: t })); m.position.copy(p); scene.add(m);
+  // una tira corbada davant del parabrisa (1967), i a cada finestra del costat, un tros de la punta esquerra de la imatge: no hi ha cap número ni cap nau que s'hi repeteixi
+  const cami: [number, number][] = [[-1.7, 0.9], [-1.7, 0.45], [-1.62, 0.2], [-1.4, 0.05], [1.4, 0.05], [1.62, 0.2], [1.7, 0.45], [1.7, 0.9]], pos: number[] = [], uvs: number[] = [], cares: number[] = [];
+  const tira = (punts: [number, number, number][]) => punts.forEach(([x, z, u], i) => {
+    const k = pos.length / 3; for (const y of [0, 1]) { pos.push(202 + x, 0.43 + 1.95 * y, z); uvs.push(u, 0.82 * y); } if (i) cares.push(k - 2, k, k - 1, k, k + 1, k - 1);
+  });
+  const llargs = cami.map((_, i) => cami.slice(1, i + 1).reduce((q, c, n) => q + Math.hypot(c[0] - cami[n][0], c[1] - cami[n][1]), 0));
+  tira(cami.map(([x, z], i) => [x, z, llargs[i] / llargs[llargs.length - 1]])); tira([[-1.7, 3, 0], [-1.7, 1.2, 0.3]]); tira([[1.7, 1.2, 0], [1.7, 3, 0.3]]);
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2)); geo.setIndex(cares); geo.computeVertexNormals();
+  const m = new THREE.Mesh(geo, new THREE.MeshBasicNodeMaterial({ map: t })); scene.add(m);
   const imatges = Object.fromEntries((['hangar', 'raig', 'vall', 'cabal'] as Pla[]).map((k) => { const i = new Image(); i.src = fitxer(`cisterna/vista-${k}.webp`); return [k, i]; })) as Record<Pla, HTMLImageElement>;
   // cap on es mou cada pla (de quin zoom a quin, i cap on llisca): l'hangar, quiet; el raig s'apropa; la vall passa per sota; Cabal s'allunya
   const MOU: Record<Pla, [number, number, number, number]> = { hangar: [1.02, 1.05, 0, 0], raig: [1.0, 1.12, 0.05, 0], vall: [1.06, 1.16, -0.08, 0.06], cabal: [1.12, 1.0, 0, -0.04] };
@@ -206,5 +214,6 @@ export async function acabatPeces(art: AcabatSales, s: SalesCisterna): Promise<v
   s.tunel.repos();
   await art.pecesCuites('peces', { ...s.tunel.peces, acoblament: s.peces.acoblament, rodet: s.peces.rodet, filtre: s.peces.filtre, filtre0: s.filtre[0], filtre1: s.filtre[1], filtre2: s.filtre[2], agulla: s.agullaSoroll, agullaBomba: s.agullaBomba,
     armariPorta: s.armari.porta, caixaEines: s.caixa });
+  await art.pecesCuites('cabina6', {});      // la cabina de la 6 (models/cabina6.py)
   art.nomesGris(...s.grisos);
 }

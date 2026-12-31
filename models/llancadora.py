@@ -6,7 +6,7 @@ La llançadora de la Kessel: les tres de Nimbus, la 6 al taller de Cabal i la de
 
 L'origen és a terra, al mig; el morro mira a -x. Fa uns 5,4 × 3,5 × 3,3 m, com la de three d'abans: les anelles de la grua (y 3,5, a x -0,6 i 1,6),
 els costats plans a z ±1,55 (el número i el cartell són de three) i les toveres a y 1,6, z ±0,7. El parabrisa té tres vidres, com la cabina de la 6 per dins
-(peces_cisterna.py, cabina6).
+(cabina6.py, que en fa servir les mides: si canvien COS o SUP, també s'ha de refer).
 """
 import math, os, sys
 import bmesh

@@ -55,7 +55,7 @@ focus.castShadow = true; focus.shadow.mapSize.set(1024, 1024); focus.shadow.bias
 // (2026-12-26) un focus a sobre de cada nau de l'hangar, com els cuits (models/cisterna.py): sense ombra, que la del terra ja és cuita
 const focusNaus = NAUS.map(([x, z]) => { const l = new THREE.SpotLight(0xf0f2ea, 170, 14, 0.62, 0.7, 1.6); l.position.set(x, 8.3, z); l.target.position.set(x, 0, z); scene.add(l, l.target); return l; });
 // ---- L'acabat definitiu (models/cisterna.py): la Cantimplora i el túnel amb llum càlida, Nimbus amb la freda de la Kessel; ?gris, les caixes; la tecla G canvia ----
-const art = new AcabatSales(scene, caixes, 'cisterna', ['proa', 'cantimplora', 'manega', 'nimbus', 'hangar'], { nimbus: new THREE.Color(0.92, 0.95, 1), hangar: new THREE.Color(0.95, 0.95, 0.93) }); const FONDARIA = !Q.has('gris'); if (FONDARIA) { art.zones = bassals(); await art.inicia(renderer); await acabatPeces(art, s); await fondaria(art.grup, mon); }      // (1672) les coses del mig de l'acoblament i els vestidors
+const art = new AcabatSales(scene, caixes, 'cisterna', ['proa', 'cantimplora', 'manega', 'nimbus', 'hangar'], { nimbus: new THREE.Color(0.92, 0.95, 1), hangar: new THREE.Color(0.95, 0.95, 0.93), cabina6: new THREE.Color(0.93, 0.96, 1) }); const FONDARIA = !Q.has('gris'); if (FONDARIA) { art.zones = bassals(); await art.inicia(renderer); await acabatPeces(art, s); await fondaria(art.grup, mon); }      // (1672) les coses del mig de l'acoblament i els vestidors
 
 const bruna = new Bruna(mon, 'vet');
 const INICIS: Record<string, [number, number, number]> = { cabina: [-38, 0.05, 3.6], maquines: [-6, 0.05, 4.2], manega: [ENTRADA, 0.05, TUNEL.z], nimbus: [82.6, 0.05, 3.4], vestidors: [96, 0.05, 1.6], magatzem: [117, 0.05, 3.6], torna2: [RESCLOSES.magatzem, 0.05, 1.7], comptadors6: [125.5, 0.05, 3.6], hangar: [160, 0.05, 9], revisio: [166.5, 0.05, 1.8], baixar: [166.5, 0.05, 1.8] };
@@ -307,7 +307,7 @@ async function baixar(): Promise<void> {
   ocupada = true; e.fase = 'final'; negre = true; await espera(1);
   // la Vet als comandaments, vista de darrere i de costat; per la finestra, el que hi ha a fora (1492)
   bruna.teletransporta(V(s.cabina.seient.x, 0.05, 2.1)); bruna.rumb = Math.PI; bruna.grup.visible = true; asseguda = true;
-  escena = { pos: V(200.42, 1.68, 2.8), mira: V(202.3, 1.15, 0.2) };      // (de darrere a l'esquerra: el seient buit queda a l'altra banda i no tapa)
+  escena = { pos: V(200.7, 1.46, 2.72), mira: V(202.15, 1.02, 1.0) };      // (de darrere a l'esquerra: el seient buit queda a l'altra banda i no tapa)
   const pla = async (p: Pla, s0 = 0.8) => { negre = true; await espera(0.5); s.vista6.pinta(p); negre = false; await espera(s0); };
   await pla('hangar'); so.to(60, 190, 2, 0.25); await espera(1.5);
   await pla('raig'); await veus.diu(...(e.comptador ? ['ci-f1c', 'ci-f1c2', 'ci-f2'] as const : ['ci-f1', 'ci-f2'] as const));
@@ -324,7 +324,7 @@ async function baixar(): Promise<void> {
 let escena: { pos: THREE.Vector3; mira: THREE.Vector3 } | null = null;
 /** Al final, asseguda a la cabina de la 6: les mans a la palanca i els peus al reposapeus (Bruna.animaBici). */
 let asseguda = false;
-const muntada: Muntada = { seient: s.cabina.seient, mans: s.cabina.mans, pedals: s.cabina.peus, gir: new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI), w: 1, peu: 0, terra: V(0, 0, 0), talo: [0.35, 0.35] };
+const muntada: Muntada = { seient: s.cabina.seient, mans: s.cabina.mans, pedals: s.cabina.peus, gir: new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI), w: 1, peu: 0, terra: V(0, 0, 0), talo: [0.35, 0.35], punys: true };
 
 // ---- El pròleg: el final de la part 1, des de dalt. Ja es pot caminar ----
 async function proleg(): Promise<void> {
@@ -616,7 +616,7 @@ await renderer.setAnimationLoop(() => {
   let y = yaw; if (prova.va && !quieta) { const d = prova.va.clone().sub(bruna.pos).setY(0); if (d.length() > 0.12) { y = Math.atan2(-d.x, -d.z); n = { x: 0, z: 1, esprint: false, camina: !prova.corre }; } }
   n.maxim = zonaAra === 'manega' ? 2.2 : zonaAra === 'hangar' ? 3.6 : 2.6;      // (a l'hangar, gran, corre de debò; a les sales, amb la càmera composta, un trot)
   bruna.quietaFixa = veus.parlant || veus.triant.length > 0;
-  if (asseguda) { bruna.animaBici(dt, muntada, 0.6); s.vista6.pas(); } else bruna.pas(dt, n, y);
+  if (asseguda) { bruna.animaBici(dt, muntada, -0.7); s.vista6.pas(); } else bruna.pas(dt, n, y);
   mon.timestep = Math.max(dt, 1e-3); mon.step();
 
   const z = zona(bruna.pos), eraLliure = lliure.activa; if (z !== zonaAra) costat = 0;

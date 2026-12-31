@@ -26,6 +26,7 @@
     "presa": "${BLENDER:-$HOME/.local/opt/blender-5.2.5-linux-x64/blender} -b -P models/presa.py",
     "sales": "${BLENDER:-$HOME/.local/opt/blender-5.2.5-linux-x64/blender} -b -P models/sales.py",
     "cisterna": "${BLENDER:-$HOME/.local/opt/blender-5.2.5-linux-x64/blender} -b -P models/cisterna.py",
+    "cabina6": "${BLENDER:-$HOME/.local/opt/blender-5.2.5-linux-x64/blender} -b -P models/cabina6.py",
     "draga": "${BLENDER:-$HOME/.local/opt/blender-5.2.5-linux-x64/blender} -b -P models/draga.py",
     "terminal": "${BLENDER:-$HOME/.local/opt/blender-5.2.5-linux-x64/blender} -b -P models/terminal.py",
     "poble": "${BLENDER:-$HOME/.local/opt/blender-5.2.5-linux-x64/blender} -b -P models/poble.py",

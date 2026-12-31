@@ -103,9 +103,6 @@ def llums():
     for x, z, _ in NAUS: focus(x, z, 4600)
     focus(137, 3.4, 1700); focus(166.5, 1.2, 1100); focus(167.5, 11.5, 3400)
     L(202, 2.4, 1.5, .8, .2, 22, 'nimbus')
-    # la cabina de la 6: la claror de la finestra (a fora, el dia gris), que el joc fa amb un llum de three (cisterna/peces.ts, `fora`)
-    l = bpy.data.lights.new('fin6', 'AREA'); l.shape = 'RECTANGLE'; l.size, l.size_y = 3.3, 1.6; l.energy = 70; l.color = (.85, .9, .96)
-    o = bpy.data.objects.new('fin6', l); S.collection.objects.link(o); o.location = P(202, 1.4, .02); o.rotation_euler = (-math.pi / 2, 0, 0)
 
 
 def focus(x, z, pot, y=8.1):
@@ -209,8 +206,9 @@ def main():
     g = MC.cou(Sa.OUT, Sa.desplega, Sa.suau, C.RAPID)
     # l'anell de la unió del túnel es mou, i tancat travessa el terra: si hi és mentre es couen les sales, en obrir-se hi queden taques negres
     for k in ('anellU', 'racord'): bpy.data.objects[k].hide_render = True      # es mouen: si hi fossin, en quedaria l'ombra a la paret
+    f = os.path.join(Sa.OUT, 'llum.json'); c6 = json.load(open(f))['guany'].get('cabina6')      # (la cabina de la 6 es cou a part: cabina6.py)
     if '--peces' not in C.ARGS: Sa.cou()      # --peces: només l'atles de les peces
-    f = os.path.join(Sa.OUT, 'llum.json'); info = json.load(open(f)); info['guany']['peces'] = g; json.dump(info, open(f, 'w'))
+    info = json.load(open(f)); info['guany'].update({'peces': g, 'cabina6': c6}); json.dump(info, open(f, 'w'))
 
 
 def imatges():
@@ -222,7 +220,6 @@ def imatges():
               'vestidors': ((95.5, 1.7, 5.4), (95.5, 1.0, .6), 60), 'magatzem': ((117, 1.6, 4.2), (117, 1.2, 0), 60), 'purga': ((129, 1.6, 3.2), (129, 1.3, 0), 55),
               'carro': ((151.5, 1.5, 9.5), (151, .5, 6.3), 50), 'manometre': ((-2.6, 1.6, 2.6), (-2, 1.3, 0), 50), 'banc': ((120.5, 1.7, 3.6), (120.5, .7, .7), 55), 'bodega': ((-22, 1.8, 5.6), (-17, 1.2, 2.6), 66), **tunel.VISTES,
               'nimbus': ((96, 1.8, 5.8), (96, 1.3, 0), 60), 'hangar': ((150, 4.7, 17), (152, 2.6, 5), 66), 'hangar2': ((136.5, 1.8, 15.5), (160, 3, 6), 66), 'armari': ((167.3, 1.5, 1.75), (166.4, .42, .2), 88), 'hangar3': ((160, 4.7, 17), (163, 2.4, 6), 66),
-              'cabina6': ((200.42, 1.68, 2.8), (202.3, 1.15, .2), 55), 'cabina6b': ((202, 1.35, 2.6), (202, 1.0, 0), 55),
               'granotes': ((91.5, 1.5, 2.4), (91.6, 1.25, .35), 52), 'adaptador': ((120.0, 1.75, 2.2), (120.65, .98, 1.0), 48)}
     nomes = C.ARGS[C.ARGS.index('--vistes') + 1].split(',') if '--vistes' in C.ARGS else list(VISTES)
     for nom, (a, q, f) in VISTES.items():

@@ -426,6 +426,8 @@ les preguntes d'interfon). S'hi arriba amb el botó «Continua amb la Vet» del 
 - **La Cantimplora per fora** (40 × 18 m, la mida del cànon de Vesper): `models/cantimplora.py` (`npm run cantimplora`, un minut) la cou a `public/cantimplora/`, amb la
   planta i les finestres de `proa.py`; al joc la fa `feCantimplora` (`src/gris/cantimplora.ts`). Surt a fora de Nimbus, al pròleg i al pla final de l'epíleg
   (`src/gris/epileg/fora.ts`, 10 s; per veure'l sol, `?inici=epileg&tros=fora`). La lluna i el raig de la Draga, compartits, són a `src/gris/grisa.ts`.
+- **La cabina de la llançadora 6** (1967), al final: `models/cabina6.py` la fa amb les mides de la nau per fora (`llancadora.py`), i la cou a part, a
+  `public/cisterna/cabina6.*`; on van les pantalles, els llumets i la Vet ho escriu a `src/gris/cisterna/cabina6.json`. Si canvia la nau per fora, s'ha de refer.
 - **L'acabat** (tasca 1411): `models/cisterna.py` fa servir `models/sales.py` (el de la presa) amb els seus materials i llums, i cou
   `public/cisterna/` (`npm run cisterna`; només uns atles, `-- --nomes proa,cantimplora`): la cabina, a part (a dalt), la Cantimplora (verd de vaixell i llum càlida), el túnel (lona i cèrcols) i Nimbus (panells nets i llum freda). Les caixes surten de `models/cisterna.json`, que fa `npx tsx models/caixes-cisterna.mts`
   sense navegador: s'ha de refer si canvien les caixes fixes de `cisterna/sales.ts`. Al joc el posa `AcabatSales` (`presa/acabat.ts`, amb la

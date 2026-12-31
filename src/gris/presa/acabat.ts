@@ -126,7 +126,7 @@ export class AcabatSales {
     if (!this.tex || !this.ombra) return;
     const [glb, col, llum] = await Promise.all([carregaGlb.loadAsync(`${this.carpeta}/${nom}.glb`), this.tex(nom, true), this.tex(nom + '_l', false)]);
     const l = texture(llum, uv()).r, m = new THREE.MeshBasicNodeMaterial();
-    m.colorNode = texture(col, uv()).rgb.mul(l.mul(l).div(this.guany[nom] ?? 1)).mul(vec3(LLUM.r, LLUM.g, LLUM.b)).mul(this.forca).mul(this.ombra);
+    m.colorNode = texture(col, uv()).rgb.mul(l.mul(l).div(this.guany[nom] ?? 1)).mul(((c) => vec3(c.r, c.g, c.b))(this.tons[nom] ?? LLUM)).mul(this.forca).mul(this.ombra);
     for (const o of [...glb.scene.children] as THREE.Mesh[]) {
       o.material = m; const on = penja[o.name];
       if (!on) { this.grup.add(o); continue; }
