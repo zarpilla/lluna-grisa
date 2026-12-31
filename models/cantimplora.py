@@ -5,8 +5,8 @@ La Cantimplora per fora, a mida de cànon (40 m de llarg i 18 m d'alt): amarrada
     blender -b -P models/cantimplora.py -- --render carpeta [--rapid] [--nomes proa,popa...] [--fi]      imatges de control
     blender -b -P models/cantimplora.py -- --compta                      només quantes cares té
 
-Surten quatre peces: `cantimplora` (tot el que es cou), `canti_dins` (el pont, que es veu per les finestres), `canti_vidre` i `canti_llums` (els llums, amb
-el color a la u de l'UV: LLUMS). La malla és la del joc, més lleugera; amb --fi, la bona per a imatges.
+Surten tres peces: `cantimplora` (tot el que es cou), `canti_vidre` (al joc, fosc: no s'hi veu el pont) i `canti_llums` (els llums, amb el color a la u de
+l'UV: LLUMS). La malla és la del joc, més lleugera; amb --fi, la bona per a imatges, amb el pont per dins (DINS).
 
 La silueta és la de Vesper (vesper/models/blender/cantimplora.py). El pont és el de dins: la planta i les nou finestres es llegeixen de proa.py, així que
 per fora són on són per dins. El nom es queda al model: és el nom de la nau i no es tradueix.
@@ -507,19 +507,19 @@ def amagat(o):
 
 
 def joc():
-    """Les quatre peces de public/cantimplora."""
+    """Les tres peces de public/cantimplora."""
     tria = lambda L, f: [o for o in L if f(o.data.materials[0].name)]; llum = lambda n: n in LLUMS
-    nau = [o for o in tria(NAU, lambda n: not llum(n)) if len(o.data.polygons) and amagat(o)]; dins = tria(DINS, lambda n: not llum(n)); llums = [o for o in tria(NAU + DINS, llum) if len(o.data.polygons)]
-    dg = bpy.context.evaluated_depsgraph_get(); fetes = [(o, bpy.data.meshes.new_from_object(o.evaluated_get(dg))) for o in nau + dins + llums + VIDRES if len(o.modifiers)]      # (tots els modificadors d'un cop: d'un en un, un minut)
+    nau = [o for o in tria(NAU, lambda n: not llum(n)) if len(o.data.polygons) and amagat(o)]; llums = [o for o in tria(NAU, llum) if len(o.data.polygons)]
+    dg = bpy.context.evaluated_depsgraph_get(); fetes = [(o, bpy.data.meshes.new_from_object(o.evaluated_get(dg))) for o in nau + llums + VIDRES if len(o.modifiers)]      # (tots els modificadors d'un cop: d'un en un, un minut)
     for o, me in fetes: o.modifiers.clear(); o.data = me
     for o in llums:                                                       # el color, a la u
         uv = o.data.uv_layers.new(name='bake'); u = (LLUMS.index(o.data.materials[0].name) + .5) / 8; uv.data.foreach_set('uv', [u, .5] * len(o.data.loops))
     for o in VIDRES: o.data.uv_layers.new(name='bake')
     sense = [C.uneix(llums, 'canti_llums'), C.uneix(VIDRES, 'canti_vidre')]
     for o in sense: o.hide_render = True
-    a, b = Z.ajunta({'cantimplora': nau}), Z.ajunta({'canti_dins': dins}); print('TRIANGLES', {n: sum(len(p.vertices) - 2 for p in o.data.polygons) for n, o in (('nau', a), ('dins', b), ('llums', sense[0]), ('vidre', sense[1]))}, flush=True)
-    C.ESCALA = lambda m: 1. if m.startswith('casc') or m == 'dinsv' else .8 if m.startswith('tanc') else .45      # el buc i els dipòsits són el que es veu de prop
-    if '--compta' not in ARG: cou_oclusio('cantimplora', {'cantimplora': (a, 4096), 'dins': (b, 1024)}, sense=sense, prop=1.6)
+    a = Z.ajunta({'cantimplora': nau}); print('TRIANGLES', {n: sum(len(p.vertices) - 2 for p in o.data.polygons) for n, o in (('nau', a), ('llums', sense[0]), ('vidre', sense[1]))}, flush=True)
+    C.ESCALA = lambda m: 1. if m.startswith('casc') else .8 if m.startswith('tanc') else .45      # el buc i els dipòsits són el que es veu de prop
+    if '--compta' not in ARG: cou_oclusio('cantimplora', {'cantimplora': (a, 4096)}, sense=sense, prop=1.6)
 
 
 def main():
