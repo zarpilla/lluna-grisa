@@ -21,7 +21,7 @@ import { T, Veus, type Linia, type Tria } from '../veus';
 import { esperaTitol, passaA, segueixProva } from '../part';
 import { Recordatori, grupDe } from '../recordatori';
 import { placa } from '../presa/sales';
-import { FONS, HANGAR, HANGAR_X, NAUS, RESCLOSES, acabatPeces, feSales, type Pla } from './sales';
+import { CARGOL, FONS, HANGAR, HANGAR_X, NAUS, RESCLOSES, acabatPeces, feSales, type Pla } from './sales';
 import { LLOCS, foraConsola } from './proa';
 import { ENTRADA, LLOCS_T, TUNEL } from './tunel';
 import { bassals, fondaria, fora, llumProper } from './fondaria';
@@ -87,6 +87,8 @@ const e = {
   cap: ja('hangar'), disset: ja('hangar'), quadre: ja('hangar'),
   valvula: (ja('revisio') ? 'muntada' : ja('hangar') ? 'adaptada' : ja('torna2') ? 'vella' : 'no') as 'no' | 'vella' | 'adaptada' | 'muntada', cables: [0, 1, 2],
   aigua6: ja('hangar') ? 1 : 0, aiguaFet: ja('hangar'), fora: [] as string[],      // (fora: el que ja ha vist volant, que la segona sortida no ho torni a dir)
+  /** Quantes voltes ha afluixat el comptador de la mànega (0, 1 o 2). */
+  comptador: 0,
   tNimbus: 0, trams: {} as Partial<Record<Tram, number>>, t: 0, tTram: 0,
 };
 if (PARTIDA) { Object.assign(e, PARTIDA.e); if (e.fase === 'final') e.fase = 'nimbus'; }
@@ -270,6 +272,11 @@ a('quadre', () => (la6() ? 'ciQuadre' : 'ciQuadreMira'), V(124.5, 1.3, 0.4), () 
 let plaquaQuadre = s.quadreTorns;
 function pintaQuadre(): void { const p = plaquaQuadre.position.clone(); scene.remove(plaquaQuadre); plaquaQuadre = placa(scene, T.retols.cisterna.tornsProva, p, 2.8, 1.2); }
 a('panell', () => 'ciPanell', V(129, 1.2, 0.4), () => e.cap, () => { const k = la6() ? 'panell' : 'panell0'; if (fet.has(k)) C('ci-a1'); else { fet.add(k); C('ci-a1', la6() ? 'ci-a2' : 'ci-a0'); } }, 1.6);
+// (2026-12-31) el comptador de la mànega: opcional, i cap pista no en parla. Afluixat, compta menys de la meitat, i la Kessel li cobra el que diu (baixar)
+a('comptador', () => 'ciComptador', V(CARGOL.x, 1.29, 0.35), () => e.fase === 'nimbus' && e.cap && !e.comptador, () => void (async () => {
+  ocupada = clavada = true; e.comptador = 1; so.cop(1500, 0.05, 0.14); await espera(0.55);      // (dues voltes, i amb una sola mà: a l'altra hi porta la caixa)
+  await allarga(MANS.comptador, 'dial'); e.comptador = 2; so.cop(1250, 0.05, 0.14); await espera(0.7); clavada = false; await veus.diu('ci-cm'); ocupada = false;
+})(), 1.3);
 // l'hangar
 for (const [x, z, n] of NAUS.slice(0, 2)) a('llanc' + n, () => 'ciLlancadora', V(x - 1.2, 1, z + 1.5), () => true, () => C(la6() && e.valvula === 'no' ? 'ci-ll' : 'ci-ll0'), 2.2);
 a('la6', () => 'ciLa6', V(165.5, 1, 5.7), () => true, () => { if (llesta()) C('ci-6-llesta'); else if (!fet.has('la6')) { fet.add('la6'); C('ci-h-r0', 'ci-h-r', 'ci-6-falta'); }
@@ -302,7 +309,7 @@ async function baixar(): Promise<void> {
   escena = { pos: V(200.42, 1.68, 2.8), mira: V(202.3, 1.15, 0.2) };      // (de darrere a l'esquerra: el seient buit queda a l'altra banda i no tapa)
   const pla = async (p: Pla, s0 = 0.8) => { negre = true; await espera(0.5); s.vista6.pinta(p); negre = false; await espera(s0); };
   await pla('hangar'); so.to(60, 190, 2, 0.25); await espera(1.5);
-  await pla('raig'); await veus.diu('ci-f1', 'ci-f2');
+  await pla('raig'); await veus.diu(...(e.comptador ? ['ci-f1c', 'ci-f1c2', 'ci-f2'] as const : ['ci-f1', 'ci-f2'] as const));
   await pla('vall', 1.2); await veus.diu('ci-f3'); await espera(1.5); await veus.diu('ci-f4');
   // el jugador tria: baixar a buscar-la, o seguir el pla de vol (guio-cisterna.md, acte 4). (1620) Una sola vegada, i compta: si baixa, la llançadora
   // s'enfonsa cap a la vall fins que el pilot la torna al pla; a la part 3 l'Iri la veu baixar (negada.ts) i l'epíleg ho recorda
@@ -463,7 +470,7 @@ const potTocar = (x: Accio) => x.si() && !ocupada && !negre && girant <= 0 && e.
 /** (2026-12-30) On va la mà, quan la cosa no és al punt de l'acció (que és on posar-se per fer-la): sense això, tocava l'aire a mig metre. És 9 cm davant de la superfície: el canell hi va i els dits hi arriben. */
 const MANS: Record<string, THREE.Vector3> = {
   moll: LLOCS.maRadio, tornada: V(-35.5, 1.03, 0.78), trapa: V(-0.49, 1, 3.2), roda: LLOCS_T.maRoda, racord: LLOCS_T.maRacord, interfonT: LLOCS_T.maInterfon, firma: LLOCS_T.maFirma, porta3: LLOCS_T.maPorta3, porta0: LLOCS_T.maPorta0, armari: V(101, 1, 1.25), interfon1: V(106.6, 1.35, 4.24), posaValvula: s.la6.valvula,
-  llum: LLOCS.maLlum, resclosaV: V(RESCLOSES.vestidors, 1.05, 0.2), resclosaM: V(RESCLOSES.magatzem, 1.05, 0.2), quadre: V(124.5, 1.4, 0.22), la6: V(165.5, 1.12, 5.13), control: V(166.5, 0.95, 0.3),
+  llum: LLOCS.maLlum, resclosaV: V(RESCLOSES.vestidors, 1.05, 0.2), resclosaM: V(RESCLOSES.magatzem, 1.05, 0.2), quadre: V(124.5, 1.4, 0.22), comptador: V(CARGOL.x - 0.12, CARGOL.y, CARGOL.z + 0.07), la6: V(165.5, 1.12, 5.13), control: V(166.5, 0.95, 0.3),
   ...Object.fromEntries((['acoblament', 'rodet', 'filtre'] as const).map((k) => ['bomba-' + k, LLOC_P[k].clone()])),      // (on és ara: a la bomba o a la bancada)
   ...Object.fromEntries(NAUS.slice(0, 2).map(([x, z, n]) => ['llanc' + n, V(x - 1.02, 1, z + 1.29)])),
 };
@@ -517,6 +524,8 @@ function porta(dt: number): void {
 const BANC = V(120.75, 0.91, 0.48);
 
 // ---- El món, a cada fotograma ----
+/** A quina velocitat gira l'agulla del comptador de la mànega (rad/s). */
+let marxa = e.comptador ? 0.15 : 0.4;
 function mou(dt: number): void {
   e.t += dt; girant = Math.max(0, girant - dt);
   // la ràdio, el filtre, la bomba
@@ -538,9 +547,9 @@ function mou(dt: number): void {
     const gir = e.signat && ombraGirada(), F = tunel.finestra; F.viva = e.entrat && !e.signat; if (!F.viva) { F.figura.gir += ((gir ? 1 : 0) - F.figura.gir) * 0.08; F.figura.x += ((gir ? 0.95 : 0) - F.figura.x) * 0.04; }
     if (e.signat && gir !== ombraEra) so.cop(gir ? 140 : 180, 0.12, 0.25); ombraEra = gir;
   }
-  // Nimbus: el comptador gran va sempre igual: la purga surt a fora, i no hi passa
+  // Nimbus: el comptador gran és el de la mànega: va sempre igual (la purga surt a fora, i no hi passa), fins que la Vet l'afluixa
   if (e.fase === 'nimbus') {
-    e.tNimbus += dt; s.agullaGran.rotation.z -= dt * 0.4;
+    e.tNimbus += dt; s.cargol.rotation.z = damp(s.cargol.rotation.z, e.comptador * 1.9, 8, dt); marxa = damp(marxa, e.comptador === 2 ? 0.15 : 0.4, 1.5, dt); s.agullaGran.rotation.z -= dt * marxa;
     s.diposit6.scale.y = Math.max(0.02, e.aigua6 * 1.9); s.diposit6.position.y = e.aigua6 * 0.95;
     (s.llumAdaptador.material as THREE.MeshStandardNodeMaterial).emissive.set(e.valvula === 'adaptada' || e.valvula === 'muntada' ? 0xffc060 : 0);
     s.armari.porta.rotation.y = damp(s.armari.porta.rotation.y, ara < armariObert ? -1.6 : 0, 7, dt);

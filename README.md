@@ -395,6 +395,8 @@ les preguntes d'interfon). S'hi arriba amb el botó «Continua amb la Vet» del 
   les potes de la vella, en l'ordre de la placa de la 6), el cap de torn (pregunta en entrar a comptadors i diu «disset» quan contesta una porta),
   el quadre de torns, la purga, i la revisió del control a l'hangar. Una resposta dolenta fa venir el
   supervisor: cal sortir de la sala o amagar-se a l'armari dels vestidors; si no, torna als vestidors. Res no es perd.
+- **El comptador de la mànega** (2026-12-31), a comptadors: opcional, i cap pista no en parla. La Vet n'afluixa el cargol (`CARGOL`, `e.comptador`), l'agulla va més a poc a poc
+  i, quan la Cantimplora marxa, li cobren quatre contenidors en lloc de setze. No en parla ningú més endavant.
 - **Res de cartells que expliquin el joc** (2026-12-30, tasca 1880): què s'ha de contestar a cada interfon se sent abans, d'un altre (`escolta()` a `cisterna/main.ts`: l'altaveu
   dels vestidors, la porta del passadís i el cap de torn), i si la Vet s'equivoca, ho torna a sentir. A la porta de les visites, el mateix comptador (una figura i un número,
   `tunel.compta`) és a sobre de les dues portes. A les parets només queda el que és de l'objecte: noms de comptadors, etiquetes, números.

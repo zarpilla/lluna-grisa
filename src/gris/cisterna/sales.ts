@@ -29,6 +29,8 @@ export const HANGAR_X = 171, HANGAR_ALT = 9;
 export const NAUS: [number, number, string, number][] = [[144.5, 5.5, '1', Math.PI - 0.7], [155, 5.5, '2', Math.PI - 0.7], [165.5, 3.4, '6', 0]];
 /** Les portes de fora de Nimbus, al passadís (x del centre). */
 export const RESCLOSES = { vestidors: 103.25, magatzem: 110.6 };
+/** El cargol del comptador de la mànega (comptadors): on és, i on ha d'arribar la mà. */
+export const CARGOL = { x: 131.5, y: 1.3, z: 0.15 };
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 // la Cantimplora és de la Confraria: verds i fusta; Nimbus, de la Kessel: grisos freds i blanc
 const VERD = '#7d8a78', VERD_T = '#5f6a5c', SOSTRE_V = '#8f9a88', FUSTA = '#9a8463', GRIS = '#a4a8ac', GRIS_T = '#7c8085', BLANC = '#c9ccce', FERRO = '#5b626a', TOCA = '#c8452e';
@@ -122,7 +124,10 @@ if (agulla) agullaEsfera(scene, V(x, y, z + 0.01), r).rotation.z = -0.4 - Math.r
   cx(127.4, 130.6, 0.5, 2.2, 0.02, 0.3, FERRO);
   // (2026-12-24) la purga ja no s'hi desvia: perd per fora, i l'aigua de la 6 ve del gel (nimbus/main.ts)
   placa(scene, T.retols.cisterna.purga, V(129, 2.02, 0.32), 0.62, 0.17, { fons: '#e8e4da', tinta: '#2a2c2e' });
-  const agullaGran = agullaEsfera(scene, V(132, 1.6, 0.16), 0.48); cx(131.4, 132.6, 1.2, 2.2, 0.02, 0.14, '#e6dfcd', false); esfera(132, 1.6, 0.145, 0.48, T.retols.cisterna.nimbus, false);
+  const agullaGran = agullaEsfera(scene, V(132, 1.6, 0.16), 0.48); cx(131.4, 132.6, 1.2, 2.2, 0.02, 0.14, '#e6dfcd', false); esfera(132, 1.6, 0.145, 0.48, T.retols.cisterna.manega, false);
+  // (2026-12-31) el cargol que en regula la marxa: la Vet el pot afluixar perquè compti menys
+  const cargol = new THREE.Group(), llauto = new THREE.MeshStandardNodeMaterial({ color: '#b08d4a', roughness: 0.35, metalness: 0.8 }); cargol.position.set(CARGOL.x, CARGOL.y, CARGOL.z); scene.add(cargol);
+  { const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.045, 0.03, 20).rotateX(Math.PI / 2), llauto), osca = new THREE.Mesh(new THREE.BoxGeometry(0.066, 0.011, 0.004), new THREE.MeshStandardNodeMaterial({ color: '#1c1a17', roughness: 0.9 })); osca.position.z = 0.0145; cap.castShadow = true; cargol.add(cap, osca); }
   finestraGent(scene, V(133.25, 1.35, 0.02), 1.05, 1.4, { peus: -1.35, marc: 'marcCap', home: 'a', alt: 1.06, terra: 0, recorregut: 0.16 });
   // l'hangar: les dues que volen, la 6 al racó i la cabina de control (una finestra amb llum, amunt, al fons)
   // les llançadores (models/llancadora.py, amb src/gris/llancadora.ts; 1625): aquí només en queda el cos invisible que topa
@@ -156,7 +161,7 @@ if (agulla) agullaEsfera(scene, V(x, y, z + 0.01), r).rotation.z = -0.4 - Math.r
 
   b.fes();
   return { proa, llumRadio, filtre, agullaSoroll, pantalla, peces, agullaBomba, trapa, tunel, porta1, comptadorBug, caixa, armari, vella, cables, llumAdaptador,
-    quadreTorns, agullaGran, diposit6, portaHangar, la6, passa, vista6, cabina, PECES_BOMBA,
+    quadreTorns, agullaGran, cargol, diposit6, portaHangar, la6, passa, vista6, cabina, PECES_BOMBA,
     /** (1595) el que l'acabat de Blender substitueix: només amb les caixes grises */
     grisos: [bombaGris, ...cabina.gris, rodet2, trapa, contenidorsGris, ...granotes, rentadoraGris, cistellGris, bancGris,
       ...armari.grup.children.filter((o) => o !== armari.porta), ...prestatges, carroGris] };

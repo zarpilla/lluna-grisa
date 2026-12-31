@@ -15,7 +15,7 @@ const PER_FAMILIA: Record<Exclude<Familia, 'cap' | 'resta'>, string[]> = {
   baldo: ['portaDins', 'armari', 'prBaldo', 'maleta'],
   trapa: ['trapa'],
   roda: ['comporta', 'rodaObre', 'rodaTanca', 'maneta', 'rodaAula', 'rodaAulaT', 'compPuja', 'compBaixa', 'desOmple', 'desTalla', 'portaPresa', 'prDesguas', 'prDesguasT', 'prEntradaT', 'prEntradaO', 'prFletxa', 'compPujaH', 'compBaixaH', 'ciUnio', 'haPurga', 'haRoda', 'haProva', 'nValvula', 'cfComporta'],
-  dial: ['prDial'],
+  dial: ['prDial', 'ciComptador'],
   aixeta: ['clauTanca', 'clauObre', 'aixetaObre', 'aixetaTanca', 'purgaTanca', 'purgaObre', 'bombaTreu', 'ciFiltreA', 'ciFiltreB', 'ciFiltreC'],
   palanca: ['palanca', 'desObre', 'prTanca', 'prObre', 'prFre', 'prCadena', 'prPouA', 'prPouB', 'prPouAe', 'prPouBe', 'prAqua', 'haBombar'],
   boto: ['engega', 'ciLlum', 'prBomba', 'prBombaT', 'prRadio', 'prRadioTreu', 'ciMoll', 'ciTornada', 'ciInterfon', 'ciControl', 'teInterfon', 'teSirena', 'tePorta', 'cfSirenes'],
