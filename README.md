@@ -265,8 +265,9 @@ de sota el termos, a la caseta de la pols de Cabal (`elMicro`, a `src/gris/cabal
 
 ## La música
 
-Sintetitzada, amb el tema d'Aigua Verne (el mateix món): `python3 eines/musica.py` fa `public/so/musica/*.ogg` (cal numpy i ffmpeg). Cinc ambients
-(vall, poble, dins, presa, kessel), cadascun amb un fons que sona sempre fluix i un tema que entra de tant en tant i se'n va (`src/gris/musica.ts`).
+Sintetitzada, amb el tema d'Aigua Verne (el mateix món): `python3 eines/musica.py` fa `public/so/musica/*.ogg` (cal numpy i ffmpeg). Set ambients
+(vall, poble, dins, presa, kessel, seguir —el barri de Cabal— i fora —Nimbus amb el vestit—), cadascun amb un fons que sona sempre fluix i un tema que entra de tant en tant i se'n va (`src/gris/musica.ts`). A sobre de qualsevol, la tensió
+(`tensio`: una nota greu i un pols), i la música del pròleg, que torna al vol del final i creix (`forca`). Tot comparteix compàs.
 `main.ts` (`triaMusica`) tria l'ambient per on és l'Iri i per la fase; a la presa, `presa/main.ts`. Tecla M, a totes les parts: l'apaga o l'encén (es recorda; el volum, al menú de pausa); `?sensemusica`.
 
 ## L'obertura
