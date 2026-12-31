@@ -274,7 +274,7 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
   const agulles: { m: THREE.Mesh; v: number }[] = [];
   // (1594) comptadors de debò (comptadors.ts), i les agulles més lentes (l'AQUA anava a 4 rad/s)
   const rellotge = (x: number, y: number, r: number, nom: string, v: number) => { agulles.push({ m: comptador(scene, x, y, r), v: v * 0.28 }); placa(scene, nom, V(x, y - r * 1.13 - 0.12, 0.28), Math.max(0.7, r * 1.8), 0.17, { px: nom.length > 10 ? 52 : 80 }); return agulles.length - 1; };
-  const iA = rellotge(24, 13.75, 0.3, T.retols.pouLessa, 1), iB = rellotge(26.5, 13.75, 0.3, T.retols.pouCanRos, 0.7), iC = rellotge(29.6, 14.05, 0.62, T.retols.aqua, 4);
+  const iA = rellotge(24, 13.75, 0.3, T.retols.pouLessa, 1), iB = rellotge(26.5, 13.75, 0.3, T.retols.pouRoig, 0.7), iC = rellotge(29.6, 14.05, 0.62, T.retols.aqua, 4);
   rellotge(22, 14.1, 0.5, T.retols.ferrum, 2.5); rellotge(31.6, 14.1, 0.4, T.retols.terra2, 2); for (let i = 0; i < 5; i++) rellotge([23.1, 25.2, 25.2, 27.8, 27.8][i], [14.6, 14.6, 13.4, 14.6, 13.4][i], 0.2, `${T.retols.pou} ${[11, 12, 14, 15, 16][i]}`, 0.4 + i * 0.2);
   // les palanques giren des de l'eix, a la base (abans, pel mig)
   const bancs = [24, 26.5, 29.6].map((x) => palancaBanc(scene, x, 12.5, 0.5, TOCA)), palanques = bancs.map((p) => p.pal), basesPalanca = bancs.map((p) => p.base);
@@ -282,7 +282,10 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
   const preu = marcador(scene, T.retols.preu, V(32.97, 14.0, 1.25), -Math.PI / 2);
   cx(28, 30.9, 12, 13.8, 4.35, 4.95, '#66707a'); cx(28, 28.55, 12, 13.8, 4.95, FONS, '#66707a');      // (1836) en L: el racó no es veu ni des del menjador ni des de la porta de la gàbia
   const timbre = peca(scene, new THREE.SphereGeometry(0.13), '#6b2a1e', V(20.1, 14.75, 4.9));
-  const portaMenjador = solta(19.75, 19.9, 12, 14.35, 4.05, 5.75, '#a4553f'), ull = vidre(scene, 0.9, 0.8, V(20.02, 13.65, 4.9), Math.PI / 2, 0.95, 0.9), ombraPorta = ombra(scene, false, false, 'a'); ombraPorta.position.set(20.04, 13.5, 4.9); ombraPorta.rotation.y = Math.PI / 2; ombraPorta.scale.set(0.53, 0.445, 1);
+  const portaMenjador = solta(19.75, 19.9, 12, 14.35, 4.05, 5.75, '#a4553f'), ull = vidre(scene, 0.95, 0.8, V(19.92, 13.65, 4.9), Math.PI / 2, 0.95, 0.9), ombraPorta = ombra(scene, false, false, 'a'); ombraPorta.position.set(19.928, 13.03, 4.9); ombraPorta.rotation.y = Math.PI / 2; ombraPorta.scale.setScalar(1.08);
+  // el vidre és encaixat al marc, d'una banda a l'altra (flotava 10 cm endavant i, de gairell, es veia la porta per la vora);
+  // l'ombra és de mida real, amb els peus a terra, i només se'n veu el que cau dins del vidre (sortia per sota, damunt de la porta)
+  { const m = ombraPorta.material, w: any = positionWorld, dins = (v: any, a: number, b: number): any => smoothstep(a, a + 0.012, v).mul(smoothstep(b, b - 0.012, v)); m.opacityNode = (m.opacityNode as any).mul(dins(w.y, 13.25, 14.05)).mul(dins(w.z, 4.425, 5.375)); }
   const passen = [ombra(scene, false, false, 'a'), ombra(scene, false, false, 'b')]; for (const o of passen) { o.rotation.y = Math.PI; o.scale.setScalar(1.54); o.visible = false; }
   pas(18.3, 19.7, 12, 4.1, 5.7, 2.4);
 
