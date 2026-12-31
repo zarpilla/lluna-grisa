@@ -26,7 +26,6 @@
   "retols.terra2",
   "retols.pou",
   "retols.preu",
-  "retols.comptador",
   "retols.cisterna.comptadors",
   "retols.cisterna.retirada",
   "retols.cisterna.cables",
@@ -79,12 +78,7 @@
   "models.caFre",
   "models.caUnCop",
   "models.caNota",
-  "models.caRadio",
-  "models.esferaAlt",
-  "models.esferaVel",
-  "models.esferaRumb",
-  "models.esferaPres",
-  "models.esferaTemp"
+  "models.caRadio"
  ],
  "l'usuari diu que es queden (2026-12-31): la vall, el poble, el congost i «Kessel S.A.»": [
   "models.kessel",
