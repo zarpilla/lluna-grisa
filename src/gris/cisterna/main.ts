@@ -613,7 +613,7 @@ await renderer.setAnimationLoop(() => {
   if (quieta) n = { x: 0, z: 0, esprint: false, camina: true };
   if (lliure.activa) yaw = lliure.rumb(n); else if (!n.x && !n.z) yaw = yawFix;
   let y = yaw; if (prova.va && !quieta) { const d = prova.va.clone().sub(bruna.pos).setY(0); if (d.length() > 0.12) { y = Math.atan2(-d.x, -d.z); n = { x: 0, z: 1, esprint: false, camina: !prova.corre }; } }
-  n.maxim = zonaAra === 'manega' ? 2.2 : 2.6;
+  n.maxim = zonaAra === 'manega' ? 2.2 : zonaAra === 'hangar' ? 3.6 : 2.6;      // (a l'hangar, gran, corre de debò; a les sales, amb la càmera composta, un trot)
   bruna.quietaFixa = veus.parlant || veus.triant.length > 0;
   if (asseguda) { bruna.animaBici(dt, muntada, 0.6); s.vista6.pas(); } else bruna.pas(dt, n, y);
   mon.timestep = Math.max(dt, 1e-3); mon.step();

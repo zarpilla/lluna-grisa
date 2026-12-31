@@ -638,7 +638,7 @@ await renderer.setAnimationLoop(() => {
   let y = yaw; if (prova.va && !quieta) { const d = prova.va.clone().sub(p).setY(0); if (d.length() > 0.12) { y = Math.atan2(-d.x, -d.z); n = { x: 0, z: 1, esprint: false, camina: !prova.corre }; } }
   // a la cursa es pot córrer de debò; dins de l'aigua de les reixes, no. A la cambra, l'aigua alta també frena.
   const mullada = REIXES.some((r) => r.j.visible && Math.hypot(r.p.x - p.x, r.p.z - p.z) < 0.9);
-  n.maxim = e.qui === 'iri' ? (e.h > 0.6 ? 1.2 : 2.2) : mullada ? 1.1 : e.fase === 'cursa' || e.fase === 'roda' ? 4.6 : 2.6;
+  n.maxim = e.qui === 'iri' ? (e.h > 0.6 ? 1.2 : 2.2) : mullada ? 1.1 : e.fase === 'cursa' || e.fase === 'roda' ? 4.6 : 3.6;
   b.quietaFixa = veus.parlant || veus.triant.length > 0; altra.quietaFixa = b.quietaFixa; iri.mansPlenes = banderolaMa.visible;
   b.pas(dt, n, y); altra.pas(dt, QUIETA, altra.rumb); vet.grup.position.y += alcaMoll(vet.pos); mon.timestep = Math.max(dt, 1e-3); mon.step();
   // (1692) a l'hangar, la càmera lliure; amb un pla propi (`cine`) no, i en acabar-lo, o en canviar de l'una a l'altra, es torna a posar darrere seu

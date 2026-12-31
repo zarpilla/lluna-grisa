@@ -374,7 +374,7 @@ await renderer.setAnimationLoop(() => {
   if (quieta) n = { x: 0, z: 0, esprint: false, camina: true };
   if (lliure.activa) yaw = lliure.rumb(n); else if (!n.x && !n.z) yaw = yawFix;
   let y = yaw; if (prova.va && !quieta) { const d = prova.va.clone().sub(bruna.pos).setY(0); if (d.length() > 0.12) { y = Math.atan2(-d.x, -d.z); n = { x: 0, z: 1, esprint: false, camina: !prova.corre }; } }
-  n.maxim = 2.6;
+  n.maxim = 3.6;
   // (1674) la C, mantinguda: ajupida i quieta
   bruna.ajupida = !!llanterna && tecles.has('KeyC') && !quieta && !ocupada && bruna.estat === 'terra'; if (bruna.ajupida) { n.x = n.z = 0; ajupT += dt; if (ajupT > 0.5) fet.add('ajup');
     // s'hi gira de cara: el gest s'inclina endavant i, de costat, el cap li sortia de darrere de l'objecte
