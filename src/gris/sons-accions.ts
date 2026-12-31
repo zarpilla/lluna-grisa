@@ -22,7 +22,7 @@ const PER_FAMILIA: Record<Exclude<Familia, 'cap' | 'resta'>, string[]> = {
   agafa: ['treu', 'ganxoAgafa', 'gomaAula', 'prMicro', 'cfMicro', 'ciAcoblament', 'ciRodet', 'ciFiltre', 'ciBruta', 'ciCaixa', 'tePinca', 'cfMascareta'],
   munta: ['munta', 'tapa', 'ciAcoblamentP', 'ciRodetP', 'ciFiltreP', 'ciRacord', 'ciPosaValvula'],
   pica: ['diposit', 'mesurador'],
-  vidre: ['prVidreA', 'prVidreB', 'prVidreC'],
+  vidre: ['prVidreA', 'prVidreB', 'prVidreC', 'prVistaA', 'prVistaB', 'prVistaC'],
   escala: ['puja', 'baixa'],
 };
 const FAMILIA = new Map<string, Familia>(Object.entries(PER_FAMILIA).flatMap(([f, ns]) => ns.map((n) => [n, f as Familia])));

@@ -132,6 +132,15 @@ export class So {
     for (const [f, q, w] of [[560, 5, 1], [1850, 9, 0.6], [2600, 9, 0.25]]) { const p = c.createBiquadFilter(), pg = c.createGain(); p.type = 'bandpass'; p.frequency.value = f; p.Q.value = q; pg.gain.value = w; o.connect(p).connect(pg).connect(b); }
     b.connect(g).connect(this.surt); o.start(t); o.stop(t + 0.8); if (lluny < 0.5) despres(() => this.cop(3600, 0.05, 0.12 * k), 330);
   }
+  /** Dos homes que parlen lluny, darrere d'una paret (la presa: els que tornen amb el muntacàrregues): el murmuri, sense paraules. `k`, quant se sent. */
+  gent(k: number): void {
+    const c = this.c; if (!c) return; const b = c.createBiquadFilter(), s = c.createGain(); b.type = 'lowpass'; b.frequency.value = 900; s.gain.value = 0.34 * k * (0.15 + 0.85 * this.k); b.connect(s).connect(this.surt); let t = c.currentTime + 0.05;
+    for (const [to, n] of [[112, 7], [146, 4], [108, 9], [150, 3]]) {      // les frases, una cadascun
+      const o = c.createOscillator(), g = c.createGain(), f1 = c.createBiquadFilter(), f2 = c.createBiquadFilter(), g2 = c.createGain(); o.type = 'sawtooth'; f1.type = f2.type = 'bandpass'; f1.Q.value = 5; f2.Q.value = 8; g2.gain.value = 0.45; g.gain.value = 0; o.connect(g); g.connect(f1).connect(b); g.connect(f2).connect(g2).connect(b); o.start(t);
+      for (let i = 0; i < n; i++) { const d = 0.11 + Math.random() * 0.1, cau = 1.12 - 0.24 * i / n; o.frequency.setTargetAtTime(to * cau * (0.95 + Math.random() * 0.1), t, 0.03); f1.frequency.setTargetAtTime([340, 480, 620, 700][Math.floor(Math.random() * 4)], t, 0.025); f2.frequency.setTargetAtTime(900 + Math.random() * 900, t, 0.03); g.gain.setTargetAtTime(0.7 + Math.random() * 0.3, t, 0.018); g.gain.setTargetAtTime(0.05, t + d * 0.7, 0.025); t += d; }
+      g.gain.setTargetAtTime(0, t, 0.04); o.stop(t + 0.3); t += 0.25 + Math.random() * 0.3;
+    }
+  }
   gota(prop: number): void { this.to(900, 1700, 0.09, 0.14 * prop); }
 
   /** El so de la mà a l'element, segons quina mena d'acció és (sons-accions.ts), d'aquí a `retard` segons: quan la mà hi arriba. Cada vegada una mica diferent. */

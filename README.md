@@ -456,6 +456,16 @@ de sota porta a la presa. `index.html?inici=desguas` comença dalt de la presa i
 que el tub és ple: les dues agulles han de marcar igual. Si es canvia la porta o la seva escala a `models/presa.py`, s'han de canviar també els
 cossos de `desguas.ts`.
 
+### L'holograma de la Draga (tasca 1942)
+
+    npm run draga && npm run comprimeix        # public/sales/draga.glb, uns segons
+
+Quan encaixen els tres vidres de la taula de llum, la Draga s'aixeca del plànol i passa sola per tres vistes (proa, dalt i babord), cadascuna amb les
+seves mides i la seva part de la conversa (`ensenyaDraga()`, a `presa/main.ts`). Després, cada pinça de la taula torna a una vista (A i D, les altres;
+E, deixar-ho). `models/draga.py` parteix de la Draga de Vesper (`../vesper/models/blender/draga.py`, que no es toca) i n'exporta les cares i, a part,
+les arestes; `src/gris/presa/holograma.ts` les pinta i hi posa les mides. Tots els textos surten de `ca.json` (`retols` i `models`) i els escriu el joc:
+per traduir-los no s'ha de tornar a fer el model. Al model només hi ha pintada la marca, «KESSEL». Per veure'l sol: `proves/pagines/draga.html`.
+
 ### L'acabat de les sales
 
     npm run sales        # el cou a public/sales (uns 8 minuts amb la RTX 3060); amb -- --render carpeta [--rapid] [--nomes resclosa,bombes], vistes de control

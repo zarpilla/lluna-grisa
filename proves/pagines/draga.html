@@ -1,0 +1,9 @@
+<!doctype html><!-- L'holograma de la Draga sol (1942). A la consola: vista('front' | 'dalt' | 'babord' | null), mestra(true) --><base href="/"><body style="margin:0;background:#0d1110"><script type="module">
+import * as THREE from 'three/webgpu';
+import { Holograma } from '/src/gris/presa/holograma.ts';
+const r=new THREE.WebGPURenderer({antialias:true});r.setPixelRatio(devicePixelRatio);r.setSize(innerWidth,innerHeight);document.body.appendChild(r.domElement);await r.init();
+const s=new THREE.Scene();s.background=new THREE.Color('#0d1110');const c=new THREE.PerspectiveCamera(32,innerWidth/innerHeight,0.05,50);
+const h=new Holograma(s,{llum:new THREE.Mesh(new THREE.PlaneGeometry(),new THREE.MeshBasicNodeMaterial())});await h.carrega();h.salta();
+let abans=performance.now(),n=0;r.setAnimationLoop(()=>{const t=performance.now(),dt=Math.min(0.05,(t-abans)/1000);abans=t;h.actualitza(dt,true);h.camera(c,dt,!n++);r.render(s,c);});
+window.vista=(v)=>h.posaVista(v);window.mestra=(m)=>{h.mestra=m;};window.llest=1;
+</script>

@@ -308,7 +308,6 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
   sostre(-6.2, 24, 20); pZ(-G, 16.4, 20, -6.2, 24); pZ(FONS, 16.4, 20, 1, 24); pX(24, 16.4, 20, 0, FONS); cx(-6.5, -6.2, 12, 16.4, 0, FONS, MUR); pX(-6.5, 16.4, 20, 0, FONS, [0.5, 2.1, 2.3]);
   cx(7.9, 14.1, 16.4, 17.25, 1.9, 4.3, '#4b4f54'); const llum = new THREE.Mesh(new THREE.PlaneGeometry(6, 2.2).rotateX(-Math.PI / 2), new THREE.MeshBasicNodeMaterial({ color: 0xc9bd98 })); llum.position.set(11, 17.26, 3.1); scene.add(llum);
   const vidres = [0, 1, 2].map((i) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(4, 1.9).rotateX(-Math.PI / 2), new THREE.MeshBasicNodeMaterial({ map: planol(i), transparent: true, depthWrite: false })); m.position.set(11, 17.28 + i * 0.012, 3.1); m.renderOrder = 2 + i; scene.add(m); return m; });
-  const mestra = new THREE.Mesh(new THREE.PlaneGeometry(4, 1.9).rotateX(-Math.PI / 2), new THREE.MeshBasicNodeMaterial({ map: senyalMestra(), transparent: true, opacity: 0, depthWrite: false })); mestra.position.set(11, 17.32, 3.1); mestra.renderOrder = 6; scene.add(mestra);
   const nanses = [9.4, 11, 12.6].map((x) => peca(scene, new THREE.BoxGeometry(0.3, 0.07, 0.07), TOCA, V(x, 17.3, 4.36))); vesteix('petites', nanses.map((n) => ({ nom: 'pinca', pare: n, grisos: [n] })), 'petites');
   cx(7.3, 15.7, 16.4, 17.45, 0, 0.45, '#7a6a52');                                                            // la calaixera de plànols, a tocar de la paret
   for (let i = 0; i < 2; i++) { cx(2.2 + i * 2.6, 4.2 + i * 2.6, 16.4, 17.3, 0.5, 1.7, FUSTA); cx(2.2 + i * 2.6, 4.2 + i * 2.6, 17.3, 17.34, 0.4, 1.8, '#e6dfcd', false); solta(2.95 + i * 2.6, 3.45 + i * 2.6, 16.4, 17.35, 1.75, 2.25, FUSTA).mesh.visible = false; }      // (1698) i la cadira de cadascun
@@ -355,7 +354,7 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
 
   b.fes();
   for (const m of [invisible, portaFora, portaDins]) m.mesh.receiveShadow = true;
-  return { baranes, llumsTunel, portaFora, portaDins, gota, gotaT, rodaA, palancaB, volant, tubs, rodaE, palancaP, fletxa, nivell, gabia, fre, cadena, dip, dipAigua, cables, politja, terraGabia, reixes, portes, rodaF,  agulles, iA, iB, iC, palanques, basesPalanca, preu, timbre, portaMenjador, ull, ombraPorta, passen, vidres, mestra, nanses, llum, escriu, portaDalt, portaCaseta, draga };
+  return { baranes, llumsTunel, portaFora, portaDins, gota, gotaT, rodaA, palancaB, volant, tubs, rodaE, palancaP, fletxa, nivell, gabia, fre, cadena, dip, dipAigua, cables, politja, terraGabia, reixes, portes, rodaF,  agulles, iA, iB, iC, palanques, basesPalanca, preu, timbre, portaMenjador, ull, ombraPorta, passen, vidres, nanses, llum, escriu, portaDalt, portaCaseta, draga };
 }
 
 /** (1746) El 3 de la guarda, pintat a la panxa, de cara al vidre: el que l'Iri hi llegeix. */
@@ -394,7 +393,7 @@ function planol(i: number): THREE.CanvasTexture {
     });
   }
   if (i === 1) {
-    const [x, y] = MESTRA, col = Y(33);
+    const [x, y] = [1036, 512], col = Y(33);
     // dels vuit dipòsits, un tub cadascun fins al col·lector, i del col·lector a la mestra
     g.lineWidth = 7; for (const a of DIP) { l(X(a), Y(56) + 20, X(a), col); g.beginPath(); g.arc(X(a), Y(56) + 14, 8, 0, 7); g.fill(); } l(X(DIP[0]), col, X(DIP[3]), col); l(x, col, x, y - 56);
     fi(() => { l(...q(258, 0, 200, 0)); for (const h of [-46, -23, 23, 46]) l(...q(258, h, 204, h * 0.4)); l(...q(200, 0, 120, 0, 120, 45, 86, 45)); for (const a of [98, 20, -45, -115]) l(X(a) - 10, col - 9, X(a) + 3, col, X(a) - 10, col + 9); }, 4, 0.75);      // l'aire, de la boca als dipòsits
@@ -407,9 +406,9 @@ function planol(i: number): THREE.CanvasTexture {
   }
   if (i === 2) {
     const cota = (x0: number, y0: number, x1: number, y1: number) => { const v = x0 === x1; l(x0, y0, x1, y1); for (const [x, y] of [[x0, y0], [x1, y1]]) l(x - 13, y + (v ? 7 : 13), x + 13, y - (v ? 7 : 13)); };
-    g.textAlign = 'center'; g.lineWidth = 5; cota(X(261), 74, X(-268), 74); g.fillText('529 m', 1020, 58); g.textBaseline = 'middle';
+    g.textAlign = 'center'; g.lineWidth = 5; cota(X(261), 74, X(-268), 74); g.fillText(T.retols.dragaMides.eslora, 1020, 58); g.textBaseline = 'middle';
     fi(() => { l(X(261), 60, X(261), 280); l(X(-268), 60, X(-268), 430); cota(1800, Y(118), 1800, Y(-39.9)); l(X(-179), Y(118), 1816, Y(118)); l(X(-100), Y(-39.9), 1816, Y(-39.9)); cota(276, Y(78), 276, Y(-78)); l(262, Y(78), X(261), Y(78)); l(262, Y(-78), X(261), Y(-78)); }, 4, 0.7);
-    g.font = '600 34px ui-monospace, monospace'; g.save(); g.translate(1836, 390); g.rotate(-Math.PI / 2); g.fillText('158 m', 0, 0); g.restore(); g.save(); g.translate(240, 500); g.rotate(-Math.PI / 2); g.fillText('156 m', 0, 0); g.restore();
+    g.font = '600 34px ui-monospace, monospace'; g.save(); g.translate(1836, 390); g.rotate(-Math.PI / 2); g.fillText(T.retols.dragaMides.alt, 0, 0); g.restore(); g.save(); g.translate(240, 500); g.rotate(-Math.PI / 2); g.fillText(T.retols.dragaMides.boca, 0, 0); g.restore();
     g.font = '700 46px ui-monospace, monospace'; 'ABCD'.split('').forEach((k, n) => g.fillText(k, X(DIP[n]) - 14, Y(56) - 8)); g.font = '600 27px ui-monospace, monospace'; DIP.forEach((a) => g.fillText('×2', X(a) + 20, Y(56) - 4));
     g.font = '800 84px ui-monospace, monospace'; g.fillText(T.retols.draga, 590, 205);
     // el caixetí
@@ -417,13 +416,3 @@ function planol(i: number): THREE.CanvasTexture {
   }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
 }
-/** On és la vàlvula mestra al dibuix (px, de 2048 × 972), i el senyal que s'hi encén quan els tres vidres encaixen: el cercle, la ratlla i el nom (1660). */
-const MESTRA = [1036, 512] as const;
-function senyalMestra(): THREE.CanvasTexture {
-  const c = document.createElement('canvas'); c.width = 2048; c.height = 972; const g = c.getContext('2d')!, [x, y] = MESTRA; g.strokeStyle = g.fillStyle = '#d3280a'; g.lineWidth = 15; g.lineCap = 'round';
-  g.beginPath(); g.arc(x + 12, y, 122, 0, 7); g.stroke(); g.beginPath(); g.moveTo(x + 100, y + 88); g.lineTo(x + 170, y + 158); g.stroke();
-  g.font = '800 66px ui-monospace, monospace'; g.textAlign = 'left'; g.fillText(T.retols.mestra, x + 120, y + 232);
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
-}
-/** El mateix lloc, al món: damunt de la taula de llum. */
-export const MESTRA_ON = new THREE.Vector3(9 + (MESTRA[0] / 2048) * 4, 17.3, 2.15 + (MESTRA[1] / 972) * 1.9);
