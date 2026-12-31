@@ -1,6 +1,7 @@
 /**
- * (1979, prova) La baixada de Nimbus a la Grisa, pilotada des de la cabina de la 6: de molt amunt, amb tota la lluna al davant, fins a ficar-se dins dels
- * núvols de la vall. Només amb ?vol. El que es veu a fora és l'Espai del pròleg (../proleg/espai.ts), pintat a part i posat al darrere dels vidres.
+ * (1979) El vol de Nimbus a Cabal, pilotat des de la cabina de la 6: la baixada, de molt amunt, amb tota la lluna al davant, fins a ficar-se dins dels
+ * núvols, i la vall negada, on es tria volant si es baixa a buscar l'Iri. De moment, només amb ?vol. El que es veu a fora es pinta a part i es posa al
+ * darrere dels vidres: primer l'Espai del pròleg (../proleg/espai.ts), i a sota dels núvols, la vall (vall6.ts).
  *
  * No és la Llavor: pesa, i no s'hi pot fallar res. El pilot automàtic té el seu camí i sempre hi torna; el que fa el jugador és apartar-l'en, i el volant
  * es mou tant pel que fa l'un com pel que fa l'altre. Si no es toca res, hi va sola i triga el mateix.
@@ -10,6 +11,7 @@ import { attribute, cameraProjectionMatrix, cameraViewMatrix, dot, exp, float, m
 import { Espai, RADI, SOL } from '../proleg/espai';
 import { opcions } from '../opcions';
 import { enPausa } from '../temps';
+import { FI, Vall6, alCami } from './vall6';
 import type { Muntada } from '../../bruna';
 import type { SalesCisterna } from './sales';
 
@@ -22,15 +24,21 @@ const DE = 590, FINS = 58, AZ = 0.708;
 const ALT = (d: number) => 30 + 520 * Math.max(0, (d - FINS) / (DE - FINS)) ** 1.35, COSTAT = (d: number) => -26 + 44 * Math.sin(clamp((d - 90) / (DE - 90), 0, 1) * Math.PI);
 /** De creuer, empenyent i estirant (unitats per segon). */
 const VEL = 14.5, RAPID = 20, LENT = 11.5;
+/** A la vall, en metres per segon; quants segons s'ha d'aguantar el morro avall per baixar a buscar-la; i a quina alçada de l'aigua s'hi arriba. */
+const VEL_V = 30, RAPID_V = 35, LENT_V = 26, AGUANTA = 2.2, ARRAN = 14; /** On és el poble, en metres de camí. */ export const POBLE_A = 690;
 
 export class Vol6 {
   /** Es vola: el que hi ha als vidres és l'espai, i no la imatge. */ viu = false;
   /** La boira que hi ha d'haver davant dels vidres (0–1): la segueix a poc a poc. */ boira = 0;
   /** El que fa el jugador (−1 a 1): dreta, i estirar. */ readonly palanca = { x: 0, y: 0 };
   onSotrac: (k: number) => void = () => {};
+  /** Sobre la vall: `fet`, els metres de camí. */ aVall = false; fet = 0;
+  /** La tria (1620), que es fa volant: mentre és `oberta`, aguantar el morro avall omple `k`; plena, és `feta`, i la nau baixa fins a frec de les teulades. `armada`: ha
+   *  deixat anar el volant un cop des que s'ha obert, que qui venia empenyent no triï sense voler. */
+  readonly tria = { oberta: false, armada: false, k: 0, feta: false, baixa: false };
   d = DE; gas = 0.3; tremolor = 0;
   private c = 0; private h = 0; private terra = RADI; private rumb = 0; private vR = 0; private tomb = 0; private puja = 0; private vel = VEL; private volant = 0; private t = 0; private seguent = 3; private cop = V(); private vCop = V(); private pintat = 0;
-  private rt = new THREE.RenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 }); private espai = new Espai(); private pes = uniform(0); private kBoira = uniform(0); private dreta = uniform(V()); private amunt = uniform(V()); private endavant = uniform(V()); private pressa = uniform(0);
+  private rt = new THREE.RenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 }); private espai = new Espai(); private vall = new Vall6(); private guany = uniform(1); private alt = 0; private pes = uniform(0); private kBoira = uniform(0); private dreta = uniform(V()); private amunt = uniform(V()); private endavant = uniform(V()); private pressa = uniform(0);
   private nas = new THREE.Quaternion(); private M = new THREE.Matrix4(); private Q = new THREE.Quaternion(); private E = new THREE.Euler(0, 0, 0, 'YXZ'); private volants: { g: THREE.Group; x: number }[] = []; private mans0: THREE.Vector3[];
 
   constructor(private renderer: THREE.WebGPURenderer, private s: SalesCisterna, private muntada: Muntada, private tecles: Set<string>) {
@@ -40,7 +48,7 @@ export class Vol6 {
   }
 
   async carrega(cabina: THREE.Object3D | undefined): Promise<void> {
-    await this.espai.carrega(); this.espai.scene.add(this.nuvols()); this.vidres(); if (cabina instanceof THREE.Mesh) this.separa(cabina); this.comenca(); this.viu = false;
+    await Promise.all([this.espai.carrega(), this.vall.carrega()]); this.espai.scene.add(this.nuvols()); this.vidres(); if (cabina instanceof THREE.Mesh) this.separa(cabina); 
   }
 
   /** Els vidres: la imatge de sempre o l'espai, i la boira a sobre. */
@@ -50,7 +58,7 @@ export class Vol6 {
     // els flocs passen de cara: el dibuix s'obre des d'on va la nau
     const corre = cap.mul(2.4).add(this.nasV.mul(this.pressa)), n = mx_noise_float(corre).mul(0.55).add(mx_noise_float(corre.mul(2.7)).mul(0.3)).add(0.5).clamp(0, 1);
     const cel = mix(vec3(0.24, 0.285, 0.33), vec3(0.60, 0.65, 0.70), smoothstep(-0.7, 0.5, cap.y)).mul(n.mul(0.34).add(0.84)).add(vec3(1, 0.66, 0.42).mul(dot(cap, uniform(SOL)).max(0).pow(5)).mul(0.5));
-    m.colorNode = vec4(mix(mix(texture(mapa, uv()).rgb, (texture(this.rt.texture, screenUV) as any).rgb.min(vec3(6)), this.pes), cel, smoothstep(0, 1, this.kBoira.mul(2).sub(n))).mul(mix(0.72, 1, smoothstep(0, 0.3, uv().y))), 1);
+    m.colorNode = vec4(mix(mix(texture(mapa, uv()).rgb, (texture(this.rt.texture, screenUV) as any).rgb.mul(this.guany).min(vec3(6)), this.pes), cel, smoothstep(0, 1, this.kBoira.mul(2).sub(n))).mul(mix(0.72, 1, smoothstep(0, 0.3, uv().y))), 1);
     this.s.vista6.m.material = m;
   }
   private nasV = uniform(V());
@@ -94,7 +102,9 @@ export class Vol6 {
 
   /** On és, seguint el terra: `d` fins a la vall i `c` cap a la dreta del camí (direcció, de llargada 1). */
   private lloc(d: number, c: number, o: THREE.Vector3): THREE.Vector3 { const a = d / RADI, b = c / RADI, k = Math.cos(b), q = Math.sin(b); return o.set(Math.sin(a) * Math.sin(AZ) * k + Math.cos(AZ) * q, Math.cos(a) * k, Math.sin(a) * Math.cos(AZ) * k - Math.sin(AZ) * q); }
-  comenca(): void { this.d = DE; this.c = COSTAT(DE); this.h = ALT(DE); this.terra = this.espai.vall.y; this.rumb = this.vR = this.tomb = this.puja = 0; this.vel = VEL; this.palanca.x = this.palanca.y = 0; this.viu = true; this.boira = 0; }
+  comenca(): void { this.aVall = false; this.guany.value = 1; this.d = DE; this.c = COSTAT(DE); this.h = ALT(DE); this.terra = this.espai.vall.y; this.rumb = this.vR = this.tomb = this.puja = 0; this.vel = VEL; this.palanca.x = this.palanca.y = 0; this.viu = true; this.boira = 0; }
+  /** De dins del blanc, a sobre de la vall. */
+  entraVall(): void { this.aVall = this.viu = true; this.fet = 0; this.c = this.alt = this.rumb = this.vR = this.puja = 0; this.vel = VEL_V; this.guany.value = 1.43; this.boira = 0; Object.assign(this.tria, { oberta: false, armada: false, k: 0, feta: false, baixa: false }); }      // (1,43: l'exposició de la vall, main.ts)
   /** Ja és dins del blanc. */
   get dins(): boolean { return this.d <= FINS; }
   sotrac(k: number): void { const r = () => Math.random() * 2 - 1; this.vCop.add(V(r() * 0.5, (Math.random() < 0.5 ? -1 : 1) * (0.5 + Math.random() * 0.4), r() * 0.8).multiplyScalar(k)); this.vR += r() * 0.05 * k; this.onSotrac(k); }
@@ -102,10 +112,11 @@ export class Vol6 {
   /** Cada fotograma, amb la càmera del joc ja posada: vola, mou la cabina i pinta el que hi ha a fora. */
   pas(dt: number, camera: THREE.PerspectiveCamera): void {
     this.t += dt; const p = this.palanca, T = this.tecles, te = (...c: string[]) => (c.some((x) => T.has(x)) ? 1 : 0), lat = te('KeyD', 'ArrowRight') - te('KeyA', 'ArrowLeft'), cap = te('KeyS', 'ArrowDown') - te('KeyW', 'ArrowUp');
-    p.x = damp(p.x, lat, lat ? 2.6 : 1.1, dt); p.y = damp(p.y, cap, cap ? 2.6 : 1.0, dt);
+    p.x = damp(p.x, lat, lat ? 2.6 : 1.1, dt); p.y = damp(p.y, cap, cap ? 2.6 : this.tria.oberta ? 0.35 : 1.0, dt);      // (amb el ratolí, a la tria, el volant es queda més estona on és)
     // el pilot automàtic: cap on hauria d'anar, i com ho corregeix
-    const vol = clamp((COSTAT(this.d - 45) - this.c) / 85, -0.34, 0.34), auto = clamp((vol - this.rumb) * 1.9, -0.6, 0.6), mana = clamp(p.x + auto * (1 - 0.72 * Math.abs(p.x)), -1, 1);
-    if (this.viu) {
+    const vol = this.aVall ? clamp(-this.c / 90, -0.34, 0.34) : clamp((COSTAT(this.d - 45) - this.c) / 85, -0.34, 0.34), auto = clamp((vol - this.rumb) * 1.9, -0.6, 0.6), mana = clamp(p.x + auto * (1 - 0.72 * Math.abs(p.x)), -1, 1);
+    if (this.viu && this.aVall) this.volaVall(dt, mana);
+    else if (this.viu) {
       this.vR = damp(this.vR, mana * 0.34 - clamp(this.rumb, -1, 1) * 0.5 * suau(Math.abs(this.rumb), 0.4, 0.75), 1.5, dt); this.rumb = clamp(this.rumb + this.vR * dt, -0.8, 0.8);
       this.vel = damp(this.vel, p.y < 0 ? lerp(VEL, RAPID, -p.y) : lerp(VEL, LENT, p.y), 0.7, dt); this.gas = damp(this.gas, 0.42 - p.y * 0.35, 2, dt);
       this.d = Math.max(FINS - 25, this.d - this.vel * Math.cos(this.rumb) * dt); this.c += this.vel * Math.sin(this.rumb) * dt; const u = this.lloc(this.d, this.c, V());
@@ -120,7 +131,7 @@ export class Vol6 {
     this.tomb = damp(this.tomb, -this.vR * 1.35 + soroll(this.t * 0.4, 11) * 0.012, 1.7, dt); this.kBoira.value = damp(this.kBoira.value, this.boira, this.boira > this.kBoira.value ? 2.2 : 0.9, dt); this.pes.value = this.viu ? 1 : 0;
 
     // ---- la cabina: els volants, les mans, el cap de la Vet i l'horitzó de la pantalla ----
-    this.volant = damp(this.volant, this.viu ? mana : this.vR * 3, 4, dt); const gir = -this.volant * 0.42 + this.vibra(1) * 0.012, z = p.y * 0.026;
+    this.volant = damp(this.volant, this.viu ? mana : this.vR * 3, 4, dt); const gir = -this.volant * 0.42 + this.vibra(1) * 0.012 + this.lluita * soroll(this.t * 13, 32) * 0.05, z = p.y * 0.026 + this.lluita * soroll(this.t * 17, 31) * 0.006;
     for (const o of this.volants) { o.g.rotation.z = gir; o.g.position.z = 1.62 + z; }
     this.muntada.mans.forEach((m, i) => { const o = this.mans0[i], X = o.x - 201.5, Y = o.y - 0.705; m.set(201.5 + X * Math.cos(gir) - Y * Math.sin(gir), 0.705 + X * Math.sin(gir) + Y * Math.cos(gir), o.z + z); });
     this.muntada.volta = -gir; this.muntada.cap = [clamp(-this.volant * 0.3 - this.vR * 0.35, -0.45, 0.45) + soroll(this.t * 0.22, 21) * 0.10, 0.04 - this.puja * 0.8 + soroll(this.t * 0.3, 22) * 0.03];
@@ -130,15 +141,38 @@ export class Vol6 {
     const H = Math.min(dt, 0.03); this.vCop.addScaledVector(this.cop, -150 * H).multiplyScalar(Math.exp(-9 * H)); this.cop.addScaledVector(this.vCop, H).clampLength(0, 0.06);
     const mira = camera.quaternion.clone(); camera.position.add(V(this.cop.x + this.vibra(2) * 0.0022, this.cop.y + this.vibra(3) * 0.0030, -this.gas * 0.03)); camera.quaternion.multiply(this.Q.setFromEuler(this.E.set(this.vibra(4) * 0.0016, 0, this.tomb * 0.16 + this.cop.z * 0.25))); camera.updateMatrixWorld();
     if (!this.viu && this.kBoira.value < 0.004) return;
-    const C = this.espai.camera; C.quaternion.copy(this.nas).multiply(mira).multiply(this.Q.setFromEuler(this.E.set(this.vibra(5) * 0.003, 0, this.vibra(6) * 0.003 + this.tomb * 0.16))); if (C.fov !== camera.fov || C.aspect !== camera.aspect) { C.fov = camera.fov; C.aspect = camera.aspect; C.updateProjectionMatrix(); } C.updateMatrixWorld();
+    const C = this.aVall ? this.vall.camera : this.espai.camera; C.quaternion.copy(this.nas).multiply(mira).multiply(this.Q.setFromEuler(this.E.set(this.vibra(5) * 0.003, 0, this.vibra(6) * 0.003 + this.tomb * 0.16))); if (C.fov !== camera.fov || C.aspect !== camera.aspect) { C.fov = camera.fov; C.aspect = camera.aspect; C.updateProjectionMatrix(); } C.updateMatrixWorld();
     const m = C.matrixWorld.elements, k = Math.tan(C.fov * Math.PI / 360); this.dreta.value.set(m[0], m[1], m[2]).multiplyScalar(k * C.aspect); this.amunt.value.set(m[4], m[5], m[6]).multiplyScalar(k); this.endavant.value.set(-m[8], -m[9], -m[10]); this.nasV.value.set(0, 0, -1).applyQuaternion(this.nas); this.pressa.value += dt * 1.5;
     this.espai.net.value = clamp(1 - this.kBoira.value * 1.8, 0, 1); this.espai.forca.value = 0.62 + 0.1 * Math.sin(this.t * 0.6); if (this.viu) this.pinta();
   }
+  /** Quant estira el pilot automàtic contra qui empeny (0–1). */
+  private lluita = 0;
+  /** La vall: el camí és una corba (vall6.ts), i el jugador se n'aparta uns metres. En el tros de la tria, empènyer baixa de debò. */
+  private volaVall(dt: number, mana: number): void {
+    const p = this.palanca, T = this.tria, on = V(), f = V(), f2 = V(), empeny = p.y < -0.4;
+    if (T.oberta && !T.feta) { if (p.y > -0.15) T.armada = true; T.k = clamp(T.k + (T.armada && empeny ? dt / AGUANTA : -dt / 1.4), 0, 1); if (T.k >= 1) { T.feta = T.baixa = true; T.oberta = false; } } else if (!T.feta) T.k = 0;
+    this.lluita = damp(this.lluita, T.k > 0.05 && !T.baixa ? 0.4 + 0.6 * T.k : 0, 5, dt);
+    this.vR = damp(this.vR, mana * 0.30 - this.rumb * 0.5 * suau(Math.abs(this.rumb), 0.35, 0.6), 1.5, dt); this.rumb = clamp(this.rumb + this.vR * dt, -0.6, 0.6);
+    this.vel = damp(this.vel, T.baixa ? VEL_V : p.y < 0 ? lerp(VEL_V, RAPID_V, -p.y) : lerp(VEL_V, LENT_V, p.y), 0.7, dt); this.gas = damp(this.gas, 0.42 - p.y * 0.35, 2, dt);
+    this.fet += this.vel * Math.cos(this.rumb) * dt; this.c = clamp(this.c + this.vel * Math.sin(this.rumb) * dt, -75, 75);
+    alCami(this.fet, on, f); alCami(this.fet + 25, V(), f2); f2.setY(0).normalize(); const x = V(-f2.z, 0, f2.x); on.addScaledVector(x, this.c);
+    // quant se n'aparta en alçada: poc, si no és que tria; triada, fins a frec de l'aigua, i quan el pilot s'hi torna a posar, amunt
+    if (this.fet > 850) T.baixa = false;      // (la presa: amunt, digui el que digui)
+    const sota = this.vall.terra(on.x + f2.x * 20, on.z + f2.z * 20), vol = T.baixa ? sota + ARRAN + Math.max(0, POBLE_A - 60 - this.fet) * 0.3 - on.y : p.y * (T.oberta && T.armada && empeny ? 26 : 13), abans = this.alt; this.alt = damp(this.alt, vol, T.baixa ? 0.75 : 0.6, dt);
+    const vy = (this.alt - abans) / Math.max(dt, 1e-3) + f.y * this.vel; on.y = Math.max(on.y + this.alt, sota + 11, this.vall.terra(on.x, on.z) + 11); this.puja = damp(this.puja, clamp(vy / this.vel * 0.55, -0.3, 0.16) + p.y * 0.05, 1.6, dt);
+    this.tremolor = damp(this.tremolor, 0.20 + 0.16 * this.gas + 0.5 * this.lluita + 0.35 * this.kBoira.value, 2, dt); this.seguent -= dt * (0.3 + this.lluita); if (this.seguent < 0) { this.seguent = 0.6 + Math.random(); this.sotrac(0.2 + 0.3 * this.lluita); }
+    // (fins al poble, el morro més avall: és el que s'ha de veure)
+    this.nas.setFromRotationMatrix(this.M.makeBasis(x, V(0, 1, 0), f2.clone().negate())).multiply(this.Q.setFromEuler(this.E.set(Math.max(-0.25, this.puja - lerp(0.17, 0.04, Math.max(suau(this.fet, 640, 900), T.baixa ? 0.5 : 0))), -this.rumb, this.tomb))); this.vall.camera.position.copy(on);
+  }
+  /** Ja és al congost. */
+  get alCongost(): boolean { return this.fet > FI; }
   private vibra(k: number): number { return (soroll(this.t * 21, k) * 0.65 + soroll(this.t * 10, k + 9) * 0.5) * this.tremolor; }
 
   private mida = new THREE.Vector2();
+  /** Un cop cada escena, darrere la portada: que no faci cap estrebada quan surti. */
+  escalfa(camera: THREE.PerspectiveCamera): void { this.entraVall(); this.pas(1 / 60, camera.clone()); this.comenca(); this.pas(1 / 60, camera.clone()); this.viu = false; }
   pinta(): void {
     this.renderer.getDrawingBufferSize(this.mida); if (this.rt.width !== this.mida.x || this.rt.height !== this.mida.y) this.rt.setSize(this.mida.x, this.mida.y);
-    this.espai.pas(); const abans = this.renderer.getRenderTarget(); this.renderer.setRenderTarget(this.rt); this.renderer.render(this.espai.scene, this.espai.camera); this.renderer.setRenderTarget(abans);
+    const on = this.aVall ? this.vall : this.espai; on.pas(); const abans = this.renderer.getRenderTarget(); this.renderer.setRenderTarget(this.rt); this.renderer.render(on.scene, on.camera); this.renderer.setRenderTarget(abans);
   }
 }

@@ -18,7 +18,7 @@
  */
 import * as THREE from 'three/webgpu';
 import RAPIER from '@dimforge/rapier3d-compat';
-import { Atmosfera, type Paleta } from '../atmosfera';
+import { Atmosfera } from '../atmosfera';
 import { Terreny } from '../terreny';
 import { Roques } from '../roques';
 import { Herba } from '../herba';
@@ -55,6 +55,7 @@ import { GIR_PRESA, dePresa } from './vall';
 import { IriReal } from './iri-real';
 import { VetReal } from './vet-real';
 import { ProvaVol, type Balisa } from './vol';
+import { GRIS } from './paleta';
 import { INICI_VOLTA, RUTA_VOLTA, Volta } from './volta';
 import { Congost, SURT_CABAL } from './congost';
 import { Dibuix } from './dibuix';
@@ -82,13 +83,6 @@ if (Q.has('nou')) esborra();
 const PARTIDA = DESA ? llegeix() : null;
 if (PARTIDA && (P3 || PARTIDA.fase === 'negada-inici')) { PARTIDA.fase = 'negada-inici'; delete PARTIDA.p3; PARTIDA.iri.pos = [aEscola(-0.5, 4.35, 0.5).x, aEscola(-0.5, 4.35, 0.5).y, aEscola(-0.5, 4.35, 0.5).z]; desa(PARTIDA); }      // (1651) desada ja: el senyal de sessionStorage només val un cop, i un F5 o una partida guardada al pròleg tornarien a la fugida
 const el = (id: string) => document.getElementById(id)!;
-const C = (s: string) => new THREE.Color(s);
-const GRIS: Paleta = {
-  humit: { zenit: C('#56687f'), horitzo: C('#bcc6cd'), sol: 2.9, cel: 1.2, boira: [30, 1150], vent: 1, nuvols: 0.6, aigua: 14, solColor: C('#ffecd0') },
-  sec: { zenit: C('#04060b'), horitzo: C('#7f8a94'), sol: 4.2, cel: 0.2, boira: [600, 6000], vent: 0.04, nuvols: 0, aigua: 0, solColor: C('#ffffff') },
-  ferrum: false, tint: { gris: 0.72, color: [0.95, 1, 1.07] }, senseHerba: [POBLE.x, POBLE.z, 36, 62],
-  solc: { x: NAU.x, z: NAU.z, gir: SOLC.gir, de: SOLC.de + 3.5, a: SOLC.a - 2.5, ample: [1.7, 3.8] },
-};
 
 /** On comença cada ?inici de les zones: x, z i cap on mira (la càmera, a l'esquena). */
 const RAIG = [[6.1, 2.5], [6.6, 2.5], [6.9, 2.4], [7.2, 2.1], [7.45, 1.65], [7.6, 1.15], [7.7, 0.7]];      // l'aigua que cau del desguàs: metres enrere de la presa i alçada

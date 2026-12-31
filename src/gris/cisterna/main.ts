@@ -25,7 +25,7 @@ import { quadreTorns } from '../quadre-torns';
 import { CARGOL, FONS, HANGAR, HANGAR_X, NAUS, RESCLOSES, acabatPeces, feSales, type Pla } from './sales';
 import { LLOCS, foraConsola } from './proa';
 import { ENTRADA, LLOCS_T, TUNEL } from './tunel';
-import { Vol6 } from './vol6';
+import { POBLE_A, Vol6 } from './vol6';
 import { bassals, fondaria, fora, llumProper } from './fondaria';
 import { decideix, desa, desaCisterna, desaFora, desaTemps, esborraCisterna, llegeix, llegeixCisterna, posaZona } from '../desa';
 import { statsTram } from '../estadistiques';
@@ -313,15 +313,18 @@ async function baixar(): Promise<void> {
     const v = vol6; s.vista6.pinta('hangar'); negre = false; so.to(60, 190, 2, 0.25); await espera(2.6); negre = true; await espera(0.6);
     v.comenca(); escena = { pos: VOL_CAM.pos, mira: VOL_CAM.mira }; negre = false; el('ajuda').style.animation = 'none'; el('ajuda').innerHTML = T.ui.ajudaVol6; despres(() => { el('ajuda').innerHTML = ''; }, 14000); await espera(4);
     await veus.diu(...(e.comptador ? ['ci-f1c', 'ci-f1c2'] as const : ['ci-f1'] as const)); await espera(2.5); await veus.diu('ci-f2'); await fins(() => v.dins); await espera(2.6);
-    s.vista6.pinta('vall'); v.viu = false; v.boira = 0; await espera(2.2);
+    // la vall: surt dels núvols per damunt de la carena, i quan arriba al poble es tria volant (1620, 1979)
+    v.entraVall(); await espera(3.2); await veus.diu('ci-f3'); await fins(() => v.fet > 300); await veus.diu('ci-f4'); v.tria.oberta = true;
+    let avisa: Promise<unknown> = Promise.resolve(), avisat = false; await fins(() => { if (v.tria.k > 0.22 && !avisat) { avisat = true; avisa = veus.diu('ci-f-desvia'); } return v.tria.feta || v.fet > 760; });
+    v.tria.oberta = false; if (DESA) decideix('desvia', v.tria.feta); await avisa;
+    if (v.tria.feta) { await fins(() => v.fet > POBLE_A); await veus.diu('ci-f-desvia2'); v.tria.baixa = false; } else await veus.diu('ci-f-desvia2');
+    await veus.diu('ci-f-pla'); await fins(() => v.alCongost); v.boira = 1; await espera(1.4); await veus.diu('ci-f5'); await espera(1.2);
+    acabaTram('baixar'); negre = true; await espera(1); acabat = true; mostraFi(); return;
   }
-  const pla = async (p: Pla, s0 = 0.8) => { if (vol6) { vol6.boira = 1; await espera(1.8); s.vista6.pinta(p); vol6.boira = 0; await espera(s0 + 1); return; } negre = true; await espera(0.5); s.vista6.pinta(p); negre = false; await espera(s0); };
-  if (!vol6) {
-    await pla('hangar'); so.to(60, 190, 2, 0.25); await espera(1.5);
-    await pla('raig'); await veus.diu(...(e.comptador ? ['ci-f1c', 'ci-f1c2', 'ci-f2'] as const : ['ci-f1', 'ci-f2'] as const));
-    await pla('vall', 1.2);
-  }
-  await veus.diu('ci-f3'); await espera(1.5); await veus.diu('ci-f4');
+  const pla = async (p: Pla, s0 = 0.8) => { negre = true; await espera(0.5); s.vista6.pinta(p); negre = false; await espera(s0); };
+  await pla('hangar'); so.to(60, 190, 2, 0.25); await espera(1.5);
+  await pla('raig'); await veus.diu(...(e.comptador ? ['ci-f1c', 'ci-f1c2', 'ci-f2'] as const : ['ci-f1', 'ci-f2'] as const));
+  await pla('vall', 1.2); await veus.diu('ci-f3'); await espera(1.5); await veus.diu('ci-f4');
   // el jugador tria: baixar a buscar-la, o seguir el pla de vol (guio-cisterna.md, acte 4). (1620) Una sola vegada, i compta: si baixa, la llançadora
   // s'enfonsa cap a la vall fins que el pilot la torna al pla; a la part 3 l'Iri la veu baixar (negada.ts) i l'epíleg ho recorda
   const r = await veus.tria('ci-t-baixa', 'ci-t-segueix');
@@ -430,6 +433,8 @@ const CAMERES: Record<Exclude<Zona, Gran>, (p: THREE.Vector3) => Cam> = {
 
 /** Quan ha començat a sentir la conversa de comptadors (les frases encara no han arrencat). */
 let sentT = 0;
+/** (1979) Quan torna a xiular el pilot automàtic, si la Vet li porta la contrària. */
+let protesta = 0;
 /** Els comentaris en arribar a cada lloc, i la primera trobada amb el cap de torn (a comptadors). */
 function arriba(z: Zona): void {
   if (z === 'bodega' && e.fase !== 'proleg') un('bodega', () => C('ci-bodega0'));
@@ -612,7 +617,7 @@ if (FONDARIA) {
   const N = new THREE.Color(0.92, 0.95, 1), H = new THREE.Color(0.95, 0.95, 0.93);
   art.sales = [[-45, -32], [-32, -26], [-26, -10], [-10, 2], [2, 80], [80, 90, N], [90, 102, N], [102, 112, N], [112, 122, N], [122, 134, N], [134, 180, H], [199, 206]]; art.quiets(focus);
 }
-if (vol6) { await vol6.carrega(art.grup.getObjectByName('cabina6')); vol6.onSotrac = (k) => { so.cop(70 + Math.random() * 60, 0.25, Math.min(0.7, 0.5 * k)); }; vol6.pas(1 / 60, camera.clone()); }
+if (vol6) { await vol6.carrega(art.grup.getObjectByName('cabina6')); vol6.onSotrac = (k) => { so.cop(70 + Math.random() * 60, 0.25, Math.min(0.7, 0.5 * k)); }; vol6.escalfa(camera); }
 await escalfa(renderer, scene, () => quadreGrafic.prepara(), () => quadreGrafic.pinta());
 if (document.documentElement.dataset.part) { engega(); await esperaTitol(); }
 else { el('estat').textContent = T.ui.clicaCisterna; await new Promise<void>((r) => addEventListener('pointerdown', () => { engega(); r(); }, { once: true })); }
@@ -647,7 +652,7 @@ await renderer.setAnimationLoop(() => {
   mirada.aplica(camera, dt, V(bruna.pos.x, bruna.pos.y + 1.1, bruna.pos.z), !escena);
   yawFix = Math.atan2(k.pos.x - mira.x, k.pos.z - mira.z);
   }
-  if (vol6 && asseguda) { vol6.pas(dt, camera); so.nau(vol6.gas, vol6.tremolor * 0.5, negre ? 0 : 0.8); }
+  if (vol6 && asseguda) { vol6.pas(dt, camera); so.nau(vol6.gas, vol6.tremolor * 0.5, negre ? 0 : 0.8); if (vol6.tria.k > 0.05 && !vol6.tria.feta && ara > protesta) { protesta = ara + 0.55; so.to(720, 540, 0.16, 0.06); } }
   porta(dt);
   if (frame % 15 === 0) { if (z === 'cabina' || z === 'passadis' || z === 'bodega' || z === 'maquines' || z === 'manega') musica.posa('dins'); else musica.posa('kessel', z !== 'acoblament' && z !== 'vestidors' && z !== 'passadisN'); musica.supervisor(sup.t); } musica.actualitza(false);      // (1915) on no hi ha perill, la Kessel sense el tema
   // la llum: el focus la segueix; al túnel, més baix; amb els llums de la cabina apagats, gairebé res
@@ -662,6 +667,7 @@ await renderer.setAnimationLoop(() => {
   if (DESA && ara - desatT > 2) { desatT = ara; desaAra(); }
   { const fx = p.x + Math.sin(bruna.rumb) * 0.55, fz = p.z + Math.cos(bruna.rumb) * 0.55; accio = accions.filter(potTocar).sort((x, w) => Math.hypot(x.on.x - fx, x.on.z - fz) - Math.hypot(w.on.x - fx, w.on.z - fz))[0] ?? null; }      // (1563) el que té al davant, no el que té més a prop
   el('accio').classList.toggle('hi', !!accio && !acabat && !veus.tapaAccio); if (accio) el('accio').innerHTML = `<kbd>E</kbd> ${T.accions[accio.nom()]}${accio.id.startsWith('cable') ? ` · ${T.ui.araHiHa} <i>${POTES_VELLA[e.cables[+accio.id.slice(5)]]}</i>` : ''}`;      // (quin hi ha ara, que la plaqueta no es llegeix: 1488; «ara hi ha», que no sembli el que hi ha d'anar: 1621)
+  if (vol6?.tria.oberta) { const n = Math.round(vol6.tria.k * 8), t = `<kbd>W</kbd> ${T.accions.ciVolBaixa} ${'▮'.repeat(n)}${'▯'.repeat(8 - n)}`; if (el('accio').innerHTML !== t) el('accio').innerHTML = t; el('accio').classList.add('hi'); }
   if (negre) pistaFi = 0; el('pista').classList.toggle('hi', tempsJoc() < pistaFi);      // (a la seva línia: dins del comentari de dalt, la Q no ensenyava res, 1653)
   const aigua = z === 'manega' && e.unio === 2 ? (e.bomba.rodet ? 0.4 : 0.22) : 0;      // (la mànega, a la paret del túnel)
   so.ambient(dt, { vent: 0, dins: true, bomba: z === 'maquines' ? cabal() * 1.2 : 0, radio: e.fase === 'proleg' || z === 'cabina' ? 0.4 : 0, aigua, motor: girant > 0 ? 0.5 : 0 });

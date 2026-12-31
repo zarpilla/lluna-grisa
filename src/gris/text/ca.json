@@ -3,6 +3,7 @@
   "noms": { "iri": "Iri", "vet": "Vet", "llanc": "Llançadora", "kessel": "Altaveu", "veu": "Una veu", "radio": "Ràdio", "moll7": "Moll 7", "ombra": "Una ombra", "cap": "Cap de torn", "control": "Control de l'hangar", "pilot": "Pilot automàtic", "guarda": "Guarda 3", "guarda2": "Guarda 2", "cabal": "Cabal", "retol": "Rètol", "taller": "Taller de Cabal", "ronda": "Ronda", "vestit": "Vestit", "dona": "Una dona", "paret": "La paret" },
   "accions": {
     "plFre": "Estirar el fre (mantingues premuda la E)",
+    "ciVolBaixa": "mantinguda premuda: baixar a buscar-la",
     "baSurt": "Sortir cap al pont", "baPorta": "Mirar la porta d'entrada", "baGot": "Mirar el got", "baParla": "Parlar-hi", "baPica": "Picar al vidre",
     "cfMascareta": "Agafar la mascareta", "cfEntra": "Entrar als serveis", "cfEntraC": "Tornar a comptadors", "cfSirenes": "Fer sonar les sirenes", "cfCanonada": "Picar la canonada", "cfComporta": "Obrir la comporta", "cfComportaE": "Tornar a escoltar la comporta", "cfPila": "Mirar la pila", "cfPica": "Picar el dipòsit", "cfGuix": "Mirar els números de guix", "cfCaseta": "Mirar sota la cadira", "cfEspera": "Mirar la caseta", "cfMicro": "Mirar sota el termos", "cfGuarda": "Mirar què hi ha a la pols", "cfCobert": "Entrar al canal cobert", "cfPont": "Mirar el pont",
     "voTreu": "Treure l'estabilitzador", "voManega": "Baixar la mànega", "voBarca": "Agafar «La Puntual»", "voDeixa": "Deixar «La Puntual» a la teulada", "voApaga": "Baixar a l'aigua i apagar els motors", "voEngega": "Engegar els motors",
