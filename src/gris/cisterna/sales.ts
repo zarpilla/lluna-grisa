@@ -22,6 +22,7 @@ import { feTunel } from './tunel';
 import { feProa } from './proa';
 import { tempsJoc } from '../temps';
 import { fitxer } from '../../fitxers';
+import { interfon } from '../interfon';
 
 export const FONS = 6.2, HANGAR = 18;
 /** (2026-12-26) L'hangar de Nimbus: 37 × 18 m i 9 d'alt. La 1 i la 2, de biaix i encarades a la porta (a l'est, amb el carril lliure al davant); la 6, arraconada
@@ -87,7 +88,7 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
   trav(134, ALT, GRIS, [2.2, 4.2, 2.4]); cx(134 - G / 2, 134 + G / 2, 0, HANGAR_ALT, FONS, HANGAR, GRIS); cx(134 - G / 2, 134 + G / 2, ALT, HANGAR_ALT, 0, FONS, GRIS);
   // la porta del passadís, amb l'interfon
   const porta1 = solta(106.85, 107.15, 0, 2.4, 2.2, 4.2, FERRO); cx(106.85, 107.15, 0, ALT, 0, 2.2, GRIS); cx(106.85, 107.15, 0, ALT, 4.2, FONS, GRIS); cx(106.85, 107.15, 2.4, ALT, 2.2, 4.2, GRIS);
-  cx(106.4, 106.8, 1.2, 1.5, 4.25, 4.35, '#3a3c3f', false);
+  interfon(scene, V(106.848, 1.36, 4.85), -Math.PI / 2, 1.6);      // (1952)
   const esfera = (x: number, y: number, z: number, r: number, nom: string, agulla = true) => {
     const e = new THREE.Mesh(new THREE.CircleGeometry(r, 40), new THREE.MeshStandardNodeMaterial({ map: esferaTex(nom), roughness: 0.35 })); e.position.set(x, y, z); scene.add(e);
     const b = new THREE.Mesh(new THREE.TorusGeometry(r + 0.02, 0.025, 8, 40), new THREE.MeshStandardNodeMaterial({ color: '#7d7466', roughness: 0.35, metalness: 0.8 })); b.position.set(x, y, z + 0.005); scene.add(b);
@@ -113,7 +114,7 @@ if (agulla) agullaEsfera(scene, V(x, y, z + 0.01), r).rotation.z = -0.4 - Math.r
   { let r = 7; const rnd = () => (r = (r * 9301 + 49297) % 233280) / 233280;
     for (const x0 of [113, 116.5]) for (const y of [0.05, 0.65, 1.35, 2.05]) { let x = x0 + 0.1; while (x < x0 + 2.4) {
       const k = rnd(), w = 0.25 + rnd() * 0.35; if (x0 === 113 && y === 1.35 && x > 113.9 && x < 114.6) { x += 0.15; continue; }
-      if (k < 0.5) { const b = peca(scene, new THREE.BoxGeometry(w, 0.2 + rnd() * 0.25, 0.35 + rnd() * 0.2), ['#8a7a5c', '#6f6a5e', '#9a8a68'][Math.floor(rnd() * 3)], V(x + w / 2, y + 0.12, 0.42)); b.position.y += 0.05; prestatges.push(b); }
+      if (k < 0.5) { const b = peca(scene, new THREE.BoxGeometry(Math.min(w, x0 + 2.52 - x), 0.2 + rnd() * 0.25, 0.35 + rnd() * 0.2), ['#8a7a5c', '#6f6a5e', '#9a8a68'][Math.floor(rnd() * 3)], V(x + Math.min(w, x0 + 2.52 - x) / 2, y + 0.12, 0.42)); b.position.y += 0.05; prestatges.push(b); }
       else if (k < 0.8) { const h = 0.35 + rnd() * 0.2; prestatges.push(peca(scene, new THREE.CylinderGeometry(0.14, 0.14, h, 14), ['#5e6a70', '#7a3a2a', '#4f5a4a'][Math.floor(rnd() * 3)], V(x + 0.15, y + h / 2, 0.42))); }
       else { const t = peca(scene, new THREE.TorusGeometry(0.12, 0.04, 8, 16), '#2a2a2a', V(x + 0.15, y + 0.04, 0.42)); t.rotation.x = Math.PI / 2; prestatges.push(t); }
       x += w + 0.08; } } }

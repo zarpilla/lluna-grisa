@@ -474,8 +474,8 @@ def magatzem():
                 if x0 == 113 and y == 1.35 and 113.9 < x < 114.6: x += .15; continue
                 if k < .5:
                     h = .2 + rnd() * .25; d = .35 + rnd() * .2; col = math.floor(rnd() * 3)
-                    caixa((x + w / 2, y + .12 + .05, .42), (w, h, d), 'cartro', on, bis=.006)
-                    caixa((x + w / 2, y + .12 + .05 + h / 2 + .001, .42), (.05, .002, d + .004), 'cinta', on, bis=0)
+                    c = min(w, x0 + 2.52 - x); caixa((x + c / 2, y + .12 + .05, .42), (c, h, d), 'cartro', on, bis=.006)      # (1954: no travessa el muntant)
+                    caixa((x + c / 2, y + .12 + .05 + h / 2 + .001, .42), (.05, .002, d + .004), 'cinta', on, bis=0)
                     caixa((x + w / 2, y + .12 + .05, .42 + d / 2 + .001), (min(.14, w * .6), .08, .002), 'paper', on, bis=0)
                 elif k < .8:
                     h = .35 + rnd() * .2; col = math.floor(rnd() * 3)

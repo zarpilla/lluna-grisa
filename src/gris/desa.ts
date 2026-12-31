@@ -34,7 +34,7 @@ export function ombraVista(): boolean { try { return localStorage.getItem(CLAU_O
  *   esquerda / semafor   al congost (part 5), si van passar per l'esquerda, o per la ruta revisada i en vermell: la Guarda 2 en parla, i a qui s'ha esperat el busca més a poc a poc
  */
 const CLAU_DECISIONS = 'lluna-grisa-decisions';
-export type Decisio = 'coixa' | 'aqua-aturada' | 'radio-nivells' | 'radio-resposta' | 'horts' | 'carrer' | 'vista' | 'llibreta' | 'bomba-rodet' | 'bomba-filtre' | 'motiu-arreglo' | 'motiu-cap' | 'desvia' | 'pintor-si' | 'pintor-no' | 'cosa-cullera' | 'cosa-sabata' | 'cosa-pissarra' | 'marques' | 'previst' | 'planta' | 'bici' | 'esquerda' | 'semafor';
+export type Decisio = 'comptador' | 'coixa' | 'aqua-aturada' | 'radio-nivells' | 'radio-resposta' | 'horts' | 'carrer' | 'vista' | 'llibreta' | 'bomba-rodet' | 'bomba-filtre' | 'motiu-arreglo' | 'motiu-cap' | 'desvia' | 'pintor-si' | 'pintor-no' | 'cosa-cullera' | 'cosa-sabata' | 'cosa-pissarra' | 'marques' | 'previst' | 'planta' | 'bici' | 'esquerda' | 'semafor';
 const decisions = (): Set<Decisio> => { try { return new Set(JSON.parse(localStorage.getItem(CLAU_DECISIONS) ?? '[]')); } catch { return new Set(); } };
 export function decideix(d: Decisio, si = true): void {
   const s = decisions(); if (si) s.add(d); else s.delete(d);
