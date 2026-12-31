@@ -354,6 +354,15 @@ async function main() {
     return premuda.sentit;
   };
 
+  /** Si empeny una estona cap al forat de la trapa pel costat o per darrere (lloc.ts hi posa barana), fa la volta fins a dalt de l'escala, i d'allà baixa. */
+  let foratT = 0;
+  const voltaForat = (dt: number, e: Entrada, yaw: number) => {
+    const u = bruna.pos.x - CASA.x, v = bruna.pos.z - CASA.z, n = Math.hypot(e.x, e.z) || 1, est = (e.x * Math.cos(yaw) - e.z * Math.sin(yaw)) / n, nord = (e.z * Math.cos(yaw) + e.x * Math.sin(yaw)) / n;
+    const costat = u > 2.9 && u < 3.25 && v > -2.5 && v < 0.5 && est > 0.8, sud = v > 0.55 && v < 0.95 && u > 3.2 && u < 4.9 && nord > 0.8;
+    foratT = !bot && bruna.estat === 'terra' && bruna.pos.y > CASA.y + 3.1 && lloc.casa.trapa.mesh.rotation.z !== 0 && (costat || sud) ? foratT + dt : 0; if (foratT < 0.35) return; foratT = 0;
+    const per = [...(sud ? [[2.85, 0.95]] : []), ...(v > -1 ? [[2.85, -1.2]] : []), [2.85, -3.15], [4.0, -3.15], [4.1, -2.7]], va = (i: number) => { if (i < per.length) bruna.vesI(new THREE.Vector3(CASA.x + per[i][0], bruna.pos.y, CASA.z + per[i][1]), () => va(i + 1)); }; va(0);
+  };
+
   /** L'escala de la porta de la presa (desguas.ts): s'hi entra pels dos caps, i es puja o es baixa segons on van les tecles. */
   let escalaAra: Graons = GRAONS;
   const graonsPorta = (e: Entrada, yaw: number): -1 | 0 | 1 | null => {
@@ -414,7 +423,7 @@ async function main() {
     bruna.quietaFixa = veus.parlant || veus.triant.length > 0;   // durant les converses, sense variants de quieta
     const aPeu = !bici.muntada && !barca.muntada && !moto.muntada;
     let g = guio.finalT < 0 && aPeu && !bruna.anant ? graonsPorta(e, yawE) : null;
-    if (g === null && guio.finalT < 0 && aPeu && !bruna.anant) {      /* (si ja va cap a una cosa, l'escala no l'atura a mig camí) */ g = graons(e, yawE); if (g !== null) escalaAra = GRAONS; }
+    if (g === null && guio.finalT < 0 && aPeu && !bruna.anant) {      /* (si ja va cap a una cosa, l'escala no l'atura a mig camí) */ g = graons(e, yawE); if (g !== null) escalaAra = GRAONS; else voltaForat(dt, e, yawE); }
     // (1537) en pujar a la barca, la càmera va a l'aigua, a l'altra banda de la barca: des d'on era l'Iri (una teulada, un moll) quedava darrere la vora
     // (1617) pujant-hi a tocar de l'escola, la càmera sempre al cantó del llac, mirant la barca i la paret: si l'Iri ja era dins de la barca el primer
     // fotograma, la càmera es quedava on era, damunt de la teulada, i la teulada tapava la barca
@@ -506,7 +515,7 @@ async function main() {
       // dins del casc, o ja sense: des dels ulls; el ratolí mira, o mira on diu el guió
       bruna.grup.updateMatrixWorld(true); const ull = bruna.ull(); bruna.grup.visible = false; camera.position.copy(ull); camera.lookAt(guio.intro === 'ulls' && guio.vista ? guio.vista.a : ull.clone().sub(dirCam(yaw, pitch))); posaFov(64);
     } else if (guio.vista) {
-      bruna.grup.visible = !guio.amagada; camera.position.copy(guio.vista.pos); camera.lookAt(guio.vista.a); posaFov(guio.vista.fov ?? 50);
+      guio.vista.cada?.(); bruna.grup.visible = !guio.amagada; camera.position.copy(guio.vista.pos); camera.lookAt(guio.vista.a); posaFov(guio.vista.fov ?? 50);
     } else if (guio.camFixa) {
       const k = guio.camFixa; bruna.grup.visible = true; camera.position.copy(k.pos); camera.lookAt(new THREE.Vector3(bruna.pos.x, bruna.pos.y + 1, bruna.pos.z).lerp(k.a, 0.5)); posaFov(72); gira = true;
     } else if (dins) {
@@ -554,6 +563,11 @@ async function main() {
     ter.actualitza(camera.position, bruna.pos); if (frame % 15 === 0) roques.actualitza(bruna.pos);
     herba?.actualitza(camera); atm.segueix(bruna.pos, camera);
     // la música: on és i què passa (la Kessel, quan ella hi toca); el tema no entra mentre es parla o hi ha una escena
+    // «La Puntual», vista de lluny (anant en bici, posem): a la pantalla, a menys de 70 m i sense res al davant. De prop, ja ho diu guio.ts
+    if (frame % 15 === 7 && !guio.vist.has('puntual') && !dins && !guio.vista && !guio.intro && !guio.negre) {
+      const on = barca.pos.clone(); on.y += 0.9; const cap = on.clone().sub(camera.position), d = cap.length(), q = on.clone().project(camera);
+      if (d < 70 && q.z < 1 && Math.abs(q.x) < 0.9 && Math.abs(q.y) < 0.9 && !fisica.castRay(new RAPIER.Ray(camera.position, cap.divideScalar(d)), Math.max(0.1, d - 3), true, RAPIER.QueryFilterFlags.EXCLUDE_KINEMATIC)) guio.vist.add('puntual');
+    }
     if (frame % 15 === 0) { const p = guio.perill; if (!guio.p3) { if (p) musica.tensio(0.36, 0.3, 0.5, 0.5); else musica.tensio(0, 0); } musica.posa(p ? 'kessel' : triaMusica(guio, z, bruna.pos)); } musica.actualitza(!!(guio.intro || guio.vista || guio.radio));
     guio.persec?.pasBoira(dt, guio.onEs === 'acte4', atm.aigua.value as number, camera);
     pintaPista();

@@ -1,5 +1,5 @@
 /**
- * Les fites del camí del poble a la presa (1371): coses petites per mirar en els trams llargs, i on l'Iri (o els altaveus de la Kessel) diuen
+ * Les fites del camí del poble a la presa (1371): coses petites per mirar en els trams llargs, i on l'Iri diu
  * alguna cosa. Un rec sec amb la seva comporta i un molló (models/fites.py, 1633), i una tanca mig caiguda, feta aquí amb geometria senzilla.
  */
 import * as THREE from 'three/webgpu';

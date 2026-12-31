@@ -76,8 +76,32 @@ const PLA_PORTA = { surt: { pos: aPresa(5.5, 13.6, 21), a: aPresa(5.5, 13.7, 4),
 const SURT_PORTA = 0.55;
 const D0 = (d: Desguas) => { d.omple = true; d.igual = 1; d.obre(); d.baixat = 0.02; };
 
+/**
+ * El guió del camí: el que se sent als trajectes llargs un cop la Vet el sent per l'antena. Les converses amb ella (1793) i els avisos dels altaveus van a la
+ * mateixa llista, d'un en un, per ordre, amb silenci entremig (`pelViatge`). `si`: només quan el que diu és cert.
+ */
+const VIES: Record<string, { l: (v: Set<string>) => Linia[]; kessel?: true; si?: (g: { bici: boolean; llacPle: boolean }) => boolean }> = {
+  'via1': { l: () => ['v-via1', 'i-via1', 'v-via2', 'i-via2', 'v-via3', 'i-via3'] },
+  'via2': { l: (v) => ['i-via4', v.has('tauler') || v.has('rebut') ? 'v-via4' : 'v-via40', 'i-via5', 'v-via5', 'i-via6', 'v-via6'] },
+  'via-bici': { l: () => ['vc-bici1', 'vc-bici2', 'vc-bici3', 'vc-bici4'], si: (g) => g.bici },
+  'via-llac': { l: () => ['vc-llac1', 'vc-llac2', 'vc-llac3'], si: (g) => g.llacPle },
+  'via-paper': { l: () => ['vc-paper1', 'vc-paper2', 'vc-paper3', 'vc-paper4'] },
+  'via-menjar': { l: () => ['vc-menjar1', 'vc-menjar2', 'vc-menjar3', 'vc-menjar4'] },
+  'via-veus': { l: () => ['vc-veus1', 'vc-veus2', 'vc-veus3', 'vc-veus4', 'vc-veus5'] },
+  'via-nau': { l: () => ['vc-nau1', 'vc-nau2', 'vc-nau3', 'vc-nau4', 'vc-nau5'] },
+  'via-preu': { l: () => ['vc-preu1', 'vc-preu2', 'vc-preu3', 'vc-preu4'] },
+  'via-kessel': { l: () => ['vc-kessel1', 'vc-kessel2', 'vc-kessel3', 'vc-kessel4'] },
+  'via-por': { l: () => ['vc-por1', 'vc-por2', 'vc-por3', 'vc-por4', 'vc-por5'] },
+  'via-canco': { l: () => ['vc-canco1', 'vc-canco2', 'vc-canco3', 'vc-canco4'] },
+  'k-ningu': { l: () => ['k-ningu'], kessel: true }, 'k-escas': { l: () => ['k-escas'], kessel: true }, 'k-nivell': { l: () => ['k-nivell'], kessel: true },
+};
+/** L'ordre: de l'antena fins que tapa el dipòsit, només la Vet; després (cap al desguàs i cap a la barca), cada avís de la Kessel porta al darrere una conversa que hi lliga. */
+const CAMI_GOMA = ['via1', 'via-bici', 'via-llac', 'via-paper', 'via-menjar', 'via-veus', 'via-nau'];
+const CAMI_DESGUAS = ['k-ningu', 'via2', 'via-menjar', 'k-escas', 'via-preu', 'via-veus', 'k-nivell', 'via-kessel', 'via1', 'via-bici', 'via-paper', 'via-nau', 'via-por', 'via-llac', 'via-canco'];
+/** El silenci entre una cosa i l'altra (s): en bici, menys, que el camí s'acaba abans. */
+const SILENCI = { peu: 25, bici: 12 };
 /** Les fites del camí: el que hi diu l'Iri i, a l'acte 3, els altaveus. */
-const FITES = ([['rec', 'i-rec', 'k-nivell'], ['mollo', 'i-mollo', 'k-escas'], ['tanca', 'i-fita-tanca', 'k-ningu']] as const).map(([f, l, k]) => ({ id: 'fita-' + f, on: fita(f), l, k }));
+const FITES = ([['rec', 'i-rec'], ['mollo', 'i-mollo'], ['tanca', 'i-fita-tanca']] as const).map(([f, l]) => ({ id: 'fita-' + f, on: fita(f), l }));
 
 /** (1870) Cada quant passa una ronda, més o menys (s); ?ronda=20, per provar-ho. */
 const CADA = Number(new URLSearchParams(location.search).get('ronda')) || 300;
@@ -97,7 +121,7 @@ export class Guio {
   /** Quan és cert, la càmera mira la presa (el final). */
   finalT = -1;
   /** Una altra càmera, mentre passa una cosa lluny: d'on i cap on mira. */
-  vista: { pos: THREE.Vector3; a: THREE.Vector3; /** l'exposició: el darrere de la presa és a l'ombra */ llum?: number; /** l'obertura (per defecte, 50): petita per mirar lluny */ fov?: number } | null = null;
+  vista: { pos: THREE.Vector3; a: THREE.Vector3; /** l'exposició: el darrere de la presa és a l'ombra */ llum?: number; /** l'obertura (per defecte, 50): petita per mirar lluny */ fov?: number; /** a cada fotograma, abans de mirar-hi: el que es mou s'ha de seguir aquí i no amb `espera`, que no va al pas dels fotogrames i fa tremolar la imatge */ cada?: () => void } | null = null;
   /** S'ha acabat la vall: la història continua dins de la presa. */
   aDins = false;
   /** La pantalla, en negre (entre el final d'un acte i el següent). */
@@ -199,14 +223,14 @@ export class Guio {
     const b = this.bruna.pos, d = new THREE.Vector3(b.x - g.x, 0, b.z - g.z).normalize(), t0 = this.t, avall = () => g.clone().setY(g.y - g.distanceTo(b) * 0.2);      // (una mica per sota de la guarda, que l'Iri també surti al quadre)
     // (1818) a la porta hi ha parets a tocar: la primera posició des d'on es veuen totes dues (si cal, més enrere i més amunt)
     this.vista = this.despejat(b, [[3.2, 0.9, 1.5], [3.2, -0.9, 1.5], [4.5, 1.1, 3], [4.5, -1.1, 3], [6.5, 1.3, 4], [6.5, -1.3, 4], [2.2, 0.9, 1.6], [2.2, -0.9, 1.6], [1.4, 0.8, 1.7], [1.4, -0.8, 1.7]].map(([l, c, y]) => ({ pos: b.clone().addScaledVector(d, l).add(new THREE.Vector3(-d.z * c, y, d.x * c)), a: avall(), fov: 42 })), g.clone()); void this.veus.diu('i-pas2');
-    while (this.t - t0 < 2.8 && this.vista) { this.bruna.rumb = Math.atan2(g.x - b.x, g.z - b.z); this.vista.a.copy(avall()); await espera(0.02); } this.vista = null; this.camaA = g.clone();
+    const v = this.vista; v.cada = () => { this.bruna.rumb = Math.atan2(g.x - b.x, g.z - b.z); v.a.copy(avall()); }; while (this.t - t0 < 2.8 && this.vista) await espera(0.02); this.vista = null; this.camaA = g.clone();
   }
   /** L'alçada del terreny o de l'aigua: la posa main.ts. */
   superficie: (x: number, z: number) => number = () => NaN;
   /** (1870) En deixar la Llavor, la primera guarda del joc: un punt arran de les muntanyes, i un pla de prop amb l'objectiu llarg. No cal amagar-se'n. */
   private async veuMuntanyes(P: Passada): Promise<void> {
     P.travessa(MUNTANYES); const b = this.bruna.pos.clone(), g = P.grup.position, t0 = this.t, d = new THREE.Vector3(g.x - b.x, 0, g.z - b.z).normalize();
-    const cap = async (s: number) => { const t = this.t; while (this.t - t < s && this.vista) { this.bruna.rumb = Math.atan2(g.x - b.x, g.z - b.z); this.vista.a.copy(g); await espera(0.02); } };
+    const cap = async (s: number) => { const t = this.t, v = this.vista; if (v) v.cada = () => { this.bruna.rumb = Math.atan2(g.x - b.x, g.z - b.z); v.a.copy(g); }; while (this.t - t < s && this.vista) await espera(0.02); };
     this.vista = this.despejat(b, [[-4.6, 1.7, 0.85], [-4.6, -1.7, 0.85], [-6, 2, 1], [-6, -2, 1]].map(([l, c, y]) => ({ pos: b.clone().addScaledVector(d, l).add(new THREE.Vector3(-d.z * c, y, d.x * c)), a: g.clone(), fov: 38 }))); void this.veus.diu('i-munt1');      // (de baix: la guarda és amunt, i més alta la càmera deixava l'Iri fora del quadre)
     await cap(2.6); if (this.vista) { this.vista = { pos: b.clone().addScaledVector(d, 1.2).setY(b.y + 3), a: g.clone(), fov: 2.4 }; await cap(4.6); }
     this.vista = null; void this.veus.diu('i-munt2'); this.rondaT = Math.max(this.rondaT, t0 + CADA);
@@ -285,7 +309,7 @@ export class Guio {
       }
       // (1814) a l'acte 2, pel camí de la presa: una altra, lluny, que creua el llac
       if ((this.fase === 'antena' || this.fase === 'goma') && !this.vist.has('passada2') && zona === 'fora' && this.veus.totCallat && !this.veus.triant.length && !this.vista && !this.negre && b.x > 90 && b.x < 250 && b.z > -75 && b.z < 20) {
-        this.vist.add('passada2'); P.travessa(); this.properaRonda(); void espera(7.5).then(async () => { while (this.veus.parlant && P.lluny) await espera(0.3); if (P.lluny) void this.veus.comenta('i-pas-lluny'); });      /* (1848) si no, tallava el que deia d'una fita del camí; i si quan calla ja ha passat, no diu res */ return;
+        this.vist.add('passada2'); P.travessa(); this.properaRonda(); this.guardaDiu = true; void espera(7.5).then(async () => { while (this.veus.parlant && P.lluny) await espera(0.3); this.guardaDiu = false; if (P.lluny) void this.veus.comenta('i-pas-lluny'); });      /* (1848) si no, tallava el que deia d'una fita del camí; i si quan calla ja ha passat, no diu res */ return;
       }
       if (this.vist.has('passada')) { this.pasRondes(dt, P, b, zona); return; }
       const porta = this.l.casa.portaCasa.mesh.position;
@@ -351,7 +375,7 @@ export class Guio {
   /** Una empremta del que ha fet: si canvia, ha avançat (una cosa nova tocada o vista, un objecte, una roda girada, una fase). */
   get fita(): string {
     const E = this.esc, A = this.ant, D = this.des, P = this.p3;
-    return [this.fase, this.sobre.size, this.vist.size, this.pas, this.aixeta, E.roda, E.comporta.carrer, E.comporta.horts, E.oberta, A.entra, A.purga, A.corrent, A.voltes, D.omple, D.obert, this.barca.muntada, P ? `${P.pas}${P.vist.size}${P.estirades}${P.ganxo}` : ''].join('|');
+    return [this.fase, this.sobre.size, this.vist.size - Object.keys(VIES).filter((x) => this.vist.has(x)).length, this.pas, this.aixeta, E.roda, E.comporta.carrer, E.comporta.horts, E.oberta, A.entra, A.purga, A.corrent, A.voltes, D.omple, D.obert, this.barca.muntada, P ? `${P.pas}${P.vist.size}${P.estirades}${P.ganxo}` : ''].join('|');
   }
   get aulaBuida(): boolean { return this.esc.aigua === 0; }
   /** Què toca fer ara (per a la prova automàtica). */
@@ -417,7 +441,7 @@ export class Guio {
     this.reobre = this.t + 14;
     // la casa
     if (this.vist.has('portaOberta')) { casa.portaCasa.mesh.rotation.y = -1.9; casa.portaCasa.solida(false); }
-    if (this.vist.has('trapa')) { casa.trapa.mesh.rotation.z = -1.75; casa.trapa.solida(false); }
+    if (this.vist.has('trapa')) { casa.trapa.mesh.rotation.z = -1.75; casa.obreTrapa(); }
     if (this.vist.has('armari')) { casa.armari.mesh.rotation.y = -1.7; casa.clau.posa(true); }
     if (this.vist.has('seca')) casa.ganxo.posa(false); if (this.vist.has('maleta')) this.vist.add('maleta-dins');
     if (this.vist.has('valvula')) { casa.valvula.posa(false); this.l.poble.gota.visible = false; }
@@ -497,10 +521,12 @@ export class Guio {
     const e = ESCALA, alTerrat = () => this.bruna.pos.y > e.dalt.y - 1;
     a('escalaPuja', 'puja', e.peu.clone().add(new THREE.Vector3(-0.3, 1.2, 0)), 'fora', () => !alTerrat() && this.bruna.estat === 'terra', () => this.bruna.puja(e, true), 1.6, [0.16, 2.15, 0.3], 0, V(e.peu.x - 0.3, e.peu.y + 2.28, e.peu.z));
     a('escalaBaixa', 'baixa', e.dalt.clone().add(new THREE.Vector3(0.7, 0.6, 0)), 'fora', () => alTerrat() && this.bruna.estat === 'terra', () => this.bruna.puja(e, false), 1.5, [0.45, 0.55, 0.3], 0, V(e.peu.x - 0.7, e.dalt.y + 0.5, e.peu.z));
-    const obreTrapa = () => { casa.trapa.solida(false); this.so.cop(160, 0.4, 0.5); };
+    const obreTrapa = () => { casa.obreTrapa(); this.so.cop(160, 0.4, 0.5); };
     const trapa = casa.trapa.mesh.position.clone().add(new THREE.Vector3(-0.75, 0, 0));
     a('trapa', 'trapa', trapa, 'fora', () => alTerrat() && !this.vist.has('trapa') && !this.aviat,      // (1609) només dalt: des de terra, al peu de l'escala, es quedava la E i l'Iri no hi pujava
       () => { obreTrapa(); this.veu('trapa', 'i-trapa'); }, 2.6, [0.85, 0.2, 1.8]);
+    // hi pot ser a sobre: primer en surt, al costat contrari de les frontisses, i l'aixeca per la vora
+    { const z = () => THREE.MathUtils.clamp(this.bruna.pos.z, CASA.z - 2.4, CASA.z); Object.assign(this.accions.at(-1)!, { lloc: () => V(CASA.x + 2.9, CASA.y + 3.25, z()), ma: () => V(CASA.x + 3.34, CASA.y + 3.32, z()) }); }
     // (1872) abans de saber què li falta a la nau, no hi entra: a dins tot parla de la vàlvula vella i del que n'ha dit la Vet
     a('trapaAviat', 'trapa', trapa, 'fora', () => alTerrat() && !this.vist.has('trapa') && this.aviat, () => void this.veus.comenta('i-trapa0'), 2.6, [0.85, 0.2, 1.8]);
     a('trapaDins', 'trapa', trapa.clone().add(new THREE.Vector3(0, -1.2, 0.3)), 'taller', () => !this.vist.has('trapa') && this.bruna.pos.y > CASA.y + 0.8, () => { obreTrapa(); this.vist.add('trapa'); }, 1.9, [0.8, 0.15, 1.75], 0, trapa);      // des de l'escala, prou amunt per arribar-hi
@@ -720,17 +746,18 @@ export class Guio {
   }
   /** Els trajectes llargs (nau–poble, poble–presa): una frase a mig camí, un sol cop cada una (1474). */
   /**
-   * (1793) Dues converses per ràdio, caminant o en bici pels trajectes llargs: de la presa al poble, del poble a la presa, o de la presa a la barca. Lluny de
+   * (1793) El guió del camí (VIES), caminant o en bici pels trajectes llargs: de la presa al poble, del poble a la presa, o de la presa a la barca. Lluny de
    * tot el que es toca, amb una estona de silenci abans (i entre l'una i l'altra, prou camí). L'ordre és sempre el mateix, sigui quin sigui el trajecte.
    */
-  private parlatT = 0; private viaT = -1e9;
+  private parlatT = 0; private viaT = -1e9; /** La guarda del llac ja passa, i l'Iri encara n'ha de dir alguna cosa. */ private guardaDiu = false;
   private pelViatge(b: THREE.Vector3) {
     if (this.veus.parlant || this.veus.triant.length) { this.parlatT = this.t; return; }
-    const F = this.fase, id = !this.vist.has('via1') ? 'via1' : !this.vist.has('via2') ? 'via2' : null;
-    if (!id || !this.radio || !(F === 'goma' || F === 'acte3' || F === 'porta' && this.vist.has('des-fet')) || this.barca.muntada || this.ombra || this.negre || this.finalT >= 0) return;
-    const lluny = (x: number, z: number, d: number) => Math.hypot(b.x - x, b.z - z) > d, va = this.bici.muntada ? Math.abs(this.bici.v) > 1 : Math.hypot(this.bruna.vel.x, this.bruna.vel.z) > 1;
-    if (!va || this.t - this.parlatT < 8 || this.t - this.viaT < 75 || !lluny(NAU.x, NAU.z, 40) || !lluny(POBLE.x, POBLE.z, 70) || !lluny(300, -215, 75)) return;
-    this.viaT = this.t; if (id === 'via1') this.veu(id, 'v-via1', 'i-via1', 'v-via2', 'i-via2', 'v-via3', 'i-via3'); else this.veu(id, 'i-via4', this.vist.has('tauler') || this.vist.has('rebut') ? 'v-via4' : 'v-via40', 'i-via5', 'v-via5', 'i-via6', 'v-via6');
+    const F = this.fase, bici = this.bici.muntada, g = { bici, llacPle: !this.des.obert && !this.vist.has('des-fet') };
+    if (!this.radio || !(F === 'goma' || F === 'acte3' || F === 'porta' && this.vist.has('des-fet')) || this.barca.muntada || this.guardaDiu || this.passada?.activa && !this.passada.lluny || this.ombra || this.negre || this.finalT >= 0) return;
+    const lluny = (x: number, z: number, d: number) => Math.hypot(b.x - x, b.z - z) > d, va = bici ? Math.abs(this.bici.v) > 1 : Math.hypot(this.bruna.vel.x, this.bruna.vel.z) > 1;
+    if (!va || this.t - this.parlatT < (bici ? SILENCI.bici : SILENCI.peu) || !lluny(NAU.x, NAU.z, 40) || !lluny(POBLE.x, POBLE.z, 70) || !lluny(300, -215, 75)) return;
+    const id = (F === 'goma' ? CAMI_GOMA : CAMI_DESGUAS).find((x) => !this.vist.has(x) && (VIES[x].si?.(g) ?? true)); if (!id) return;
+    this.viaT = this.parlatT = this.t; const V = VIES[id], l = V.l(this.vist); if (V.kessel) { this.vist.add(id); void this.avis(...l); } else this.veu(id, ...l);
   }
   private pelCami(b: THREE.Vector3, zona: Zona) {
     if (zona === 'fora' && !this.vista) this.pelViatge(b);
@@ -740,7 +767,7 @@ export class Guio {
     const torna = this.sobre.has('bona') || this.sobre.has('seca');
     if (entre && this.fase === 'poble' && !torna && !this.vist.has('cami1')) this.veu('cami1', 'i-cami1');
     else if (entre && this.fase === 'poble' && torna && !this.vist.has('cami2')) this.veu('cami2', 'i-cami2');
-    else if ((this.fase === 'antena' || this.fase === 'goma') && dP > 120 && b.x > 90 && Math.hypot(b.x - 300, b.z + 215) > 90 && !this.vist.has('cami3')) this.veu('cami3', 'i-cami3');
+    else if ((this.fase === 'antena' || this.fase === 'goma') && dP > 120 && b.x > 90 && Math.hypot(b.x - 300, b.z + 215) > 90 && !this.vist.has('cami3') && (!this.radio || this.t - this.parlatT > SILENCI.bici)) this.veu('cami3', 'i-cami3');
   }
   /** Amb la vàlvula del ganxo, la Llavor no engega a la primera: dues vegades tus i s'apaga, mentre l'aigua puja. */
   private tus() {
@@ -1108,7 +1135,7 @@ export class Guio {
     const { prop, espatlla, lluny } = this.plansAntena(b, llac, dr);
     this.vista = prop; this.parada = false; void this.gira(Math.atan2(llac.x, llac.z), 1.4); await this.veus.diu('v-seva', 'i-seva', 'v-que-hi-ha');
     // el full de la caseta, només si l'ha mirat; i la porta, perquè la placa de la barana es veu (no la porta, que és sota l'aigua)
-    this.vista = espatlla; if (this.vist.has('caseta')) await this.veus.diu('i-full', 'v-full', 'i-full2', 'v-preu'); else await this.veus.diu(this.barca.estat === 'cavallets' ? 'i-ple-dalt' : 'i-ple-dalt2');
+    this.vista = espatlla; if (this.vist.has('caseta')) await this.veus.diu('i-full', 'v-full', 'i-full2', 'v-preu'); else await this.veus.diu(this.barca.estat !== 'cavallets' ? 'i-ple-dalt2' : this.vist.has('puntual') ? 'i-ple-dalt1' : 'i-ple-dalt');
     this.vista = lluny; await this.veus.diu('i-quanta', 'v-silenci');
     this.vista = { pos: VEURE_PLACA.des, a: VEURE_PLACA.a }; await this.veus.diu('i-porta-llac', 'v-porta-llac', 'i-porta-llac2');
     this.vista = prop; await this.gira(radio, 1.1); this.bruna.allarga(caixa);
@@ -1158,11 +1185,10 @@ export class Guio {
     this.adeuMoto(dt, aLaNau);
     if (this.provaSegona && !aLaNau) this.provaSegona = false;      // (si torna amb la del ganxo i prou, la Vet li ho torna a preguntar)
     this.pasAvis(b);
-    // les fites del camí (1371): la primera vegada que hi passa, l'Iri en diu alguna cosa; a l'acte 3, quan hi torna, sonen els altaveus
-    if (zona === 'fora' && this.veus.totCallat && !this.vista && !this.intro && !this.ombra && this.finalT < 0) for (const f of FITES) {
-      const kessel = f.k && (this.fase === 'acte3' || this.fase === 'porta'), id = kessel ? 'k-' + f.id : f.id; if (this.radio && !kessel) continue;      // (1872: els altaveus, encara que la Vet la senti; des de l'antena la ràdio sempre hi és i no sonaven mai)
-      if (this.vist.has(id) || Math.hypot(b.x - f.on.x, b.z - f.on.z) > (kessel ? 22 : 8)) continue;
-      this.vist.add(id); if (kessel) void this.avis(f.k!); else if (!this.vist.has('k-' + f.id)) void this.veus.comenta(f.l); break;
+    // les fites del camí (1371): la primera vegada que hi passa, l'Iri en diu alguna cosa. Des de l'antena, amb la ràdio, el que se sent pel camí és a VIES
+    if (zona === 'fora' && !this.radio && this.veus.totCallat && !this.vista && !this.intro && !this.ombra && this.finalT < 0) for (const f of FITES) {
+      if (this.vist.has(f.id) || Math.hypot(b.x - f.on.x, b.z - f.on.z) > 8) continue;
+      this.vist.add(f.id); void this.veus.comenta(f.l); break;
     }
     if (zona !== 'fora') this.acabaTram('cami');
     if (zona === 'fora' && this.sobre.has('bona') && this.veus.totCallat && !this.passada?.activa && !this.presenta && !this.vist.has('parada') && this.fase === 'poble' && this.trams.casa !== undefined && this.vist.has('gota') && Math.hypot(b.x - POBLE.x, b.z - POBLE.z) < 17) { this.vist.add('parada'); void this.veus.diu('i-parada', 'i-parada2'); }

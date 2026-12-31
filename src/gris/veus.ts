@@ -52,6 +52,8 @@ export class Veus {
   private callaDes = -1e9; private eraComentari = false;
   private acabaDeCallar(ms: number): boolean { return tempsJoc() - this.callaDes < ms; }
   get tapaAccio(): boolean { return this.parlant ? !this.comentant_ : !this.eraComentari && this.acabaDeCallar(CALLA); }
+  /** Si fa `ms` que no parla ningú. */
+  callatFa(ms: number): boolean { return !this.parlant && !this.acabaDeCallar(ms); }
   get totCallat(): boolean { return !this.parlant && !this.acabaDeCallar(CALLA); }
   /** (1545) La E passa la línia, però no la que acaba de sortir: les E de més d'una acció (girar una manovella) no se salten el començament d'una conversa. */
   avanca(): boolean { if (!this.passa && !this.eraComentari && this.acabaDeCallar(250)) return true;      /* (entre frase i frase, la E no fa l'acció: la feia baixar de la bici) */

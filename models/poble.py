@@ -144,8 +144,8 @@ def escola():
         if not tr: f.b(gx + c, .39, gz + .12, .52, .035, .20, 'fusta_u', .01)
         else: p = f.p(gx + c - .10, .06, gz + .02); b(*p, .035, .50, .20, 'fusta_y', .01, gir=f.g, on=PROP, tomba=.2)
     for s in (-1, 1): p = f.p(gx + s * 1.62, 0, gz); x(p[0], p[2], .25, 1.6, 2.3, f.g)
-    # la porteria i la pilota
-    px, pz = -5.2, o + 8.5; g = F(*_uv(f, px, pz), f.g + .5, PROP)
+    # la porteria i la pilota, a la punta del pati i de cara al llarg (abans mirava la tanca, a 3 m). El poble.glb d'ara no s'ha tornat a coure: s'hi han mogut els vèrtexs
+    px, pz = -6.4, o + 8.2; g = F(*_uv(f, px, pz), f.g + math.pi / 2, PROP)
     for s in (-1, 1): tub([g.p(s * 1.5, Y0 - .1, 0), g.p(s * 1.5, 1.8, 0)], .045, 'p_crem', PROP, n=12); p = g.p(s * 1.5, 0, 0); x(p[0], p[2], .12, .12, 1.8)
     tub([g.p(-1.54, 1.8, 0), g.p(1.54, 1.8, 0)], .045, 'p_crem', PROP, n=12)
     for k in range(13): a = -1.5 + k * .25; tub([g.p(a, 1.78, .0), g.p(a, 1.0 + .06 * math.sin(k * 2), -.45), g.p(a, Y0 + .02, -.7 + .06 * math.sin(k))], .005, 'matalas', PROP, .2, 4)

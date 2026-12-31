@@ -79,7 +79,7 @@ export class Recordatori {
     if (this.qFi && tempsJoc() > this.qFi) { this.qFi = 0; document.getElementById('recordaQ')?.classList.remove('hi'); }
     if (fita !== this.fitaAra || !this.cels.has(cel)) { this.fitaAra = fita; this.cels.add(cel); this.quiet = 0; return; }
     if (F.ocupat() || this.veus.parlant || this.veus.triant.length) return;
-    this.quiet += dt; if (this.quiet < this.espera) return;
+    this.quiet += dt; if (this.quiet < this.espera || !this.veus.callatFa(8000)) return;      // (que no s'enganxi al que s'acaba de dir pel camí)
     const acte = F.acte(), o = F.objectiu(); if (!acte || !o?.on || Math.hypot(o.on.x - p.x, o.on.z - p.z) < (F.lluny?.() ?? LLUNY)) return;
     const grup = o.text === 'bici' ? BICI[acte] : Object.keys(GRUPS).find((g) => GRUPS[g].includes(o.text)); if (!grup) return;
     if ([...this.dits].filter((d) => d.startsWith(`rc-${acte}-`) || GRUPS_ACTE[acte]?.some((g) => d.startsWith(`rc-${g}-`))).length >= PER_ACTE) return;
