@@ -333,8 +333,9 @@ def llums():
 
 def llocs():
     q = lambda m: [round(float(x), 5) for f in (B @ m).transposed() for x in f]; p = lambda v: [round(float(a + b), 4) for a, b in zip(v, ORIGEN)]
+    # mans i peus: primer l'esquerre, que mirant cap al parabrisa (-z) és a -u
     d = {'pantalles': [{'m': q(F(u, v + .012) @ T(0, 0, .0135)), 'w': w + .006, 'h': h + .006} for u, v, w, h in PANTALLES], 'llumets': [q(F(u, v)) for u, v in LLUMETS], 'llum': [*p((0, ALT - .008, LL[0])), LL[1], LL[2]],
-         'seient': p((-SX, SEIENT[0], SEIENT[1])), 'mans': [p((-SX + s * MA[0], MA[1] + .005, MA[2])) for s in (1, -1)], 'peus': [p((-SX + s * PE[0], PE[1], PE[2] + .02)) for s in (1, -1)]}
+         'seient': p((-SX, SEIENT[0], SEIENT[1])), 'mans': [p((-SX + s * MA[0], MA[1] + .005, MA[2])) for s in (-1, 1)], 'peus': [p((-SX + s * PE[0], PE[1], PE[2] + .02)) for s in (-1, 1)]}
     json.dump(d, open(os.path.join(C.AQUI, '..', 'src', 'gris', 'cisterna', 'cabina6.json'), 'w')); print('LLOCS', flush=True)
 
 
