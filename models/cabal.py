@@ -108,12 +108,6 @@ def diposits_extres():
     rev((0, 1.7, .2), [(.12, 0), (.12, .2), (.05, .25), (.05, .5)], 'ferro', on, 'y', 12); anell((0, 2.12, .2), .22, .27, .045, 'ferro', on, 'y', 20); [caixa((0, 2.14, .2), (.48, .03, .04), 'ferro', on, R(k * PI / 3, 'y')) for k in range(3)]; caixa((0, .3, .15), (.7, .6, .5), 'formigo', on, bis=.04)
     for n_, t, m in (('n_aqua', txt('aqua'), 'p_aqua'), ('n_ferrum', txt('ferrum'), 'p_ferrum'), ('n_terra2', txt('terra2'), 'p_terra2'), ('n_lessa', txt('lessa'), 'p_lessa')):
         on = peca('petit', n_); caixa((0, 0, .15), (3.5, 1.1, .05), 'blanc' if n_ != 'n_lessa' else 'llis', on, bis=.012); [caixa((s * 1.3, 0, .04), (.1, 1.2, .2), 'ferro', on, bis=.01) for s in (-1, 1)]; lletra(t, (0, .03, .178), .8, 'negre' if n_ != 'n_lessa' else 'blanc', on); [hexa((sx * 1.66, sy * .46, .17), .025, .02, 'ferro', on) for sx in (-1, 1) for sy in (-1, 1)]
-    on = peca('petit', 'guix'); rnd = random.Random(4); y = .55                       # les ratlles de guix: nivells i dates, petites
-    for k, d in enumerate(('3-IX', '20-IX', '8-X', '27-X', '14-XI', '2-XII', '12-XII', 'AVUI')):
-        en(T(0, y, .012) @ R(rnd.uniform(-.03, .03))); caixa((0, 0, 0), (.34 + rnd.uniform(-.05, .05), .012, .003), 'guix_', on, bis=.001)
-        if d != 'AVUI': lletra(d, (.32, .0, .0), .07, 'guix_', on)
-        else: caixa((.02, .035, 0), (.3, .01, .003), 'guix_', on, bis=.001); lletra('24-XII', (.34, .01, 0), .085, 'guix_', on)
-        en(None); y += .13 + .012 * k
 
 
 # ─── Edificis ────────────────────────────────────────────────────────────────
@@ -312,13 +306,13 @@ def main():
                 if copia: o = o.copy(); o.data = o.data.copy(); S.collection.objects.link(o)
                 o.data.transform(GB @ m @ GB.inverted())
         for i, k in enumerate(('aqua', 'ferrum', 'terra2', 'lessa')): [posa(k, T(i * 30, 0, 0) @ R(q * PI / 4, 'y'), True) for q in (-1, 1)]; posa(k, T(i * 30, 0, 0)); posa('n_' + k, T(i * 30, 5.2 if k != 'aqua' else 6.8, RD)); 
-        posa('escala', T(30, 0, 0) @ R(-.13, 'y') @ T(0, 0, RD + .2)); posa('nivell', T(60, 0, 0) @ R(-.3, 'y') @ T(0, 0, RD)); posa('sortida', T(90, 0, 0) @ R(-.25, 'y') @ T(0, 0, RD)); posa('guix', T(90, 0, 0) @ R(.2, 'y') @ T(0, 0, RD)); posa('duna', T(60, 0, 0) @ R(.3, 'y'))
+        posa('escala', T(30, 0, 0) @ R(-.13, 'y') @ T(0, 0, RD + .2)); posa('nivell', T(60, 0, 0) @ R(-.3, 'y') @ T(0, 0, RD)); posa('sortida', T(90, 0, 0) @ R(-.25, 'y') @ T(0, 0, RD)); posa('duna', T(60, 0, 0) @ R(.3, 'y'))
         for i, k in enumerate(('mur', 'mur_finestra', 'mur_clima')): posa(k, T(130 + i * 3.6, 0, 0))
         posa('vidre', T(133.6, 0, 0)); posa('porta', T(130, 0, .1)); posa('llum_porta', T(130, 0, .1)); posa('fris', T(133.6, 4.2, 0)); posa('mur_h', T(143, 0, 0)); posa('moll', T(152.4, 0, 0)); posa('num3', T(152.4, 9.7, .02)); posa('sirena', T(152.4, 11, 0)); posa('canto', T(128, 0, 0)); posa('penjador', T(133.6, 0, .1)); posa('visites', T(134.32, 1.2, .18)); posa('quadre', T(137.2, 0, .1)); posa('comporta', T(139.5, 0, .4)); posa('sostre', T(0, -50, 0))
         for i, k in enumerate(('num1', 'num2', 'num4', 'num5')): posa(k, T(0, -60, 0))
         x = 180; [posa(k, T(x + q * 4, 0, 0), True) for k, q in (('mur_canal', 0), ('mur_canal', 1))]; posa('mur_canal', T(x - 4, 0, 0)); posa('pont', T(x, 0, -3) @ R(PI / 2, 'y')); posa('tanca_pont', T(x + 5, 0, 3)); posa('barana', T(x - 5, 0, 4)); posa('cano', T(x - 6, 0, 1.6)); posa('colze', T(x - 8, 0, 1.6)); posa('toc', T(x - 6, 0, 1.6)); posa('bidons', T(x + 8, 0, 2)); posa('caixes', T(x + 11, 0, 2)); posa('tanca', T(x + 12, 0, 5)); posa('reixa', T(x + 14, 0, 0)); posa('pal', T(x + 2.5, 0, 4)); [posa('bombeta', T(x + 2.5, h, 4.22), True) for h in (3.35, 3.7, 4.05)]; posa('bombeta', T(0, -60, 0))
         posa('caseta', T(235, 0, 0) @ R(PI, 'y')); posa('ombra', T(250, 0, 0)); posa('bota', T(250.1, 0, .1)); posa('mascareta', T(251, 1.5, 0)); posa('duna_gran', T(262, 0, -5)); posa('torre', T(300, 0, 0)); posa('sostre_dip', T(330, -8, 0)); posa('portal', T(0, -200, -10)); posa('penya', T(0, -200, 0))
-        Z.imatges({'dips1': ((20, 3, 34), (16, 4.4, 8), 55), 'dips2': ((80, 3, 34), (76, 4.4, 8), 55), 'guix': ((93.6, 1.5, 13.6), (92, 1.1, 10.8), 45), 'edif': ((138, 3, 15), (141, 5, 0), 62), 'paret': ((135.4, 1.7, 4.6), (135.2, 1.6, 0), 60), 'camp': ((182, 3.6, 14), (182.5, 1.2, 0), 62), 'caseta': ((235.6, 1.8, 7.5), (234.6, 1.3, -.5), 55), 'ronda': ((251.6, 1.7, 4.4), (252.4, 1.2, 0), 55), 'torre': ((318, 5, 34), (305, 15, 0), 55), 'penya': ((60, -192, 330), (0, -160, 0), 60)}); return
+        Z.imatges({'dips1': ((20, 3, 34), (16, 4.4, 8), 55), 'dips2': ((80, 3, 34), (76, 4.4, 8), 55), 'edif': ((138, 3, 15), (141, 5, 0), 62), 'paret': ((135.4, 1.7, 4.6), (135.2, 1.6, 0), 60), 'camp': ((182, 3.6, 14), (182.5, 1.2, 0), 62), 'caseta': ((235.6, 1.8, 7.5), (234.6, 1.3, -.5), 55), 'ronda': ((251.6, 1.7, 4.4), (252.4, 1.2, 0), 55), 'torre': ((318, 5, 34), (305, 15, 0), 55), 'penya': ((60, -192, 330), (0, -160, 0), 60)}); return
     llocs = {}
     for a, d in ATLES.items():
         x = 0.

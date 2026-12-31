@@ -113,7 +113,7 @@ async function enganxaA(ganxo: THREE.Vector3, passa: (k: number) => void, so_: n
   await anima(0.28, passa); so.cop(so_, 0.12, 0.15); await espera(0.25); await anima(0.5, (k) => { iri.tiba.w = 1 - k; });
 }
 
-/** Les decisions de tot el joc (desa.ts), per ordre de pes: la Llavor, el que va sortir de la pila, la llibreta, la llançadora que va baixar, el pintor, Aqua, i l'escola. Tres com a molt, i a part, la dona dels nivells. */
+/** Les decisions de tot el joc (desa.ts), per ordre de pes: la Llavor, el que va sortir de la pila, la llibreta, la llançadora que va baixar, el pintor, Aqua, i l'escola. Tres com a molt, i a part, la dona de Lessa. */
 function recull(): Linia[][] {
   const r: Linia[][] = [], d = (x: Parameters<typeof decidit>[0]) => decidit(x) || Q.getAll('decisio').includes(x);
   r.push([d('coixa') ? 'ep-d-coixa' : 'ep-d-bona']);

@@ -80,6 +80,8 @@ const radio = new Radio(scene, e.radio), extractor = new Extractor(scene); let r
 const parlen = (f: () => Promise<void>): void => { radioDiu = true; void f().finally(() => { radioDiu = false; }); };
 const MICRO = V(-19.8, 24, 0.58), clic = () => so.cop(2400, 0.018, 0.22);
 /** (1873) La porta de fora baixa: «Tancada.», quan és a baix del tot. */
+/** El rètol «COTA 90» de la paret, al costat de la ràdio (sales.ts): l'Iri el mira quan en senten els números. */
+const COTA = V(-20.66, 25.3, 1.3);
 let tancant = false;
 /** (1886) Les mans, mentre fa girar una roda o mou una palanca, i els poms de les tres palanques dels comptadors, on són ara. */
 const mans = new Mans(), poms = s.palanques.map(() => V(0, 0, 0)), posaPoms = () => s.palanques.forEach((p, i) => p.localToWorld(poms[i].set(0, 0.39, 0)));
@@ -126,13 +128,13 @@ const accions: Accio[] = [
     despres(() => void (async () => { cine = 'taula'; await veus.diu('pr-planol', 'pr-planol-v', 'pr-planol-v2'); cine = 'mestra'; ensenyada = true; await veus.diu('pr-planol-mestra'); cine = 'taula'; await veus.diu('pr-planol2', 'pr-planol3'); cine = null; await veus.diu('pr-planol4', 'pr-planol5'); })().then(() => { mostrant = false; e.y = 2; e.ple = 1; e.desti = 12; return veus.diu('pr-cables', 'pr-cables2'); }), 900); }
   } })),
   { id: 'portaDalt', nom: () => 'prPuja', on: V(-6.45, 17.4, 1.3), ma: maneta(-6.36, -6.24, 17.53, 0.63), abast: 1.4, si: () => e.dalt < 0.5, fes: () => { if (e.planol) { e.dalt = 1; so.cop(700, 0.2, 0.3); } else C('pr-encara'); } },
-  // (1842) la ràdio de la guàrdia: la Kessel, i si es mou el dial, algú que diu el nivell de debò
+  // (1842) la ràdio de la guàrdia: la Kessel, i si es mou el dial, algú que diu on és l'aigua
   { id: 'radio', nom: () => (!e.radio ? 'prRadio' : e.radio === 1 && !fet.has('radio-veu') ? 'prDial' : 'prRadioTreu'), on: radio.on, abast: 1.3, si: () => !radio.busca && !radioDiu, fes: () => {
     if (!e.radio) { e.radio = fet.has('radio-veu') ? 2 : 1; so.cop(3000, 0.02, 0.25); if (e.radio === 1) un('radio', () => parlen(async () => { await espera(1.4); await veus.diu('pr-ra-k'); await espera(2.6); await veus.diu('pr-ra-k2'); await espera(0.7); await veus.diu('pr-ra-iri'); })); }
-    else if (e.radio === 1 && !fet.has('radio-veu')) { e.radio = 2; mans.agafa(bruna, () => radio.on, 1.8, true); fet.add('radio-veu'); if (DESA) decideix('radio-nivells'); so.to(1900, 420, 1.1, 0.02); parlen(async () => { await espera(0.9); so.to(500, 1300, 0.7, 0.012); await espera(1.9); await veus.diu('pr-ra-n', 'pr-ra-n2'); await espera(0.6); await veus.diu('pr-ra-iri2', 'pr-ra-vet', 'pr-ra-iri3'); }); }
+    else if (e.radio === 1 && !fet.has('radio-veu')) { e.radio = 2; mans.agafa(bruna, () => radio.on, 1.8, true); fet.add('radio-veu'); if (DESA) decideix('radio-nivells'); so.to(1900, 420, 1.1, 0.02); parlen(async () => { await espera(0.9); so.to(500, 1300, 0.7, 0.012); await espera(1.9); await veus.diu('pr-ra-n', 'pr-ra-n2'); await espera(0.6); bruna.atenta = COTA; await veus.diu('pr-ra-iri2'); await espera(0.5); bruna.atenta = null; await veus.diu('pr-ra-vet', 'pr-ra-iri3', 'pr-ra-vet2', 'pr-ra-iri4'); }); }
     else { e.radio = 0; so.cop(2600, 0.02, 0.25); }
   } },
-  // (1847) i s'hi pot parlar, un cop a cada emissora: la Kessel no escolta; la dona dels nivells contesta amb dos clics, i a Cabal se'n recorda (barri/main.ts)
+  // (1847) i s'hi pot parlar, un cop a cada emissora: la Kessel no escolta; la dona de Lessa contesta amb dos clics, i a Cabal se'n recorda (barri/main.ts)
   { id: 'micro', nom: () => 'prMicro', on: MICRO, abast: 1.3, si: () => !!e.radio && !radio.busca && !radioDiu && !fet.has('micro' + e.radio), fes: () => {
     const k = e.radio; fet.add('micro' + k); if (k === 2 && DESA) decideix('radio-resposta');
     let parla = true; mans.agafa(bruna, () => MICRO, 60, true, () => parla);      // (la mà, al botó mentre hi parla)

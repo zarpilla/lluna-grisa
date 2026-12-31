@@ -17,9 +17,29 @@ const ATLES: Record<string, string[]> = {
   vells: ['aqua', 'ferrum'], nous: ['terra2', 'lessa'],
   edificis: ['mur', 'mur_finestra', 'vidre', 'mur_clima', 'fris', 'canto', 'porta', 'llum_porta', 'mur_h', 'moll', 'num1', 'num2', 'num3', 'num4', 'num5', 'sostre', 'sirena'],
   camp: ['mur_canal', 'pont', 'tanca_pont', 'barana', 'cano', 'colze', 'toc', 'tanca', 'reixa', 'bidons', 'caixes', 'caseta'],
-  petit: ['escala', 'nivell', 'sortida', 'n_aqua', 'n_ferrum', 'n_terra2', 'n_lessa', 'guix', 'pal', 'bombeta', 'mascareta', 'penjador', 'visites', 'quadre', 'comporta'],
+  petit: ['escala', 'nivell', 'sortida', 'n_aqua', 'n_ferrum', 'n_terra2', 'n_lessa', 'pal', 'bombeta', 'mascareta', 'penjador', 'visites', 'quadre', 'comporta'],
   lluny: ['sostre_dip', 'torre', 'portal'], penya: ['penya', 'duna', 'duna_gran'],
 };
+
+/** Els traços de cada signe, en una casella d'1 × 1,6 (la y, cap avall): és lletra feta a mà. */
+const TRACOS: Record<string, number[][]> = {
+  2: [[0.05, 0.4, 0.2, 0.08, 0.55, 0, 0.88, 0.18, 0.9, 0.5, 0.6, 0.95, 0, 1.55, 0.98, 1.5]], 3: [[0.05, 0.15, 0.45, 0, 0.85, 0.2, 0.8, 0.55, 0.4, 0.75, 0.88, 0.95, 0.9, 1.35, 0.5, 1.6, 0.02, 1.42]],
+  7: [[0, 0.05, 0.95, 0, 0.35, 1.6], [0.2, 0.8, 0.85, 0.75]], 9: [[0.88, 0.5, 0.5, 0.82, 0.1, 0.55, 0.15, 0.18, 0.55, 0, 0.88, 0.25, 0.85, 0.9, 0.6, 1.6]], 0: [[0.5, 0, 0.1, 0.35, 0.05, 1.1, 0.4, 1.6, 0.85, 1.25, 0.9, 0.4, 0.45, 0]],
+  N: [[0.05, 1.6, 0.08, 0.02, 0.88, 1.58, 0.92, 0]], E: [[0.9, 0.02, 0.08, 0.05, 0.05, 1.58, 0.9, 1.55], [0.07, 0.8, 0.7, 0.76]], C: [[0.9, 0.25, 0.5, 0, 0.1, 0.5, 0.1, 1.15, 0.5, 1.6, 0.92, 1.35]], T: [[0, 0.04, 1, 0], [0.5, 0.03, 0.46, 1.6]], A: [[0, 1.6, 0.48, 0, 0.95, 1.58], [0.2, 1.02, 0.78, 1]],
+};
+/** Els números que la dona de Lessa escriu amb guix al dipòsit: on és l'aigua (els mateixos de la ràdio, `pr-ra-n`). A sota, els d'abans, que algú ha esborrat amb la mà. */
+function numerosDeGuix(): THREE.Mesh {
+  const c = document.createElement('canvas'); c.width = 1024; c.height = 768; const g = c.getContext('2d')!; let llavor = 5; const r = (): number => (llavor = (llavor * 16807) % 2147483647) / 2147483647 - 0.5; g.lineCap = g.lineJoin = 'round';
+  const escriu = (files: string[], x0: number, y0: number, w: number, alfa: number): void => { g.strokeStyle = `rgba(250,248,240,${alfa})`; files.forEach((t, f) => { let x = x0 + r() * 20; for (const s of t) { const O = TRACOS[s === 'O' ? '0' : s]; if (!O) { x += w * 0.6; continue; }
+    const dy = y0 + f * w * 2.15 + r() * w * 0.1; for (const p of O) { g.lineWidth = w * (0.2 + r() * 0.04); g.beginPath(); for (let i = 0; i < p.length; i += 2) g.lineTo(x + (p[i] + r() * 0.05) * w, dy + (p[i + 1] + r() * 0.05) * w); g.stroke(); } x += w * 1.32; } }); };
+  escriu(['32 N 7 E', 'COTA 90'], 130, 90, 90, 0.34);
+  for (let i = 0; i < 34; i++) { const y = 70 + i * 18; g.strokeStyle = `rgba(74,68,58,${0.1 + (r() + 0.5) * 0.09})`; g.lineWidth = 34; g.beginPath(); g.moveTo(90 + r() * 90, y + r() * 30); g.quadraticCurveTo(480, y - 40 + r() * 40, 900 + r() * 120, y + 20 + r() * 40); g.stroke(); }      // la mà que ho esborra
+  escriu(['32 N 7 E', 'COTA 90'], 70, 330, 104, 0.95);
+  g.globalCompositeOperation = 'destination-out'; for (let i = 0; i < 9000; i++) { g.fillStyle = `rgba(0,0,0,${0.3 + (r() + 0.5) * 0.6})`; g.fillRect((r() + 0.5) * 1024, (r() + 0.5) * 768, 2 + (r() + 0.5) * 3, 2 + (r() + 0.5) * 2); }      // el gra
+  const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8;
+  const geo = new THREE.PlaneGeometry(1.5, 1.125, 12, 1), p = geo.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, -(p.getX(i) ** 2) / (2 * R_DIP));      // corbat, com la paret
+  const o = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map, transparent: true, depthWrite: false, roughness: 1 })); o.receiveShadow = true; return o;
+}
 
 export class Acabat {
   readonly peces: Record<string, THREE.Mesh> = {}; visites!: THREE.Object3D; /** (1886) la roda de la comporta */ volant!: Volant; private grup = new THREE.Group(); private guarda!: THREE.Group;
@@ -55,7 +75,7 @@ export class Acabat {
     }
     P('sostre_dip', DIPOSITS.flatMap((d) => vuit(d))); P('escala', DIPOSITS.map((d, i) => aDip(d, 0.75 + i * 1.3, 0, 0.3))); P('nivell', DIPOSITS.map((d, i) => aDip(d, 2.5 + i * 0.9, 0, 0.18))); P('sortida', DIPOSITS.flatMap((d, i) => [aDip(d, 0.4 + i * 1.9), aDip(d, 3.7 + i * 1.1)]));
     P('duna', DIPOSITS.flatMap((d, i) => [a(d.x, 0, d.z, -1.57 + (i % 3) * 0.3), a(d.x, 0, d.z, 1.5 + (i % 4) * 0.25, V(1, 1.4, 1)), a(d.x, 0, d.z, 3.5 + (i % 5) * 0.3, V(1, 0.7, 1))]));
-    { const d = DIPOSITS.find((k) => k.x > 100 && k.barri === 'lessa')!; P('guix', [aDip(d, Math.atan2(LLOCS.guix.x - d.x, LLOCS.guix.z - d.z), 0, 0.02)]); }
+    { const d = DIPOSITS.find((k) => k.x > 100 && k.barri === 'lessa')!; const o = numerosDeGuix(); aDip(d, Math.atan2(LLOCS.guix.x - d.x, LLOCS.guix.z - d.z), 1.45, 0.05).decompose(o.position, o.quaternion, o.scale); this.grup.add(o); }
     // els edificis: parets de mòduls, cantoneres i sostre
     const nets = [LLOCS.mascareta, LLOCS.sirenes, LLOCS.comporta, ...Object.values(PORTES).map((p) => p.p)];      // on hi ha coses penjades, la paret és llisa
     const M: Record<string, THREE.Matrix4[]> = {}, m = (k: string, q: THREE.Matrix4) => (M[k] ??= []).push(q);

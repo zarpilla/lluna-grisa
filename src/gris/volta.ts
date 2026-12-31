@@ -266,7 +266,7 @@ export class Volta {
     await this.veus.diu('vo-r1'); await espera(1.5); await this.veus.diu('ep-z1', 'ep-z2'); await espera(0.8);
     // gira la roda: el raig fa figa tres cops i s'aprima fins que no en baixa gens
     this.so.to(90, 38, 5, 0.22); for (const [a, s] of [[0.5, 0.35], [1.1, 0.5], [0.35, 0.3], [0.9, 0.6], [0.45, 0.8], [0, 2.6]] as const) { const de = F.value as number; for (let t = 0; t < s; t += 0.03) { F.value = THREE.MathUtils.lerp(de, a, THREE.MathUtils.smoothstep(t / s, 0, 1)); await espera(0.03); } F.value = a; }
-    await espera(3); await this.veus.diu('ep-z3'); await espera(1.4); await this.veus.diu('ep-z3b'); await espera(2); await this.veus.diu('ep-z4', 'ep-z5'); await espera(1.4); await this.veus.diu('ep-z6', 'ep-z7'); await espera(3);
+    await espera(3); await this.veus.diu('ep-z3'); await espera(1.4); await this.veus.diu('ep-z3b', 'ep-z3c'); await espera(2); await this.veus.diu('ep-z4', 'ep-z5'); await espera(1.4); await this.veus.diu('ep-z6', 'ep-z7'); await espera(3);
     this.apagat = true;
   }
   private async descarrega() { this.l.raigForca.value = 1.25; await this.g.p3!.avis('vo-r1'); }

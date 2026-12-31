@@ -4,7 +4,7 @@
  * El joc canvia sol de l'una a l'altra quan una diu «ara tu». Mai no hi ha dues escenes per vigilar alhora.
  *   pròleg (l'Iri, a les fosques) · acte 1, buidar: el quadre, la comporta i el comptador (Vet), la reixa embussada i la purga (Iri)
  *   acte 2, no espera mai: la Guarda 2 descarrega, l'Iri tapa la reixa amb la banderola i la Vet corre a tancar la comporta; l'Iri bomba a mà; el nivell que diem
- *   acte 3, la trobada: una escena, sense res a fer · acte 4.1, el paper: el motiu de la sortida, al quadre; la guarda s'enlaira (i l'ombra dels nivells mira amunt)
+ *   acte 3, la trobada: una escena, sense res a fer · acte 4.1, el paper: el motiu de la sortida, al quadre; la guarda s'enlaira (i l'ombra d'existències mira amunt)
  * La carrega joc.ts amb ?hangar, amb el botó del final de la part 4 o amb un ?inici: cambra5 · embus5 · purga5 · cursa5 · bomba5 · trobada5 · paper5 (&ombra: com si la Vet hi hagués parlat).
  * Sense ?inici es desa sola (../desa.ts), com la terminal: si es recarrega a mitges d'una escena, es torna just abans. ?nou comença de zero.
  */
@@ -465,7 +465,7 @@ async function motiu(): Promise<void> {
   await espera(1.3); pintaQ(RH.motiu); so.to(330, 180, 0.7, 0.16); await espera(1.1); await L('ha-m6'); await espera(1.2); await L('ha-m7'); await espera(1.6); await L('ha-m8'); so.to(700, 880, 0.4, 0.12); pintaQ(RH.prova); await espera(0.8);
   await L('ha-m-i'); await surt();
 }
-/** Totes dues a dins; la guarda s'enlaira. Si la dona dels nivells li va donar la targeta (part 4, 1691), és a baix, amb el paper, i és l'única que mira amunt. */
+/** Totes dues a dins; la guarda s'enlaira. Si la dona de Lessa li va donar la targeta (part 4, 1691), és a baix, amb el paper, i és l'única que mira amunt. */
 async function surt(): Promise<void> {
   e.fase = 'surt'; negre = true; await espera(1.0);
   portaEsc = 0; vet.teletransporta(V(201.3, 0.05, 1.7)); iri.teletransporta(V(201.6, 0.05, 2.6)); banderolaMa.visible = false; iri.casc = null; vet.rumb = Math.atan2(0.3, 0.9); iri.rumb = vet.rumb + Math.PI;

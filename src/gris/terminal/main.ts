@@ -171,7 +171,7 @@ async function miraRoda(): Promise<void> {
   fet.add('roda'); ocupada = true; bruna.giraCapA(s.RODA, 3);
   cine = { pos: V(17.2, 1.9, 6.6), mira: V(20.3, 1.75, 1.2), fov: 50 }; await veus.diu('te-roda', 'te-roda2'); cine = null; saltaCam = true; ocupada = false;
 }
-// (1691) a la taula només hi ha la pinça: la targeta la té la dona dels nivells, que ja ha plegat, i la Vet la segueix pel barri (barri/main.ts)
+// (1691) a la taula només hi ha la pinça: la targeta la té la dona de Lessa, que ja ha plegat, i la Vet la segueix pel barri (barri/main.ts)
 a('pinca', () => 'tePinca', V(49.9, 1, 1.6), () => e.revisio && !e.pinca && !e.targeta && s.pinca.visible, () => { e.pinca = true; s.pinca.visible = false; C('te-pinca', e.nivells ? 'te-pinca-ella' : 'te-pinca-guix'); }, 1.4);
 
 // ================= Acte 1 · La ràdio, i els racons =================
@@ -235,16 +235,16 @@ const deFora = () => C('te-fora2');      // (1877) no diu que s'obrin des de for
 a('sirenes', () => 'teSirena', V(34.5, 1.45, 0.25), () => e.radio, () => { fet.add('fora-r'); C('te-fora'); }, 1.6);
 s.comportes.forEach((c, i) => a('comporta' + i, () => 'teComporta', c.roda.position, () => true, () => deFora(), 0.9));
 a('sortida', () => 'teComporta', s.sortida.roda.position, () => true, () => deFora(), 0.9);
-// comptadors: el registre, l'ombra dels nivells i el quadre de torns
+// comptadors: el registre, l'ombra d'existències i el quadre de torns
 const calma = () => { if (ara >= sup.calma) return false; C('te-calma'); return true; };      // (1895) acaba de passar el supervisor: abans no responien res
 a('registre', () => 'teRegistre', s.REGISTRE, () => e.radio && sup.t < 0, () => {
   if (e.regOk) { C('te-reg'); return; }
   if (calma()) return;
-  void (async () => { ocupada = clavada = true; // (1710) amb la fórmula de sempre va bé; si calla, contesta per ella l'ombra que apunta els nivells
+  void (async () => { ocupada = clavada = true; // (1710) amb la fórmula de sempre va bé; si calla, contesta per ella l'ombra d'existències
     await veus.diu('te-reg-q'); const r = await veus.tria('te-t-callar', 'te-t-registre', 'te-t-busco'); if (r === 'te-t-callar') { await espera(1.6); await veus.diu('te-reg-n', 'te-reg-n2'); } ocupada = false;
     if (r === 'te-t-busco' || !r) { supervisor(); return; } e.regOk = true; e.registre = true; await veus.diu('te-reg', 'te-reg-v'); })();
 }, 1.3);
-a('nivells', () => 'teOmbra', s.NIVELLS, () => e.radio && !e.nivells && !e.revisio && sup.t < 0, () => { e.nivells = true; void (async () => { ocupada = true; await veus.diu(DECISIO('marques') ? 'te-o-paper' : 'te-o-paper2'); await espera(0.5); await veus.diu('te-o1', 'te-o2', 'te-o3', 'te-o4'); ocupada = false; })(); }, 1.4);
+a('nivells', () => 'teOmbra', s.NIVELLS, () => e.radio && !e.nivells && !e.revisio && sup.t < 0, () => { e.nivells = true; void (async () => { ocupada = true; await veus.diu(DECISIO('radio-nivells') ? 'te-o-paper' : 'te-o-paper2'); await espera(0.5); await veus.diu('te-o1', 'te-o2', 'te-o3', 'te-o4'); ocupada = false; })(); }, 1.4);
 a('quadre', () => 'teQuadre', V(54.5, 1.3, 0.5), () => e.radio && !e.revisio && sup.t < 0, () => {
   if (!sabTot()) { C(e.sirena && e.aigua ? 'te-q-no2' : 'te-q-no'); return; }
   if (calma()) return;
@@ -260,7 +260,7 @@ a('quadre', () => 'teQuadre', V(54.5, 1.3, 0.5), () => e.radio && !e.revisio && 
     ocupada = true; await veus.diu('te-q-ok', 'te-q-ok2', 'te-q-ok3', 'te-q-ok4'); e.revisio = true; e.fase = 'revisio'; acabaTram('escolta'); bruna.allarga(MANS.quadre, 'paper'); await espera(MA); so.accio('paper'); pintaQuadre(); plega();
     crida(); await veus.diu('te-mg3', 'te-mg3-v'); ocupada = false; supervisor(true); })();      // (1792) la megafonia que busca la 41 ja és a la sala
 }, 1.8);
-/** (1691) Mentre la Vet signava, la dona dels nivells ha plegat: al banc ja no hi ha ningú. */
+/** (1691) Mentre la Vet signava, la dona de Lessa ha plegat: al banc ja no hi ha ningú. */
 function plega(): void { s.nivells.visible = s.paper.visible = false; }
 let plaquaQuadre = s.quadre;
 function pintaQuadre(): void { const p = plaquaQuadre.position.clone(); scene.remove(plaquaQuadre); plaquaQuadre = placa(scene, T.retols.terminal.tornsG3, p, 2.8, 1.2); }

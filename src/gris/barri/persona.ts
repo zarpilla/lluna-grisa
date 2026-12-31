@@ -1,5 +1,5 @@
 /**
- * La dona dels nivells (models/dona.py): un cos de Rocketbox amb moviments de captura (dreta, mira al voltant, camina, corre, ofereix una cosa, parla, escolta) i el fanalet
+ * La dona de Lessa (models/dona.py): un cos de Rocketbox amb moviments de captura (dreta, mira al voltant, camina, corre, ofereix una cosa, parla, escolta) i el fanalet
  * penjat de la mà dreta. A l'epíleg, les altres treballadores són el mateix model, vestides diferent (`altra`).
  */
 import * as THREE from 'three/webgpu';
@@ -27,7 +27,7 @@ function senseMotxilla(k: THREE.SkinnedMesh): THREE.BufferGeometry {
 export class Persona {
   readonly g = new THREE.Group(); mirada!: AlsUlls; parpelles: Parpelles; fanal = 1; /** quan està quieta: dreta, mirant o oferint alguna cosa */ gest: Clip = 'dreta';
   private mixer: THREE.AnimationMixer; private a = {} as Record<Clip, THREE.AnimationAction>; private vel = 0; private fanalK = 1; private mig = 0; private ma: THREE.Object3D; private llanterna: THREE.Object3D; private bola: THREE.Mesh; private llum = new THREE.PointLight(0xffd08a, 0, 9, 1.5); private bal = 0;
-  constructor(private m: Model, private o: { guix?: boolean; alt?: number; /** en lloc del fanalet, això a la mà (1706) */ ma?: THREE.Object3D; /** el to de la roba */ to?: string; /** una altra treballadora: abric, gorra i bufanda d'un altre color, i sense motxilla, que no es confongui amb la dona dels nivells */ altra?: boolean; /** l'escena: el llum del fanal hi va a part (ronda.ts) */ llum?: THREE.Object3D } = {}) {
+  constructor(private m: Model, private o: { guix?: boolean; alt?: number; /** en lloc del fanalet, això a la mà (1706) */ ma?: THREE.Object3D; /** el to de la roba */ to?: string; /** una altra treballadora: abric, gorra i bufanda d'un altre color, i sense motxilla, que no es confongui amb la dona de Lessa */ altra?: boolean; /** l'escena: el llum del fanal hi va a part (ronda.ts) */ llum?: THREE.Object3D } = {}) {
     const cos = clone(m.escena), T_ = m.tex, mc = new THREE.MeshStandardNodeMaterial({ map: T_.cos, normalMap: T_.cos_n, roughness: 0.93 }), mp = new THREE.MeshStandardNodeMaterial({ map: T_.cap, normalMap: T_.cap_n, roughness: 0.62 }), mh = new THREE.MeshStandardNodeMaterial({ map: T_.cabell, alphaTest: 0.4, side: THREE.DoubleSide, roughness: 0.75 });
     if (o.to) mc.color.set(o.to);
     if (o.altra) { // les peces, per la seva zona a la textura (models/dona.py): la bufanda i la gorra; l'abric és l'únic blau

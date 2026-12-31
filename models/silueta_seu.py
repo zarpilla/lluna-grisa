@@ -3,7 +3,7 @@ La làmina de les ombres assegudes (1840): qui escriu a les oficines de la presa
 persona de debò (la mateixa de silueta.py; Rocketbox, MIT), asseguda amb captura de moviment, i el braç que escriu, posat a mà.
 
     bash models/rocketbox.sh ; blender -b -P models/silueta_seu.py [-- --rapid]            public/trastos/silueta-seu.webp
-    blender -b -P models/silueta_seu.py -- --home     només les quatre files de dalt (de cara a la taula, l'oficina de la presa), amb un home; les de sota, la dona dels nivells, es queden
+    blender -b -P models/silueta_seu.py -- --home     només les quatre files de dalt (de cara a la taula, l'oficina de la presa), amb un home; les de sota, la dona de Lessa, es queden
 
 8 columnes i 8 files de 160 × 208 px (1,28 × 1,664 m, el terra a 4 cm de la vora de baix). Les quatre de dalt, gairebé de costat, amb la taula i auriculars; les quatre de
 baix, d'esquena i una mica girada, sense. A cada meitat: 0–15 escriu, 16–23 s'atura i aixeca el cap, 24–31 passa un full. El que és a prop del vidre surt més nítid.

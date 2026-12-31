@@ -1,5 +1,5 @@
 /**
- * El barri del personal de Cabal (tasca 1691): seguir la dona dels nivells, que té la targeta de l'hangar. La Vet la segueix per
+ * El barri del personal de Cabal (tasca 1691): seguir la dona de Lessa, que té la targeta de l'hangar. La Vet la segueix per
  * carrers estrets sense que la vegi; si la perd, les mans de guix de les parets hi porten. A la part 4 s'hi entra des de comptadors (terminal/main.ts,
  * surtFora), es desa a part (../desa.ts) i se'n surt a la tempesta de Cabal. Com a prova solta, ?barri, que no desa res; &part, en acabar passa a la
  * tempesta. ?gris, sense l'acabat; &tros=got|ronda|doble|fosc|pati comença més endavant.
@@ -152,7 +152,10 @@ async function alPati(): Promise<void> {
   const ella = () => pla.posa([B.clone().add(V(-0.75, 1.66, 0.6)), D.clone().setY(1.42)], [B.clone().add(V(-0.45, 1.64, 0.55)), D.clone().setY(1.46)], 8, 38), vet = () => pla.posa([B.clone().add(V(1.95, 1.65, -0.55)), B.clone().setY(1.54)], [B.clone().add(V(1.8, 1.64, -0.5)), B.clone().setY(1.55)], 8, 36); cara.position.copy(B).add(V(1.5, 2.2, -1.1)); cara.intensity = 5;
   const prop = () => pla.posa([D.clone().add(V(-2.3, 1.5, 0.75)), D.clone().setY(1.2)], [D.clone().add(V(-2.1, 1.49, 0.68)), D.clone().setY(1.22)], 12, 36);     // de cintura en amunt (1850); la màscara no se la treu mai: aquí fora no s'hi respira
   ella(); for (;;) { const t = await veus.tria('ba-t-41', 'ba-t-perdut', 'ba-t-germana'); if (t === 'ba-t-germana') break; await veus.diu('ba-d-no'); }
-  vet(); await veus.diu('ba-v1'); ella(); await espera(0.6); await veus.diu(dona.vegades >= 3 ? 'ba-d2b' : 'ba-d2'); vet(); await veus.diu('ba-v2'); prop(); await veus.diu('ba-d3', 'ba-d4', 'ba-d5'); if (decidit('radio-nivells')) { vet(); await veus.diu('ba-radio'); const clics = decidit('radio-resposta'); if (clics) await veus.diu('ba-radio-c'); prop(); await espera(0.5); await veus.diu('ba-radio2'); if (clics) { await espera(0.7); await veus.diu('ba-radio-c2'); } } vet(); await veus.diu('ba-v3'); prop(); await veus.diu('ba-d6');
+  vet(); await veus.diu('ba-v1'); ella(); await espera(0.6); await veus.diu(dona.vegades >= 3 ? 'ba-d2b' : 'ba-d2'); vet(); await veus.diu('ba-v2'); prop(); await veus.diu('ba-d3', 'ba-d4', 'ba-d5'); vet(); await veus.diu('ba-v3'); prop(); await veus.diu('ba-d6');
+  // la ràdio, si la van sentir a la presa; i la germana, que és per què li dona la targeta: fa mesos que demana que hi vagi algú
+  const clics = decidit('radio-resposta'); if (decidit('radio-nivells')) { vet(); await veus.diu('ba-radio'); if (clics) await veus.diu('ba-radio-c'); prop(); await espera(0.5); await veus.diu('ba-radio2'); }
+  vet(); await veus.diu('ba-v6'); prop(); await espera(0.6); await veus.diu('ba-d9'); if (clics) { await espera(0.5); await veus.diu('ba-radio-c2'); }
   pla.posa([B.clone().add(V(1.1, 1.75, 2.3)), B.clone().add(V(1.1, 1.15, 0))], [B.clone().add(V(1.1, 1.6, 2)), B.clone().add(V(1.1, 1.15, 0))], 7, 42); for (let i = 0; i < 90 && !camina(figura, B.clone().add(V(1.0, 0, 0)), 1.2, 0.03); i++) await espera(0.03); figura.mou(0.03, 0, -Math.PI / 2); cara.position.copy(B).add(V(0.7, 2.1, 2.2)); cara.intensity = 7; const desaTargeta = await donaTargeta(); await veus.diu('ba-v4', 'ba-d8');
   marxa.i = 0; e.fase = 'surt'; await espera(2.4);      // ella fa mitja volta i se'n va; la Vet se la mira
   cara.intensity = 0; desaTargeta(); bruna.atenta = null; pla.treu(); yaw = Math.PI; pitch = -0.08; e.ocupada = false;

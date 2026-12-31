@@ -1,6 +1,6 @@
 /**
  * (1842) La ràdio de la caseta de la guàrdia. Està sintonitzada a la de la Kessel, que demana novetats i es contesta sola; movent el dial, entre el soroll,
- * hi ha algú que diu el nivell de debò del llac: la dona dels nivells de Cabal (barri/main.ts). El model: models/caseta.py (`sintonia` i `agulla`, a part).
+ * hi ha algú que diu on és l'aigua, amb coordenades: la dona de Lessa, des de Cabal (barri/main.ts). El model: models/caseta.py (`sintonia` i `agulla`, a part).
  */
 import * as THREE from 'three/webgpu';
 import { vesteix } from '../portes';

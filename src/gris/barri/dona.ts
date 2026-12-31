@@ -1,5 +1,5 @@
 /**
- * La dona dels nivells, quan torna a casa (1691): camina pel seu camí, es gira de tant en tant i, si et veu, s'afanya i tira per un altre carrer. No et
+ * La dona de Lessa, quan torna a casa (1691): camina pel seu camí, es gira de tant en tant i, si et veu, s'afanya i tira per un altre carrer. No et
  * deixa mai enrere del tot: si no hi ets, s'espera a la cantonada següent (al final se sap per què). Sense pàgina ni gràfics: també la fa servir la prova.
  */
 import * as THREE from 'three/webgpu';

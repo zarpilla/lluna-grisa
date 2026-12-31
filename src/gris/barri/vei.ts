@@ -1,4 +1,4 @@
-/** El veí que es creua amb la dona dels nivells (models/vei.py): un home gran, amb granota, botes de goma i un fanalet com el d'ella. Es mou com la ronda (ronda.ts). */
+/** El veí que es creua amb la dona de Lessa (models/vei.py): un home gran, amb granota, botes de goma i un fanalet com el d'ella. Es mou com la ronda (ronda.ts). */
 import * as THREE from 'three/webgpu';
 import { carregaGlb } from '../glb';
 import { textures } from '../textures';

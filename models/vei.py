@@ -1,5 +1,5 @@
 """
-El veí que es creua amb la dona dels nivells al barri de Cabal (src/gris/barri/vei.ts, tasca 1691): Gardener_Male_01, de Microsoft Rocketbox (MIT), amb la granota
+El veí que es creua amb la dona de Lessa al barri de Cabal (src/gris/barri/vei.ts, tasca 1691): Gardener_Male_01, de Microsoft Rocketbox (MIT), amb la granota
 tenyida de gris, les botes de goma negres i els guants de cuir. Els moviments, de captura (Rocketbox, d'home), amb el braç dret endavant, que duu el fanalet
 (el de models/dona.py: el posa el joc).
 

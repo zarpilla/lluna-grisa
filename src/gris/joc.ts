@@ -6,7 +6,7 @@
  *   ?terminal, o un ?inici= de la terminal (cabal, serveis, escolta, torna4, signa, canal4, moll3)   la part 4, la de la Vet (terminal/main.ts)
  *   ?hangar, o un ?inici= de l'hangar (cambra5, purga5, cursa5, trobada5)   la part 5, totes dues (hangar/main.ts)
  *   ?vestit, o ?vestit=nit        Nimbus per fora, el vol amb el vestit (nimbus/main.ts), com a prova: no desa res; amb &part, torna a la cisterna
- *   ?barri      el barri del personal de Cabal (barri/main.ts): seguir la dona dels nivells, que té la targeta. Com a prova, no desa res; &tros=got|ronda|doble|fosc|pati. Amb &part,
+ *   ?barri      el barri del personal de Cabal (barri/main.ts): seguir la dona de Lessa, que té la targeta. Com a prova, no desa res; &tros=got|ronda|doble|fosc|pati. Amb &part,
  *                                 en acabar passa a la tempesta de Cabal; a la partida, hi entra des de la terminal i es desa
  *   ?cabalfora, o =vent, o =tempesta   Cabal per fora, el camp de dipòsits (cabal/main.ts), com a prova: no desa res. Amb &part, en acabar cada
  *                                 travessa torna a la terminal (?inici=); a la partida, hi entra des de la terminal i es desa

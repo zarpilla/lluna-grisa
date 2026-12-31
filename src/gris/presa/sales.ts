@@ -73,7 +73,7 @@ function rotul(scene: THREE.Object3D, text: string, p: THREE.Vector3, w: number,
 }
 
 /** La gent de la Kessel no es veu mai: només una ombra desenfocada. Dreta o asseguda. */
-/** `home`: un dels homes de models/silueta.py; si no, la dona. Asseguda, de cara a la taula és un home, i d'esquena, la dona dels nivells de Cabal (models/silueta_seu.py). */
+/** `home`: un dels homes de models/silueta.py; si no, la dona. Asseguda, de cara a la taula és un home, i d'esquena, la dona de Lessa, la de Cabal (models/silueta_seu.py). */
 export function ombra(scene: THREE.Object3D, seu: boolean, esquena = false, home?: 'a' | 'b' | 'mira'): THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicNodeMaterial> {
   if (typeof window !== 'undefined') return seu ? ombraSeu(scene, esquena) : ombraDreta(scene, home);
   const c = document.createElement('canvas'); c.width = 256; c.height = 384; const g = c.getContext('2d')!; g.filter = 'blur(9px)'; g.fillStyle = '#000';

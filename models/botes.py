@@ -1,5 +1,5 @@
 """
-Botes de feina de cordons (1850), per a qui porti l'esquelet de Rocketbox: la dona dels nivells (dona.py). Es fan sobre el peu
+Botes de feina de cordons (1850), per a qui porti l'esquelet de Rocketbox: la dona de Lessa (dona.py). Es fan sobre el peu
 tal com es posa a terra quan està dret (`PEUS`: les matrius de 'L' i 'R', i on és la punta, 'Lt' i 'Rt') i es tornen a la postura del model (`REST`).
 """
 import math

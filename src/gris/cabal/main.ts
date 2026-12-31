@@ -47,7 +47,7 @@ await vetReal.inicia(bruna, { solDir: uniform(V(-60, 90, 50).normalize()), solCo
 const ulleres = new Ulleres(); await ulleres.inicia(bruna.grup);
 /** On són les tres coses, des del centre de la pila: punt, normal i gir (els punts, del registre de models/torre.py). */
 const COSES_PILA: [string, [number, number, number], [number, number, number], number][] = [['cullera', [-4.242, 0.595, 4.932], [-0.459, 0.767, 0.448], 0.6], ['sabata', [-4.65, 0.529, 4.65], [-0.388, 0.877, 0.284], -0.5], ['pissarra', [-4.932, 0.455, 4.242], [-0.524, 0.835, 0.168], -0.8]];
-/** (1694) L'emissora de la dona dels nivells, sota el banc de la caseta, i el pilot, que s'encén en prémer el micròfon (models/troballes.py). */
+/** (1694) L'emissora de la dona de Lessa, sota el banc de la caseta, i el pilot, que s'encén en prémer el micròfon (models/troballes.py). */
 const EMISSORA = LLOCS.caseta.clone().add(V(-1.72, 0, 1.9)), pilot = new THREE.Mesh(new THREE.SphereGeometry(0.006, 12, 8), new THREE.MeshStandardNodeMaterial({ color: 0x3a0d08, emissive: 0xff3018, emissiveIntensity: 0, roughness: 0.3 }));
 /** La torre de pujada, amb la llançadora que se'n va, i la pila dels filtres (models/torre.py) amb les tres coses (models/coses.py) al peu del rastre. */
 const pujada = art ? new Enlairament(scene, so) : null, pla = new Pla(), coses: Record<string, THREE.Object3D> = {};
@@ -88,7 +88,7 @@ CANONADES.forEach((c, i) => a('canonada' + i, 'cfCanonada', c.toc, () => e.fase 
 a('comporta', 'cfComporta', LLOCS.comporta, () => e.fase === 'vent' && !e.com, () => void giraComporta(), 1.7, MANS.comporta);
 a('comporta2', 'cfComportaE', LLOCS.comporta, () => e.fase === 'vent' && e.com, () => C('cf-co1', 'cf-co-r'), 1.7, MANS.comporta);      // (oberta, ja no es gira més; però s'hi pot tornar a escoltar)
 a('pila', 'cfPila', LLOCS.pilaToc, () => e.fase !== 'calma' && !fet.has('pila'), () => un('pila', () => void laPila()), 3.2);
-a('guix', 'cfGuix', LLOCS.guix, () => e.fase !== 'tempesta', () => C('cf-gx'), 2); a('espera', 'cfEspera', LLOCS.caseta.clone().add(V(0, 1.4, -3.2)), () => true, () => C('cf-es'), 1.7); a('caseta', 'cfCaseta', LLOCS.galleda, () => true, () => C('cf-cs'), 1.6); a('micro', 'cfMicro', LLOCS.caseta.clone().add(V(-1.6, 0.5, 1.8)), () => true, () => void elMicro(), 1.7, EMISSORA.clone().add(V(0.175, 0.24, -0.1)));
+a('guix', 'cfGuix', LLOCS.guix, () => e.fase !== 'tempesta', () => C(decidit('radio-nivells') ? 'cf-gx-r' : 'cf-gx'), 2); a('espera', 'cfEspera', LLOCS.caseta.clone().add(V(0, 1.4, -3.2)), () => true, () => C('cf-es'), 1.7); a('caseta', 'cfCaseta', LLOCS.galleda, () => true, () => C('cf-cs'), 1.6); a('micro', 'cfMicro', LLOCS.caseta.clone().add(V(-1.6, 0.5, 1.8)), () => true, () => void elMicro(), 1.7, EMISSORA.clone().add(V(0.175, 0.24, -0.1)));
 a('guarda4', 'cfGuarda', LLOCS.guarda4.clone().add(V(0, 1, 3.4)), () => true, () => C('cf-g4r', 'cf-g4'), 2.4);
 a('cobert', 'cfCobert', PORTES.cobert.p.clone().setY(1), () => e.fase === 'tempesta', () => void acaba(), 2);
 for (const [n, p] of Object.entries(PONTS) as [Pont, { x: number; z: number }][]) for (const s of [-1, 1]) a('pont-' + n + s, 'cfPont', V(p.x + s * 5, 1, p.z), () => tancats[n], () => C('cf-pont'), 2.6);
@@ -140,7 +140,7 @@ async function laPila(): Promise<void> {
   mirant = o ? -1 : 0; pla.posa([a_(1.35, 1.52, 0.5), a_(0.05, 1.27, 0)], [a_(1.2, 1.52, 0.42), a_(0.05, 1.3, 0)], 7, 38); await mira(o ? 1.4 : 0.3); await veus.diu('cf-pi2'); mirant = 0; await mira(0.7); await veus.diu('cf-pi3');
   if (o) { mirant = -1; await mira(0.9); o.visible = false; aLesMans = null; } mirant = 0; pla.treu(); e.ocupada = false;
 }
-/** (1694) El micròfon de sota el termos: qui ha sentit la ràdio de la presa ho lliga; qui ja ha parlat amb la dona dels nivells (a la tempesta), també. Si l'Iri li va contestar, dos clics. */
+/** (1694) El micròfon de sota el termos: qui ha sentit la ràdio de la presa ho lliga; qui ja ha parlat amb la dona de Lessa (a la tempesta), també. Si l'Iri li va contestar, dos clics. */
 async function elMicro(): Promise<void> {
   const nou = !fet.has('micro'), sent = decidit('radio-nivells'), parlada = e.fase === 'tempesta', prem = (s: boolean) => { so.cop(2400, 0.018, 0.22); (pilot.material as THREE.MeshStandardNodeMaterial).emissiveIntensity = s ? 6 : 0; };
   fet.add('micro'); e.ocupada = true;

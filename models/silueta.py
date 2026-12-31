@@ -1,5 +1,5 @@
 """
-La làmina de siluetes de les finestres il·luminades (src/gris/finestra.ts, 1699): una persona de debò (el cos i el cap de la dona dels nivells, Rocketbox, MIT)
+La làmina de siluetes de les finestres il·luminades (src/gris/finestra.ts, 1699): una persona de debò (el cos i el cap de la dona de Lessa, Rocketbox, MIT)
 amb moviments de captura, en blanc sobre negre i una mica desenfocada, que és com es veu algú darrere d'un vidre glaçat.
 
     bash models/rocketbox.sh ; blender -b -P models/silueta.py            public/trastos/silueta.webp

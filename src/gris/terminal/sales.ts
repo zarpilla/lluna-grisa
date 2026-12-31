@@ -159,7 +159,7 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
   // el quadre de torns, i el vidre del cap de torn
   cx(53, 56, 1.0, 2.4, 0.02, 0.12, '#e6dfcd', false); const quadre = placa(scene, T.retols.terminal.torns, V(54.5, 1.7, 0.13), 2.8, 1.2);
   finestraGent(scene, V(58.2, 1.35, 0.02), 1.8, 1.4, { peus: -1.35, marc: 'marcTorn', home: 'b', alt: 1.06, terra: 0, recorregut: 0.4 });
-  // l'ombra dels nivells: asseguda d'esquena, a la taula del costat de la paret de la càmera
+  // l'ombra d'existències: asseguda d'esquena, a la taula del costat de la paret de la càmera
   cx(43, 45.4, 0, 0.8, 4.6, 5.6, FUSTA); const nivells = ombra(scene, true, true); nivells.position.set(44.2, 0.79, 4.45); nivells.rotation.y = Math.PI;
   const paper = peca(scene, new THREE.BoxGeometry(0.4, 0.02, 0.3), '#e6dfcd', V(44.2, 0.82, 5.0)); const NIVELLS = V(44.2, 1, 4.0);
 

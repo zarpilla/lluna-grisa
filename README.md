@@ -326,7 +326,7 @@ per a l'Iri (unes caixes a part, a x = 200). El joc canvia sol de l'una a l'altr
 i la purga des de dins. La cursa: la Guarda 2 descarrega, l'Iri tapa la reixa amb la banderola (mantenir E) i la Vet corre fins a la comporta abans que
 es tanqui la porta del canal (11 s; si no, la volta llarga). L'aigua de la cambra no puja mentre parlen. Després, la trobada: una escena sense res a fer
 (l'escotilla s'obre, primer pla des de dins, sense música fins que l'Iri és a la passarel·la). I el paper: al quadre del moll, el motiu de la sortida
-(tres respostes; la bona és el que va fer la 6 en sortir de Nimbus: prova de vol), i la guarda s'enlaira; si la Vet va parlar amb l'ombra dels nivells a la part 4 (`desa.ts`,
+(tres respostes; la bona és el que va fer la 6 en sortir de Nimbus: prova de vol), i la guarda s'enlaira; si la Vet va parlar amb l'ombra d'existències a la part 4 (`desa.ts`,
 `marcaOmbra`), és a baix i mira amunt. S'hi arriba amb el botó del final de la part 4; `?inici=` `cambra5`, `purga5`, `cursa5`, `trobada5` o `paper5`
 (`&ombra`: com si hi hagués parlat) comença més endavant. Sense `?inici` es desa sola (`desa.ts`, `lluna-grisa-hangar`): si es recarrega a mitges
 d'una escena, es torna just abans (la cursa, amb la porta oberta fins que la Vet arrenca). Al final, el botó «Continua: el vol» posa la zona `vol`.
@@ -365,8 +365,8 @@ de les guardes) i `src/gris/terminal/main.ts`. S'hi arriba amb el botó «Contin
 - **La ràdio als racons:** al lavabo, la primera conversa amb l'Iri. Després, al lavabo i al canal, «Parlar amb l'Iri» li pregunta què ha sentit.
 - **Escoltar:** les sirenes del passadís (cada moll, el seu to; l'Iri diu si l'ha sentida a sobre, darrere d'una paret o lluny), les
   comportes del canal (primer la sortida al comptador tancada; si no, el comptador ho nota) i el registre de precintes de comptadors.
-- **La revisió:** amb les tres coses, el quadre de torns (dues preguntes del cap de torn), i la targeta i la pinça al taller. L'ombra dels
-  nivells, a comptadors, és opcional.
+- **La revisió:** amb les tres coses, el quadre de torns (dues preguntes del cap de torn), i la targeta i la pinça al taller. L'ombra
+  d'existències, a comptadors, és opcional.
 - **El moll 3:** la targeta obre l'hangar; picar a l'escotilla de la Guarda 3 acaba la part.
 - `window.__terminal` serveix per jugar-la des de la consola. Amb un bot dura uns 3 minuts i mig.
 - **L'acabat** (tasca 1413): `models/terminal.py`, com el de la cisterna (amb els seus materials, i una paret de Cabal més vella i humida),
@@ -431,7 +431,7 @@ Les set sales de dins de la presa, a la mateixa pàgina que la vall però en una
 a l'altra recarrega la pàgina, i `lluna-grisa-zona`, a `desa.ts`, recorda on és el jugador perquè un F5 hi torni; `presa.html` només hi redirigeix): `src/gris/presa/sales.ts` (les parets i les peces) i
 `src/gris/presa/main.ts` (els trencaclosques, les càmeres i la gent). Amb `?presa` s'hi entra, i s'hi pot començar a qualsevol sala amb `?inici=` `resclosa`, `bombes`,
 `gabia`, `tunel`, `comptadors`, `menjador`, `oficines` o `caseta`. La gent de la Kessel no es veu mai: són ombres (`ombra()`) i veus. Les ombres són homes
-(làmines de `models/silueta.py` i `silueta_seu.py`), tret de la dona dels nivells de Cabal, que és un personatge.
+(làmines de `models/silueta.py` i `silueta_seu.py`), tret de la dona de Lessa de Cabal, que és un personatge.
 
 S'hi arriba des de la vall: quan s'acaba l'acte 2, l'Iri obre el desguàs de dalt de la presa (`src/gris/desguas.ts`), el llac baixa a 2,15 m i la porta
 de sota porta a la presa. `index.html?inici=desguas` comença dalt de la presa i `?inici=porta`, amb el llac ja buit. La comporta no s'obre fins
