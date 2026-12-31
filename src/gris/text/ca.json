@@ -324,8 +324,8 @@
       "", "Gràcies per jugar."],
     "continuaVall": "La vall",
     "proleg": { "carrega": "Acostant la lluna…", "ajuda": "Ratolí: pilotar · <b>W</b>: gas", "salta": "<kbd>Retorn</kbd>Saltar el pròleg", "saltaMenu": "Salta el pròleg" },
-    "parts": { "inici": ["Lluna Grisa", "Una història de Vesper"], "cisterna": ["La Cantimplora", "la Vet"], "nimbusFora": ["Nimbus, per fora", "la Vet"], "negada": ["La vall negada", "l'Iri"], "terminal": ["La terminal", "la Vet"], "cabal": ["El camp de dipòsits", "la Vet"], "barri": ["El barri del personal", "la Vet"], "hangar": ["L'hangar", "totes dues"], "vol": ["El vol", "totes dues"], "epileg": ["La Cantimplora", "totes dues"], "vall": ["La vall", ""], "presa": ["La presa", "l'Iri"], "surt": ["", ""] },
-    "actes": { "nau": ["La nau i el poble", "l'Iri"], "antena": ["L'antena i l'escola", "l'Iri"], "desguas": ["El desguàs", "l'Iri"], "fugida": ["La fugida", "l'Iri"] },
+    "parts": { "inici": ["Lluna Grisa", "Una història de Vesper"], "cisterna": ["La Cantimplora", "Vet"], "nimbusFora": ["Nimbus, per fora", "Vet"], "negada": ["La vall negada", "Iri"], "terminal": ["La terminal", "Vet"], "cabal": ["El camp de dipòsits", "Vet"], "barri": ["El barri del personal", "Vet"], "hangar": ["L'hangar", "Iri i Vet"], "vol": ["El vol", "Iri i Vet"], "epileg": ["La tornada", "Iri i Vet"], "vall": ["La vall", ""], "presa": ["La presa", "Iri"], "surt": ["", ""] },
+    "actes": { "nau": ["La nau i el poble", "Iri"], "antena": ["L'antena i l'escola", "Iri"], "desguas": ["El desguàs", "Iri"], "fugida": ["La fugida", "Iri"] },
     "temps": { "titol": "El temps de cada tros", "parts": { "vall": "La vall", "cisterna": "La Cantimplora", "negada": "La vall negada", "terminal": "La terminal", "hangar": "L'hangar", "vol": "El vol", "epileg": "La tornada" }, "presa": "Dins de la presa", "vol": "De Cabal fins al raig", "epileg": "Del túnel a la finestra" },
     "recordaQ": "una pista",
     "avisos": {
