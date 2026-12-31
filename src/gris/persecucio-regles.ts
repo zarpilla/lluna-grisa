@@ -8,7 +8,7 @@
 export type EstatP = 'espera' | 've' | 'segueix' | 'busca' | 'escorta' | 'marxa' | 'fi';
 export type FetP = 'veu' | 'perd' | 'retroba' | 'confirma' | 'vista' | 'plega';
 export interface P2 { x: number; z: number }
-export interface Presa extends P2 { vx: number; vz: number; /** a la moto (si no, a peu) */ moto: boolean; /** hi ha una paret entre la guarda i ella */ tapada: boolean; /** és dins d'un banc de boira */ boira: boolean; /** hi ha cases a prop: si la perd aquí, plega abans */ poble: boolean }
+export interface Presa extends P2 { vx: number; vz: number; /** a la moto (si no, a peu) */ moto: boolean; /** hi ha una paret entre la guarda i ella */ tapada: boolean; /** és dins d'un banc de boira */ boira: boolean; /** hi ha cases a prop: si la perd aquí, plega abans */ poble: boolean; /** encara és dalt de la presa */ dalt?: boolean }
 /** El radi del llum a terra (m); quant s'embala; quants segons de llum calen per confirmar la moto, o per veure que hi ha algú; i quant triga a oblidar-ho. */
 export const RADI = 6.5, LLUM = { max: 18.5, accel: 4, tira: 1.4, avanca: 0 }, CONFIRMA = { moto: 4, peu: 2.4 }, OBLIDA = 0.9;
 /** Quant triga a perdre-la sense veure-la, a tornar-la a veure amb el llum a sobre, i a plegar quan la busca entre les cases (s). */
@@ -34,6 +34,7 @@ export class Regles {
     }
     const dins = veu && d < RADI; this.toca = dins;
     this.primera += dt; this.conf = dins ? this.conf + dt * (this.primera < 5 ? 0.6 : 1) / (p.moto ? CONFIRMA.moto : CONFIRMA.peu) : Math.max(0, this.conf - dt * OBLIDA / CONFIRMA.moto);
+    if (p.dalt && p.moto) this.conf = Math.min(this.conf, 0.9);      // (1946) dalt de la presa no la confirma: la moto tornaria a la caseta, que és allà mateix, i no hi ha riba on saltar
     if (this.conf >= 1) { this.conf = 1; this.vegades++; if (p.moto) { this.estat = 'escorta'; this.t = 0; return 'confirma'; } this.marxa(); return 'vista'; }
     if (this.estat === 'segueix') {
       if (veu) { this.cega = 0; this.on = { x: p.x, z: p.z, vx: p.vx, vz: p.vz }; } else if ((this.cega += dt) > PERD) { this.estat = 'busca'; this.t = 0; this.veig = 0; this.fase = 0; return 'perd'; }

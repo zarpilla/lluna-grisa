@@ -61,7 +61,7 @@ export class Persecucio {
     if (!this.activa || dt <= 0) return null; const r = this.r, G = this.grup.position, aMoto = !!moto?.muntada, poble = Math.hypot(b.x - POBLE.x, b.z - POBLE.z) < 62;
     const seg = r.estat === 'escorta' && moto?.hiEs ? moto.pos : b, vel = this.abans.lengthSq() ? seg.clone().sub(this.abans).divideScalar(dt).setY(0).clampLength(0, 18) : V(0, 0, 0); this.abans.copy(seg);
     this.tapT = this.tapa(G, b) ? this.tapT + dt : 0;
-    const fet = r.pas(dt, { x: seg.x, z: seg.z, vx: vel.x, vz: vel.z, moto: aMoto, tapada: this.tapT > 0.12, boira: aLaBoira(b.x, b.z) && b.y < nivell + 3 && (this.boira.value as number) > 0.5, poble });
+    const fet = r.pas(dt, { x: seg.x, z: seg.z, vx: vel.x, vz: vel.z, moto: aMoto, tapada: this.tapT > 0.12, boira: aLaBoira(b.x, b.z) && b.y < nivell + 3 && (this.boira.value as number) > 0.5, poble, dalt: dePresa(b) });
     // ---- On va la guarda: enrere i amunt del que il·lumina (marxant, cap a darrere la presa)
     const on = V(0, 0, 0), k = poble ? CASES : VOLA; let vmax = 24;
     if (r.estat === 'marxa') { on.copy(CONGOST); vmax = 30; }
@@ -91,6 +91,8 @@ export class Persecucio {
   }
   private acaba(): void { this.r.estat = 'fi'; this.grup.visible = this.con.visible = this.taca.visible = false; this.llum.intensity = 0; }
 }
+/** (1945, 1946) Encara és dalt de la presa, o a la baixada d'entrada: d'aquí no es pot anar de dret al llac, que hi ha la barana. */
+export const dePresa = (p: THREE.Vector3): boolean => Math.hypot(p.x - 300, p.z + 215) < 90 && (p.y > 21 || CAMINS[2].slice(5).some(([x, z]) => Math.hypot(p.x - x, p.z - z) < 7));
 /** Per on torna la moto quan la criden: del punt on és, al camí més proper, i cap a la caseta. */
 export function rutaCaseta(p: THREE.Vector3): THREE.Vector2[] {
   const t = CAMINS[0]; let i = 0, m = Infinity; t.forEach(([x, z], k) => { const d = Math.hypot(x - p.x, z - p.z); if (d < m) { m = d; i = k; } });

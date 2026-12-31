@@ -20,7 +20,8 @@ import { DARRERE_PILA } from './buidatge';
 import { RIUADA, costatLlac } from './riuada';
 import { CAMINS } from './cami';
 /** On el camí arriba a la presa: per baixar-ne a l'acte 4 (cami.ts, el final de TRONC). */
-const FI_CAMI = new THREE.Vector3(350, 20, -178);
+/** El camí del poble a dalt de la presa, d'una tirada; els metres fins a cada punt; i on hi ha el turó. */
+const RUTA = [...CAMINS[0], ...CAMINS[2].slice(1)], METRES = RUTA.reduce<number[]>((o, [x, z], i) => (o.push(i ? o[i - 1] + Math.hypot(x - RUTA[i - 1][0], z - RUTA[i - 1][1]) : 0), o), []), FI_TURO = CAMINS[0].length - 1;
 /** (1818) D'on es mira la presa des de la nau: un lloc fix, de cara a la presa. Dels ulls de l'Iri, si era darrere de la Llavor, la nau ho tapava tot. */
 const VEURE_PRESA = new THREE.Vector3(NAU.x + 5, 46, NAU.z - 16.4);
 /** Les accions que surten encara que l'Iri les tingui a l'esquena: l'escotilla de la guarda, que s'obre mentre l'Iri mira la vàlvula (1605), i la corda,
@@ -31,7 +32,8 @@ import { TOCA, type Antena } from './antena';
 import { fita } from './fites';
 import type { Bici } from './bici';
 import type { Moto } from './moto';
-import { Persecucio, rutaCaseta } from './persecucio';
+import { Persecucio, dePresa, rutaCaseta } from './persecucio';
+import { BANCS } from './persecucio-regles';
 import type { Barca } from './barca';
 import { ES, GIR_ESCOLA, type Escola } from './escola';
 import type { Lloc, Zona } from './lloc';
@@ -57,7 +59,8 @@ const QUIETA = 12, QUIETA_RES = 30;
 /** El que s'ha de tornar vermell quan es demana una pista: centre, mitges mides i gir. */
 export interface Caixa { c: THREE.Vector3; m: [number, number, number]; gir: number }
 /** On s'ha d'anar ara i què en pensa l'Iri. Sense `on`, no cal anar enlloc. */
-export interface Pista { text: keyof typeof T.pistes; on: THREE.Vector3 | null; tub?: boolean }
+/** `m`: els metres que falten de debò, si `on` només és el tros de camí següent (1926). */
+export interface Pista { text: keyof typeof T.pistes; on: THREE.Vector3 | null; tub?: boolean; m?: number }
 export type Tram = keyof typeof T.ui.trams;
 /** `sense`: l'aire amb què a la cuina ja no hi sura gens de pols (cuina.ts); de moment només s'hi arriba amb ?dbg i la tecla [. */
 export const AIRE = { inici: 0.85, sense: 0.4 };
@@ -345,7 +348,7 @@ export class Guio {
   private targeta(k: keyof typeof T.ui.actes): Promise<void> { const [t, s] = T.ui.actes[k]; return targeta(t, s, () => !this.veus.parlant && !this.veus.triant.length); }
   /** (1844) La moto: les accions de pujar-hi i baixar-ne (l'id comença per «bici»: s'hi puja igual, sense acostar-s'hi abans). */
   posaMoto(mo: Moto): void {
-    this.moto = mo; const D = this.motoDesada; if (D) mo.aparca(new THREE.Vector3(...D.pos), D.rumb); const caixa = { c: mo.centre, m: [0.45, 0.55, 1.1] as Caixa['m'], gir: 0 };
+    this.moto = mo; const D = this.motoDesada; if (D) mo.aparca(new THREE.Vector3(...D.pos), D.rumb); const caixa = { c: mo.centre, m: [0.45, 0.5, 1.1] as Caixa['m'], get gir() { return mo.rumb; } };
     this.accions.push({ id: 'biciMoto', nom: 'motoPuja', on: mo.on, zona: 'fora', abast: 2.2, caixa, si: () => mo.hiEs && !mo.muntada && this.bruna.estat === 'terra', fes: () => { mo.puja(); if (!this.vist.has('moto')) { this.vist.add('moto'); void this.veus.comenta('i-moto'); } }, lloc: () => mo.lloc() });
     this.accions.push({ id: 'biciMotoBaixa', nom: 'motoBaixa', on: mo.on, zona: 'fora', abast: 3, caixa, si: () => mo.muntada, fes: () => mo.baixa() });
     this.accions.push({ id: 'biciMotoSalta', nom: 'motoSalta', on: mo.on, zona: 'fora', abast: 3, caixa, si: () => mo.muntada && !!mo.crida, fes: () => mo.baixa() });
@@ -372,6 +375,8 @@ export class Guio {
     return f === 'acte4' || f === 'salt' ? 'a4' : f === 'acte3' || f === 'porta' ? 'a3' : ['acte2', 'antena', 'connecta', 'goma', 'fiActe2'].includes(f) ? 'a2' : 'a1';
   }
   /** Si la Vet la sent (guio.md, «La ràdio de l'Iri»): la de la nau fins al primer tall i quan torna a la nau, i l'antena de la Kessel fins al final de l'acte 4. */
+  /** (1986) La portella del registre de la Llavor: es tanca quan la vàlvula ja hi és (i a les partides d'abans, a partir de l'acte 2). */
+  get registreTancat(): boolean { return this.vist.has('registre') || !['nau', 'conversa', 'treu', 'poble', 'tornada', 'munta', 'engega', 'final'].includes(this.fase); }
   get vetSent(): boolean { const f = this.fase; return ['nau', 'conversa', 'treu', 'tornada', 'munta', 'engega', 'final'].includes(f) || this.vist.has('connectada') && f !== 'salt' && f !== 'negada'; }
   /** Una empremta del que ha fet: si canvia, ha avançat (una cosa nova tocada o vista, un objecte, una roda girada, una fase). */
   get fita(): string {
@@ -489,7 +494,7 @@ export class Guio {
     // acte 4: abans del salt, el casc del vestit plegat. És l'única ràdio que li quedarà (la de la nau, sota l'aigua), i fora de la vall no s'hi respira (guio.md)
     a('casc', 'casc', this.cascOn(), 'fora', () => this.fase === 'acte4' && !this.vist.has('a4-casc'), () => void this.posaVestit(), 1.6, [0.25, 0.3, 0.25]);
     a('motor', 'motor', nau.motor, 'fora', alaNau, () => this.veu('cremat', 'i-motor'), N, [0.55, 0.5, 0.7], GN);
-    a('tapa', 'tapa', nau.diposit, 'fora', () => this.sobre.has('goma') && (this.fase === 'antena' || this.fase === 'goma'), () => void this.tapa(), N + 0.3, [0.5, 0.5, 0.6], GN);
+    a('tapa', 'tapa', nau.forat, 'fora', () => this.sobre.has('goma') && (this.fase === 'antena' || this.fase === 'goma'), () => void this.tapa(), 1.5, [0.2, 0.2, 0.2], GN);      // (1931: al forat d'on surt el raig, i no a tot el dipòsit)
     a('agulla', 'agulla', nau.agulla, 'fora', alaNau, () => this.veu('agulla', 'i-agulla'), N, PN, GN);
     a('diposit', 'diposit', nau.diposit, 'fora', alaNau, () => { this.so.to(150, 120, 0.5, 0.3); this.veu('diposit', 'i-diposit'); }, N + 0.3, [0.5, 0.5, 0.6], GN);
     a('treu', 'treu', nau.agulla, 'fora', () => this.fase === 'treu', () => void this.trauVella(), N, PN, GN);
@@ -835,7 +840,7 @@ export class Guio {
       // (1886) l'empeny amunt amb les dues mans, i el corrent ve quan és a dalt; sense pressió, cedeix una mica i torna
       const plena = A.plena; this.posaMans(A.peca('palanca'), aPresa(40.6, 24.17, -3.27), plena ? 0.75 : 0.45);
       void A.empeny(!plena).then(() => {
-        if (!plena) { this.so.cop(400, 0.1, 0.4); void this.veus.comenta(A.entra && !A.purga ? 'i-palanca-aviat' : 'i-palanca-no'); return; }
+        if (!plena) { this.vist.add('senseCorrent'); this.so.cop(400, 0.1, 0.4); void this.veus.comenta(A.entra && !A.purga ? 'i-palanca-aviat' : 'i-palanca-no'); return; }
         A.corrent = true; this.so.cop(250, 0.25, 0.6); this.so.to(48, 96, 1.6, 0.2); void this.veus.comenta('i-corrent'); if (!A.falten) void this.connecta();
       });
     }, 1.7, [0.17, 0.26, 0.2], G);
@@ -846,7 +851,7 @@ export class Guio {
     const E = this.esc, G = GIR_ESCOLA, dins = () => E.dins(this.bruna.pos), fora = () => !dins(), P: Caixa['m'] = [0.65, 1.1, 0.12];
     a('escola', 'escola', this.l.poble.escola, 'fora', () => fora() && !E.oberta, () => { if (E.aigua > 0.5) this.veu('escola', 'i-escola', 'i-escola2', 'i-escola3'); else this.veu('escola', 'i-escola'); }, 2, [0.85, 0.78, 0.2], G);
     a('portaAula', 'portaFora', ES.porta, 'fora', () => !E.oberta && fora(), () => {
-      if (E.aigua > 0) { this.so.cop(120, 0.25, 0.5); if (this.fuita) this.veu('portaAula', 'i-porta-aula', 'i-porta-aula2'); else this.veu('portaAula0', 'i-porta-aula'); return; }
+      if (E.aigua > 0) { this.so.cop(120, 0.25, 0.5); const l = this.vist.has('escola') ? 'i-porta-aula0' as const : 'i-porta-aula' as const; if (this.fuita) this.veu('portaAula', l, 'i-porta-aula2'); else this.veu('portaAula0', l); return; }      // (1929: si ja ha mirat per la finestra, sap què l'empeny)
       E.obre(); this.so.cop(180, 0.6, 0.5); this.so.to(300, 180, 0.9, 0.08); this.veu('aulaOberta', 'i-aula');
     }, 1.8, P, G);
     a('gomaAula', 'gomaAula', ES.porta, 'fora', () => E.oberta && E.goma && this.fuita, () => {
@@ -883,7 +888,7 @@ export class Guio {
   }
   private haGirat() {
     const A = this.ant; if (this.fase !== 'antena') return;
-    if (!A.corrent) { void this.veus.comenta('i-maneta-res'); return; }
+    if (!A.corrent) { this.vist.add('senseCorrent'); void this.veus.comenta('i-maneta-res'); return; }
     if (!A.falten) void this.connecta(); else if (A.falten <= 3) void this.veus.comenta(({ 3: 'v-plat3', 2: 'v-plat2', 1: 'v-plat1' } as const)[A.falten as 1]); else void this.veus.comenta('i-plat-res');
   }
 
@@ -907,26 +912,30 @@ export class Guio {
       case 'munta': return { text: 'munta', on: nau.agulla };
       case 'engega': return { text: 'engega', on: nau.engega };
       case 'poble': if (this.passada?.activa && !this.passada.lluny && !this.passada.deRonda) { const obert = v.has('portaOberta'); return { text: zona !== 'fora' || obert ? 'passada' : 'passada0', on: zona === 'fora' && obert ? porta : null }; } break;      // (1895: amb el baldó posat, a dins no hi pot entrar)
-      case 'goma': return this.pistaGoma(p, nau.diposit);
+      case 'goma': return this.pistaGoma(p, nau.forat);
       case 'antena': {
-        if (this.sobre.has('goma') && aLaNau) return { text: 'tapa', on: nau.diposit };
-        if (p.distanceTo(ES.centre) < 26 && (this.esc.roda || this.vist.has('portaAula')) && this.fuita && this.esc.goma) return this.pistaGoma(p, nau.diposit);
+        if (this.sobre.has('goma') && aLaNau) return { text: 'tapa', on: nau.forat };
+        if (p.distanceTo(ES.centre) < 26 && (this.esc.roda || this.vist.has('portaAula')) && this.fuita && this.esc.goma) return this.pistaGoma(p, nau.forat);
         const A = this.ant, P = (k: keyof typeof TOCA) => { const [x, y, z] = TOCA[k]; return aPresa(x, y, z); }, m = aPresa(40, 24.5, -3);
         if (Math.hypot(p.x - m.x, p.z - m.z) > 14 || p.y < 20) {
           if (this.valBici(p, m)) return { text: 'bici', on: this.bici.on };
-          return { text: 'antena', on: this.perCami(p, 1) ?? this.alTerraple(p) ?? aPresa(42.4, 29.5, -3.7) };
+          return { text: 'antena', ...this.ruta(p, 1, aPresa(42.4, 29.5, -3.7)) };
         }
         if (A.corrent) return { text: 'plat', on: P('maneta') };
         if (A.plena) return { text: 'palanca', on: P('palanca') };
-        if (!A.entra) return { text: 'entra', on: P('roda') };
+        if (!A.entra) return v.has('senseCorrent') ? { text: 'entra', on: P('roda') } : { text: 'maneta', on: P('maneta') };      // (1928) primer l'antena: fins que no se sap que no té corrent, l'aigua no ve a tomb
         return A.purga ? { text: 'purga', on: P('purga') } : { text: 'omple', on: null };
       }
       case 'acte3': {
-        const D = this.des, m = TOCA_DESGUAS.palanca; if (Math.hypot(p.x - m.x, p.z - m.z) > 14 || p.y < 20) return this.valBici(p, m) ? { text: 'bici', on: this.bici.on } : { text: 'desguasPresa', on: this.perCami(p, 1) ?? this.alTerraple(p) ?? m };
+        const D = this.des, m = TOCA_DESGUAS.palanca; if (Math.hypot(p.x - m.x, p.z - m.z) > 14 || p.y < 20) return this.valBici(p, m) ? { text: 'bici', on: this.bici.on } : { text: 'desguasPresa', ...this.ruta(p, 1, m) };
         return D.equilibrat ? { text: 'desObre', on: m } : D.omple ? { text: 'omple', on: null } : this.vist.has('desGruny') ? { text: 'desIguala', on: TOCA_DESGUAS.roda } : { text: 'desPalanca', on: m };      // (de la comporta no en sap res fins que la palanca no gruny)
       }
-      case 'acte4': if (this.persec?.perill) { const m = this.moto; return m?.crida ? { text: 'peSalta', on: null } : { text: m?.muntada ? 'peMoto' : 'pePeu', on: aLaNau ? sostre : Math.hypot(p.x - POBLE.x, p.z - POBLE.z) > 60 && p.z < -60 ? ES.centre : this.perCami(p, -1) ?? sostre }; }
-        return !aLaNau ? { text: this.nivell4 > 15.05 ? 'a4Nau2' : 'a4Nau', on: p.y > 21 && Math.hypot(p.x - 300, p.z + 215) < 90 && Math.hypot(p.x - FI_CAMI.x, p.z - FI_CAMI.z) > 10 ? FI_CAMI : this.perCami(p, -1) ?? sostre } : v.has('a4-casc') ? { text: 'a4Engega', on: nau.engega } : { text: 'a4Casc', on: this.cascOn() };      // (dalt de la presa, primer cap al camí: 1466)
+      case 'acte4': if (this.persec?.perill) { const m = this.moto; if (m?.crida) return { text: 'peSalta', on: null };
+        // (1945) dalt de la presa, per on se'n surt; al llac, cap a la boira que li queda al davant, i al final l'escola
+        if (dePresa(p)) return { text: 'peSurt', on: this.ruta(p, -1, sostre).on };
+        const boira = p.z < -120 ? BANCS.find(([x]) => x < p.x - 4) : undefined;
+        return { text: m?.muntada ? 'peMoto' : 'pePeu', ...(aLaNau ? { on: sostre } : m?.muntada && boira ? { on: new THREE.Vector3(boira[0], p.y + 1, boira[1]) } : Math.hypot(p.x - POBLE.x, p.z - POBLE.z) > 60 && p.z < -60 ? { on: ES.centre } : this.ruta(p, -1, sostre)) }; }
+        return !aLaNau ? { text: this.nivell4 > 15.05 ? 'a4Nau2' : 'a4Nau', ...this.ruta(p, -1, sostre) } : v.has('a4-casc') ? { text: 'a4Engega', on: nau.engega } : { text: 'a4Casc', on: this.cascOn() };
       case 'salt': return null;
       case 'porta': {
         if (this.vista) return null;
@@ -957,22 +966,22 @@ export class Guio {
     return { text: 'afluixa', on: a('cuina', casa.valvula.mesh.position) };
   }
 
-  /** Entre el poble i la presa, la pista va pel camí de la riba, no en línia recta per sobre del llac (1542, 1549): un punt del camí uns 20 m més
-   *  enllà (cap a la presa, 1, o cap al poble, -1); si és lluny del camí, el punt del camí més proper; i null quan ja n'és a l'altre cap. */
-  private perCami(p: THREE.Vector3, cap: 1 | -1): THREE.Vector3 | null {
-    const F = CAMINS[0]; if (p.y > 21 && Math.hypot(p.x - 300, p.z + 215) < 90) return null;      // (dalt de la presa)
-    let i = 0, m = Infinity; for (let k = 0; k < F.length; k++) { const d = Math.hypot(F[k][0] - p.x, F[k][1] - p.z); if (d < m) { m = d; i = k; } }
-    const j = m > 25 ? i : i + cap * 8; if (j < 0 || j >= F.length || (m > 25 && (cap > 0 ? i >= F.length - 8 : i < 8))) return null;
-    if (cap < 0 && m > 25 && Math.hypot(p.x - NAU.x, p.z - NAU.z) < Math.hypot(F[0][0] - NAU.x, F[0][1] - NAU.z)) return null;      // (ja és més enllà del poble)
-    if (cap > 0 && m > 25 && i === 0 && Math.hypot(p.x - 300, p.z + 215) < Math.hypot(F[0][0] - 300, F[0][1] + 215)) return null;
-    return new THREE.Vector3(F[j][0], p.y + 1, F[j][1]);
+  /**
+   * Entre el poble i la dalt de la presa, la pista va pel camí (cami.ts), no en línia recta per sobre del llac (1542, 1549): un punt del camí uns 20 m més
+   * enllà, cap a la presa (1) o cap al poble (-1), i els metres que falten fins al lloc de debò (`m`), pel camí (1926). Lluny del camí, el punt més
+   * proper; i a l'altre cap, `desti`. (1927: fins a dalt de la coronació; abans s'acabava al turó, i la baixada d'entrada la feia tornar enrere.)
+   */
+  private ruta(p: THREE.Vector3, cap: 1 | -1, desti: THREE.Vector3): { on: THREE.Vector3; m?: number } {
+    const R = RUTA, n = R.length, aPresaBaix = p.y < 20 && Math.hypot(p.x - 300, p.z + 215) < 90, dret = { on: desti };
+    let i = 0, m = Infinity; for (let k = 0; k < n; k++) { const d = Math.hypot(R[k][0] - p.x, R[k][1] - p.z); if (d < m) { m = d; i = k; } }
+    // (1598) a baix, a la riba del llac sota la presa: primer, al capdamunt del turó. De dret, passava per l'escullera, entre roques on l'Iri s'encallava
+    if (cap > 0 && aPresaBaix && m > 8) i = FI_TURO;
+    const lluny = m > 25 || (cap > 0 && aPresaBaix && m > 8);
+    if (cap > 0 ? i >= n - 4 || (p.y > 21 && Math.hypot(p.x - 300, p.z + 215) < 90 && m > 8) : i < 8) return dret;      // (ja hi és; o dalt de la presa, més enllà de l'entrada)
+    if (cap < 0 && m > 25 && Math.hypot(p.x - NAU.x, p.z - NAU.z) < Math.hypot(R[0][0] - NAU.x, R[0][1] - NAU.z)) return dret;      // (ja és més enllà del poble)
+    const j = lluny ? i : THREE.MathUtils.clamp(i + cap * 8, 0, n - 1), on = new THREE.Vector3(R[j][0], p.y + 1, R[j][1]), fi = cap > 0 ? n - 1 : 0;
+    return { on, m: Math.hypot(on.x - p.x, on.z - p.z) + Math.abs(METRES[fi] - METRES[j]) + Math.hypot(desti.x - R[fi][0], desti.z - R[fi][1]) };
   }
-  /** (1598) Si és a baix, a la riba del llac sota el cap est de la presa: primer, al capdamunt del terraplè (on s'acaba el camí). En línia recta cap a
-   *  la coronació, la pista passava per l'escullera, entre roques on l'Iri s'encallava. */
-  private alTerraple(p: THREE.Vector3): THREE.Vector3 | null { return p.y < 20 && Math.hypot(p.x - 300, p.z + 215) < 90 && Math.hypot(p.x - FI_CAMI.x, p.z - FI_CAMI.z) > 6 ? FI_CAMI : null; }
-  /** (1621) Cap al poble des de la presa: de dalt, primer on baixa el camí (FI_CAMI); després, pel camí de la riba. Com la fugida de l'acte 4:
-   *  de la coronació, en línia recta, la pista passava per sobre del llac. */
-  private capAlPoble(p: THREE.Vector3): THREE.Vector3 | null { return p.y > 21 && Math.hypot(p.x - 300, p.z + 215) < 90 && Math.hypot(p.x - FI_CAMI.x, p.z - FI_CAMI.z) > 10 ? FI_CAMI : this.perCami(p, -1); }
   /** Si la bicicleta ve de pas per anar a `m`, i és lluny. */
   private valBici(p: THREE.Vector3, m: THREE.Vector3): boolean { const c = this.bici.pos, lluny = Math.hypot(p.x - m.x, p.z - m.z); return !this.bici.muntada && lluny > 150 && Math.hypot(p.x - c.x, p.z - c.z) < lluny && Math.hypot(c.x - m.x, c.z - m.z) < lluny + 20; }
   /** (1601) Cap a la porta de l'aula, per on es pot passar: si és darrere l'escola (hi arriba qui ve de la presa), primer el cap de ponent i la façana.
@@ -986,14 +995,14 @@ export class Guio {
   private pistaGoma(p: THREE.Vector3, diposit: THREE.Vector3): Pista {
     const E = this.esc;
     if (!this.fuita) return { text: 'escolta', on: null };
-    if (!E.goma) return { text: 'tapa', on: this.capAlPoble(p) ?? diposit };
+    if (!E.goma) return { text: 'tapa', ...this.ruta(p, -1, diposit) };
     if (E.oberta) return { text: 'gomaAula', on: this.aPorta(p) };
     if (E.aigua <= 0) return { text: 'portaAula', on: this.aPorta(p) };
     if (E.corre) return { text: 'buidaAula', on: null };
     if (E.encallada) return { text: 'comportes2', on: ES.horts };
     if (this.vist.has('portaAula') && !this.vist.has('escola') && !E.roda) return { text: 'finestraAula', on: this.l.poble.escola };
     if (this.vist.has('portaAula') || E.roda) return E.comporta.horts ? { text: 'desguas', on: ES.volant } : { text: 'comportes', on: ES.horts };
-    return this.valBici(p, ES.centre) ? { text: 'biciEscola', on: this.bici.on } : { text: this.vist.has('escola') || this.vist.has('portaAula0') ? 'portaEscola' : 'escola', on: (Math.hypot(p.x - ES.centre.x, p.z - ES.centre.z) > 60 ? this.capAlPoble(p) : null) ?? this.aPorta(p) };
+    return this.valBici(p, ES.centre) ? { text: 'biciEscola', on: this.bici.on } : { text: this.vist.has('escola') ? 'portaEscola2' : this.vist.has('portaAula0') ? 'portaEscola' : 'escola', ...(Math.hypot(p.x - ES.centre.x, p.z - ES.centre.z) > 60 ? this.ruta(p, -1, this.aPorta(p)) : { on: this.aPorta(p) }) };
   }
 
   // ---- La casa ----
@@ -1061,16 +1070,17 @@ export class Guio {
       await this.veus.diu('v-prem', 'i-cruix', 'v-coixa', 'v-coixa2');
       do r = await this.veus.tria('seca-si', this.sobre.has('bona') ? 'bona' : 'seca-no'); while (!r);
       if (r === 'seca-no') { await this.veus.diu('v-seca-no'); this.radio = false; this.fase = 'poble'; this.provaSegona = true; return; }
-      if (r === 'seca-si') { this.vist.add('coixa'); if (this.desa) decideix('coixa'); this.sobre.delete('bona'); this.pintaSobre(); await this.veus.diu('v-seca-si'); this.fase = 'munta'; return; }
+      if (r === 'seca-si') { this.vist.add('coixa'); if (this.desa) decideix('coixa'); await this.veus.diu('v-seca-si'); this.fase = 'munta'; return; }
     }
-    this.sobre.delete('seca'); this.vist.delete('coixa'); if (this.desa) decideix('coixa', false); this.pintaSobre();
+    this.vist.delete('coixa'); if (this.desa) decideix('coixa', false);      // (1925: l'altra vàlvula es queda a la butxaca fins que n'hi ha una de muntada)
     await this.veus.diu('i-cuina', 'v-gent', 'i-gent', 'v-serveixi'); this.fase = 'munta';
   }
   private async munta() {
     this.fase = 'final'; this.parada = true; let r: Tria | null;
     const posa = async () => { const b = this.bruna, on = this.l.nau.agulla; if (b.estat === 'terra' && Math.hypot(b.pos.x - on.x, b.pos.z - on.z) < 2.5) { b.allarga(on, 'munta'); await espera(MA); } };      // (1882) es munta quan la mà hi torna, no en triar-ho
     do { r = await this.veus.tria('diposit-f', 'motor-f'); if (r === 'diposit-f') { await posa(); this.so.cop(180, 0.5, 0.5); await this.veus.diu('i-enreres', 'v-reves', 'i-reves', 'v-cap-on'); } } while (r !== 'motor-f');
-    await posa(); this.parada = false; this.sobre.clear(); this.pintaSobre(); this.so.cop(800, 0.2, 0.3);
+    await posa(); this.sobre.clear(); this.pintaSobre(); this.so.cop(800, 0.2, 0.3); await espera(0.9);
+    await posa(); this.vist.add('registre'); await espera(0.65); this.so.cop(260, 0.18, 0.35); this.parada = false;      // (1986) i tanca la portella
     await this.veus.diu('v-engega'); this.fase = 'engega';
   }
   private async final() {

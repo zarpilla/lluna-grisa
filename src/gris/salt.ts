@@ -17,7 +17,7 @@ import { SEPARA as CRESTES, type Onada } from './onada';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), { clamp, damp, lerp } = THREE.MathUtils, S = THREE.MathUtils.smoothstep, atzar = (a = 1) => (Math.random() * 2 - 1) * a;
 /** Com queda clavada (models/nau.py, POSE), i com s'obre la bombolla (carlinga: gira `OBERTA` al voltant de la frontissa i se separa una mica). */
-const POSE = new THREE.Matrix4().compose(V(0, 0.75, 0), new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.16, 0.35, 0.12, 'YXZ')), V(1, 1, 1)), OBERTA = 0.92, FRONTISSA = V(0, 0.86, -2.05), SEPARA = V(0, 0.03, 0.02);
+export const POSE = new THREE.Matrix4().compose(V(0, 0.75, 0), new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.16, 0.35, 0.12, 'YXZ')), V(1, 1, 1)), OBERTA = 0.92, FRONTISSA = V(0, 0.86, -2.05), SEPARA = V(0, 0.03, 0.02);
 const obertura = (k: number) => new THREE.Matrix4().makeTranslation(FRONTISSA.clone().addScaledVector(SEPARA, k)).multiply(new THREE.Matrix4().makeRotationX(OBERTA * k)).multiply(new THREE.Matrix4().makeTranslation(FRONTISSA.clone().negate()));
 /** El pistó de cada banda, amb la bombolla oberta: del casc (`PEU`) al marc (`CAP`). */
 const PEU = V(0, 0.78, -2.35), CAP = V(0, 1.30, -2.02), BEINA = [V(0, 0.62, -2.45), V(0, 1.02, -2.2)], PISTO_X = 0.42;

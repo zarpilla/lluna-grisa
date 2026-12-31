@@ -9,7 +9,7 @@ import { feRaig } from './raig';
 import { GIR_ESCOLA, aEscola } from './escola';
 import { Pintada, paper } from './pintada';
 import { T as T_ } from './veus';
-import { CASA, NAU, POBLE, PRESA, TERRA_POBLE } from './mides';
+import { CASA, NAU, POBLE, PRESA, SOLC, TERRA_POBLE } from './mides';
 
 const GRIS = '#8d9093', CLAR = '#b4b5b3', FOSC = '#55595e', MOBLE = '#77706a', TUB = '#4f7f94', TOCA = '#d9a441';   // TOCA: el que es pot tocar
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
@@ -49,6 +49,11 @@ export async function feLloc(scene: THREE.Scene, mon: RAPIER.World, alcada: (x: 
     const p = aNau(x, 0, (z0 + z1) / 2), q = nau.quaternion;
     mon.createCollider(RAPIER.ColliderDesc.cuboid(w * 1.6, h * 1.6, ((z1 - z0) / 2) * 1.6).setTranslation(p.x, p.y, p.z).setRotation(q));
   }
+  // (1924) parets dretes que no es veuen, on hi ha el buc i els motors: pel terraplè del morro s'hi enfilava caminant. Cos cinemàtic: la càmera i la moto no hi topen
+  { const cos = mon.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased()), q = new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), 0.35);
+    for (const [x, w, z0, z1] of [[0, 0.62, -2.4, 1.2], [1.27, 0.36, -0.25, 1.6], [-1.27, 0.36, -0.25, 1.6]]) { const p = aNau(x, 0, (z0 + z1) / 2); mon.createCollider(RAPIER.ColliderDesc.cuboid(w * 1.6, 2, ((z1 - z0) / 2) * 1.6).setTranslation(p.x, yNau + 1.4, p.z).setRotation(q).setFriction(0), cos); } }
+  // (1931) el forat del dipòsit, a la cua, d'on surt el raig (main.ts, `raja`)
+  const forat = V(NAU.x + 0.62 * Math.cos(SOLC.gir) + 3.02 * Math.sin(SOLC.gir), 0, NAU.z - 0.62 * Math.sin(SOLC.gir) + 3.02 * Math.cos(SOLC.gir)); forat.y = alcada(forat.x, forat.z) + 1.4;
   // el solc que ha fet en caure, i runa
   c.grup = 'nau';
   for (let k = 0; k < 9; k++) { const z = NAU.z + 6 + k * 2.6, x = NAU.x + 2 + k * 1.0; c.posa(x + (k % 2 ? 1.4 : -1.4), alcada(x, z) - 0.25, z, 0.8 + (k % 3) * 0.3, 0.6, 1.5, FOSC, { gir: 0.4 + k, solid: false }); }
@@ -224,7 +229,7 @@ export async function feLloc(scene: THREE.Scene, mon: RAPIER.World, alcada: (x: 
   c.fes();
   return {
     posaVestit,
-    nau: { obj: nau as THREE.Object3D, engega: aNau(-0.90 / 1.6, 0.66 / 1.6, -1.74 / 1.6), motor: aNau(1.35, 0.2, 1.7), agulla: aNau(-0.67, 0.1, -0.35), diposit: aNau(0.3, 0.1, 1.35), centre: V(NAU.x, yNau, NAU.z), llums, velles, vestit, casc },
+    nau: { obj: nau as THREE.Object3D, engega: aNau(-0.90 / 1.6, 0.66 / 1.6, -1.74 / 1.6), motor: aNau(1.35, 0.2, 1.7), agulla: aNau(-0.67, 0.1, -0.35), diposit: aNau(0.3, 0.1, 1.35), forat, centre: V(NAU.x, yNau, NAU.z), llums, velles, vestit, casc },
     poble: { girs: { plats: plats.gir, botiga: botiga.gir, escola: escola.gir }, plats: plats.finestra, botiga: botiga.porta, escola: escola.finestra, tauler: V(P.x - 6, T + 1.4, P.z + 9.1), aixeta: aixetaPlaca, gota, pintada },
     casa: { trapa, obreTrapa, portaCasa, aixeta, aixetaOn: V(X - 3.1, H + 1.148, Z - 2.95),      /* (2026-12-30) la maneta que es veu (models/cuina.py); la caixa grisa era 24 cm més amunt i la mà anava a la finestra */
       raig, valvula, agulla, capsa, ganxo, armari, clau, llibreta: V(X - 2.2, H + 0.8, Z + 0.6), rebut: rebut.position, cadira: V(X - 0.9, H + 0.5, Z - 0.5), llums: { cuina: llumCuina, taller: llumTaller } },

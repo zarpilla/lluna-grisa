@@ -66,7 +66,7 @@ export class Moto {
   private fixa() { this.cos.setTranslation(this.pos, true); this.cos.setRotation(new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), this.rumb), true); this.xoc.setEnabled(true); }
   puja(): void {
     if (this.muntada || !this.hiEs || this.sola) return; const b = this.bruna; this.muntada = true; this.frena = false; this.xoc.setEnabled(false); this.w = 0; this.gir = 0; this.vel.set(0, 0, 0); this.vy = 0; this.aire = 0;
-    const s = this.bandaDe(b.pos), gira_ = Math.abs(VOLTA(b.rumb - this.rumb)), lluny = b.pos.distanceTo(this.alCostat(s, 0.38, -0.1));
+    this.apartaT = 0; const s = this.bandaDe(b.pos), gira_ = Math.abs(VOLTA(b.rumb - this.rumb)), lluny = b.pos.distanceTo(this.alCostat(s, 0.38, -0.1));
     this.tram = { baixa: false, P: b.pos.clone(), rumb: b.rumb, peus: b.comencaMunta(), s, t: 0, prep: M.clamp(Math.max(gira_ / 4.5, lluny / 1.6), 0.3, 1.1), dura: 1.2 };
   }
   /** Se'n va tota sola cap a `a`, i quan ja és lluny desapareix. */
@@ -143,6 +143,15 @@ export class Moto {
     this.encallada = this.v < 1 ? this.encallada + dt : 0; if (this.encallada > 3 && this.baixada()) { this.encallada = 0; this.crida = null; this.frena = true; }
     return V(Math.sin(a0 + d), 0, Math.cos(a0 + d));
   }
+  /** (1948) On, abans de baixar-ne, s'ha d'apartar del que té a tocar (la Llavor: hi quedava un pas massa estret i l'Iri s'hi encaixava). */
+  aparta: (p: THREE.Vector3) => boolean = () => false; private apartaT = 0;
+  /** Llisca de costat fins que entre la moto i la nau s'hi passa bé, 2,5 s com a molt. Torna si encara hi va. */
+  private daCosta(dt: number): boolean {
+    if (this.apartaT > 2.5 || !this.aparta(this.pos)) return false;
+    const o = { x: this.pos.x, y: this.pos.y + 0.6, z: this.pos.z }, fuig = V(0, 0, 0), f = V(Math.sin(this.rumb), 0, Math.cos(this.rumb));
+    for (let i = 0; i < 16; i++) { const a = i * Math.PI / 8, u = V(Math.sin(a), 0, Math.cos(a)), c = Math.abs(u.dot(f)), l = 1.15 + Math.min(AMPLE / Math.max(0.05, Math.sqrt(1 - c * c)), LLARG / Math.max(0.05, c)), h = this.mon.castRay(new RAPIER.Ray(o, u), l, true, F, undefined, this.xoc); if (h) fuig.addScaledVector(u, h.timeOfImpact - l); }
+    if (fuig.length() < 0.08) return false; this.apartaT += dt; fuig.setLength(1.1).sub(this.vel).clampLength(0, 4 * dt); this.vel.add(fuig); return true;
+  }
   private banda = 1; private encallada = 0;
 
   pas(dt: number, e: Entrada, yaw: number): void {
@@ -201,6 +210,7 @@ export class Moto {
     const pend = this.aire > 0.05 ? M.clamp(this.vy * 0.05, -0.3, 0.2) : M.clamp(Math.atan2(Math.max(-1.2, Math.min(1.2, dav.y - dar.y)), LLARG * 2), -0.6, 0.6), tira = vull && !enrere ? M.clamp((sostre - vf) * 0.018, -0.05, 0.12) : this.frena || enrere ? -0.1 : 0;
     this.cap += (-(pend + tira) - this.cap) * (1 - Math.exp(-dt * 8)); this.roll += (M.clamp(-Math.atan(v * this.gir / 9.8) * 0.75, -0.6, 0.6) - this.roll) * (1 - Math.exp(-dt * 6));
     this.pinta(dt); if (this.sola) return; b.rumb = this.rumb; b.posaBici(this.pos, dt); this.anima(dt);
+    if (this.frena && this.v < 0.7 && this.daCosta(dt)) return;
     if (this.frena && this.v < 0.7) {
       this.vel.set(0, 0, 0); this.frena = false; this.gir = 0; const P = this.baixada(); if (P) this.crida = null; if (P) this.tram = { baixa: true, P, rumb: this.rumb, peus: turmells(P, this.rumb, b.turmell - 0.04), s: this.bandaDe(P), t: 0, prep: 0.35, dura: 1.1 };
     }
@@ -209,7 +219,8 @@ export class Moto {
   private pinta(dt: number) {
     this.grup.position.copy(this.pos).setY(this.pos.y - 0.2 + Math.sin(this.t * 1.7) * 0.012 * (this.muntada || this.sola || this.aLAigua ? 1 : 0)); this.grup.rotation.set(this.cap, this.rumb, this.roll, 'YXZ'); this.dir += (M.clamp(this.gir * 0.22, -0.3, 0.3) - this.dir) * (1 - Math.exp(-dt * 10)); this.direccio.quaternion.setFromAxisAngle(CAPDIR, this.dir);
     this.voltes = (this.voltes + Math.min(1, this.motor * 3) * (7 + this.motor * 17) * dt) % (Math.PI * 2); this.hd.quaternion.setFromAxisAngle(Y, this.voltes); this.ht.quaternion.setFromAxisAngle(Y, -this.voltes);
-    for (const { m, de, a } of this.brilla) m.emissiveIntensity = Math.min(1, this.motor * 4) * (de + (a - de) * this.motor); this.grup.updateMatrixWorld(true); this.centre.copy(this.pos).setY(this.pos.y + 0.45); this.on.copy(this.pos).setY(this.pos.y + 0.75);
+    for (const { m, de, a } of this.brilla) m.emissiveIntensity = Math.min(1, this.motor * 4) * (de + (a - de) * this.motor); this.grup.updateMatrixWorld(true); this.centre.copy(this.pos).setY(this.pos.y + 0.62);      // (1947: la caixa, sense tocar el terra, que si no també es pintava)
+    this.on.copy(this.pos).setY(this.pos.y + 0.75);
   }
   private anima(dt: number) {
     const { m, grup } = this; m.w = this.w; m.gir.copy(grup.quaternion); m.seient.copy(SEIENT).applyMatrix4(grup.matrixWorld); m.terra.copy(this.pos);

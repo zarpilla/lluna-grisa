@@ -28,6 +28,7 @@ import { creaRenderer } from '../motor';
 import { feAigua, feFil } from '../aigua';
 import { ENTRADA, RIEROL, corredor } from './vall';
 import { CAMERES, GRAONS, feLloc, zona, type Zona } from './lloc';
+import { Rodeig } from './rodeig';
 import { AIRE, Guio, type Accio, type Pista } from './guio';
 import { CASA, NAU, POBLE, SOLC } from './mides';
 import { Veus, T } from './veus';
@@ -191,6 +192,7 @@ async function main() {
   if (INICI === 'final') guio.finalT = 0;
   // (1844) la moto de la guàrdia; ?moto, al costat d'on es comenci
   const moto = new Moto(fisica, bruna, (x, z) => (ter.esLlac(x, z) || (guio.riuada && costatLlac(x, z)) ? atm.aigua.value as number : -Infinity), fora); guio.posaMoto(moto);
+  moto.aparta = (p) => Math.hypot(p.x - NAU.x, p.z - NAU.z) < 9;
   moto.potAnar = (p) => Math.hypot(p.x, p.z) < (p.x > 300 && p.z < -330 ? 635 : 555) && zona(p, 'fora') === 'fora' && !zones.escola.dins(p) && Math.hypot(p.x + 338, p.z + 265) > 16 && !(((q) => Math.abs(q.llarg) < 48.5 && q.llac < -5.1 && q.llac > -20 && p.y < 45)(dePresa(p.x, p.z)));      // (dins de les cases, no; ni sota el raig, ni pel darrere de la presa avall)
   await zones.feMoto(moto);
   if (Q.has('moto')) moto.aparca(on.clone().add(new THREE.Vector3(Math.cos(bruna.rumb) * 1.5, 0, -Math.sin(bruna.rumb) * 1.5)), bruna.rumb);
@@ -236,23 +238,26 @@ async function main() {
     await paper(() => dibuix.posa(false)); canviant = false;
   };
   const demanaPista = async () => {
-    if (pista) return tancaPista();
+    if (pista) return tancaPista(); if (guio.vista) return;
     const p = guio.pista(zonaAra); if (!p || canviant) return; canviant = true; recorda?.activitat();
     await paper(() => dibuix.posa(true));
     pista = { p, fi: tempsJoc() + PISTA * 1000 }; canviant = false;
   };
   /** Cada fotograma: el que es pot tocar ara i on cau l'objectiu a la pantalla (si no s'hi veu, una fletxa a la vora). */
+  let volta1 = false; const rodeig = new Rodeig(fisica, (x, z) => guio.superficie(x, z));
   const pintaPista = () => {
-    if (!pista) return; if (guio.finalT >= 0 || guio.negre || guio.aDins || tempsJoc() > pista.fi) { void tancaPista(); return; }
-    pista.p = guio.pista(zonaAra) ?? pista.p; const { text, on, tub } = pista.p;
+    if (!pista) return; if (guio.finalT >= 0 || guio.negre || guio.aDins || guio.vista || tempsJoc() > pista.fi) { void tancaPista(); return; }      // (1932: tampoc a mig pla d'escena)
+    pista.p = guio.pista(zonaAra) ?? pista.p; const { text, on, tub, m: falten } = pista.p;
     dibuix.pistaTub.value = tub ? 1 : 0; dibuix.marca(guio.accions.filter((a) => a.zona === zonaAra && a.si()).map((a) => a.caixa), bruna.pos);
     const t = el('pista'); if (t.dataset.s !== text) { t.dataset.s = text; t.textContent = T.pistes[text]; } t.classList.add('hi');
     ONS.classList.toggle('hi', !!on); if (!on) return;
     camera.updateMatrixWorld(); const q = on.clone().applyMatrix4(camera.matrixWorldInverse), darrere = q.z > -0.1, W = innerWidth, H = innerHeight, k = H / 2 / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) / Math.max(0.1, Math.abs(q.z));
     let x = q.x * k, y = -q.y * k;
     // (1543) si hi ha alguna cosa entre la càmera i el punt (la nau mateix), no es dibuixa a través: una fletxa a la vora, cap a la banda per on es volta
-    const dCam = camera.position.distanceTo(on), cop = !darrere && dCam > 2.5 && on.distanceTo(bruna.pos) < 15 ? fisica.castRay(new RAPIER.Ray(camera.position, on.clone().sub(camera.position).divideScalar(dCam)), dCam - 1.5, true, RAPIER.QueryFilterFlags.EXCLUDE_KINEMATIC) : null, tapat = !!cop && cop.timeOfImpact > 0.3;
-    if (tapat) { const dreta = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0), cap = on.clone().sub(bruna.pos); x = (Math.abs(x) > 40 ? Math.sign(x) : Math.sign(cap.dot(dreta)) || 1) * (W / 2 - 70); y = THREE.MathUtils.clamp(y, -H / 4, H / 4); }
+    const dCam = camera.position.distanceTo(on), cop = !darrere && dCam > 2.5 && on.distanceTo(bruna.pos) < 15 ? fisica.castRay(new RAPIER.Ray(camera.position, on.clone().sub(camera.position).divideScalar(dCam)), dCam - 1.5, true, RAPIER.QueryFilterFlags.EXCLUDE_KINEMATIC) : null,
+      // (1922) el costat, el del camí a peu; i si l'Iri hi pot anar de dret, el punt es marca on és
+      via = cop && cop.timeOfImpact > 0.3 || volta1 && on.distanceTo(bruna.pos) < 15 ? rodeig.mira(bruna.pos, on, tempsJoc()) : null, tapat = !!via; volta1 = tapat;      // (un cop li diu de fer la volta, fins que hi pot anar de dret)
+    if (via) { const dreta = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0); x = (Math.sign(via.clone().sub(bruna.pos).dot(dreta)) || 1) * (W / 2 - 70); y = THREE.MathUtils.clamp(y, -H / 4, H / 4); }
     // (1590) just darrere l'Iri (a la pantalla, el cercle li cauria al damunt i semblaria que la marca a ella): el cercle va per sobre del cap, «al darrere»
     let tapaIri = false;
     if (!tapat && !darrere && dCam > camera.position.distanceTo(bruna.pos) + 0.5) {
@@ -265,7 +270,7 @@ async function main() {
     // (1556) mai a sobre del requadre de la pista: si hi cau, just a sota (la fletxa apunta on apuntava)
     const angle = Math.atan2(y, x); { const r = t.getBoundingClientRect(), sx = W / 2 + x, sy = H / 2 + y; if (r.width && sx > r.left - 50 && sx < r.right + 50 && sy < r.bottom + 50 && sy > r.top - 50) y = r.bottom + 52 - H / 2; }
     ONS.classList.toggle('fora', fora); ONS.style.transform = `translate(${W / 2 + x}px, ${H / 2 + y}px)`; (ONS.querySelector('.fletxa') as SVGElement).style.transform = `rotate(${angle}rad)`;
-    const m = on.distanceTo(bruna.pos); ONS.querySelector('span')!.textContent = tapat ? T.ui.altraBanda : tapaIri && m <= 12 ? T.ui.darrere : m > 12 ? `${Math.round(m / 5) * 5} m` : '';
+    const m = on.distanceTo(bruna.pos); ONS.querySelector('span')!.textContent = tapat ? T.ui.altraBanda : tapaIri && m <= 4 ? T.ui.aqui : (falten ?? m) > 12 ? `${Math.round((falten ?? m) / 5) * 5} m` : '';
   };
 
   el('ajuda').innerHTML = guio.p3 ? T.ui.ajudaNegada : T.ui.ajuda;                                 // (a la part 3 no hi ha timbre, i cal la L: 1666)
@@ -435,7 +440,7 @@ async function main() {
     if (barca.muntada && !eraMuntada && vora) { yaw = Math.atan2(barca.pos.x - ce.x, barca.pos.z - ce.z); pitch = -0.22; }
     else if (barca.muntada && !eraMuntada && Math.hypot(barca.pos.x - bruna.pos.x, barca.pos.z - bruna.pos.z) > 0.3) { giraCam = Math.atan2(barca.pos.x - bruna.pos.x, barca.pos.z - bruna.pos.z); pitch = -0.22; if (guio.negre) yaw = giraCam; }      // (a peu, hi gira a poc a poc: es veu com hi puja)
     eraMuntada = barca.muntada;
-    barca.pas(dt, barca.muntada ? e : null, yawE); if (barca.cop) so.rem(barca.cop);
+    zones.registre.pas(dt, guio.registreTancat); barca.pas(dt, barca.muntada ? e : null, yawE); if (barca.cop) so.rem(barca.cop);
     if (guio.salto) { /* és a dins de la Llavor, o quieta a la teulada: la posa salt.ts */ if (!guio.salto.dins) bruna.pas(dt, e, yawE); }
     else if (barca.muntada) {
       // als rems va d'esquena a proa: si no es toca el ratolí, la càmera es posa a popa, de cara a ella

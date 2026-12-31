@@ -41,7 +41,7 @@ export class Bici {
   }
 
   private terra(x: number, z: number, y: number): number {
-    const h = this.mon.castRay(new RAPIER.Ray({ x, y: y + 1.1, z }, { x: 0, y: -1, z: 0 }), 3, true, RAPIER.QueryFilterFlags.EXCLUDE_KINEMATIC); return h ? y + 1.1 - h.timeOfImpact : y;
+    const h = this.mon.castRay(new RAPIER.Ray({ x, y: y + 1.1, z }, { x: 0, y: -1, z: 0 }), 3, true, RAPIER.QueryFilterFlags.EXCLUDE_KINEMATIC), t = h ? y + 1.1 - h.timeOfImpact : y; return t - y > 0.36 ? y : t;      // (1923: més amunt no és una pujada, és una paret o una caixa: la roda es queda plana)
   }
   /** Mira on toquen les rodes: alçada i pendent. */
   private assenta(k: number) {

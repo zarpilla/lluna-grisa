@@ -10,7 +10,7 @@ const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const CICLE = 0.95, TROS = 1.55;
 
 /** Treu de `malla` els triangles que són dins de `dins` (coordenades de la malla) i els torna a part, amb el mateix material. */
-function separa(malla: THREE.Mesh, dins: (p: THREE.Vector3) => boolean): THREE.Mesh {
+export function separa(malla: THREE.Mesh, dins: (p: THREE.Vector3) => boolean): THREE.Mesh {
   const g = malla.geometry, p = g.attributes.position, ix = g.index!, d = Array.from({ length: p.count }, (_, i) => dins(V().fromBufferAttribute(p, i))), seus: number[] = [], resta: number[] = [];
   for (let i = 0; i < ix.count; i += 3) { const t = [ix.getX(i), ix.getX(i + 1), ix.getX(i + 2)]; (t.every((k) => d[k]) ? seus : resta).push(...t); }
   const nova = (l: number[]) => { const n = new THREE.BufferGeometry(); for (const [k, a] of Object.entries(g.attributes)) n.setAttribute(k, a); n.setIndex(l); return n; };
