@@ -97,7 +97,9 @@ export class AcabatSales {
       on.updateWorldMatrix(true, false); a.applyMatrix4(on.matrixWorld.clone().invert()); a.material = m; a.castShadow = a.receiveShadow = true; on.add(a);
       for (const o of amaga) if (o instanceof THREE.Mesh) { if (o.material === this.caixes.material) o.material = (this.caixes.material as THREE.Material).clone(); grisa(o); }
     };
-    for (const k of ['portaFora', 'portaDins', 'portaMenjador', 'portaDalt', 'portaCaseta'] as const) penja(k, s[k].mesh);
+    // (1933) la porta de fora: la mateixa planxa a cada fulla, a mitja amplada
+    { const a = art.get('portaFora'); if (a) for (const [i, f] of s.fulles.entries()) { const o = i ? a.clone() : a, x = i ? 8.3 : 2.7, on = i ? 8.12 : 2.88, k = 2.62 / 5.6; o.updateMatrix(); o.applyMatrix4(new THREE.Matrix4().makeTranslation(-x, 0, 0)); o.applyMatrix4(new THREE.Matrix4().makeScale(k, 1, 1)); o.applyMatrix4(new THREE.Matrix4().makeTranslation(on - f.position.x, -f.position.y, -f.position.z)); o.material = m; o.castShadow = o.receiveShadow = true; for (const g of f.children) grisa(g); f.add(o); } }
+    for (const k of ['portaDins', 'portaMenjador', 'portaDalt', 'portaCaseta'] as const) penja(k, s[k].mesh);
     for (const k of ['rodaA', 'rodaE', 'rodaF', 'volant', 'politja'] as const) penja(k, s[k]);
     s.palanques.forEach((p, i) => penja('palanca' + i, p, p.children)); s.basesPalanca.forEach((p, i) => penja('palancaBase' + i, p, p.children));   // (1594) giren des de la base
     penja('fletxa', s.fletxa, s.fletxa.children);

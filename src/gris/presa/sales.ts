@@ -183,18 +183,23 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
     terraM.colorNode = mix(mix(vec3(0.075, 0.07, 0.055), vec3(0.12, 0.11, 0.085), mx_noise_float(pw.mul(3.3)).mul(0.5).add(0.5)), vec3(0.03, 0.035, 0.03), bassal);
     terraM.roughnessNode = mix(float(0.85), float(0.08), bassal);
     const caixa = (w: number, h: number, d: number, x: number, y: number, z: number, m: THREE.Material) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); o.receiveShadow = true; g.add(o); return o; };
-    caixa(6.4, 0.2, 14, 5.5, 6.915, -7.02, terraM);      // (1,5 cm per sobre del llindar: a la mateixa alçada, pampalluguejaven, 1669)
-    caixa(0.3, 4.4, 14, 2.25, 9.1, -7.02, mur); caixa(0.3, 4.4, 14, 8.75, 9.1, -7.02, mur); caixa(6.8, 0.3, 14, 5.5, 11.45, -7.02, mur);      // (darrere del pla de la sala: al mateix, pampalluguejaven)
-    vesteix('metall', [-3, -7, -11].map((z) => { const o = new THREE.Group(); o.position.set(5.5, 11.27, z); o.rotation.y = Math.PI / 2; g.add(o); return { nom: 'barraLlum', pare: o, grisos: [] }; }), 'trastos');      // els llums de la galeria
-    // (1483) la boca, cap al llac buit: el cel clar, la riba de l'altra banda, el fang del llac i un bri d'aigua que hi queda (abans, un pla gris), i la
-    // claror de fora que entra per la galeria
-    // (1697: ara és una captura de la vall mateixa, feta des de la porta)
+    // (1933) el que hi ha a fora de debò, amb les mides de models/presa.py (allà, z = 2,6 - z i x = 11 - x: de dins estant, és del revés): el pas de la porta, el replà amb la barana i l'escala que
+    // baixa a l'aigua. Abans era una galeria de catorze metres que a la vall no hi era
+    caixa(6.4, 0.2, 5.3, 5.5, 6.915, -2.67, terraM);      // (1,5 cm per sobre del llindar: a la mateixa alçada, pampalluguejaven, 1669)
+    caixa(0.3, 4.4, 2.78, 2.63, 9.1, -1.41, mur); caixa(0.3, 4.4, 2.78, 8.37, 9.1, -1.41, mur); caixa(6.0, 0.3, 2.78, 5.5, 11.2, -1.41, mur);
+    const ferro = new THREE.MeshStandardNodeMaterial({ color: '#4a4642', roughness: 0.7, metalness: 0.3 }), tub = (p: THREE.Vector3[]) => { for (let i = 1; i < p.length; i++) { const d = p[i].clone().sub(p[i - 1]), o = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, d.length() + 0.05, 10), ferro); o.position.copy(p[i]).add(p[i - 1]).multiplyScalar(0.5); o.quaternion.setFromUnitVectors(V(0, 1, 0), d.normalize()); g.add(o); } };
+    for (const h of [0, -0.5]) tub([V(8.6, 7.95 + h, -3), V(8.6, 7.95 + h, -5.2), V(2.3, 7.95 + h, -5.2), V(-5.5, 2.95 + h, -5.2)]);
+    for (let k = 0; k < 6; k++) { caixa(0.07, 1.05, 0.07, 8.6 - k * 1.25, 7.43, -5.2, ferro); caixa(0.07, 1.2, 0.07, 1.1 - k * 1.2, 6.1 - k * 0.79, -5.2, ferro); }
+    for (let k = 0; k < 10; k++) caixa(0.44, 0.3, 1.9, 2.09 - k * 0.42, 6.53 - k * 0.27, -4.1, mur);
+    // el llac i la riba de l'altra banda: una captura de la vall mateixa, amb el llac a mitges, feta des d'on és la càmera d'aquesta sala
     const tex = typeof window !== 'undefined' ? new THREE.TextureLoader().load('sales/vista-llac.webp') : new THREE.Texture(); tex.colorSpace = THREE.SRGBColorSpace;
-    const fons = new THREE.Mesh(new THREE.PlaneGeometry(6.4, 4.4), new THREE.MeshBasicNodeMaterial({ map: tex })); fons.position.set(5.5, 9.1, -13.9); g.add(fons);
-    const clar = new THREE.PointLight(0xdfe6e6, 22, 16, 1.4); clar.position.set(5.5, 10.2, -12.6); g.add(clar);
+    const fons = new THREE.Mesh(new THREE.PlaneGeometry(19, 9), new THREE.MeshBasicNodeMaterial({ map: tex })); fons.position.set(8.5, 8, -13.9); g.add(fons);
+    const clar = new THREE.PointLight(0xdfe6e6, 46, 16, 1.4); clar.position.set(6.5, 12.4, -6.4); g.add(clar);
  }
   // (1483) la porta de dins gira sobre la frontissa (a z = 5) cap a la sala de bombes: corrent, passava pel davant del penjador
   const portaFora = solta(2.7, 8.3, 7, 10.7, 0.02, 0.16, '#a4553f'), portaDins = b.solta(10.09, 7, 4.1, 0.14, 2.35, 1.8, '#a4553f', { pivot: [0, 1.175, 0.9] });
+  // (1933) la porta de fora són dues fulles que s'obren enfora, com es veu des de la vall (abans, una de sola que pujava al sostre). El cos és el de `portaFora`
+  portaFora.mesh.visible = false; const fulles = ([[2.88, 1], [8.12, -1]] as const).map(([x, c]) => { const f = new THREE.Group(); f.position.set(x, 7, 0.09); f.add(peca(new THREE.Group(), new THREE.BoxGeometry(2.6, 3.7, 0.14), '#a4553f', V(c * 1.31, 1.85, 0))); scene.add(f); return f; });
   // (1827) seca: el llac és més d'un metre per sota del replà. Queda el terra moll i dos bassals, on fa clot; a la galeria, els del llot
   const mollM = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false });      // (sense llum: enfosqueix i prou; amb llum, els focus el tornaven gris)
   { const pw = positionWorld, n = mx_noise_float(pw.mul(vec3(0.7, 0, 0.7))).mul(0.5).add(0.5).add(mx_noise_float(pw.mul(3)).mul(0.12)).add(smoothstep(2.6, 0, pw.z).mul(0.28));      // (més, a prop de la porta de fora)
@@ -329,7 +334,7 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
     t(0.45, 0.05, 0.42, FERRO, -19.22, 23.68, 1.2); t(0.45, 0.5, 0.04, FERRO, -19.22, 23.95, 1.42); for (const [dx, dz] of [[-0.2, -0.18], [0.2, -0.18], [-0.2, 0.18], [0.2, 0.18]]) t(0.03, 0.46, 0.03, FERRO, -19.22 + dx, 23.43, 1.2 + dz);
     solta(-20.65, -19, 23.2, 24, 0, 0.8, FUSTA).mesh.visible = false; solta(-19.57, -18.87, 23.2, 24, 0.9, 1.5, FERRO).mesh.visible = false;      // (1696)
     vesteix('dins', [{ nom: 'caseta', pare: scene, pos: V(-20, 23.2, 0), grisos: [g] }], 'caseta');
-    rotul(scene, T.retols.cota90, V(-20.66, 25.3, 1.3), 0.9, 0.25, Math.PI / 2, '#2f2d29', 0.7); } barana(V(-15, 23.2, 2.3), V(-15.02, 23.2, 2.3));
+    rotul(scene, T.retols.cota90, V(-20.66, 25.9, 1.25), 0.9, 0.25, Math.PI / 2, '#2f2d29', 0.7); } barana(V(-15, 23.2, 2.3), V(-15.02, 23.2, 2.3));
 
   // ---- 4 · El túnel i la pista, que només es veu darrere d'un vidre ----
   pas(39.3, 99.7, 7, 3.5, 5.2, 2.8); terra(100, 108.3, 7, 0.5, 8.2); sostre(100, 108.3, 9.8, 0.5, 8.2); pZ(0.2, 7, 9.8, 100, 108.3); pZ(8.2, 7, 9.8, 100, 108.3); pX(99.7, 7, 9.8, 0.5, 8.2, [3.5, 5.2, 2.8], true); const llumsTunel: THREE.Object3D[] = []; for (let x = 42; x < 108; x += 6) { const m = peca(scene, new THREE.BoxGeometry(0.8, 0.05, 0.2), '#ffe9c0', V(x, 9.77, 4.35)); m.material.emissive.set(0xffd9a0); llumsTunel.push(m); }      // (1756) només amb les caixes grises: a l'acabat hi ha els de models/sales.py
@@ -352,7 +357,7 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
 
   b.fes();
   for (const m of [invisible, portaFora, portaDins]) m.mesh.receiveShadow = true;
-  return { baranes, llumsTunel, portaFora, portaDins, gota, gotaT, rodaA, palancaB, volant, tubs, rodaE, palancaP, fletxa, nivell, gabia, fre, cadena, dip, dipAigua, cables, politja, terraGabia, reixes, portes, rodaF,  agulles, iA, iB, iC, palanques, basesPalanca, preu, timbre, portaMenjador, ull, ombraPorta, passen, vidres, nanses, llum, escriu, portaDalt, portaCaseta, draga };
+  return { baranes, llumsTunel, fulles, portaFora, portaDins, gota, gotaT, rodaA, palancaB, volant, tubs, rodaE, palancaP, fletxa, nivell, gabia, fre, cadena, dip, dipAigua, cables, politja, terraGabia, reixes, portes, rodaF,  agulles, iA, iB, iC, palanques, basesPalanca, preu, timbre, portaMenjador, ull, ombraPorta, passen, vidres, nanses, llum, escriu, portaDalt, portaCaseta, draga };
 }
 
 /** (1746) El 3 de la guarda, pintat a la panxa, de cara al vidre: el que l'Iri hi llegeix. */

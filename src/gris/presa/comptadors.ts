@@ -12,7 +12,8 @@ const mat = (color: string, o: { rug?: number; metall?: number } = {}) => new TH
 const FERRO_FOSC = mat('#2f3337', { rug: 0.55, metall: 0.55 }), BISELL = mat('#8c8a80', { rug: 0.35, metall: 0.75 }), CARGOL = mat('#6e6d66', { rug: 0.4, metall: 0.7 });
 const AGULLA = mat('#a52a19', { rug: 0.45 }), NEGRE = mat('#1d1e20', { rug: 0.5, metall: 0.3 });
 
-/** L'esfera: graduada tota la volta (comptadors de cabal: l'agulla hi dona voltes), xifres del 0 al 9 i les unitats (el nom és a la placa de sota). */
+/** L'esfera: graduada tota la volta, amb xifres del 0 al 9: comptadors que sumen, i l'agulla hi dona voltes. Sense unitats ni vermell (1937): «La Kessel
+ *  compta sense unitats», i en un que suma el vermell no volia dir res. El nom és a la placa de sota. */
 const ESFERES = new Map<number, THREE.CanvasTexture>();
 function esfera(px: number): THREE.CanvasTexture {
   const ja = ESFERES.get(px); if (ja) return ja;
@@ -27,9 +28,6 @@ function esfera(px: number): THREE.CanvasTexture {
   }
   g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `600 ${Math.round(px * 0.085)}px system-ui, sans-serif`;
   for (let k = 0; k < 10; k++) { const a = (k / 10) * Math.PI * 2; g.fillText(String(k), Math.sin(a) * R * 0.66, -Math.cos(a) * R * 0.66); }
-  // una franja vermella a la zona alta, com als manòmetres de la casa
-  g.strokeStyle = '#a8321f'; g.lineWidth = px * 0.022; g.beginPath(); g.arc(0, 0, R * 0.885, -Math.PI / 2 + Math.PI * 1.6, -Math.PI / 2 + Math.PI * 1.95); g.stroke();
-  g.fillStyle = '#3a3631'; g.font = `500 ${Math.round(px * 0.05)}px system-ui, sans-serif`; g.fillText(T.retols.comptador, 0, -R * 0.3);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; ESFERES.set(px, t); return t;
 }
 
