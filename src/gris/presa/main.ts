@@ -390,6 +390,7 @@ addEventListener('pagehide', desaAra); document.addEventListener('visibilitychan
 el('ajuda').innerHTML = T.ui.ajudaPresa;
 // si s'hi arriba des de la vall, entra de dret; si s'obre el joc i la partida era aquí, primer la portada (1368)
 let deLaVall = Q.has('inici'); try { deLaVall ||= sessionStorage.getItem('lluna-grisa-de-la-vall') === '1'; sessionStorage.removeItem('lluna-grisa-de-la-vall'); } catch { /* res */ }
+if (!Q.has('gris')) art.quiets(focus, (o) => o === s.draga);      // el focus, només per a l'Iri i la gent
 await escalfa(renderer, scene, () => quadreGrafic.prepara(), () => quadreGrafic.pinta());
 if (!deLaVall) { el('estat').textContent = T.ui.clicaPresa; await new Promise<void>((r) => addEventListener('pointerdown', () => { engega(); r(); }, { once: true })); }
 else await esperaTitol();      // (2026-12-24) de la vall, sense clic: la targeta «La presa · l'Iri» es queda una estona a la vista
