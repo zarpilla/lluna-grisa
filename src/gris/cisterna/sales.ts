@@ -33,6 +33,8 @@ export const NAUS: [number, number, string, number][] = [[144.5, 5.5, '1', Math.
 export const RESCLOSES = { vestidors: 103.25, magatzem: 110.6 };
 /** El cargol del comptador de la mànega (comptadors): on és, i on ha d'arribar la mà. */
 export const CARGOL = { x: 131.5, y: 1.3, z: 0.15 };
+/** El botó de l'interfon del control de l'hangar, sota la seva finestra. */
+export const CONTROL = { x: 166.5, y: 1.335, z: 0.14 };
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 // la Cantimplora és de la Confraria: verds i fusta; Nimbus, de la Kessel: grisos freds i blanc
 const VERD = '#7d8a78', VERD_T = '#5f6a5c', SOSTRE_V = '#8f9a88', FUSTA = '#9a8463', GRIS = '#a4a8ac', GRIS_T = '#7c8085', BLANC = '#c9ccce', FERRO = '#5b626a', TOCA = '#c8452e';
@@ -139,6 +141,7 @@ if (agulla) agullaEsfera(scene, V(x, y, z + 0.01), r).rotation.z = -0.4 - Math.r
   const carroGris = carroRecanvis(scene, 161.1, 162, 5.8, 6.8, 0.9); solta(160.8, 162.1, 0, 0.95, 5.8, 6.9, FERRO).mesh.visible = false;      // (1561) el cub gris era això
   const diposit6 = peca(scene, new THREE.CylinderGeometry(0.052, 0.052, 1, 20), '#3f93aa', V(168.2, 0.5, 5.2)); cx(168.1, 168.3, 0, 2.0, 5.1, 5.14, '#2a2c2e', false);
   finestraGent(scene, V(166.5, 4.6, 0.03), 3.6, 1.1, { peus: -1.15, marc: 'marcCtl', home: 'b', alt: 1.06, llum: 1.2 });
+  interfon(scene, V(CONTROL.x, 1.42, 0.02), 0, 2.4);      // per trucar al control: a la paret, i el tub puja fins a la finestra
   cx(164.5, 168.5, 0, 0.9, 0.02, 0.35, FERRO);      // (1720) l'armari de les mànegues: a l'acabat, armari_manegues() de models/cisterna.py
   const portaHangar = solta(HANGAR_X - 0.3, HANGAR_X, 0.2, 7, 5.55, 17.45, '#8f9396', false);
   const vidre6 = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 1.86, 20, 1, true), new THREE.MeshStandardNodeMaterial({ color: '#cfe2e6', transparent: true, opacity: 0.18, roughness: 0.1, depthWrite: false })); vidre6.position.set(168.2, 1.03, 5.2); scene.add(vidre6);
