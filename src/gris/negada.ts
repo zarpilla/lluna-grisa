@@ -297,7 +297,7 @@ export class Negada {
     const s = (x: number, y: number, z: number) => SALA.clone().add(V(x, y, z)), dins = () => this.pas === 'dins' && lliure();
     a('n-placa', 'nPlaca', s(0.2, 1.5, -SALA_M.z + 0.1), dins, () => { this.vist.add('d-placa'); void this.veus.comenta('n-i-placa'); }, 1.6, [0.45, 0.3, 0.03]);
     a('n-purga', 'nPurga', s(SALA_M.x - 0.1, 1.2, -0.5), dins, () => { this.vist.add('d-purga'); void this.veus.comenta('n-i-purga'); }, 1.5);
-    a('n-reixa', 'nReixa', s(0.4, 0.1, 0.1), dins, () => { this.vist.add('d-reixa'); void this.veus.comenta('n-i-reixa'); }, 1.4, [0.6, 0.05, 0.45]);
+    a('n-reixa', 'nReixa', s(0.4, 0, 0.1), dins, () => { this.vist.add('d-reixa'); void this.veus.comenta('n-i-reixa'); }, 1.4, [0.6, 0.045, 0.45]);      // (2029: més amunt, el vermell pintava les botes)
     a('n-escotilla', 'nEscotilla', s(SALA_M.x - 0.1, 0.9, 0.55), dins, () => { this.vist.add('d-escotilla'); this.so.cop(200, 0.3, 0.4); void this.veus.comenta('n-i-escotilla'); }, 1.5, [0.05, 0.75, 0.5]);
   }
 
