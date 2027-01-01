@@ -34,6 +34,9 @@ export const LLOCS = {
   lletres: aRoda(125, RADI, -TUB),
 };
 
+/** (2132) On surten els dos túnels plegats: al dipòsit del costat de la mànega, com les portes de dins (cisterna/moll.ts). */
+export const MOLLS_BUITS = [8.2, 3.3].map((u) => enfora(255).multiplyScalar(RADI + TUB - 0.05).add(V(Math.cos(rad(255)) * u, 0, Math.sin(rad(255)) * u)));
+
 /** Nombres sempre iguals (la gelera no canvia d'una partida a l'altra). */
 function atzar(llavor: number): () => number { let a = llavor; return () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
@@ -95,6 +98,8 @@ export function formes(): Forma[] {
   // ---- La mànega i la Cantimplora ----
   cilindre('mànega', V(-RADI - TUB + 1.2, 0, 0), V(-RADI - TUB - 60, 0, 0), 1.7, '#b9a27a');
   for (let i = 1; i < 12; i++) cilindre('mànega', V(-RADI - TUB - i * 5 - 0.25, 0, 0), V(-RADI - TUB - i * 5 + 0.25, 0, 0), 1.95, '#94805d');
+  // (2132) els dos molls que ningú no fa servir, al costat del nostre: els túnels, plegats
+  for (const m of MOLLS_BUITS) cilindre('mànega', m.clone().addScaledVector(enfora(255), -0.6), m.clone().addScaledVector(enfora(255), 2.3), 1.8, '#a8926a');
   { // (les mides, de models/cantimplora.py, que té la popa cap a +z: aquí va girada, amb la proa al sud)
     const P = (x: number, y: number, z: number) => LLOCS.nau.clone().add(V(-x, y, -z)), c = (z0: number, z1: number, r: number, x = 0, y = 0) => cilindre('cantimplora', P(x, y, z0), P(x, y, z1), r, '#47592f'), b = (x: number, y: number, z: number, w: number, h: number, d: number, col = '#47592f') => caixa('cantimplora', P(x, y, z), new THREE.Quaternion(), w, h, d, col);
     c(-12.7, -8.5, 5.6); c(-8.5, -4, 6.8); c(-4, 11.5, 7.2); c(11.5, 15.8, 6.4); c(15.8, 18, 4.6); for (const s of [-1, 1]) { c(17.6, 22, 1.65, s * 2.45, -0.45); b(s * 7.5, 0.5, 15, 4.3, 0.6, 4); }

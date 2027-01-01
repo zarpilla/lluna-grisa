@@ -409,6 +409,12 @@ les preguntes d'interfon). S'hi arriba amb el botó «Continua amb la Vet» del 
   supervisor: cal sortir de la sala o amagar-se a l'armari dels vestidors; si no, torna als vestidors. Res no es perd.
 - **El comptador de la mànega** (2026-12-31), a comptadors: opcional, i cap pista no en parla. La Vet n'afluixa el cargol (`CARGOL`, `e.comptador`), l'agulla va més a poc a poc
   i, quan la Cantimplora marxa, li cobren quatre contenidors en lloc de setze. No en parla ningú més endavant.
+- **Nimbus per dins** (2027-01-01, tasques 2132–2134): la primera sala és un moll de 10 × 16 m amb tres portes rodones, i només la nostra és ocupada.
+  `src/gris/cisterna/moll.ts` té el que topa i el que es veu pels ulls de bou (la Cantimplora al final del túnel i els altres dos túnels, plegats); la càmera hi és
+  lliure. `models/sales_nimbus.py` (el crida `cisterna.py`) fa la volta i les costelles de les cinc sales, el carret i els rotlles de mànega, i les canonades de
+  comptadors. El passadís (`PAS`, a `moll.ts`) fa 3,7 × 2,75 m i la càmera va darrere de la Vet; quan ve el supervisor es gira, que se'l vegi venir. Per fora
+  (`nimbus/formes.ts`, `MOLLS_BUITS`), els dos túnels plegats són al costat del nostre. Si canvien les mides, `npx tsx models/caixes-cisterna.mts` i
+  tornar a coure, `-- --nomes nimbus` (uns 15 minuts).
 - **Res de cartells que expliquin el joc** (2026-12-30, tasca 1880): què s'ha de contestar a cada interfon se sent abans, d'un altre (`escolta()` a `cisterna/main.ts`: l'altaveu
   dels vestidors, la porta del passadís i el cap de torn), i si la Vet s'equivoca, ho torna a sentir. A la porta de les visites, el mateix comptador (una figura i un número,
   `tunel.compta`) és a sobre de les dues portes. A les parets només queda el que és de l'objecte: noms de comptadors, etiquetes, números.

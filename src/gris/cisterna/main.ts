@@ -22,7 +22,8 @@ import { esperaTitol, passaA, segueixProva } from '../part';
 import { Recordatori, grupDe } from '../recordatori';
 import { placa } from '../presa/sales';
 import { quadreTorns } from '../quadre-torns';
-import { CARGOL, CONTROL, FONS, HANGAR, HANGAR_X, NAUS, RESCLOSES, acabatPeces, feSales, type Pla } from './sales';
+import { MOLL, PAS, foraMoll } from './moll';
+import { CARGOL, CONTROL, FONS, HANGAR, HANGAR_X, INTERFON_Z, NAUS, RESCLOSES, acabatPeces, feSales, type Pla } from './sales';
 import { LLOCS, foraConsola } from './proa';
 import { ENTRADA, LLOCS_T, TUNEL } from './tunel';
 import { Vol6 } from './vol6';
@@ -60,7 +61,7 @@ const focusNaus = NAUS.map(([x, z]) => { const l = new THREE.SpotLight(0xf0f2ea,
 const art = new AcabatSales(scene, caixes, 'cisterna', ['proa', 'cantimplora', 'manega', 'nimbus', 'hangar'], { nimbus: new THREE.Color(0.92, 0.95, 1), hangar: new THREE.Color(0.95, 0.95, 0.93), cabina6: new THREE.Color(0.93, 0.96, 1) }); const FONDARIA = !Q.has('gris'); if (FONDARIA) { art.zones = bassals(); await art.inicia(renderer); await acabatPeces(art, s); await fondaria(art.grup, mon); }      // (1672) les coses del mig de l'acoblament i els vestidors
 
 const bruna = new Bruna(mon, 'vet');
-const INICIS: Record<string, [number, number, number]> = { cabina: [-38, 0.05, 3.6], maquines: [-6, 0.05, 4.2], manega: [ENTRADA, 0.05, TUNEL.z], nimbus: [82.6, 0.05, 3.4], vestidors: [96, 0.05, 1.6], magatzem: [117, 0.05, 3.6], torna2: [RESCLOSES.magatzem, 0.05, 1.7], comptadors6: [125.5, 0.05, 3.6], hangar: [160, 0.05, 9], revisio: [166.5, 0.05, 1.1], baixar: [166.5, 0.05, 1.1] };
+const INICIS: Record<string, [number, number, number]> = { cabina: [-38, 0.05, 3.6], maquines: [-6, 0.05, 4.2], manega: [ENTRADA, 0.05, TUNEL.z], nimbus: [82.6, 0.05, 3.4], vestidors: [96, 0.05, 1.6], magatzem: [117, 0.05, 3.6], torna2: [RESCLOSES.magatzem, 0.05, PAS.z0 + 0.8], comptadors6: [125.5, 0.05, 3.6], hangar: [160, 0.05, 9], revisio: [166.5, 0.05, 1.1], baixar: [166.5, 0.05, 1.1] };
 const ORDRE = Object.keys(INICIS);
 /** L'autosave: només sense ?inici (les proves no el toquen). */
 const DESA = !Q.has('inici'); if (Q.has('nou')) esborraCisterna(); if (DESA) posaZona('cisterna'); const PARTIDA = DESA ? llegeixCisterna() : null;
@@ -71,9 +72,13 @@ if (PARTIDA && PARTIDA.iri.pos[0] > 79 && PARTIDA.iri.pos[0] < 82.4 && PARTIDA.i
 if (PARTIDA && PARTIDA.iri.pos[0] > 134.5 && !PARTIDA.fet.includes('hangar37')) PARTIDA.iri.pos = [...INICIS.hangar];
 if (PARTIDA?.e.fase === 'nimbus' && PARTIDA.iri.pos[0] > 40 && PARTIDA.iri.pos[0] < 82) PARTIDA.iri.pos = [82.6, 0.05, 3.4];      // (una partida desada al túnel amb la porta ja tancada: a l'altra banda)
 if (PARTIDA) { const [x, , z] = PARTIDA.iri.pos, q = { x, z }; if (fora(q)) PARTIDA.iri.pos[2] = q.z; if (foraConsola(q)) PARTIDA.iri.pos = [q.x, 0.05, q.z]; }
+// (2133: el passadís és més estret: qui era arran de paret, a dins)
+if (PARTIDA && PARTIDA.iri.pos[0] > 102 && PARTIDA.iri.pos[0] < 112) PARTIDA.iri.pos[2] = clamp(PARTIDA.iri.pos[2], PAS.z0 + 0.5, PAS.z1 - 0.5);
 const INICI = Q.get('inici') && INICIS[Q.get('inici')!] ? Q.get('inici')! : 'cabina', ja = (n: string) => ORDRE.indexOf(INICI) >= ORDRE.indexOf(n);
 await bruna.inicia(scene, PARTIDA ? V(...PARTIDA.iri.pos).add(V(0, 0.05, 0)) : V(...INICIS[INICI])); bruna.aDins = true; if (PARTIDA) bruna.rumb = PARTIDA.iri.rumb;
 const vetReal = new VetReal(); await vetReal.inicia(bruna, { solDir: uniform(V(0.2, 0.9, 0.4).normalize()), solColor: uniform(new THREE.Color(1, 0.9, 0.75)), horitzo: uniform(new THREE.Color('#8d98a0')), zenit: uniform(new THREE.Color('#3c4248')) } as never, renderer);
+
+const elsMolls = FONDARIA ? foraMoll(scene) : null;      // (2132) la Cantimplora, pels ulls de bou
 
 // ---- L'estat ----
 /** El filtre de la ràdio: la posició bona de cada peça (de 0 a 2). */
@@ -252,7 +257,7 @@ async function ambArmari(): Promise<void> {
   await espera(0.35); negre = true; await espera(0.9); amagada = entra; bruna.grup.visible = !entra; negre = false; ocupada = clavada = false; if (entra && sup.t >= 0) C('ci-sup-armari');
 }
 // la porta del passadís: el primer interfon
-a('interfon1', () => 'ciInterfon', V(106.45, 1.3, 4.85), () => !e.porta1 && sup.t < 0 && ara > sup.calma && (!e.granota || !e.caixa || (fet.has('sent-porta') && (veus.totCallat || tocant === 'interfon1'))), () => {
+a('interfon1', () => 'ciInterfon', V(106.45, 1.3, INTERFON_Z), () => !e.porta1 && sup.t < 0 && ara > sup.calma && (!e.granota || !e.caixa || (fet.has('sent-porta') && (veus.totCallat || tocant === 'interfon1'))), () => {
   if (!e.granota || !e.caixa) { C(e.granota ? 'ci-d-no2' : 'ci-d-no'); return; }
   void (async () => { ocupada = clavada = true; const ok = await pregunta('ci-d1', ['ci-t-bon', 'ci-t-41', 'ci-t-toca'], 'ci-t-41'); ocupada = clavada = false;
     if (ok) { await veus.diu('ci-d-ok'); e.porta1 = true; so.cop(700, 0.2, 0.3); } else supervisor(); })();
@@ -270,8 +275,8 @@ async function surtFora(f: 'anada' | 'gel'): Promise<void> {
   desaFora('nimbus', { v: 1, e: { fase: f }, fet: f === 'gel' ? e.fora : [] }); posaZona('nimbus'); passaA(f === 'anada' ? 'nimbusFora' : 'surt', location.pathname);
 }
 const calVestidors = () => e.valvula === 'no' && fet.has('vella'), calGel = () => e.valvula !== 'no' && !e.aiguaFet && fet.has('panell');
-a('resclosaV', () => 'ciResclosa', V(RESCLOSES.vestidors, 1, 0.5), () => e.fase === 'nimbus' && e.granota && sup.t < 0, () => { if (calVestidors()) void surtFora('anada'); else C(calGel() ? 'ci-rs-mag' : 'ci-rs-no'); }, 1.5);
-a('resclosaM', () => 'ciResclosa', V(RESCLOSES.magatzem, 1, 0.5), () => e.fase === 'nimbus' && sup.t < 0, () => { if (calGel()) void surtFora('gel'); else C(calVestidors() ? 'ci-rs-ves' : e.valvula === 'no' && fet.has('panell') ? 'ci-rs-abans' : 'ci-rs-no'); }, 1.5);
+a('resclosaV', () => 'ciResclosa', V(RESCLOSES.vestidors, 1, PAS.z0 + 0.5), () => e.fase === 'nimbus' && e.granota && sup.t < 0, () => { if (calVestidors()) void surtFora('anada'); else C(calGel() ? 'ci-rs-mag' : 'ci-rs-no'); }, 1.5);
+a('resclosaM', () => 'ciResclosa', V(RESCLOSES.magatzem, 1, PAS.z0 + 0.5), () => e.fase === 'nimbus' && sup.t < 0, () => { if (calGel()) void surtFora('gel'); else C(calVestidors() ? 'ci-rs-ves' : e.valvula === 'no' && fet.has('panell') ? 'ci-rs-abans' : 'ci-rs-no'); }, 1.5);
 /** (2013) Les dues etiquetes, a la vista damunt del banc. Fins que no les ha llegides, passen al davant dels cables; i quan la vàlvula ja és adaptada, no hi són. */
 const deixaAlBanc = async (on: THREE.Vector3, f: string) => { if (fet.has('al-banc')) return; ocupada = clavada = true; fet.add('al-banc'); await espera(0.55); await allarga(on, f); ocupada = clavada = false; };      // (primer deixa la vàlvula al banc)
 const perLlegir = (id: string) => (id === 'etiqueta4' && !fet.has('e4')) || (id === 'etiqueta6' && !fet.has('e6'));
@@ -457,7 +462,7 @@ const sala = (x0: number, x1: number) => (p: THREE.Vector3): Cam => {
 /** El passadís, i l'entrada de la bodega des del passadís: darrere seu, mirant cap a la bodega (la mateixa càmera a les dues zones: no gira en passar la porta). */
 const passadis = (p: THREE.Vector3): Cam => ({ pos: V(p.x - 2.8, 2.15, 3), mira: V(p.x + 1.5, 1, 3), q: 0.6, fov: 66, tall: 'passadis' });
 /** Els llocs grans, amb la càmera lliure (1692). */
-type Gran = 'hangar' | 'bodega'; const gran = (z: Zona): z is Gran => z === 'hangar' || z === 'bodega';
+type Gran = 'hangar' | 'bodega' | 'acoblament'; const gran = (z: Zona): z is Gran => z === 'hangar' || z === 'bodega' || z === 'acoblament';
 /** (1965) Davant del banc del magatzem. */
 const alBanc = (p: THREE.Vector3) => { const m = tall === 'banc' ? 0.25 : 0; return p.x > 119.2 - m && p.x < 121.9 + m && p.z < 2.15 + m; };
 const CAMERES: Record<Exclude<Zona, Gran>, (p: THREE.Vector3) => Cam> = {
@@ -478,11 +483,17 @@ const CAMERES: Record<Exclude<Zona, Gran>, (p: THREE.Vector3) => Cam> = {
   manega: (p) => (p.x > 57 && !e.crida ? { pos: V(56.8, 1.95, TUNEL.z), mira: V(60.6, 0.95, TUNEL.z), q: 0.75, fov: 70, tall: 'manega' }
     : p.x > 76.4 && !e.motiu ? { pos: V(76, 1.95, TUNEL.z + 0.3), mira: V(79.8, 1.05, TUNEL.z - 0.2), q: 0.75, fov: 70, tall: 'manega' }
     : { pos: V(clamp(p.x - 3 * dirM, TUNEL.x0 + 0.35, TUNEL.x1 - 0.5), 1.7, TUNEL.z), mira: V(p.x + 2 * dirM, 0.95, TUNEL.z), q: 0.7, fov: 70, tall: dirM > 0 ? 'manega' : 'manega-enrere' }),
-  acoblament: sala(80, 90), vestidors: sala(90, 102),
+  vestidors: sala(90, 102),
   // (1965) al banc, mentre adapta la vàlvula: de prop i des de dalt, que es llegeixin les tres plaques i es vegi què hi ha connectat
   magatzem: (p) => (alaBombeta || e.valvula === 'vella' && alBanc(p) ? { pos: V(120.62, 2.3, 1.42), mira: V(120.62, 0.92, 0.78), q: 1, fov: 58, tall: 'banc' } : { ...sala(112, 122)(p), tall: 'magatzem' }), comptadors: sala(122, 134),
-  // (1587) el passadís té la paret de la porta de l'interfon al mig (x 106,85–107,15): la càmera, sempre a la banda de la Vet (abans quedava dins la paret)
-  passadisN: (p) => { const k = sala(102, 112)(p); k.pos.x = p.x < 107 ? clamp(p.x - 1.6, 102.6, 106.4) : clamp(p.x + 1.6, 107.6, 111.4); return k; },
+  // (2133) estret i baix: darrere seu, mirant cap al magatzem (en entrar-hi, a través del pas). Quan ve el supervisor, que arriba pels vestidors, al revés: que se'l vegi venir
+  passadisN: (p) => { const z = clamp(p.z, 2.75, 3.65); if (sup.t >= 0) {
+      // (arran de la porta no hi cap, darrere seu: llavors, des del racó de l'altra banda, amb ella a prop i el pas dels vestidors al fons)
+      const fons = p.x < 107 ? 106.55 : 111.6, x = Math.min(p.x + 2.9, fons), k = clamp((p.x + 2.9 - fons) / 1.6, 0, 1), cz = THREE.MathUtils.lerp(z, p.z > 2.6 ? 1.75 : 4.65, k);
+      const ella = Math.atan2(p.z - cz, p.x - x), pas = Math.atan2(3.2 - cz, -4.6), dif = Math.atan2(Math.sin(ella - pas), Math.cos(ella - pas)), g = pas + dif * 0.5 * k;
+      return { pos: V(x, 2.15, cz), mira: V(x + Math.cos(g) * 3.6, 1.15, cz + Math.sin(g) * 3.6), q: 0.6, fov: 66 + 6 * k, tall: 'passadisN-sup' };
+    }
+    return { pos: V(e.porta1 || p.x < 107 ? p.x - 2.9 : Math.max(107.5, p.x - 2.9), 2.1, z), mira: V(p.x + 1.5, 1, 3.2), q: 0.6, fov: 66, tall: 'passadisN' }; },
   cabina6: () => ({ pos: V(202, 1.35, 2.6), mira: V(202, 1.35, 0), q: 1, fov: 55 }),
 };
 
@@ -531,8 +542,8 @@ const PANELL = V(129, 1.2, 0.4);
 const ON_PISTA: Partial<Record<keyof typeof T.pistes, () => THREE.Vector3>> = {
   'ci-filtre': () => s.filtre[0].position, 'ci-filtre2': () => s.filtre[0].position, 'ci-bomba': () => s.PECES_BOMBA.rodet, 'ci-bomba-acob': () => s.PECES_BOMBA.acoblament, 'ci-bomba-tots': () => s.PECES_BOMBA.rodet, 'ci-moll': () => LLOCS.radio, 'ci-ruta': () => LLOCS.ruta, 'ci-tornada': () => LLOCS.ruta,
   'ci-trapa': () => V(-0.6, 1, 3.2), 'ci-manega': () => LLOCS_T.roda, 'ci-racord': () => LLOCS_T.racord, 'ci-motiu': () => LLOCS_T.interfon, 'ci-motiu0': () => LLOCS_T.interfon, 'ci-firma': () => LLOCS_T.firma, 'ci-ombra': () => LLOCS_T.porta3, 'ci-ombra2': () => LLOCS_T.porta3, 'ci-uniforme': () => V(98.95, 0.8, 0.7), 'ci-uniforme0': () => V(92.8, 1.1, 0.6), 'ci-caixa': () => s.caixa.position,
-  'ci-porta': () => V(106.6, 1.3, 4.85), 'ci-porta2': () => V(106.6, 1.3, 4.85), 'ci-hangar': () => V(165.5, 1, 5.7), 'ci-hangar2': () => V(165.5, 1, 5.7), 'ci-tres': () => s.vella.position, 'ci-falta-va': () => s.vella.position, 'ci-falta-va2': () => s.vella.position, 'ci-falta-vp': () => s.vella.position, 'ci-falta-v': () => s.vella.position,
-  'ci-falta-ap': () => PANELL, 'ci-falta-ap2': () => V(124.5, 1.3, 0.4), 'ci-falta-a': () => PANELL, 'ci-falta-p': () => V(124.5, 1.3, 0.4), 'ci-adaptador': () => V(121.35, 1, 0.9), 'ci-adaptador2': () => V(121.35, 1, 0.9), 'ci-posa': () => V(162.7, 1, 3.4), 'ci-posa2': () => V(162.7, 1, 3.4), 'ci-vella': () => V(120.5, 1, 1.2), 'ci-vella0': () => V(120.5, 1, 1.2), 'ci-aigua': () => PANELL, 'ci-resclosa': () => V(RESCLOSES.vestidors, 1, 0.5), 'ci-gel': () => V(RESCLOSES.magatzem, 1, 0.5),
+  'ci-porta': () => V(106.6, 1.3, INTERFON_Z), 'ci-porta2': () => V(106.6, 1.3, INTERFON_Z), 'ci-hangar': () => V(165.5, 1, 5.7), 'ci-hangar2': () => V(165.5, 1, 5.7), 'ci-tres': () => s.vella.position, 'ci-falta-va': () => s.vella.position, 'ci-falta-va2': () => s.vella.position, 'ci-falta-vp': () => s.vella.position, 'ci-falta-v': () => s.vella.position,
+  'ci-falta-ap': () => PANELL, 'ci-falta-ap2': () => V(124.5, 1.3, 0.4), 'ci-falta-a': () => PANELL, 'ci-falta-p': () => V(124.5, 1.3, 0.4), 'ci-adaptador': () => V(121.35, 1, 0.9), 'ci-adaptador2': () => V(121.35, 1, 0.9), 'ci-posa': () => V(162.7, 1, 3.4), 'ci-posa2': () => V(162.7, 1, 3.4), 'ci-vella': () => V(120.5, 1, 1.2), 'ci-vella0': () => V(120.5, 1, 1.2), 'ci-aigua': () => PANELL, 'ci-resclosa': () => V(RESCLOSES.vestidors, 1, PAS.z0 + 0.5), 'ci-gel': () => V(RESCLOSES.magatzem, 1, PAS.z0 + 0.5),
   'ci-escolta': () => V(124.5, 1.3, 0.4), 'ci-quadre': () => V(124.5, 1.3, 0.4), 'ci-control': () => V(166.5, 1.2, 0.8), 'ci-control2': () => V(166.5, 1.2, 0.8),
 };
 const recorda = Q.has('bot') ? null : new Recordatori({
@@ -545,8 +556,8 @@ let bloqMaj = false, accio: Accio | null = null, pistaFi = 0;
 const potTocar = (x: Accio) => x.si() && !ocupada && !negre && girant <= 0 && e.fase !== 'final' && (!amagada || x.id === 'armari') && Math.hypot(x.on.x - bruna.pos.x, x.on.z - bruna.pos.z) < x.abast && Math.abs(x.on.y - bruna.pos.y - 1) < 1.6;
 /** (2026-12-30) On va la mà, quan la cosa no és al punt de l'acció (que és on posar-se per fer-la): sense això, tocava l'aire a mig metre. És 9 cm davant de la superfície: el canell hi va i els dits hi arriben. */
 const MANS: Record<string, THREE.Vector3> = {
-  moll: LLOCS.maRadio, tornada: V(-35.5, 1.03, 0.78), trapa: V(-0.49, 1, 3.2), roda: LLOCS_T.maRoda, racord: LLOCS_T.maRacord, interfonT: LLOCS_T.maInterfon, firma: LLOCS_T.maFirma, porta3: LLOCS_T.maPorta3, porta0: LLOCS_T.maPorta0, armari: V(101, 1, 1.25), interfon1: V(106.66, 1.3, 4.85), posaValvula: s.la6.valvula,
-  llum: LLOCS.maLlum, resclosaV: V(RESCLOSES.vestidors, 1.05, 0.2), resclosaM: V(RESCLOSES.magatzem, 1.05, 0.2), quadre: V(124.5, 1.4, 0.22), comptador: V(CARGOL.x - 0.12, CARGOL.y, CARGOL.z + 0.07), la6: V(165.5, 1.12, 5.13), control: V(CONTROL.x, CONTROL.y - 0.1, CONTROL.z + 0.05),
+  moll: LLOCS.maRadio, tornada: V(-35.5, 1.03, 0.78), trapa: V(-0.49, 1, 3.2), roda: LLOCS_T.maRoda, racord: LLOCS_T.maRacord, interfonT: LLOCS_T.maInterfon, firma: LLOCS_T.maFirma, porta3: LLOCS_T.maPorta3, porta0: LLOCS_T.maPorta0, armari: V(101, 1, 1.25), interfon1: V(106.66, 1.3, INTERFON_Z), posaValvula: s.la6.valvula,
+  llum: LLOCS.maLlum, resclosaV: V(RESCLOSES.vestidors, 1.05, PAS.z0 + 0.2), resclosaM: V(RESCLOSES.magatzem, 1.05, PAS.z0 + 0.2), quadre: V(124.5, 1.4, 0.22), comptador: V(CARGOL.x - 0.12, CARGOL.y, CARGOL.z + 0.07), la6: V(165.5, 1.12, 5.13), control: V(CONTROL.x, CONTROL.y - 0.1, CONTROL.z + 0.05),
   ...Object.fromEntries((['acoblament', 'rodet', 'filtre'] as const).map((k) => ['bomba-' + k, LLOC_P[k].clone()])),      // (on és ara: a la bomba o a la bancada)
   ...Object.fromEntries(NAUS.slice(0, 2).map(([x, z, n]) => ['llanc' + n, V(x - 1.02, 1, z + 1.29)])),
 };
@@ -636,10 +647,10 @@ function mou(dt: number): void {
     // (1562) mai enmig d'una conversa o d'una pregunta: s'esperen que s'acabi
     if (!ocupada && veus.totCallat && !veus.triant.length) { if (e.tNimbus > 120) un('dura', () => L('ci-k-dura', 'ci-k-dura2')); if (e.tNimbus > 240) un('nau', () => L('ci-k-nau', 'ci-k-nau2')); if (e.tNimbus > 420) un('dura2', () => L('ci-k-dura')); }
     // una ombra que passa pel fons del passadís, a contrallum. (1890) Per la banda on és la Vet, que al mig hi ha la paret de la porta, i es fon als dos caps
-    const tp = (ara - passaT) % 26; if (!s.passa.visible) passaX = bruna.pos.x < 107 ? 103 : 107.9;
-    s.passa.visible = tp < 2.6 && zonaAra === 'passadisN'; s.passa.position.x = passaX + tp * 1.25; s.passa.material.opacity = 0.72 * clamp(Math.min(tp, 2.6 - tp) / 0.6, 0, 1);
+    const tp = (ara - passaT) % 26; if (!s.passa.visible) passaX = bruna.pos.x < 107 ? Math.min(104.6, bruna.pos.x + 1.2) : Math.min(109.6, bruna.pos.x + 1.2);
+    s.passa.visible = tp < 2.6 && zonaAra === 'passadisN'; s.passa.position.x = passaX + tp * 0.7; s.passa.position.z = zonaAra === 'passadisN' ? 4 : 0.5; s.passa.rotation.y = zonaAra === 'passadisN' ? -Math.PI / 2 : 0; s.passa.material.opacity = 0.72 * clamp(Math.min(tp, 2.6 - tp) / 0.6, 0, 1);
     // (2104) el supervisor: la seva ombra, per la paret, cada cop més a prop
-    if (sup.t > 6.5 && !amagada && zonaAra === sup.zona) { if (!s.passa.visible || sup.t < 6.6) supX = Math.max(zonaAra === 'comptadors' ? 122.6 : bruna.pos.x < 107 ? 102.6 : 107.9, bruna.pos.x - 5); const k = clamp((sup.t - 6.5) / 4.5, 0, 1); s.passa.visible = true; s.passa.position.x = supX + (bruna.pos.x - 1.1 - supX) * k; s.passa.material.opacity = 0.8 * clamp(k * 5, 0, 1); }
+    if (sup.t > 6.5 && !amagada && zonaAra === sup.zona) { if (!s.passa.visible || sup.t < 6.6) supX = Math.max(zonaAra === 'comptadors' ? 122.6 : bruna.pos.x < 107 ? 99 : 103, bruna.pos.x - 5); if (zonaAra === 'passadisN') { s.passa.position.z = 3.2; s.passa.rotation.y = Math.PI / 2; } const k = clamp((sup.t - 6.5) / 4.5, 0, 1); s.passa.visible = true; s.passa.position.x = supX + (bruna.pos.x - 1.1 - supX) * k; s.passa.material.opacity = 0.8 * clamp(k * 5, 0, 1); }
     escolta(); capDeTorn();
   }
   // el supervisor: s'acosta; si encara hi és quan arriba, ho torna a provar més tard des dels vestidors
@@ -719,13 +730,13 @@ await renderer.setAnimationLoop(() => {
   porta(dt);
   if (frame % 15 === 0) { if (z === 'cabina' || z === 'passadis' || z === 'bodega' || z === 'maquines' || z === 'manega') musica.posa('dins'); else musica.posa('kessel', z !== 'acoblament' && z !== 'vestidors' && z !== 'passadisN'); musica.supervisor(sup.t); } musica.actualitza(false);      // (1915) on no hi ha perill, la Kessel sense el tema
   // la llum: el focus la segueix; al túnel, més baix; amb els llums de la cabina apagats, gairebé res
-  const p = bruna.pos, alt = z === 'manega' ? 2.2 : z === 'hangar' ? 4.8 : 2.9, fosc = z === 'cabina' ? llum.fosc : 0, amb = (ences: number, apagat: number) => ences + (apagat - ences) * fosc;
-  focus.position.lerp(V(p.x + 1.1, p.y + alt, clamp(p.z - 0.5, 1, z === 'hangar' ? HANGAR - 1 : 5)), frame < 3 ? 1 : 1 - Math.exp(-dt * 4)); focus.target.position.set(p.x - 0.3, p.y, clamp(p.z - 0.4, 0.8, z === 'hangar' ? HANGAR : 5));
-  focus.intensity = amb(alt > 4 ? 20 : z === 'manega' ? 8 : 14, 1.1); ambient.intensity = amb(z === 'hangar' ? 0.6 : 0.85, 0.08); for (const l of focusNaus) l.intensity = z === 'hangar' || vol6?.alHangar ? 170 : 0; art.forca.value = amb(z === 'manega' ? 1.25 : 1, 0.12); art.consola.value = amb(1, 1.8); art.tubs.value = amb(1, 0.12); s.proa.fora.visible = z === 'cabina' || z === 'passadis'; s.proa.viu.visible = p.x < 3; tunel.fora.visible = z === 'manega'; s.proa.pas(art.forca.value);
+  const p = bruna.pos, alt = z === 'manega' ? 2.2 : z === 'hangar' ? 4.8 : z === 'acoblament' ? 3.9 : z === 'passadisN' ? 2.6 : 2.9, fosc = z === 'cabina' ? llum.fosc : 0, amb = (ences: number, apagat: number) => ences + (apagat - ences) * fosc;
+  focus.position.lerp(V(p.x + 1.1, p.y + alt, clamp(p.z - 0.5, 1, z === 'hangar' ? HANGAR - 1 : z === 'acoblament' ? MOLL.z1 - 1 : 5)), frame < 3 ? 1 : 1 - Math.exp(-dt * 4)); focus.target.position.set(p.x - 0.3, p.y, clamp(p.z - 0.4, 0.8, z === 'hangar' ? HANGAR : z === 'acoblament' ? MOLL.z1 : 5));
+  focus.intensity = amb(alt > 4 ? 20 : z === 'manega' ? 8 : 14, 1.1); ambient.intensity = amb(z === 'hangar' ? 0.6 : 0.85, 0.08); for (const l of focusNaus) l.intensity = z === 'hangar' || vol6?.alHangar ? 170 : 0; art.forca.value = amb(z === 'manega' ? 1.25 : 1, 0.12); art.consola.value = amb(1, 1.8); art.tubs.value = amb(1, 0.12); s.proa.fora.visible = z === 'cabina' || z === 'passadis'; s.proa.viu.visible = p.x < 3; tunel.fora.visible = z === 'manega' || z === 'acoblament'; if (elsMolls) elsMolls.visible = tunel.fora.visible; s.proa.pas(art.forca.value);
   art.peus.value.copy(p); art.segueix(vol6?.alHangar ? MIG_HANGAR : p); omple.intensity = amb(14 * lliure.llum, 0); omple.color.set(e.granota ? 0xeae4d8 : 0xc9dcf0);      // (1953: amb la llum blava, la granota grisa es veia blava a l'ombra)
   omple.position.copy(camera.position);
-  // (1672) a l'acoblament i els vestidors, la llum ve del llum de sostre més pròxim, i entremig n'hi ha menys
-  if (FONDARIA && !fosc && (z === 'acoblament' || z === 'vestidors')) { const l = llumProper(p); focus.position.lerp(V(l.x, 3.4, 3.1), 1 - Math.exp(-dt * 6)); focus.intensity = 17 * l.k; omple.intensity = 7; ambient.intensity = 0.6; }
+  // (1672) als vestidors, la llum ve del llum de sostre més pròxim, i entremig n'hi ha menys
+  if (FONDARIA && !fosc && z === 'vestidors') { const l = llumProper(p); focus.position.lerp(V(l.x, 3.4, 3.1), 1 - Math.exp(-dt * 6)); focus.intensity = 17 * l.k; omple.intensity = 7; ambient.intensity = 0.6; }
   el('foscor').classList.toggle('negre', negre); el('foscor').classList.toggle('fora', !negre);
 
   if (DESA && ara - desatT > 2) { desatT = ara; desaAra(); }
@@ -736,6 +747,6 @@ await renderer.setAnimationLoop(() => {
   if (negre || escena && !preguntant) pistaFi = 0; el('pista').classList.toggle('hi', tempsJoc() < pistaFi);      // (a la seva línia: dins del comentari de dalt, la Q no ensenyava res, 1653)
   const aigua = z === 'manega' && e.unio === 2 ? (e.bomba.rodet ? 0.4 : 0.22) : 0;      // (la mànega, a la paret del túnel)
   so.ambient(dt, { vent: 0, dins: true, bomba: z === 'maquines' ? cabal() * 1.2 : 0, radio: e.fase === 'proleg' || z === 'cabina' ? 0.4 : 0, aigua, motor: girant > 0 ? 0.5 : 0 });
-  so.camina(bruna, 'metall'); so.sala(z === 'hangar' || z === 'magatzem' ? 'gran' : z === 'passadis' || z === 'passadisN' || z === 'manega' || z === 'acoblament' ? 'passadis' : 'petita');
+  so.camina(bruna, 'metall'); so.sala(z === 'hangar' || z === 'magatzem' || z === 'acoblament' ? 'gran' : z === 'passadis' || z === 'passadisN' || z === 'manega' ? 'passadis' : 'petita');
   qualitat.pinta(negre || frame < 60);
 });

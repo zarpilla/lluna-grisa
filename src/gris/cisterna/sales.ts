@@ -3,7 +3,7 @@
  * Tot és a terra (y = 0) i en fila al llarg de x; z va de la paret del fons (0) a la de la càmera (FONS). Aquí hi ha el que no canvia, i les peces que el joc mou.
  *   Cantimplora: cabina (-44..-32), passadís (-32..-26), bodega (-26..-10), màquines (-10..0)
  *   El túnel d'acoblament: 40..80, rodó, amb la unió a 60 (tunel.ts)
- *   Nimbus: acoblament (80..90), vestidors (90..102), passadís (102..112), magatzem (112..122), comptadors (122..134), hangar (134..171, més fondo i més alt)
+ *   Nimbus: el moll (80..90, fins a z 16 i més alt: moll.ts), vestidors (90..102), passadís (102..112, més estret i més baix), magatzem (112..122), comptadors (122..134), hangar (134..171, més fondo i més alt)
  */
 import * as THREE from 'three/webgpu';
 import { Caixes, type Solta } from '../caixes';
@@ -19,6 +19,7 @@ import { pintaLluna } from '../lluna';
 import { finestraGent } from '../finestra';
 import { quadreTorns } from '../quadre-torns';
 import { feTunel } from './tunel';
+import { MOLL, PAS, feMoll } from './moll';
 import { feProa } from './proa';
 import { tempsJoc } from '../temps';
 import { fitxer } from '../../fitxers';
@@ -31,6 +32,8 @@ export const HANGAR_X = 171, HANGAR_ALT = 9;
 export const NAUS: [number, number, string, number][] = [[144.5, 5.5, '1', Math.PI - 0.7], [155, 5.5, '2', Math.PI - 0.7], [165.5, 3.4, '6', 0]];
 /** Les portes de fora de Nimbus, al passadís (x del centre). */
 export const RESCLOSES = { vestidors: 103.25, magatzem: 110.6 };
+/** On és l'interfon de la porta del passadís. */
+export const INTERFON_Z = 4.68;
 /** El cargol del comptador de la mànega (comptadors): on és, i on ha d'arribar la mà. */
 export const CARGOL = { x: 131.5, y: 1.3, z: 0.15 };
 /** El botó de l'interfon del control de l'hangar, sota la seva finestra. */
@@ -84,13 +87,15 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
   const tunel = feTunel(scene, b, peca, TOCA);
 
   // ================= Nimbus =================
-  sala(80, 134, ALT, GRIS, GRIS_T, BLANC); sala(134, HANGAR_X, HANGAR_ALT, GRIS, GRIS_T, BLANC, HANGAR);
-  trav(80, ALT, GRIS, [1.6, 4.6, 2.65]); trav(HANGAR_X, HANGAR_ALT, GRIS, undefined, HANGAR);
-  trav(90, ALT, GRIS, [2.2, 4.2, 2.4]); trav(102, ALT, GRIS, [2.2, 4.2, 2.4]); trav(112, ALT, GRIS, [2.2, 4.2, 2.4]); trav(122, ALT, GRIS, [2.2, 4.2, 2.4]);
+  sala(MOLL.x0, MOLL.x1, MOLL.h, GRIS, GRIS_T, BLANC, MOLL.z1); sala(90, 134, ALT, GRIS, GRIS_T, BLANC); sala(134, HANGAR_X, HANGAR_ALT, GRIS, GRIS_T, BLANC, HANGAR);
+  feMoll(scene, b, GRIS, FERRO); trav(HANGAR_X, HANGAR_ALT, GRIS, undefined, HANGAR);
+  trav(90, MOLL.h, GRIS, [2.2, 4.2, 2.4], MOLL.z1); trav(102, ALT, GRIS, [2.2, 4.2, 2.4]); trav(112, ALT, GRIS, [2.2, 4.2, 2.4]); trav(122, ALT, GRIS, [2.2, 4.2, 2.4]);
   trav(134, ALT, GRIS, [2.2, 4.2, 2.4]); cx(134 - G / 2, 134 + G / 2, 0, HANGAR_ALT, FONS, HANGAR, GRIS); cx(134 - G / 2, 134 + G / 2, ALT, HANGAR_ALT, 0, FONS, GRIS);
+  // (2133) el passadís: les dues parets s'acosten i el sostre baixa
+  cx(102.15, 111.85, 0, ALT, 0, PAS.z0, GRIS); cx(102.15, 111.85, 0, ALT, PAS.z1, FONS, GRIS); cx(102.15, 111.85, PAS.h, ALT, PAS.z0, PAS.z1, BLANC);
   // la porta del passadís, amb l'interfon
   const porta1 = solta(106.85, 107.15, 0, 2.4, 2.2, 4.2, FERRO); cx(106.85, 107.15, 0, ALT, 0, 2.2, GRIS); cx(106.85, 107.15, 0, ALT, 4.2, FONS, GRIS); cx(106.85, 107.15, 2.4, ALT, 2.2, 4.2, GRIS);
-  interfon(scene, V(106.848, 1.36, 4.85), -Math.PI / 2, 1.6);      // (1952)
+  interfon(scene, V(106.848, 1.36, INTERFON_Z), -Math.PI / 2, 1.2);      // (1952)
   const esfera = (x: number, y: number, z: number, r: number, nom: string, agulla = true) => {
     const e = new THREE.Mesh(new THREE.CircleGeometry(r, 40), new THREE.MeshStandardNodeMaterial({ map: esferaTex(nom), roughness: 0.35 })); e.position.set(x, y, z); scene.add(e);
     const b = new THREE.Mesh(new THREE.TorusGeometry(r + 0.02, 0.025, 8, 40), new THREE.MeshStandardNodeMaterial({ color: '#7d7466', roughness: 0.35, metalness: 0.8 })); b.position.set(x, y, z + 0.005); scene.add(b);
@@ -151,8 +156,8 @@ if (agulla) agullaEsfera(scene, V(x, y, z + 0.01), r).rotation.z = -0.4 - Math.r
 
   // les dues rescloses, a la paret del fons del passadís (2026-12-24): la dels vestidors, abans de l'interfon, i la del magatzem. Només el model: la paret ja topa
   for (const [x, t] of [[RESCLOSES.vestidors, T.retols.cisterna.resclosaV], [RESCLOSES.magatzem, T.retols.cisterna.resclosaM]] as const) {
-    const g = new THREE.Group(); g.position.set(x, 1.2, 0.02); g.rotation.y = -Math.PI / 2; g.scale.z = 0.8; scene.add(g); const f = peca(g, new THREE.BoxGeometry(0.1, 2.4, 2), FERRO, V(0, 0, 0));
-    vesteix('porta', [{ nom: 'porta', pare: g, grisos: [f] }, { nom: 'marc', pare: g, grisos: [] }]); placa(scene, t, V(x, 2.53, 0.14), 1.2, 0.15, { fons: '#c9a43a', tinta: '#23211e' });
+    const g = new THREE.Group(); g.position.set(x, 1.2, PAS.z0 + 0.02); g.rotation.y = -Math.PI / 2; g.scale.z = 0.8; scene.add(g); const f = peca(g, new THREE.BoxGeometry(0.1, 2.4, 2), FERRO, V(0, 0, 0));
+    vesteix('porta', [{ nom: 'porta', pare: g, grisos: [f] }, { nom: 'marc', pare: g, grisos: [] }]); placa(scene, t, V(x, 2.53, PAS.z0 + 0.14), 1.2, 0.15, { fons: '#c9a43a', tinta: '#23211e' });
   }
   // l'etiqueta del prestatge on hi havia la vàlvula
   placa(scene, T.retols.cisterna.retirada, V(114.25, 1.5, 0.77), 0.5, 0.17, { fons: '#e8c94a', tinta: '#23211e' });
@@ -175,7 +180,9 @@ if (agulla) agullaEsfera(scene, V(x, y, z + 0.01), r).rotation.z = -0.4 - Math.r
 /** (1696) El que es veu i no tenia cos: el taulell de la finestreta, les granotes, la rentadora, l'armari, la purga, els muntants de
  *  l'hangar i les puntes de la bomba. */
 function cossosNimbus(solta: (x0: number, x1: number, y0: number, y1: number, z0: number, z1: number, c: string) => Solta, b: Caixes): void {
-  for (const [x0, x1, h, z0, z1] of [[90.4, 95.7, 1.9, 0, 0.6], [96.1, 98.1, 1.6, 0, 1.4], [100, 101.95, 2.3, 0, 1.2], [127.2, 130.8, 2.2, 0, 0.6], [-3.2, -0.1, 1.2, 0.1, 1.02], [-3.7, -3, 0.6, 0.3, 1.5],
+  for (const [x0, x1, h, z0, z1] of [[90.4, 95.7, 1.9, 0, 0.6], [96.1, 98.1, 1.6, 0, 1.4], [100, 101.95, 2.3, 0, 1.2], [127.2, 130.8, 2.2, 0, 0.6],
+    [131.85, 132.15, 1.1, 0, 0.3], [131.85, 132.15, 0.45, 0, 0.75], [126.1, 129.7, 0.85, 4.1, 5], [122.15, 133.85, 0.9, 5.65, 6.2],      // (2134: les canonades)
+    [-3.2, -0.1, 1.2, 0.1, 1.02], [-3.7, -3, 0.6, 0.3, 1.5],
     [139.35, 139.9, 3, 0, 0.5], [144.45, 145.05, 3, 0, 0.5], [149.65, 150.15, 3, 0, 0.5], [155, 155.5, 3, 0, 0.5], [160, 160.55, 3, 0, 0.5]]) solta(x0, x1, 0, h, z0, z1, FERRO).mesh.visible = false;
   solta(80.6, 82.3, 0, 1, 0, 0.42, FERRO).mesh.visible = false;      // (el taulell de la finestreta)
 }

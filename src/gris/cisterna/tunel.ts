@@ -14,6 +14,8 @@ import { pintaEstrelles } from './proa';
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 /** D'on a on va, on és la unió, i l'eix i el radi del tub. */
 export const TUNEL = { x0: 40, x1: 80, unio: 60, y: 1.15, z: 3.1, r: 1.45 } as const;
+/** Els ulls de bou de la paret del moll (moll.ts): la z de cadascun. */
+export const ULLS_MOLL = [5.55, 10.45];
 /** On apareix la Vet quan surt de la Cantimplora: prou endins perquè la càmera, darrere seu, hi càpiga. Una paret invisible no la deixa tornar enrere. */
 export const ENTRADA = TUNEL.x0 + 2;
 /** Les portes: la de la unió i la de Nimbus. */
@@ -112,6 +114,7 @@ export function feTunel(scene: THREE.Scene, b: Caixes, peca: (scene: THREE.Objec
 /** La closca de Nimbus, davant: una paret de planxes grises amb finestres enceses i balises vermelles, amb el forat on arriba el túnel. */
 function closca(): THREE.Mesh {
   const s = new THREE.Shape([[-34, -16], [9, -16], [12, -9], [12, 8], [7, 15], [-30, 15], [-34, 10]].map(([a, c]) => new THREE.Vector2(a, c))); s.holes.push(new THREE.Path().absarc(0, TUNEL.y, 1.7, 0, Math.PI * 2, true));
+  for (const z of ULLS_MOLL) s.holes.push(new THREE.Path().absarc(z - TUNEL.z, 1.55, 0.5, 0, Math.PI * 2, true));      // (2132: els ulls de bou del moll)
   const m = new THREE.MeshBasicNodeMaterial(), p: any = positionLocal, u: any = p.x, v: any = p.y, junta = (q: any, d: number): any => smoothstep(0.035, 0.015, abs(fract(q.div(d)).sub(0.5)).mul(d));
   const casella = floor(u.div(3)).mul(12.9898).add(floor(v.div(2.4)).mul(78.233)), atzar: any = fract(sin(casella).mul(43758.5453)), fila: any = floor(v.div(4)), fx: any = abs(fract(u.div(1.6)).sub(0.5)), fy: any = abs(fract(v.div(4)).sub(0.5)).mul(4);
   const hiHa: any = step(0.45, fract(sin(floor(u.div(1.6)).mul(7.31).add(fila.mul(3.7))).mul(1375.1))).mul(step(3.2, max(abs(u), abs(v.sub(TUNEL.y))))), finestres: any = step(fx, 0.28).mul(step(fy, 0.42)).mul(hiHa);

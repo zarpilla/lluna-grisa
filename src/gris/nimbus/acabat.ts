@@ -10,7 +10,7 @@ import { Discard, Fn, If, cameraPosition, float, max, mix, modelWorldMatrixInver
 import { carregaPeces } from '../peces';
 import { feCantimplora, type Cantimplora } from '../cantimplora';
 import { T } from '../veus';
-import { LLOCS, MATES, PAL, RADI, TUB, aRoda, enfora, HANGAR_G } from './formes';
+import { LLOCS, MATES, MOLLS_BUITS, PAL, RADI, TUB, aRoda, enfora, HANGAR_G } from './formes';
 import { fitxer } from '../../fitxers';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), Y = V(0, 1, 0), rad = THREE.MathUtils.degToRad;
@@ -108,7 +108,11 @@ export class Acabat {
     this.posa('finestra', fin); this.posa('vidre', fin);
     this.posa('boca', [aDalt(353, RADI * Math.tan(rad(8)))]); this.posa('forat', [aDalt(353, RADI * Math.tan(rad(8)))]); this.posa('llum_boca', [aDalt(353, RADI * Math.tan(rad(8)))]); this.posa('clima', [aDalt(285, -5.5, -1.6), aDalt(315, -5, -1.6)]); this.posa('antena', [aDalt(285, 4.5, -2), X(aDalt(345, -6, -2.8), gir('y', 2))]);
     // la mànega, la Cantimplora i el mirador
-    this.posa('manega', Array.from({ length: 12 }, (_, k) => X(mou(-RADI - TUB - 60 + 5 * k, 0, 0), gir('x', (k % 2) * Math.PI)))); { const { grup } = this.canti; grup.position.copy(LLOCS.nau); grup.rotation.y = Math.PI; this.grup.add(grup); }
+    // (2132) i els dos túnels que ningú no fa servir, plegats com un acordió, amb la tapa posada
+    const nM = enfora(255), plegat = (m: THREE.Vector3, k: number) => X(base(nM, Y, V().crossVectors(nM, Y), m), new THREE.Matrix4().makeScale(0.42, 1, 1), gir('x', k * 2.1));
+    this.posa('manega', [...Array.from({ length: 12 }, (_, k) => X(mou(-RADI - TUB - 60 + 5 * k, 0, 0), gir('x', (k % 2) * Math.PI))), ...MOLLS_BUITS.map(plegat)]);
+    { const tapa = new THREE.MeshStandardNodeMaterial({ color: 0x6a7076, roughness: 0.6, metalness: 0.3 }); for (const m of MOLLS_BUITS) for (const [r, l, d] of [[1.86, 0.2, 2.12], [1.5, 0.1, 2.26], [0.35, 0.12, 2.36]]) {
+      const o = new THREE.Mesh(new THREE.CylinderGeometry(r, r, l, 48), tapa); o.quaternion.setFromUnitVectors(Y, nM); o.position.copy(m).addScaledVector(nM, d); o.castShadow = o.receiveShadow = true; this.grup.add(o); } } { const { grup } = this.canti; grup.position.copy(LLOCS.nau); grup.rotation.y = Math.PI; this.grup.add(grup); }
     const mi = LLOCS.mirador, n = enfora(225), t = tang(225); this.posa('mirador', [base(t.clone().negate(), Y, n, mi)]);
     const cables: [THREE.Vector3, THREE.Vector3][] = [-1.9, 1.9].flatMap((s) => [[-1.4, 1.2, -4.25], [1.35, 2.2, -3.8]].map(([w, r, y]) => [mi.clone().addScaledVector(t, s).addScaledVector(n, w), aRoda(225, RADI + r, y).addScaledVector(t, s)] as [THREE.Vector3, THREE.Vector3]));
     LLOCS.retirades.forEach((p, i) => { for (const x of [-0.6, 1.6]) cables.push([p.clone().add(V(i === 1 ? -x : x, 3.6, 0)), aRoda(188 - i * 8, RADI + 1.5, -4.4)]); });

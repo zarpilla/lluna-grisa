@@ -19,6 +19,7 @@ import peces_cisterna as MC
 import proa
 import buc
 import tunel
+import sales_nimbus
 import cuina as C
 from cuina import G, M, P, S, b, tub
 
@@ -30,6 +31,7 @@ FETES = [(-2, 1.4, .06), (120.5, 0, .7), (166.5, 0, .185)]
 Sa.CAIXES = [c for c in Sa.CAIXES if not any(abs(c[0] - x) < .01 and abs(c[1] - y) < .01 and abs(c[2] - z) < .01 for x, y, z in FETES) and c[0] > -32.1 and c[6] != '#6e6a5e']      # (i el túnel: tunel.py)
 # les parets i els sostres del passadís, la bodega i la sala de la bomba: buc.py (en queden el terra i les parets de través)
 Sa.CAIXES = [c for c in Sa.CAIXES if not (c[0] in (-29, -13) and c[1] >= 0 and c[3] in (6, 26)) and c[:2] != [0, 0]]
+Sa.CAIXES = [c for c in Sa.CAIXES if not (80 < c[0] < 134 and c[1] in (2.75, 3.2, 4.6) and c[6] == '#c9ccce')]      # (els sostres de Nimbus: sales_nimbus.py)
 Sa.ATLES = ATLES = {'proa': [], 'cantimplora': [], 'manega': [], 'nimbus': [], 'hangar': []}
 Sa.EXTRA = {'proa': proa.cou_consola}
 Sa.MIDES = {'proa': 4096, 'cantimplora': 4096, 'manega': 3072, 'nimbus': 4096, 'hangar': 4096}
@@ -97,7 +99,8 @@ def llums():
     for x in (-8.48, -6.27, -4.12, -2.0):      # la sala de la bomba: tires de llum entre costella i costella, com l'anell de la cabina
         for z in (1.95, 4.25): L(x, 3.2, z, 1.5, .13, 34, 'cantimplora')
     # Nimbus: molta llum i igual a tot arreu, la de la Kessel
-    for x in (83, 87.5, 93, 96.5, 100, 105, 109.5, 115, 119.5, 125, 129, 132.5): L(x, 3.2, 3.1, 1.4, .25, 75, 'nimbus')
+    for x in (105, 109.5): L(x, 2.75, 3.2, 1.4, .2, 60, 'nimbus')      # (el passadís; els del moll, a sales_nimbus.py)
+    for x in (93, 96.5, 100, 115, 119.5, 125, 129, 132.5): L(x, 3.2, 3.1, 1.4, .25, 75, 'nimbus')
     # l'hangar, al contrari: quatre llums al fons de tot, que no arriben, i un focus a sobre de cada cosa que importa
     for x in (140, 149.5, 159, 168.5): L(x, HA - .45, 13.5, 2.2, .3, 230, 'hangar')
     for x, z, _ in NAUS: focus(x, z, 4600)
@@ -188,16 +191,15 @@ def naus():
 
 def vesteix():
     at = 'cantimplora'
-    # Nimbus: el sòcol, un tub blanc al sostre i el canal de l'aigua, arran de terra
+    # Nimbus: el sòcol (els tubs, les corbes i les costelles, a sales_nimbus.py)
     at = 'nimbus'
-    for x0, x1, alt in ((80, 134, 3.2),):
-        b((x0 + x1) / 2, 0, .03, x1 - x0, .1, .03, 'ferro', bisell=.003, on=ATLES[at])
-        Sa.tubs(x0, x1, alt, .3, at)
+    for x0, x1, z in ((90.15, 101.85, 0), (102.15, 111.85, 1.35), (112.15, 133.85, 0)):
+        b((x0 + x1) / 2, 0, z + .03, x1 - x0, .1, .03, 'ferro', bisell=.003, on=ATLES[at])
     hangar(); Sa.franja(HX - 1.4, HX - .5, .002, 5.6, 17.4, 'hangar')                                                            # davant de la porta de l'hangar
 
 
 def main():
-    mats(); proa.mats(); Sa.caixes(); llums(); vesteix(); Sa.neteja(); naus(); MC.fes(); proa.fes(); buc.fes(); proa.desa_llumets(); tunel.fes()
+    mats(); proa.mats(); Sa.caixes(); llums(); vesteix(); Sa.neteja(); naus(); MC.fes(); proa.fes(); buc.fes(); proa.desa_llumets(); tunel.fes(); sales_nimbus.fes()
     print('peces', {k: len(v) for k, v in ATLES.items()}, flush=True)
     if '--render' in C.ARGS: return imatges()
     # --nomes cantimplora,…: només aquests atles es tornen a coure (els altres no canvien: mateixa geometria, mateixos UV); les peces, sempre
@@ -218,7 +220,7 @@ def imatges():
     VISTES = {'bomba': ((-6.6, 2.6, 5.75), (-3.2, .95, 1.6), 62), 'fons': ((-7.2, 1.8, 3.6), (-.5, 1.2, 3.1), 62), 'bodega2': ((-25.2, 2.3, 4.7), (-18, 1.1, 3.6), 64), 'passadis': ((-32.6, 2.0, 3), (-27, 1.05, 3), 66), 'maquines': ((-5.2, 1.75, 3.9), (-5.2, .7, .8), 50), 'radio': ((-36.4, 1.6, 2.7), (-36.4, 1.35, .3), 50), 'proa': ((-35.9, 2.3, 5.5), (-39.1, 1.1, 1.6), 60), 'proa2': ((-39.6, 1.6, .9), (-37.5, 1.5, 4.5), 60), 'butaca': ((-39.9, 1.5, 3.2), (-41.8, .8, 2.3), 45),
               'trapa': ((-2.6, 1.5, 4.6), (-.2, 1., 3.2), 55),
               'vestidors': ((95.5, 1.7, 5.4), (95.5, 1.0, .6), 60), 'magatzem': ((117, 1.6, 4.2), (117, 1.2, 0), 60), 'purga': ((129, 1.6, 3.2), (129, 1.3, 0), 55),
-              'carro': ((151.5, 1.5, 9.5), (151, .5, 6.3), 50), 'manometre': ((-2.6, 1.6, 2.6), (-2, 1.3, 0), 50), 'banc': ((120.5, 1.7, 3.6), (120.5, .7, .7), 55), 'bodega': ((-22, 1.8, 5.6), (-17, 1.2, 2.6), 66), **tunel.VISTES,
+              'carro': ((151.5, 1.5, 9.5), (151, .5, 6.3), 50), 'manometre': ((-2.6, 1.6, 2.6), (-2, 1.3, 0), 50), 'banc': ((120.5, 1.7, 3.6), (120.5, .7, .7), 55), 'bodega': ((-22, 1.8, 5.6), (-17, 1.2, 2.6), 66), **tunel.VISTES, **sales_nimbus.VISTES,
               'nimbus': ((96, 1.8, 5.8), (96, 1.3, 0), 60), 'hangar': ((150, 4.7, 17), (152, 2.6, 5), 66), 'hangar2': ((136.5, 1.8, 15.5), (160, 3, 6), 66), 'armari': ((167.3, 1.5, 1.75), (166.4, .42, .2), 88), 'hangar3': ((160, 4.7, 17), (163, 2.4, 6), 66),
               'granotes': ((91.5, 1.5, 2.4), (91.6, 1.25, .35), 52), 'adaptador': ((120.0, 1.75, 2.2), (120.65, .98, 1.0), 48)}
     nomes = C.ARGS[C.ARGS.index('--vistes') + 1].split(',') if '--vistes' in C.ARGS else list(VISTES)
