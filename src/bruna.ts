@@ -140,6 +140,8 @@ export class Bruna {
   giraCapA(p: { x: number; z: number }, v = 4): void { if (Math.hypot(p.x - this.pos.x, p.z - this.pos.z) > 0.15) this.giraCap(Math.atan2(p.x - this.pos.x, p.z - this.pos.z), v); }
   /** Treure's el casc: de 0 a 1 (null, si no). Les mans hi van, el desenrosca, l'aixeca i el baixa fins a la panxa, i allà el té. */
   casc: number | null = null;
+  /** (2073) El casc, deixat en un lloc del món (el centre de la closca), girat `rumb` i una mica `inclinat` endavant; les mans queden lliures. */
+  cascA: { p: THREE.Vector3; rumb: number; inclinat: number } | null = null;
   private cascRepos: { p: THREE.Vector3; q: THREE.Quaternion; /** com està girat al món, amb el model en repòs i mirant cap a +z */ m: THREE.Quaternion } | null = null;
   private normal = new THREE.Vector3();             // de la paret on és
   private pujada = { t: 0, de: new THREE.Vector3(), a: new THREE.Vector3() };
@@ -752,7 +754,12 @@ export class Bruna {
    *  mica per sota. Primer puja fins que el cap n'és fora, després va endavant i al final baixa fins davant de la panxa: no travessa la cara. */
   private treuCasc(): void {
     const os = this.ossos.get('Casc'), r = this.cascRepos; if (!os || !r) return;
-    os.position.copy(r.p); os.quaternion.copy(r.q); const t = this.casc; if (t === null) return;
+    os.position.copy(r.p); os.quaternion.copy(r.q);
+    if (this.cascA) {
+      const a = this.cascA, pare = os.parent!; this.grup.updateMatrixWorld(true); os.position.copy(pare.worldToLocal(a.p.clone()));
+      os.quaternion.copy(pare.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(a.inclinat, a.rumb, 0, 'YXZ'))).multiply(r.m)); os.updateMatrixWorld(true); return;
+    }
+    const t = this.casc; if (t === null) return;
     const s = (a: number, b: number) => THREE.MathUtils.smootherstep(t, a, b), mans = s(0, 0.2), baixa = s(0.62, 0.92);
     const gir = (s(0.2, 0.32) - s(0.42, 0.62)) * 0.35, amunt = s(0.2, 0.32) * 0.015 + s(0.32, 0.56) * 0.265 - baixa * 0.645, endavant = s(0.48, 0.72) * 0.35, inclina = baixa * 0.4;
     this.grup.updateMatrixWorld(true);
