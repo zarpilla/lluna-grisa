@@ -1,6 +1,7 @@
 /** La vall feta amb caixes grises: la nau, el poble, la casa de la bomba, la presa i el raig de la Draga. */
 import * as THREE from 'three/webgpu';
 import { carregaPeces } from './peces';
+import { color, mix, normalView, positionViewDirection, uv } from 'three/tsl';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { carregaGlb } from './glb';
 import type { Graons } from '../bruna';
@@ -189,9 +190,14 @@ export async function feLloc(scene: THREE.Scene, mon: RAPIER.World, alcada: (x: 
     mon.createCollider(RAPIER.ColliderDesc.cuboid((x1 - x0) / 2, (y1 - y0) / 2, (z1 - z0) / 2).setTranslation(p.x, (y0 + y1) / 2, p.z).setRotation(new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), gir)).setFriction(0.8)); }
   for (let k = -4; k <= 4; k++) pr(k * 11, -6, 4.3, 1.4, 29, 1.2, FOSC);
   pr(5.5, 6.9, 4.6, 8, 5, 1.6, CLAR, false); pr(5.5, 7, 5.2, 5.4, 4.1, 0.6, '#14181c', false); c.grup = 'tot';
-  for (const s of [-1, 1]) {                                // els dos llums de sobre la porta
-    const far = new THREE.Mesh(new THREE.SphereGeometry(0.24, 16, 10), new THREE.MeshBasicNodeMaterial({ color: new THREE.Color('#ff4a36').multiplyScalar(2.5), fog: false }));
-    far.position.copy(d(5.5 + s * 2.2, 5.85)).setY(11.62); scene.add(far);
+  {                                                         // (2093) els dos llums de sobre la porta (models/aplic.py), damunt de la caixa de connexions que ja té la presa: el vidre, més encès al mig, i el resplendor
+    const aplic = (await carregaGlb.loadAsync('models/aplic.glb')).scene, ferro = new THREE.MeshStandardNodeMaterial({ color: '#3b4140', roughness: 0.55, metalness: 0.45 }), vidre = new THREE.MeshBasicNodeMaterial({ fog: false });
+    vidre.colorNode = mix(color('#6e0906'), color('#ff3a1e').mul(1.5), normalView.dot(positionViewDirection).clamp(0, 1).pow(1.7));
+    const resplendor = new THREE.SpriteNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }); { const r = uv().sub(0.5).length().mul(2); resplendor.colorNode = color('#ff2a14').mul(r.oneMinus().clamp(0, 1).pow(2.6).mul(0.36)); }
+    for (const s of [-1, 1]) {
+      const g = aplic.clone(); g.position.copy(d(5.5 + s * 2.2, 5.67)).setY(11.62); g.rotation.y = gir; g.traverse((o) => { const m = o as THREE.Mesh; if (!m.isMesh) return; const v = m.name === 'vidre'; m.material = v ? vidre : ferro; m.castShadow = m.receiveShadow = !v; }); scene.add(g);
+      const h = new THREE.Sprite(resplendor); h.scale.setScalar(1.7); h.position.copy(d(5.5 + s * 2.2, 6.09)).setY(11.62); h.renderOrder = 6; scene.add(h);
+    }
   }
   const portaPresa = d(5.5, 5.4).setY(9.3);
   // la porta de la caseta de control (models/presa.py, a la cara de ponent, x = −20,75): per on surt l'Iri a l'acte 4 (1481), oberta cap enfora

@@ -102,7 +102,7 @@ export class Volta {
       this.epileg = true; vol.salta(RUTA_VOLTA.length); vol.amagaAjuda(); this.fase = 'fi'; this.fiT = 0; G.pos.copy(TEULADA).setY(TEULADA.y + 60); G.fixa = G.pos.clone(); G.grup.visible = false;
       this.barcaP.copy(LLIT); this.barcaR = GIR_LLIT; l.raigForca.value = 1.25; for (const id of ['vol', 'volMarca', 'volAvis', 'accio']) document.getElementById(id)?.classList.remove('hi');
     }
-    else void espera(1.5).then(() => veus.diu('vo-g1', 'vo-v1'));
+    else void (async () => { await espera(1.5); while (!document.getElementById('foscor')?.classList.contains('fora')) await espera(0.2); await espera(0.6); await veus.diu('vo-g1', 'vo-v1'); })();      // (2125) quan ja es veu el congost
   }
 
   // ---- El que fa l'Iri (E) ----
@@ -281,7 +281,7 @@ export class Volta {
     if (this.gola === 'espera' || this.gola === 'para') return 'vo-gola'; if (this.gola === 'ma') return 'vo-gola2';
     if (this.fase === 'va' && this.vol.branca !== 2 && this.vol.seguent >= FORCA - 1 && this.vol.seguent < FORCA + 3) return this.vol.branca ? 'vo-semafor' : 'vo-forca';
     if (this.fase === 'va' && this.vol.branca === 1 && this.vol.seguent >= FORCA + 3 && this.vol.seguent < B.vall && !this.sem[1].fet) return 'vo-semafor';      // (el segon, que és on ja compta la balisa)
-    if (this.fase === 'va') return this.vol.seguent < B.vall ? 'vo-congost' : 'vo-boia';
+    if (this.fase === 'va') return this.vol.seguent < B.vall || !this.vist.has('beure') ? 'vo-congost' : 'vo-boia';
     if (this.fase === 'beu' || this.fase === 'agafa') return 'vo-barca';
     if (this.fase === 'amaga') return this.on === AMAGATALLS.length - 1 ? (this.veus.triant.length ? 'vo-amaga3' : this.respostes ? 'vo-amaga4' : 'vo-amaga5') : this.vol.guarda.apagada ? 'vo-amaga2' : 'vo-amaga';
     return this.fase === 'porta' || this.fase === 'deixa' ? (this.vol.seguent === B.vora ? 'vo-vora' : this.vol.seguent === B.placa ? (this.enxampades >= 2 ? 'vo-focus2' : 'vo-focus') : 'vo-teulada') : 'vo-raig';
@@ -312,6 +312,7 @@ export class Volta {
   pas(dt: number): void {
     this.t += dt; const G = this.vol.guarda; this.pasCongost(dt);
     if (this.fase === 'va' && this.vol.seguent >= B.vall && !this.vist.has('vall')) { this.vist.add('vall'); if (this.desa) desaVol('vall'); }
+    if (this.fase === 'va' && this.vol.seguent >= B.vall && !this.vist.has('beure') && this.veus.totCallat) { this.vist.add('beure'); void this.veus.diu('vo-a1', 'vo-a2'); }      // (2128) que han de parar a la boia, i per què
     if (this.fase === 'porta' && this.vol.seguent > B.placa && !this.vist.has('placa')) { this.vist.add('placa'); this.placaDiu = true; void this.veus.diu('vo-k-nau', 'vo-p1').then(() => { this.placaDiu = false; }); }
     // (1791) qui va passar en vermell: la Guarda 2 ja surt mentre encara porten la barca, i no quan l'han deixada
     if (this.fase === 'porta' && this.infraccions && !this.aviat && this.vist.has('placa') && this.vol.seguent === B.escola && !this.placaDiu && !this.veus.parlant) { this.aviat = true; this.cerca.mode = 'ronda'; this.so.to(520, 390, 0.5, 0.2); this.dit = this.g.p3!.avis('vo-h1s').then(() => (this.fase === 'porta' ? this.veus.diu('vo-h2b', 'vo-h2c') : undefined)); }

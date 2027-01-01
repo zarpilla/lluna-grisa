@@ -66,7 +66,7 @@ const engega = () => { so.engega(); if (!Q.has('sensemusica')) musica.engega(); 
 
 // ---- La llum: com a la terminal; a la cambra, només el llum del casc ----
 const ambient = new THREE.HemisphereLight(0xdfe4ea, 0x5a5148, 0.85), focus = new THREE.SpotLight(0xffe6c4, 60, 22, 1.05, 0.85, 1.6), omple = new THREE.PointLight(0xc9dcf0, 14, 18, 1.5);
-focus.castShadow = true; focus.shadow.mapSize.set(1024, 1024); focus.shadow.bias = -0.0006; focus.shadow.normalBias = 0.02; focus.shadow.camera.near = 0.3; scene.add(ambient, focus, focus.target, omple);
+focus.castShadow = true; focus.shadow.mapSize.set(2048, 2048); focus.shadow.bias = -0.0006; focus.shadow.normalBias = 0.02; focus.shadow.radius = 4;      /* (2122) de biaix, l'ombra dels nervis feia graons */ focus.shadow.camera.near = 0.3; scene.add(ambient, focus, focus.target, omple);
 const art = new AcabatSales(scene, caixes, 'terminal', ['taller', 'serveis', 'canal', 'hangar'], { taller: new THREE.Color(0.95, 0.96, 1), serveis: new THREE.Color(0.92, 0.95, 1), canal: new THREE.Color(0.85, 0.95, 0.95), hangar: new THREE.Color(0.92, 0.95, 1) }); if (!Q.has('gris')) await art.inicia(renderer);
 
 // ================= La cambra de bombes, per dins (caixes a part: l'acabat de la terminal no les amaga) =================
@@ -104,7 +104,7 @@ const PAL = V(201.78, 0.78, 0.74), palanca = new THREE.Group(); palanca.position
 { const base = new THREE.Group(); base.position.copy(PAL); scene.add(base); vesteix('metall', [{ nom: 'palancaBase', pare: base, grisos: [] }, { nom: 'palanca', pare: palanca, grisos: [] }], 'trastos'); }
 const raig = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.16, 0.7, 20, 8, true).rotateZ(-Math.PI / 2), dollMat('x', -3, 0.7)); raig.position.set(C1 - 0.35, 0.3, 1.6); raig.visible = false; scene.add(raig);
 const toC = uniform(new THREE.Color('#2e4a45'));
-const aiguaC = new THREE.Mesh(new THREE.PlaneGeometry(C1 - C0, CF), aiguaDins({ x0: C0, x1: C1, z0: 0, z1: CF, fons: 0, sostre: 2.6, llums: [[(C0 + C1) / 2, 1.5, 0.6, 0.14]], corre: 0.2, to: toC.mul(0.6) as any, claror: 0.4 }));
+const aiguaC = new THREE.Mesh(new THREE.PlaneGeometry(C1 - C0, CF), aiguaDins({ x0: C0, x1: C1, z0: 0, z1: CF, fons: 0, sostre: 2.6, llums: [[(C0 + C1) / 2, 1.5, 0.6, 0.14]], suau: 0.1, corre: 0.2, to: toC.mul(0.6) as any, claror: 0.4 }));
 aiguaC.rotation.x = -Math.PI / 2; aiguaC.position.set((C0 + C1) / 2, 0.15, CF / 2); scene.add(aiguaC);
 
 // ---- Al moll 4: el quadre del moll, al pal del peu de l'escala de la passarel·la (es repinta) ----
@@ -175,7 +175,7 @@ const recorda = Q.has('bot') ? null : new Recordatori({
   lluny: () => (e.qui === 'iri' ? 0 : null),
   versio: (id) => (!/-(que|on)-i$/.test(id) || (id.startsWith('rc-hcursa') ? e.fase === 'tapa' : id.includes('-que-') ? e.fase === 'embus' : e.fase === 'purga') ? id : null),
 }, veus, DESA);
-const tecles = new Set<string>(); let bloqMaj = false, accio: Accio | null = null, pistaFi = 0;
+const tecles = new Set<string>(); let bloqMaj = false, accio: Accio | null = null, pistaFi = 0, pistaDe: keyof typeof T.pistes | null = null;
 const potTocar = (x: Accio) => x.qui === e.qui && x.si() && !ocupada && !negre && e.fase !== 'final' && e.fase !== 'surt' && Math.hypot(x.on.x - actiu().pos.x, x.on.z - actiu().pos.z) < x.abast && Math.abs(x.on.y - actiu().pos.y - 1) < 1.6;
 /** (2026-12-30) On va la mà, quan la cosa no és al punt de l'acció (que és on posar-se per fer-la): sense això, tocava l'aire a mig metre. És 9 cm davant de la superfície: el canell hi va i els dits hi arriben. */
 const MANS: Record<string, THREE.Vector3> = {
@@ -193,7 +193,7 @@ window.addEventListener('keydown', (v) => {
   const n = /^(?:Digit|Numpad)([1-9])$/.exec(v.code); if (n) veus.numero(Number(n[1]));
   if (v.code === 'Escape') pistaFi = 0;
   if (v.code === 'KeyG' && Q.has('dbg')) { art.canvia(); posaCambra(!cambraBona?.sala.visible); }
-  if (v.code === 'KeyQ') { recorda?.activitat(); const p = pista(); if (tempsJoc() < pistaFi) pistaFi = 0; else if (p) { el('pista').textContent = T.pistes[p]; pistaFi = tempsJoc() + 7000; } }
+  if (v.code === 'KeyQ') { recorda?.activitat(); const p = pista(); if (tempsJoc() < pistaFi) pistaFi = 0; else if (p) { el('pista').textContent = T.pistes[p]; pistaFi = tempsJoc() + 7000; pistaDe = p; } }
 });
 window.addEventListener('keyup', (v) => tecles.delete(v.code)); window.addEventListener('blur', () => tecles.clear());
 renderer.domElement.addEventListener('mousedown', () => { engega(); veus.avanca(); });
@@ -255,9 +255,10 @@ s.comportes.forEach((c, i) => a('comporta' + i, 'vet', () => (i === MOLL_IRI && 
   }, 1.3));      // (amb 0,9, en plena cursa, costava trobar el punt: 1518)
 /** Una tirada a la roda del moll 4, a la cursa. (2046) Amb la E mantinguda, pasRoda en fa una darrere l'altra, fins que és tancada. */
 function tiraRoda(): void { e.fase = 'roda'; e.roda++; so.to(220, 160, 0.8, 0.1); void giraRoda(vet, s.comportes[MOLL_IRI].roda, 0.24, 1, -1); if (e.roda === 1) C('ha-roda'); if (e.roda >= 4) void tancada(); }
+let demana: 'ha-comptador' | 'ha-paper' | null = null;
 async function comptador(): Promise<void> {
   ocupada = clavada = true; await espera(1.4); so.to(880, 700, 0.4, 0.12); await espera(0.5);
-  await L('ha-c-k'); const r = await veus.tria('ha-t-moment', 'ha-t-torna', 'ha-t-rev');      // (1710) ara la revisora és ella: la fórmula de sempre va bé, i la frase d'ells, també
+  demana = 'ha-comptador'; await L('ha-c-k'); const r = await veus.tria('ha-t-moment', 'ha-t-torna', 'ha-t-rev'); demana = null;      // (1710) ara la revisora és ella: la fórmula de sempre va bé, i la frase d'ells, també
   if (r !== 'ha-t-rev' && r !== 'ha-t-torna') { await L('ha-c-mal'); e.oberta = false; void giraRoda(vet, s.comportes[MOLL_IRI].roda, 0.24, 2, -1); ocupada = false; return; }
   await L(r === 'ha-t-torna' ? 'ha-c-ok2' : 'ha-c-ok'); ocupada = false; C('ha-c-v'); e.fase = 'buida';
 }
@@ -392,7 +393,7 @@ const marc = (() => {
   const P = PORTA_ESC(xi), w = 0.43, h = 0.4, r = 0.09, f = new THREE.Shape([V(-1.6, -1.5, 0), V(1.6, -1.5, 0), V(1.6, 1.5, 0), V(-1.6, 1.5, 0)].map((v) => new THREE.Vector2(v.x, v.y)));
   const forat = new THREE.Path(); forat.moveTo(-w + r, -h); forat.lineTo(w - r, -h); forat.quadraticCurveTo(w, -h, w, -h + r); forat.lineTo(w, h - r); forat.quadraticCurveTo(w, h, w - r, h); forat.lineTo(-w + r, h); forat.quadraticCurveTo(-w, h, -w, h - r); forat.lineTo(-w, -h + r); forat.quadraticCurveTo(-w, -h, -w + r, -h); f.holes.push(forat);
   const m = new THREE.Mesh(new THREE.ExtrudeGeometry(f, { depth: 0.14, bevelEnabled: true, bevelSize: 0.02, bevelThickness: 0.02, bevelSegments: 2, curveSegments: 6 }), new THREE.MeshStandardNodeMaterial({ color: new THREE.Color('#3a3f44'), metalness: 0.55, roughness: 0.5, side: THREE.DoubleSide }));
-  m.position.set(P.x, P.y, P.z - 0.24); m.castShadow = m.receiveShadow = true; m.visible = false; scene.add(m);
+  m.position.set(P.x, P.y, P.z - 0.24); m.receiveShadow = true;      /* (sense fer ombra: la de la llinda li tapava els ulls a la Vet, 2075) */ m.visible = false; scene.add(m);
   // els cargols del marc, per dins
   for (let i = 0; i < 14; i++) { const a = (i / 14) * Math.PI * 2, c = peca(scene, new THREE.CylinderGeometry(0.018, 0.018, 0.03, 8), '#6b7278', V(0, 0, 0)); scene.remove(c); m.add(c); c.rotation.x = Math.PI / 2; c.position.set(Math.cos(a) * (w + 0.09) * 1.05, Math.sin(a) * (h + 0.09) * 1.05, -0.03); }
   return m;
@@ -425,10 +426,10 @@ async function trobada(): Promise<void> {
   if (fulla && mare) { mare.updateWorldMatrix(true, false); mare.matrixWorld.decompose(sola.position, sola.quaternion, sola.scale); scene.add(sola); sola.add(fulla); }      // (la porta sí que es veu, com l'obre)
   if (g3) g3.visible = false;      // des de dins, el buc (sense forat) tapava la Vet: el marc ja fa d'escotilla
   cine = { pos: V(xi + 0.02, 2.7, 8.15), mira: V(xi - 0.05, 3.3, 10.75), fov: 58 }; snap = true;
-  so.to(140, 90, 1.6, 0.18);
+  so.to(140, 90, 1.6, 0.18); negre = true;      // (2075) la porta s'obre a les fosques: el pla comença quan ja se la veu a ella, i no amb la xapa
   vet.allarga(V(xi, 2.7, 9.6)); await espera(MA);      // (l'obre ella)
-  const vessada = (async () => { await espera(0.3); vessa.visible = true; so.to(500, 120, 1.4, 0.12); for (let k = 0; k <= 1; k += 0.05) { vessaK.value = 1 - k; vessa.position.set(xi - 0.05, 2.25 - k * 0.2, 9.5 + k * 0.12); vessa.scale.set(1, 1 - k * 0.45, 1); await espera(0.05); } vessa.visible = false; })();      // (vessa així que la porta s'entreobre)
-  for (let k = 0; k <= 1; k += 0.025) { portaEsc = k * k * (3 - 2 * k); await espera(0.03); }
+  const vessada = (async () => { await espera(0.75); vessa.visible = true; so.to(500, 120, 1.4, 0.12); for (let k = 0; k <= 1; k += 0.05) { vessaK.value = 1 - k; vessa.position.set(xi - 0.05, 2.25 - k * 0.2, 9.5 + k * 0.12); vessa.scale.set(1, 1 - k * 0.45, 1); await espera(0.05); } vessa.visible = false; })();      // (vessa així que la porta s'entreobre)
+  for (let k = 0; k <= 1; k += 0.025) { portaEsc = k * k * (3 - 2 * k); if (k > 0.42) negre = false; await espera(0.03); }
   await vessada;
   // la Vet la veu: un moment quieta, i després fa un pas cap a l'escotilla i li allarga la mà (la càmera s'hi acosta a poc a poc)
   await espera(1.4);
@@ -477,7 +478,7 @@ async function motiu(): Promise<void> {
   ocupada = true; so.to(880, 700, 0.4, 0.12); await espera(0.4); davantQuadre();
   // (1541) un pla de totes dues: la Vet al quadre i l'Iri a la passarel·la
   cine = { pos: V(xi + 1.6, 2.8, 15.6), mira: V(xi + 1.9, 1.6, 11.2), fov: 64 }; snap = true;
-  fet.add('motiu-q'); await L('ha-m-k'); const r = await veus.tria('ha-t-tomb', 'ha-t-gracies', 'ha-t-prova');
+  fet.add('motiu-q'); demana = 'ha-paper'; await L('ha-m-k'); const r = await veus.tria('ha-t-tomb', 'ha-t-gracies', 'ha-t-prova'); demana = null;
   if (r !== 'ha-t-prova') { await L(r === 'ha-t-tomb' ? 'ha-m-mal' : 'ha-m-mal2'); cine = null; snap = true; ocupada = false; return; }
   await L('ha-m1', ...(QUATRE ? ['ha-m2x', 'ha-m3x', 'ha-m4x'] as const : ['ha-m2', 'ha-m3', 'ha-m4'] as const), 'ha-m4b', 'ha-m4c', 'ha-m5'); acabaTram('paper'); pintaQ(RH.prova);
   // (1787) el quadre ja diu que sí, i es fa enrere: el cap de torn ho ha entès, i tria deixar-les passar
@@ -515,10 +516,11 @@ let tic = 0;
 
 // ---- Les pistes (Q) ----
 function pista(): keyof typeof T.pistes | null {
+  if (demana) return demana;      // (2077) el que li pregunten ara mateix
   switch (e.fase) {
     case 'quadre': return 'ha-quadre';
     case 'comporta': return fet.has('tancada4') ? 'ha-comporta2' : 'ha-comporta';
-    case 'embus': return e.qui === 'iri' ? 'ha-embus' : null;      // (1895) la corda, quan l'Iri ja l'ha vista; (2054) mentre diu que s'ha aturat, res
+    case 'embus': return e.qui === 'iri' ? (e.estirades >= 3 ? 'ha-corda' : 'ha-embus') : null;      // (1895) la corda, quan l'Iri ja l'ha vista; (2054) mentre diu que s'ha aturat, res
     case 'bomba': return e.qui === 'iri' && !ocupada ? 'ha-bomba' : null;
     case 'buida': case 'purgaV': return NOMES === 'purga5' ? 'ha-tornaq' : 'ha-buida';
     case 'purga': return 'ha-purga';
@@ -572,7 +574,7 @@ function mou(dt: number): void {
   const passat = e.fase === 'nivell' || e.fase === 'final' || e.fase === 'paper' || e.fase === 'surt', tancat = passat || e.fase === 'bomba';
   if (passat) e.h = Math.max(0.03, e.h - dt * 0.05);
   if (e.voltes > e.voltes0) { e.voltes0 = e.voltes; e.h = Math.min(1.25, e.h + 8 * 0.025); }
-  aiguaC.position.y = 0.02 + e.h - 0.05 * (1 - Math.min(1, e.h / 0.02));      /* (2070) a zero, eixut: el pla queda sota el terra */ raig.visible = pujant && !e.tapada && Math.sin(e.t * 4) > 0; raig.scale.x = 1 + Math.sin(e.t * 4);
+  aiguaC.position.y = 0.02 + e.h - 0.05 * (1 - Math.min(1, e.h / 0.02));      /* (2070) a zero, eixut: el pla queda sota el terra */ raig.visible = pujant && !e.tapada && e.h < 0.5;      /* (2123) mentre puja, hi és; quan la reixa ja és a sota, no */ raig.scale.x = 1 + 0.14 * Math.sin(e.t * 9) + 0.07 * Math.sin(e.t * 23);
   // la Guarda 2 baixa del sostre al moll 2 i descarrega; les reixes del terra treuen aigua
   const g = s.guardes[1]; if (g) { g.visible = g2.baixa; g2.y = g2.baixa ? damp(g2.y, GUARDA_Y, 1.2, dt) : g2.y; g.position.y = g2.y; if (g2.descarrega && !cos2[0].isEnabled() && !(Math.abs(vet.pos.x - MOLLS[1]) < 2.2 && vet.pos.z > 3.5 && vet.pos.z < 11.5)) for (const c of cos2) c.setEnabled(true); }
   for (const r of REIXES) { const on = g2.descarrega && !tancat && ((e.t + r.fase) % 3.2) < 1.5; r.j.visible = on; r.j.scale.y = on ? 0.6 + Math.sin(e.t * 9 + r.fase) * 0.15 : 1; r.j.position.y = r.j.scale.y / 2; }
@@ -704,7 +706,7 @@ await renderer.setAnimationLoop(() => {
     focus.target.position.set(vet.pos.x, vet.pos.y + 1.5, vet.pos.z);
   } else if (llumCasc === 'cares') {
     // la conversa: la llum del moll, alta i de cara, a totes dues (el casc de l'Iri ja no fa llum de cara)
-    ambient.intensity = 0.45; omple.intensity = 6; focus.angle = 0.55; focus.distance = 16; focus.intensity = 150;
+    ambient.intensity = 0.45; omple.intensity = 6; focus.angle = 0.55; focus.distance = 16; focus.intensity = 46;      // (2075: amb 150, les cares i la roba quedaven blanques)
     const deVet = cine !== null && cine.pos.x < vet.pos.x - 1; focus.position.set(xi + (deVet ? -1.6 : 0.6), deVet ? 5 : 6.6, 13.6); focus.target.position.set(xi, PIS + 1.4, 10.3);
   } else if (e.fase === 'surt') {
     // la guarda s'enlaira: la llum de l'hangar, al moll 4 (la Vet ja és a dins)
@@ -723,7 +725,7 @@ await renderer.setAnimationLoop(() => {
   el('foscor').classList.toggle('negre', negre); el('foscor').classList.toggle('fora', !negre);
 
   { const fx = p.x + Math.sin(b.rumb) * 0.55, fz = p.z + Math.cos(b.rumb) * 0.55; accio = accions.filter(potTocar).sort((x, w) => Math.hypot(x.on.x - fx, x.on.z - fz) - Math.hypot(w.on.x - fx, w.on.z - fz))[0] ?? null; }      // (1563) el que té al davant, no el que té més a prop
-  el('accio').classList.toggle('hi', !!accio && !acabat); if (accio) el('accio').innerHTML = `<kbd>E</kbd> ${T.accions[accio.nom()]}`; if (negre || cine) pistaFi = 0; el('pista').classList.toggle('hi', tempsJoc() < pistaFi);
+  el('accio').classList.toggle('hi', !!accio && !acabat); if (accio) el('accio').innerHTML = `<kbd>E</kbd> ${T.accions[accio.nom()]}`; if (negre || cine && !demana || pistaDe && tempsJoc() < pistaFi && pista() !== pistaDe) pistaFi = 0;      /* (2121) si ja toca una altra cosa, la d'abans se'n va */ el('pista').classList.toggle('hi', tempsJoc() < pistaFi);
   so.ambient(dt, { vent: 0, dins: true, bomba: z === 'cambra' ? 0.3 : 0, radio: 0, aigua: z === 'cambra' ? (raig.visible || e.h > 0.3 ? 0.8 : 0.3) : z === 'canal' ? 0.6 : 0, motor: g2.baixa && !g2.descarrega ? 0.6 : 0 });
   so.camina(b, z === 'cambra' ? (e.h > 0.04 ? 'aigua' : 'metall') : z === 'hangar' || z === 'canal' ? 'metall' : 'pedra'); so.sala(z === 'hangar' || z === 'taller' ? 'gran' : z === 'passadis' || z === 'canal' ? 'passadis' : 'petita');
   qualitat.pinta(negre || frame < 60);

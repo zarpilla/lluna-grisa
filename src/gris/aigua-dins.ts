@@ -14,6 +14,7 @@ export interface AiguaDins {
   /** Quanta llum hi ha a la sala. */ claror?: number;
   /** Costats sense paret: no hi ha vora mullada. */ obert?: ('x0' | 'x1' | 'z0' | 'z1')[];
   /** Quant s'hi mouen les ones (1, com sempre; un bassal, gairebé gens). */ calma?: number;
+  /** Els llums del sostre, al reflex, sense vora: quanta llum fan (amb la sala a les fosques, la taca dura semblava un paper que surava: 2124). */ suau?: number;
   /** Una gota que hi cau: on, i quants segons fa (1830). */ gota?: { x: number; z: number; t: THREE.Node<any> };
 }
 /** Els cercles que fa una gota: `t`, els segons des que ha caigut. */
@@ -39,7 +40,7 @@ export function aiguaDins(o: AiguaDins): THREE.MeshBasicNodeMaterial {
   // el reflex: el sostre amb els llums, o la paret
   const r: any = reflect(v, n), ry: any = max(r.y, 0.05), dalt: any = w.xz.add(r.xz.mul(float(o.sostre).sub(w.y).div(ry)));
   let refl: any = vec3(0.2, 0.185, 0.155); const fora: any = max(max(float(o.x0).sub(dalt.x), dalt.x.sub(o.x1)), max(float(o.z0).sub(dalt.y), dalt.y.sub(o.z1))); refl = mix(refl, vec3(0.13, 0.13, 0.115), smoothstep(-0.2, 0.3, fora));
-  for (const [x, z, a, b] of o.llums) { const q: any = max(abs(dalt.sub(vec2(x, z))).sub(vec2(a / 2, b / 2)), 0), l: any = length(q); refl = refl.add(vec3(1, 0.84, 0.64).mul(smoothstep(0.12, 0, l).mul(6).add(exp(l.mul(-1.6)).mul(0.35)))); }
+  for (const [x, z, a, b] of o.llums) { const q: any = max(abs(dalt.sub(vec2(x, z))).sub(vec2(a / 2, b / 2)), 0), l: any = length(q); refl = refl.add(vec3(1, 0.84, 0.64).mul(o.suau === undefined ? smoothstep(0.12, 0, l).mul(6).add(exp(l.mul(-1.6)).mul(0.35)) : exp(l.mul(-2.2)).mul(o.suau * 6))); }
   // la vora: una línia fina més clara, amb l'aigua que hi puja i baixa, i l'ombra de la paret
   const g = o.obert ?? [], vores: any[] = []; if (!g.includes('x0')) vores.push(w.x.sub(o.x0)); if (!g.includes('x1')) vores.push(float(o.x1).sub(w.x)); if (!g.includes('z0')) vores.push(w.z.sub(o.z0)); if (!g.includes('z1')) vores.push(float(o.z1).sub(w.z));
   if (vores.length) { const d: any = vores.reduce((a, b) => min(a, b)), on: any = mx_noise_float(vec3(p.mul(4), time.mul(0.6))).mul(0.02);

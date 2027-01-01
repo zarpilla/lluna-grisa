@@ -612,7 +612,7 @@ export class Negada {
         if (!this.vist.has('retol')) return { text: 'n-retol', on: RETOL_BOIA };      // (1876) d'on surt que es purga sola
         return { text: 'n-valvula', on: BOIA.clone().addScaledVector(DOC_DIR, BOIA_R - 0.95).setY(N + 0.75) };
       }
-      case 'dins': return { text: 'n-dins', on: null };
+      case 'dins': return { text: ['d-placa', 'd-purga', 'd-reixa', 'd-escotilla'].filter((v) => this.vist.has(v)).length >= 3 ? 'n-dins2' : 'n-dins', on: null };      // (2114) ja ho ha mirat: només cal esperar
       default: return null;
     }
   }

@@ -92,7 +92,8 @@ if (cosa) {
 
 // ---- La càmera: un pla quiet que es mou a poc a poc cap a un altre ----
 let pla = { pos: V(44.6, 1.6, 3.1), mira: V(62, 0.95, 3.1) }, negre = true, snap = true; const cap = new THREE.Vector3();
-const posa = (pos: THREE.Vector3, mira: THREE.Vector3) => { pla = { pos, mira }; snap = true; focus.intensity = 14; };      // (2044) cau poc amb la distància: si no, cremava els cabells i la cara
+let deCara: Bruna | null = null;      // (2130) als plans de les cares, el focus els ve de cara i no de l'esquena, i el d'omplir és càlid: si no, la pell quedava grisa
+const posa = (pos: THREE.Vector3, mira: THREE.Vector3) => { deCara = null; pla = { pos, mira }; snap = true; focus.intensity = 14; };      // (2044) cau poc amb la distància: si no, cremava els cabells i la cara
 /** Sense tall: la càmera hi va a poc a poc. */
 const mouCamera = (pos: THREE.Vector3, mira: THREE.Vector3) => { if (snap) { camera.position.copy(pla.pos); cap.copy(pla.mira); snap = false; } pla = { pos, mira }; };      // (surt del pla que s'acaba de posar: si no, hi saltava)
 const fov = (f: number) => { camera.fov = f; camera.updateProjectionMatrix(); };
@@ -111,8 +112,10 @@ async function posaPeca(): Promise<void> {
   await anima(0.7, (k) => { vet.portant.on.copy(cap).lerp(alPit(), k); vet.portant.w = 1 - k; vet.tiba.w = 1 - k; });
 }
 /** L'Iri enganxa una punta de la banderola: s'estira cap al ganxo amb les dues mans i hi passa el nus. */
+/** (2129) Amb una punta ja penjada, porta la resta a les mans, davant del pit: a la mà que balanceja, semblava que la garlanda caigués sola. */
+let portaCorda = false; const alPitIri = () => iri.pos.clone().add(V(Math.sin(iri.rumb) * 0.3, 1.2, Math.cos(iri.rumb) * 0.3));
 async function enganxaA(ganxo: THREE.Vector3, passa: (k: number) => void, so_: number): Promise<void> {
-  iri.giraCapA(ganxo, 5); await espera(0.35); iri.tiba.on.copy(ganxo); await anima(MA, (k) => { iri.tiba.w = k; iri.tiba.enrere = -k; });
+  iri.giraCapA(ganxo, 5); await espera(0.35); const w0 = iri.tiba.w, de = iri.tiba.on.clone(); portaCorda = false; await anima(MA, (k) => { iri.tiba.on.copy(w0 > 0.1 ? de.clone().lerp(ganxo, k) : ganxo); iri.tiba.w = Math.max(w0, k); iri.tiba.enrere = -k; });
   await anima(0.28, passa); so.cop(so_, 0.12, 0.15); await espera(0.25); await anima(0.5, (k) => { iri.tiba.w = 1 - k; });
 }
 
@@ -133,8 +136,9 @@ function recull(): Linia[][] {
 
 /** A la cabina, a la ràdio: el pla general, i la cara d'una, vista des de la consola. */
 let ompleTot = true;
+const FRED = new THREE.Color(0xc9dcf0), CALID = new THREE.Color(0xffe0c6);
 const taula = () => { posa(V(-34.4, 2.2, 5.5), V(-36.4, 1.25, 1.2)); fov(55); ompleTot = true; s.llumRadio.intensity = 3; };
-const cara = (b: Bruna) => { const x = b === vet ? 0.55 : -0.6; posa(V(b.pos.x + x, 1.56 * b.mida, b.pos.z - 1.2), V(b.pos.x - x * 0.25, 1.45 * b.mida, b.pos.z)); fov(42); ompleTot = false; omple.intensity = 2.5; focus.intensity = 7; s.llumRadio.intensity = 0.5; };      // (la llumeta verda, tan a prop, li tenyia la cara)
+const cara = (b: Bruna) => { const x = b === vet ? 0.55 : -0.6; posa(V(b.pos.x + x, 1.56 * b.mida, b.pos.z - 1.2), V(b.pos.x - x * 0.25, 1.45 * b.mida, b.pos.z)); fov(42); ompleTot = false; deCara = b; omple.intensity = 2.5; focus.intensity = 9; s.llumRadio.intensity = 0.5; };      // (la llumeta verda, tan a prop, li tenyia la cara)
 
 async function escena(): Promise<void> {
   const t0 = tempsJoc(); if (Q.get('tros') === 'fora') { ambientM = 'vall'; temaAra = true; posaMusica(); negre = false; fora.posa(0); aFora = true; return; }      // (de prova: només l'últim pla)
@@ -169,7 +173,7 @@ async function escena(): Promise<void> {
   // 5 · Les dues meitats: l'Iri penja la banderola de costella a costella (per les finestres, la Grisa i el raig de la Draga)
   taula(); mouCamera(F(0, 1.6, 4.9), F(0, 1.85, 0.3));      // (la Vet passa davant i s'espera a un costat, que no es creuin)
   void camina(vet, F(-1.5, 0.05, 2.95)).then(() => vet.giraCapA(F(0, 1.8, 0), 3)); await camina(iri, davant(COSTELLA + 1.4, 1.38, 0.05));
-  await enganxaA(FIN_E, (k) => { banderolaDe = FIN_E; passaDe = k; }, 500);
+  await enganxaA(FIN_E, (k) => { banderolaDe = FIN_E; passaDe = k; }, 500); portaCorda = true;
   await camina(iri, davant(COSTELLA - 1.4, 1.38, 0.05));
   await enganxaA(FIN_D, (k) => { banderolaA = FIN_D; passaA = k; }, 560); await espera(0.6);
   // 6 · Les cares: es giren l'una cap a l'altra, i la llum de la lluna (el pla, des de la finestra)
@@ -209,6 +213,7 @@ await renderer.setAnimationLoop(() => {
     if (a) { const d = a.clone().sub(b.pos).setY(0); if (d.length() < 0.15) caminant.delete(b); else { y = Math.atan2(-d.x, -d.z); n = { x: 0, z: 1, esprint: false, camina: true }; } }
     b.quietaFixa = !a; b.pas(dt, n, y);
   }
+  if (portaCorda) { iri.tiba.on.copy(alPitIri()); iri.tiba.enrere = 0; iri.tiba.w = Math.min(1, iri.tiba.w + dt * 3); }
   mon.timestep = Math.max(dt, 1e-3); mon.step();
   {
     const m = iri.os('R Hand'), ma = m ? m.getWorldPosition(new THREE.Vector3()) : iri.pos.clone().setY(1.0), r = iri.rumb, f = V(Math.sin(r), 0, Math.cos(r)), esq = V(Math.cos(r), 0, -Math.sin(r));
@@ -223,7 +228,7 @@ await renderer.setAnimationLoop(() => {
   if (snap) { camera.position.copy(pla.pos); cap.copy(pla.mira); snap = false; } else { camera.position.lerp(pla.pos, 1 - Math.exp(-dt * 0.6)); cap.lerp(pla.mira, 1 - Math.exp(-dt * 0.6)); }
   camera.lookAt(cap);
   // la llum: un focus de sostre damunt de les dues, i el d'omplir a la càmera
-  const m = vet.pos.clone().lerp(iri.pos, 0.5); focus.position.lerp(V(m.x + 0.8, 3.0, m.z + 0.8), 1 - Math.exp(-dt * 4)); focus.target.position.set(m.x, 0.6, m.z);
+  const m = vet.pos.clone().lerp(iri.pos, 0.5); if (deCara) { m.copy(deCara.pos); focus.position.set(m.x + (deCara === vet ? 1 : -1) * 0.8, 2.45, m.z - 1.15); } else focus.position.lerp(V(m.x + 0.8, 3.0, m.z + 0.8), 1 - Math.exp(-dt * 4)); omple.color.copy(deCara ? CALID : FRED); focus.target.position.set(m.x, 0.6, m.z);
   s.proa.pas(1); omple.position.copy(camera.position); if (ompleTot) { const d = Math.min(camera.position.distanceTo(vet.pos.clone().setY(1.5)), camera.position.distanceTo(iri.pos.clone().setY(1.5))); omple.intensity = 12 * Math.min(1, (d / 4.5) ** 1.5); }      // (2072: de prop, el llum que va amb la càmera els deixava la cara blanca)
   art.peus.value.copy(vet.pos);
   el('foscor').classList.toggle('negre', negre); el('foscor').classList.toggle('fora', !negre);

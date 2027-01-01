@@ -218,7 +218,8 @@ export class ProvaVol {
     const css = document.createElement('style');
     css.textContent = `#vol { left: 22px; top: 18px; font: 600 15px/1.5 system-ui; color: #eef0f1; background: rgba(11,13,16,.55); padding: 8px 14px; border-radius: 8px; }
       #vol .est { color: #8fd18a; } #vol .est.actiu { color: #ffb347; }
-      #volAvis { left: 50%; top: 22vh; transform: translateX(-50%); font: 700 20px system-ui; letter-spacing: .06em; color: #1c1a21; background: #ffb347; padding: 8px 20px; border-radius: 6px; }
+      html:has(#foscor:not(.fora)) :is(#vol, #volAjuda, #volMarca, #volMarca2, #volAvis) { opacity: 0 !important; }
+      #volAvis { left: 50%; top: max(22vh, 256px); transform: translateX(-50%); font: 700 20px system-ui; letter-spacing: .06em; color: #1c1a21; background: #ffb347; padding: 8px 20px; border-radius: 6px; }
       .volMarca { left: 0; top: 0; color: #ffb347; font: 700 14px system-ui; } #volMarca2 { color: #7fd0e8; } .volMarca i { position: absolute; left: -14px; top: -14px; width: 24px; height: 24px; border: 3px solid currentColor; border-radius: 50%; }
       .volMarca span { position: absolute; left: -70px; top: 18px; width: 140px; text-align: center; }
       .volMarca b { position: absolute; left: -9px; top: -12px; font-size: 18px; display: none; transform-origin: 9px 12px; } .volMarca.fora b { display: block; }

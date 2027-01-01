@@ -103,7 +103,7 @@ const sabTot = () => e.sirena && e.aigua && e.registre;
 // (1622) els recordatoris (recordatori.ts): si fa estona que no avança i és lluny del que diu la Q, la Vet es recorda el pla (la ràdio, només als racons)
 const ON_PISTA: Partial<Record<keyof typeof T.pistes, () => THREE.Vector3>> = {
   'te-interfon': () => s.INTERFON_T, 'te-surt': () => V(23, 1, 3), 'te-lavabo': () => V(26, 1, 3), 'te-sirena': () => V(59.4, 1, 5.05), 'te-sirena0': () => V(34.5, 1.45, 0.25), 'te-canal': () => V(59.4, 1, 5.05), 'te-registre': () => s.REGISTRE,
-  'te-quadre': () => V(54.5, 1.3, 0.5), 'te-quadre2': () => V(54.5, 1.3, 0.5), 'te-targeta': () => V(49.9, 1, 1.6), 'te-existencies': () => V(59.4, 1, 5.05), 'te-existencies0': () => V(59.4, 1, 5.05), 'te-moll3': () => s.LECTOR, 'te-moll4': () => s.ESCOTILLA,
+  'te-quadre': () => V(54.5, 1.3, 0.5), 'te-quadre2': () => V(54.5, 1.3, 0.5), 'te-targeta': () => V(49.9, 1, 1.6), 'te-existencies': () => V(59.4, 1, 5.05), 'te-existencies0': () => V(59.4, 1, 5.05), 'te-moll3': () => s.LECTOR, 'te-moll4': () => s.ESCOTILLA, 'te-moll4b': () => s.ESCOTILLA,
 };
 const recorda = Q.has('bot') ? null : new Recordatori({
   acte: () => (e.fase === 'final' ? null : grupDe(pista())), fita: () => `${e.fase}|${pista()}|${fet.size}`, pos: () => bruna.pos, vet: () => true, versio: (id) => (id !== 'rc-tmoll-on-v' ? id : e.targeta ? (zonaAra === 'hangar' ? null : 'rc-tmoll-on3-v') : e.pinca ? 'rc-tmoll-on2-v' : id),
@@ -317,7 +317,7 @@ function pista(): keyof typeof T.pistes | null {
     case 'serveis': return zonaAra === 'taller' ? 'te-surt' : 'te-lavabo';
     case 'escolta': return !(e.sirena && e.aigua) ? (e.sirena || e.aigua || fet.has('fora-r') ? 'te-sirena' : 'te-sirena0') : !e.registre ? 'te-registre' : e.moll ? 'te-quadre2' : 'te-quadre';
     case 'revisio': return e.pinca ? (e.nivells ? 'te-existencies' : 'te-existencies0') : 'te-targeta';
-    case 'moll': return bruna.pos.x < 60 ? 'te-canal' : e.porta && bruna.pos.x > 90 ? 'te-moll4' : 'te-moll3';      // (2049) un cop dins de l'hangar, cap a la guarda
+    case 'moll': return bruna.pos.x < 60 ? 'te-canal' : e.porta && bruna.pos.x > 90 ? (Math.abs(bruna.pos.x - s.ESCOTILLA.x) < 6.5 ? 'te-moll4b' : 'te-moll4') : 'te-moll3';      // (2049) un cop dins de l'hangar, cap a la guarda
     default: return null;
   }
 }
