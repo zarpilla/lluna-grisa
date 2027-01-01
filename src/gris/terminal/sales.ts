@@ -185,7 +185,7 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
     for (const dx of [-0.14, 0.14]) fixes.push(peca(scene, new THREE.BoxGeometry(0.06, 2.0, 0.1), FERRO, V(x + dx, 0.9, 0.08)));
     vestits.push({ nom: x === SORTIDA ? 'rodaS' : 'roda', pare: r, grisos: [r] }, { nom: 'fulla', pare: p, grisos: [...p.children] }, { nom: 'peu', pare: scene, pos: V(x, 0, 0), grisos: fixes });
     // (1978) oberta o tancada, d'un cop d'ull: el llum del costat del rètol, verd quan la fulla és a dalt
-    { peca(scene, new THREE.BoxGeometry(0.15, 0.2, 0.05), '#23282b', V(x + 0.52, 1.55, PASSERA - 0.14)); const m = new THREE.MeshBasicNodeMaterial(), l = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.03, 18).rotateX(Math.PI / 2), m); l.position.set(x + 0.52, 1.55, PASSERA - 0.105); l.onBeforeRender = () => { if (p.position.y > 0.7) m.color.setRGB(0.25, 2.2, 0.7); else m.color.setRGB(2.4, 0.22, 0.12); }; scene.add(l); }
+    { peca(scene, new THREE.BoxGeometry(0.15, 0.2, 0.05), '#23282b', V(x + 0.52, 1.55, PASSERA - 0.14)); const m = new THREE.MeshBasicNodeMaterial(), l = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.03, 18).rotateX(Math.PI / 2), m); l.position.set(x + 0.52, 1.55, PASSERA - 0.105); l.onBeforeRender = () => { if (p.position.y > 0.25)      /* (2046: vermell, quan és tancada del tot) */ m.color.setRGB(0.25, 2.2, 0.7); else m.color.setRGB(2.4, 0.22, 0.12); }; scene.add(l); }
     if (nom) placa(scene, nom, V(x, 1.55, PASSERA - 0.122), 0.8, 0.2, { fons: '#e8e4da', tinta: '#2a2c2e' }); else placaSortida(scene, V(x, 1.55, PASSERA - 0.122), 0.44, 0.22); return { roda: r, porta: p };
   };
   const comportes = COMPORTES.map((x, i) => comporta(x, T.retols.terminal.moll.replace('{n}', numMoll(i))));

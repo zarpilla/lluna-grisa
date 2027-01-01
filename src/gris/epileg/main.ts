@@ -132,8 +132,9 @@ function recull(): Linia[][] {
 }
 
 /** A la cabina, a la ràdio: el pla general, i la cara d'una, vista des de la consola. */
-const taula = () => { posa(V(-34.4, 2.2, 5.5), V(-36.4, 1.25, 1.2)); fov(55); omple.intensity = 12; s.llumRadio.intensity = 3; };
-const cara = (b: Bruna) => { const x = b === vet ? 0.55 : -0.6; posa(V(b.pos.x + x, 1.56 * b.mida, b.pos.z - 1.2), V(b.pos.x - x * 0.25, 1.45 * b.mida, b.pos.z)); fov(42); omple.intensity = 2.5; focus.intensity = 7; s.llumRadio.intensity = 0.5; };      // (la llumeta verda, tan a prop, li tenyia la cara)
+let ompleTot = true;
+const taula = () => { posa(V(-34.4, 2.2, 5.5), V(-36.4, 1.25, 1.2)); fov(55); ompleTot = true; s.llumRadio.intensity = 3; };
+const cara = (b: Bruna) => { const x = b === vet ? 0.55 : -0.6; posa(V(b.pos.x + x, 1.56 * b.mida, b.pos.z - 1.2), V(b.pos.x - x * 0.25, 1.45 * b.mida, b.pos.z)); fov(42); ompleTot = false; omple.intensity = 2.5; focus.intensity = 7; s.llumRadio.intensity = 0.5; };      // (la llumeta verda, tan a prop, li tenyia la cara)
 
 async function escena(): Promise<void> {
   const t0 = tempsJoc(); if (Q.get('tros') === 'fora') { ambientM = 'vall'; temaAra = true; posaMusica(); negre = false; fora.posa(0); aFora = true; return; }      // (de prova: només l'últim pla)
@@ -142,7 +143,7 @@ async function escena(): Promise<void> {
   negre = false; void camina(vet, V(52, 0.05, 2.75)); const vaIri = camina(iri, V(53.4, 0.05, 3.25));
   await espera(2.5); await veus.diu('ep-g1'); await vaIri; await espera(0.8);
   // 2 · La Kessel, l'última broma (a negre)
-  negre = true; await espera(1.0); await veus.diu('ep-k1'); await espera(0.6);
+  negre = true; await espera(1.0); await veus.diu(decidit('comptador') || Q.getAll('decisio').includes('comptador') ? 'ep-k1x' : 'ep-k1');      /* (2061) amb el comptador afluixat, a Cabal en van quedar dotze per cobrar */ await espera(0.6);
   // 3 · La bomba: el rodet, al seu lloc
   vet.teletransporta(V(LLOC_PECA.x, 0.05, 1.95)); vet.rumb = Math.PI; vet.portant.w = 1; vet.portant.on.copy(alPit()); iri.teletransporta(V(PECA === 'filtre' ? -5.5 : -3.2, 0.05, 3.3)); gira(iri, LLOC_PECA);
   posa(V(-3.4, 2.3, 5.7), V(-5.4, 1.1, 1.1)); await espera(0.3); negre = false; await espera(0.8);
@@ -160,7 +161,7 @@ async function escena(): Promise<void> {
   await veus.diu('ep-m41'); await espera(0.8);      // (1787) sospiten, i no en trauran res
   // (gir del 2026-12-23) el que s'ha decidit pel camí: tres coses com a molt, les que pesen més
   for (const l of recull()) {
-    if (cosa && l[0] === 'ep-d-cosa') { posa(F(0.3, 1.2, 1.32), F(0, 0.9, 0.69)); omple.intensity = 0.7; }      // (de prop: la cosa de la pila, damunt de la consola; el llum que va amb la càmera, tan a prop, la rentava)
+    if (cosa && l[0] === 'ep-d-cosa') { posa(F(0.3, 1.2, 1.32), F(0, 0.9, 0.69)); ompleTot = false; omple.intensity = 0.7; }      // (de prop: la cosa de la pila, damunt de la consola; el llum que va amb la càmera, tan a prop, la rentava)
     if (cosa && l[0] === 'ep-d-cosa') await veus.diu(...l);
     else for (const id of l) { const qui = T.linies[id][0]; if (qui === 'iri') cara(iri); else if (qui === 'vet') cara(vet); else taula(); await veus.diu(id); }
     await espera(0.5);
@@ -176,12 +177,13 @@ async function escena(): Promise<void> {
   vet.giraCap(dF(0, -1), 3); iri.giraCap(dF(0, -1), 3); await espera(1.4);
   // (1794) mirant el raig: què és, a qui fa mal i com s'atura, dit sencer, que s'entengui sense haver jugat a Vesper
   posa(F(0, 1.62, 3.9), F(0, 1.8, 0.3)); fov(50); await veus.diu('ep-x1', 'ep-x2'); await espera(0.4); await veus.diu('ep-x3'); await espera(0.6);
-  lluna.intensity = 11; omple.intensity = 1.5; iri.rumb = dF(-0.88, -0.47); posa(F(0, 1.6, 0.35), F(0, 1.48, 1.6)); fov(50); focus.intensity = 9; await espera(0.6);
+  lluna.intensity = 2.6; ompleTot = false; omple.intensity = 0.8;      /* (2072) a un metre de les cares, amb 11 quedaven de porcellana */
+  iri.rumb = dF(-0.88, -0.47); posa(F(0, 1.6, 0.35), F(0, 1.48, 1.6)); fov(50); focus.intensity = 9; await espera(0.6);
   await veus.diu('ep-x4'); await espera(0.5); await veus.diu('ep-f1'); vet.giraCap(dF(0.88, -0.47), 2.5); await espera(0.7);
   await veus.diu('ep-f2'); await espera(0.7); await veus.diu('ep-f3'); await espera(0.5); await veus.diu('ep-f4'); await espera(0.3);
   vet.allarga(iri.pos.clone().add(V(-0.13, 1.38, 0.02).transformDirection(MARC).multiplyScalar(1.386))); await espera(1.6); vet.giraCap(dF(0.88, -0.47), 2); await espera(1.2);
   // 7 · La pausa: totes dues tornen a mirar per la finestra, la càmera recula a poc a poc i entra la música (sense ningú que parli)
-  posa(F(0, 1.55, 3.0), F(0, 1.75, 0.3)); fov(55); vet.rumb = iri.rumb = dF(0, -1); lluna.intensity = 14; omple.intensity = 12;
+  posa(F(0, 1.55, 3.0), F(0, 1.75, 0.3)); fov(55); vet.rumb = iri.rumb = dF(0, -1); lluna.intensity = 14; ompleTot = true;
   mouCamera(F(0, 1.62, 5.2), F(0, 1.8, 0.3));
   ambientM = 'vall'; temaAra = true; posaMusica(); musica.posaVolum(1.25);
   await espera(8);
@@ -222,7 +224,8 @@ await renderer.setAnimationLoop(() => {
   camera.lookAt(cap);
   // la llum: un focus de sostre damunt de les dues, i el d'omplir a la càmera
   const m = vet.pos.clone().lerp(iri.pos, 0.5); focus.position.lerp(V(m.x + 0.8, 3.0, m.z + 0.8), 1 - Math.exp(-dt * 4)); focus.target.position.set(m.x, 0.6, m.z);
-  s.proa.pas(1); omple.position.copy(camera.position); art.peus.value.copy(vet.pos);
+  s.proa.pas(1); omple.position.copy(camera.position); if (ompleTot) { const d = Math.min(camera.position.distanceTo(vet.pos.clone().setY(1.5)), camera.position.distanceTo(iri.pos.clone().setY(1.5))); omple.intensity = 12 * Math.min(1, (d / 4.5) ** 1.5); }      // (2072: de prop, el llum que va amb la càmera els deixava la cara blanca)
+  art.peus.value.copy(vet.pos);
   el('foscor').classList.toggle('negre', negre); el('foscor').classList.toggle('fora', !negre);
   musica.actualitza(false);
   so.ambient(dt, { vent: 0, dins: true, bomba: vet.pos.x < 0 && vet.pos.x > -10 ? 0.6 : 0, radio: vet.pos.x < -32 ? 0.4 : 0, aigua: vet.pos.x > 2 ? 0.7 : 0, motor: 0.3 }); so.camina(vet, 'metall'); so.sala('petita');

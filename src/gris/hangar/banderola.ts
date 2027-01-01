@@ -31,12 +31,13 @@ export class Banderola {
   }
 
   /** La corda per aquests punts; `cau`: quant penja cada tram, en fracció del seu llarg; `costat`: cap on surten els triangles on la corda va dreta avall (si no, s'hi estiraven: 1744). */
-  posa(punts: THREE.Vector3[], cau = 0.08, costat?: THREE.Vector3): void {
+  /** `terra`: a quina alçada hi ha el terra, si la corda hi arriba: els triangles s'hi queden estirats (2050). */
+  posa(punts: THREE.Vector3[], cau = 0.08, costat?: THREE.Vector3, terra?: number): void {
     let total = 0; for (let i = 1; i < punts.length; i++) total += punts[i].distanceTo(punts[i - 1]);
     const pas = Math.max(0.03, total / (MAXC - punts.length)), D: THREE.Vector3[] = [];
     for (let s = 0; s < punts.length - 1; s++) {
       const a = punts[s], b = punts[s + 1], L = a.distanceTo(b), k = Math.max(1, Math.ceil(L / pas));
-      for (let i = s ? 1 : 0; i <= k; i++) { const t = i / k; D.push(a.clone().lerp(b, t).setY(a.y + (b.y - a.y) * t - cau * L * 4 * t * (1 - t))); }
+      for (let i = s ? 1 : 0; i <= k; i++) { const t = i / k; D.push(a.clone().lerp(b, t).setY(a.y + (b.y - a.y) * t - cau * L * 4 * t * (1 - t))); if (terra !== undefined) for (const q of D) q.y = Math.max(q.y, terra + 0.012); }
     }
     const S = [0]; for (let i = 1; i < D.length; i++) S.push(S[i - 1] + D[i].distanceTo(D[i - 1]));
     const at = (s: number) => { let i = 1; while (i < D.length - 1 && S[i] < s) i++; const k = (s - S[i - 1]) / Math.max(1e-6, S[i] - S[i - 1]); return D[i - 1].clone().lerp(D[i], THREE.MathUtils.clamp(k, 0, 1)); };
@@ -45,6 +46,7 @@ export class Banderola {
     v = this.nc; const L = S[S.length - 1], n = Math.min(this.n, Math.floor(L / this.pas)), o = (L - n * this.pas) / 2;
     for (let j = 0; j < n; j++) { const e = at(o + j * this.pas + this.pas * 0.12), g = at(o + (j + 1) * this.pas - this.pas * 0.12), punta = e.clone().lerp(g, 0.5).setY(Math.min(e.y, g.y) - this.alt);
       if (costat) { const dret = Math.abs(g.y - e.y) / Math.max(1e-6, e.distanceTo(g)); punta.lerp(e.clone().lerp(g, 0.5).addScaledVector(costat, this.alt * 0.85).setY((e.y + g.y) / 2 - this.alt * 0.5), THREE.MathUtils.smoothstep(dret, 0.45, 0.85)); }
+      if (terra !== undefined && punta.y < terra) { const q = THREE.MathUtils.clamp((terra - punta.y) / this.alt, 0, 1), dx = g.x - e.x, dz = g.z - e.z, l = Math.hypot(dx, dz) || 1, s = j % 3 ? 1 : -1; punta.set(punta.x - dz / l * this.alt * q * s, terra, punta.z + dx / l * this.alt * q * s); }
       put(e); put(g); put(punta); }
     this.g.attributes.position.needsUpdate = true; this.g.computeVertexNormals();
   }

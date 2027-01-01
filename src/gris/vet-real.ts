@@ -2,6 +2,7 @@
  * La Vet realista (models/vet/, Blender): cos de MakeHuman, la granota blava, els moviments de Rocketbox i les ulleres al cap.
  * Com l'Iri realista (iri-real.ts), però amb una sola roba. Aquí s'hi posen els materials. Al joc, ?qui=vet la posa en lloc de l'Iri.
  */
+import { coll } from './pell';
 import * as THREE from 'three/webgpu';
 import { Fn, cameraPosition, dot, float, max, mix, mx_noise_float, normalViewGeometry, normalWorld, normalize, positionView, positionWorld, pow, reflect, smoothstep, sub, texture, uv, vec3 } from 'three/tsl';
 import type { Atmosfera } from '../atmosfera';
@@ -50,10 +51,12 @@ export class VetReal {
     const cel = mix(vec3(0.13, 0.12, 0.10), mix(atm.horitzo as any, atm.zenit as any, smoothstep(0.02, 0.7, r.y)), smoothstep(-0.06, 0.05, r.y.add(mx_noise_float(r.mul(5)).mul(0.04)))), llu = pow(max(dot(r, sol), 0), 900).mul(6), f = fr.mul(0.7).add(0.18);
     mv.colorNode = mix(vec3(0.02, 0.05, 0.04), cel.mul(1.1), f.div(f.add(0.22))).add(solC.mul(llu)) as any;
 
+    let capM: THREE.SkinnedMesh | null = null;
     const mats: Record<string, THREE.Material> = { roba, cap: mp, mans: mp, cabell: mc, monyos: mm, pestanyes: pel, ulls: mu, vidres: mv };
     bruna.grup.traverse((o) => {
-      const x = o as THREE.Mesh; if (!x.isMesh) return; const nom = x.name.replace(/\.\d+$/, ''), m = mats[nom]; if (m) x.material = m; else console.warn('Lluna Grisa: vet, sense material', nom);
+      const x = o as THREE.Mesh; if (!x.isMesh) return; const nom = x.name.replace(/\.\d+$/, ''), m = mats[nom]; if (m) x.material = m; else console.warn('Lluna Grisa: vet, sense material', nom); if (nom === 'cap' && x instanceof THREE.SkinnedMesh) capM = x;
       if (nom === 'pestanyes' || nom === 'ulls' || nom === 'vidres') x.castShadow = false;
     });
+    if (capM) coll(capM);
   }
 }

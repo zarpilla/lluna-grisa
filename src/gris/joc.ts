@@ -23,7 +23,7 @@ const Q = new URLSearchParams(location.search), INICI = Q.get('inici');
 const INICIS_PRESA = ['resclosa', 'bombes', 'gabia', 'tunel', 'comptadors', 'menjador', 'oficines', 'caseta'];
 const INICIS_CISTERNA = ['cabina', 'maquines', 'manega', 'nimbus', 'vestidors', 'magatzem', 'torna2', 'comptadors6', 'hangar', 'revisio', 'baixar'];
 const INICIS_TERMINAL = ['cabal', 'serveis', 'escolta', 'torna4', 'signa', 'canal4', 'moll3'];
-const INICIS_HANGAR = ['cambra5', 'purga5', 'cursa5', 'trobada5', 'paper5'];
+const INICIS_HANGAR = ['cambra5', 'embus5', 'purga5', 'cursa5', 'bomba5', 'trobada5', 'paper5'];
 const desada = !Q.has('bot') && !Q.has('nou') ? zonaDesada() : 'vall';
 const vestit = Q.has('vestit') || !INICI && desada === 'nimbus', cabalfora = Q.has('cabalfora') || !INICI && desada === 'cabal', barri = Q.has('barri') || !INICI && desada === 'barri';
 const epileg = INICI ? INICI === 'epileg' : desada === 'epileg';

@@ -49,6 +49,8 @@ export class GuardaVol {
   private model = new THREE.Group(); private motors: Motors | null = null;
   /** (2027) L'alçada de l'aigua, si n'hi ha: a sobre, l'avís no diu «terra». */
   aigua = -Infinity; get damuntAigua(): boolean { return this.superficie(this.pos.x, this.pos.z) <= this.aigua + 0.3; }
+  /** (2071) Si de debò és arran de l'aigua, i no que al davant hi puja el terra. */
+  get arran(): boolean { return this.pos.y - this.aigua < SOTA + TERRA + this.sobra + 3.5; }
   private gir = 0; private cap = 0; private balanc = 0; private empenta = 0; private t = 0; private abans: Avis | null = null; private terraAbans = 0; private estret = false; private sura = 0;
 
   constructor(private mon: RAPIER.World, private superficie: (x: number, z: number) => number, private limit: (x: number, z: number) => number, private corredor: Corredor = () => null) {
@@ -182,7 +184,7 @@ export class GuardaVol {
     this.grup.rotation.set(this.cap + Math.sin(this.t * 0.9) * 0.025 * s, this.rumb, this.balanc + Math.sin(this.t * 0.7 + 1) * 0.045 * s, 'YXZ');
   }
   /** El més avall on pot anar en un punt (el centre): el que deixa l'estabilitzador. */
-  minim(x: number, z: number): number { return this.terra(x, z, 370) + SOTA + TERRA; }
+  minim(x: number, z: number): number { return this.terra(x, z, 370) + SOTA + TERRA + this.sobra; }
   /** Quant empeny ara (0–1), per al so. */
   get motor(): number { return this.empenta; }
 }
@@ -250,7 +252,10 @@ export class ProvaVol {
     // compta si hi passa a través, o per sobre si l'estabilitzador no la deixa baixar tant
     if (ara && !this.ruta[this.seguent].atura && Math.hypot(ara.position.x - g.pos.x, ara.position.z - g.pos.z) < (this.ruta[this.seguent].llarg ? 30 : 14) && g.pos.y - ara.position.y > -14 && g.pos.y - ara.position.y < 24) { this.seguent++; this.so.to(660, 990, 0.3, 0.16); if (this.seguent === this.anelles.length) { this.fet = this.t; this.so.to(520, 1320, 0.9, 0.18); } }
     // l'avís de l'estabilitzador: es queda una estona a la pantalla, amb un xiulet quan comença
-    if (g.avis) { if (g.avis !== this.avisAra) { this.avisEl.textContent = this.T.avisos[g.avis === 'terra' && g.damuntAigua ? 'aigua' : g.avis]; if (this.avisT <= 0) this.so.to(880, 660, 0.22, 0.12); } this.avisAra = g.avis; this.avisT = 1.6; }
+    // (2071: sobre l'aigua, a l'alçada de les balises o baixant a la que toca, l'estabilitzador fa la seva feina i calla; avisa de qui va més avall que la ruta)
+    const B = this.anelles[this.seguent]?.position, baixa = !!this.ruta[this.seguent]?.atura && !!B && Math.hypot(B.x - g.pos.x, B.z - g.pos.z) < 45;
+    const avis = g.avis === 'terra' && g.damuntAigua ? (B && (baixa || g.pos.y > B.y - 1.5) ? null : g.arran ? 'aigua' : 'terra') : g.avis;
+    if (avis) { if (avis !== this.avisAra) { this.avisEl.textContent = this.T.avisos[avis]; if (this.avisT <= 0) this.so.to(880, 660, 0.22, 0.12); } this.avisAra = avis; this.avisT = 1.6; }
     this.avisT -= dt; if (this.avisT <= 0) this.avisAra = null; this.avisEl.classList.toggle('hi', this.avisT > 0);
     if (c.endavant || c.costat || c.amunt) this.ajudaFins = Math.min(this.ajudaFins, this.t + 12); this.ajudaEl.classList.toggle('hi', this.t < this.ajudaFins);
     const alt = g.pos.y - SOTA - this.superficie(g.pos.x, g.pos.z);

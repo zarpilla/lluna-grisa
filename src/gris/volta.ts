@@ -213,13 +213,14 @@ export class Volta {
     await this.apaga(this.on); this.lligades = false; if (n === 1) void this.parlen('vo-hx2'); else this.pistaFi = this.t + 9;
   }
   /** L'últim amagatall: la Guarda 2 s'hi atura a sobre i pregunta. Una guarda sempre dona les gràcies: les altres respostes no van enlloc, però tampoc no fan perdre res. */
+  private acomiada = false;      // (2054) ja se n'ha anat: fins que no engeguen, res a dir
   private respostes = 0;      // (les que no han servit: amb una, la pista ja diu com parlen)
   private async identifica() {
     this.lligades = true; this.cerca.mode = 'sobre'; for (let t = 0; t < 14 && this.cerca.p.distanceTo(this.cercaVol()) > 5; t += 0.1) await espera(0.1);
     this.so.to(520, 390, 0.5, 0.2); await this.veus.diu('vo-hd1', 'vo-hd2'); let ops: Tria[] = ['vo-t-ningu', 'vo-t-g3', 'vo-t-objecte'];
     for (;;) { const r = await this.veus.tria(...ops); if (!r || r === 'vo-t-objecte') break; this.respostes++; ops = ops.filter((o) => o !== r); await this.veus.diu(r === 'vo-t-ningu' ? 'vo-hd-ningu' : 'vo-hd-g3'); }
-    await this.veus.diu('vo-hd3', 'vo-hd4'); this.cerca.mode = 'marxa'; await this.veus.diu('vo-hd5', 'vo-hd6');
-    const G = this.vol.guarda; G.apagada = false; this.so.to(50, 130, 1.0, 0.2); G.fixa = AMAGATALLS[this.on].clone().setY(N + 9); void this.descarrega(); await espera(1.2); G.fixa = null; G.lenta = 1.6; this.lligades = false; this.vol.salta(B.raig); this.fase = 'raig'; if (this.desa) desaVol('raig');
+    this.acomiada = true; this.pistaFi = 0; await this.veus.diu('vo-hd3', 'vo-hd4'); this.cerca.mode = 'marxa'; await this.veus.diu('vo-hd5', 'vo-hd6');
+    const G = this.vol.guarda; G.apagada = false; this.so.to(50, 130, 1.0, 0.2); G.fixa = AMAGATALLS[this.on].clone().setY(N + 9); void this.descarrega(); await espera(1.2); G.fixa = null; G.lenta = 1.6; this.lligades = false; this.vol.salta(B.raig); this.fase = 'raig'; this.acomiada = false; if (this.desa) desaVol('raig');
   }
   /** L'amagatall on són (-1, encara cap); si ara no poden fer res; i quantes vegades les ha vistes la Guarda 2. */
   private on = -1; private lligades = false; private xerren = 0; enxampades2 = 0; private alLlum = 0;
@@ -275,7 +276,7 @@ export class Volta {
   private async descarrega() { this.l.raigForca.value = 1.25; await this.g.p3!.avis('vo-r1'); }
 
   // ---- Les pistes (Q): el text i prou, sense el gravat ----
-  demanaPista(): void { if (this.fase !== 'fi') this.pistaFi = this.t < this.pistaFi ? 0 : this.t + 7; }
+  demanaPista(): void { if (this.fase !== 'fi' && !this.acomiada) this.pistaFi = this.t < this.pistaFi ? 0 : this.t + 7; }
   private get pista(): keyof typeof T.pistes {
     if (this.gola === 'espera' || this.gola === 'para') return 'vo-gola'; if (this.gola === 'ma') return 'vo-gola2';
     if (this.fase === 'va' && this.vol.branca !== 2 && this.vol.seguent >= FORCA - 1 && this.vol.seguent < FORCA + 3) return this.vol.branca ? 'vo-semafor' : 'vo-forca';
