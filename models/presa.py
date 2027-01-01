@@ -187,7 +187,7 @@ def darrere():
 
 
 def talussos():
-    """Els dos talussos d'escullera, de la punta de la presa a la falda."""
+    """Els dos talussos d'escullera, de la punta de la presa a la falda. (1999: després d'exportar, `node models/assenta-roques.mjs`, que hi enfonsa els blocs.)"""
     for s, x1, y1 in ((-1, 94, 12.5), (1, 92, 13.5)):
         bm = bmesh.new(); V = []; nx, nz = 60, 44
         for j in range(nz + 1):

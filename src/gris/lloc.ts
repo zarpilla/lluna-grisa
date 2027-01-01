@@ -183,7 +183,11 @@ export async function feLloc(scene: THREE.Scene, mon: RAPIER.World, alcada: (x: 
   c.grup = 'presa';
   const gir = Math.atan2(NAU.x - PRESA.x, NAU.z - PRESA.z), d = (dx: number, dz: number) => V(dx, 0, dz).applyAxisAngle(V(0, 1, 0), gir).add(V(PRESA.x, 0, PRESA.z));
   const pr = (dx: number, y: number, dz: number, w: number, h: number, g: number, col: string, solid = true) => { const p = d(dx, dz); c.posa(p.x, y, p.z, w, h, g, col, { gir, solid }); };
-  pr(0, -6, 0, 96, 29, 8, GRIS); for (let k = -4; k <= 4; k++) pr(k * 11, -6, 4.3, 1.4, 29, 1.2, FOSC);
+  pr(0, -6, 0, 96, 29, 8, GRIS, false);
+  // (2006) el cos de la presa, amb el nínxol de la porta (x 2,85–8,15, y 7–11,1, fins a z 2,95): sencer, l'Iri es quedava a un metre de la roda
+  for (const [x0, x1, y0, y1, z0, z1] of [[-48, 48, -6, 23, -4, 2.95], [-48, 2.82, -6, 23, 2.95, 4], [8.18, 48, -6, 23, 2.95, 4], [2.82, 8.18, -6, 6.95, 2.95, 4], [2.82, 8.18, 11.1, 23, 2.95, 4]]) { const p = d((x0 + x1) / 2, (z0 + z1) / 2);
+    mon.createCollider(RAPIER.ColliderDesc.cuboid((x1 - x0) / 2, (y1 - y0) / 2, (z1 - z0) / 2).setTranslation(p.x, (y0 + y1) / 2, p.z).setRotation(new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), gir)).setFriction(0.8)); }
+  for (let k = -4; k <= 4; k++) pr(k * 11, -6, 4.3, 1.4, 29, 1.2, FOSC);
   pr(5.5, 6.9, 4.6, 8, 5, 1.6, CLAR, false); pr(5.5, 7, 5.2, 5.4, 4.1, 0.6, '#14181c', false); c.grup = 'tot';
   for (const s of [-1, 1]) {                                // els dos llums de sobre la porta
     const far = new THREE.Mesh(new THREE.SphereGeometry(0.24, 16, 10), new THREE.MeshBasicNodeMaterial({ color: new THREE.Color('#ff4a36').multiplyScalar(2.5), fog: false }));

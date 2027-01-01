@@ -120,7 +120,8 @@ const accions: Accio[] = [
   { id: 'cadena', nom: () => 'prCadena', on: V(36.2, 0, 1.2), abast: 1.1, si: () => aGabia() && quieta() && !e.buida && tibada < 0 && e.ple > 0.95 && e.y > 2.1, fes: () => { tibada = 0; mans.agafa(bruna, () => s.cadena.localToWorld(V(0, -0.54, 0)), 1.1); } },
 
   ...[0, 1].map((i): Accio => ({ id: 'pou' + i, nom: () => (['prPouA', 'prPouB', 'prPouAe', 'prPouBe'] as const)[i + (e.pou[i] ? 2 : 0)], on: poms[i], abast: 1.3, si: () => avall[i] === e.pou[i], fes: () => { mans.agafa(bruna, () => poms[i], 0.85); avall[i] = !e.pou[i]; despres(() => { e.pou[i] = avall[i]; e.preuObj += e.pou[i] ? 0.12 : -0.08; if (!e.pou[i]) C('pr-pou2'); else if (fet.has('preu')) C('pr-pou'); else un('preu', () => { preuDiu = true; void veus.diu('pr-pou').then(() => new Promise((r) => despres(r, 1400))).then(() => (e.gent === 'sopen' ? veus.diu('pr-preu', 'pr-preu2') : undefined)).then(() => new Promise((r) => despres(r, 3500))).then(() => { if (e.gent === 'sopen' && e.pou[i]) L('pr-pou-ningu'); }).finally(() => { preuDiu = false; }); }); }, BAIXA); } })),      // (1578) el preu puja, i quan torna a rajar, no baixa del tot
-  { id: 'preu', nom: () => 'prPreu', on: V(32.9, 13.8, 1.25), abast: 1.6, si: () => true, fes: () => (fet.has('preu') ? L('pr-val', 'pr-val2', 'pr-val3', 'pr-val4') : C('pr-val0')) },      // (1873) que val més com menys en surt, quan ho ha vist
+  { id: 'preu', nom: () => 'prPreu', on: V(32.9, 13.8, 1.25), abast: 1.6, si: () => bruna.pos.x < 32.35,      /* (2007: des del portal de la gàbia no es veu) */
+    fes: () => (fet.has('preu') ? L('pr-val', 'pr-val2', 'pr-val3', 'pr-val4') : C('pr-val0')) },      // (1873) que val més com menys en surt, quan ho ha vist
   { id: 'aqua', nom: () => 'prAqua', on: poms[2], abast: 1.3, si: () => e.gent === 'sopen' && !avall[2], fes: () => { mans.agafa(bruna, () => poms[2], 0.85); avall[2] = true; despres(() => { fet.add('aqua-aturada'); if (DESA) decideix('aqua-aturada'); if (e.gent === 'sopen') { e.gent = 'avisats'; e.gentT = 0; veus.talla(); L('pr-timbre', 'pr-timbre2', 'pr-timbre3'); } }, BAIXA); } },
   { id: 'portaMenjador', nom: () => 'prPorta', on: V(19.68, 13, 4.9), ma: maneta(19.75, 19.9, 13.13, 4.23), abast: 1.4, si: () => e.porta < 0.5, fes: () => { if (e.gent === 'fora' && !e.planol) { e.porta = 1; so.cop(700, 0.2, 0.3); } else C('pr-ara-no'); } },
   { id: 'sopa', nom: () => 'prSopa', on: V(8, 12.8, 1.9), abast: 1.9, si: () => true, fes: () => C('pr-sopa4') },
@@ -366,13 +367,13 @@ function tensio(z: Zona): void {
   const tocat = e.pou[0] || e.pou[1] || fet.has('preu'); musica.tensio(tocat ? 0.27 : 0.16, tocat ? 0.22 : 0.09);
 }
 /** Les dues ombres: s'alcen, surten del menjador, passen per davant de l'armari i s'enduen la gàbia. No surten fins que l'Iri s'ha amagat. */
-let tocAbans = false, recorda = 0;
+let tocAbans = false, recorda = 0, crits = 0;
 function gent(dt: number): void {
   e.gentT += dt; const p = s.ombraPorta; p.visible = e.gent === 'sopen' || e.gent === 'avisats' || e.planol && e.porta < 0.5; { const c = ara % 16, on = e.gent === 'avisats' || c < 5 || c >= 8 && c < 13 ? 4.9 : c < 8 ? 6.1 : 3.7, d = on - p.position.z; p.position.z += Math.sign(d) * Math.min(Math.abs(d), dt * 0.8); }      // s'atura darrere del vidre, se'n va cap a un costat i torna; avisats, s'hi queda
   if (e.gent === 'avisats') {
     if (amagada(bruna.pos) && veus.totCallat && e.gentT > 2) { e.gent = 'passen'; e.gentT = 0; e.porta = 1; if (fet.has('torn')) L('pr-veuT1', 'pr-veuT2'); else L('pr-veu1', 'pr-veu2', 'pr-veu3'); }
     else if (!amagada(bruna.pos) && bruna.pos.y > 11.5 && bruna.pos.x > 26 && bruna.pos.z > 3.6 && veus.totCallat && ara > encara) { encara = ara + 9; C('pr-encara-amaga'); }      // (a prop però no prou: 1554)
-    else if (e.gentT > 14 && ara > recorda) { recorda = ara + 14; L('pr-espera'); }
+    else if (e.gentT > 14 && ara > recorda) { const l = (['pr-espera', 'pr-espera2', 'pr-espera3'] as const)[crits++]; recorda = ara + 14; if (l) L(l); }      // (2008) una vegada cada cosa, i després callen
   }
   if (e.gent !== 'passen') return;
   const t = e.gentT; s.passen.forEach((o, i) => { const tt = t - 1.2 - i * 1.5, para = i ? 5.6 : 99, x = 22 + (tt < para ? tt : Math.max(para, tt - PARA)) * 1.15, quiet = tt > para && tt < para + PARA; o.visible = x > 22 && x < 32.8; o.position.set(x, 13.24 + (quiet ? 0 : Math.abs(Math.sin(t * 5.2 + i)) * 0.05), 6.17); o.material.opacity = 0.5 * clamp(Math.min(x - 22, 32.8 - x), 0, 1); });

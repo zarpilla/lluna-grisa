@@ -31,6 +31,8 @@ export const VEURE_PLACA = { a: aPresa(PLACA.x, D + PLACA.y, PLACA.z), des: aPre
 export const ESCALA_PORTA: Graons = { peu: aPresa(16.68, 1.55, 7.2), dir: aPresa(-1, 0, 0).sub(aPresa(0, 0, 0)), n: 20, alt: 0.27, fons: 0.42, barana: aPresa(0, 0, 0.6).sub(aPresa(0, 0, 0)) };
 /** On s'arriba amb la barca a l'escala de la porta, amb el llac a mitges: el graó que fa d'embarcador, a fora de la barana. */
 export const ESCALA_AIGUA = aPresa(10.2, MITGES + 0.4, 8.6);
+/** (2005) Les baranes que per la física són un pla sencer, però s'hi veu a través: la càmera hi passa. */
+export const REIXES = new Set<number>();
 export const TOCA_DESGUAS = { roda: aPresa(L - 1, D + 1.05, K + 0.3), palanca: aPresa(L + 1, D + 1.05, K + 0.4), porta: aPresa(5.5, 8.9, 3.2) };
 
 export class Desguas {
@@ -71,13 +73,13 @@ export class Desguas {
     this.pilot = new THREE.Mesh(new THREE.SphereGeometry(0.035, 12, 8), new THREE.MeshBasicNodeMaterial({ color: '#3a1512' })); this.pilot.position.set(L, 1.56, K + 0.22); this.grup.add(this.pilot);
     // el cable del corrent, que ve de l'antena arran de la barana
     const cable = new THREE.CatmullRomCurve3([[L + 0.6, 0.35, K], [L + 2, 0.07, K - 0.2], [12, 0.06, K - 0.2], [21, 0.06, K - 0.15], [31, 0.06, K - 0.2], [38.6, 0.07, K], [39.4, 0.5, K + 0.4]].map(([x, y, z]) => new THREE.Vector3(x, y, z))); posa(new THREE.TubeGeometry(cable, 120, 0.028, 6), m('#1d1f21', 0, 0.7), 0, 0, 0);
-    const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), GIR_PRESA), solid = (x: number, y: number, z: number, w: number, h: number, d: number, gz = 0) => { const p = aPresa(x, y, z), c = RAPIER.ColliderDesc.cuboid(w / 2, h / 2, d / 2).setTranslation(p.x, p.y, p.z).setFriction(0.8).setRotation(q.clone().multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), gz))); mon.createCollider(c); };
+    const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), GIR_PRESA), solid = (x: number, y: number, z: number, w: number, h: number, d: number, gz = 0) => { const p = aPresa(x, y, z), c = RAPIER.ColliderDesc.cuboid(w / 2, h / 2, d / 2).setTranslation(p.x, p.y, p.z).setFriction(0.8).setRotation(q.clone().multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), gz))); return mon.createCollider(c); };
     solid(L, D + 0.85, K, 3.1, 1.7, 0.7);
     // a baix, el replà de la porta i la seva escala (mides de presa.py): 19 graons de 27 cm, cadascun ple fins a terra (sense rampa: els peus hi van un a un)
-    solid(5.5, 6.7, 6.6, 6.4, 0.5, 2.6); solid(2.4, 7.4, 7.0, 0.1, 1.2, 1.9); solid(5.5, 7.5, 7.8, 6.2, 1.2, 0.1);
+    solid(5.5, 6.7, 6.6, 6.4, 0.5, 2.6); REIXES.add(solid(2.4, 7.4, 7.0, 0.1, 1.2, 1.9).handle); REIXES.add(solid(5.5, 7.5, 7.8, 6.2, 1.2, 0.1).handle);
     for (const s of [-1, 1]) solid(5.5 + s * 3.35, 9.4, 4.6, 1.3, 5, 1.6); solid(5.5, 6.7, 4.6, 5.4, 0.5, 1.6);             // els muntants i el llindar
     for (let k = 0; k < 19; k++) { const dalt = 6.95 - 0.27 * (k + 1); solid(8.91 + k * 0.42, (dalt + 0.8) / 2, 6.7, 0.44, dalt - 0.8, 1.9); }
-    solid(12.6, 4.75, 7.72, 7.8, 6.5, 0.08);                                                                                     // la barana
+    REIXES.add(solid(12.6, 4.75, 7.72, 7.8, 6.5, 0.08).handle);                                                                                     // la barana
     // el que raja pel darrere, i el riu que en fa
     for (const x of [-2.5, 0, 2.5]) this.raja.add(feFil([[6.1, 2.9], [7.4, 2.95], [9, 2.75], [10.8, 2.2], [12.4, 1.4], [13.6, 0.5], [14.2, -0.1]].map(([d, y], i) => { const p = aPresa(x, y, -d); return { x: p.x, y: p.y + 0.3, z: p.z, w: 0.6 + i * 0.14 }; }), atm, 0.12));
     this.raja.add(feFil(RIEROL.map((p) => ({ ...p, y: p.y + 0.75, w: p.w * 1.7 + 1 })), atm)); this.raja.visible = false; fora.add(this.raja);

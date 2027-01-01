@@ -10,7 +10,7 @@ const F = RAPIER.QueryFilterFlags.EXCLUDE_KINEMATIC | RAPIER.QueryFilterFlags.EX
 
 export class Rodeig {
   private on = new THREE.Vector3(1e9, 0, 0); private lliure = new Uint8Array(N * N); private h = new Float32Array(N * N); private m = new Float32Array(N * N); private fet = -1; /** On era l'Iri quan s'ha fet: lluny d'ella no hi ha terra on topar. */ private des = new THREE.Vector3();
-  constructor(private mon: RAPIER.World, private terra: (x: number, z: number) => number) {}
+  constructor(private mon: RAPIER.World, private terra: (x: number, z: number) => number, /** Per on es pot passar, però no s'hi ha d'enviar ningú. */ private vedat: (x: number, z: number) => boolean = () => false) {}
   private x(i: number): number { return this.on.x + (i % N + 0.5 - N / 2) * PAS; }
   private z(i: number): number { return this.on.z + (Math.floor(i / N) + 0.5 - N / 2) * PAS; }
   private casella(x: number, z: number): number { const a = Math.floor((x - this.on.x) / PAS + N / 2), b = Math.floor((z - this.on.z) / PAS + N / 2); return a < 1 || b < 1 || a > N - 2 || b > N - 2 ? -1 : b * N + a; }
@@ -21,7 +21,7 @@ export class Rodeig {
     this.on.copy(on); const bola = new RAPIER.Ball(0.32), q = { x: 0, y: 0, z: 0, w: 1 };
     // el terra de debò (amb els cavallons, les roques i les parets) és el que troba un raig des de dalt; entre dues caselles, un esglaó de més de mig metre no es passa
     for (let i = 0; i < N * N; i++) { const x = this.x(i), z = this.z(i), t = this.terra(x, z), h = (Number.isNaN(t) || Math.abs(t - y) > 5 ? y : t) + 2.2, c = this.mon.castRay(new RAPIER.Ray({ x, y: h, z }, { x: 0, y: -1, z: 0 }), 5, true, F);
-      this.h[i] = c ? h - c.timeOfImpact : h - 5; this.lliure[i] = +![this.h[i] + 0.85, h - 1].some((v) => this.mon.intersectionWithShape({ x, y: v, z }, q, bola, F)); }
+      this.h[i] = c ? h - c.timeOfImpact : h - 5; this.lliure[i] = +!(this.vedat(x, z) || [this.h[i] + 0.85, h - 1].some((v) => this.mon.intersectionWithShape({ x, y: v, z }, q, bola, F))); }
     this.m.fill(Infinity); const fi = this.aprop(on.x, on.z, 6); if (fi < 0) return; this.m[fi] = 0; const cua: number[][] = [[fi]];
     for (let n = 0; n < cua.length; n++) for (const i of cua[n] ?? []) { if (Math.floor(this.m[i] / PAS * 2) < n) continue; const a = i % N, b = (i - a) / N;
       for (const [da, db] of VEINS) { if (a + da < 0 || a + da >= N || b + db < 0 || b + db >= N) continue; const j = i + da + db * N; if (!this.lliure[j] || Math.abs(this.h[j] - this.h[i]) > 0.5 * Math.hypot(da, db) || da && db && !(this.lliure[i + da] && this.lliure[i + db * N])) continue;

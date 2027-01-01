@@ -70,8 +70,12 @@ export class Bici {
   baixa(): void { if (this.muntada && !this.tram) this.frena = true; }
   /** On es queda l'Iri quan en baixa: al costat lliure (l'esquerre, si pot). */
   costat(): THREE.Vector3 {
-    const esq = V(Math.cos(this.rumb), 0, -Math.sin(this.rumb)), lliure = (s: number) => !this.mon.castRay(new RAPIER.Ray({ x: this.pos.x, y: this.pos.y + 0.8, z: this.pos.z }, esq.clone().multiplyScalar(s)), 1, true, RAPIER.QueryFilterFlags.EXCLUDE_KINEMATIC);
-    const s = lliure(1) || !lliure(-1) ? 1 : -1, p = this.pos.clone().addScaledVector(esq, s * 0.62); p.y = this.terra(p.x, p.z, this.pos.y) + 0.04; return p;
+    // (1993) hi ha de cabre dreta i tenir terra a sota: arrambada a una barana amb una màquina a l'altra banda, baixava per fora, a l'aire. Si no hi cap de costat, darrere o davant
+    const esq = V(Math.cos(this.rumb), 0, -Math.sin(this.rumb)), davant = V(Math.sin(this.rumb), 0, Math.cos(this.rumb)), F = RAPIER.QueryFilterFlags.EXCLUDE_KINEMATIC, cos = new RAPIER.Capsule(0.45, 0.24);
+    const hiCap = (p: THREE.Vector3) => { const c = p.clone().sub(this.pos).setY(0), l = c.length(); return !this.mon.castRay(new RAPIER.Ray({ x: this.pos.x, y: this.pos.y + 0.8, z: this.pos.z }, c.divideScalar(l)), l + 0.3, true, F)
+      && !this.mon.intersectionWithShape({ x: p.x, y: p.y + 1.05, z: p.z }, { x: 0, y: 0, z: 0, w: 1 }, cos, F) && !!this.mon.castRay(new RAPIER.Ray({ x: p.x, y: this.pos.y + 0.8, z: p.z }, { x: 0, y: -1, z: 0 }), 1.7, true, F); };
+    const llocs = [[1, 0], [-1, 0], [0, -1.35], [0, 1.45]].map(([s, d]) => this.pos.clone().addScaledVector(esq, s * 0.62).addScaledVector(davant, d)); for (const p of llocs) p.y = this.terra(p.x, p.z, this.pos.y) + 0.04;
+    return llocs.find(hiCap) ?? llocs[2];
   }
   /** Si hi està pujant o n'està baixant (no hi va). */
   get enfilant(): boolean { return !!this.tram; }

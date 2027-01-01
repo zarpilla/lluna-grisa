@@ -53,9 +53,17 @@ export class Dibuix {
 
   /** El que s'ha de veure vermell (les més properes a `p`). */
   marca(quines: Caixa[], p: THREE.Vector3): void {
-    const q = [...quines].sort((a, b) => a.c.distanceToSquared(p) - b.c.distanceToSquared(p)).slice(0, CAIXES);
+    for (const u of this.objectes.values()) u.value = 1; for (const { obj } of quines) if (obj) this.objecte(obj).value = CODI.toca;
+    const q = quines.filter((k) => !k.obj && !k.cega).sort((a, b) => a.c.distanceToSquared(p) - b.c.distanceToSquared(p)).slice(0, CAIXES);
     for (let i = 0; i < CAIXES; i++) { const k = q[i], a = this.caixes.on.array[i] as THREE.Vector4, b = this.caixes.mida.array[i] as THREE.Vector4; if (k) { a.set(k.c.x, k.c.y, k.c.z, k.gir); b.set(...k.m, 1); } else b.set(0, 0, 0, 0); }
   }
+
+  /** (1995) El que es mou sencer (la bici, la moto, la barca) es pinta per objecte, i no per caixa: la caixa també pintava el terra i la paret del darrere. */
+  private objectes = new Map<THREE.Object3D, any>();
+  private objecte(o: THREE.Object3D): any { let u = this.objectes.get(o); if (!u) { u = uniform(1); this.objectes.set(o, u); } return u; }
+  /** Els materials d'aquests objectes, amb el codi a l'alfa de la normal. Una còpia per objecte: alguns comparteixen l'atles amb altres coses. */
+  private vermells = new Map<THREE.Object3D, Map<THREE.Material, THREE.Material>>();
+  prepara_(...objs: THREE.Object3D[]): void { for (const o of objs) this.objecte(o); }
 
   /** Ho deixa tot carregat i compilat, perquè la primera pista no s'encalli. */
   async prepara(): Promise<void> {
@@ -158,7 +166,7 @@ export class Dibuix {
         const t1 = fosc.mul(0.55).sub(0.08).add(ombra.mul(mix(float(0.75), float(0.34), ple))).clamp(0, 1), t2 = fosc.mul(0.8).sub(0.45).add(ombra.mul(0.22)).clamp(0, 1);
         const A = ratlles(p, D1, P1, 190)(t1), B = ratlles(p, D2, P2, 190)(t2);
         const cel = mix(sub(1, smoothstep(0.35, 0.6, lum(c))), smoothstep(0.80, 0.90, lum(c)).oneMinus().mul(smoothstep(0.30, 0.36, abs(fract(q0.y.mul(screenSize.y).div(w).div(6).add(mx_noise_float(vec3(q0.mul(vec2(3, 6)), 2)).mul(0.8))).sub(0.5)))), ple);
-        const paper = cs(0.93, 0.89, 0.80).mul(gra(0.3, 0.03).add(1)), verm = tocable(p);
+        const paper = cs(0.93, 0.89, 0.80).mul(gra(0.3, 0.03).add(1)), verm = max(tocable(p), es(CODI.toca));
         const base = mix(paper, VERMELL, verm.mul(0.9));
         return mix(base, TINTA, max(mix(max(A, B), cel, esCel), linia(0.8, 1.05, 0.9)).mul(sub(0.95, verm.mul(0.4))));
       },
@@ -194,7 +202,8 @@ export class Dibuix {
   }
 
   private vesteix(per: Map<THREE.Material, THREE.Material>, crea = false) {
-    const visita = (o: THREE.Object3D) => {
+    const visita = (o: THREE.Object3D, codi?: any, seus?: Map<THREE.Material, THREE.Material>) => {
+      const u = this.objectes.get(o); if (u) { codi = u; seus = this.vermells.get(o); if (!seus) this.vermells.set(o, seus = new Map()); }
       const x = o as THREE.Mesh, a = x.material as THREE.Material;
       if (x.isMesh && a && !Array.isArray(a)) {
         let b = per.get(a);
@@ -205,9 +214,10 @@ export class Dibuix {
           if ((x as any).isSkinnedMesh) { t.color.multiplyScalar(1.7); t.mrtNode = marca(CODI.iri); }                                            // l'Iri, més clara: ha de destacar del fons
           this.mats.set(a, b);
         }
+        if (b && crea && seus) { let v = seus.get(a); if (!v) { v = b.clone(); (v as THREE.MeshToonNodeMaterial).mrtNode = mrt({ normal: vec4(normalView.mul(0.5).add(0.5), codi) }); seus.set(a, v); } b = v; }
         if (b) { if (crea) this.tornar.set(b, a); x.material = b; }
       }
-      for (const f of o.children) visita(f);
+      for (const f of o.children) visita(f, codi, seus);
     };
     visita(this.scene);
   }

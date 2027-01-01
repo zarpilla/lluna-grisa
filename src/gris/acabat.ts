@@ -34,7 +34,9 @@ export class Acabat {
     const n: any = normal ? normalMap(texture(normal, uv())) : cameraViewMatrix.transformDirection(normalWorld);
     m.normalNode = normalize(n.sub(cameraViewMatrix.mul(vec4(g.xyz.mul(0.26 * k), 0)).xyz));
     const l = texture(llum, uv());
-    const lum: any = l.r.mul(l.r).mul(this.cel).add(l.g.mul(l.g).mul(this.sol).mul(vec3(1, 0.95, 0.87)));
+    // (1997) una cara que mira al sol sempre rep una mica de claror del cel: on la llum cuita deia que no (la trapa, cuita tancada; la tovera), l'ombra de l'Iri era negra del tot
+    const cel: any = l.r.mul(l.r).max(smoothstep(0, 0.5, dot(normalWorld, atm.solDir)).mul(0.32));
+    const lum: any = cel.mul(this.cel).add(l.g.mul(l.g).mul(this.sol).mul(vec3(1, 0.95, 0.87)));
     m.emissiveNode = base.mul(lum); this.bases.set(m, { base, lum });
     return m;
   };

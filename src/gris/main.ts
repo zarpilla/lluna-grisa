@@ -34,7 +34,7 @@ import { CASA, NAU, POBLE, SOLC } from './mides';
 import { Veus, T } from './veus';
 import { esperaTitol, partSeguent, passaA, vesA } from './part';
 import { So, type Terra } from './so';
-import { alCami } from './cami';
+import { CAMINS, alCami } from './cami';
 import { Musica, type Ambient } from './musica';
 import { Bot } from './bot';
 import { desa, desaTemps, esborra, esborraPresa, llegeix, llegeixVol, posaZona, zonaDesada } from './desa';
@@ -46,10 +46,10 @@ import { Bici } from './bici';
 import { Moto } from './moto';
 import { Barca } from './barca';
 import { Estela } from './estela';
-import { aEscola, GIR_ESCOLA } from './escola';
+import { aEscola, ES, GIR_ESCOLA } from './escola';
 import { Quadre, Resolucio } from './quadre';
 import { Cami } from './cami-joc';
-import { Desguas, ESCALA_PORTA } from './desguas';
+import { Desguas, ESCALA_PORTA, REIXES } from './desguas';
 import { Buidatge, foraDeLaPila } from './buidatge';
 import { costatLlac, mascaraRiuada } from './riuada';
 import { GIR_PRESA, dePresa } from './vall';
@@ -189,6 +189,7 @@ async function main() {
   guio.solid = (p, m, gir) => { fisica.createCollider(RAPIER.ColliderDesc.cuboid(m[0], m[1], m[2]).setTranslation(p.x, p.y, p.z).setRotation(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), gir)).setFriction(0.8)); };
   if (INICI === 'aula') { zones.escola.aigua = 0; zones.escola.alsHorts = 1; zones.escola.obre(); }
 
+  guio.portaP = zones.portaP;
   if (INICI === 'final') guio.finalT = 0;
   // (1844) la moto de la guàrdia; ?moto, al costat d'on es comenci
   const moto = new Moto(fisica, bruna, (x, z) => (ter.esLlac(x, z) || (guio.riuada && costatLlac(x, z)) ? atm.aigua.value as number : -Infinity), fora); guio.posaMoto(moto);
@@ -244,7 +245,14 @@ async function main() {
     pista = { p, fi: tempsJoc() + PISTA * 1000 }; canviant = false;
   };
   /** Cada fotograma: el que es pot tocar ara i on cau l'objectiu a la pantalla (si no s'hi veu, una fletxa a la vora). */
-  let volta1 = false; const rodeig = new Rodeig(fisica, (x, z) => guio.superficie(x, z));
+  let volta1 = false; const rodeig = new Rodeig(fisica, (x, z) => guio.superficie(x, z),
+    (x, z) => { const q = dePresa(x, z); return q.llarg > 34 && q.llarg < 44 && q.llac < -3.6 && q.llac > -5.2; });      // (1993) entre les màquines de l'antena i la barana s'hi passa just: la fletxa no hi porta
+  /** (1998) Si l'objectiu és lluny i la nau és al mig, per quina banda es volta: per la que l'Iri ja té més a prop. De dret, la fletxa la ficava entre les toveres. */
+  const voltaNau = (on: THREE.Vector3): THREE.Vector3 | null => {
+    if (zonaAra !== 'fora' || !zones.llavor.visible) return null; const p = bruna.pos, dx = on.x - p.x, dz = on.z - p.z, l = Math.hypot(dx, dz), nx = NAU.x - p.x, nz = NAU.z - p.z; if (l < 15 || Math.hypot(nx, nz) > 11 || Math.hypot(on.x - NAU.x, on.z - NAU.z) < 10) return null;
+    const lluny = (nx * dx + nz * dz) / l, costat = (nx * dz - nz * dx) / l; if (lluny < 0.5 || Math.abs(costat) > 4) return null;
+    const s = costat > 0 ? -1 : 1; return new THREE.Vector3(NAU.x + s * dz / l * 6.5, p.y, NAU.z - s * dx / l * 6.5);
+  };
   const pintaPista = () => {
     if (!pista) return; if (guio.finalT >= 0 || guio.negre || guio.aDins || guio.vista || tempsJoc() > pista.fi) { void tancaPista(); return; }      // (1932: tampoc a mig pla d'escena)
     pista.p = guio.pista(zonaAra) ?? pista.p; const { text, on, tub, m: falten } = pista.p;
@@ -256,7 +264,7 @@ async function main() {
     // (1543) si hi ha alguna cosa entre la càmera i el punt (la nau mateix), no es dibuixa a través: una fletxa a la vora, cap a la banda per on es volta
     const dCam = camera.position.distanceTo(on), cop = !darrere && dCam > 2.5 && on.distanceTo(bruna.pos) < 15 ? fisica.castRay(new RAPIER.Ray(camera.position, on.clone().sub(camera.position).divideScalar(dCam)), dCam - 1.5, true, RAPIER.QueryFilterFlags.EXCLUDE_KINEMATIC) : null,
       // (1922) el costat, el del camí a peu; i si l'Iri hi pot anar de dret, el punt es marca on és
-      via = cop && cop.timeOfImpact > 0.3 || volta1 && on.distanceTo(bruna.pos) < 15 ? rodeig.mira(bruna.pos, on, tempsJoc()) : null, tapat = !!via; volta1 = tapat;      // (un cop li diu de fer la volta, fins que hi pot anar de dret)
+      via = cop && cop.timeOfImpact > 0.3 || volta1 && on.distanceTo(bruna.pos) < 15 ? rodeig.mira(bruna.pos, on, tempsJoc()) : voltaNau(on), tapat = !!via; volta1 = tapat;      // (un cop li diu de fer la volta, fins que hi pot anar de dret)
     if (via) { const dreta = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0); x = (Math.sign(via.clone().sub(bruna.pos).dot(dreta)) || 1) * (W / 2 - 70); y = THREE.MathUtils.clamp(y, -H / 4, H / 4); }
     // (1590) just darrere l'Iri (a la pantalla, el cercle li cauria al damunt i semblaria que la marca a ella): el cercle va per sobre del cap, «al darrere»
     let tapaIri = false;
@@ -324,11 +332,13 @@ async function main() {
   (window as any).__gris = { estela, musica, renderer, scene, camera, atm, ter, cami, quadre, resolucio, bruna, guio, veus, bici, barca, moto, lloc, cuina, carrer, zones, dibuix, iri, mesures, bot, toca, vol, volta, vista: (y: number, p: number, d: number) => { yaw = y; pitch = p; dist = d; } };
   // (amb l'objectiu llarg del final no hi ha res a prop: el pla proper s'allunya, i així la presa no parpelleja)
   /** (1544) El raig de la càmera: la física, i a dalt de la presa també les malles de l'antena (el plat, els corns i la torre no tenen cos). */
-  const ANTENA = aPresa(40, 24, -3.5), rc = new THREE.Raycaster();
+  const PORTALS = [ES.porta, lloc.casa.portaCasa.mesh.position.clone().add(new THREE.Vector3(0.55, 0, 0))], ANTENA = aPresa(40, 24, -3.5), rc = new THREE.Raycaster();
   const CAM_G = 3.2;
+  const opac = (c: RAPIER.Collider) => !REIXES.has(c.handle);
   const rajCam = (o: THREE.Vector3, d: THREE.Vector3, max: number): number | null => {
-    const h = fisica.castRay(new RAPIER.Ray(o, d), max, true, RAPIER.QueryFilterFlags.EXCLUDE_KINEMATIC); let t = h ? h.timeOfImpact : null;
+    const h = fisica.castRay(new RAPIER.Ray(o, d), max, true, RAPIER.QueryFilterFlags.EXCLUDE_KINEMATIC, undefined, undefined, undefined, opac); let t = h ? h.timeOfImpact : null;
     if (zones.antena.grup.visible && o.distanceTo(ANTENA) < 22) { rc.set(o, d); rc.far = max; const m = rc.intersectObject(zones.antena.grup, true)[0]; if (m && (t === null || m.distance < t)) t = m.distance; }
+    if (aula > 0.3) { rc.set(o, d); rc.far = max; const p = rc.intersectObject(zones.escola.peca('porta'), true)[0]; if (p && (t === null || p.distance < t)) t = p.distance; }      // (2005) la fulla oberta de l'aula es mou, i la física de la càmera no la compta: omplia la pantalla
     // (1667) la guarda que beu a la boia no té cos per topar-hi: si no, es fica entre la càmera i l'Iri
     const G = guio.p3?.guardaOn; if (G && !vol && o.distanceTo(G) < max + CAM_G) { const v = o.clone().sub(G), b = v.dot(d), q = b * b - v.lengthSq() + CAM_G * CAM_G, k = -b - Math.sqrt(Math.max(0, q)); if (q > 0 && k > 0 && k < max && (t === null || k < t)) t = k; }
     return t;
@@ -336,7 +346,7 @@ async function main() {
   /** (1826) Quant es pot allunyar la càmera: una bola, i no un sol raig, perquè el pla proper no es fiqui dins d'una paret que li passa de costat. */
   const bola = new RAPIER.Ball(0.18), dret = { x: 0, y: 0, z: 0, w: 1 };
   const espaiCam = (o: THREE.Vector3, d: THREE.Vector3, max: number): number => {
-    const h = fisica.castShape(o, dret, d, bola, 0, max, false, RAPIER.QueryFilterFlags.EXCLUDE_KINEMATIC | RAPIER.QueryFilterFlags.EXCLUDE_SENSORS), t = rajCam(o, d, max + 0.3);
+    const h = fisica.castShape(o, dret, d, bola, 0, max, false, RAPIER.QueryFilterFlags.EXCLUDE_KINEMATIC | RAPIER.QueryFilterFlags.EXCLUDE_SENSORS, undefined, undefined, undefined, opac), t = rajCam(o, d, max + 0.3);
     return Math.max(0.12, Math.min(max, h ? h.time_of_impact - 0.02 : Infinity, t !== null ? t - 0.2 : Infinity));
   };
   const posaFov = (f: number) => { if (Math.abs(camera.fov - f) > 0.01) { camera.fov = f; camera.near = f < 40 ? THREE.MathUtils.mapLinear(f, 40, 5, 0.1, 3) : 0.1; camera.updateProjectionMatrix(); } };
@@ -344,6 +354,19 @@ async function main() {
   const boira = atm.boiraFar.value as number; let llarg = false, eraMuntada = false, giraCam: number | null = null, anant = 0, aula = INICI === 'aula' ? 1 : 0, solBase = atm.sol.intensity, nit = false; const celBase = [new THREE.Color(), new THREE.Color()];
   /** De l'aigua a un lloc sec, amb un fos: si no, l'Iri desapareixia d'un lloc i sortia a l'altre de cop. */
   const rescata = (on: THREE.Vector3, posa = () => bruna.teletransporta(on)) => { if (guio.negre) return; guio.negre = true; despres(() => { posa(); molles.length = 0; despres(() => { guio.negre = false; }, 250); }, 500); };
+  /** (1991) A les roques de l'escullera, als dos caps de la presa. */
+  const aLEscullera = (p: THREE.Vector3) => { const q = dePresa(p.x, p.z), l = Math.abs(q.llarg); return l > 34 && l < 98 && Math.abs(q.llac) < 36 && p.y < 23; };
+  /** Té una cosa dreta a tocar gairebé a tot arreu? (vuit raigs, a l'alçada del genoll) */
+  const envoltada = () => Array.from({ length: 8 }, (_, i) => i * Math.PI / 4).filter((a) => fisica.castRay(new RAPIER.Ray({ x: bruna.pos.x, y: bruna.pos.y + 0.55, z: bruna.pos.z }, { x: Math.sin(a), y: 0, z: Math.cos(a) }), 1.6, true, RAPIER.QueryFilterFlags.EXCLUDE_KINEMATIC)).length >= 5;
+  /** (1991) On torna qui s'ha encallat: a la molla, o, si no n'hi ha (una partida desada allà dins), si és entre les roques o si ja l'han treta d'aquí fa poc, al camí. */
+  const terraDeDalt = (x: number, z: number) => { const y = superficie(x, z) + 30, h = fisica.castRay(new RAPIER.Ray({ x, y, z }, { x: 0, y: -1, z: 0 }), 40, true, RAPIER.QueryFilterFlags.EXCLUDE_KINEMATIC); return h ? y - h.timeOfImpact : y - 30; };      // (el terraplè de la presa és més amunt que el terreny)
+  const clot = new THREE.Vector3(), darrer = { on: new THREE.Vector3(1e9, 0, 0), t: 0 }; let clotT = 0;
+  const desencalla = (molla: THREE.Vector3 | undefined): THREE.Vector3 | null => {
+    const p = bruna.pos, altre = darrer.on.distanceTo(p) < 12 && tempsJoc() - darrer.t < 60000; darrer.on.copy(p); darrer.t = tempsJoc();
+    if (molla && !altre && !aLEscullera(molla)) return molla;
+    const q = CAMINS.flat().reduce((a, b) => (Math.hypot(b[0] - p.x, b[1] - p.z) < Math.hypot(a[0] - p.x, a[1] - p.z) ? b : a));
+    return Math.hypot(q[0] - p.x, q[1] - p.z) < 60 ? new THREE.Vector3(q[0], terraDeDalt(q[0], q[1]) + 0.05, q[1]) : molla ?? null;
+  };
   const premuda: { tecla: string; sentit: -1 | 0 | 1 } = { tecla: '', sentit: 0 };
   /** A l'escala del taller només es puja o es baixa: cap on va (1 amunt, -1 avall, 0 quieta), o null si no hi és. */
   const graons = (e: Entrada, yaw: number): -1 | 0 | 1 | null => {
@@ -358,8 +381,9 @@ async function main() {
     }
     // mentre no canvia de tecles, continua cap al mateix lloc, encara que a mitja escala canviï la càmera
     const sentit = !hi && h > 3.1 ? -1 : d < 0.6 && oest && nord < 0.85 ? -1 : nord > 0.3 ? 1 : nord < -0.3 || n > 0 && d < 0.6 ? -1 : 0, tecla = `${e.x},${e.z}`;      // (a baix de tot, cap als costats també en surt)
-    if (!hi || bot || tecla !== premuda.tecla || !n) { premuda.tecla = tecla; premuda.sentit = sentit; }
-    return premuda.sentit;
+    // (1996) i si la deixa anar i la torna a prémer, també: la mateixa tecla continua, i la contrària torna enrere (a mitja baixada, amb la càmera de dins, la W pujava)
+    if (!hi || bot) { premuda.tecla = tecla; premuda.sentit = sentit; } else if (n && tecla !== premuda.tecla) { const [x, z] = premuda.tecla.split(',').map(Number); premuda.sentit = premuda.sentit && x === -e.x && z === -e.z ? (-premuda.sentit as 1 | -1) : sentit; premuda.tecla = tecla; }
+    return n ? premuda.sentit : 0;
   };
 
   /** Si empeny una estona cap al forat de la trapa pel costat o per darrere (lloc.ts hi posa barana), fa la volta fins a dalt de l'escala, i d'allà baixa. */
@@ -479,10 +503,12 @@ async function main() {
         if (encalla.n === 0 || bruna.pos.distanceTo(encalla.de) > 0.5) Object.assign(encalla, { t: 0, x: 0, z: 0, n: 0 }), encalla.de.copy(bruna.pos);
         const a = yawE + Math.atan2(e.x, e.z); encalla.t += dt; encalla.x += Math.cos(a) * dt; encalla.z += Math.sin(a) * dt; encalla.n++;
         if (encalla.t > 2.5 && Math.hypot(encalla.x, encalla.z) / encalla.t < 0.6) {
-          const m = [...molles].reverse().find((q) => q.distanceTo(bruna.pos) > 3.5);
+          const m = desencalla([...molles].reverse().find((q) => q.distanceTo(bruna.pos) > 3.5));
           if (m) { if (bici.muntada) bici.v = 0; rescata(m.clone().setY(m.y + 0.15)); }      // (1896: amb un fos)
           encalla.n = 0;
         }
+        // (1991) entre els blocs de l'escullera es pot anar movent sense sortir-ne mai: vuit segons empenyent sense allunyar-se 1,8 m, i tancada per tots els costats
+        if (clot.distanceTo(bruna.pos) > 1.8) { clot.copy(bruna.pos); clotT = 0; } else if ((clotT += dt) > 8) { clotT = 0; if (aLEscullera(bruna.pos) && envoltada()) { const m = desencalla(undefined); if (m) { if (bici.muntada) bici.v = 0; rescata(m); } } }
       }
     } else encalla.n = 0;
     // (1612) si tot i així va a parar al fons, entre els contraforts d'aigües avall (un pou sense sortida, 22 m sota la coronació), torna a dalt
@@ -492,6 +518,8 @@ async function main() {
     const tope = bruna.pos.x > 300 && bruna.pos.z < -330 ? 640 : 560;          // (al congost, l'esllavissada és més enllà)
     if (Math.hypot(bruna.pos.x, bruna.pos.z) > tope && Math.hypot(bruna.pos.x, bruna.pos.z) > Math.hypot(abans.x, abans.z) && !moto.muntada) bruna.teletransporta(abans);   // la vall s'acaba aquí (provisional)
     if (bici.muntada && (zona(bruna.pos, 'fora') !== 'fora' || zones.escola.dins(bruna.pos))) bruna.teletransporta(abans);      // a dins de casa, no
+    // (1994) ni arran d'una porta: aparcada allà, tancava l'Iri al portal
+    if (bici.muntada) for (const q of PORTALS) if (Math.hypot(bruna.pos.x - q.x, bruna.pos.z - q.z) < 2.1 && Math.hypot(bruna.pos.x - q.x, bruna.pos.z - q.z) < Math.hypot(abans.x - q.x, abans.z - q.z)) { bruna.teletransporta(abans); bici.v = Math.min(bici.v, 0.5); }
     if (bici.muntada && bruna.estat === 'terra') { bruna.estat = 'bici'; bici.v = 0; }
     }
     fisica.step();

@@ -43,8 +43,18 @@ type Alcada = (x: number, z: number) => number;
 /** La boia de la vall negada (models/boia.py): la carrega Zones i la posa negada.ts. Buida si encara no hi és (llavors, la de three). */
 export const MODEL_BOIA = new THREE.Group();
 
+/** Treu d'una malla els triangles que tenen els tres vèrtexs a `dins` (al sistema de la malla), i els torna en una malla a part, al mateix lloc. */
+function separa(o: THREE.Mesh, dins: (q: THREE.Vector3) => boolean): THREE.Mesh {
+  const g = o.geometry, p = g.attributes.position, ix = g.index!, q = new THREE.Vector3(), hi = Uint8Array.from({ length: p.count }, (_, i) => +dins(q.fromBufferAttribute(p, i))), seus: number[] = [], resta: number[] = [];
+  for (let i = 0; i < ix.count; i += 3) { const t = [ix.getX(i), ix.getX(i + 1), ix.getX(i + 2)]; (t.every((k) => hi[k]) ? seus : resta).push(...t); }
+  // la part petita, amb els seus vèrtexs i prou; la gran es queda els que tenia
+  const us = [...new Set(seus)], de = new Map(us.map((k, i) => [k, i])), n = new THREE.BufferGeometry();
+  for (const [k, a] of Object.entries(g.attributes)) { const s = a.itemSize, b = new THREE.BufferAttribute(new Float32Array(us.length * s), s); us.forEach((v, i) => { for (let c = 0; c < s; c++) b.setComponent(i, c, a.getComponent(v, c)); }); n.setAttribute(k, b); }
+  n.setIndex(seus.map((k) => de.get(k)!)); g.setIndex(resta); const m = new THREE.Mesh(n, o.material); m.castShadow = o.castShadow; m.receiveShadow = o.receiveShadow; m.position.copy(o.position); m.quaternion.copy(o.quaternion); m.scale.copy(o.scale); return m;
+}
+
 export class Zones {
-  /** (1986) */ registre!: Registre;
+  /** (1986) */ registre!: Registre; /** (2006) */ portaP!: { roda: THREE.Object3D; fulla: THREE.Object3D };
   readonly nau = new THREE.Group(); /** La Llavor sola (la nau i el vidre), sense el solc ni la runa: el que s'enlaira a l'acte 4. */ readonly llavor = new THREE.Group(); readonly presa = new THREE.Group(); readonly poble = new THREE.Group(); readonly moll = new THREE.Group(); readonly antena = new Antena(); readonly escola: Escola; readonly racons = new Racons();
   /** Per a la versió dibuixada (dibuix.ts). */
   readonly peces: { mat: THREE.MeshStandardNodeMaterial; dibuix: string; llum: THREE.Texture }[] = [];
@@ -71,6 +81,7 @@ export class Zones {
     const solc = peça('solc', ms, false), runa = peça('runa', mr), gra = peça('gra', mg), vidre = peça('vidre', this.ac.vidre(new THREE.Color(0.10, 0.30, 0.27), 0.24), false);
     vidre.renderOrder = 3; vidre.receiveShadow = false; this.llavor.add(peça('nau', mn), vidre); this.llavor.getObjectByName('nau')!.add(contacte()); this.registre = new Registre(this.llavor.getObjectByName('nau') as THREE.Mesh); this.nau.add(this.llavor, runa, gra, solc);
     // el terra i la runa són plans: segueixen el terreny
+    this.mon.createCollider(RAPIER.ColliderDesc.cuboid(0.55, 1.1, 0.75).setTranslation(NAU.x + 1.5, y0 + 0.9, NAU.z + 1.05));      // (1998) entre la tovera i el buc hi ha una osca on l'Iri entrava i no en sabia sortir
     const xocRuna = trossosQueTopen(runa.geometry);
     for (const o of [solc, runa, gra]) {
       const p = o.geometry.attributes.position;
@@ -94,7 +105,13 @@ export class Zones {
 
   private async fePresa(alcada: Alcada, terra: any, cami: { baixa: (xz: any) => any }): Promise<void> {
     const { peça, mats: [mm, mt] } = await this.carrega('presa', ['mur', 'talus']), talus = peça('talus', mt);
-    this.presa.position.set(PRESA.x, 0, PRESA.z); this.presa.add(peça('mur', mm), talus); this.fora.add(this.presa);      // (ja ve girada)
+    const mur = peça('mur', mm); this.presa.position.set(PRESA.x, 0, PRESA.z); this.presa.add(mur, talus); this.fora.add(this.presa);      // (ja ve girada)
+    // (2006) la roda de la porta i la fulla de llevant són dins la malla del mur: a part, perquè es puguin moure (les mides, de presa.py, porta())
+    { const pivot = (x: number, y: number, z: number, dins: (x: number, y: number, z: number) => boolean) => {
+        const o = separa(mur, (q) => { q.applyAxisAngle(new THREE.Vector3(0, 1, 0), -GIR_PRESA); return dins(q.x - 5.5, q.y - 8.9, q.z); }), eix = new THREE.Group(), g = new THREE.Group();
+        eix.position.set(x, y, z).applyAxisAngle(new THREE.Vector3(0, 1, 0), GIR_PRESA); eix.rotation.y = GIR_PRESA; eix.add(g); this.presa.add(eix, o); this.presa.updateMatrixWorld(true); g.attach(o); return g; };
+      this.portaP = { roda: pivot(5.5, 8.9, 3.15, (x, y, z) => { const r = Math.hypot(x, y); return r < 0.72 && z > 2.96 && z < 3.4 || r < 0.2 && z > 2.78 && z < 3.4; }), fulla: pivot(8.15, 8.9, 2.55, (x, y, z) => x > 0 && x < 2.725 && Math.abs(y - 0.15) < 2.3 && z > 2.4 && z < 2.97 && !(x < 0.075 && z > 2.77)) };
+      const fosc = new THREE.Mesh(new THREE.PlaneGeometry(5.4, 4.2), new THREE.MeshBasicNodeMaterial({ color: '#050607' })); fosc.position.set(5.5, 9, 1.5).applyAxisAngle(new THREE.Vector3(0, 1, 0), GIR_PRESA); fosc.rotation.y = GIR_PRESA; this.presa.add(fosc); }
     this.mon.createCollider(RAPIER.ColliderDesc.trimesh(new Float32Array(talus.geometry.attributes.position.array), new Uint32Array(talus.geometry.index!.array)).setTranslation(PRESA.x, 0, PRESA.z).setFriction(0.8));
     // (1708) la terra i l'herba pugen pel peu del talús: si no, s'acabava en una ratlla recta damunt del prat
     { const p = talus.geometry.attributes.position; talus.geometry.setAttribute('alt', new THREE.BufferAttribute(Float32Array.from({ length: p.count }, (_, i) => p.getY(i) - alcada(PRESA.x + p.getX(i), PRESA.z + p.getZ(i))), 1));
