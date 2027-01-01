@@ -121,6 +121,7 @@ const acabaTram = (n: Tram) => { if (e.trams[n] === undefined) { statsTram('cist
 // ---- Una pregunta d'interfon: la diu, espera la resposta i torna si era la bona ----
 /** La pregunta que hi ha oberta: la Q parla d'això, i no del que ve després (1958). */
 let preguntant: Linia | null = null;
+/** (1979) La bona, cada vegada en un lloc diferent: abans era sempre l'última, i al control, sempre la primera. */
 async function pregunta(linia: Linia, ops: Tria[], bona: Tria): Promise<boolean> {
   preguntant = linia; await veus.diu(linia); const r = await veus.tria(...ops); preguntant = null; return r === bona;
 }
@@ -253,7 +254,7 @@ async function ambArmari(): Promise<void> {
 // la porta del passadís: el primer interfon
 a('interfon1', () => 'ciInterfon', V(106.45, 1.3, 4.85), () => !e.porta1 && sup.t < 0 && ara > sup.calma && (!e.granota || !e.caixa || (fet.has('sent-porta') && (veus.totCallat || tocant === 'interfon1'))), () => {
   if (!e.granota || !e.caixa) { C(e.granota ? 'ci-d-no2' : 'ci-d-no'); return; }
-  void (async () => { ocupada = clavada = true; const ok = await pregunta('ci-d1', ['ci-t-bon', 'ci-t-toca', 'ci-t-41'], 'ci-t-41'); ocupada = clavada = false;
+  void (async () => { ocupada = clavada = true; const ok = await pregunta('ci-d1', ['ci-t-bon', 'ci-t-41', 'ci-t-toca'], 'ci-t-41'); ocupada = clavada = false;
     if (ok) { await veus.diu('ci-d-ok'); e.porta1 = true; so.cop(700, 0.2, 0.3); } else supervisor(); })();
 }, 1.2);
 // el magatzem: la vàlvula vella i l'adaptador
@@ -335,7 +336,7 @@ async function revisio(): Promise<void> {
     if (DESA) { decideix('motiu-arreglo', r === 'ci-t-rvarreglo'); decideix('motiu-cap', r === 'ci-t-rvcap'); }
     if (r !== 'ci-t-rvprova') await veus.diu(r === 'ci-t-rvarreglo' ? 'ci-rv-arreglo' : 'ci-rv-cap'); return true;
   };
-  const ok = await pregunta('ci-rv1', ['ci-t-rv41', 'ci-t-rvjo', 'ci-t-rvbon'], 'ci-t-rv41') && await motiu() && await pregunta('ci-rv3', ['ci-t-rvno', 'ci-t-rvja', 'ci-t-rvperque'], 'ci-t-rvno');
+  const ok = await pregunta('ci-rv1', ['ci-t-rvbon', 'ci-t-rvjo', 'ci-t-rv41'], 'ci-t-rv41') && await motiu() && await pregunta('ci-rv3', ['ci-t-rvara', 'ci-t-rvdarrere', 'ci-t-rvdigui'], 'ci-t-rvdarrere');
   if (!ok) { await veus.diu('ci-rv-mal'); fet.add('rv-mal'); escena = null; bruna.atenta = null; bruna.teletransporta(V(167.7, 0.05, 1.15)); bruna.rumb = -Math.PI / 2 - 0.25; saltaCam = alaFinestra = true; ocupada = false; return; }      // (2014: torna a ser davant del control, amb l'acció a mà)
   await veus.diu('ci-rv-ok'); bruna.atenta = null; acabaTram('nimbus'); await baixar();
 }
@@ -406,7 +407,7 @@ function falta(): keyof typeof T.pistes {
 }
 function pista(): keyof typeof T.pistes | null {
   if (sup.t >= 0) return 'ci-sup'; if (preguntant === 'ci-c1' || preguntant === 'ci-c2') return 'ci-cap';
-  if (preguntant === 'ci-rv1') return 'ci-rv-num'; if (preguntant === 'ci-rv2') return 'ci-rv-motiu'; if (preguntant === 'ci-rv3') return 'ci-rv-fora'; if (preguntant === 'ci-q-qui') return 'ci-q-signa';      // (2077)
+  if (preguntant === 'ci-rv1') return 'ci-rv-num'; if (preguntant === 'ci-rv2') return 'ci-rv-motiu'; if (preguntant === 'ci-rv3') return 'ci-rv-quan'; if (preguntant === 'ci-q-qui') return 'ci-q-signa';      // (2077)
   switch (e.fase) {
     case 'proleg': return null;
     case 'cantimplora': return ocupada ? null : !e.gravacio ? (      /* (2054) mentre ja ho fa, res */ fet.has('filtre') ? 'ci-filtre2' : 'ci-filtre') : !e.moll ? 'ci-moll' : !e.ruta ? 'ci-ruta' : !e.tornada ? 'ci-tornada' : bombaBona() ? 'ci-trapa' : !e.bomba.acoblament ? 'ci-bomba-acob' : e.bomba.rodet ? 'ci-bomba' : 'ci-bomba-tots';
@@ -499,7 +500,7 @@ function arriba(z: Zona): void {
   if (z === 'comptadors' && !e.cap && !ocupada && sup.t < 0 && ara > sup.calma && bruna.pos.x > 123 && fet.has('sent-cap') && ara > sentT + 1 && veus.totCallat) {
     void (async () => {
       ocupada = clavada = true; const p = bruna.pos; escena = { pos: V(Math.max(122.5, p.x - 2.5), 2.2, Math.min(5.2, p.z + 1.6)), mira: V(Math.min(132.6, p.x + 4.5), 1.25, 0.9) }; bruna.atenta = V(133.25, 1.5, 0.1);      // (2105) qui pregunta és darrere el vidre de l'altra punta
-      const ok = await pregunta('ci-c1', ['ci-t-arreglo', 'ci-t-mirava', 'ci-t-manteniment'], 'ci-t-manteniment') && await pregunta('ci-c2', ['ci-t-saps', 'ci-t-quehiha', 'ci-t-exist'], 'ci-t-exist');
+      const ok = await pregunta('ci-c1', ['ci-t-arreglo', 'ci-t-mirava', 'ci-t-manteniment'], 'ci-t-manteniment') && await pregunta('ci-c2', ['ci-t-exist', 'ci-t-saps', 'ci-t-quehiha'], 'ci-t-exist');
       escena = bruna.atenta = null; saltaCam = true; ocupada = clavada = false; if (ok) { e.cap = true; portaCap = Infinity; await veus.diu('ci-c3'); portaCap = ara + 6; } else supervisor();
     })();
   }

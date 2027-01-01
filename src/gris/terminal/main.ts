@@ -284,7 +284,7 @@ a('quadre', () => 'teQuadre', V(54.5, 1.3, 0.5), () => e.radio && !e.revisio && 
     if (!e.moll) { if (e.errades >= 2) await veus.diu('te-q1-v'); await veus.diu('te-q1'); const m = await veus.tria('te-t-moll0', 'te-t-moll2', 'te-t-moll3', 'te-t-moll4', 'te-t-moll5', 'te-t-moll6');
       if (!m || m === 'te-t-moll0') { await veus.diu('te-q1-res'); ocupada = false; return; }
       if (m !== `te-t-moll${numMoll(MOLL_IRI)}`) { e.errades++; await veus.diu('te-q1-mal'); ocupada = false; supervisor(); return; } e.moll = true; }
-    const ok = brut || await pregunta('te-q2', ['te-t-toca', 'te-t-perdo2', 'te-t-precinte'], 'te-t-precinte');
+    const ok = brut || await pregunta('te-q2', ['te-t-precinte', 'te-t-toca', 'te-t-perdo2'], 'te-t-precinte');
     ocupada = false; if (!ok) { supervisor(); return; }
     ocupada = true; await veus.diu('te-q-ok', 'te-q-ok2', 'te-q-ok3', 'te-q-ok4'); e.revisio = true; e.fase = 'revisio'; acabaTram('escolta'); bruna.allarga(MANS.quadre, 'paper'); await espera(MA); so.accio('paper'); pintaQuadre(); plega();
     crida(); await veus.diu('te-mg3', 'te-mg3-v'); ocupada = false; supervisor(true); })();      // (1792) la megafonia que busca la 41 ja és a la sala
