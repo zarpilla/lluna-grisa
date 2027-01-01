@@ -25,7 +25,7 @@ import { quadreTorns } from '../quadre-torns';
 import { CARGOL, FONS, HANGAR, HANGAR_X, NAUS, RESCLOSES, acabatPeces, feSales, type Pla } from './sales';
 import { LLOCS, foraConsola } from './proa';
 import { ENTRADA, LLOCS_T, TUNEL } from './tunel';
-import { POBLE_A, Vol6 } from './vol6';
+import { Vol6 } from './vol6';
 import { bassals, fondaria, fora, llumProper } from './fondaria';
 import { decideix, desa, desaCisterna, desaFora, desaTemps, esborraCisterna, llegeix, llegeixCisterna, posaZona } from '../desa';
 import { statsTram } from '../estadistiques';
@@ -349,10 +349,10 @@ async function baixar(): Promise<void> {
     v.comenca(); escena = { pos: VOL_CAM.pos, mira: VOL_CAM.mira }; negre = false; el('ajuda').style.animation = 'none'; el('ajuda').innerHTML = T.ui.ajudaVol6; despres(() => { el('ajuda').innerHTML = ''; }, 14000); await espera(4);
     await veus.diu(...(e.comptador ? ['ci-f1c', 'ci-f1c2'] as const : ['ci-f1'] as const)); await espera(2.5); await veus.diu('ci-f2'); await fins(() => v.dins); await espera(2.6);
     // la vall: surt dels núvols per damunt de la carena, i quan arriba al poble es tria volant (1620, 1979)
-    v.entraVall(); await espera(3.2); await veus.diu('ci-f3'); await fins(() => v.fet > 300); await veus.diu('ci-f4'); v.tria.oberta = true;
-    let avisa: Promise<unknown> = Promise.resolve(), avisat = false; await fins(() => { if (v.tria.k > 0.22 && !avisat) { avisat = true; avisa = veus.diu('ci-f-desvia'); } return v.tria.feta || v.fet > 760; });
-    v.tria.oberta = false; if (DESA) decideix('desvia', v.tria.feta); await avisa;
-    if (v.tria.feta) { await fins(() => v.fet > POBLE_A); await veus.diu('ci-f-desvia2'); v.tria.baixa = false; } else await veus.diu('ci-f-desvia2');
+    v.entraVall(); await espera(3.2); await veus.diu('ci-f3'); await fins(() => v.fet > 240); const llac = veus.diu('ci-f4'); await espera(1.8); v.tria.oberta = true;      // (l'avís surt mentre ho diu: hi ha d'haver temps de pensar-s'ho)
+    let avisa: Promise<unknown> = Promise.resolve(), avisat = false; await fins(() => { if (v.tria.k > 0.22 && !avisat) { avisat = true; avisa = veus.diu('ci-f-desvia'); } return v.tria.feta || v.fet > (v.tria.k > 0.05 ? 750 : 720); });
+    v.tria.oberta = false; if (DESA) decideix('desvia', v.tria.feta); await llac; await avisa;
+    if (v.tria.feta) { await fins(() => v.amagada); await espera(0.8); await veus.diu('ci-f-desvia2'); v.tria.baixa = false; } else await veus.diu('ci-f-desvia2');
     await veus.diu('ci-f-pla'); await fins(() => v.alCongost); v.boira = 1; await espera(1.4); await veus.diu('ci-f5'); await espera(1.2);
     acabaTram('baixar'); negre = true; await espera(1); acabat = true; mostraFi(); return;
   }

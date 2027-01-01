@@ -4,16 +4,20 @@
  */
 import * as THREE from 'three/webgpu';
 import RAPIER from '@dimforge/rapier3d-compat';
-import { float, mx_noise_float, smoothstep, time, uv, vec3 } from 'three/tsl';
+import { exp, float, mx_noise_float, smoothstep, time, uv, vec3 } from 'three/tsl';
 import { Atmosfera } from '../../atmosfera';
+import { Bruna } from '../../bruna';
 import { Terreny } from '../../terreny';
 import { feAigua } from '../../aigua';
 import { Acabat } from '../acabat';
 import { Cami } from '../cami-joc';
+import { GIR_ESCOLA, aEscola } from '../escola';
 import { carregaGlb } from '../glb';
 import { AIRE } from '../guio';
+import { IriReal } from '../iri-real';
 import { CASA, PRESA } from '../mides';
 import { GRIS } from '../paleta';
+import { carregaPeces } from '../peces';
 import { feRaig } from '../raig';
 import { RIUADA, costatLlac, mascaraRiuada } from '../riuada';
 import { textures } from '../textures';
@@ -32,11 +36,20 @@ export const FI = 1130;
 /** On és i cap on va, a `s` metres del començament. */
 export const alCami = (s: number, pos: THREE.Vector3, cap: THREE.Vector3): void => { const u = THREE.MathUtils.clamp(s / LLARG, 0, 1); CAMI.getPointAt(u, pos); CAMI.getTangentAt(u, cap); if (s > LLARG) pos.addScaledVector(cap, s - LLARG); };
 
+/** On és l'Iri, a la teulada de l'escola: dreta, amb el llum del casc encès, com al començament de la part 3 (negada.ts); i on s'amaga, a l'altra banda de la xemeneia. */
+const DRETA = aEscola(-0.5, 4.35, 0.5), XEMENEIA = aEscola(-4.6, 4.12, -1.6), AMAGA = aEscola(-4.3, 4.35, -2.75);
+/** La seva cara: cap on mira la llançadora quan baixa. */
+export const IRI6 = DRETA.clone().setY(DRETA.y + 1.3);
+/** Una entrada quieta, per als moviments de l'Iri. */
+const RES = { x: 0, z: 0, esprint: false, camina: true };
+
 export class Vall6 {
+  private mon = new RAPIER.World({ x: 0, y: 0, z: 0 }); private iri = new Bruna(this.mon, 'iri-real'); private llum!: THREE.Sprite; private encesa = 1; private tIri = 0;
+  /** Ha vist venir la nau i es pensa que és la Kessel: apaga el llum i corre cap a darrere la xemeneia («Me'n vaig amagar», part 4). */ amagada = false;
   readonly scene = new THREE.Scene(); readonly camera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 0.8, 6000);
   private atm = new Atmosfera(this.scene, GRIS); private ter = new Terreny(this.scene, this.atm, new RAPIER.World({ x: 0, y: 0, z: 0 }), 'mon-gris', new Cami()); private acabat!: Acabat;
 
-  async carrega(): Promise<void> {
+  async carrega(renderer: THREE.WebGPURenderer): Promise<void> {
     const { atm, ter, scene } = this; atm.sol.castShadow = false; (atm.solDir.value as THREE.Vector3).set(-0.78, 0.5, 0.28).normalize(); atm.nivell = AIGUA; atm.posa(AIRE.inici);
     textures.posa(V(1e5, 0, 1e5));      // (lluny de tot: les petites)
     await ter.inicia(); this.acabat = new Acabat(atm, await textures.carrega('carrer/detall.webp', false));
@@ -56,11 +69,29 @@ export class Vall6 {
       }));
     };
     await Promise.all([peces('carrer', CASA, { prop: ['prop'], fons: ['fons'] }), peces('escola', CASA, { fora: ['fora'] }), peces('presa', PRESA, { mur: ['mur'], talus: ['talus'] })]);
+    // l'Iri, i la xemeneia on s'amaga (teulada.py)
+    const xem = (await carregaPeces('teulada', 'dalt', ['xemeneia'], { costat: 1024 })).xemeneia.clone(); xem.position.copy(XEMENEIA); xem.rotation.y = GIR_ESCOLA; scene.add(xem);
+    this.mon.createCollider(RAPIER.ColliderDesc.cuboid(6.8, 0.1, 3.8).setTranslation(aEscola(0, 0, 0).x, DRETA.y - 0.13, aEscola(0, 0, 0).z).setRotation(new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), GIR_ESCOLA)));
+    await this.iri.inicia(scene, DRETA.clone()); const vestida = new IriReal(); vestida.casc = true; await vestida.inicia(this.iri, atm, renderer);
+    const ml = new THREE.SpriteNodeMaterial({ transparent: true, depthWrite: false, fog: false, blending: THREE.AdditiveBlending }), r = uv().sub(0.5).mul(2).length(); ml.colorNode = vec3(1, 0.86, 0.62).mul(exp(r.mul(r).mul(-26)).mul(3).add(exp(r.mul(-5)).mul(0.5))).mul(smoothstep(1, 0.6, r));
+    this.llum = new THREE.Sprite(ml); this.llum.renderOrder = 4; scene.add(this.llum); this.reinicia();
     // els trossos de terreny del recorregut
     for (const s of [120, 600, FI]) { const p = V(), c = V(); alCami(s, p, c); for (let k = 0; k < 400; k++) { ter.actualitza(p, V()); await new Promise((r) => setTimeout(r, 15)); if (!ter.pendents && k > 3) break; } }
     atm.segueix(V());
   }
   /** L'alçada d'on no pot baixar: el terra o l'aigua. */
   terra(x: number, z: number): number { const h = this.ter.alcada(x, z); return Number.isNaN(h) ? 0 : this.ter.esLlac(x, z) || costatLlac(x, z) ? Math.max(h, AIGUA) : h; }
+  /** L'Iri torna a ser on era, dreta i amb el llum encès. */
+  reinicia(): void { this.amagada = false; this.encesa = 1; this.tIri = 0; this.iri.ajupida = false; this.iri.teletransporta(DRETA); }
+  /** L'Iri, a cada fotograma: mira la nau, i quan la té a sobre s'amaga. */
+  pasIri(dt: number): void {
+    const b = this.iri, n = this.camera.position, lluny = Math.hypot(n.x - DRETA.x, n.z - DRETA.z); let e = RES, cap = 0; this.tIri += dt;
+    b.grup.visible = lluny < 400; this.encesa = THREE.MathUtils.damp(this.encesa, this.amagada ? 0 : 1, 14, dt);
+    if (this.amagada) { const d = AMAGA.clone().sub(b.pos).setY(0); if (d.length() > 0.25) { e = { x: 0, z: 1, esprint: true, camina: false }; cap = Math.atan2(-d.x, -d.z); } else b.ajupida = true; }
+    else b.giraCapA(n, 4);
+    if (b.grup.visible) { b.pas(dt, e, cap); this.mon.timestep = Math.max(dt, 1e-3); this.mon.step(); }
+    // (de lluny, el llum fa com a mínim uns píxels: és el que es veu primer)
+    this.llum.position.copy(b.pos).setY(b.pos.y + 1.62); this.llum.position.addScaledVector(n.clone().sub(this.llum.position).normalize(), 0.35); this.llum.scale.setScalar(Math.max(0.9, lluny * 0.035) * (0.94 + 0.06 * Math.sin(this.tIri * 9)) * this.encesa); this.llum.visible = this.encesa > 0.02;
+  }
   pas(): void { this.ter.actualitza(this.camera.position, V()); this.acabat.actualitza(); }
 }
