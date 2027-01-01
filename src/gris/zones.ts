@@ -22,6 +22,7 @@ import { fesFites } from './fites';
 import type { Atmosfera } from '../atmosfera';
 import { carregaPeces } from './peces';
 import { Registre } from './registre';
+import { POSE } from './salt';
 import { textures } from './textures';
 
 /** On és el contacte de la Llavor (coordenades de nau.py): al casc, entre el nom i la cabina, a l'alçada del pit. Abans el punt era al ventre, sense res dibuixat, i l'Iri s'ajupia per engegar. */
@@ -79,7 +80,11 @@ export class Zones {
     const { peça, mats: [mn, mr, ms, mg] } = await this.carrega('nau', ['nau', 'runa', 'solc', 'gra']), y0 = alcada(NAU.x, NAU.z);
     this.nau.position.set(NAU.x, y0, NAU.z); this.fora.add(this.nau);
     const solc = peça('solc', ms, false), runa = peça('runa', mr), gra = peça('gra', mg), vidre = peça('vidre', this.ac.vidre(new THREE.Color(0.10, 0.30, 0.27), 0.24), false);
-    vidre.renderOrder = 3; vidre.receiveShadow = false; this.llavor.add(peça('nau', mn), vidre); this.llavor.getObjectByName('nau')!.add(contacte()); this.registre = new Registre(this.llavor.getObjectByName('nau') as THREE.Mesh); this.nau.add(this.llavor, runa, gra, solc);
+    vidre.renderOrder = 3; vidre.receiveShadow = false; this.llavor.add(peça('nau', mn), vidre); this.llavor.getObjectByName('nau')!.add(contacte()); this.registre = new Registre(this.llavor.getObjectByName('nau') as THREE.Mesh);
+    // (2029) el que la pista pinta de vermell, a part: el motor cremat, la boca del dipòsit i el manòmetre (nau.py). Amb una caixa, també pintava la paret del voltant
+    { const n = this.llavor.getObjectByName('nau') as THREE.Mesh, inv = POSE.clone().invert(), tros = (d: (p: THREE.Vector3) => boolean) => { const m = separa(n, (p) => d(p.applyMatrix4(inv))); n.add(m); return m; };
+      this.lloc.nau.vermell = { motor: tros((p) => p.x > 1.42 && p.z > -0.5 && Math.hypot(p.x - 2.03, p.y - 0.07) < 1.3), diposit: tros((p) => p.z > 1.77 && Math.hypot(p.x - 0.4, p.y - 0.03) < 0.24), agulla: tros((p) => p.x < -0.95 && p.x > -1.12 && Math.hypot(p.y - 0.3, p.z + 0.5) < 0.09) }; }
+    this.nau.add(this.llavor, runa, gra, solc);
     // el terra i la runa són plans: segueixen el terreny
     this.mon.createCollider(RAPIER.ColliderDesc.cuboid(0.55, 1.1, 0.75).setTranslation(NAU.x + 1.5, y0 + 0.9, NAU.z + 1.05));      // (1998) entre la tovera i el buc hi ha una osca on l'Iri entrava i no en sabia sortir
     const xocRuna = trossosQueTopen(runa.geometry);
@@ -139,7 +144,8 @@ export class Zones {
   /** L'entrada del poble i els patis (models/poble.py). `xoc`: les caixes que fan nosa. */
   private async fePoble(): Promise<void> {
     const { peça, mats: [m] } = await this.carrega('poble', ['poble']), xoc = peça('xoc', m);
-    this.poble.position.set(CASA.x, CASA.y, CASA.z); this.poble.add(peça('poble', m)); this.fora.add(this.poble);
+    const mp = peça('poble', m); this.poble.position.set(CASA.x, CASA.y, CASA.z); this.poble.add(mp); this.fora.add(this.poble);
+    separa(mp, (q) => q.y > 1.6 && q.y < 2.02 && q.z > 74.3 && q.z < 74.85 && Math.abs(Math.abs(q.x + 9.8) - 3.1) < 0.2);      // (2031) les dues boles de ferro dels pilars de l'entrada: no s'entenia què eren (a poble.py ja no hi són; en tornar-lo a coure, aquesta línia sobra)
     this.mon.createCollider(RAPIER.ColliderDesc.trimesh(new Float32Array(xoc.geometry.attributes.position.array), new Uint32Array(xoc.geometry.index!.array)).setTranslation(CASA.x, CASA.y, CASA.z).setFriction(0.8));
     // (1547) els pilars de la portalada (poble.py: W(10,2 ± 3,1, 12), amb la duna de sorra al peu): rodons i una mica més grossos que la caixa, perquè qui hi
     // va de biaix (o contra el cap de la tàpia) hi rellisqui cap al pas, en lloc de quedar-se enganxat a la cantonada

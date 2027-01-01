@@ -278,7 +278,9 @@ async function main() {
     const fora = tapat || darrere || Math.abs(x) > W / 2 - 60 || Math.abs(y) > H / 2 - 60;
     if (fora && !tapat) { if (darrere) y = Math.max(y, H * 0.1); const s = Math.min((W / 2 - 70) / Math.max(1, Math.abs(x)), (H / 2 - 110) / Math.max(1, Math.abs(y))); x *= s; y *= s; }
     // (1556) mai a sobre del requadre de la pista: si hi cau, just a sota (la fletxa apunta on apuntava)
-    const angle = Math.atan2(y, x); { const r = t.getBoundingClientRect(), sx = W / 2 + x, sy = H / 2 + y; if (r.width && sx > r.left - 50 && sx < r.right + 50 && sy < r.bottom + 50 && sy > r.top - 50) y = r.bottom + 52 - H / 2; }
+    const angle = Math.atan2(y, x); { const r = t.getBoundingClientRect(), sx = W / 2 + x, sy = H / 2 + y; if (r.width && sx > r.left - 50 && sx < r.right + 50 && sy < r.bottom + 50 && sy > r.top - 50) y = r.bottom + 52 - H / 2;
+      // (2039) ni a sota dels subtítols: just a sobre, que s'hi llegeixin els metres
+      const s = el('peu').getBoundingClientRect(); if (fora && s.width && el('peu').classList.contains('hi') && sx > s.left - 60 && sx < s.right + 60 && sy > s.top - 76) y = s.top - 76 - H / 2; }
     ONS.classList.toggle('fora', fora); ONS.style.transform = `translate(${W / 2 + x}px, ${H / 2 + y}px)`; (ONS.querySelector('.fletxa') as SVGElement).style.transform = `rotate(${angle}rad)`;
     const m = on.distanceTo(bruna.pos); ONS.querySelector('span')!.textContent = tapat ? T.ui.altraBanda : tapaIri && m <= 4 ? T.ui.aqui : (falten ?? m) > 12 ? `${Math.round((falten ?? m) / 5) * 5} m` : '';
   };
@@ -321,7 +323,7 @@ async function main() {
   const tall = { pos: new THREE.Vector3(), mira: new THREE.Vector3() };
   /** En acabar l'obertura, d'on ve la càmera: va del pla de prop a la del joc sense tallar. */
   let recula: { t: number; pos: THREE.Vector3; a: THREE.Vector3; fov: number } | null = null;
-  let frame = 0, yawTecles = yaw, yawFix = 0, fi = false, pitchCam = pitch, distCam = dist;
+  let frame = 0, yawDe = 0, yawTecles = yaw, yawFix = 0, fi = false, pitchCam = pitch, distCam = dist;
   // l'autosave: cada 2 s, i en sortir de la pàgina (F5, tancar la pestanya)
   // (1542) mai una posició dins l'aigua: l'Iri, on era seca; i la bici, si s'ha quedat al llac, al seu costat (però si l'ha tapada la riuada, es queda on era: 1909, 1910)
   const aLAigua = (p: THREE.Vector3, marge: number) => (ter.esLlac(p.x, p.z) || (guio.riuada && costatLlac(p.x, p.z))) && ter.alcada(p.x, p.z) < (atm.aigua.value as number) - marge;
@@ -341,7 +343,6 @@ async function main() {
   const rajCam = (o: THREE.Vector3, d: THREE.Vector3, max: number): number | null => {
     const h = fisica.castRay(new RAPIER.Ray(o, d), max, true, RAPIER.QueryFilterFlags.EXCLUDE_KINEMATIC, undefined, undefined, undefined, opac); let t = h ? h.timeOfImpact : null;
     if (zones.antena.grup.visible && o.distanceTo(ANTENA) < 22) { rc.set(o, d); rc.far = max; const m = rc.intersectObject(zones.antena.grup, true)[0]; if (m && (t === null || m.distance < t)) t = m.distance; }
-    if (aula > 0.3) { rc.set(o, d); rc.far = max; const p = rc.intersectObject(zones.escola.peca('porta'), true)[0]; if (p && (t === null || p.distance < t)) t = p.distance; }      // (2005) la fulla oberta de l'aula es mou, i la física de la càmera no la compta: omplia la pantalla
     // (1667) la guarda que beu a la boia no té cos per topar-hi: si no, es fica entre la càmera i l'Iri
     const G = guio.p3?.guardaOn; if (G && !vol && o.distanceTo(G) < max + CAM_G) { const v = o.clone().sub(G), b = v.dot(d), q = b * b - v.lengthSq() + CAM_G * CAM_G, k = -b - Math.sqrt(Math.max(0, q)); if (q > 0 && k > 0 && k < max && (t === null || k < t)) t = k; }
     return t;
@@ -351,6 +352,12 @@ async function main() {
   const espaiCam = (o: THREE.Vector3, d: THREE.Vector3, max: number): number => {
     const h = fisica.castShape(o, dret, d, bola, 0, max, false, RAPIER.QueryFilterFlags.EXCLUDE_KINEMATIC | RAPIER.QueryFilterFlags.EXCLUDE_SENSORS, undefined, undefined, undefined, opac), t = rajCam(o, d, max + 0.3);
     return Math.max(0.12, Math.min(max, h ? h.time_of_impact - 0.02 : Infinity, t !== null ? t - 0.2 : Infinity));
+  };
+  /** (2005, 2032, 2036) Les fulles obertes (l'aula i la casa 7), quan queden entre la càmera i l'Iri: no es dibuixen. Acostar-hi la càmera no n'hi havia prou, que l'Iri hi és a tocar. */
+  const FULLES = [zones.escola.peca('porta'), lloc.casa.portaCasa.mesh as THREE.Object3D];
+  const treuFulles = () => {
+    const dreta = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0), o = camera.position;
+    for (const f of FULLES) f.visible = f.getWorldPosition(new THREE.Vector3()).distanceTo(bruna.pos) > 4 || ![[0, 1.6], [0, 1.1], [0, 0.5], [0.25, 1.2], [-0.25, 1.2]].some(([x, y]) => { const d = bruna.pos.clone().addScaledVector(dreta, x); d.y += y; d.sub(o); rc.far = d.length(); rc.set(o, d.normalize()); return rc.intersectObject(f, true).length > 0; });
   };
   const posaFov = (f: number) => { if (Math.abs(camera.fov - f) > 0.01) { camera.fov = f; camera.near = f < 40 ? THREE.MathUtils.mapLinear(f, 40, 5, 0.1, 3) : 0.1; camera.updateProjectionMatrix(); } };
 
@@ -536,7 +543,7 @@ async function main() {
     el('foscor').classList.toggle('negre', guio.negre);
 
     // ---- La càmera ----
-    let gira = false;
+    let gira = false; for (const f of FULLES) f.visible = true;
     if (recula && (guio.vista || dins)) recula = null;
     if (volta?.fase === 'fi' || volta?.fase === 'deixa' || volta?.miraBarca) volta.camera(camera); else if (vol) vol.camera(camera, yaw, pitch, dt);
     else if (guio.finalT >= 0) {
@@ -573,7 +580,10 @@ async function main() {
       if (millor.d < (aula > 0.5 ? 1.5 : 1.6)) for (const p of [pitch - 0.3, pitch - 0.55]) { const q = Math.max(-1.25, p), d = espaiCam(mira, dirCam(yaw, q), distA); if (d > millor.d + 0.45) millor = { p: q, d }; if (d > 1.6) break; }
       pitchCam += (millor.p - pitchCam) * (millor.p === pitch ? 1 - Math.exp(-dt * 12) : 1 - Math.exp(-dt * 7));
       if (Math.abs(pitchCam - pitch) < 0.02) pitchCam = pitch;
-      const dir = dirCam(yaw, pitchCam), volguda = espaiCam(mira, dir, distA);
+      // (2036) i si ni així no es veuria l'Iri (d'esquena a una paret), la càmera es decanta cap a la banda on hi ha lloc
+      let decanta = 0; if (Math.max(millor.d, espaiCam(mira, dirCam(yaw, pitchCam), distA)) < 0.85) for (const k of [0.4, 0.8, 1.2]) { const s = [k, -k].find((q) => espaiCam(mira, dirCam(yaw + q * (yawDe < 0 ? -1 : 1), pitch), distA) > 1.5); if (s) { decanta = s * (yawDe < 0 ? -1 : 1); break; } }
+      yawDe += (decanta - yawDe) * (1 - Math.exp(-dt * 8)); if (Math.abs(yawDe - decanta) < 0.01) yawDe = decanta;
+      const dir = dirCam(yaw + yawDe, pitchCam), volguda = espaiCam(mira, dir, distA);
       distCam = volguda < distCam ? volguda : distCam + (volguda - distCam) * (1 - Math.exp(-dt * 5));
       camera.position.copy(mira).addScaledVector(dir, distCam); bruna.grup.visible = distCam > 0.75;      // (tan a tocar, la càmera seria dins del cap)
       const h = ter.alcada(camera.position.x, camera.position.z); if (!Number.isNaN(h)) camera.position.y = Math.max(camera.position.y, h + 0.4);
@@ -581,6 +591,7 @@ async function main() {
       // de les espatlles, i llavors mira cap on volia mirar (el llac, la presa) en lloc de mirar l'Iri des dels turmells
       const sobre = bruna.pos.y - ter.alcada(bruna.pos.x, bruna.pos.z) > 1.5, espatlles = bruna.pos.y + 1.35;
       if (sobre && camera.position.y < espatlles) { camera.position.y = espatlles; camera.lookAt(camera.position.clone().sub(dir)); } else camera.lookAt(mira);
+      camera.updateMatrixWorld(); treuFulles();
       if (recula) {      // (si ja camina, s'afanya: el control és seu)
         recula.t += dt * (e.x || e.z ? 2 : 1); const k = THREE.MathUtils.smootherstep(recula.t, 0, RECULA);
         if (k >= 1) recula = null; else { posaFov(THREE.MathUtils.lerp(recula.fov, camera.fov, k)); camera.position.lerpVectors(recula.pos, camera.position, k); camera.lookAt(new THREE.Vector3().lerpVectors(recula.a, mira, k)); }      // (el que gira és el punt on mira: així l'Iri no surt del quadre)

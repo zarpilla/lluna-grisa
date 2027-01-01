@@ -85,7 +85,6 @@ def entrada():
     for s in (-1, 1):
         u = cx + s * 3.1; b(u, Y0 - .1, cz, .95, .35, .95, 'pedra', .03, on=PROP, sacs=.01); b(u, Y0 + .2, cz, .74, 2.55, .74, 'cal', .02, on=PROP, sacs=.008); b(u, 2.62, cz, .95, .12, .95, 'pedra', .02, on=PROP); b(u, 2.74, cz, .80, .10, .80, 'teula', .03, on=PROP); torn(u, 2.82, cz, [(.10, 0), (.20, .08), (.23, .20), (.18, .34), (0, .42)], 'pedra', 22, None, PROP); x(u, cz, .8, .8, 2.8)
         for k in range(4): duna(F(u, cz, k * math.pi / 2, PROP), -.5, .5, .42, .22, .6, PROP, sem=k + s)
-        torn(u, 1.75, cz + .37, [(0, 0)] + [(.02, 0), (.02, .16)] + [(.10, .17), (.12, .28), (.10, .30), (0, .34)], 'ferro', 14, (0, .25, 1), PROP)
     arc = lambda y, n=24: [(cx - 2.75 + 5.5 * k / n, y + .85 * math.sin(math.pi * k / n), cz) for k in range(n + 1)]
     for y in (2.55, 3.05): tub(arc(y), .028, 'ferro', PROP, .02, 8)
     for k in range(1, 24):

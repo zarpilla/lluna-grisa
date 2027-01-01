@@ -17,7 +17,7 @@ import { tempsJoc } from './temps';
 /** Els grups d'objectius: el text de la pista (guio.pista) que hi va. 'bici' depèn de l'acte. */
 const GRUPS: Record<string, string[]> = {
   nau: ['nau', 'toca', 'toca-gira', 'toca-cremat', 'toca-agulla', 'toca-diposit', 'treu', 'munta', 'engega'],
-  valvula: ['poble', 'gota', 'casa', 'escala', 'trapa', 'bomba', 'bombaQuieta', 'bombaQuieta0', 'provaBomba', 'tub', 'clau', 'aixeta', 'afluixa'],
+  valvula: ['poble', 'gota', 'casa', 'escala', 'escalaOberta', 'trapa', 'bomba', 'bombaQuieta', 'bombaQuieta0', 'provaBomba', 'tub', 'clau', 'aixeta', 'afluixa'],
   torna: ['surt', 'torna', 'biciTorna'],
   antena: ['antena', 'maneta', 'entra', 'purga', 'palanca', 'plat'],
   escola: ['escola', 'portaEscola', 'portaEscola2', 'biciEscola', 'portaAula', 'finestraAula', 'comportes', 'comportes2', 'desguas', 'gomaAula'],
