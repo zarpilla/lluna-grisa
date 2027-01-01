@@ -92,7 +92,7 @@ const INICIS: Record<string, [x: number, z: number, yaw: number]> = { 'negada-vo
 const DALT: Record<string, number> = { ...Object.fromEntries(['negada', 'negada-barca', 'negada-rem', 'negada-boia', 'negada-dins'].map((k) => [k, aEscola(0, 4.25, 0).y])), antena: 23.25, desguas: 23.25, buida: 23.25, acte4: 23.25, porta: 7.0, aula: CASA.y + 0.05 };
 
 async function main() {
-  el('ajuda').innerHTML = T.ui.ajuda;                  // (els textos, tots a text/ca.json)
+  el('ajuda').innerHTML = VOL ? T.ui.ajudaVol : P3 || INICI?.startsWith('negada') || PARTIDA?.fase.startsWith('negada') ? T.ui.ajudaNegada : T.ui.ajuda;                  // (els textos, tots a text/ca.json; el timbre, només on hi ha la bici: 2015)
   // (el títol de la part, si s'hi arriba des d'una altra: joc.ts; 1526, 1535)
   el('estat').textContent = T.ui.preparant;
   await RAPIER.init();
@@ -223,6 +223,8 @@ async function main() {
 
   let accio: Accio | null = null, zonaAra: Zona = 'fora';
   const toca = (id?: string): boolean => { if (!accio || (id && accio.id !== id)) { if (!id) return false; const a = guio.accions.find((x) => x.id === id)!; if (a.zona !== zonaAra || !a.si() || Math.hypot(a.on.x - bruna.pos.x, a.on.z - bruna.pos.z) > a.abast) return false; veus.tocat = a.id + ':' + a.nom; guio.toca(a); return true; } veus.tocat = accio.id + ':' + accio.nom; guio.toca(accio); return true; };
+  /** (2016) L'escotilla de la guarda s'obre uns segons, mentre la guarda parla: la E hi entra, no passa el text. */
+  const urgent = () => !volta && accio?.id === 'n-entra';
   const bot = ambBot ? new Bot(bruna, guio, veus, Q.get('bot') === 'perdut', toca) : null;
   // (2026-12-24) si fa estona que no avança i és lluny d'on ha d'anar, la Vet (o l'Iri) li recorda el pla (recordatori.ts)
   const recorda = !vol && !bot ? new Recordatori({
@@ -289,6 +291,7 @@ async function main() {
     tecles.add(e.code); guio.activitat(); if (e.repeat) return;
     const n = /^(?:Digit|Numpad)([1-9])$/.exec(e.code); if (n) veus.numero(Number(n[1]));
     // E: si hi ha res a tocar, ho toca; si no, passa la línia
+    if (e.code === 'KeyE' && urgent()) { toca(); return; }
     if (e.code === 'KeyE' && !((volta ? veus.comentant_ : veus.retoca(accio ? accio.id + ':' + accio.nom : null)) && (volta ? volta.toca() : toca())) && !veus.avanca()) { if (volta) volta.toca(); else if (!veus.triant.length || veus.triant[0] === 'nose') toca(); }      // (triant, la E no fa res: el rètol no hi és)      // (1563) durant un comentari del que s'acaba de tocar, la E torna a tocar (girar la manovella)      // si algú parla, la E passa el text i prou; si no, toca el que hi ha a prop (1373)
     if (e.code === 'Space' && bici.muntada) so.timbre(); if (e.code === 'Space' && moto.salta()) so.to(110, 260, 0.25, 0.2);
     if (e.code === 'KeyQ') { if (volta) volta.demanaPista(); else void demanaPista(); }
@@ -615,7 +618,7 @@ async function main() {
     // ---- El que es llegeix ----
     accio = vol ? null : guio.tria(z);
     const A = el('accio'), diuL = !volta && !!guio.p3?.demanaLlum; if (diuL) { accio = null; if (A.dataset.s !== 'L') { A.dataset.s = 'L'; A.innerHTML = `<kbd>L</kbd> ${T.accions.nLlum}`; } }
-    if (!volta) A.classList.toggle('hi', (diuL || !!accio) && (!bruna.agafat || !!accio?.ja) && !(bici.muntada && bici.v > 2.5) && !(moto.muntada && moto.v > 2.5 && !moto.crida) && !pista && !veus.tapaAccio && !veus.triant.length && tempsJoc() > surt); /* mentre parlen, la E passa el text (1381) */ if (accio) {      /* amb la pista, el gravat parla sol (1379) */ const s = T.accions[accio.nom]; if (A.dataset.s !== s) { A.dataset.s = s; A.innerHTML = `<kbd>E</kbd> ${s}`; } }
+    if (!volta) A.classList.toggle('hi', (diuL || !!accio) && (!bruna.agafat || !!accio?.ja) && !(bici.muntada && bici.v > 2.5) && !(moto.muntada && moto.v > 2.5 && !moto.crida) && !pista && (!veus.tapaAccio || urgent()) && !veus.triant.length && tempsJoc() > surt); /* mentre parlen, la E passa el text (1381) */ if (accio) {      /* amb la pista, el gravat parla sol (1379) */ const s = T.accions[accio.nom]; if (A.dataset.s !== s) { A.dataset.s = s; A.innerHTML = `<kbd>E</kbd> ${s}`; } }
     { const sp = guio.senyalPlat; senyal.style.opacity = sp === null ? '0' : '1'; if (sp !== null) { const n = Math.round(sp * 8), s = `${T.ui.senyal} ${'▮'.repeat(n)}${'▯'.repeat(8 - n)}`; if (senyal.textContent !== s) senyal.textContent = s; } }
     el('visera').classList.toggle('hi', guio.intro === 'visera'); if (guio.intro === 'visera' && frame % 6 === 0) pintaVisera(el('visera'), ara());
     { const a = guio.avis_, A = el('avis'); if (a && A.dataset.s !== a) { A.dataset.s = a; const [t, d] = T.ui.avisos[a]; A.innerHTML = `<b>${t}</b>${d}`; } A.classList.toggle('hi', !!a && !pista); }

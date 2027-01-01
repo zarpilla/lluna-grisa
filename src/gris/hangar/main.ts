@@ -165,7 +165,7 @@ async function canvi(q: Qui): Promise<void> {
 const ON_PISTA: Partial<Record<keyof typeof T.pistes, () => THREE.Vector3>> = {
   'ha-quadre': () => QUADRE, 'ha-buida': () => QUADRE, 'ha-tornaq': () => QUADRE, 'ha-embus': () => REIXA, 'ha-bomba': () => BOMBA, 'ha-comporta': () => s.comportes[MOLL_IRI].roda.position, 'ha-purga': () => PURGA,
   'ha-precinte': () => s.ESCOTILLA, 'ha-reixa': () => REIXA, 'ha-cursa': () => s.comportes[MOLL_IRI].roda.position, 'ha-volta': () => s.LECTOR.clone().setX(92.6),
-  'ha-roda': () => s.comportes[MOLL_IRI].roda.position, 'ha-final': () => s.ESCOTILLA, 'ha-final0': () => QUADRE, 'ha-paper': () => QUADRE,
+  'ha-roda': () => s.comportes[MOLL_IRI].roda.position, 'ha-final': () => s.ESCOTILLA, 'ha-final0': () => QUADRE, 'ha-paper': () => QUADRE, 'ha-paper0': () => QUADRE, 'ha-comporta2': () => s.comportes[MOLL_IRI].roda.position,
 };
 const recorda = Q.has('bot') ? null : new Recordatori({
   acte: () => (e.fase === 'final' || e.fase === 'surt' ? null : grupDe(pista())), fita: () => `${e.fase}|${e.qui}|${pista()}|${fet.size}`, pos: () => actiu().pos, vet: () => e.qui === 'vet',
@@ -467,7 +467,7 @@ async function motiu(): Promise<void> {
   ocupada = true; so.to(880, 700, 0.4, 0.12); await espera(0.4);
   // (1541) un pla de totes dues: la Vet al quadre i l'Iri a la passarel·la
   cine = { pos: V(xi + 1.6, 2.8, 15.6), mira: V(xi + 1.9, 1.6, 11.2), fov: 64 }; snap = true;
-  await L('ha-m-k'); const r = await veus.tria('ha-t-tomb', 'ha-t-gracies', 'ha-t-prova');
+  fet.add('motiu-q'); await L('ha-m-k'); const r = await veus.tria('ha-t-tomb', 'ha-t-gracies', 'ha-t-prova');
   if (r !== 'ha-t-prova') { await L(r === 'ha-t-tomb' ? 'ha-m-mal' : 'ha-m-mal2'); cine = null; snap = true; ocupada = false; return; }
   await L('ha-m1', ...(QUATRE ? ['ha-m2x', 'ha-m3x', 'ha-m4x'] as const : ['ha-m2', 'ha-m3', 'ha-m4'] as const), 'ha-m4b', 'ha-m4c', 'ha-m5'); acabaTram('paper'); pintaQ(RH.prova);
   // (1787) el quadre ja diu que sí, i es fa enrere: el cap de torn ho ha entès, i tria deixar-les passar
@@ -507,7 +507,7 @@ let tic = 0;
 function pista(): keyof typeof T.pistes | null {
   switch (e.fase) {
     case 'quadre': return 'ha-quadre';
-    case 'comporta': return 'ha-comporta';
+    case 'comporta': return fet.has('tancada4') ? 'ha-comporta2' : 'ha-comporta';
     case 'embus': return e.qui === 'iri' ? 'ha-embus' : 'ha-buida';      // (1895) la corda, quan l'Iri ja l'ha vista
     case 'bomba': return e.qui === 'iri' && !ocupada ? 'ha-bomba' : null;
     case 'buida': case 'purgaV': return NOMES === 'purga5' ? 'ha-tornaq' : 'ha-buida';
@@ -517,7 +517,7 @@ function pista(): keyof typeof T.pistes | null {
     case 'cursa': return baixa(e.porta) && actiu().pos.x > 92 ? 'ha-volta' : 'ha-cursa';
     case 'roda': return 'ha-roda';
     case 'nivell': return fet.has('q3') ? 'ha-final' : 'ha-final0';
-    case 'paper': return 'ha-paper';
+    case 'paper': return fet.has('motiu-q') ? 'ha-paper' : 'ha-paper0';      // (2021: el motiu, quan ja l'hi han demanat)
     default: return null;
   }
 }

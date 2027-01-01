@@ -53,6 +53,7 @@ export function cossos(mon: RAPIER.World): Record<Pont, (tancat: boolean) => voi
   for (const d of DIPOSITS) mon.createCollider(RAPIER.ColliderDesc.cylinder(H_DIP / 2, R_DIP).setTranslation(d.x, H_DIP / 2, d.z)); mon.createCollider(RAPIER.ColliderDesc.cylinder(8, 6).setTranslation(LLOCS.torre.x, 8, LLOCS.torre.z));
   for (const [x0, x1, z0, z1, h] of Object.values(EDIFICIS)) caixa((x0 + x1) / 2, h / 2, (z0 + z1) / 2, x1 - x0, h, z1 - z0);
   caixa(LLOCS.comporta.x, 0.75, LLOCS.comporta.z - 0.42, 0.6, 1.5, 0.6); caixa(-17.12, 1.45, LLOCS.sirenes.z, 0.2, 0.9, 1.1);      // (1883) la comporta i el quadre de les sirenes, que es travessaven
+  for (const s of [-1, 1]) caixa(-17.1, 1.5, PORTES.serveisE.p.z + s * 1.2, 0.5, 3, 0.35);      // (2019) els muntants de la porta de comptadors: la càmera s'hi ficava a dins
   // (1714) la porta del taller i els vestits penjats: la Vet s'hi ficava a dins, i la càmera, d'esquena a la paret, es quedava darrere del marc. Són baixos
   // perquè el raig de la càmera hi passi per sobre
   caixa(-103.55, 0.45, 43, 1, 0.9, 5.4);

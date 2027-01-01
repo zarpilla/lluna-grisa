@@ -132,8 +132,10 @@ const a = (id: string, nom: Accio['nom'], on: THREE.Vector3, si: () => boolean, 
 
 // ================= Acte 1 · La Cantimplora =================
 const fils = ['ciFiltreA', 'ciFiltreB', 'ciFiltreC'] as const;
-s.filtre.forEach((m, i) => a('filtre' + i, () => fils[i], m.position, () => !e.gravacio && e.fase !== 'proleg' && e.filtre[i] !== FILTRE[i], () => {
-  e.filtre[i] = FILTRE[i]; mans.agafa(bruna, () => m.position, 0.8, true); so.cop(1800, 0.06, 0.12); un('filtre', () => C('ci-f-1'));      // (gir del 2026-12-23: cada peça, al seu lloc d'un toc)
+/** (2009) Quan una peça ja és a lloc, la E no salta a la del costat: s'espera que la Vet es mogui o que passi una estona. */
+const filtreFet = { t: -1e9, x: 0, z: 0 }, filtreLliure = () => tempsJoc() - filtreFet.t > 1800 || Math.hypot(bruna.pos.x - filtreFet.x, bruna.pos.z - filtreFet.z) > 0.25;
+s.filtre.forEach((m, i) => a('filtre' + i, () => fils[i], m.position, () => !e.gravacio && e.fase !== 'proleg' && e.filtre[i] !== FILTRE[i] && filtreLliure(), () => {
+  e.filtre[i] = FILTRE[i]; Object.assign(filtreFet, { t: tempsJoc(), x: bruna.pos.x, z: bruna.pos.z }); mans.agafa(bruna, () => m.position, 0.8, true); so.cop(1800, 0.06, 0.12); un('filtre', () => C('ci-f-1'));      // (gir del 2026-12-23: cada peça, al seu lloc d'un toc)
   const bones = e.filtre.filter((f, k) => f === FILTRE[k]).length;
   if (bones === 3) void gravacio(); else if (bones === 2) un('filtre-quasi', () => C('ci-f-quasi'));
 }, 1.45));
@@ -262,16 +264,21 @@ async function surtFora(f: 'anada' | 'gel'): Promise<void> {
 const calVestidors = () => e.valvula === 'no' && fet.has('vella'), calGel = () => e.valvula !== 'no' && !e.aiguaFet && fet.has('panell');
 a('resclosaV', () => 'ciResclosa', V(RESCLOSES.vestidors, 1, 0.5), () => e.fase === 'nimbus' && e.granota && sup.t < 0, () => { if (calVestidors()) void surtFora('anada'); else C(calGel() ? 'ci-rs-mag' : 'ci-rs-no'); }, 1.5);
 a('resclosaM', () => 'ciResclosa', V(RESCLOSES.magatzem, 1, 0.5), () => e.fase === 'nimbus' && sup.t < 0, () => { if (calGel()) void surtFora('gel'); else C(calVestidors() ? 'ci-rs-ves' : e.valvula === 'no' && fet.has('panell') ? 'ci-rs-abans' : 'ci-rs-no'); }, 1.5);
-a('etiqueta4', () => 'ciEtiqueta4', V(120.5, 1, 0.7), () => e.valvula === 'vella' || e.valvula === 'adaptada', () => C('ci-mz-e4'), 1.0);
-a('etiqueta6', () => 'ciEtiqueta6', V(119.6, 1, 0.7), () => e.valvula === 'vella' || e.valvula === 'adaptada', () => C('ci-mz-e6'), 1.2);
+/** (2013) Les dues etiquetes, a la vista damunt del banc. Fins que no les ha llegides, passen al davant dels cables; i quan la vàlvula ja és adaptada, no hi són. */
+const deixaAlBanc = async (on: THREE.Vector3, f: string) => { if (fet.has('al-banc')) return; ocupada = clavada = true; fet.add('al-banc'); await espera(0.55); await allarga(on, f); ocupada = clavada = false; };      // (primer deixa la vàlvula al banc)
+const perLlegir = (id: string) => (id === 'etiqueta4' && !fet.has('e4')) || (id === 'etiqueta6' && !fet.has('e6'));
+a('etiqueta4', () => 'ciEtiqueta4', V(120.75, 1, 0.7), () => e.valvula === 'vella' && !fet.has('e4'), () => { fet.add('e4'); void deixaAlBanc(ETIQUETA4, 'paper').then(() => C('ci-mz-e4')); }, 1.3);
+a('etiqueta6', () => 'ciEtiqueta6', V(119.85, 1, 0.7), () => e.valvula === 'vella' && fet.has('al-banc') && !fet.has('e6'), () => { fet.add('e6'); C('ci-mz-e6'); }, 2.0);
 const nomsCables = ['ciSlotA', 'ciSlotB', 'ciSlotC'] as const;
 s.cables.forEach((m, i) => a('cable' + i, () => nomsCables[i], m.position, () => e.valvula === 'vella' && e.cables[i] !== ADAPTADOR[i], () => void (async () => {
-    if (!fet.has('al-banc')) { ocupada = clavada = true; fet.add('al-banc'); await espera(0.55); await allarga(m.position, familia(nomsCables[i])); ocupada = clavada = false; }      // (primer deixa la vàlvula al banc; llavors, el cable)
+    await deixaAlBanc(m.position, familia(nomsCables[i]));      // (llavors, el cable)
     e.cables[i] = ADAPTADOR[i]; so.cop(2200, 0.05, 0.12); pintaCables();
   })(), 1.15));      // (1608) a 0,6 calia enganxar-se al banc: el que es mira el tria el punt de davant (més avall)      // (gir del 2026-12-23: cada cable, al seu lloc d'un toc; les etiquetes diuen per què)
 a('adaptador', () => 'ciAdaptador', V(121.35, 1, 0.9), () => e.valvula === 'vella', () => {
-  if (e.cables.every((c, k) => c === ADAPTADOR[k])) { e.valvula = 'adaptada'; so.to(500, 900, 0.4, 0.15); C('ci-mz-fet'); } else { so.cop(140, 0.2, 0.3); C('ci-mz-mal'); }
+  if (e.cables.every((c, k) => c === ADAPTADOR[k])) { e.valvula = 'adaptada'; so.to(500, 900, 0.4, 0.15); C('ci-mz-fet'); ocupada = clavada = alaBombeta = true; void espera(2.2).then(() => { ocupada = clavada = alaBombeta = false; }); } else { so.cop(140, 0.2, 0.3); C('ci-mz-mal'); }
 }, 1.0);
+/** (2013) Un moment més amb el pla del banc, que es vegi encendre's la bombeta. */
+let alaBombeta = false;
 /** Els tres cables: cada placa diu de quina pota de la vella surt. */
 let plaquesCables = s.cables;
 /** (1965) Els cables, de les potes de la vàlvula als borns: cadascun del seu color, i es veuen creuats fins que són a lloc. */
@@ -312,6 +319,7 @@ a('control', () => 'ciControl', V(166.5, 1.2, 0.8), () => e.fase === 'nimbus', (
 async function revisio(): Promise<void> {
   ocupada = clavada = true; await espera(0.9);      // (1888) el pla canvia quan la mà ja ha tornat del botó
   // (1729) un pla amb la finestra del control i la 6 al fons: qui pregunta és allà dalt, i abans no es veia mai
+  const eraA = bruna.pos.clone(), eraCap = bruna.rumb;
   bruna.teletransporta(V(169.95, 0.05, 1.0)); bruna.rumb = Math.PI + 1.1; bruna.atenta = V(166.5, 4.4, 0); escena = { pos: V(171, 1.2, 2.9), mira: V(168.4, 2.3, 0.5) }; clavada = false;
   // (gir del 2026-12-23) el motiu no té resposta bona: el que digui aquí és el que haurà de repetir a Cabal (part 4)
   const motiu = async (): Promise<boolean> => {
@@ -320,7 +328,7 @@ async function revisio(): Promise<void> {
     if (r !== 'ci-t-rvprova') await veus.diu(r === 'ci-t-rvarreglo' ? 'ci-rv-arreglo' : 'ci-rv-cap'); return true;
   };
   const ok = await pregunta('ci-rv1', ['ci-t-rv41', 'ci-t-rvjo', 'ci-t-rvbon'], 'ci-t-rv41') && await motiu() && await pregunta('ci-rv3', ['ci-t-rvno', 'ci-t-rvja', 'ci-t-rvperque'], 'ci-t-rvno');
-  if (!ok) { await veus.diu('ci-rv-mal'); escena = null; bruna.atenta = null; bruna.rumb = -Math.PI / 2; ocupada = false; return; }      // (es queda on és, passada la cua de la nau: arran del control, la càmera no hi cap)
+  if (!ok) { await veus.diu('ci-rv-mal'); fet.add('rv-mal'); escena = null; bruna.atenta = null; bruna.teletransporta(eraA); bruna.rumb = eraCap; saltaCam = true; ocupada = false; return; }      // (2014: torna a ser davant del control, amb l'acció a mà)
   await veus.diu('ci-rv-ok'); bruna.atenta = null; acabaTram('nimbus'); await baixar();
 }
 async function baixar(): Promise<void> {
@@ -384,7 +392,7 @@ function pista(): keyof typeof T.pistes | null {
     case 'nimbus':
       if (!e.granota) return fet.has('vestidors') || bruna.pos.x > 90 ? 'ci-uniforme' : 'ci-uniforme0'; if (!e.caixa) return 'ci-caixa'; if (!e.porta1) return fet.has('sent-porta') ? 'ci-porta2' : 'ci-porta';
       if (!la6()) return bruna.pos.x > 134 ? 'ci-hangar2' : 'ci-hangar';
-      if (llesta()) return 'ci-control';
+      if (llesta()) return fet.has('rv-mal') ? 'ci-control2' : 'ci-control';
       if (e.valvula === 'vella') return e.cables.every((c, k) => c === ADAPTADOR[k]) ? 'ci-adaptador2' : alBanc(bruna.pos) || fet.has('al-banc') ? 'ci-adaptador' : bruna.pos.x > 112 && bruna.pos.x < 122 ? 'ci-vella' : 'ci-vella0'; if (e.valvula === 'adaptada') return bruna.pos.x > 134 ? 'ci-posa2' : 'ci-posa';
       if (calVestidors()) return 'ci-resclosa'; if (calGel() && (e.quadre || bruna.pos.x < 122)) return 'ci-gel';
       if (e.cap && !e.disset && fet.has('quadre-vist') && bruna.pos.x > 122 && bruna.pos.x < 134) return 'ci-escolta';
@@ -448,7 +456,7 @@ const CAMERES: Record<Exclude<Zona, Gran>, (p: THREE.Vector3) => Cam> = {
     : { pos: V(clamp(p.x - 3 * dirM, TUNEL.x0 + 0.35, TUNEL.x1 - 0.5), 1.7, TUNEL.z), mira: V(p.x + 2 * dirM, 0.95, TUNEL.z), q: 0.7, fov: 70, tall: dirM > 0 ? 'manega' : 'manega-enrere' }),
   acoblament: sala(80, 90), vestidors: sala(90, 102),
   // (1965) al banc, mentre adapta la vàlvula: de prop i des de dalt, que es llegeixin les tres plaques i es vegi què hi ha connectat
-  magatzem: (p) => (e.valvula === 'vella' && alBanc(p) ? { pos: V(120.62, 2.3, 1.42), mira: V(120.62, 0.92, 0.78), q: 1, fov: 58, tall: 'banc' } : { ...sala(112, 122)(p), tall: 'magatzem' }), comptadors: sala(122, 134),
+  magatzem: (p) => (alaBombeta || e.valvula === 'vella' && alBanc(p) ? { pos: V(120.62, 2.3, 1.42), mira: V(120.62, 0.92, 0.78), q: 1, fov: 58, tall: 'banc' } : { ...sala(112, 122)(p), tall: 'magatzem' }), comptadors: sala(122, 134),
   // (1587) el passadís té la paret de la porta de l'interfon al mig (x 106,85–107,15): la càmera, sempre a la banda de la Vet (abans quedava dins la paret)
   passadisN: (p) => { const k = sala(102, 112)(p); k.pos.x = p.x < 107 ? clamp(p.x - 1.6, 102.6, 106.4) : clamp(p.x + 1.6, 107.6, 111.4); return k; },
   cabina6: () => ({ pos: V(202, 1.35, 2.6), mira: V(202, 1.35, 0), q: 1, fov: 55 }),
@@ -499,7 +507,7 @@ const ON_PISTA: Partial<Record<keyof typeof T.pistes, () => THREE.Vector3>> = {
   'ci-trapa': () => V(-0.6, 1, 3.2), 'ci-manega': () => LLOCS_T.roda, 'ci-racord': () => LLOCS_T.racord, 'ci-motiu': () => LLOCS_T.interfon, 'ci-motiu0': () => LLOCS_T.interfon, 'ci-firma': () => LLOCS_T.firma, 'ci-ombra': () => LLOCS_T.porta3, 'ci-ombra2': () => LLOCS_T.porta3, 'ci-uniforme': () => V(92.8, 1.1, 0.6), 'ci-uniforme0': () => V(92.8, 1.1, 0.6), 'ci-caixa': () => s.caixa.position,
   'ci-porta': () => V(106.6, 1.3, 4.85), 'ci-porta2': () => V(106.6, 1.3, 4.85), 'ci-hangar': () => V(165.5, 1, 5.7), 'ci-hangar2': () => V(165.5, 1, 5.7), 'ci-tres': () => s.vella.position, 'ci-falta-va': () => s.vella.position, 'ci-falta-va2': () => s.vella.position, 'ci-falta-vp': () => s.vella.position, 'ci-falta-v': () => s.vella.position,
   'ci-falta-ap': () => PANELL, 'ci-falta-ap2': () => V(124.5, 1.3, 0.4), 'ci-falta-a': () => PANELL, 'ci-falta-p': () => V(124.5, 1.3, 0.4), 'ci-adaptador': () => V(121.35, 1, 0.9), 'ci-adaptador2': () => V(121.35, 1, 0.9), 'ci-posa': () => V(162.7, 1, 3.4), 'ci-posa2': () => V(162.7, 1, 3.4), 'ci-vella': () => V(120.5, 1, 1.2), 'ci-vella0': () => V(120.5, 1, 1.2), 'ci-aigua': () => PANELL, 'ci-resclosa': () => V(RESCLOSES.vestidors, 1, 0.5), 'ci-gel': () => V(RESCLOSES.magatzem, 1, 0.5),
-  'ci-escolta': () => V(124.5, 1.3, 0.4), 'ci-quadre': () => V(124.5, 1.3, 0.4), 'ci-control': () => V(166.5, 1.2, 0.8),
+  'ci-escolta': () => V(124.5, 1.3, 0.4), 'ci-quadre': () => V(124.5, 1.3, 0.4), 'ci-control': () => V(166.5, 1.2, 0.8), 'ci-control2': () => V(166.5, 1.2, 0.8),
 };
 const recorda = Q.has('bot') ? null : new Recordatori({
   acte: () => (e.fase === 'proleg' || e.fase === 'final' ? null : grupDe(pista())), fita: () => `${e.fase}|${pista()}|${fet.size}|${e.valvula}`, pos: () => bruna.pos, vet: () => true, versio: (id) => ((id === 'rc-ccant-on-v' || id === 'rc-ccant-que-v') && pista() === 'ci-trapa' || (id === 'rc-cnimbus-que-v' || id === 'rc-cnimbus-on-v') && llesta() ? null : id),      // (ni la bomba ni la vàlvula, quan ja ho té fet)
@@ -518,12 +526,14 @@ const MANS: Record<string, THREE.Vector3> = {
 };
 const toca = (id?: string): boolean => {      // (1390) amb la E, la Vet primer s'acosta a l'element (Bruna.acosta); les proves (amb `id`), de seguida
   const x = id ? accions.find((k) => k.id === id && potTocar(k)) : accio; if (!x) return false; const f = familia(x.nom()), fes = () => { tocant = x.id; const pot = potTocar(x); tocant = ''; if (!pot) return; so.accio(f); x.fes(); }; veus.tocat = x.id + ':' + x.nom();
-  bruna.acosta(x.id.startsWith('cable') && !fet.has('al-banc') ? BANC : MANS[x.id] ?? x.on, fes, id ? 9 : Math.min(0.7, x.abast * 0.5), f); return true;      // (1882) `fes`, quan la mà hi arriba
+  bruna.acosta((x.id.startsWith('cable') || x.id === 'etiqueta4') && !fet.has('al-banc') ? BANC : MANS[x.id] ?? x.on, fes, id ? 9 : Math.min(0.7, x.abast * 0.5), f); return true;      // (1882) `fes`, quan la mà hi arriba
 };
 for (const n of ['keydown', 'keyup', 'mousemove'] as const) window.addEventListener(n, (v) => { bloqMaj = v.getModifierState('CapsLock'); });
 window.addEventListener('keydown', (v) => {
   engega(); tecles.add(v.code); if (v.repeat) return;
-  if (v.code === 'KeyE' && !(veus.retoca(accio ? accio.id + ':' + accio.nom() : null) && toca()) && !veus.avanca()) toca();      /* (1563) durant un comentari, la E torna a tocar */ if (v.code === 'Enter') veus.avanca();
+  if (v.code === 'KeyE' && !filtreLliure()) filtreFet.t = tempsJoc();      // (qui va prement la E sense moure's no passa a la peça del costat)
+  const altra = !!accio && veus.comentant_ && accio.id !== veus.tocat.split(':')[0];      // (2009) si el rètol ja ofereix una altra cosa, la E la fa: abans es gastava passant el comentari
+  if (v.code === 'KeyE' && !((altra || veus.retoca(accio ? accio.id + ':' + accio.nom() : null)) && toca()) && !veus.avanca()) toca();      /* (1563) durant un comentari, la E torna a tocar */ if (v.code === 'Enter') veus.avanca();
   const n = /^(?:Digit|Numpad)([1-9])$/.exec(v.code); if (n) veus.numero(Number(n[1]));
   if (v.code === 'Escape') pistaFi = 0;
   if (v.code === 'KeyG' && Q.has('dbg')) art.canvia();
@@ -557,13 +567,13 @@ function puny(c: 'L' | 'R', nansa: number): THREE.Vector3 {
   return ma.getWorldPosition(V(0, 0, 0)).lerp(dit.getWorldPosition(V(0, 0, 0)), 0.6).add(V(Math.cos(r) * k, -nansa, -Math.sin(r) * k));
 }
 function porta(dt: number): void {
-  const r = bruna.rumb - Math.PI / 2, esVeu = bruna.grup.visible && !asseguda, v = e.valvula, lloc = v === 'muntada' ? 'la6' : v === 'vella' && fet.has('al-banc') ? 'banc' : 'ma';
+  const r = bruna.rumb - Math.PI / 2, esVeu = bruna.grup.visible && !asseguda, v = e.valvula, lloc = v === 'muntada' ? 'la6' : alaBombeta || v === 'vella' && fet.has('al-banc') ? 'banc' : 'ma';
   duu(caixaD, e.caixa ? 'ma' : 'banc', e.caixa ? onCaixa(dt) : CAIXA, e.caixa ? r : 0, dt); s.caixa.visible = !e.caixa || esVeu;
   if (v !== 'no') duu(vellaD, lloc, lloc === 'ma' ? puny('R', 0.215) : lloc === 'banc' ? BANC : s.la6.valvula, lloc === 'ma' ? r : lloc === 'banc' ? 0 : -Math.PI / 2, dt);
   for (const m of filsV) m.visible = lloc === 'banc' && vellaD.t > 0.9; s.vella.visible = v !== 'no' && (lloc !== 'ma' || esVeu); bruna.mansPlenes = e.caixa || v !== 'no' && lloc === 'ma';
 }
 /** On deixa la vàlvula mentre canvia els cables: al fons del banc, darrere d'on passen, a l'abast dels tres i de l'adaptador. */
-const BANC = V(120.75, 0.91, 0.48);
+const BANC = V(120.75, 0.91, 0.48), ETIQUETA4 = V(121.1, 0.95, 0.36);
 
 // ---- El món, a cada fotograma ----
 /** A quina velocitat gira l'agulla del comptador de la mànega (rad/s). */
@@ -690,7 +700,8 @@ await renderer.setAnimationLoop(() => {
   el('foscor').classList.toggle('negre', negre); el('foscor').classList.toggle('fora', !negre);
 
   if (DESA && ara - desatT > 2) { desatT = ara; desaAra(); }
-  { const fx = p.x + Math.sin(bruna.rumb) * 0.55, fz = p.z + Math.cos(bruna.rumb) * 0.55; accio = accions.filter(potTocar).sort((x, w) => Math.hypot(x.on.x - fx, x.on.z - fz) - Math.hypot(w.on.x - fx, w.on.z - fz))[0] ?? null; }      // (1563) el que té al davant, no el que té més a prop
+  { const fx = p.x + Math.sin(bruna.rumb) * 0.55, fz = p.z + Math.cos(bruna.rumb) * 0.55; const lluny = (x: Accio) => Math.hypot(x.on.x - fx, x.on.z - fz) - (perLlegir(x.id) ? 5 : 0); accio = accions.filter(potTocar).sort((x, w) => lluny(x) - lluny(w))[0] ?? null; }      // (1563) el que té al davant, no el que té més a prop
+  el('accio').classList.toggle('banc', tall === 'banc');      // (que no tapi les plaques, 2013)
   el('accio').classList.toggle('hi', !!accio && !acabat && !veus.tapaAccio); if (accio) el('accio').innerHTML = `<kbd>E</kbd> ${T.accions[accio.nom()]}${accio.id.startsWith('cable') ? ` · ${T.ui.araHiHa} <i>${POTES_VELLA[e.cables[+accio.id.slice(5)]]}</i>` : ''}`;      // (quin hi ha ara, que la plaqueta no es llegeix: 1488; «ara hi ha», que no sembli el que hi ha d'anar: 1621)
   if (vol6?.tria.oberta) { const n = Math.round(vol6.tria.k * 8), t = `<kbd>W</kbd> ${T.accions.ciVolBaixa} ${'▮'.repeat(n)}${'▯'.repeat(8 - n)}`; if (el('accio').innerHTML !== t) el('accio').innerHTML = t; el('accio').classList.add('hi'); }
   if (negre || escena) pistaFi = 0; el('pista').classList.toggle('hi', tempsJoc() < pistaFi);      // (a la seva línia: dins del comentari de dalt, la Q no ensenyava res, 1653)

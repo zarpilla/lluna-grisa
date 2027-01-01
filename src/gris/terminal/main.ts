@@ -99,7 +99,7 @@ const sabTot = () => e.sirena && e.aigua && e.registre;
 // (1622) els recordatoris (recordatori.ts): si fa estona que no avança i és lluny del que diu la Q, la Vet es recorda el pla (la ràdio, només als racons)
 const ON_PISTA: Partial<Record<keyof typeof T.pistes, () => THREE.Vector3>> = {
   'te-interfon': () => s.INTERFON_T, 'te-surt': () => V(23, 1, 3), 'te-lavabo': () => V(26, 1, 3), 'te-sirena': () => V(59.4, 1, 5.05), 'te-sirena0': () => V(34.5, 1.45, 0.25), 'te-canal': () => V(59.4, 1, 5.05), 'te-registre': () => s.REGISTRE,
-  'te-quadre': () => V(54.5, 1.3, 0.5), 'te-quadre2': () => V(54.5, 1.3, 0.5), 'te-targeta': () => V(49.9, 1, 1.6), 'te-existencies': () => V(59.4, 1, 5.05), 'te-existencies0': () => V(59.4, 1, 5.05), 'te-moll3': () => V(MOLLS[MOLL_IRI], 0, 11.5),
+  'te-quadre': () => V(54.5, 1.3, 0.5), 'te-quadre2': () => V(54.5, 1.3, 0.5), 'te-targeta': () => V(49.9, 1, 1.6), 'te-existencies': () => V(59.4, 1, 5.05), 'te-existencies0': () => V(59.4, 1, 5.05), 'te-moll3': () => s.LECTOR,
 };
 const recorda = Q.has('bot') ? null : new Recordatori({
   acte: () => (e.fase === 'final' ? null : grupDe(pista())), fita: () => `${e.fase}|${pista()}|${fet.size}`, pos: () => bruna.pos, vet: () => true, versio: (id) => (id !== 'rc-tmoll-on-v' ? id : e.targeta ? (zonaAra === 'hangar' ? null : 'rc-tmoll-on3-v') : e.pinca ? 'rc-tmoll-on2-v' : id),
@@ -138,7 +138,8 @@ async function pregunta(linia: Linia, ops: Tria[], bona: Tria): Promise<boolean>
 /** `avisat`: ja s'ha dit que ve (la megafonia, 1792). */
 function supervisor(avisat = false): void { sup.t = 0; sup.zona = zonaAra;
   if (!llanterna) { L('te-sup'); return; }
-  if (fet.has('sup')) { if (!avisat) L('te-sup'); } else { fet.add('sup'); if (avisat) L('te-sup-v'); else L('te-sup', 'te-sup-v'); el('pista').textContent = T.pistes['te-sup']; pistaFi = tempsJoc() + 8000; }
+  if (fet.has('sup')) { if (!avisat) L('te-sup'); } else { fet.add('sup'); if (avisat) L('te-sup-v'); else L('te-sup', 'te-sup-v'); }
+  el('pista').textContent = T.pistes['te-sup']; pistaFi = tempsJoc() + 8000;      // (2017: cada cop, que si no es quedava la pista vella)
 }
 const COS = ['Head', 'Spine1', 'L UpperArm', 'R UpperArm'];
 /** Els punts de la Vet que la llanterna pot tocar: el cap, el pit i les espatlles, allà on són de debò (dreta o ajupida). */
@@ -423,7 +424,7 @@ await renderer.setAnimationLoop(() => {
   const enrere = (x: Accio) => (x.id === 'radio' ? 1 : 0) + (tocada && x.id === tocada.id && x.id !== 'radio' ? 2 : 0);
   accio = accions.filter(potTocar).sort((x, w) => enrere(x) - enrere(w) || Math.hypot(x.on.x - fx, x.on.z - fz) - Math.hypot(w.on.x - fx, w.on.z - fz))[0] ?? null;      // (1563) el que té al davant, no el que té més a prop
   // (1674) la C es diu a tocar dels bidons o del carro fins que l'ha provada, i sempre que ve el supervisor
-  const diuC = !!llanterna && z === 'comptadors' && !bruna.ajupida && !ocupada && (sup.t >= 0 || !accio && fet.has('amaga') && !fet.has('ajup') && !e.revisio && !!aProp(p));
+  const diuC = !!llanterna && z === 'comptadors' && !bruna.ajupida && !ocupada && (sup.t >= 0 || !accio && fet.has('amaga') && !fet.has('ajup') && !e.revisio) && !!aProp(p) && llanterna.tapa(mon, p);      // (2018) només on de debò tapen: la llum ve de la porta del passadís
   el('accio').classList.toggle('hi', (!!accio || diuC) && !acabat); if (diuC) el('accio').innerHTML = `<kbd>C</kbd> ${T.accions.teAjup}`; else if (accio) el('accio').innerHTML = `<kbd>E</kbd> ${T.accions[accio.nom()]}`; if (negre || cine) pistaFi = 0; el('pista').classList.toggle('hi', tempsJoc() < pistaFi);
   so.ambient(dt, { vent: 0, dins: true, bomba: 0, radio: RACONS.includes(z) && e.radio ? 0.25 : 0, aigua: z === 'canal' ? 0.8 : 0, motor: 0 });
   so.camina(bruna, z === 'hangar' || z === 'canal' ? 'metall' : 'pedra'); so.sala(z === 'hangar' || z === 'taller' ? 'gran' : z === 'passadis' || z === 'canal' ? 'passadis' : 'petita');

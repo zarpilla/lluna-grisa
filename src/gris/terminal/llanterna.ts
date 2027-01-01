@@ -43,6 +43,14 @@ export class Llanterna {
     }
     this.vist = n * 2 >= punts.length ? this.vist + dt : Math.max(0, this.vist - dt * 2); return this.vist > 0.35;
   }
+  /** (2018) Si, ajupida a `p`, la llanterna no l'enxampa des d'enlloc d'on escombra: com `enxampa`, menys de la meitat dels punts a la vista (el cap, el pit i les espatlles). */
+  tapa(mon: RAPIER.World, p: THREE.Vector3): boolean {
+    for (const x of [PORTA.x, PORTA.x + 0.7]) { let n = 0; for (const [dx, y, dz] of [[-0.2, 0.85, 0], [0, 0.55, 0], [0, 0.65, 0.2], [0, 0.65, -0.2]]) {
+      const de = V(x, PORTA.y, PORTA.z), d = V(p.x + dx, p.y + y, p.z + dz).sub(de), h = d.length(); d.divideScalar(h); this.raig.origin = de; this.raig.dir = d;
+      if (!mon.castRay(this.raig, h - 0.05, true, RAPIER.QueryFilterFlags.EXCLUDE_KINEMATIC)) n++;
+    } if (n > 1) return false; }
+    return true;
+  }
   /** On és i cap on mira: s'espera a la porta, escombra cap a la paret dels rellotges, torna per terra i se'n va. */
   pas(dt: number): void {
     if (this.t < 0) { if (this.halo.visible) { this.halo.visible = false; if (this.suma) this.suma.visible = false; } return; }

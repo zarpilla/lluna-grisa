@@ -119,6 +119,8 @@ if (agulla) agullaEsfera(scene, V(x, y, z + 0.01), r).rotation.z = -0.4 - Math.r
       else { const t = peca(scene, new THREE.TorusGeometry(0.12, 0.04, 8, 16), '#2a2a2a', V(x + 0.15, y + 0.04, 0.42)); t.rotation.x = Math.PI / 2; prestatges.push(t); }
       x += w + 0.08; } } }
   cx(119.4, 121.6, 0, 0.9, 0.2, 1.2, FUSTA);
+  // (2013) les dues etiquetes: la de la 6, davant dels borns; la de la vella, al costat d'on la deixa
+  placa(scene, T.retols.cisterna.etiqueta6, V(120.0, 0.965, 0.47), 0.4, 0.3, { rx: -1.2, fons: '#2a2c2e', tinta: '#e8e2c0' }); placa(scene, T.retols.cisterna.etiqueta4, V(121.16, 0.965, 0.42), 0.36, 0.27, { rx: -1.2, fons: '#8a6a1e', tinta: '#0e0d0b' });
   const cables = [120.0, 120.5, 121.0].map((x) => placa(scene, '·', V(x, 0.985, 1.09), 0.36, 0.15, { rx: -0.8, fons: '#2a2c2e', tinta: '#e8e2c0' }));      // (1757) cadascuna, al faristol del seu born (models/peces_cisterna.py, banc_adaptador)
   const llumAdaptador = peca(scene, new THREE.SphereGeometry(0.07, 12, 8), '#3a2a20', V(121.35, 0.99, 0.8)); llumAdaptador.scale.setScalar(0.65);
   // comptadors: el quadre de torns, el panell de la purga (vàlvules A i B), el comptador gran i el vidre del cap de torn

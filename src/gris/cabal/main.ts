@@ -139,7 +139,7 @@ async function laPila(): Promise<void> {
   bruna.teletransporta(B); bruna.rumb = Math.atan2(f.x, f.z); yaw = Math.atan2(-f.x, -f.z); pitch = -0.15;
   pla.posa([a_(-3.6, 0.7, 1.7), a_(6, 2.5, 0)], [a_(-2.9, 1.1, 1.3), a_(6, 2.2, 0)], 6, 52); await veus.diu('cf-pi1');
   pla.posa([a_(0.05, 1.5, 0.62), a_(1.0, 0.5, 0)], [a_(0.2, 1.36, 0.5), a_(1.02, 0.5, 0)], 7, 46); e.cosa = (await veus.tria('cf-t-cullera', 'cf-t-sabata', 'cf-t-pissarra', 'cf-t-res')) ?? 'cf-t-res';
-  const o = coses[e.cosa.slice(5)]; if (o) { pla.posa([a_(0.7, 0.95, 2.1), a_(0.35, 0.75, 0)], null, 1, 44); bruna.allarga(o.position.clone(), 'agafa'); await espera(MA); so.cop(700, 0.06, 0.2); aLesMans = o; await mira(1.5); }
+  const o = coses[e.cosa.slice(5)]; if (o) { pla.posa([a_(0.8, 1.15, 2.75), a_(0.3, 0.98, 0)], null, 1, 44); bruna.allarga(o.position.clone(), 'agafa'); await espera(MA); so.cop(700, 0.06, 0.2); aLesMans = o; await mira(1.5); }
   mirant = o ? -1 : 0; pla.posa([a_(1.35, 1.52, 0.5), a_(0.05, 1.27, 0)], [a_(1.2, 1.52, 0.42), a_(0.05, 1.3, 0)], 7, 38); await mira(o ? 1.4 : 0.3); await veus.diu('cf-pi2'); mirant = 0; await mira(0.7); await veus.diu('cf-pi3');
   if (o) { mirant = -1; await mira(0.9); o.visible = false; aLesMans = null; } mirant = 0; pla.treu(); e.ocupada = false;
 }
@@ -260,7 +260,7 @@ window.addEventListener('keyup', (k) => tecles.delete(k.code)); addEventListener
 renderer.domElement.addEventListener('mousedown', () => { if (!engegat) return; if (document.pointerLockElement) { if (!veus.avanca()) salta = true; } else void renderer.domElement.requestPointerLock()?.catch?.(() => {}); });
 window.addEventListener('mousemove', (m) => { if (document.pointerLockElement !== renderer.domElement) return; yaw -= m.movementX * 0.0023 * opcions.ratoli; pitch = clamp(pitch - m.movementY * 0.0021 * opcions.ratoli, -0.9, 0.7); });
 addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
-const css = document.createElement('style'); css.textContent = `#cfAjuda { left: 22px; top: 18px; font: 15px/1.75 system-ui; background: rgba(11,13,16,.62); padding: 10px 16px; border-radius: 8px; white-space: pre-line; } #ajuda { display: none; } html.pla #cfAjuda, html.pla #pista, html.pla #clicaRatoli { opacity: 0 !important; }
+const css = document.createElement('style'); css.textContent = `#cfAjuda { left: 22px; top: 18px; font: 15px/1.75 system-ui; background: rgba(11,13,16,.62); padding: 10px 16px; border-radius: 8px; white-space: pre-line; } #ajuda { display: none; } html.pla #cfAjuda, html.pla #pista, html.pla #clicaRatoli, html.pla #on { opacity: 0 !important; }
   #cfOida { left: 50%; top: 50%; width: 0; height: 0; } #cfOida i { position: absolute; left: -46px; top: -38vh; width: 120px; height: 34px; margin-left: -14px; border-top: 9px solid #ffd79a; border-radius: 50%; filter: drop-shadow(0 0 9px rgba(255,190,110,.9)); } #cfVel { position: fixed; inset: 0; pointer-events: none; background: radial-gradient(ellipse at center, transparent 45%, rgba(60,54,44,.55)); opacity: 0; }`; document.head.append(css);
 const hud = (id: string) => { const d = document.createElement('div'); d.id = id; d.className = 'hud'; document.body.append(d); return d; }, hAjuda = hud('cfAjuda'), hOida = hud('cfOida'); hAjuda.innerHTML = X.ajuda; hOida.innerHTML = '<i></i>'; const vel = document.createElement('div'); vel.id = 'cfVel'; document.body.append(vel);
 
@@ -319,9 +319,10 @@ function pas(dt: number): void {
 }
 function pinta(dt: number): void {
   // les mans i el cap, a les escenes
-  mansK = damp(mansK, aLesMans ? 1 : 0, 5, dt); mirantK = damp(mirantK, mirant, 4, dt); const fv = V(Math.sin(bruna.rumb), 0, Math.cos(bruna.rumb)); bruna.portant.w = mansK; bruna.portant.on.copy(bruna.pos).addScaledVector(fv, 0.31).setY(bruna.pos.y + 1.16);
+  mansK = damp(mansK, aLesMans && agafatT > 0.9 ? 1 : 0, 5, dt); mirantK = damp(mirantK, mirant, 4, dt); const fv = V(Math.sin(bruna.rumb), 0, Math.cos(bruna.rumb)); bruna.portant.w = mansK; bruna.portant.on.copy(bruna.pos).addScaledVector(fv, 0.31).setY(bruna.pos.y + 1.16);
   if (Math.abs(mirantK) > 0.01) { const esq = V(fv.z, 0, -fv.x); bruna.giraMon('Neck', esq, -0.22 * mirantK); bruna.giraMon('Head', esq, -0.3 * mirantK); }
-  if (aLesMans) { const k = 1 - Math.exp(-dt * 7); agafatT += dt; aLesMans.position.lerp(bruna.portant.sot, agafatT > 0.8 ? 1 : k); aLesMans.quaternion.slerp(new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), bruna.rumb + Math.PI).multiply(new THREE.Quaternion().setFromAxisAngle(V(1, 0, 0), 0.32)), k); } else agafatT = 0;
+  if (aLesMans) { const k = 1 - Math.exp(-dt * 7); agafatT += dt; const enMa = agafatT < 1.1, on = enMa ? bruna.os('R Finger2')!.getWorldPosition(V()) : bruna.portant.sot; aLesMans.position.lerp(on, agafatT > 1.6 ? 1 : enMa ? 1 - Math.exp(-dt * 20) : k);      // (2020) primer a la mà que l'ha agafada; quan s'ha redreçat, entre totes dues
+    aLesMans.quaternion.slerp(new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), bruna.rumb + Math.PI).multiply(new THREE.Quaternion().setFromAxisAngle(V(1, 0, 0), 0.32)), k); } else agafatT = 0;
   camp.pas(dt, bruna.pos); mouCamera(dt); pujada?.pas(dt, camera, V(1 + rafega * 9, 0, 0)); const p = bruna.pos, fx = Math.sin(bruna.rumb), fz = Math.cos(bruna.rumb); llum.intensity = damp(llum.intensity, TEMPS[e.fase].llum * (e.llum ? 1 : 0.18), 3, dt); llum.position.set(p.x + fx * 0.25, p.y + 1.62, p.z + fz * 0.25); llum.target.position.set(p.x + fx * 6, p.y + 0.4, p.z + fz * 6);
   accio = accions.filter(potTocar).sort((x, w) => (x.id.startsWith('dip') ? 1 : 0) - (w.id.startsWith('dip') ? 1 : 0) || aPla(x.on, p) - aPla(w.on, p))[0] ?? null; el('accio').classList.toggle('hi', !!accio && !e.negre && veus.totCallat); if (accio) el('accio').innerHTML = `<kbd>E</kbd> ${T.accions[accio.nom]}`;
   const s = e.t - senti.t, o = e.fase === 'tempesta' && s < 0.9 ? Math.sin(Math.min(1, s / 0.9) * Math.PI) * (0.45 + 0.55 * senti.f) : 0; hOida.classList.toggle('hi', o > 0); hOida.style.opacity = String(o); hOida.style.transform = `rotate(${senti.a}rad)`; vel.style.opacity = String(rafega * 0.9);
