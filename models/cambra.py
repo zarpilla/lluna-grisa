@@ -222,7 +222,6 @@ def hangar():
     rev((2.6, .44, .3), [(.055, 0), (.065, .06), (.055, .12)], 'verd', on, 'y', 20, False, False)
     valvula(T(0, 1.25, 2.1) @ R(math.pi / 2, 'y'), .2, on)
     en(T(0, 0, Zz) @ R(math.pi, 'y')); escotilla(-2.75, .95, .86, 1.36, on); en(None)
-    en(T(0, 0, 0) @ R(math.pi / 2, 'y')); marc_placa(-2.1, 1.62, .5, .14, on); en(None)
     conducte([(0, 2.02, .09), (1.02, 2.02, .09), (1.02, H, .09)], on, .03); conducte([(0, 1.93, .085), (1.1, 1.93, .085), (1.1, H, .085)], on, .018, 'coure')      # (més enllà, a tocar de la càmera)
     conducte([(.09, 2.02, 0), (.09, 2.02, Zz)], on, .03)
     for x in (.45, .9): caixa((x, 1.98, .075), (.03, .2, .03), 'galva', on)

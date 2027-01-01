@@ -48,6 +48,7 @@
   "retols.llac.previst",
   "retols.boia",
   "retols.terminal.targeta",
+  "retols.terminal.full",
   "models.trasllat",
   "models.obligatori",
   "models.perQuanTorneu",
