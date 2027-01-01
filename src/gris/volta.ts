@@ -89,7 +89,7 @@ export class Volta {
   constructor(escena: THREE.Object3D, private g: Guio, private vol: ProvaVol, private barca: Barca, private l: Lloc, private veus: Veus, private so: So, tros: string | null, private desa = false, private congost: Congost | null = null) {
     vol.noms = [T.vol.revisada, T.vol.esquerda]; vol.guarda.onCop = () => this.cop();
     escena.add(this.manega.grup); this.faAmaga(escena);
-    { const m = new THREE.MeshStandardNodeMaterial({ color: '#a08a5c', roughness: 0.95 }); for (let i = 0; i < 4; i++) { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 1, 7), m); c.castShadow = true; c.visible = false; escena.add(c); this.cordes.push(c); } } barca.posa('aigua', BARCA_BOIA.clone(), GIR_BARCA_BOIA);
+    { const m = new THREE.MeshStandardNodeMaterial({ color: '#a08a5c', roughness: 0.95 }); for (let i = 0; i < 4; i++) { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 1, 7), m); c.castShadow = true; c.visible = false; escena.add(c); this.cordes.push(c); } } barca.posa('aigua', BARCA_BOIA.clone(), GIR_BARCA_BOIA); vol.guarda.aigua = N;
     // la Llavor, enfonsada a la plaça, amb la cua amunt
     const nau = l.nau.obj; nau.visible = true; nau.parent!.updateWorldMatrix(true, false); nau.position.copy(nau.parent!.worldToLocal(V(POBLE.x + 14, N - 2.1, POBLE.z + 2))); nau.rotation.x += 0.45;
     const G = vol.guarda;
@@ -169,12 +169,14 @@ export class Volta {
     });
   }
 
+  /** (2027) Mentre en parlen i fins que l'agafen, la càmera mira la barca: la boia i la guarda la tapaven. */
+  miraBarca = false;
   private async beu() {
     this.fase = 'beu'; this.vol.guarda.fixa = DOC.clone(); await espera(1.1); this.so.cop(300, 0.3, 0.4); await this.g.p3!.avis('n-k-recollida'); this.so.to(60, 75, 4, 0.2);
-    await this.veus.diu('vo-b1', 'vo-b2', 'vo-b3', 'vo-b4'); this.fase = 'agafa';
+    this.miraBarca = true; await this.veus.diu('vo-b1', 'vo-b2', 'vo-b3', 'vo-b4'); this.fase = 'agafa';
   }
   private agafa() {
-    this.fase = 'porta'; this.vol.avanca(); const G = this.vol.guarda; G.fixa = null; G.sobra = SOBRA; this.lliureT = this.t + 9;
+    this.fase = 'porta'; this.miraBarca = false; this.vol.avanca(); const G = this.vol.guarda; G.fixa = null; G.sobra = SOBRA; this.lliureT = this.t + 9;
     this.mou = { de: this.barca.pos.clone(), r0: this.barcaR, t: -0.3 }; void espera(1).then(() => { this.so.cop(220, 0.4, 0.5); void this.veus.diu('vo-b5', 'vo-f0'); });      /* (1882: quan la mànega hi arriba) */ if (this.desa) desaVol('porta');
   }
   private async deixa() {
@@ -290,6 +292,7 @@ export class Volta {
   camera(c: THREE.PerspectiveCamera): void {
     if (this.epileg) { const d = LLIT.clone().sub(RAIG).setY(0).normalize(); c.position.copy(LLIT).addScaledVector(d, 9).add(V(0, 3.2, 0)); c.lookAt(LLIT.clone().add(V(0, 1.6, 0))); return; }
     if (this.fase === 'fi') c.lookAt(this.vol.guarda.pos);
+    if (this.miraBarca) { const d = DOC_DIR, c_ = V(d.z, 0, -d.x); c.position.copy(BARCA_BOIA).addScaledVector(d, -5.2).addScaledVector(c_, 4.6).add(V(0, 2.9, 0)); c.lookAt(BOIA.clone().addScaledVector(d, -0.6).add(V(0, 1.1, 0))); }
     // deixar La Puntual: de costat i una mica alt, la teulada, la barca que baixa i la guarda a sobre (1520)
     if (this.fase === 'deixa') { const d = LLIT.clone().sub(RAIG).setY(0).normalize(); c.position.copy(LLIT).addScaledVector(d, 13).add(V(0, 5, 0)); c.lookAt(LLIT.clone().add(V(0, 3, 0))); }
   }

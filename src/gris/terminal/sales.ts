@@ -236,6 +236,19 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
   // la Guarda 3: el precinte vermell, a la porta de l'escotilla. La porta (el node «escotilla» del model) s'obre amb obreEscotilla.
   const xi = MOLLS[MOLL_IRI], PE = PORTA_ESC(xi);
   solta(xi + 3.8, xi + 5.05, 0, 1.9, 11.32, 11.55, FERRO).mesh.visible = false;      // (1696) el quadre, amb el seu pal
+  // (1977, 2022) la capsa del rètol, a les dues parts: el text el pinta cadascuna
+  { const o = peca(scene, new THREE.BoxGeometry(1.16, 0.78, 0.05), '#4b5257', V(xi + 4.42, 1.5, 11.5)); o.castShadow = true; for (const y of [-0.2, 0.2]) peca(scene, new THREE.BoxGeometry(0.9, 0.05, 0.03), '#32383c', V(xi + 4.42, 1.5 + y, 11.465)); }
+  // (2022) per sota de la passarel·la no s'hi passa dreta: el cap en travessava el pis
+  MOLLS.forEach((x, i) => { if (i !== 3) solta(x - 1.3, x + 1.5, 1.25, PIS - 0.08, PAS0 + 0.05, PAS1 - 0.1, FERRO).mesh.visible = false; });
+  // (2025) la passera de dalt: una escala de mà al costat de la porta d'emergència, i el replà que passa per sobre fins a una porta petita
+  { const Y = 3.3, x = 92.13, zE = 2.55, A = 1.15, G_ = '#5c6167', C_ = '#c9a43a', c = (w: number, h: number, d: number, px: number, py: number, pz: number, col: string) => peca(scene, new THREE.BoxGeometry(w, h, d), col, V(px, py, pz)), tub = (l: number, p: THREE.Vector3, eix: 'x' | 'y' | 'z', r = 0.022, col = C_) => peca(scene, new THREE.CylinderGeometry(r, r, l, 10).rotateZ(eix === 'x' ? Math.PI / 2 : 0).rotateX(eix === 'z' ? Math.PI / 2 : 0), col, p);
+    for (const s_ of [-1, 1]) { tub(Y + 1.0, V(x + 0.2, (Y + 1.0) / 2, zE + s_ * 0.24), 'y'); for (const y of [0.5, 2.6]) tub(0.2, V(x + 0.1, y, zE + s_ * 0.24), 'x', 0.016); }
+    for (let y = 0.3; y < Y + 0.02; y += 0.3) tub(0.48, V(x + 0.2, y, zE), 'z', 0.016);
+    for (let z = zE + 0.38; z < 6.0; z += 0.12) c(A, 0.035, 0.05, x + A / 2, Y, z, G_);      // (el pis, de travessers: s'hi veu a través)
+    for (const px of [x + 0.03, x + A - 0.03]) c(0.06, 0.12, 6.0 - zE - 0.3, px, Y - 0.03, (zE + 0.3 + 6.0) / 2, G_);
+    for (const z of [zE + 0.4, 4.4, 5.95]) { c(A, 0.07, 0.07, x + A / 2, Y - 0.12, z, G_); const t = tub(1.35, V(x + A * 0.42, Y - 0.52, z), 'y', 0.025, G_); t.rotation.z = -0.86; tub(1.0, V(x + A - 0.04, Y + 0.5, z), 'y'); }
+    for (const h of [0.5, 1.0]) { tub(6.0 - zE - 0.4, V(x + A - 0.04, Y + h, (zE + 0.4 + 5.95) / 2), 'z'); tub(A - 0.06, V(x + A / 2, Y + h, 5.95), 'x'); }
+    c(0.06, 1.95, 0.95, x + 0.03, Y + 1.0, 4.9, '#3b4044'); c(0.05, 1.8, 0.8, x + 0.06, Y + 0.95, 4.9, '#5f7d8c'); tub(0.16, V(x + 0.12, Y + 0.95, 5.2), 'y', 0.014, '#c9ccc8'); solta(x, x + 0.3, 0, 2, zE - 0.3, zE + 0.3, FERRO).mesh.visible = false; }
   const precinte = peca(scene, new THREE.BoxGeometry(0.62, 0.16, 0.05), TOCA, PE.clone().add(V(0, -0.12, 0.09))); precinte.rotation.x = -0.16;
   const retolPrecinte = placa(scene, T.retols.terminal.precintat, V(xi, PIS + 0.78, PAS1 + 0.03), 1.6, 0.26, { fons: TOCA, tinta: '#f2efe4' }); const ESCOTILLA = V(xi, 2.85, 10.0);
   /** Obre (1) o tanca (0) la porta de l'escotilla de la Guarda 3: gira a la frontissa, cap enfora. */

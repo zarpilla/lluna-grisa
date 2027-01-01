@@ -538,7 +538,7 @@ async function main() {
     // ---- La càmera ----
     let gira = false;
     if (recula && (guio.vista || dins)) recula = null;
-    if (volta?.fase === 'fi' || volta?.fase === 'deixa') volta.camera(camera); else if (vol) vol.camera(camera, yaw, pitch, dt);
+    if (volta?.fase === 'fi' || volta?.fase === 'deixa' || volta?.miraBarca) volta.camera(camera); else if (vol) vol.camera(camera, yaw, pitch, dt);
     else if (guio.finalT >= 0) {
       // el final: primer el raig (que s'encén) i després la presa, acostant-s'hi amb l'objectiu mentre baixa l'aigua
       const t = guio.finalT, s = THREE.MathUtils.smoothstep(t, 0, 3), baixa = THREE.MathUtils.smoothstep(t, 9, 13), zoom = THREE.MathUtils.smoothstep(t, 10, 17);

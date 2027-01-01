@@ -30,7 +30,7 @@ const TERRA = 4, SOSTRE = 110, PARET = 7, PUJA = 15;
 export interface Comandament { endavant: number; costat: number; amunt: number; fons: boolean }
 /** Per on es pot volar en un lloc estret (vall.ts, corredor): quant falta fins a la vora, cap on és enfora i el sostre. On no n'hi ha, null. */
 export type Corredor = (x: number, z: number) => { d: number; nx: number; nz: number; sostre: number; paret: number; px: number; pz: number } | null;
-export type Avis = 'terra' | 'sostre' | 'paret' | 'limit';
+export type Avis = 'terra' | 'aigua' | 'sostre' | 'paret' | 'limit';
 export interface TextosVol { ajuda: string; avisos: Record<Avis, string>; estabilitzador: string; senseEst: string; balisa: string; enrere: string; fi: string; salts: string[]; velocitat: string; alcada: string; torna: string }
 
 export class GuardaVol {
@@ -47,6 +47,8 @@ export class GuardaVol {
   /** (1688) Sense l'estabilitzador, a la gola del congost: es pilota a mà, a poc a poc, el vent l'empeny i topa amb les parets (`cops`). */
   ma = false; cops = 0; onCop: (() => void) | null = null; private copT = 0;
   private model = new THREE.Group(); private motors: Motors | null = null;
+  /** (2027) L'alçada de l'aigua, si n'hi ha: a sobre, l'avís no diu «terra». */
+  aigua = -Infinity; get damuntAigua(): boolean { return this.superficie(this.pos.x, this.pos.z) <= this.aigua + 0.3; }
   private gir = 0; private cap = 0; private balanc = 0; private empenta = 0; private t = 0; private abans: Avis | null = null; private terraAbans = 0; private estret = false; private sura = 0;
 
   constructor(private mon: RAPIER.World, private superficie: (x: number, z: number) => number, private limit: (x: number, z: number) => number, private corredor: Corredor = () => null) {
@@ -248,7 +250,7 @@ export class ProvaVol {
     // compta si hi passa a través, o per sobre si l'estabilitzador no la deixa baixar tant
     if (ara && !this.ruta[this.seguent].atura && Math.hypot(ara.position.x - g.pos.x, ara.position.z - g.pos.z) < (this.ruta[this.seguent].llarg ? 30 : 14) && g.pos.y - ara.position.y > -14 && g.pos.y - ara.position.y < 24) { this.seguent++; this.so.to(660, 990, 0.3, 0.16); if (this.seguent === this.anelles.length) { this.fet = this.t; this.so.to(520, 1320, 0.9, 0.18); } }
     // l'avís de l'estabilitzador: es queda una estona a la pantalla, amb un xiulet quan comença
-    if (g.avis) { if (g.avis !== this.avisAra) { this.avisEl.textContent = this.T.avisos[g.avis]; if (this.avisT <= 0) this.so.to(880, 660, 0.22, 0.12); } this.avisAra = g.avis; this.avisT = 1.6; }
+    if (g.avis) { if (g.avis !== this.avisAra) { this.avisEl.textContent = this.T.avisos[g.avis === 'terra' && g.damuntAigua ? 'aigua' : g.avis]; if (this.avisT <= 0) this.so.to(880, 660, 0.22, 0.12); } this.avisAra = g.avis; this.avisT = 1.6; }
     this.avisT -= dt; if (this.avisT <= 0) this.avisAra = null; this.avisEl.classList.toggle('hi', this.avisT > 0);
     if (c.endavant || c.costat || c.amunt) this.ajudaFins = Math.min(this.ajudaFins, this.t + 12); this.ajudaEl.classList.toggle('hi', this.t < this.ajudaFins);
     const alt = g.pos.y - SOTA - this.superficie(g.pos.x, g.pos.z);

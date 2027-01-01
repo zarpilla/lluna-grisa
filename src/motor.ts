@@ -61,7 +61,10 @@ export async function creaRenderer(avisos?: AvisosGrafica): Promise<{ renderer: 
   if (avisos) Object.assign(AVISOS, avisos);
   const renderer = new THREE.WebGPURenderer({ antialias: true, forceWebGL: Q.has('webgl'), powerPreference: PREFS[INTENT] });
   // amb el menú de pausa obert, el bucle de la part no fa cap fotograma (gris/temps.ts)
-  const bucle = renderer.setAnimationLoop.bind(renderer); renderer.setAnimationLoop = (f) => bucle(f && ((...a: Parameters<typeof f>) => { if (toca()) f(...a); }));
+  // (2026) si la finestra ha canviat de mida mentre es carregava, la part encara no escoltava `resize`: l'avís es torna a donar al primer fotograma
+  let w = innerWidth, h = innerHeight, mesurat = false; addEventListener('resize', () => { if (mesurat) { w = innerWidth; h = innerHeight; } });
+  const mida = () => { if (!mesurat) { mesurat = true; if (w !== innerWidth || h !== innerHeight) { w = innerWidth; h = innerHeight; dispatchEvent(new Event('resize')); } } };
+  const bucle = renderer.setAnimationLoop.bind(renderer); renderer.setAnimationLoop = (f) => bucle(f && ((...a: Parameters<typeof f>) => { mida(); if (toca()) f(...a); }));
   let vigila = true;
   // en sortir de la pàgina (cada canvi de part recarrega), allibera la gràfica: si el navegador la desa sencera per tornar-hi (bfcache),
   // no s'hi queden les textures ni el context; i si s'hi torna, es recarrega (1482)

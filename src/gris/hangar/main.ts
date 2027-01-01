@@ -108,7 +108,6 @@ aiguaC.rotation.x = -Math.PI / 2; aiguaC.position.set((C0 + C1) / 2, 0.15, CF / 
 
 // ---- Al moll 4: el quadre del moll, al pal del peu de l'escala de la passarel·la (es repinta) ----
 const xi = MOLLS[MOLL_IRI]; let plaquaQ: THREE.Mesh | null = null;
-{ const o = peca(scene, new THREE.BoxGeometry(1.16, 0.78, 0.05), '#4b5257', V(xi + 4.42, 1.5, 11.5)); o.castShadow = true; for (const y of [-0.2, 0.2]) peca(scene, new THREE.BoxGeometry(0.9, 0.05, 0.03), '#32383c', V(xi + 4.42, 1.5 + y, 11.465)); }      // (1977) la capsa del rètol: per darrere no hi havia res
 function pintaQ(t: string): void { if (plaquaQ) scene.remove(plaquaQ); plaquaQ = placa(scene, t, V(xi + 4.42, 1.5, 11.53), 1.1, 0.72, { fons: '#20262a', tinta: '#d8e6c8' }); }
 const QUADRE = V(xi + 4.42, 1.1, 12.2);
 // el rètol del costat del quadre (terminal/sales.ts): la resposta del paper, a la vista des del primer dia
@@ -164,7 +163,7 @@ async function canvi(q: Qui): Promise<void> {
 // (1622) els recordatoris (recordatori.ts): si fa estona que no avança i és lluny del que diu la Q, qui es controla es recorda el pla
 const ON_PISTA: Partial<Record<keyof typeof T.pistes, () => THREE.Vector3>> = {
   'ha-quadre': () => QUADRE, 'ha-buida': () => QUADRE, 'ha-tornaq': () => QUADRE, 'ha-embus': () => REIXA, 'ha-bomba': () => BOMBA, 'ha-comporta': () => s.comportes[MOLL_IRI].roda.position, 'ha-purga': () => PURGA,
-  'ha-precinte': () => s.ESCOTILLA, 'ha-reixa': () => REIXA, 'ha-cursa': () => s.comportes[MOLL_IRI].roda.position, 'ha-volta': () => s.LECTOR.clone().setX(92.6),
+  'ha-precinte': () => s.ESCOTILLA, 'ha-reixa': () => REIXA, 'ha-cursa': () => s.comportes[MOLL_IRI].roda.position, 'ha-volta': () => ESCALA,
   'ha-roda': () => s.comportes[MOLL_IRI].roda.position, 'ha-final': () => s.ESCOTILLA, 'ha-final0': () => QUADRE, 'ha-paper': () => QUADRE, 'ha-paper0': () => QUADRE, 'ha-comporta2': () => s.comportes[MOLL_IRI].roda.position,
 };
 const recorda = Q.has('bot') ? null : new Recordatori({
@@ -209,13 +208,18 @@ async function proleg(): Promise<void> {
 }
 
 // ================= Acte 1 · Buidar =================
+/** (2022) El quadre es llegeix de cara: la Vet s'hi posa al davant, a un costat, i la càmera els mira tots dos. */
+const DAVANT_Q = V(xi + 3.35, 0.05, 12.25);
+function davantQuadre(): void { vet.teletransporta(DAVANT_Q); vet.rumb = Math.atan2(QUADRE.x - DAVANT_Q.x, 11.53 - DAVANT_Q.z); }
+function llegeixQuadre(...l: Linia[]): void { void (async () => {
+  ocupada = clavada = true; davantQuadre(); cine = { pos: V(QUADRE.x - 0.25, 1.85, QUADRE.z + 2.3), mira: V(QUADRE.x - 0.5, 1.35, 11.6), fov: 46 }; snap = true; await L(...l); cine = null; snap = true; ocupada = false; })(); }
 a('quadre', 'vet', () => 'haQuadre', QUADRE, () => true, () => {
-  if (e.fase === 'quadre') { C('ha-quadre', 'ha-quadre-v'); e.fase = 'comporta'; return; }
+  if (e.fase === 'quadre') { llegeixQuadre('ha-quadre', 'ha-quadre-v'); e.fase = 'comporta'; return; }
   if (e.fase === 'purgaV') { void purgaV(); return; }
-  if (e.fase === 'nivell') { fet.add('q3'); C('ha-quadre3', 'ha-quadre3-v'); return; }
+  if (e.fase === 'nivell') { fet.add('q3'); llegeixQuadre('ha-quadre3', 'ha-quadre3-v'); return; }
   if (e.fase === 'paper') { void motiu(); return; }
-  if (['tapa', 'cursa', 'roda', 'bomba'].includes(e.fase)) { C('ha-quadre1', 'ha-quadre1-v'); return; }      // (1878) després de la purga, la placa diu que no hi ha pressió
-  C(e.nivell > 0 ? 'ha-quadre' : e.fase === 'precinte' ? 'ha-pg5' : 'ha-quadre0');
+  if (['tapa', 'cursa', 'roda', 'bomba'].includes(e.fase)) { if (e.fase === 'cursa') C('ha-quadre1', 'ha-quadre1-v'); else llegeixQuadre('ha-quadre1', 'ha-quadre1-v'); return; }      // (1878) després de la purga, la placa diu que no hi ha pressió
+  llegeixQuadre(e.nivell > 0 ? 'ha-quadre' : e.fase === 'precinte' ? 'ha-pg5' : 'ha-quadre0');
 }, 1.5);
 a('precinte', 'vet', () => 'haPrecinte', s.ESCOTILLA, () => e.fase !== 'paper', () => {
   if (e.fase === 'precinte') { void sirena(); return; }
@@ -258,7 +262,8 @@ async function comptador(): Promise<void> {
 async function purgaDins(): Promise<void> { while (ocupada || veus.parlant) await espera(0.2); if (e.fase !== 'purgaV') return; ocupada = true; await L('ha-baixa', 'ha-pg0', 'ha-pg1', 'ha-pg2', 'ha-pg3'); ocupada = false; e.fase = 'purga'; await canvi('iri'); }
 /** (1688) A mitges, l'aigua s'atura: la reixa és embussada per una corda de banderoles de la plaça. L'Iri l'estira (mantenir E, tres cops) i es buida del tot. */
 async function embus(): Promise<void> {
-  while (ocupada || veus.parlant) await espera(0.2); if (e.qui === 'iri') return; ocupada = true; await L('ha-e1', 'ha-e1b'); await canvi('iri'); ocupada = false; await L('ha-e2');
+  while (ocupada || veus.parlant) await espera(0.2); if (e.qui === 'iri') return; ocupada = true; await L('ha-e1', 'ha-e1b'); iri.teletransporta(V(202.4, 0.05, 1.35)); iri.rumb = Math.PI / 2; await canvi('iri');      // (2024: al costat de la bomba, que no tapi la reixa)
+  ocupada = false; await L('ha-e2');
 }
 /** (1887) La corda i la reixa, mantenint la E: res no compta fins que l'Iri hi té les mans (`mans`). `posant`: el tros que ha sortit, que va a parar damunt de la bomba. */
 let estT = 0, mans: 'corda' | 'tapa' | null = null, posant = -1, posantK = 1;
@@ -308,7 +313,7 @@ a('purga', 'iri', () => 'haPurga', PURGA, () => e.fase === 'purga', () => void (
 a('reixa', 'iri', () => (e.fase === 'embus' ? 'haEstira' : e.fase === 'tapa' && !e.tapada ? 'haTapa' : 'haReixa'), REIXA, () => !e.tapada && !(e.fase === 'embus' && e.estirades >= 3), () => {
   if (e.fase === 'embus') { if (posant < 0) mans = 'corda'; } else if (e.fase !== 'tapa') C('ha-i-reixa'); else { mans = 'tapa'; un('butxaca', () => C('ha-i-banderoles')); }
 }, 1.4);
-a('bomba', 'iri', () => (e.fase === 'bomba' ? 'haBombar' : 'haBomba'), BOMBA, () => true, () => { if (e.fase === 'bomba') bombeja = true; else C('ha-i-bomba'); }, 1.4, () => (e.fase === 'bomba' ? BOMBANT : null));
+a('bomba', 'iri', () => (e.fase === 'bomba' ? 'haBombar' : 'haBomba'), BOMBA, () => e.fase !== 'tapa' && e.fase !== 'embus', () => { if (e.fase === 'bomba') bombeja = true; else C('ha-i-bomba'); }, 1.4, () => (e.fase === 'bomba' ? BOMBANT : null));
 // (1688) la bomba a mà: cada E és un cop avall i un amunt, i mantenint-la va sola, més a poc a poc. Quaranta-dos cops, i para.
 const BOMBANT = V(PAL.x, 0, 1.68), COPS = 42; let bombeja = false, copT = -1, copD = 0.8, agafaT = 0;
 const DIUEN: Record<number, Linia[]> = { 2: ['ha-b5', 'ha-b6'], 14: ['ha-b7', 'ha-b8'], 32: ['ha-b9'], 40: ['ha-b10'] };
@@ -347,9 +352,10 @@ async function tapada(): Promise<void> {
 /** Quant queda obert (m) sota la porta del pas del canal, segons `e.porta` (0–1); i si ja és massa baixa per passar-hi. */
 const OBERT = (p: number) => p < 0.85 ? 2.8 - p / 0.85 : 1.8 * (1 - (p - 0.85) / 0.15), baixa = (p: number) => p > 0.86;
 // si la porta s'ha tancat: la volta llarga, per la passera de dalt (temps, i l'aigua que puja)
-a('volta', 'vet', () => 'haVolta', s.LECTOR.clone().setX(92.6), () => e.fase === 'cursa' && baixa(e.porta) && actiu().pos.x > 92, () => void (async () => {
+const ESCALA = V(92.75, 1.2, 2.55);
+a('volta', 'vet', () => 'haVolta', ESCALA, () => e.fase === 'cursa' && baixa(e.porta) && actiu().pos.x > 92, () => void (async () => {
   ocupada = true; await L('ha-porta-t'); negre = true; await espera(1.2); e.voltes++; vet.teletransporta(V(89.2, 0.05, 5)); vet.rumb = -Math.PI / 2; snap = true; await espera(0.4); negre = false; ocupada = false;
-})(), 1.6);
+})(), 3.2);
 async function tancada(): Promise<void> {
   ocupada = true; e.fase = 'bomba'; while (gir) await espera(0.05); so.cop(180, 0.3, 0.4); await espera(0.6); if (e.tard >= 2) { await L('ha-rt1'); await espera(2.4); await L('ha-rt2'); await espera(1.8); await L('ha-rt3', 'ha-r2'); } else await L('ha-r1', 'ha-r2'); e.portaT = -1; e.porta = 0; await aBombar();
 }
@@ -464,7 +470,7 @@ async function paper(): Promise<void> {
 /** (1983) A Nimbus va afluixar el comptador: li'n van cobrar quatre, i no setze. */
 const QUATRE = decidit('comptador');
 async function motiu(): Promise<void> {
-  ocupada = true; so.to(880, 700, 0.4, 0.12); await espera(0.4);
+  ocupada = true; so.to(880, 700, 0.4, 0.12); await espera(0.4); davantQuadre();
   // (1541) un pla de totes dues: la Vet al quadre i l'Iri a la passarel·la
   cine = { pos: V(xi + 1.6, 2.8, 15.6), mira: V(xi + 1.9, 1.6, 11.2), fov: 64 }; snap = true;
   fet.add('motiu-q'); await L('ha-m-k'); const r = await veus.tria('ha-t-tomb', 'ha-t-gracies', 'ha-t-prova');
@@ -477,7 +483,7 @@ async function motiu(): Promise<void> {
 /** Totes dues a dins; la guarda s'enlaira. Si la dona de Lessa li va donar la targeta (part 4, 1691), és a baix, amb el paper, i és l'única que mira amunt. */
 async function surt(): Promise<void> {
   e.fase = 'surt'; negre = true; await espera(1.0);
-  portaEsc = 0; vet.teletransporta(V(201.3, 0.05, 1.7)); iri.teletransporta(V(201.6, 0.05, 2.6)); banderolaMa.visible = false; iri.casc = null; vet.rumb = Math.atan2(0.3, 0.9); iri.rumb = vet.rumb + Math.PI;
+  portaEsc = 0; vet.teletransporta(V(201.3, 0.05, 1.7)); iri.teletransporta(V(201.6, 0.05, 2.6)); banderolaMa.visible = false; iri.casc = 1; vet.rumb = Math.atan2(0.3, 0.9); iri.rumb = vet.rumb + Math.PI;
   // (1784) a dins, abans d'enlairar-se: la reixa tancada i l'aire que hi ha
   cine = null; snap = true; e.h = 0; await espera(0.4); negre = false; so.cop(160, 0.5, 0.7); await espera(0.8); await L('ha-ai1', 'ha-ai2', 'ha-ai3'); await espera(0.6); negre = true; await espera(1.0);
   const g = s.guardes[MOLL_IRI];
@@ -538,7 +544,7 @@ const CAMERES: Record<Exclude<Zona, 'hangar'>, (p: THREE.Vector3) => { pos: THRE
     if (e.fase === 'bomba') return { pos: V(200.55, 1.65, 2.55), mira: V(201.95, 0.85, 1.05), q: 0.65, fov: 62 };      // (1688) la palanca, de prop
     // (1700) a la reixa, des de la cantonada de davant: l'Iri sencera, la reixa i la bomba (abans la càmera li quedava a la motxilla); per a la purga, des de
     // l'altra banda (a la cantonada de la purga, la purga no sortia: 1522; a 203,2 la bomba li quedava a tocar, una falca blanca: 1621)
-    aReixa = e.fase === 'embus' || (e.fase !== 'purga' && p.x > (aReixa ? 202.1 : 202.6));
+    aReixa = e.fase === 'embus' ? p.x > (aReixa ? 201.9 : 202.3) : e.fase !== 'purga' && p.x > (aReixa ? 202.1 : 202.6);      // (2024: també amb la corda, que cap a la càmera en sortia)
     return aReixa ? { pos: V(200.95, 2.0, 2.96), mira: V(203.15, 0.72, 1.45), q: 0.85, fov: 60 } : { pos: V(203.75, 2.15, 0.2), mira: V(201.3, 0.6, 2.0), q: 0.25, fov: 74 };
   },
 };
@@ -553,7 +559,7 @@ function mou(dt: number): void {
   pasReixa(dt); pasRoda(dt); manyoc.visible = e.estirades < 3; manyoc.position.x = -(e.estirades * 0.05 + Math.min(1, estT / DURA_EST) * 0.1); bomba(dt);
   if (entra) {
     const cop = 0.5 + 0.5 * Math.sin(e.t * 4);                                                                // entra a cops
-    e.h = Math.min(1.25, e.h + dt * (e.tapada ? 0.025 : 0.1 * cop));
+    e.h = e.tapada ? Math.min(1.25, e.h + dt * 0.025) : Math.min(Math.max(0.34, e.h - dt * 0.2), e.h + dt * 0.1 * cop);      // (2023: fins que no la tapa, no passa dels genolls; després puja com ho diu comptant)
     if (e.fase === 'cursa' || e.fase === 'roda') { const n = e.h > 1.1 ? 4 : e.h > 0.75 ? 3 : e.h > 0.42 ? 2 : 1; if (n > e.compta && veus.totCallat) { e.compta++; C(('ha-n' + e.compta) as Linia); }      // (1878: un tram darrere l'altre, que si no podia començar per «quinze»)
       // (1782) si la Vet triga: el llum del casc falla, l'Iri perd el compte, i al final no contesta. No es perd res, però la trobada ho recorda
       if (e.compta >= 4 && e.tard < 3 && veus.totCallat && (e.tardT += dt) > [9, 21, 34][e.tard]) C((['ha-n5', 'ha-n6', 'ha-n7'] as const)[e.tard++]); }
@@ -584,7 +590,7 @@ function mou(dt: number): void {
   if (e.fase === 'cursa' && e.qui === 'vet' && vet.pos.x < 90 && vet.pos.x > 80) un('ombra', () => C('ha-o1', 'ha-o2', 'ha-o3'));
 }
 /** (1980) El llum del casc, quan la Vet ha trigat: primer fa pampallugues, i si triga més, apagat, amb alguna espurna. La palanca es troba pel to de la sala. */
-const pampallugues = (tard: number): number => (tard > 1 ? (Math.sin(ara * 1.7) > 0.86 && Math.sin(ara * 41) > -0.2 ? 0.55 : 0.02) : Math.sin(ara * 23) * Math.sin(ara * 7.3) > -0.05 ? 0.85 : 0.12);
+const pampallugues = (tard: number): number => (tard > 1 ? (Math.sin(ara * 1.7) > 0.975 && Math.sin(ara * 41) > 0 ? 0.25 : 0.015) : Math.sin(ara * 23) * Math.sin(ara * 7.3) > -0.05 ? 0.85 : 0.12);
 let portaY0: number | null = null;
 
 /** El final de l'hangar: sense cartell (2026-12-24), es desen els temps per a la taula del final del joc i es passa sol al vol (la targeta, negra: el vol és dins de «L'hangar»). */

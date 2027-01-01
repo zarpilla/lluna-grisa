@@ -26,6 +26,7 @@ import { IriReal } from '../iri-real';
 import { carregaPeces } from '../peces';
 import { Persona, carregaDona } from '../barri/persona';
 import { placaGuarda } from '../planols';
+import { placa } from '../presa/sales';
 import { Recordatori, grupDe } from '../recordatori';
 import { quadreTorns } from '../quadre-torns';
 import { CameraLliure } from '../camera-lliure';
@@ -91,6 +92,7 @@ let ocupada = false, negre = false, acabat = false;
 let clavada = false;
 /** La targeta de l'hangar, a la mà mentre la passa pel lector. */
 const targetaMa = (() => { const t = feTargeta(); t.scale.setScalar(0.56); return new ALaMa(scene, t, 0.04, -Math.PI / 2); })();
+placa(scene, T.retols.hangar.nivell.replace('{n}', '40'), V(MOLLS[MOLL_IRI] + 4.42, 1.5, 11.53), 1.1, 0.72, { fons: '#20262a', tinta: '#d8e6c8' });      // (2022) el quadre del moll 4, com a la part següent
 const sup = { t: -1, zona: '' as Zona | '', calma: 0 }; let ajupT = 0;
 const acabaTram = (n: Tram) => { if (e.trams[n] === undefined) { statsTram('terminal', n); e.trams[n] = e.t - e.tTram; e.tTram = e.t; } };
 const sabTot = () => e.sirena && e.aigua && e.registre;
