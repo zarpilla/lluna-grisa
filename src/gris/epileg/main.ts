@@ -119,17 +119,16 @@ async function enganxaA(ganxo: THREE.Vector3, passa: (k: number) => void, so_: n
   await anima(0.28, passa); so.cop(so_, 0.12, 0.15); await espera(0.25); await anima(0.5, (k) => { iri.tiba.w = 1 - k; });
 }
 
-/** Les decisions de tot el joc (desa.ts), per ordre de pes: la Llavor, el que va sortir de la pila, la llibreta, la llançadora que va baixar, el pintor, Aqua, i l'escola. Tres com a molt, i a part, la dona de Lessa. */
+/** Les decisions de tot el joc (desa.ts), per ordre de pes: la Llavor, el que va sortir de la pila, la llibreta, el pintor, Aqua, i l'escola. Tres com a molt, i a part, la llançadora que va baixar i la dona de Lessa. */
 function recull(): Linia[][] {
   const r: Linia[][] = [], d = (x: Parameters<typeof decidit>[0]) => decidit(x) || Q.getAll('decisio').includes(x);
   r.push([d('coixa') ? 'ep-d-coixa' : 'ep-d-bona']);
   if (COSA) r.push(['ep-d-cosa', 'ep-d-cosa2']);      // (2026-12-24) el que la Vet va agafar de la pila de Cabal
   if (d('llibreta')) r.push(['ep-d-llibreta', 'ep-d-llibreta2']);
-  if (d('desvia')) r.push(['ep-d-desvia', 'ep-d-desvia2']);      // (1620) la llançadora que va baixar
   if (d('pintor-si')) r.push(['ep-d-pintor-si']); else if (d('pintor-no')) r.push(['ep-d-pintor-no']);      // (2026-12-24) el que pinta la closca de Nimbus
   if (d('aqua-aturada')) r.push(['ep-d-aqua']);
   if (d('horts')) r.push([d('planta') ? 'ep-d-horts' : 'ep-d-horts0']); else if (d('carrer')) r.push(['ep-d-carrer']);
-  const tres = r.slice(0, 3);
+  const tres = r.slice(0, 3); tres.push(['ep-d-desvia', 'ep-d-desvia2']);      // (1979) la llançadora que va baixar: ja no és una decisió, i es diu sempre, a part de les tres
   if (ombraVista() || Q.has('ombra')) tres.push(d('llibreta') ? ['ep-d-ombra', 'ep-d-ombra2'] : ['ep-d-ombra']);      // (1776) al barri hi passa tothom: no és una decisió, i es diu sempre, a part de les tres
   return tres;
 }

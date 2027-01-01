@@ -210,7 +210,7 @@ const DECISIO = (d: Parameters<typeof decidit>[0]): boolean => decidit(d) || Q.g
 async function primeraRadio(): Promise<void> {
   ocupada = clavada = true; await veus.diu('te-lavabo'); await espera(0.4);
   bruna.teletransporta(V(26, 0.05, 1.9)); bruna.rumb = Math.PI;
-  await plans('te-r1', 'te-r2', 'te-r3', 'te-r4', 'te-r5', 'te-r5b', ...(DECISIO('desvia') ? ['te-r6b', 'te-r7', 'te-r8b'] as const : ['te-r6', 'te-r7', 'te-r8'] as const), 'te-r9'); await espera(0.4);
+  await plans('te-r1', 'te-r2', 'te-r3', 'te-r4', 'te-r5', 'te-r5b', 'te-r6', 'te-r7', 'te-r8', 'te-r9'); await espera(0.4);
   await plans('te-r10', 'te-r10b', 'te-r11', 'te-r12', 'te-r13', 'te-poble-v', 'te-poble-i', 'te-poble-v2', 'te-poble-i2', 'te-r14', 'te-r15'); cine = null; saltaCam = true; llumI.intensity = vermella.intensity = 0; ambient.intensity = 0.85; e.radio = true; e.fase = 'escolta'; ocupada = false;
 }
 /** Als racons: la Vet pregunta i l'Iri diu el que ha sentit des de l'última vegada (o el que li passa pel cap). */

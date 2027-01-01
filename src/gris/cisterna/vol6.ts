@@ -1,13 +1,13 @@
 /**
- * (1979) El vol de Nimbus a Cabal, pilotat des de la cabina de la 6: la baixada, de molt amunt, amb tota la lluna al davant, fins a ficar-se dins dels
- * núvols, i la vall negada, on es tria volant si es baixa a buscar l'Iri. De moment, només amb ?vol. El que es veu a fora es pinta a part i es posa al
- * darrere dels vidres: primer l'Espai del pròleg (../proleg/espai.ts), i a sota dels núvols, la vall (vall6.ts).
+ * (1979) El vol de Nimbus a Cabal, pilotat des de la cabina de la 6: la sortida de l'hangar, la baixada, de molt amunt, amb tota la lluna al davant, fins a ficar-se dins dels
+ * núvols, i la vall negada, on la Vet baixa a buscar l'Iri contra el pilot automàtic. De moment, només amb ?vol. El que es veu a fora es pinta a part i es posa al
+ * darrere dels vidres: primer l'hangar d'aquesta mateixa part, per la porta i després, l'Espai del pròleg (../proleg/espai.ts), i a sota dels núvols, la vall (vall6.ts).
  *
  * No és la Llavor: pesa, i no s'hi pot fallar res. El pilot automàtic té el seu camí i sempre hi torna; el que fa el jugador és apartar-l'en, i el volant
  * es mou tant pel que fa l'un com pel que fa l'altre. Si no es toca res, hi va sola i triga el mateix.
  */
 import * as THREE from 'three/webgpu';
-import { attribute, cameraProjectionMatrix, cameraViewMatrix, dot, exp, float, mix, mx_noise_float, positionLocal, screenUV, smoothstep, texture, time, uniform, uv, varying, vec2, vec3, vec4 } from 'three/tsl';
+import { attribute, cameraProjectionMatrix, cameraViewMatrix, dot, exp, float, mix, mx_noise_float, normalWorldGeometry, positionLocal, screenUV, smoothstep, texture, time, uniform, uv, varying, vec2, vec3, vec4 } from 'three/tsl';
 import { Espai, RADI, SOL } from '../proleg/espai';
 import { opcions } from '../opcions';
 import { enPausa } from '../temps';
@@ -24,20 +24,34 @@ const DE = 590, FINS = 58, AZ = 0.708;
 const ALT = (d: number) => 30 + 520 * Math.max(0, (d - FINS) / (DE - FINS)) ** 1.35, COSTAT = (d: number) => -26 + 44 * Math.sin(clamp((d - 90) / (DE - 90), 0, 1) * Math.PI);
 /** De creuer, empenyent i estirant (unitats per segon). */
 const VEL = 14.5, RAPID = 20, LENT = 11.5;
-/** A la vall, en metres per segon; quants segons s'ha d'aguantar el morro avall per baixar a buscar-la; i a quina alçada de l'aigua s'hi arriba. */
-const VEL_V = 25, RAPID_V = 30, LENT_V = 20, AGUANTA = 2.2, ARRAN = 9.5;
-/** Si hi baixa: on frena, on ja va a poc a poc per davant de l'escola (metres de camí; l'escola és cap al 842), i a quina velocitat. On l'Iri s'amaga, si la nau ha baixat i si passa per dalt. */
-const FRENA = 735, POC = 790, VEL_P = 6, AMAGA = 826, AMAGA_DALT = 780;
+/** A la vall, en metres per segon; quants segons s'ha d'aguantar el morro avall per baixar a buscar l'Iri; on ho fa la Vet sola, si no ho fa qui juga (metres de camí); i a quina alçada de l'aigua s'hi arriba. */
+const VEL_V = 25, RAPID_V = 30, LENT_V = 20, AGUANTA = 2.2, SOLA = 520, ARRAN = 9.5;
+/** On frena, on ja va a poc a poc per davant de l'escola (metres de camí; l'escola és cap al 842), i a quina velocitat. I on l'Iri s'amaga. */
+const FRENA = 735, POC = 790, VEL_P = 6, AMAGA = 826;
+
+/** La sortida de l'hangar (metres de sales.ts; la porta, a x = PORTA.x): d'on s'aixeca la 6, on fa la volta, i l'alçada de l'ull i la que puja. El morro comença cap al fons (−x)
+ *  i acaba cap a la porta (+x). Els temps, en segons: [comença, acaba]. */
+const LLOC6 = [165.5, 3.4], VOLTA = [159.6, 11.6], PORTA = { x: 170.82, z: [5.55, 17.45], y: [0.2, 7] }, ULL = 2.2, PUJA = 2.2;
+const T_PUJA = [2.2, 5.4], T_LLISCA = [4.2, 10.2], T_GIRA = [4.8, 11.8], T_PORTA = [8.4, 13.8], T_SURT = 12.2, VEL_H = 3.6;
+/** Mirant cap a la porta (+x), dret. */
+const CAP_PORTA = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -Math.PI / 2);
+/** L'hangar, per a qui el pinta des de fora (main.ts): l'escena, la porta, i què s'hi ha de tocar abans i després de pintar-lo des de la 6. */
+export interface Hangar6 { scene: THREE.Scene; porta: THREE.Object3D; abans: () => void; despres: () => void }
 
 export class Vol6 {
+  /** L'hangar d'on surt (es posa abans de `carrega`). */ hangar!: Hangar6;
+  /** Encara és a dins de l'hangar. */ alHangar = false;
+  onPorta: (oberta: boolean) => void = () => {};
+  private tH = 0; private avanc = 0; private aixeca = 0; private forat!: THREE.Mesh; private fora = new THREE.RenderTarget(4, 4, { type: THREE.HalfFloatType }); private camH = new THREE.PerspectiveCamera(55, 1, 0.1, 120); private z0 = 0;
+  /** De l'orientació de l'hangar a la de l'espai: la porta mira cap on baixa la nau. */ private aFora = new THREE.Quaternion();
   /** Es vola: el que hi ha als vidres és l'espai, i no la imatge. */ viu = false;
   /** La boira que hi ha d'haver davant dels vidres (0–1): la segueix a poc a poc. */ boira = 0;
   /** El que fa el jugador (−1 a 1): dreta, i estirar. */ readonly palanca = { x: 0, y: 0 };
   onSotrac: (k: number) => void = () => {};
   /** Sobre la vall: `fet`, els metres de camí. */ aVall = false; fet = 0;
-  /** La tria (1620), que es fa volant: mentre és `oberta`, aguantar el morro avall omple `k`; plena, és `feta`, i la nau baixa fins a frec de les teulades. `armada`: ha
-   *  deixat anar el volant un cop des que s'ha obert, que qui venia empenyent no triï sense voler. */
-  readonly tria = { oberta: false, armada: false, k: 0, feta: false, baixa: false };
+  /** La baixada a buscar l'Iri: mentre és `oberta`, aguantar el morro avall omple `k`, i el pilot automàtic s'hi resisteix; plena, és `feta`, i la nau baixa (`baixa`) fins
+   *  a frec de les teulades. Si ningú no empeny, a partir de SOLA ho fa la Vet (`sola`). */
+  readonly baixada = { oberta: false, sola: false, k: 0, feta: false, baixa: false };
   d = DE; gas = 0.3; tremolor = 0;
   private c = 0; private h = 0; private terra = RADI; private rumb = 0; private vR = 0; private tomb = 0; private puja = 0; private vel = VEL; private volant = 0; private t = 0; private seguent = 3; private cop = V(); private vCop = V(); private pintat = 0;
   private rt = new THREE.RenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 }); private espai = new Espai(); private vall = new Vall6(); private guany = uniform(1); private alt = 0; private pes = uniform(0); private kBoira = uniform(0); private dreta = uniform(V()); private amunt = uniform(V()); private endavant = uniform(V()); private pressa = uniform(0);
@@ -50,9 +64,18 @@ export class Vol6 {
   }
 
   async carrega(cabina: THREE.Object3D | undefined): Promise<void> {
-    await Promise.all([this.espai.carrega(), this.vall.carrega(this.renderer)]); this.espai.scene.add(this.nuvols()); this.vidres(); if (cabina instanceof THREE.Mesh) this.separa(cabina); 
+    await Promise.all([this.espai.carrega(), this.vall.carrega(this.renderer)]); this.espai.scene.add(this.nuvols()); this.feForat(); this.vidres(); if (cabina instanceof THREE.Mesh) this.separa(cabina); 
   }
 
+  /** El forat de la porta: la paret cuita no en té, i el que s'hi veu (l'espai, pintat a part) es posa a sobre, arran de paret. */
+  private feForat(): void {
+    const { x, y, z } = PORTA, m = new THREE.MeshBasicNodeMaterial({ side: THREE.DoubleSide }); m.colorNode = vec4((texture(this.fora.texture, screenUV) as any).rgb, 1);
+    this.forat = new THREE.Mesh(new THREE.PlaneGeometry(z[1] - z[0], y[1] - y[0]).rotateY(-Math.PI / 2), m); this.forat.position.set(x, (y[0] + y[1]) / 2, (z[0] + z[1]) / 2); this.forat.visible = false; this.hangar.scene.add(this.forat);
+    // el marc, que la paret no sembli retallada: els dos muntants i la llinda, amb el gruix
+    const w = z[1] - z[0], h = y[1] - y[0], ferro = new THREE.MeshBasicNodeMaterial(); ferro.colorNode = mix(vec3(0.02, 0.023, 0.027), vec3(0.055, 0.062, 0.07), smoothstep(0.2, 0.9, normalWorldGeometry.x.negate()));
+    for (const [py, pz, a, b] of [[0, -w / 2 - 0.1, h + 0.5, 0.34], [0, w / 2 + 0.1, h + 0.5, 0.34], [h / 2 + 0.1, 0, 0.34, w]]) { const o = new THREE.Mesh(new THREE.BoxGeometry(0.16, a, b), ferro); o.position.set(-0.03, py, pz); this.forat.add(o); }
+    this.z0 = this.hangar.porta.position.z;
+  }
   /** Els vidres: la imatge de sempre o l'espai, i la boira a sobre. */
   private vidres(): void {
     const mapa = (this.s.vista6.m.material as THREE.MeshBasicNodeMaterial).map!, m = new THREE.MeshBasicNodeMaterial(), x = screenUV.x.sub(0.5).mul(2), y = screenUV.y.sub(0.5).mul(-2);
@@ -104,20 +127,44 @@ export class Vol6 {
 
   /** On és, seguint el terra: `d` fins a la vall i `c` cap a la dreta del camí (direcció, de llargada 1). */
   private lloc(d: number, c: number, o: THREE.Vector3): THREE.Vector3 { const a = d / RADI, b = c / RADI, k = Math.cos(b), q = Math.sin(b); return o.set(Math.sin(a) * Math.sin(AZ) * k + Math.cos(AZ) * q, Math.cos(a) * k, Math.sin(a) * Math.cos(AZ) * k - Math.sin(AZ) * q); }
-  comenca(): void { this.aVall = false; this.guany.value = 1; this.d = DE; this.c = COSTAT(DE); this.h = ALT(DE); this.terra = this.espai.vall.y; this.rumb = this.vR = this.tomb = this.puja = 0; this.vel = VEL; this.palanca.x = this.palanca.y = 0; this.viu = true; this.boira = 0; }
+  comenca(): void { this.aVall = this.alHangar = false; this.obert = 0; this.guany.value = 1; this.d = DE; this.c = COSTAT(DE); this.h = ALT(DE); this.terra = this.espai.vall.y; this.rumb = this.vR = this.tomb = this.puja = 0; this.vel = VEL; this.palanca.x = this.palanca.y = 0; this.viu = true; this.boira = 0; }
+  /** Engega, a dins de l'hangar. */
+  surt(): void { this.comenca(); this.alHangar = true; this.tH = this.avanc = this.aixeca = 0; this.vel = 0; this.gas = 0.05; }
+  /** La sortida: s'aixeca, llisca fins al carril, fa mitja volta, i quan la porta és oberta, enfora. Qui juga la pot fer anar una mica cap als costats, amunt i avall. Torna cap on va el volant. */
+  private volaHangar(dt: number): number {
+    const p = this.palanca, S = (a: number[]) => THREE.MathUtils.smootherstep(this.tH, a[0], a[1]), gir0 = S(T_GIRA), porta0 = this.obert; this.tH += dt; const gir = S(T_GIRA), vGir = (gir - gir0) * Math.PI / Math.max(dt, 1e-3), ll = S(T_LLISCA);
+    this.obert = suau(this.tH, T_PORTA[0], T_PORTA[1]); if (!porta0 && this.obert) this.onPorta(false); else if (porta0 < 1 && this.obert === 1) { this.onPorta(true); this.sotrac(0.25); }
+    const lliure = suau(this.tH, T_PUJA[1], T_LLISCA[1]); this.vR = damp(this.vR, p.x * 0.10 * lliure - this.rumb * 0.9, 1.5, dt); this.rumb = clamp(this.rumb + this.vR * dt, -0.14, 0.14);
+    this.vel = this.tH > T_SURT ? damp(this.vel, VEL_H * (1 - p.y * 0.4), 0.55, dt) : 0; this.avanc += this.vel * dt; this.c = clamp(this.c + (p.x * 0.5 * lliure - this.c * 0.25) * dt, -1.6, 1.6);
+    const amunt = S(T_PUJA), abans = this.aixeca; this.aixeca = PUJA * amunt + p.y * 0.5 * lliure + soroll(this.t * 0.5, 41) * 0.05 * amunt; this.puja = damp(this.puja, clamp((this.aixeca - abans) / Math.max(dt, 1e-3) * 0.03, -0.05, 0.05) - 0.05 * suau(this.vel, 0, 2) + p.y * 0.03 * lliure, 1.8, dt);
+    this.gas = damp(this.gas, this.tH < 0.8 ? 0.08 : 0.34 + 0.3 * amunt * (1 - ll) + 0.05 * this.vel, 1.2, dt); this.tremolor = damp(this.tremolor, this.tH < 0.8 ? 0.1 : 0.42 - 0.22 * ll, 2, dt); this.seguent = 2;
+    // on és l'ull, a l'hangar (al llindar ja va recta, que és com comença el vol); i l'espai, des d'on hi començarà el vol, amb la mateixa orientació
+    const x = lerp(LLOC6[0], VOLTA[0], ll) + this.avanc, z = lerp(LLOC6[1], VOLTA[1], ll) + this.c; this.camH.position.set(x, ULL + this.aixeca, z);
+    const e = this.espai, u = this.lloc(this.d, 0, V()); e.camera.position.copy(u).multiplyScalar(Math.max(this.terra + this.h, e.terra(u) + 9)); this.orienta(u, 0); this.aFora.copy(this.nas);
+    this.nas.multiply(this.Q.setFromEuler(this.E.set(this.puja, (gir - 1) * Math.PI - this.rumb * (1 - suau(x, 164, 170)), this.tomb)));
+    if (x > PORTA.x - 0.12) { this.alHangar = false; this.rumb = this.vR = 0; this.c = COSTAT(DE); this.vel = VEL * 0.3; this.forat.visible = false; this.hangar.porta.position.z = this.z0; this.fora.setSize(4, 4); }
+    return clamp(p.x * 0.8 * lliure - vGir * 1.1, -1, 1);
+  }
+  private obert = 0;
+  /** L'orientació de la nau a l'espai: recta avall pel camí, amb el caire de la lluna al mig del vidre. */
+  private orienta(u: THREE.Vector3, rumb: number): void {
+    const f = V(-Math.cos(this.d / RADI) * Math.sin(AZ), Math.sin(this.d / RADI), -Math.cos(this.d / RADI) * Math.cos(AZ)).applyAxisAngle(u, -rumb), x = f.clone().cross(u).normalize(), r = this.espai.camera.position.length(), baixa = Math.acos(clamp(RADI / Math.max(RADI, r), -1, 1));
+    this.nas.setFromRotationMatrix(this.M.makeBasis(x, u, f.negate())).multiply(this.Q.setFromEuler(this.E.set(-baixa * 0.97 - 0.03, 0, 0)));
+  }
   /** De dins del blanc, a sobre de la vall. */
-  entraVall(): void { this.vall.reinicia(); this.cara = 0; this.aVall = this.viu = true; this.fet = 0; this.c = this.alt = this.rumb = this.vR = this.puja = 0; this.vel = VEL_V; this.guany.value = 1.43; this.boira = 0; Object.assign(this.tria, { oberta: false, armada: false, k: 0, feta: false, baixa: false }); }      // (1,43: l'exposició de la vall, main.ts)
+  entraVall(): void { this.vall.reinicia(); this.cara = 0; this.aVall = this.viu = true; this.fet = 0; this.c = this.alt = this.rumb = this.vR = this.puja = 0; this.vel = VEL_V; this.guany.value = 1.43; this.boira = 0; Object.assign(this.baixada, { oberta: false, sola: false, k: 0, feta: false, baixa: false }); }      // (1,43: l'exposició de la vall, main.ts)
   /** Ja és dins del blanc. */
   get dins(): boolean { return this.d <= FINS; }
   sotrac(k: number): void { const r = () => Math.random() * 2 - 1; this.vCop.add(V(r() * 0.5, (Math.random() < 0.5 ? -1 : 1) * (0.5 + Math.random() * 0.4), r() * 0.8).multiplyScalar(k)); this.vR += r() * 0.05 * k; this.onSotrac(k); }
 
   /** Cada fotograma, amb la càmera del joc ja posada: vola, mou la cabina i pinta el que hi ha a fora. */
   pas(dt: number, camera: THREE.PerspectiveCamera): void {
-    this.t += dt; const p = this.palanca, T = this.tecles, te = (...c: string[]) => (c.some((x) => T.has(x)) ? 1 : 0), lat = te('KeyD', 'ArrowRight') - te('KeyA', 'ArrowLeft'), cap = te('KeyS', 'ArrowDown') - te('KeyW', 'ArrowUp');
-    p.x = damp(p.x, lat, lat ? 2.6 : 1.1, dt); p.y = damp(p.y, cap, cap ? 2.6 : this.tria.oberta ? 0.35 : 1.0, dt);      // (amb el ratolí, a la tria, el volant es queda més estona on és)
+    this.t += dt; const p = this.palanca, T = this.tecles, te = (...c: string[]) => (c.some((x) => T.has(x)) ? 1 : 0), lat = te('KeyD', 'ArrowRight') - te('KeyA', 'ArrowLeft'), cap = this.baixada.sola ? -1 : te('KeyS', 'ArrowDown') - te('KeyW', 'ArrowUp');
+    p.x = damp(p.x, lat, lat ? 2.6 : 1.1, dt); p.y = damp(p.y, cap, cap ? 2.6 : this.baixada.oberta ? 0.35 : 1.0, dt);      // (amb el ratolí, mentre s'ha d'empènyer, el volant es queda més estona on és)
     // el pilot automàtic: cap on hauria d'anar, i com ho corregeix
-    const vol = this.aVall ? clamp(-this.c / 90, -0.34, 0.34) : clamp((COSTAT(this.d - 45) - this.c) / 85, -0.34, 0.34), auto = clamp((vol - this.rumb) * 1.9, -0.6, 0.6), mana = clamp(p.x + auto * (1 - 0.72 * Math.abs(p.x)), -1, 1);
-    if (this.viu && this.aVall) this.volaVall(dt, mana);
+    const vol = this.aVall ? clamp(-this.c / 90, -0.34, 0.34) : clamp((COSTAT(this.d - 45) - this.c) / 85, -0.34, 0.34), auto = clamp((vol - this.rumb) * 1.9, -0.6, 0.6); let mana = clamp(p.x + auto * (1 - 0.72 * Math.abs(p.x)), -1, 1);
+    if (this.alHangar) mana = this.volaHangar(dt);
+    else if (this.viu && this.aVall) this.volaVall(dt, mana);
     else if (this.viu) {
       this.vR = damp(this.vR, mana * 0.34 - clamp(this.rumb, -1, 1) * 0.5 * suau(Math.abs(this.rumb), 0.4, 0.75), 1.5, dt); this.rumb = clamp(this.rumb + this.vR * dt, -0.8, 0.8);
       this.vel = damp(this.vel, p.y < 0 ? lerp(VEL, RAPID, -p.y) : lerp(VEL, LENT, p.y), 0.7, dt); this.gas = damp(this.gas, 0.42 - p.y * 0.35, 2, dt);
@@ -127,8 +174,7 @@ export class Vol6 {
       // cada cop més blanc, amb clarianes
       this.boira = this.dins ? 1 : clamp((1 - suau(this.d, FINS + 4, 150)) * 0.72 + soroll(this.t * 1.3, 7) * 0.2 * aire, 0, 0.8);
       const e = this.espai; e.camera.position.copy(u).multiplyScalar(Math.max(this.terra + this.h, e.terra(u) + 9));
-      const f = V(-Math.cos(this.d / RADI) * Math.sin(AZ), Math.sin(this.d / RADI), -Math.cos(this.d / RADI) * Math.cos(AZ)).applyAxisAngle(u, -this.rumb), x = f.clone().cross(u).normalize(), r = e.camera.position.length(), baixa = Math.acos(clamp(RADI / Math.max(RADI, r), -1, 1));
-      this.nas.setFromRotationMatrix(this.M.makeBasis(x, u, f.negate())).multiply(this.Q.setFromEuler(this.E.set(this.puja - baixa * 0.97 - 0.03, 0, this.tomb)));
+      this.orienta(u, this.rumb); this.nas.multiply(this.Q.setFromEuler(this.E.set(this.puja, 0, this.tomb)));
     } else { this.tremolor = damp(this.tremolor, 0.12 + 0.4 * this.boira, 1.5, dt); this.vR = damp(this.vR, soroll(this.t * 0.35, 3) * 0.05, 1, dt); }
     this.tomb = damp(this.tomb, -this.vR * 1.35 + soroll(this.t * 0.4, 11) * 0.012, 1.7, dt); this.kBoira.value = damp(this.kBoira.value, this.boira, this.boira > this.kBoira.value ? 2.2 : 0.9, dt); this.pes.value = this.viu ? 1 : 0;
 
@@ -151,19 +197,19 @@ export class Vol6 {
   private lluita = 0;
   /** Quant mira cap a l'Iri el morro de la nau (0–1), quan hi baixa. */ private cara = 0;
   /** L'Iri ja s'ha amagat. */ get amagada(): boolean { return this.vall.amagada; }
-  /** La vall: el camí és una corba (vall6.ts), i el jugador se n'aparta uns metres. En el tros de la tria, empènyer baixa de debò. */
+  /** La vall: el camí és una corba (vall6.ts), i el jugador se n'aparta uns metres. Quan hi ha el poble a la vista, empènyer baixa de debò. */
   private volaVall(dt: number, mana: number): void {
-    const p = this.palanca, T = this.tria, on = V(), f = V(), f2 = V(), empeny = p.y < -0.4;
-    if (T.oberta && !T.feta) { if (p.y > -0.15) T.armada = true; T.k = clamp(T.k + (T.armada && empeny ? dt / AGUANTA : -dt / 1.4), 0, 1); if (T.k >= 1) { T.feta = T.baixa = true; T.oberta = false; } } else if (!T.feta) T.k = 0;
+    const p = this.palanca, T = this.baixada, on = V(), f = V(), f2 = V(), empeny = p.y < -0.4;
+    if (T.oberta) { if (this.fet > SOLA) T.sola = true; T.k = clamp(T.k + (empeny ? dt / AGUANTA : -dt / 1.4), 0, 1); if (T.k >= 1) { T.feta = T.baixa = true; T.oberta = T.sola = false; } }
     this.lluita = damp(this.lluita, T.k > 0.05 && !T.baixa ? 0.4 + 0.6 * T.k : 0, 5, dt);
     this.vR = damp(this.vR, mana * 0.30 - this.rumb * 0.5 * suau(Math.abs(this.rumb), 0.35, 0.6), 1.5, dt); this.rumb = clamp(this.rumb + this.vR * dt, -0.6, 0.6);
     this.vel = damp(this.vel, T.baixa ? lerp(VEL_V, VEL_P, suau(this.fet, FRENA, POC)) : T.oberta && empeny ? VEL_V : p.y < 0 ? lerp(VEL_V, RAPID_V, -p.y) : lerp(VEL_V, LENT_V, p.y), 0.7, dt); this.gas = damp(this.gas, 0.42 - p.y * 0.35, 2, dt);
     this.fet += this.vel * Math.cos(this.rumb) * dt; this.c = clamp(this.c + this.vel * Math.sin(this.rumb) * dt, -75, 75); if (T.baixa) this.c = damp(this.c, 4, 0.7, dt);
-    if (this.fet > (T.baixa ? AMAGA : AMAGA_DALT)) this.vall.amagada = true; this.vall.pasIri(dt);
+    if (this.fet > AMAGA) this.vall.amagada = true; this.vall.pasIri(dt);
     alCami(this.fet, on, f); alCami(this.fet + 25, V(), f2); f2.setY(0).normalize(); const x = V(-f2.z, 0, f2.x); on.addScaledVector(x, this.c);
-    // quant se n'aparta en alçada: poc, si no és que tria; triada, fins a frec de l'aigua, i quan el pilot s'hi torna a posar, amunt
+    // quant se n'aparta en alçada: poc, si no és que empeny per baixar; quan baixa, fins a frec de l'aigua, i quan el pilot s'hi torna a posar, amunt
     if (this.fet > 885) T.baixa = false;      // (la presa: amunt, digui el que digui)
-    const sota = this.vall.terra(on.x + f2.x * 20, on.z + f2.z * 20), vol = T.baixa ? sota + ARRAN + Math.max(0, FRENA - this.fet) * 0.3 - on.y : p.y * (T.oberta && T.armada && empeny ? 26 : 13), abans = this.alt; this.alt = damp(this.alt, vol, T.baixa ? 0.75 : 0.6, dt);
+    const sota = this.vall.terra(on.x + f2.x * 20, on.z + f2.z * 20), vol = T.baixa ? sota + ARRAN + Math.max(0, FRENA - this.fet) * 0.3 - on.y : p.y * (T.oberta && empeny ? 26 : 13), abans = this.alt; this.alt = damp(this.alt, vol, T.baixa ? 0.75 : 0.6, dt);
     const vy = (this.alt - abans) / Math.max(dt, 1e-3) + f.y * this.vel; const marge = T.baixa ? 8.5 : 11; on.y = Math.max(on.y + this.alt, sota + marge, this.vall.terra(on.x, on.z) + marge); this.puja = damp(this.puja, clamp(vy / this.vel * 0.55, -0.3, 0.16) + p.y * 0.05, 1.6, dt);
     this.tremolor = damp(this.tremolor, 0.20 + 0.16 * this.gas + 0.5 * this.lluita + 0.35 * this.kBoira.value, 2, dt); this.seguent -= dt * (0.3 + this.lluita); if (this.seguent < 0) { this.seguent = 0.6 + Math.random(); this.sotrac(0.2 + 0.3 * this.lluita); }
     // (fins al poble, el morro més avall: és el que s'ha de veure)
@@ -179,9 +225,17 @@ export class Vol6 {
   private mida = new THREE.Vector2();
   /** Un cop cada escena, darrere la portada: que no faci cap estrebada quan surti. */
   escalfa(camera: THREE.PerspectiveCamera): void { this.entraVall(); for (const s of [0, 800]) { this.fet = s; this.pas(1 / 60, camera.clone()); }      // (al 800, amb l'Iri)
-    this.comenca(); this.pas(1 / 60, camera.clone()); this.viu = false; }
+    this.surt(); this.tH = T_PORTA[1]; this.pas(1 / 60, camera.clone()); this.comenca(); this.pas(1 / 60, camera.clone()); this.viu = false; }
+  /** L'hangar, des de la 6; i per la porta, si ja s'obre, l'espai. */
+  private pintaHangar(): void {
+    const { renderer: R, hangar: H, camH: c, espai: e } = this, C = e.camera; c.quaternion.copy(this.aFora).invert().premultiply(CAP_PORTA).multiply(C.quaternion); if (c.fov !== C.fov || c.aspect !== C.aspect) { c.fov = C.fov; c.aspect = C.aspect; c.updateProjectionMatrix(); } c.updateMatrixWorld();
+    this.forat.visible = this.obert > 0; H.porta.position.z = this.z0 + this.obert * (PORTA.z[1] - PORTA.z[0]);
+    if (this.obert) { if (this.fora.width !== this.mida.x || this.fora.height !== this.mida.y) this.fora.setSize(this.mida.x, this.mida.y); e.pas(); R.setRenderTarget(this.fora); R.render(e.scene, e.camera); }
+    H.abans(); R.setRenderTarget(this.rt); R.render(H.scene, c); H.despres(); this.forat.visible = false; H.porta.position.z = this.z0;
+  }
   pinta(): void {
     this.renderer.getDrawingBufferSize(this.mida); if (this.rt.width !== this.mida.x || this.rt.height !== this.mida.y) this.rt.setSize(this.mida.x, this.mida.y);
+    if (this.alHangar) { const abans = this.renderer.getRenderTarget(); this.pintaHangar(); this.renderer.setRenderTarget(abans); return; }
     const on = this.aVall ? this.vall : this.espai; on.pas(); const abans = this.renderer.getRenderTarget(); this.renderer.setRenderTarget(this.rt); this.renderer.render(on.scene, on.camera); this.renderer.setRenderTarget(abans);
   }
 }
