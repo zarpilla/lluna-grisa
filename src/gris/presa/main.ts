@@ -46,7 +46,8 @@ const mon = new RAPIER.World({ x: 0, y: -9.81, z: 0 }), caixes = new Caixes(scen
 const engega = () => { so.engega(); if (!new URLSearchParams(location.search).has('sensemusica')) musica.engega(); };
 
 // ---- La llum: un focus al sostre que la segueix, i una mica d'ambient ----
-const ambient = new THREE.HemisphereLight(0xdfe4ea, 0x5a5148, 0.85), focus = new THREE.SpotLight(0xffe6c4, 60, 16, 1.05, 0.85, 1.6), omple = new THREE.PointLight(0xc9dcf0, 14, 18, 1.5);
+// (2044) cau poc amb la distància (0,5): amb 1,6, el cap, a 1,8 m del focus, rebia el triple que els peus, i els cabells i la cara quedaven blancs
+const ambient = new THREE.HemisphereLight(0xdfe4ea, 0x5a5148, 0.85), focus = new THREE.SpotLight(0xffe6c4, 14, 16, 1.05, 0.85, 0.5), omple = new THREE.PointLight(0xc9dcf0, 14, 18, 1.5);
 // ---- L'acabat definitiu (models/sales.py); ?gris, les caixes; la tecla G canvia ----
 const art = new AcabatSales(scene, caixes), llumFalla = new LlumFalla(), holo = new Holograma(scene, s); art.zones = (llumFalla.zones as any).mul(holo.zones); art.zonesDif = (llumFalla.zonesDif as any).mul((holo.zones as any).pow(3)); art.factor = (x) => llumFalla.factor(x);
 await Promise.all([holo.carrega(), Q.has('gris') ? null : art.inicia(renderer, s)]);
@@ -165,7 +166,9 @@ function pista(): keyof typeof T.pistes | null {
   if (p.x < 1.2 && p.y > 13 || p.y > 16) return fet.has('oficina') ? (fet.has('vidres') || zona(p) === 'taula' ? 'pr-oficines' : 'pr-oficines0') : p.y > 16 ? 'pr-amunt2' : 'pr-amunt';      // (1939: a dalt, ja no diu de pujar)
   if (e.gent === 'fora') return p.x < 18 ? 'pr-puja' : 'pr-menjador';
   if (e.gent === 'avisats' || e.gent === 'passen') return 'pr-amaga';
-  if (p.y > 11.5) return fet.has('comptadors') ? 'pr-comptadors' : 'pr-comptadors0';
+  // (2038) a dalt, des de la gàbia encara no se'n veu cap, de comptador; i del menjador i del torn, només quan ja n'han parlat
+  if (p.y > 11.5 && p.x > 33 && e.desti === null) return 'pr-endavant';
+  if (p.y > 11.5) return fet.has('comptadors') && (veus.dites.includes('pr-comptadors4') || veus.totCallat) ? 'pr-comptadors' : 'pr-comptadors0';
   if (e.desti !== null) return 'pr-gabia-va';      // (1602) el fre ja és deixat anar
   const vista = fet.has('gabia');      // (1871) si encara no ha vist la gàbia, les pistes no parlen del dipòsit ni del pes
   if (e.ple > 0.95) return vista ? (e.y > 6.5 ? 'pr-fre7' : 'pr-fre') : 'pr-fre0';      // (1935: al pis del mig, encara pot pujar)
@@ -176,8 +179,8 @@ function pista(): keyof typeof T.pistes | null {
 }
 
 // ---- On és, i d'on es mira ----
-/** (1836) Al racó de la L. Des de la porta de la gàbia (33; 3,4), la vista passa arran de la punta de l'armari (30,9; 4,95): més enllà de x = 29,6 encara es veu. */
-const raco = (p: THREE.Vector3) => p.y > 11.5 && p.y < 15 && p.x > 28.3 && p.x < 31.9 && p.z > 4.9, amagada = (p: THREE.Vector3) => raco(p) && p.x < 29.6;
+/** (1836) Al racó de la L. Des de la porta de la gàbia (33; 3,4), la vista passa arran de la punta de l'armari (30,9; 4,95): darrere la punta (30,4) ja no es veu (2043). */
+const raco = (p: THREE.Vector3) => p.y > 11.5 && p.y < 15 && p.x > 28.3 && p.x < 31.9 && p.z > 4.9, amagada = (p: THREE.Vector3) => raco(p) && p.x < 30.4;
 function zona(p: THREE.Vector3): Zona {
   if (p.x < -14.9) return 'caseta'; if (p.x < -6.9) return 'escala2';
   if (p.y > 16.2) return p.x < -0.5 ? 'replà' : p.x > 7.6 && p.x < 14.4 && p.z > 4 ? 'taula' : 'oficines';
@@ -185,7 +188,7 @@ function zona(p: THREE.Vector3): Zona {
   if (p.x > 39) return p.x > 101.5 || p.x > 100 && (p.z < 3.5 || p.z > 5.2) ? 'vidre' : 'tunel';      // (1936: al racó de davant de la porta, encara a la sala)
   if (p.x > 34.9) return 'gabia';
   if (p.x > 33.05 && (p.y < 10 || p.y > 11.5)) return 'pas';
-  if (p.y > 11.5) return p.x < 18 && p.z < 3.4 ? p.x > 10.8 ? 'sopa2' : 'sopa' : p.x < 19.6 ? 'menjador' : raco(p) ? 'amagada' : 'comptadors';
+  if (p.y > 11.5) return p.x < 18 && p.z < 3.4 ? p.x > 10.8 ? 'sopa2' : 'sopa' : p.x < 19.6 ? 'menjador' : raco(p) || p.x > 30.9 && p.z > 3.7 ? 'amagada' : 'comptadors';
   return p.x < 11 ? 'resclosa' : 'bombes';
 }
 /** La càmera de cada sala: fixa, o que llisca pel sostre a les llargues. `q`: quant mira cap al lloc fix (1) o cap a l'Iri (0). */
@@ -218,7 +221,8 @@ const CAMERES: Record<Zona, (p: THREE.Vector3) => { pos: THREE.Vector3; mira: TH
     const pos = V(Math.max(p.x - 5, 20.4), 15.05, p.x < 27 ? lerp(0.9, 5.85, ss(p.x, 21, 24.5)) : lerp(5.85, 3.9, ss(p.x, 29.5, 31.5))).lerp(V(22.6, 15.05, 4.4), fons).lerp(V(20.4, 15.05, 2.2), prop * ss(p.x, 21, 22));
     return { pos, mira: V(p.x + 1, 13.1, 1.6), q: lerp(0.65, 0.2, Math.max(fons, prop)) };
   },
-  amagada: () => ({ pos: V(30.3, 15.25, 3.5), mira: V(29.4, 13.0, 6.1), q: 0.75, fov: 66 }),
+  // (2043) també a la volta de la punta de l'armari, que abans la tapava: des d'allà es mira la punta, i gira amb ella cap al racó
+  amagada: (p) => { const k = ss(p.x, 29.8, 31.2); return { pos: V(30.3, 15.25, 3.5), mira: V(lerp(29.4, 31.3, k), 13.0, lerp(6.1, 5, k)), q: 0.75, fov: 66 }; },
   // al final del passadís, la càmera no arriba a la porta de l'escala i mira més cap a l'Iri: les cames no queden fora
   menjador: (p) => ({ pos: V(clamp(p.x - 5.5, 2.6, 10), 15.0, 5.6), mira: V(p.x + 1, 13.1, 3), q: lerp(0.3, 0.6, ss(p.x, 3, 6)), fov: 62 }),
   sopa: () => ({ pos: V(12.6, 14.5, 2.9), mira: V(7.6, 12.9, 1.6), q: 0.75, fov: 50 }),
@@ -264,7 +268,7 @@ renderer.domElement.addEventListener('mousedown', () => { engega(); veus.avanca(
 window.addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
 
 /** En una escala de graons: cap on va (1 amunt, -1 avall, 0 quieta), o null si no n'hi ha cap a tocar. */
-let escalaAra: Graons | null = null; const premuda = { tecla: '', sentit: 0 as -1 | 0 | 1 };
+let escalaAra: Graons | null = null; const premuda = { tecla: '', sentit: 0 as -1 | 0 | 1, t: -9 }; let talla0 = -9, ultima = '', solta0 = true;
 function graons(n: Entrada, yaw: number): -1 | 0 | 1 | null {
   const len = Math.hypot(n.x, n.z), dx = len ? (-Math.sin(yaw) * n.z + Math.cos(yaw) * n.x) / len : 0, amunt = -dx, hi = bruna.estat === 'graons' && !!escalaAra;
   if (!hi) {
@@ -276,7 +280,8 @@ function graons(n: Entrada, yaw: number): -1 | 0 | 1 | null {
     if (!escalaAra) return null;
   }
   const sentit = amunt > 0.25 ? 1 : amunt < -0.25 ? -1 : 0, tecla = `${n.x},${n.z}`;
-  if (!hi || tecla !== premuda.tecla || !len) { premuda.tecla = tecla; premuda.sentit = sentit; }
+  // (2045) la mateixa tecla, deixada un moment i tornada a prémer, continua cap on anava, encara que la càmera hagi canviat de banda
+  if (!len) return 0; if (tecla !== premuda.tecla || ara - premuda.t > 1.5) { premuda.tecla = tecla; premuda.sentit = sentit; } premuda.t = ara;
   return premuda.sentit;
 }
 
@@ -435,7 +440,8 @@ await renderer.setAnimationLoop(() => {
   let n: Entrada = { z: t('KeyW', 'ArrowUp') - t('KeyS', 'ArrowDown'), x: t('KeyD', 'ArrowRight') - t('KeyA', 'ArrowLeft'), esprint: false, camina: bloqMaj === !!t('ShiftLeft', 'ShiftRight') };
   const puja = !quieta() && aGabia();
   if (puja || e.gent === 'passen' || e.final >= 0 || cine === 'puja' || cine === 'holo' || s.palancaB.agafada || s.fre.agafada || mans.ocupades) n = { x: 0, z: 0, esprint: false, camina: true };
-  if (!n.x && !n.z) yaw = yawFix;
+  // (2045) en un canvi de càmera, la mateixa tecla deixada un moment i tornada a prémer continua cap on anava
+  { const c = `${n.x},${n.z}`, res = !n.x && !n.z; if (res ? ara - talla0 > 1.5 : solta0 && c !== ultima) yaw = yawFix; if (!res) { ultima = c; if (ara - talla0 < 1.5) talla0 = ara; } solta0 = res; }
   let y = yaw; if (prova.va && !puja && e.gent !== 'passen' && e.final < 0) { const d = prova.va.clone().sub(bruna.pos).setY(0); if (d.length() > 0.12) { y = Math.atan2(-d.x, -d.z); n = { x: 0, z: 1, esprint: false, camina: !prova.corre }; } }
   n.maxim = zonaAra === 'tunel' ? 4.2 : 2.6;
   bruna.quietaFixa = veus.parlant || veus.triant.length > 0;
@@ -445,7 +451,7 @@ await renderer.setAnimationLoop(() => {
   const z = zona(bruna.pos), k = CAMERES[z](bruna.pos), mira = V(bruna.pos.x, bruna.pos.y + 1, bruna.pos.z).lerp(k.mira, k.q);
   const talla = cineAbans !== cine && cineAbans !== 'guarda' && cine !== 'guarda'; if (cine !== 'holo') camera.near = 0.1;
   if (z !== zonaAra || frame < 3 || talla) { camera.position.copy(k.pos); cap.copy(mira); } else { camera.position.lerp(k.pos, 1 - Math.exp(-dt * 5)); if (z === 'gabia') camera.position.copy(k.pos); cap.lerp(mira, z === 'gabia' ? 1 : 1 - Math.exp(-dt * 7)); }
-  zonaAra = z; arriba(z); if (z !== 'sopa2' && !fet.has('st-' + z)) { fet.add('st-' + z); statsTram('presa', z); } if (frame % 15 === 0) { musica.posa(['menjador', 'sopa', 'sopa2', 'caseta', 'escala2'].includes(z) ? 'dins' : 'kessel'); tensio(z); } musica.actualitza(false); camera.lookAt(cap); const f = k.fov ?? 57; if (f !== fov) { camera.fov = fov = f; camera.updateProjectionMatrix(); }
+  if (z !== zonaAra) talla0 = ara; zonaAra = z; arriba(z); if (z !== 'sopa2' && !fet.has('st-' + z)) { fet.add('st-' + z); statsTram('presa', z); } if (frame % 15 === 0) { musica.posa(['menjador', 'sopa', 'sopa2', 'caseta', 'escala2'].includes(z) ? 'dins' : 'kessel'); tensio(z); } musica.actualitza(false); camera.lookAt(cap); const f = k.fov ?? 57; if (f !== fov) { camera.fov = fov = f; camera.updateProjectionMatrix(); }
   mirada.aplica(camera, dt, V(bruna.pos.x, bruna.pos.y + 1.1, bruna.pos.z), !cine && e.final < 0);
   yawFix = Math.atan2(k.pos.x - mira.x, k.pos.z - mira.z);
   if (cine === 'guarda' && z !== 'vidre') cine = null;      // (si se'n va a mitja conversa)
@@ -456,7 +462,7 @@ await renderer.setAnimationLoop(() => {
   cineAbans = cine;
   // la llum: a prop del sostre de la sala on és
   art.peus.value.copy(bruna.pos); art.segueix(bruna.pos);
-  const p = bruna.pos, alt = p.x > 39 ? 2.6 : z === 'pas' ? 2.2 : z === 'bombes' && p.x > 15.5 ? 5.5 : 3.1; focus.position.lerp(V(p.x + (p.x > 39 ? 0.6 : 1.1), p.y + alt, clamp(p.z - 0.5, 1, 5)), frame < 3 ? 1 : 1 - Math.exp(-dt * 4)); focus.target.position.set(p.x - 0.3, p.y, clamp(p.z - 0.4, 0.8, 5)); const llumSala = holo.penombra(p); focus.intensity = (alt > 4 ? 130 : 52) * llumSala; ambient.intensity = 0.85 * llumSala; omple.intensity = 14 * llumSala; omple.position.copy(cine === 'holo' ? cap : camera.position);
+  const p = bruna.pos, alt = p.x > 39 ? 2.6 : z === 'pas' ? 2.2 : z === 'bombes' && p.x > 15.5 ? 5.5 : 3.1; focus.position.lerp(V(p.x + (p.x > 39 ? 0.6 : 1.1), p.y + alt, clamp(p.z - 0.5, 1, 5)), frame < 3 ? 1 : 1 - Math.exp(-dt * 4)); focus.target.position.set(p.x - 0.3, p.y, clamp(p.z - 0.4, 0.8, 5)); const llumSala = holo.penombra(p); focus.intensity = (alt > 4 ? 19 : 14) * llumSala; ambient.intensity = 0.85 * llumSala; omple.intensity = 14 * llumSala; omple.position.copy(cine === 'holo' ? cap : camera.position);
 
   if (DESA && ara - desatT > 2) { desatT = ara; desaAra(); }
   { const fx = p.x + Math.sin(bruna.rumb) * 0.55, fz = p.z + Math.cos(bruna.rumb) * 0.55, d = (a: Accio) => Math.hypot(a.on.x - fx, a.on.z - fz) - (a.id === 'micro' ? 0.1 : 0); accio = accions.filter((a) => potTocar(a)).sort((a, b) => d(a) - d(b))[0] ?? null; }      // (el micròfon és a un pam del dial: davant de tots dos, primer parlar-hi; un pas a l'esquerra, el dial)      // (1563) el que té al davant, no el que té més a prop
