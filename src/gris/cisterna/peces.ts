@@ -115,23 +115,29 @@ export function cabina6(scene: THREE.Scene) {
   const [x, y, z, w, d] = C6.llum, llum = new THREE.Mesh(new THREE.PlaneGeometry(w, d).rotateX(Math.PI / 2), new THREE.MeshBasicNodeMaterial({ color: new THREE.Color(1, 0.95, 0.86).multiplyScalar(2) })); llum.position.set(x, y, z); g.add(llum);
   const seient = v(C6.seient), gris: THREE.Object3D[] = [posa(g, new RoundedBoxGeometry(2.6, 0.8, 0.5, 2, 0.05), planxa, V(202, 0.45, seient.z - 1.05))];
   for (const s of [seient.x, 404 - seient.x]) gris.push(posa(g, new RoundedBoxGeometry(0.5, 0.3, 0.5, 2, 0.05), tela, V(s, 0.2, seient.z)), posa(g, new RoundedBoxGeometry(0.5, 0.8, 0.1, 2, 0.04), tela, V(s, 0.75, seient.z + 0.3)));
-  return { grup: g, gris, /** l'horitzó de la pantalla: quant s'inclina i quant puja (1979) */ horitzo: pantalles[0].pinta, seient, mans: C6.mans.map(v) as [THREE.Vector3, THREE.Vector3], peus: C6.peus.map(v) as [THREE.Vector3, THREE.Vector3] };
+  return { grup: g, gris, /** l'horitzó de la pantalla: quant s'inclina i quant puja (1979) */ horitzo: pantalles[0].pinta, /** el relleu de davant (1979) */ relleu: pantalles[1].pintaRelleu, seient, mans: C6.mans.map(v) as [THREE.Vector3, THREE.Vector3], peus: C6.peus.map(v) as [THREE.Vector3, THREE.Vector3] };
 }
 /** Les dues pantalles de la 6, verdes i sense lletres: l'horitzó amb l'escala d'inclinació (0) i el relleu que té a sota (1). */
 function pantalla6(quina: number) {
   const c = document.createElement('canvas'); c.width = 384; c.height = 256; const g = c.getContext('2d')!, t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  // el relleu: una fila per línia, de la més llunyana a la més propera, cada una tapant el que té al darrere. `h`, d'esquerra a dreta (1, una muntanya de les altes); `lluny`, 0 als peus de la nau i 1 al fons
+  const pintaRelleu = (files: { lluny: number; h: ArrayLike<number> }[]) => {
+    g.globalAlpha = 1; g.fillStyle = '#07150f'; g.fillRect(0, 0, 384, 256); g.strokeStyle = '#58d694'; g.lineWidth = 2.5;
+    for (const { lluny, h } of files) {
+      const mig = 184 - 48 * lluny, y = 234 - 140 * lluny, n = h.length - 1; g.beginPath(); for (let i = 0; i <= n; i++) g.lineTo(192 + (i / n * 2 - 1) * mig, y - 92 * (1 - 0.35 * lluny) * h[i]);
+      g.globalAlpha = 1; g.save(); g.lineTo(192 + mig, 256); g.lineTo(192 - mig, 256); g.fill(); g.restore();
+      g.beginPath(); for (let i = 0; i <= n; i++) g.lineTo(192 + (i / n * 2 - 1) * mig, y - 92 * (1 - 0.35 * lluny) * h[i]); g.globalAlpha = Math.max(0, Math.min(1, lluny * 8, (1 - lluny) * 5)) * (1 - 0.55 * lluny); g.stroke();
+    }
+    g.globalAlpha = 1; g.lineWidth = 3; g.beginPath(); g.moveTo(192, 244); g.lineTo(192, 204); g.moveTo(182, 216); g.lineTo(192, 204); g.lineTo(202, 216); g.stroke(); t.needsUpdate = true;
+  };
   const pinta = (tomb = -0.07, puja = 0) => {
   g.fillStyle = '#07150f'; g.fillRect(0, 0, 384, 256); g.strokeStyle = g.fillStyle = '#58d694'; g.lineWidth = 3;
   const linia = (...p: number[]) => { g.beginPath(); g.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) g.lineTo(p[i], p[i + 1]); g.stroke(); };
-  if (quina === 0) {
-    g.save(); g.translate(192, 136); g.rotate(tomb); g.translate(0, puja); g.globalAlpha = 0.2; g.fillRect(-300, 0, 600, 300); g.globalAlpha = 1; linia(-300, 0, 300, 0);
-    for (const k of [-2, -1, 1, 2]) linia(-26 - (k % 2 ? 0 : 18), k * 36, 26 + (k % 2 ? 0 : 18), k * 36); g.restore();
-    g.lineWidth = 5; linia(120, 136, 164, 136, 176, 148); linia(264, 136, 220, 136, 208, 148); g.fillRect(189, 133, 6, 6);
-    g.lineWidth = 2; for (const x of [24, 360]) { linia(x, 30, x, 236); for (let k = 0; k <= 10; k++) linia(x, 30 + k * 20.6, x + (x < 100 ? 1 : -1) * (k % 5 ? 8 : 16), 30 + k * 20.6); }
-  } else {
-    g.lineWidth = 2; for (let f = 0; f < 6; f++) { const p: number[] = []; for (let x = 16; x <= 368; x += 8) p.push(x, 214 - f * 26 - (20 + f * 7) * Math.max(0, Math.sin(x * 0.021 + f * 0.9) + 0.6 * Math.sin(x * 0.053 + f * 2.1)) * Math.abs((x - 192) / 190)); g.globalAlpha = 1 - f * 0.13; linia(...p); }
-    g.globalAlpha = 1; g.lineWidth = 3; linia(192, 236, 192, 196); linia(182, 208, 192, 196, 202, 208);
-  }
+  g.save(); g.translate(192, 136); g.rotate(tomb); g.translate(0, puja); g.globalAlpha = 0.2; g.fillRect(-300, 0, 600, 300); g.globalAlpha = 1; linia(-300, 0, 300, 0);
+  for (const k of [-2, -1, 1, 2]) linia(-26 - (k % 2 ? 0 : 18), k * 36, 26 + (k % 2 ? 0 : 18), k * 36); g.restore();
+  g.lineWidth = 5; linia(120, 136, 164, 136, 176, 148); linia(264, 136, 220, 136, 208, 148); g.fillRect(189, 133, 6, 6);
+  g.lineWidth = 2; for (const x of [24, 360]) { linia(x, 30, x, 236); for (let k = 0; k <= 10; k++) linia(x, 30 + k * 20.6, x + (x < 100 ? 1 : -1) * (k % 5 ? 8 : 16), 30 + k * 20.6); }
   t.needsUpdate = true; };
-  pinta(); return { t, pinta };
+  if (quina) pintaRelleu(Array.from({ length: 14 }, (_, f) => ({ lluny: 1 - (f + 0.5) / 14, h: [0, 0] }))); else pinta();
+  return { t, pinta, pintaRelleu };
 }

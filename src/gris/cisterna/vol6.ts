@@ -130,7 +130,7 @@ export class Vol6 {
   private lloc(d: number, c: number, o: THREE.Vector3): THREE.Vector3 { const a = d / RADI, b = c / RADI, k = Math.cos(b), q = Math.sin(b); return o.set(Math.sin(a) * Math.sin(AZ) * k + Math.cos(AZ) * q, Math.cos(a) * k, Math.sin(a) * Math.cos(AZ) * k - Math.sin(AZ) * q); }
   comenca(): void { this.aVall = this.alHangar = false; this.obert = 0; this.guany.value = 1; this.d = DE; this.c = COSTAT(DE); this.h = ALT(DE); this.terra = this.espai.vall.y; this.rumb = this.vR = this.tomb = this.puja = 0; this.vel = VEL; this.palanca.x = this.palanca.y = 0; this.viu = true; this.boira = 0; }
   /** Engega, a dins de l'hangar. */
-  surt(): void { this.comenca(); this.alHangar = true; this.tH = this.avanc = this.aixeca = 0; this.vel = 0; this.gas = 0.05; }
+  surt(): void { this.comenca(); this.files.length = 0; this.alHangar = true; this.tH = this.avanc = this.aixeca = 0; this.vel = 0; this.gas = 0.05; }
   /** La sortida: s'aixeca, llisca fins al carril, fa mitja volta, i quan la porta és oberta, enfora. Qui juga la pot fer anar una mica cap als costats, amunt i avall. Torna cap on va el volant. */
   private volaHangar(dt: number): number {
     const p = this.palanca, S = (a: number[]) => THREE.MathUtils.smootherstep(this.tH, a[0], a[1]), gir0 = S(T_GIRA), porta0 = this.obert; this.tH += dt; const gir = S(T_GIRA), vGir = (gir - gir0) * Math.PI / Math.max(dt, 1e-3), ll = S(T_LLISCA);
@@ -184,7 +184,7 @@ export class Vol6 {
     for (const o of this.volants) { o.g.rotation.z = gir; o.g.position.z = 1.62 + z; }
     this.muntada.mans.forEach((m, i) => { const o = this.mans0[i], X = o.x - 201.5, Y = o.y - 0.705; m.set(201.5 + X * Math.cos(gir) - Y * Math.sin(gir), 0.705 + X * Math.sin(gir) + Y * Math.cos(gir), o.z + z); });
     this.muntada.volta = -gir; this.muntada.cap = [clamp(-this.volant * 0.3 - this.vR * 0.35, -0.45, 0.45) + soroll(this.t * 0.22, 21) * 0.10, 0.04 - this.puja * 0.8 + soroll(this.t * 0.3, 22) * 0.03];
-    if ((this.pintat -= dt) < 0) { this.pintat = 1 / 15; this.s.cabina.horitzo(this.tomb * 1.4 - 0.004, this.puja * 260); }
+    if ((this.pintat -= dt) < 0) { this.pintat = 1 / 15; this.s.cabina.horitzo(this.tomb * 1.4 - 0.004, this.puja * 260); this.miraRelleu(); }
 
     // ---- la càmera del joc tremola una mica diferent que la nau, i s'inclina una mica amb ella ----
     const H = Math.min(dt, 0.03); this.vCop.addScaledVector(this.cop, -150 * H).multiplyScalar(Math.exp(-9 * H)); this.cop.addScaledVector(this.vCop, H).clampLength(0, 0.06);
@@ -194,6 +194,27 @@ export class Vol6 {
     const m = C.matrixWorld.elements, k = Math.tan(C.fov * Math.PI / 360); this.dreta.value.set(m[0], m[1], m[2]).multiplyScalar(k * C.aspect); this.amunt.value.set(m[4], m[5], m[6]).multiplyScalar(k); this.endavant.value.set(-m[8], -m[9], -m[10]); this.nasV.value.set(0, 0, -1).applyQuaternion(this.nas); this.pressa.value += dt * 1.5;
     this.espai.net.value = clamp(1 - this.kBoira.value * 1.8, 0, 1); this.espai.forca.value = 0.62 + 0.1 * Math.sin(this.t * 0.6); if (this.viu) this.pinta();
   }
+  /** La pantalla del relleu: files de terra de debò que venen cap a la nau. Cada una es mesura un sol cop, quan entra pel fons (`on`, els metres de camí; `c`, on era el mig). A l'hangar, i de molt lluny, plana. */
+  private files: { on: number; c: number; h: Float32Array; vall: boolean }[] = []; private base = [0, 0]; private marge = [0, 0]; private filesVall = false;
+  private miraRelleu(): void {
+    if (!this.viu) return;
+    const N = 14, M = 49, MARGE = 18, PAS = [9, 20], pas = PAS[+this.aVall], fons = N * pas, ample = this.aVall ? 190 : 80, on = this.aVall ? this.fet : this.avanc + DE - this.d, F = this.files, p = V(), f = V();
+    // de l'espai a la vall les files que hi havia es queden on eren, i les noves ja són de la vall
+    if (this.aVall !== this.filesVall) { const abans = this.onRelleu, b = N * PAS[+this.filesVall]; for (const q of F) { q.on = on + (q.on - abans) / b * fons; q.c += this.c - this.cRelleu; } this.filesVall = this.aVall; }
+    this.onRelleu = on; this.cRelleu = this.c; while (F.length && (F[0].on < on || F[0].on > on + fons * 1.1)) F.shift();
+    for (let u = F.length ? F[F.length - 1].on + pas : on + pas * 0.5; u <= on + fons; u += pas) {
+      const h = new Float32Array(M + 2 * MARGE); if (this.aVall) { alCami(u, p, f); f.setY(0).normalize(); }
+      if (this.alHangar) h.fill(NaN); else for (let i = 0; i < h.length; i++) { const c = this.c + ((i - MARGE) / (M - 1) * 2 - 1) * ample; h[i] = this.aVall ? this.vall.terra(p.x - f.z * c, p.z + f.x * c) : this.espai.terra(this.lloc(this.d + on - u, c, V())); }
+      F.push({ on: u, c: this.c, h, vall: this.aVall });
+    }
+    // el guany s'ajusta al que hi ha a la vista: les muntanyes hi caben senceres, i un llac queda llis
+    let a = Infinity, b = -Infinity; for (const q of F) if (q.vall === this.aVall) for (const x of q.h) { if (x < a) a = x; if (x > b) b = x; }
+    if (b > a) { const r = Math.max(b - a, this.aVall ? 45 : 12), k = this.marge[+this.aVall] ? 0.06 : 1; this.base[+this.aVall] = lerp(this.base[+this.aVall], a, k); this.marge[+this.aVall] = lerp(this.marge[+this.aVall], r, k); }
+    this.s.cabina.relleu(F.map((q) => { const z = this.base[+q.vall], e = this.marge[+q.vall] || 1;
+      const lluny = (q.on - on) / fons, mou = (this.c - q.c + Math.tan(this.rumb) * (q.on - on)) / ample * (M - 1) / 2, h = new Float32Array(M);
+      for (let i = 0; i < M; i++) { const x = clamp(i + MARGE + mou, 0, q.h.length - 1.001), k = Math.floor(x), v = (lerp(q.h[k], q.h[k + 1], x - k) - z) / e; h[i] = v === v ? clamp(v, 0, 1.1) : 0; } return { lluny, h }; }).reverse());
+  }
+  private onRelleu = 0; private cRelleu = 0;
   /** Quant estira el pilot automàtic contra qui empeny (0–1). */
   private lluita = 0;
   /** Quant mira cap a l'Iri el morro de la nau (0–1), quan hi baixa. */ private cara = 0;
