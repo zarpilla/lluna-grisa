@@ -344,8 +344,9 @@ async function baixar(): Promise<void> {
   // la Vet als comandaments, vista de darrere i de costat; per la finestra, el que hi ha a fora (1492)
   bruna.teletransporta(V(s.cabina.seient.x, 0.05, 2.1)); bruna.rumb = Math.PI; bruna.grup.visible = true; asseguda = true;
   escena = { pos: V(200.7, 1.46, 2.72), mira: V(202.15, 1.02, 1.0) };      // (de darrere a l'esquerra: el seient buit queda a l'altra banda i no tapa)
-  if (vol6) {      // (1979, prova) amb ?vol, de l'hangar a la vall es pilota, i els núvols fan el canvi de lloc en lloc del negre
-    const v = vol6; escena = { pos: VOL_CAM.pos, mira: VOL_CAM.mira }; v.surt(); await espera(0.3); negre = false; so.to(60, 190, 2.4, 0.25); await espera(4);
+  vol6 = await Promise.race([preparaVol(), new Promise<null>((r) => setTimeout(() => r(null), 20000))]);      // (gairebé sempre ja hi és, de quan ha entrat a l'hangar)
+  if (vol6) {      // (1979) de l'hangar a la vall es pilota, i els núvols fan el canvi de lloc en lloc del negre
+    const v = vol6; so.cop(180, 0.5, 0.35); so.to(38, 60, 3, 0.16); await espera(0.05); v.escalfa(camera); escena = { pos: VOL_CAM.pos, mira: VOL_CAM.mira }; v.surt(); await espera(0.3); negre = false; so.to(60, 190, 2.4, 0.25); await espera(4);
     el('ajuda').style.animation = 'none'; el('ajuda').innerHTML = T.ui.ajudaVol6; despres(() => { el('ajuda').innerHTML = ''; }, 14000); await fins(() => !v.alHangar); await espera(3);
     await veus.diu(...(e.comptador ? ['ci-f1c', 'ci-f1c2'] as const : ['ci-f1'] as const)); await espera(2.5); await veus.diu('ci-f2'); await fins(() => v.dins); await espera(2.6);
     // la vall: surt dels núvols per damunt de la carena, i la Vet baixa a buscar l'Iri contra el pilot automàtic (1979; fins al 2027-01-01 es triava, 1620)
@@ -356,6 +357,7 @@ async function baixar(): Promise<void> {
     await veus.diu('ci-f-pla'); await fins(() => v.alCongost); v.boira = 1; await espera(1.4); await veus.diu('ci-f5'); await espera(1.2);
     acabaTram('baixar'); negre = true; await espera(1); acabat = true; mostraFi(); return;
   }
+  // si el vol no s'ha pogut carregar, les quatre imatges d'abans
   const pla = async (p: Pla, s0 = 0.8) => { negre = true; await espera(0.5); s.vista6.pinta(p); negre = false; await espera(s0); };
   await pla('hangar'); so.to(60, 190, 2, 0.25); await espera(1.5);
   await pla('raig'); await veus.diu(...(e.comptador ? ['ci-f1c', 'ci-f1c2', 'ci-f2'] as const : ['ci-f1', 'ci-f2'] as const));
@@ -369,8 +371,23 @@ const tecles = new Set<string>(); let escena: { pos: THREE.Vector3; mira: THREE.
 /** Al final, asseguda a la cabina de la 6: les mans a la palanca i els peus al reposapeus (Bruna.animaBici). */
 let asseguda = false;
 const muntada: Muntada = { seient: s.cabina.seient, mans: s.cabina.mans, pedals: s.cabina.peus, gir: new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI), w: 1, peu: 0, terra: V(0, 0, 0), talo: [0.35, 0.35], punys: true };
-/** (1979, prova) El vol de la 6, només amb ?vol. La càmera, de darrere i més al mig que la de les imatges: s'ha de veure cap on es va. */
-const vol6 = Q.has('vol') && FONDARIA ? new Vol6(renderer, s, muntada, tecles) : null, VOL_CAM = { pos: V(202.02, 1.40, 2.72), mira: V(201.98, 1.27, 0) };
+/** (1979) El vol de la 6. La càmera, de darrere i més al mig que la de les imatges: s'ha de veure cap on es va. */
+let vol6: Vol6 | null = null, volFet: Promise<Vol6 | null> | null = null; const VOL_CAM = { pos: V(202.02, 1.40, 2.72), mira: V(201.98, 1.27, 0) };
+/** El carrega en entrar a l'hangar, i no en obrir la part, que trigaria més per a tothom. Torna null si no pot ser (o amb ?vol=no): llavors hi ha les quatre imatges. */
+const preparaVol = (): Promise<Vol6 | null> => volFet ??= (async () => {
+  if (!FONDARIA || Q.get('vol') === 'no') return null;
+  try {
+    const v = new Vol6(renderer, s, muntada, tecles);
+    // l'hangar, vist des de la 6, sense el que no s'hi ha de veure: ella mateixa, la cabina i la Vet. (Els llums no es poden canviar entre les dues imatges d'un fotograma: els posa el món, a sota)
+    const amaga = [scene.getObjectByName('llancadora-6')!, s.vista6.m, s.cabina.grup, bruna.grup, ...['proa', 'cantimplora', 'manega', 'cabina6'].map((n) => art.malles[n]?.malla ?? art.grup.getObjectByName(n)!)].filter(Boolean), eren: boolean[] = [];
+    v.hangar = { scene, porta: s.portaHangar.mesh,
+      abans: () => { amaga.forEach((o, i) => { eren[i] = o.visible; o.visible = false; }); },
+      despres: () => { amaga.forEach((o, i) => { o.visible = eren[i]; }); } };
+    v.onPorta = (oberta) => { if (oberta) so.cop(55, 0.9, 0.35); else so.to(44, 58, 5.4, 0.14); };
+    v.onSotrac = (k) => { so.cop(70 + Math.random() * 60, 0.25, Math.min(0.7, 0.5 * k)); };
+    await v.carrega(art.grup.getObjectByName('cabina6')); return v;
+  } catch (err) { console.warn('El vol de la 6 no s\'ha pogut carregar:', err); return null; }
+})();
 const MIG_HANGAR = V(158, 0, 10);      // (les coses de l'hangar, mentre en surt, amb els llums d'allà)
 const fins = async (f: () => boolean) => { while (!f()) await espera(0.05); };
 
@@ -478,7 +495,7 @@ function arriba(z: Zona): void {
   if (z === 'vestidors') un('vestidors', () => C('ci-v1'));
   if (z === 'magatzem' && !(la6() && (fet.has('vella') || e.valvula !== 'no'))) un(la6() ? 'magatzem6' : 'magatzem', () => C(la6() ? 'ci-mz1' : 'ci-mz0'));
   if (z === 'hangar' && !e.cap && fet.has('sent-cap') && !veus.totCallat) { veus.talla(); fet.delete('sent-cap'); }      // (la conversa de comptadors no la segueix fins aquí: la sentirà quan hi torni)
-  if (z === 'hangar') un('hangar', () => C('ci-h1'));
+  if (z === 'hangar') { un('hangar', () => C('ci-h1')); void preparaVol(); }
   if (z === 'comptadors' && !e.cap && !ocupada && sup.t < 0 && ara > sup.calma && bruna.pos.x > 123 && fet.has('sent-cap') && ara > sentT + 1 && veus.totCallat) {
     void (async () => {
       ocupada = clavada = true; const p = bruna.pos; escena = { pos: V(Math.max(122.5, p.x - 2.5), 2.2, Math.min(5.2, p.z + 1.6)), mira: V(Math.min(132.6, p.x + 4.5), 1.25, 0.9) }; bruna.atenta = V(133.25, 1.5, 0.1);      // (2105) qui pregunta és darrere el vidre de l'altra punta
@@ -659,15 +676,6 @@ pintaCables(); if (e.quadre) pintaQuadre();
 if (FONDARIA) {
   const N = new THREE.Color(0.92, 0.95, 1), H = new THREE.Color(0.95, 0.95, 0.93);
   art.sales = [[-45, -32], [-32, -26], [-26, -10], [-10, 2], [2, 80], [80, 90, N], [90, 102, N], [102, 112, N], [112, 122, N], [122, 134, N], [134, 180, H], [199, 206]]; art.quiets(focus);
-}
-if (vol6) {
-  // l'hangar, vist des de la 6, sense el que no s'hi ha de veure: ella mateixa, la cabina i la Vet. (Els llums no es poden canviar entre les dues imatges d'un fotograma: els posa el món, a sota)
-  const amaga = [scene.getObjectByName('llancadora-6')!, s.vista6.m, s.cabina.grup, bruna.grup, ...['proa', 'cantimplora', 'manega', 'cabina6'].map((n) => art.malles[n]?.malla ?? art.grup.getObjectByName(n)!)].filter(Boolean), eren: boolean[] = [];
-  vol6.hangar = { scene, porta: s.portaHangar.mesh,
-    abans: () => { amaga.forEach((o, i) => { eren[i] = o.visible; o.visible = false; }); },
-    despres: () => { amaga.forEach((o, i) => { o.visible = eren[i]; }); } };
-  vol6.onPorta = (oberta) => { if (oberta) so.cop(55, 0.9, 0.35); else so.to(44, 58, 5.4, 0.14); };
-  await vol6.carrega(art.grup.getObjectByName('cabina6')); vol6.onSotrac = (k) => { so.cop(70 + Math.random() * 60, 0.25, Math.min(0.7, 0.5 * k)); }; vol6.escalfa(camera);
 }
 await escalfa(renderer, scene, () => quadreGrafic.prepara(), () => quadreGrafic.pinta());
 if (document.documentElement.dataset.part) { engega(); await esperaTitol(); }

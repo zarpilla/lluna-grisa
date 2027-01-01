@@ -1,6 +1,6 @@
 /**
  * (1979) El vol de Nimbus a Cabal, pilotat des de la cabina de la 6: la sortida de l'hangar, la baixada, de molt amunt, amb tota la lluna al davant, fins a ficar-se dins dels
- * núvols, i la vall negada, on la Vet baixa a buscar l'Iri contra el pilot automàtic. De moment, només amb ?vol. El que es veu a fora es pinta a part i es posa al
+ * núvols, i la vall negada, on la Vet baixa a buscar l'Iri contra el pilot automàtic. El que es veu a fora es pinta a part i es posa al
  * darrere dels vidres: primer l'hangar d'aquesta mateixa part, per la porta i després, l'Espai del pròleg (../proleg/espai.ts), i a sota dels núvols, la vall (vall6.ts).
  *
  * No és la Llavor: pesa, i no s'hi pot fallar res. El pilot automàtic té el seu camí i sempre hi torna; el que fa el jugador és apartar-l'en, i el volant
@@ -11,7 +11,8 @@ import { attribute, cameraProjectionMatrix, cameraViewMatrix, dot, exp, float, m
 import { Espai, RADI, SOL } from '../proleg/espai';
 import { opcions } from '../opcions';
 import { enPausa } from '../temps';
-import { FI, IRI6, Vall6, alCami } from './vall6';
+import { FI, alCami } from './cami6';
+import { IRI6, Vall6 } from './vall6';
 import type { Muntada } from '../../bruna';
 import type { SalesCisterna } from './sales';
 
@@ -112,7 +113,7 @@ export class Vol6 {
     const o = new THREE.Mesh(g, m); o.frustumCulled = false; o.renderOrder = 2; return o;
   }
 
-  /** Els dos volants, trets de la peça cuita (que és d'un sol tros) perquè girin. Si la prova tira endavant, que surtin a part de models/cabina6.py. */
+  /** Els dos volants, trets de la peça cuita (que és d'un sol tros) perquè girin. Millor que surtin a part de models/cabina6.py. */
   private separa(m: THREE.Mesh): void {
     m.updateWorldMatrix(true, false); const g = m.geometry, P = g.getAttribute('position'), I = g.index!, n = P.count, pare = new Int32Array(n), vist = new Map<string, number>(), v = V(), w = new Float32Array(n * 3);
     const arrel = (i: number): number => { while (pare[i] !== i) i = pare[i] = pare[pare[i]]; return i; }, uneix = (a: number, b: number) => { pare[arrel(a)] = arrel(b); };
@@ -223,7 +224,7 @@ export class Vol6 {
   private vibra(k: number): number { return (soroll(this.t * 21, k) * 0.65 + soroll(this.t * 10, k + 9) * 0.5) * this.tremolor; }
 
   private mida = new THREE.Vector2();
-  /** Un cop cada escena, darrere la portada: que no faci cap estrebada quan surti. */
+  /** Un cop cada escena, a les fosques, just abans de sortir: que no faci cap estrebada. */
   escalfa(camera: THREE.PerspectiveCamera): void { this.entraVall(); for (const s of [0, 800]) { this.fet = s; this.pas(1 / 60, camera.clone()); }      // (al 800, amb l'Iri)
     this.surt(); this.tH = T_PORTA[1]; this.pas(1 / 60, camera.clone()); this.comenca(); this.pas(1 / 60, camera.clone()); this.viu = false; }
   /** L'hangar, des de la 6; i per la porta, si ja s'obre, l'espai. */
