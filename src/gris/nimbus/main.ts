@@ -123,7 +123,9 @@ const objectiu = (): THREE.Vector3 | null => {
   let m: Gel | null = null; for (const g of gels) if (!m || g.pos.distanceTo(v.pos) < m.pos.distanceTo(v.pos)) m = g; return m?.pos ?? LLOCS.gelera;
 };
 let pistaFins = 0, marcaFins = 0, ajudaT = 30; const mostraPista = (t: string, s: number) => { el('pista').innerHTML = t; pistaFins = tempsJoc() + s * 1000; };
-function demanaPista(): void { if (e.fase === 'fi') return; mostraPista(X.pistes[v.gel ? 'boca' : e.fase === 'gel' ? (fet.has('gel2') || fet.has('gelera') || fet.has('gelera0') ? 'gel' : 'gel0') : e.fase === 'tornada' && potGel() ? 'gel1' : e.fase], 7); marcaFins = tempsJoc() + 14000; }
+/** (2110) Hi ha un bloc solt a prop: la fletxa el marca, i la pista parla d'aquest. */
+const solt = (): boolean => potGel() && !v.gel && gels.some((g) => g.pos.distanceTo(v.pos) < 30);
+function demanaPista(): void { if (e.fase === 'fi') return; mostraPista(X.pistes[ruta.quieta ? 'numero' : v.gel ? 'boca' : solt() ? 'solt' : e.fase === 'gel' ? (fet.has('gel2') || fet.has('gelera') || fet.has('gelera0') ? 'gel' : 'gel0') : e.fase === 'tornada' && potGel() ? 'gel1' : e.fase], 7); marcaFins = tempsJoc() + 14000; }
 
 // ---- Les escenes: la càmera deixa la Vet i mira el que cal ----
 /** Dins de la 4: la pantalla, els seients baixos i la vàlvula, que es queda. */

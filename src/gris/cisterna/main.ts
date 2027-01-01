@@ -126,7 +126,7 @@ async function pregunta(linia: Linia, ops: Tria[], bona: Tria): Promise<boolean>
 }
 /** La tapadora s'ha notat: ve el supervisor. Cal sortir de la sala o amagar-se a l'armari dels vestidors (guio-cisterna.md: res de «game over»). */
 function supervisor(): void { sup.t = 0; sup.zona = zonaAra; fet.delete(zonaAra === 'comptadors' ? 'sent-cap' : 'sent-porta'); const cop1 = !fet.has('sup'); fet.add('sup');
-  L(zonaAra === 'comptadors' ? 'ci-sup-cap' : 'ci-sup', cop1 ? 'ci-sup2' : 'ci-sup3'); if (cop1) { el('pista').textContent = T.pistes['ci-sup']; pistaFi = tempsJoc() + 8000; } }
+  fet.delete('sup-ve'); L(zonaAra === 'comptadors' ? 'ci-sup-cap' : 'ci-sup', cop1 ? 'ci-sup2' : 'ci-sup3'); if (cop1) { el('pista').textContent = T.pistes['ci-sup']; pistaFi = tempsJoc() + 8000; } }
 
 const accions: Accio[] = [];
 const a = (id: string, nom: Accio['nom'], on: THREE.Vector3, si: () => boolean, fes: () => void, abast = 1.4) => accions.push({ id, nom, on, abast, si, fes });
@@ -225,11 +225,14 @@ a('porta0', () => 'ciPorta0', LLOCS_T.porta0, () => e.fase === 'manega' && e.ent
 /** L'ombra de la finestreta: mira cap aquí 4,5 s i s'aparta 3,5. */
 const ombraGirada = () => ara % 8 > 4.5;
 let ombraEra = false;
+/** (2103) Comptada la sortida, el de la finestreta se'n va: si es quedés, la veuria. */
+let buida = false;
+function finestraBuida(dt: number): void { const f = tunel.finestra.figura; tunel.finestra.viva = false; f.gir += (1 - f.gir) * 0.08; f.x = Math.min(3.2, f.x + dt * 0.95); }
 a('porta3', () => 'ciObreTanca', LLOCS_T.porta3, () => e.fase === 'manega' && e.signat, () => {
   if (!ombraGirada()) { fet.add('arano'); C('ci-mg-arano'); return; }
   void (async () => {
     ocupada = clavada = true; so.cop(150, 0.9, 0.35); tunel.porta3.obre = true; await espera(1.4); tunel.porta3.obre = false; so.cop(130, 0.7, 0.4); await espera(1.2); tunel.compta(0); so.to(660, 440, 0.25, 0.1); await espera(0.5);
-    await veus.diu('ci-tu-zero'); acabaTram('manega'); e.fase = 'nimbus'; tunel.obre0(); so.cop(240, 0.4, 0.3); ocupada = clavada = false; L('ci-tu-fora', 'ci-n2');
+    buida = true; await veus.diu('ci-tu-zero'); acabaTram('manega'); e.fase = 'nimbus'; tunel.obre0(); so.cop(240, 0.4, 0.3); ocupada = clavada = false; L('ci-tu-fora', 'ci-n2');
   })();
 }, 1.4);
 
@@ -276,7 +279,7 @@ a('etiqueta6', () => 'ciEtiqueta6', V(119.85, 1, 0.7), () => e.valvula === 'vell
 const nomsCables = ['ciSlotA', 'ciSlotB', 'ciSlotC'] as const;
 s.cables.forEach((m, i) => a('cable' + i, () => nomsCables[i], m.position, () => e.valvula === 'vella' && e.cables[i] !== ADAPTADOR[i], () => void (async () => {
     await deixaAlBanc(m.position, familia(nomsCables[i]));      // (llavors, el cable)
-    e.cables[i] = ADAPTADOR[i]; so.cop(2200, 0.05, 0.12); pintaCables();
+    const on = e.cables.indexOf(ADAPTADOR[i]); if (on >= 0) e.cables[on] = e.cables[i]; e.cables[i] = ADAPTADOR[i]; so.cop(2200, 0.05, 0.12); pintaCables();
   })(), 1.15));      // (1608) a 0,6 calia enganxar-se al banc: el que es mira el tria el punt de davant (més avall)      // (gir del 2026-12-23: cada cable, al seu lloc d'un toc; les etiquetes diuen per què)
 a('adaptador', () => 'ciAdaptador', V(121.35, 1, 0.9), () => e.valvula === 'vella', () => {
   if (e.cables.every((c, k) => c === ADAPTADOR[k])) { e.valvula = 'adaptada'; so.to(500, 900, 0.4, 0.15); C('ci-mz-fet'); ocupada = clavada = alaBombeta = true; void espera(2.2).then(() => { ocupada = clavada = alaBombeta = false; }); } else { so.cop(140, 0.2, 0.3); C('ci-mz-mal'); }
@@ -296,7 +299,7 @@ function pintaCables(): void { connecta(); plaquesCables = plaquesCables.map((m,
 a('quadre', () => (la6() ? 'ciQuadre' : 'ciQuadreMira'), V(124.5, 1.3, 0.4), () => e.cap && !e.quadre, () => {
   if (!la6()) { C('ci-q-mira'); return; }
   if (!e.disset) { fet.add('quadre-vist'); C('ci-q-no'); return; }
-  void (async () => { ocupada = clavada = true; await veus.diu('ci-q-qui'); const r = await veus.tria('ci-t-n41', 'ci-t-n17', 'ci-t-n7', 'ci-t-n71');
+  void (async () => { ocupada = clavada = true; preguntant = 'ci-q-qui'; await veus.diu('ci-q-qui'); const r = await veus.tria('ci-t-n41', 'ci-t-n17', 'ci-t-n7', 'ci-t-n71'); preguntant = null;
     if (r === 'ci-t-n17') { await allarga(MANS.quadre, 'paper'); so.cop(2400, 0.05, 0.08); }      // (1890) ho escriu
     ocupada = clavada = false; if (r === 'ci-t-n17') { e.quadre = true; pintaQuadre(); L('ci-q-fet', 'ci-q-fet2'); } else if (r === 'ci-t-n41') C('ci-q-41'); else if (r) C('ci-q-mal'); })();
 }, 1.8);
@@ -320,19 +323,20 @@ a('control', () => 'ciControl', V(166.5, 1.2, 0.8), () => e.fase === 'nimbus', (
 }, 1.6);
 
 // ================= Acte 4 · Baixar =================
+/** (2112) Després d'un «no», la càmera lliure torna mirant la finestra, i no el terra d'entre la 6 i la paret. */
+let alaFinestra = false;
 async function revisio(): Promise<void> {
   ocupada = clavada = true; await espera(0.9);      // (1888) el pla canvia quan la mà ja ha tornat del botó
   // (1729) un pla amb la finestra del control i la 6 al fons: qui pregunta és allà dalt, i abans no es veia mai
-  const eraA = bruna.pos.clone(), eraCap = bruna.rumb;
   bruna.teletransporta(V(169.95, 0.05, 1.0)); bruna.rumb = Math.PI + 1.1; bruna.atenta = V(166.5, 4.4, 0); escena = { pos: V(171, 1.2, 2.9), mira: V(168.4, 2.3, 0.5) }; clavada = false;
   // (gir del 2026-12-23) el motiu no té resposta bona: el que digui aquí és el que haurà de repetir a Cabal (part 4)
   const motiu = async (): Promise<boolean> => {
-    await veus.diu('ci-rv2'); const r = await veus.tria('ci-t-rvprova', 'ci-t-rvarreglo', 'ci-t-rvcap'); if (!r) return false;
+    preguntant = 'ci-rv2'; await veus.diu('ci-rv2'); const r = await veus.tria('ci-t-rvprova', 'ci-t-rvarreglo', 'ci-t-rvcap'); preguntant = null; if (!r) return false;
     if (DESA) { decideix('motiu-arreglo', r === 'ci-t-rvarreglo'); decideix('motiu-cap', r === 'ci-t-rvcap'); }
     if (r !== 'ci-t-rvprova') await veus.diu(r === 'ci-t-rvarreglo' ? 'ci-rv-arreglo' : 'ci-rv-cap'); return true;
   };
   const ok = await pregunta('ci-rv1', ['ci-t-rv41', 'ci-t-rvjo', 'ci-t-rvbon'], 'ci-t-rv41') && await motiu() && await pregunta('ci-rv3', ['ci-t-rvno', 'ci-t-rvja', 'ci-t-rvperque'], 'ci-t-rvno');
-  if (!ok) { await veus.diu('ci-rv-mal'); fet.add('rv-mal'); escena = null; bruna.atenta = null; bruna.teletransporta(eraA); bruna.rumb = eraCap; saltaCam = true; ocupada = false; return; }      // (2014: torna a ser davant del control, amb l'acció a mà)
+  if (!ok) { await veus.diu('ci-rv-mal'); fet.add('rv-mal'); escena = null; bruna.atenta = null; bruna.teletransporta(V(167.7, 0.05, 1.15)); bruna.rumb = -Math.PI / 2 - 0.25; saltaCam = alaFinestra = true; ocupada = false; return; }      // (2014: torna a ser davant del control, amb l'acció a mà)
   await veus.diu('ci-rv-ok'); bruna.atenta = null; acabaTram('nimbus'); await baixar();
 }
 async function baixar(): Promise<void> {
@@ -388,13 +392,14 @@ function falta(): keyof typeof T.pistes {
 }
 function pista(): keyof typeof T.pistes | null {
   if (sup.t >= 0) return 'ci-sup'; if (preguntant === 'ci-c1' || preguntant === 'ci-c2') return 'ci-cap';
+  if (preguntant === 'ci-rv1') return 'ci-rv-num'; if (preguntant === 'ci-rv2') return 'ci-rv-motiu'; if (preguntant === 'ci-rv3') return 'ci-rv-fora'; if (preguntant === 'ci-q-qui') return 'ci-q-signa';      // (2077)
   switch (e.fase) {
     case 'proleg': return null;
     case 'cantimplora': return ocupada ? null : !e.gravacio ? (      /* (2054) mentre ja ho fa, res */ fet.has('filtre') ? 'ci-filtre2' : 'ci-filtre') : !e.moll ? 'ci-moll' : !e.ruta ? 'ci-ruta' : !e.tornada ? 'ci-tornada' : bombaBona() ? 'ci-trapa' : !e.bomba.acoblament ? 'ci-bomba-acob' : e.bomba.rodet ? 'ci-bomba' : 'ci-bomba-tots';
     case 'manega': return !e.unio ? 'ci-manega' : e.unio === 1 ? 'ci-racord' : !e.crida || ocupada ? null      // (1895: s'esperen que els cridin; i del motiu, res fins que és a l'interfon)
       : !e.motiu ? (fet.has('motiu-no') || bruna.pos.x > 76.4 ? 'ci-motiu' : 'ci-motiu0') : !e.signat ? 'ci-firma' : fet.has('arano') || fet.has('ombra-q') ? 'ci-ombra2' : 'ci-ombra';
     case 'nimbus':
-      if (!e.granota) return fet.has('vestidors') || bruna.pos.x > 90 ? 'ci-uniforme' : 'ci-uniforme0'; if (!e.caixa) return 'ci-caixa'; if (!e.porta1) return fet.has('sent-porta') ? 'ci-porta2' : 'ci-porta';
+      if (!e.granota) return fet.has('vestidors') || bruna.pos.x > 90 ? 'ci-uniforme' : 'ci-uniforme0'; if (!e.caixa) return 'ci-caixa'; if (!e.porta1) return !fet.has('sent-porta') ? 'ci-porta' : !veus.totCallat && preguntant !== 'ci-d1' ? 'ci-porta-e' : 'ci-porta2';      // (2058) mentre hi parla un altre, no es pot tocar: que no digui que hi vagi
       if (!la6()) return bruna.pos.x > 134 ? 'ci-hangar2' : 'ci-hangar';
       if (llesta()) return fet.has('rv-mal') ? 'ci-control2' : 'ci-control';
       if (e.valvula === 'vella') return e.cables.every((c, k) => c === ADAPTADOR[k]) ? 'ci-adaptador2' : alBanc(bruna.pos) || fet.has('al-banc') ? 'ci-adaptador' : bruna.pos.x > 112 && bruna.pos.x < 122 ? 'ci-vella' : 'ci-vella0'; if (e.valvula === 'adaptada') return calGel() && bruna.pos.x > 102 && bruna.pos.x < 122 ? 'ci-gel' : bruna.pos.x > 134 ? 'ci-posa2' : 'ci-posa';
@@ -479,8 +484,9 @@ function arriba(z: Zona): void {
   if (z === 'hangar') un('hangar', () => C('ci-h1'));
   if (z === 'comptadors' && !e.cap && !ocupada && sup.t < 0 && ara > sup.calma && bruna.pos.x > 123 && fet.has('sent-cap') && ara > sentT + 1 && veus.totCallat) {
     void (async () => {
-      ocupada = clavada = true; const ok = await pregunta('ci-c1', ['ci-t-arreglo', 'ci-t-mirava', 'ci-t-manteniment'], 'ci-t-manteniment') && await pregunta('ci-c2', ['ci-t-saps', 'ci-t-quehiha', 'ci-t-exist'], 'ci-t-exist');
-      ocupada = clavada = false; if (ok) { e.cap = true; portaCap = Infinity; await veus.diu('ci-c3'); portaCap = ara + 6; } else supervisor();
+      ocupada = clavada = true; const p = bruna.pos; escena = { pos: V(Math.max(122.5, p.x - 2.5), 2.2, Math.min(5.2, p.z + 1.6)), mira: V(Math.min(132.6, p.x + 4.5), 1.25, 0.9) }; bruna.atenta = V(133.25, 1.5, 0.1);      // (2105) qui pregunta és darrere el vidre de l'altra punta
+      const ok = await pregunta('ci-c1', ['ci-t-arreglo', 'ci-t-mirava', 'ci-t-manteniment'], 'ci-t-manteniment') && await pregunta('ci-c2', ['ci-t-saps', 'ci-t-quehiha', 'ci-t-exist'], 'ci-t-exist');
+      escena = bruna.atenta = null; saltaCam = true; ocupada = clavada = false; if (ok) { e.cap = true; portaCap = Infinity; await veus.diu('ci-c3'); portaCap = ara + 6; } else supervisor();
     })();
   }
 }
@@ -492,14 +498,15 @@ function escolta(): void {
   else if (((zonaAra === 'magatzem' && bruna.pos.x > 114) || zonaAra === 'comptadors') && !e.cap) un('sent-cap', () => { sentT = ara; L('ci-s-c1', 'ci-s-c2', 'ci-s-c3', 'ci-s-c4', 'ci-s-c5'); });
 }
 /** Des de quan compta l'ombra que passa pel fons del passadís. */
-let passaT = 0, passaX = 103;
+let passaT = 0, passaX = 103, supX = 0;
 /** La porta de l'interfon: 0 tancada, 1 oberta. */
 let porta1K = +e.porta1;
 /** Quan el cap de torn contesta una porta, diu el seu número (així s'aprèn). */
 let portaCap = 0, resDit = false;
 function capDeTorn(): void {
   if (!e.cap || zonaAra !== 'comptadors' || ocupada || veus.parlant || ara < portaCap) return;
-  portaCap = ara + (e.disset ? 60 : 18); void veus.diu('ci-c-porta1', 'ci-c-porta2')      // (un cop après el disset, ja no cal sentir-ho tan sovint: 1487)
+  if (e.disset && e.quadre) return;      // (2111) el número, ja no cal
+  portaCap = ara + (e.disset ? 90 : 18); void veus.diu(...(e.disset ? ['ci-c-porta2'] as const : ['ci-c-porta1', 'ci-c-porta2'] as const))      // (un cop après el disset, ja no cal sentir-ho tan sovint: 1487)
      .then(() => { if (!e.disset) { e.disset = true; portaCap = ara + 60; C('ci-c-disset'); } });
 }
 
@@ -600,12 +607,12 @@ function mou(dt: number): void {
     // passada la porta, es tanca al seu darrere i compta una visita
     if (e.motiu && !e.entrat && x > 81.5 && !ocupada) { e.entrat = true; tunel.porta3.obre = false; so.cop(130, 0.7, 0.4); despres(() => { tunel.compta(1); so.to(440, 660, 0.25, 0.1); C('ci-tu-compta'); }, 1100); }
     // l'ombra: fins que ha signat, hi és; després s'aparta de tant en tant (s'aprima, s'allunya del vidre, i se senten les passes)
-    const gir = e.signat && ombraGirada(), F = tunel.finestra; F.viva = e.entrat && !e.signat; if (!F.viva) { F.figura.gir += ((gir ? 1 : 0) - F.figura.gir) * 0.08; F.figura.x += ((gir ? 0.95 : 0) - F.figura.x) * 0.04; }
+    const gir = e.signat && ombraGirada(), F = tunel.finestra; F.viva = e.entrat && !e.signat; if (buida) finestraBuida(dt); else if (!F.viva) { F.figura.gir += ((gir ? 1 : 0) - F.figura.gir) * 0.08; F.figura.x += ((gir ? 0.95 : 0) - F.figura.x) * 0.04; }
     if (e.signat && gir !== ombraEra) so.cop(gir ? 140 : 180, 0.12, 0.25); ombraEra = gir;
   }
   // Nimbus: el comptador gran és el de la mànega: va sempre igual (la purga surt a fora, i no hi passa), fins que la Vet l'afluixa
   if (e.fase === 'nimbus') {
-    e.tNimbus += dt; s.cargol.rotation.z = damp(s.cargol.rotation.z, e.comptador * 1.9, 8, dt); marxa = damp(marxa, e.comptador === 2 ? 0.15 : 0.4, 1.5, dt); s.agullaGran.rotation.z -= dt * marxa;
+    finestraBuida(dt); e.tNimbus += dt; s.cargol.rotation.z = damp(s.cargol.rotation.z, e.comptador * 1.9, 8, dt); marxa = damp(marxa, e.comptador === 2 ? 0.15 : 0.4, 1.5, dt); s.agullaGran.rotation.z -= dt * marxa;
     s.diposit6.scale.y = Math.max(0.02, e.aigua6 * 1.9); s.diposit6.position.y = e.aigua6 * 0.95;
     (s.llumAdaptador.material as THREE.MeshStandardNodeMaterial).emissive.set(e.valvula === 'adaptada' || e.valvula === 'muntada' ? 0xffc060 : 0);
     s.armari.porta.rotation.y = damp(s.armari.porta.rotation.y, ara < armariObert ? -1.6 : 0, 7, dt);
@@ -616,14 +623,16 @@ function mou(dt: number): void {
     // una ombra que passa pel fons del passadís, a contrallum. (1890) Per la banda on és la Vet, que al mig hi ha la paret de la porta, i es fon als dos caps
     const tp = (ara - passaT) % 26; if (!s.passa.visible) passaX = bruna.pos.x < 107 ? 103 : 107.9;
     s.passa.visible = tp < 2.6 && zonaAra === 'passadisN'; s.passa.position.x = passaX + tp * 1.25; s.passa.material.opacity = 0.72 * clamp(Math.min(tp, 2.6 - tp) / 0.6, 0, 1);
+    // (2104) el supervisor: la seva ombra, per la paret, cada cop més a prop
+    if (sup.t > 6.5 && !amagada && zonaAra === sup.zona) { if (!s.passa.visible || sup.t < 6.6) supX = Math.max(zonaAra === 'comptadors' ? 122.6 : bruna.pos.x < 107 ? 102.6 : 107.9, bruna.pos.x - 5); const k = clamp((sup.t - 6.5) / 4.5, 0, 1); s.passa.visible = true; s.passa.position.x = supX + (bruna.pos.x - 1.1 - supX) * k; s.passa.material.opacity = 0.8 * clamp(k * 5, 0, 1); }
     escolta(); capDeTorn();
   }
   // el supervisor: s'acosta; si encara hi és quan arriba, ho torna a provar més tard des dels vestidors
   if (sup.t >= 0) {
-    sup.t += dt; if (Math.floor(sup.t * 2) !== Math.floor((sup.t - dt) * 2)) so.cop(300, 0.08, clamp(sup.t / 10, 0.05, 0.3));
+    sup.t += dt; if (Math.floor(sup.t * 2) !== Math.floor((sup.t - dt) * 2)) so.cop(300, 0.08, clamp(sup.t / 10, 0.05, 0.3) * (sup.t > 5 ? 1.5 : 1)); if (sup.t > 6.2 && !amagada && !ocupada && !fet.has('sup-ve') && veus.totCallat) { fet.add('sup-ve'); C('ci-sup-ve'); }
     if (amagada && sup.t > 6) { sup.t = -1; sup.calma = ara + 15; L('ci-sup-passa'); }
     else if (!amagada && zonaAra !== sup.zona && sup.t > 1.5) { sup.t = -1; sup.calma = ara + 20; C('ci-sup-lluny'); }
-    else if (sup.t > 11) { sup.t = -1; sup.calma = ara + 20; void (async () => { ocupada = true; negre = true; await espera(1); bruna.teletransporta(V(96, 0.05, 1.6)); await espera(0.5); negre = false; ocupada = false; C('ci-sup-agafa0', 'ci-sup-agafa'); })(); }      // (que quedi clar que l'ha enxampat: 1486)
+    else if (sup.t > 11) { sup.t = -1; sup.calma = ara + 20; void (async () => { ocupada = true; negre = true; veus.talla(); const dit = veus.diu('ci-sup-agafa0'); await espera(1); bruna.teletransporta(V(96, 0.05, 1.6)); await dit; negre = false; ocupada = false; C('ci-sup-agafa'); })(); }      // (que quedi clar que l'ha enxampat: 1486)
   }
 }
 /** El final de la part 2: sense cartell (2026-12-24), es desen els temps per a la taula del final del joc i es passa sola a la part 3 (negada.ts), a la vall: main.ts la comença pel senyal de sessionStorage. */
@@ -679,6 +688,7 @@ await renderer.setAnimationLoop(() => {
   if (z !== zonaAra) { costat = 0; continua.talla(); }
   if (gran(z) && !escena) {      // (1692) la càmera lliure, com a l'hangar de les guardes
     if (!eraLliure) lliure.entra(z === 'hangar' && bruna.pos.x < 137 ? Math.PI / 2 : bruna.rumb, frame > 3 && !saltaCam ? yaw : undefined);
+    if (alaFinestra) { alaFinestra = false; lliure.pitch = 0.3; }
     zonaAra = z; arriba(z); bruna.grup.visible = lliure.pas(dt, camera, bruna.pos, []); fov = camera.fov; saltaCam = true;
   } else {
   if (eraLliure) { lliure.surt(); bruna.grup.visible = true; }
@@ -709,7 +719,7 @@ await renderer.setAnimationLoop(() => {
   el('accio').classList.toggle('banc', tall === 'banc');      // (que no tapi les plaques, 2013)
   el('accio').classList.toggle('hi', !!accio && !acabat && !veus.tapaAccio); if (accio) el('accio').innerHTML = `<kbd>E</kbd> ${T.accions[accio.nom()]}${accio.id.startsWith('cable') ? ` · ${T.ui.araHiHa} <i>${POTES_VELLA[e.cables[+accio.id.slice(5)]]}</i>` : ''}`;      // (quin hi ha ara, que la plaqueta no es llegeix: 1488; «ara hi ha», que no sembli el que hi ha d'anar: 1621)
   if (vol6?.tria.oberta) { const n = Math.round(vol6.tria.k * 8), t = `<kbd>W</kbd> ${T.accions.ciVolBaixa} ${'▮'.repeat(n)}${'▯'.repeat(8 - n)}`; if (el('accio').innerHTML !== t) el('accio').innerHTML = t; el('accio').classList.add('hi'); }
-  if (negre || escena) pistaFi = 0; el('pista').classList.toggle('hi', tempsJoc() < pistaFi);      // (a la seva línia: dins del comentari de dalt, la Q no ensenyava res, 1653)
+  if (negre || escena && !preguntant) pistaFi = 0; el('pista').classList.toggle('hi', tempsJoc() < pistaFi);      // (a la seva línia: dins del comentari de dalt, la Q no ensenyava res, 1653)
   const aigua = z === 'manega' && e.unio === 2 ? (e.bomba.rodet ? 0.4 : 0.22) : 0;      // (la mànega, a la paret del túnel)
   so.ambient(dt, { vent: 0, dins: true, bomba: z === 'maquines' ? cabal() * 1.2 : 0, radio: e.fase === 'proleg' || z === 'cabina' ? 0.4 : 0, aigua, motor: girant > 0 ? 0.5 : 0 });
   so.camina(bruna, 'metall'); so.sala(z === 'hangar' || z === 'magatzem' ? 'gran' : z === 'passadis' || z === 'passadisN' || z === 'manega' || z === 'acoblament' ? 'passadis' : 'petita');

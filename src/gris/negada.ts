@@ -34,7 +34,7 @@ import { decideix, decidit } from './desa';
 import { carregaPeces } from './peces';
 import { placaGuarda } from './planols';
 import { llancadora } from './llancadora';
-import { abs, atan, cos, dot, float, length, max, mx_noise_float, normalView, positionView, positionViewDirection, positionWorld, pow, sin, smoothstep, time, uniform, uv, vec2, vec3 } from 'three/tsl';
+import { abs, atan, cos, dot, float, length, lights, max, mx_noise_float, normalView, positionView, positionViewDirection, positionWorld, pow, sin, smoothstep, time, uniform, uv, vec2, vec3 } from 'three/tsl';
 import { despres } from './temps';
 import { Volant } from './volant';
 
@@ -241,6 +241,8 @@ export class Negada {
     if (this.pas !== 'vol') void carregaPeces('runa', 'runa', ['teulada', 'diposit', 'moll']).then((p) => { for (const [k, o] of OMBRES.entries()) { const m = p[o.nom].clone(); m.position.copy(o.p); m.rotation.order = 'YXZ'; m.rotation.y = o.az + (k % 2 ? 0.06 : -0.08); m.castShadow = m.receiveShadow = true; this.runa.push(m); S.add(m); } });
     // el llum del casc
     this.llumCasc = new THREE.SpotLight(0xfff0dc, 0, 34, 0.45, 0.45, 1.2); S.add(this.llumCasc, this.llumCasc.target);
+    // (2080) l'acabat cuit només rep el sol (acabat.ts): a l'escola, que és on s'encén, també el casc
+    S.traverse((o) => { if (o instanceof THREE.Mesh && o.name === 'fora' && Math.hypot(o.getWorldPosition(V(0, 0, 0)).x - TEULADA.x, o.getWorldPosition(V(0, 0, 0)).z - TEULADA.z) < 15) { const m = o.material as THREE.MeshStandardNodeMaterial; m.lightsNode = lights([this.atm.sol, this.llumCasc]); m.needsUpdate = true; } });
     // la llançadora de la Vet (el pròleg)
     // la llançadora de la Vet (la 6, la de sempre), amb els motors encesos; el morro mira a +z (lookAt)
     { const L = this.llancadora, m = llancadora('6', true); m.position.y = -1.75; m.rotation.y = Math.PI / 2; L.add(m);
@@ -367,8 +369,10 @@ export class Negada {
    
     // (1620) si la Vet va voler baixar a buscar-la (final de la part 2), la llançadora s'enfonsa cap a la vall i torna a pujar
     const baixa = decidit('desvia') || new URLSearchParams(location.search).getAll('decisio').includes('desvia');
-    const segueix = (k: number) => { const p = de.clone().lerp(a, k); p.y += Math.sin(Math.PI * k) * (baixa ? -60 - 45 * Math.sin(Math.PI * Math.min(1, Math.max(0, (k - 0.3) / 0.4))) : -60); this.llancadora.position.copy(p); this.llancadora.lookAt(a); this.g.vista!.a.lerp(p, 0.15); };
-    void this.veus.diu('n-radio', 'n-i-kessel'); const t1 = this.t; while (this.t - t1 < 12) { segueix((this.t - t1) / 12); this.so.to(70, 80, 0.1, 0.03); await espera(0.03); }
+    const segueix = (k: number) => { const p = de.clone().lerp(a, k); p.y += Math.sin(Math.PI * k) * (baixa ? -60 - 45 * Math.sin(Math.PI * Math.min(1, Math.max(0, (k - 0.3) / 0.4))) : -60); this.llancadora.position.copy(p); this.llancadora.lookAt(a); return p; };
+    // (1979) la nau i la càmera, al pas dels fotogrames (`cada`) i no amb `espera`, que les feia tremolar: més, com menys anava l'ordinador i com més zoom hi havia
+    const t1 = this.t; let tA = t1; this.g.vista.cada = () => { const p = segueix(Math.min(1, (this.t - t1) / 12)); this.g.vista!.a.lerp(p, 1 - Math.exp(-5.4 * (this.t - tA))); tA = this.t; };
+    void this.veus.diu('n-radio', 'n-i-kessel'); while (this.t - t1 < 12) { this.so.to(70, 80, 0.1, 0.03); await espera(0.03); }
     this.llancadora.visible = false; this.g.radio = false; document.getElementById('radio')!.textContent = T.noms.vet; this.l.raigForca.value = 0.35;
     while (this.veus.parlant) await espera(0.1);
     if (baixa) { await espera(0.4); await this.veus.diu('n-i-baixa'); }
@@ -376,8 +380,8 @@ export class Negada {
     // mentre dura el pla, `g.vista` ja no deixa tocar res)
     this.ocupat = false; await espera(1.5); this.estat = 'surt'; this.estatT = 0; this.avis('n-k-recollida');
     // (1659: que no s'hagi de mirar tota la beguda, eren 37 s de mirar-la de lluny. 1876: però sí com se'n va, que és el que li dona la idea: aquesta primera vegada en beu poca)
-    let dites = false; const t2 = this.t;
-    while (!dites && this.t - t2 < 40) { this.g.vista = { pos: ull, a: this.guarda.position.clone(), fov: 14 }; if ((this.estat as Estat) === 'beu' && !this.vist.has('n-veu-beure')) { this.vist.add('n-veu-beure'); void this.veus.diu('n-i-pista').then(() => espera(2)).then(async () => { this.estat = 'marxa'; this.estatT = 0; await espera(1.2); await this.veus.diu('n-i-sendu', 'n-i-amb'); dites = true; }); } await espera(0.03); }
+    let dites = false; const t2 = this.t, a2 = this.guarda.position.clone(); this.g.vista = { pos: ull, a: a2, fov: 14, cada: () => { a2.copy(this.guarda.position); } };
+    while (!dites && this.t - t2 < 40) { if ((this.estat as Estat) === 'beu' && !this.vist.has('n-veu-beure')) { this.vist.add('n-veu-beure'); void this.veus.diu('n-i-pista').then(() => espera(2)).then(async () => { this.estat = 'marxa'; this.estatT = 0; await espera(1.2); await this.veus.diu('n-i-sendu', 'n-i-amb'); dites = true; }); } await espera(0.03); }
     this.g.vista = null;
     this.acaba('nit'); this.pas = 'barca'; this.posaBarca(); this.ocupat = false;
   }
@@ -569,8 +573,8 @@ export class Negada {
     if (!this.llumCasc) return;      // (1581) inicia() espera un tic abans de fer l'escena: fins llavors, res
     this.t += dt; this.atm.nivell = N; this.atm.aigua.value = N; this.volant?.actualitza(dt);
     // el llum del casc
-    const ull = this.bruna.ull(), f = V(Math.sin(this.bruna.rumb), -0.25, Math.cos(this.bruna.rumb)).normalize();
-    this.llumCasc.intensity = this.casc && this.pas !== 'vol' ? (this.pas === 'dins' ? 12 : 160 * THREE.MathUtils.clamp((1 - this.g.foscor) / 0.6, 0, 1)) : 0;      // (de dia s'apaga: feia una taca verda a l'aigua, 1507)
+    const ull = this.bruna.ull(), alt = this.pas !== 'dins' && !this.barca.muntada, f = V(Math.sin(this.bruna.rumb), alt ? -0.62 : -0.25, Math.cos(this.bruna.rumb)).normalize(); this.llumCasc.angle = alt ? 0.62 : 0.45; this.llumCasc.penumbra = alt ? 0.9 : 0.45;      // (2080) dreta, el feix va a terra: més pla, passava per sobre de la teulada i no s'hi veia res
+    this.llumCasc.intensity = this.casc && this.pas !== 'vol' ? (this.pas === 'dins' ? 12 : (alt ? 26 : 160) * THREE.MathUtils.clamp((1 - this.g.foscor) / 0.6, 0, 1)) : 0;      // (de dia s'apaga: feia una taca verda a l'aigua, 1507)
     this.llumCasc.position.copy(ull); this.llumCasc.target.position.copy(ull.clone().addScaledVector(f, 5));
     // la corda de les banderoles: de la xemeneia (o del ganxo) a la barca
     const c0 = XEMENEIA.clone().setY(XEMENEIA.y + 1.0), c1 = this.barca.on.clone().setY(N + 0.4), S = THREE.MathUtils.smoothstep; let mig: THREE.Vector3 | null = null;
