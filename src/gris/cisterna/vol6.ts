@@ -27,7 +27,7 @@ const VEL = 14.5, RAPID = 20, LENT = 11.5;
 /** A la vall, en metres per segon; quants segons s'ha d'aguantar el morro avall per baixar a buscar-la; i a quina alçada de l'aigua s'hi arriba. */
 const VEL_V = 25, RAPID_V = 30, LENT_V = 20, AGUANTA = 2.2, ARRAN = 9.5;
 /** Si hi baixa: on frena, on ja va a poc a poc per davant de l'escola (metres de camí; l'escola és cap al 842), i a quina velocitat. On l'Iri s'amaga, si la nau ha baixat i si passa per dalt. */
-const FRENA = 735, POC = 790, VEL_P = 7, AMAGA = 826, AMAGA_DALT = 780;
+const FRENA = 735, POC = 790, VEL_P = 6, AMAGA = 826, AMAGA_DALT = 780;
 
 export class Vol6 {
   /** Es vola: el que hi ha als vidres és l'espai, i no la imatge. */ viu = false;

@@ -350,9 +350,10 @@ async function baixar(): Promise<void> {
     await veus.diu(...(e.comptador ? ['ci-f1c', 'ci-f1c2'] as const : ['ci-f1'] as const)); await espera(2.5); await veus.diu('ci-f2'); await fins(() => v.dins); await espera(2.6);
     // la vall: surt dels núvols per damunt de la carena, i quan arriba al poble es tria volant (1620, 1979)
     v.entraVall(); await espera(3.2); await veus.diu('ci-f3'); await fins(() => v.fet > 240); const llac = veus.diu('ci-f4'); await espera(1.8); v.tria.oberta = true;      // (l'avís surt mentre ho diu: hi ha d'haver temps de pensar-s'ho)
-    let avisa: Promise<unknown> = Promise.resolve(), avisat = false; await fins(() => { if (v.tria.k > 0.22 && !avisat) { avisat = true; avisa = veus.diu('ci-f-desvia'); } return v.tria.feta || v.fet > (v.tria.k > 0.05 ? 750 : 720); });
-    v.tria.oberta = false; if (DESA) decideix('desvia', v.tria.feta); await llac; await avisa;
-    if (v.tria.feta) { await fins(() => v.amagada); await espera(0.8); await veus.diu('ci-f-desvia2'); v.tria.baixa = false; } else await veus.diu('ci-f-desvia2');
+    await fins(() => v.tria.feta || v.fet > (v.tria.k > 0.05 ? 750 : 720));
+    v.tria.oberta = false; if (DESA) decideix('desvia', v.tria.feta); await llac;
+    // si hi baixa, la Kessel no avisa fins que ja té l'Iri al vidre: és el que la fa marxar. Si no, s'ho diu ella abans de fer res
+    if (v.tria.feta) { await fins(() => v.fet > 765); await veus.diu('ci-f-veu', 'ci-f-desvia'); await fins(() => v.amagada); await veus.diu('ci-f-torna'); v.tria.baixa = false; } else await veus.diu('ci-f-desvia2');
     await veus.diu('ci-f-pla'); await fins(() => v.alCongost); v.boira = 1; await espera(1.4); await veus.diu('ci-f5'); await espera(1.2);
     acabaTram('baixar'); negre = true; await espera(1); acabat = true; mostraFi(); return;
   }
@@ -364,7 +365,7 @@ async function baixar(): Promise<void> {
   // s'enfonsa cap a la vall fins que el pilot la torna al pla; a la part 3 l'Iri la veu baixar (negada.ts) i l'epíleg ho recorda
   const r = await veus.tria('ci-t-baixa', 'ci-t-segueix');
   if (DESA) decideix('desvia', r === 'ci-t-baixa');
-  if (r === 'ci-t-baixa') { so.to(190, 90, 1.6, 0.25); await pla('vall', 0.6); await veus.diu('ci-f-desvia', 'ci-f-desvia2'); so.to(90, 190, 1.6, 0.2); }
+  if (r === 'ci-t-baixa') { so.to(190, 90, 1.6, 0.25); await pla('vall', 0.6); await veus.diu('ci-f-desvia', 'ci-f-torna'); so.to(90, 190, 1.6, 0.2); }
   else await veus.diu('ci-f-desvia2');
   await veus.diu('ci-f-pla'); await pla('cabal', 1); await veus.diu('ci-f5'); await espera(1.5);
   acabaTram('baixar'); negre = true; await espera(1); acabat = true; mostraFi();
