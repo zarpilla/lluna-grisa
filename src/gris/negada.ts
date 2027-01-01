@@ -97,7 +97,7 @@ const SALA = V(0, 420, 0), SALA_M = { x: 1.6, z: 1.25, h: 2.3 };
 /** La marca de nivell nova, a la cara de la presa del costat del llac. */
 const MARCA = aPresa(14, N + 3.4, 3.15);
 /** La guarda: quant triga a sortir, quant beu, quant triga a marxar, i quant s'està fora. */
-const RECOLLIDA = { surt: 10, beu: 32, marxa: 9, fora: 55, purga: 3.2, oberta: 18 };      // (oberta: 18 s, i l'Iri avisa, 1565)
+const RECOLLIDA = { surt: 12.5, beu: 32, marxa: 12, fora: 50, purga: 3.2, oberta: 18 };      // (oberta: 18 s, i l'Iri avisa, 1565)
 
 export type PasP3 = 'nit' | 'barca' | 'rem' | 'dins' | 'vol' | 'fi';
 export interface FotoP3 { pas: PasP3; ganxo: boolean; estirades: number; valvula: number; vist: string[]; t: number; tram: number; trams: Record<string, number> }
@@ -455,9 +455,10 @@ export class Negada {
     this.estatT += dt; const G = this.guarda, R = RECOLLIDA, gir = Math.atan2(DOC_DIR.x, DOC_DIR.z) + Math.PI / 2;
     // la mànega, de la guarda a l'acoblament de la boia; `k` 0, encara recollida a sota la guarda
     const manega = (k: number) => { const s = surtManega(G.position), q = THREE.MathUtils.smoothstep(k, 0, 1); this.manega.posa(dt, s, DOC_DIR.clone().multiplyScalar(-0.9 * q).setY(-0.1 - 0.4 * q), s.clone().add(V(0, -0.4, 0)).lerp(ACOBLA, q), V(0, 0.1 + q, 0), 1); };
-    const vol = (de: THREE.Vector3, a: THREE.Vector3, k: number) => { const e = THREE.MathUtils.smootherstep(k, 0, 1), p = de.clone().lerp(a, e); p.y += Math.sin(Math.PI * e) * 14;
-      if (de === DOC) { const u = THREE.MathUtils.smoothstep(e, 0, 0.2) * (1 - e); p.addScaledVector(DOC_DIR, 5 * u); p.y += 6 * u; }      // (en marxar, primer s'aparta de la boia i puja: no passa per sobre de l'Iri, 1503)
-      G.position.copy(p); };
+    // (1979) vola amb el morro cap on va; a la boia, de costat, amb l'escotilla a l'acoblament. Es gira a part, a uns metres de la barana: `doc`, quant hi és de posada (0–1), i `fora`, quant se n'aparta (0–1)
+    const vol = (de: THREE.Vector3, a: THREE.Vector3, k: number, doc: number, fora: number, puja: number) => {
+      const e = THREE.MathUtils.smootherstep(k, 0, 1), p = de.clone().lerp(a, e), v = Math.sin(Math.PI * e), rumb = Math.atan2(a.x - de.x, a.z - de.z) + Math.PI, d = gir - rumb; p.y += v * 14 + puja * fora * (1 - e); p.addScaledVector(DOC_DIR, 5 * fora * (de === DOC ? 1 - e : e));
+      G.position.copy(p); G.rotation.set(-0.16 * v, rumb + Math.atan2(Math.sin(d), Math.cos(d)) * doc, 0, 'YXZ'); this.motors?.pas(dt, 0.35 + 0.5 * v); };
     if (this.estat === 'fora') {
       G.visible = false; this.manega.amaga(); this.llanterna.intensity = 0; this.conLl.visible = false;
       if (this.pas !== 'rem') return;
@@ -466,11 +467,12 @@ export class Negada {
       if (this.estatT > this.esperaFora && !this.ocupat) { this.estat = 'surt'; this.estatT = 0; if (this.recollides++ % 3 === 0) void this.avis('n-k-recollida'); else void this.tons(); }      // (la frase, un cop de cada tres; els tons, sempre)
       return;
     }
-    G.visible = true; G.rotation.set(0, gir, 0); this.motors?.pas(dt, this.estat === 'beu' ? 0 : 0.6);
-    if (this.estat === 'surt') { vol(PORTA_G.clone().setY(PORTA_G.y + 4.5), DOC, Math.min(1, this.estatT / R.surt)); if (this.estatT >= R.surt) { this.estat = 'beu'; this.estatT = 0; this.purga = 'no'; this.reaccio(); } }
-    else if (this.estat === 'marxa') { this.llanterna.intensity = 0; this.conLl.visible = false; vol(DOC, EST, Math.min(1, this.estatT / R.marxa)); if (this.estatT < MANEGA) manega(1 - this.estatT / MANEGA); else this.manega.amaga(); if (this.estatT >= R.marxa) { this.estat = 'fora'; this.estatT = 0; this.esperaFora = R.fora; } }
+    G.visible = true; const S = THREE.MathUtils.smoothstep, T = this.estatT;
+    if (this.estat === 'surt') { vol(PORTA_G.clone().setY(PORTA_G.y + 4.5), DOC, Math.min(1, T / 9), S(T, 6.6, 11), 1 - S(T, 10.6, R.surt), 0); if (this.estatT >= R.surt) { this.estat = 'beu'; this.estatT = 0; this.purga = 'no'; this.reaccio(); } }
+    else if (this.estat === 'marxa') { this.llanterna.intensity = 0; this.conLl.visible = false; vol(DOC, EST, THREE.MathUtils.clamp((T - 3) / (R.marxa - 3), 0, 1), 1 - S(T, 1.4, 5), S(T, 0.5, 2.6), 6);      // (primer s'aparta de la boia i puja: no passa per sobre de l'Iri, 1503)
+      if (this.estatT < MANEGA) manega(1 - this.estatT / MANEGA); else this.manega.amaga(); if (this.estatT >= R.marxa) { this.estat = 'fora'; this.estatT = 0; this.esperaFora = R.fora; } }
     else if (this.estat === 'beu') {
-      G.position.copy(DOC).setY(DOC.y + Math.sin(this.t * 1.3) * 0.05);
+      G.position.copy(DOC).setY(DOC.y + Math.sin(this.t * 1.3) * 0.05); G.rotation.set(0, gir, 0); this.motors?.pas(dt, 0);
       manega(Math.min(1, this.estatT / MANEGA));
       // la llanterna fa voltes a frec d'aigua, al voltant de la boia
       this.llAngle += dt * (Math.PI * 2 / 8); const on = BOIA.clone().add(V(Math.sin(this.llAngle) * 7, 0, Math.cos(this.llAngle) * 7)).setY(N); const ull = DOC.clone().setY(DOC.y + 0.6);
@@ -529,7 +531,7 @@ export class Negada {
   /** (1688) La Guarda 2, que a la part 5 surt a buscar la 3 (volta.ts): on és, cap on va i on mira el llum (un cercle de `r` metres a l'aigua). Sense `p`, no hi és. */
   ronda(dt: number, p: THREE.Vector3 | null, rumb = 0, llum: THREE.Vector3 | null = null, r = 1): void {
     const G = this.guarda, L = this.llanterna, C = this.conLl; G.visible = !!p; C.visible = !!p && !!llum; L.intensity = p && llum ? 2600 : 0; if (!p) return;
-    G.position.copy(p).setY(p.y + Math.sin(this.t * 1.3) * 0.15); G.rotation.set(0.08, rumb + Math.PI, 0, 'YXZ'); this.motors?.pas(dt, 0.6); if (!llum) return;
+    G.position.copy(p).setY(p.y + Math.sin(this.t * 1.3) * 0.15); G.rotation.set(-0.08, rumb + Math.PI, 0, 'YXZ'); this.motors?.pas(dt, 0.6); if (!llum) return;
     const ull = p.clone().setY(p.y - 1.6), l = ull.distanceTo(llum); L.intensity = Math.min(2600, 2 * l * l);      // (1745) de prop, a tota potència, ho cremava tot de blanc
     L.angle = Math.atan(r / l); L.distance = 90; L.position.copy(ull); L.target.position.copy(llum);
     C.position.copy(ull); C.lookAt(llum); const k = r / l / Math.tan(0.42), z = l / 22; C.scale.set(k * z, k * z, z);

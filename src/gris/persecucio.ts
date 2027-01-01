@@ -72,7 +72,7 @@ export class Persecucio {
     }
     const vol = on.sub(G).multiplyScalar(1.1).clampLength(0, vmax); this.v.lerp(vol, 1 - Math.exp(-dt * 2.4)); G.addScaledVector(this.v, dt);
     const cap = r.estat === 'marxa' ? Math.atan2(this.v.x, this.v.z) : Math.atan2(r.x - G.x, r.z - G.z), a = cap - this.rumb, gir = Math.atan2(Math.sin(a), Math.cos(a)); this.rumb += gir * (1 - Math.exp(-dt * 3)); const s = Math.hypot(this.v.x, this.v.z);
-    this.grup.rotation.set(0.1 + s * 0.008, this.rumb + Math.PI, M.clamp(-gir * 0.5, -0.4, 0.4), 'YXZ'); this.motors?.pas(dt, 0.5 + s * 0.02);
+    this.grup.rotation.set(-0.1 - s * 0.008, this.rumb + Math.PI, M.clamp(gir * 0.5, -0.4, 0.4), 'YXZ'); this.motors?.pas(dt, 0.5 + s * 0.02);
     if (r.estat === 'marxa' && (r.t > 40 || G.distanceTo(CONGOST) < 30)) { this.acaba(); return fet; }
     // ---- El llum: cap a on mira, i es torna vermell a mesura que confirma
     const hi = r.estat !== 'marxa', t = this.terraDe(r.x, r.z, nivell), punta = V(G.x, G.y - 1.1, G.z), eix = V(r.x, t, r.z).sub(punta), l = eix.length(); this.con.visible = this.taca.visible = hi; this.llum.intensity = hi ? 900 : 0;

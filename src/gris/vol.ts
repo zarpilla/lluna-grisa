@@ -177,7 +177,7 @@ export class GuardaVol {
   private pinta(dt: number) {
     this.motors?.pas(dt, this.empenta);
     const M = THREE.MathUtils, f = V(Math.sin(this.rumb), 0, Math.cos(this.rumb)), d = V(-f.z, 0, f.x), k = 1 - Math.exp(-dt * 3);
-    this.balanc += (M.clamp(this.gir * 0.18 + this.vel.dot(d) * 0.015, -0.28, 0.28) - this.balanc) * k;
+    this.balanc += (M.clamp(-this.gir * 0.18 + this.vel.dot(d) * 0.015, -0.28, 0.28) - this.balanc) * k;
     this.cap += (M.clamp(this.vel.dot(f) * 0.0035, -0.06, 0.14) - this.cap) * k;
     this.sura += ((this.apagada ? 1 : 0) - this.sura) * k; const s = this.sura;
     this.grup.position.copy(this.pos).setY(this.pos.y + Math.sin(this.t * 1.4) * 0.12);

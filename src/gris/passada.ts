@@ -78,7 +78,7 @@ export class Passada {
   private creua(dt: number, nivell: number, cap: THREE.Vector3): 'res' | 'fi' {
     const G = this.grup.position, q = this.parades[this.i].p; this.t += dt; this.v.lerp(q.clone().sub(G).setLength(this.vel), 1 - Math.exp(-dt * 0.9));
     const e = V(G.x - cap.x, 0, G.z - cap.z), dC = e.length(); if (dC < 60) this.v.addScaledVector(e, (60 - dC) * 1.2 * dt / Math.max(dC, 0.01)); G.addScaledVector(this.v, dt);      // (si l'Iri és a la riba, hi passa de lluny)
-    const r = Math.atan2(this.v.x, this.v.z) - this.rumb, gir = Math.atan2(Math.sin(r), Math.cos(r)); this.rumb += gir * (1 - Math.exp(-dt * 1.6)); this.grup.rotation.set(0.2, this.rumb + Math.PI, THREE.MathUtils.clamp(-gir * 0.6, -0.35, 0.35), 'YXZ'); this.motors?.pas(dt, 0.8);
+    const r = Math.atan2(this.v.x, this.v.z) - this.rumb, gir = Math.atan2(Math.sin(r), Math.cos(r)); this.rumb += gir * (1 - Math.exp(-dt * 1.6)); this.grup.rotation.set(-0.2, this.rumb + Math.PI, THREE.MathUtils.clamp(gir * 0.6, -0.35, 0.35), 'YXZ'); this.motors?.pas(dt, 0.8);
     if (G.distanceTo(q) < 40 && ++this.i >= this.parades.length) { this.acaba(); return 'fi'; }
     // el feix, a l'aigua (o a la presa): va escombrant el llac
     this.raig.origin = { x: G.x, y: G.y - 2, z: G.z }; this.raig.dir = { x: 0, y: -1, z: 0 }; const t = this.mon.castRay(this.raig, 120, true, RAPIER.QueryFilterFlags.EXCLUDE_KINEMATIC), h = this.alcada(G.x, G.z), y = Math.max(nivell, t ? G.y - 2 - t.timeOfImpact : Number.isNaN(h) ? nivell : h), l = G.y - 1.2 - y;
@@ -105,7 +105,7 @@ export class Passada {
     // endavant ja és d'esquena; aturada, o si s'aparta, també li gira l'esquena
     if (!this.passat && (this.deRonda ? this.v.x * e.x + this.v.z * e.z > 0 && dCap < 90 : this.i >= 1 && this.v.x * e.x + this.v.z * e.z > 0)) this.passat = true;
     const s = Math.hypot(this.v.x, this.v.z), on = this.passat && (s < 4 || dCap < marge + 4) ? Math.atan2(e.x, e.z) : s > 1.2 ? Math.atan2(this.v.x, this.v.z) : this.rumb, a = on - this.rumb, gir = Math.atan2(Math.sin(a), Math.cos(a));
-    this.rumb += gir * (1 - Math.exp(-dt * 1.7)); this.grup.rotation.set(0.05 + s * 0.006, this.rumb + Math.PI, THREE.MathUtils.clamp(-gir * 0.4, -0.3, 0.3), 'YXZ'); this.motors?.pas(dt, 0.45 + s * 0.015);
+    this.rumb += gir * (1 - Math.exp(-dt * 1.7)); this.grup.rotation.set(-0.05 - s * 0.006, this.rumb + Math.PI, THREE.MathUtils.clamp(gir * 0.4, -0.3, 0.3), 'YXZ'); this.motors?.pas(dt, 0.45 + s * 0.015);
     if (d < (ultima ? 25 : q.s ? 4 : 16) || !ultima && dCap < marge + 6 && d < 25) { if (ultima) { this.acaba(); return 'fi'; } if ((this.quieta += dt) > q.s) { this.quieta = 0; this.i++; } }
     if (this.passat && dCap > 330) { this.acaba(); return 'fi'; }
     // el feix, dret avall fins a terra
