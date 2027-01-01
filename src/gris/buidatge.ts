@@ -41,7 +41,8 @@ export class Buidatge {
     fora.add(this.grup);
     const presa = new THREE.Group(); presa.position.set(PRESA.x, 0, PRESA.z); presa.rotation.y = GIR_PRESA; this.grup.add(presa);
     // les dates, pintades amb calç al costat de l'escala de nivell, i la ratlla de la més baixa
-    for (const [y, t] of MARQUES) { const o = pintat(t, 2.4, 0.62, t === T.retols.llac.previst ? '#d9c9a2' : '#eeeadf'); o.position.set(-1.98, y + 0.36, 4.035); presa.add(o); }
+    for (const [y, t] of MARQUES) { const o = pintat(t, 3.1, 0.8, t === T.retols.llac.previst ? '#3a1712' : '#211e1a');      // (2094) fosques: amb calç, contra la paret clara no es llegien
+      o.position.set(-1.98, y + 0.36, 4.035); presa.add(o); }
     { const o = new THREE.Mesh(new THREE.PlaneGeometry(9.4, 0.1), new THREE.MeshStandardNodeMaterial({ color: '#cfcabb', roughness: 0.95 })); o.position.set(-5.5, 3.3, 4.03); presa.add(o); }
     void carregaPeces('material', 'material', ['pila']).then(({ pila }) => { pila.position.set(PILA.x, 23.2, PILA.z); presa.add(pila); });
     // el camí: llambordes, les de baix més colgades de fang (en falten més)

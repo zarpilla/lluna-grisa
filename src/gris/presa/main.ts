@@ -41,7 +41,7 @@ type Zona = 'resclosa' | 'bombes' | 'pas' | 'gabia' | 'tunel' | 'vidre' | 'compt
 
 const { renderer, confia } = await creaRenderer(T.ui.grafica);
 await RAPIER.init();
-const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(57, innerWidth / innerHeight, 0.1, 400); scene.background = new THREE.Color('#0b0d10');
+const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(57, innerWidth / innerHeight, 0.1, 400); scene.background = new THREE.Color('#2b2721');
 const quadreGrafic = new Quadre(renderer, scene, camera, Q.get('vores')), qualitat = new Resolucio(renderer, quadreGrafic, [scene]);      // (1724) el detall s'adapta a la gràfica
 const mon = new RAPIER.World({ x: 0, y: -9.81, z: 0 }), caixes = new Caixes(scene, mon), s = feSales(scene, caixes), veus = new Veus(), so = new So(), musica = new Musica();
 const engega = () => { so.engega(); if (!new URLSearchParams(location.search).has('sensemusica')) musica.engega(); };
@@ -125,6 +125,7 @@ const accions: Accio[] = [
   { id: 'preu', nom: () => 'prPreu', on: V(32.9, 13.8, 1.25), abast: 1.6, si: () => bruna.pos.x < 32.35,      /* (2007: des del portal de la gàbia no es veu) */
     fes: () => (fet.has('preu') ? L('pr-val', 'pr-val2', 'pr-val3', 'pr-val4') : C('pr-val0')) },      // (1873) que val més com menys en surt, quan ho ha vist
   { id: 'aqua', nom: () => 'prAqua', on: poms[2], abast: 1.3, si: () => e.gent === 'sopen' && !avall[2], fes: () => { mans.agafa(bruna, () => poms[2], 0.85); avall[2] = true; despres(() => { fet.add('aqua-aturada'); if (DESA) decideix('aqua-aturada'); if (e.gent === 'sopen') { e.gent = 'avisats'; e.gentT = 0; veus.talla(); L('pr-timbre', 'pr-timbre2', 'pr-timbre3'); } }, BAIXA); } },
+  { id: 'llibre', nom: () => 'prLlibre', on: V(22.5, 12.95, 2.6), abast: 1.5, si: () => !preuDiu, fes: () => (fet.has('llibre') ? C('pr-llibre3') : un('llibre', () => L('pr-llibre', 'pr-llibre2'))) },      // (2099)
   { id: 'portaMenjador', nom: () => 'prPorta', on: V(19.68, 13, 4.9), ma: maneta(19.75, 19.9, 13.13, 4.23), abast: 1.4, si: () => e.porta < 0.5, fes: () => { if (e.gent === 'fora' && !e.planol) { e.porta = 1; so.cop(700, 0.2, 0.3); } else C('pr-ara-no'); } },
   { id: 'sopa', nom: () => 'prSopa', on: V(8, 12.8, 1.9), abast: 1.9, si: () => true, fes: () => C('pr-sopa4') },
 
@@ -182,9 +183,9 @@ function pista(): keyof typeof T.pistes | null {
 // ---- On és, i d'on es mira ----
 /** (1836) Al racó de la L. Des de la porta de la gàbia (33; 3,4), la vista passa arran de la punta de l'armari (30,9; 4,95): darrere la punta (30,4) ja no es veu (2043). */
 const raco = (p: THREE.Vector3) => p.y > 11.5 && p.y < 15 && p.x > 28.3 && p.x < 31.9 && p.z > 4.9, amagada = (p: THREE.Vector3) => raco(p) && p.x < 30.4;
-function zona(p: THREE.Vector3): Zona {
+function zona(p: THREE.Vector3, abans?: Zona): Zona {
   if (p.x < -14.9) return 'caseta'; if (p.x < -6.9) return 'escala2';
-  if (p.y > 16.2) return p.x < -0.5 ? 'replà' : p.x > 7.6 && p.x < 14.4 && p.z > 4 ? 'taula' : 'oficines';
+  if (p.y > (abans === 'escala' ? 16.45 : 15.9)) return p.x < -0.5 ? 'replà' : p.x > 7.6 && p.x < 14.4 && p.z > 4 ? 'taula' : 'oficines';
   if ((p.x < 1 || p.x < 1.6 && p.z > 3.6) && p.y > 11.5) return 'escala';
   if (p.x > 39) return p.x > 101.5 || p.x > 100 && (p.z < 3.5 || p.z > 5.2) ? 'vidre' : 'tunel';      // (1936: al racó de davant de la porta, encara a la sala)
   if (p.x > 34.9) return 'gabia';
@@ -210,7 +211,8 @@ const CAMERES: Record<Zona, (p: THREE.Vector3) => { pos: THREE.Vector3; mira: TH
   // el pas de les bombes (i el dels comptadors) a la gàbia: des de la sala, per sobre de l'Iri i mirant cap a la gàbia, la mateixa banda que la gàbia
   pas: (p) => { const b = p.y > 11 ? 12 : 2; return { pos: V(31.2, b + 2.5, 3.0), mira: V(p.x + 2.5, b + 0.9, 3.4), q: 0.5 }; },
   // a la cantonada del costat del llac i alta: no queda a sobre de l'Iri en entrar, i es veuen el fre, la cadena i la sortida del túnel
-  gabia: (p) => ({ pos: V(35.45, p.y + 3.3, 0.85), mira: V(36.6, p.y + 0.9, 3.6), q: 0.45, fov: 70 }),
+  // (2098) al costat del fre, la biga del mig la tapava: la càmera passa a l'altra banda de la gàbia
+  gabia: (p) => { const k = ss(p.x, 36.3, 36.9) * (1 - ss(p.z, 2.5, 3.3)); return { pos: V(35.45, p.y + 3.3, lerp(0.85, 4.9, k)), mira: V(lerp(36.6, 37.2, k), p.y + 0.9, lerp(3.6, 1.7, k)), q: 0.45, fov: 70 }; },
   // per darrere de l'Iri, com la pista: anant cap a la pista es va endavant, sense girs; al final, la càmera passa la porta i entra a la sala
   tunel: (p) => ({ pos: V(Math.max(p.x - 4.5, 38.2) + 3.3 * ss(p.x, 99, 101.5), 9 + 0.3 * ss(p.x, 43.5, 45), 4.75), mira: V(p.x + 2, 8, 4.35), q: 0.5 }),
   vidre: (p) => ({ pos: V(100.4, 9.55, 7.85), mira: V(114, 8, 3.5), q: lerp(0.1, 0.55, ss(p.x, 101, 103.5)), fov: 66 }),
@@ -444,11 +446,12 @@ await renderer.setAnimationLoop(() => {
   if (continua.renova(n)) yaw = yawFix;
   let y = yaw; if (prova.va && !puja && e.gent !== 'passen' && e.final < 0) { const d = prova.va.clone().sub(bruna.pos).setY(0); if (d.length() > 0.12) { y = Math.atan2(-d.x, -d.z); n = { x: 0, z: 1, esprint: false, camina: !prova.corre }; } }
   n.maxim = zonaAra === 'tunel' ? 4.2 : 2.6;
+  bruna.ajupida = e.gent === 'passen' && amagada(bruna.pos);      // (2083) dreta, el cap li sobresortia de l'armari
   bruna.quietaFixa = veus.parlant || veus.triant.length > 0;
   const g = graons(n, y); if (g !== null && escalaAra) bruna.pasGraons(dt, escalaAra, g, !n.camina); else { if (puja) bruna.teletransporta(bruna.pos.clone().setY(e.y + 0.03)); bruna.pas(dt, n, y); }
   mon.timestep = Math.max(dt, 1e-3); mon.step();
 
-  const z = zona(bruna.pos), k = CAMERES[z](bruna.pos), mira = V(bruna.pos.x, bruna.pos.y + 1, bruna.pos.z).lerp(k.mira, k.q);
+  const z = zona(bruna.pos, zonaAra), k = CAMERES[z](bruna.pos), mira = V(bruna.pos.x, bruna.pos.y + 1, bruna.pos.z).lerp(k.mira, k.q);
   const talla = cineAbans !== cine && cineAbans !== 'guarda' && cine !== 'guarda'; if (cine !== 'holo') camera.near = 0.1;
   if (z !== zonaAra || frame < 3 || talla) { camera.position.copy(k.pos); cap.copy(mira); } else { camera.position.lerp(k.pos, 1 - Math.exp(-dt * 5)); if (z === 'gabia') camera.position.copy(k.pos); cap.lerp(mira, z === 'gabia' ? 1 : 1 - Math.exp(-dt * 7)); }
   if (z !== zonaAra) continua.talla(); zonaAra = z; arriba(z); if (z !== 'sopa2' && !fet.has('st-' + z)) { fet.add('st-' + z); statsTram('presa', z); } if (frame % 15 === 0) { musica.posa(['menjador', 'sopa', 'sopa2', 'caseta', 'escala2'].includes(z) ? 'dins' : 'kessel'); tensio(z); } musica.actualitza(false); camera.lookAt(cap); const f = k.fov ?? 57; if (f !== fov) { camera.fov = fov = f; camera.updateProjectionMatrix(); }

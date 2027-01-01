@@ -255,6 +255,8 @@ async function main() {
     const lluny = (nx * dx + nz * dz) / l, costat = (nx * dz - nz * dx) / l; if (lluny < 0.5 || Math.abs(costat) > 4) return null;
     const s = costat > 0 ? -1 : 1; return new THREE.Vector3(NAU.x + s * dz / l * 6.5, p.y, NAU.z - s * dx / l * 6.5);
   };
+  /** (2078) Si per anar-hi es tira recte endavant (dins de 20° d'on mira la càmera), no es volta res: la marca va on és la cosa. */
+  const davant = (v: THREE.Vector3): boolean => { const f = camera.getWorldDirection(new THREE.Vector3()).setY(0).normalize(), d = v.clone().sub(bruna.pos).setY(0); return d.lengthSq() > 0.01 && f.dot(d.normalize()) > 0.94; };
   const pintaPista = () => {
     if (!pista) return; if (guio.finalT >= 0 || guio.negre || guio.aDins || guio.vista || tempsJoc() > pista.fi) { void tancaPista(); return; }      // (1932: tampoc a mig pla d'escena)
     pista.p = guio.pista(zonaAra) ?? pista.p; const { text, on, tub, m: falten } = pista.p;
@@ -266,14 +268,14 @@ async function main() {
     // (1543) si hi ha alguna cosa entre la càmera i el punt (la nau mateix), no es dibuixa a través: una fletxa a la vora, cap a la banda per on es volta
     const dCam = camera.position.distanceTo(on), cop = !darrere && dCam > 2.5 && on.distanceTo(bruna.pos) < 15 ? fisica.castRay(new RAPIER.Ray(camera.position, on.clone().sub(camera.position).divideScalar(dCam)), dCam - 1.5, true, RAPIER.QueryFilterFlags.EXCLUDE_KINEMATIC) : null,
       // (1922) el costat, el del camí a peu; i si l'Iri hi pot anar de dret, el punt es marca on és
-      via = cop && cop.timeOfImpact > 0.3 || volta1 && on.distanceTo(bruna.pos) < 15 ? rodeig.mira(bruna.pos, on, tempsJoc()) : voltaNau(on), tapat = !!via; volta1 = tapat;      // (un cop li diu de fer la volta, fins que hi pot anar de dret)
+      via0 = cop && cop.timeOfImpact > 0.3 || volta1 && on.distanceTo(bruna.pos) < 15 ? rodeig.mira(bruna.pos, on, tempsJoc()) : voltaNau(on), seva = accio && Math.hypot(accio.on.x - on.x, accio.on.z - on.z) < 1.2, via = seva ? null : via0 && davant(via0) ? null : via0, tapat = !!via; volta1 = !!via0;      // (un cop li diu de fer la volta, fins que hi pot anar de dret)
     if (via) { const dreta = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0); x = (Math.sign(via.clone().sub(bruna.pos).dot(dreta)) || 1) * (W / 2 - 70); y = THREE.MathUtils.clamp(y, -H / 4, H / 4); }
-    // (1590) just darrere l'Iri (a la pantalla, el cercle li cauria al damunt i semblaria que la marca a ella): el cercle va per sobre del cap, «al darrere»
+    // (1590, 2095) just darrere l'Iri (a la pantalla, el cercle li cauria al damunt i semblaria que la marca a ella): el cercle va al seu costat, a l'altura de la cosa
     let tapaIri = false;
     if (!tapat && !darrere && dCam > camera.position.distanceTo(bruna.pos) + 0.5) {
       const pant = (v: THREE.Vector3) => { const r = v.clone().applyMatrix4(camera.matrixWorldInverse), kk = H / 2 / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) / Math.max(0.1, Math.abs(r.z)); return { x: r.x * kk, y: -r.y * kk }; };
       const peus = pant(bruna.pos), cap = pant(bruna.pos.clone().setY(bruna.pos.y + 1.75)), ample = Math.max(45, Math.abs(peus.y - cap.y) * 0.3);
-      if (Math.abs(x - cap.x) < ample && y > cap.y - 5 && y < peus.y) { tapaIri = true; x = cap.x; y = cap.y - 58; }
+      if (Math.abs(x - cap.x) < ample && y > cap.y - 5 && y < peus.y) { tapaIri = true; x = cap.x + (x < cap.x ? -1 : 1) * (ample + 32); }
     }
     const fora = tapat || darrere || Math.abs(x) > W / 2 - 60 || Math.abs(y) > H / 2 - 60;
     if (fora && !tapat) { if (darrere) y = Math.max(y, H * 0.1); const s = Math.min((W / 2 - 70) / Math.max(1, Math.abs(x)), (H / 2 - 110) / Math.max(1, Math.abs(y))); x *= s; y *= s; }
@@ -472,7 +474,7 @@ async function main() {
     const ce = aEscola(0, 0, 0), vora = Math.hypot(barca.pos.x - ce.x, barca.pos.z - ce.z) < 14;
     if (!barca.enfilant) giraCam = null; else if (giraCam !== null && tempsJoc() - ratoliT > 400) yaw += Math.atan2(Math.sin(giraCam - yaw), Math.cos(giraCam - yaw)) * (1 - Math.exp(-dt * 3));
     if (barca.muntada && !eraMuntada && vora) { yaw = Math.atan2(barca.pos.x - ce.x, barca.pos.z - ce.z); pitch = -0.22; }
-    else if (barca.muntada && !eraMuntada && Math.hypot(barca.pos.x - bruna.pos.x, barca.pos.z - bruna.pos.z) > 0.3) { giraCam = Math.atan2(barca.pos.x - bruna.pos.x, barca.pos.z - bruna.pos.z); pitch = -0.22; if (guio.negre) yaw = giraCam; }      // (a peu, hi gira a poc a poc: es veu com hi puja)
+    else if (barca.muntada && !eraMuntada && Math.hypot(barca.pos.x - bruna.pos.x, barca.pos.z - bruna.pos.z) > 0.3) { giraCam = Math.atan2(barca.pos.x - bruna.pos.x, barca.pos.z - bruna.pos.z); pitch = -0.22; if (guio.negre) yaw = giraCam = barca.rumb + Math.PI; }      // (a peu, hi gira a poc a poc: es veu com hi puja)
     eraMuntada = barca.muntada;
     zones.registre.pas(dt, guio.registreTancat); barca.pas(dt, barca.muntada ? e : null, yawE); if (barca.cop) so.rem(barca.cop);
     if (guio.salto) { /* és a dins de la Llavor, o quieta a la teulada: la posa salt.ts */ if (!guio.salto.dins) bruna.pas(dt, e, yawE); }
@@ -548,7 +550,7 @@ async function main() {
     if (volta?.fase === 'fi' || volta?.fase === 'deixa' || volta?.miraBarca) volta.camera(camera); else if (vol) vol.camera(camera, yaw, pitch, dt);
     else if (guio.finalT >= 0) {
       // el final: primer el raig (que s'encén) i després la presa, acostant-s'hi amb l'objectiu mentre baixa l'aigua
-      const t = guio.finalT, s = THREE.MathUtils.smoothstep(t, 0, 3), baixa = THREE.MathUtils.smoothstep(t, 9, 13), zoom = THREE.MathUtils.smoothstep(t, 10, 17);
+      const t = guio.finalT, s = THREE.MathUtils.smoothstep(t, 0, 3), fb = guio.finalBaixa, baixa = THREE.MathUtils.smoothstep(t, fb, fb + 4), zoom = THREE.MathUtils.smoothstep(t, fb + 1, fb + 8);      // (2076) no baixa fins que acaben de parlar del raig
       if (t < 0.1) { tall.pos.copy(camera.position); tall.mira.copy(mira); }
       const a = lloc.portaPresa, b = bruna.pos, d = new THREE.Vector3(a.x - b.x, 0, a.z - b.z).normalize();
       // pel costat on no hi ha la nau (la carlinga oberta taparia la presa), i avançant fins a deixar l'Iri enrere
