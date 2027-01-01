@@ -29,12 +29,13 @@ import { RIUADA, costatLlac } from './riuada';
 import { ES, GIR_ESCOLA, aEscola } from './escola';
 import { GIR_PRESA, MODEL_BOIA, aPresa } from './zones';
 import { dePresa } from './vall';
+import { alCami } from './cisterna/cami6';
 import { placa } from './presa/sales';
 import { decideix, decidit } from './desa';
 import { carregaPeces } from './peces';
 import { placaGuarda } from './planols';
 import { llancadora } from './llancadora';
-import { abs, atan, cos, dot, float, length, lights, max, mx_noise_float, normalView, positionView, positionViewDirection, positionWorld, pow, sin, smoothstep, time, uniform, uv, vec2, vec3 } from 'three/tsl';
+import { abs, atan, cos, dot, exp, float, length, lights, max, mx_noise_float, normalView, positionView, positionViewDirection, positionWorld, pow, sin, smoothstep, time, uniform, uv, vec2, vec3 } from 'three/tsl';
 import { despres } from './temps';
 import { Volant } from './volant';
 
@@ -121,7 +122,7 @@ export class Negada {
   /** El tros a rem (1657): cap on mira el focus, a quina ombra és ara i des de quan, l'última on es va aturar, i quantes vegades l'ha vist. */
   private focusAz = 0; private franjaAz = uniform(0); private franja!: THREE.Mesh; private runa: THREE.Object3D[] = []; private ombraAra = -1; private ombraT = 0; private avisat = false; refugi = -1; vegades = 0;
   private corda!: THREE.Mesh; private corda2!: THREE.Mesh; private corda3!: THREE.Mesh; private ganxoK = 0; private cordaCau = 0; private cordaDe = V(0, 0, 0); private llumCasc!: THREE.SpotLight; private casc = false;
-  private llancadora = new THREE.Group(); private aigua!: THREE.Mesh; private sala = new THREE.Group();
+  private llancadora = new THREE.Group(); private fars = uniform(1); private aigua!: THREE.Mesh; private sala = new THREE.Group();
   private ocupat = false; private vel!: THREE.Mesh;
   /** Per a la prova automàtica: el darrer que ha vist el focus. */
   raig = { dins: false, dir: 0 };
@@ -247,6 +248,9 @@ export class Negada {
     // la llançadora de la Vet (la 6, la de sempre), amb els motors encesos; el morro mira a +z (lookAt)
     { const L = this.llancadora, m = llancadora('6', true); m.position.y = -1.75; m.rotation.y = Math.PI / 2; L.add(m);
       for (const s of [-1, 1]) peca(new THREE.CircleGeometry(0.34, 20), new THREE.MeshBasicNodeMaterial({ color: new THREE.Color('#ffd2a0') }), V(s * 0.7, -0.15, -2.7), L, new THREE.Euler(0, Math.PI, 0)).castShadow = false;
+      // els dos focus del nas: l'enlluernen quan la mira de cara, i de lluny és el que es veu primer
+      const mf = new THREE.SpriteNodeMaterial({ transparent: true, depthWrite: false, fog: false, blending: THREE.AdditiveBlending }), q = uv().sub(0.5).mul(2).length(); mf.colorNode = vec3(1, 0.93, 0.78).mul(exp(q.mul(q).mul(-60)).mul(4).add(exp(q.mul(-5.5)).mul(0.5))).mul(smoothstep(1, 0.6, q)).mul(this.fars);
+      for (const s of [-1, 1]) { const o = new THREE.Sprite(mf); o.position.set(s * 0.48, -0.58, 3.2); o.scale.setScalar(2.2); o.name = 'far'; L.add(o); }
       L.visible = false; S.add(L); }
     // la cambra de bombes (acte 4): terra amb la reixa, la bomba, la placa amb el plànol, la vàlvula de purga i l'escotilla
     // (és un model, models/cambra.py; les caixes grises de sota són les que topen, i es veuen amb ?dbg i la G)
@@ -364,15 +368,22 @@ export class Negada {
     // trenc d'alba: la descàrrega del matí, i la llançadora de la Vet que passa per sobre
     this.ocupat = true; const t0 = this.t; while (this.t - t0 < 16) { const k = (this.t - t0) / 16; this.g.foscor = THREE.MathUtils.lerp(0.1, 1, k * k); this.l.raigForca.value = THREE.MathUtils.lerp(0.35, 0.95, k); await espera(0.03); }
     this.g.foscor = 1; this.vist.add('alba');
-    const ull = TEULADA.clone().setY(TEULADA.y + 1.4), de = V(-260, 140, 120), a = V(520, 120, -560);
-    this.g.vista = { pos: ull, a: de.clone(), fov: 45 }; this.llancadora.visible = true; this.g.radio = true; document.getElementById('radio')!.textContent = T.noms.radio;      // (2016: encara no sap qui és)
-   
-    // la Vet baixa a buscar-la (final de la part 2): la llançadora s'enfonsa cap a la vall i torna a pujar
-    const segueix = (k: number) => { const p = de.clone().lerp(a, k); p.y += Math.sin(Math.PI * k) * (-60 - 45 * Math.sin(Math.PI * Math.min(1, Math.max(0, (k - 0.3) / 0.4)))); this.llancadora.position.copy(p); this.llancadora.lookAt(a); return p; };
-    // (1979) la nau i la càmera, al pas dels fotogrames (`cada`) i no amb `espera`, que les feia tremolar: més, com menys anava l'ordinador i com més zoom hi havia
-    const t1 = this.t; let tA = t1; this.g.vista.cada = () => { const p = segueix(Math.min(1, (this.t - t1) / 12)); this.g.vista!.a.lerp(p, 1 - Math.exp(-5.4 * (this.t - tA))); tA = this.t; };
-    void this.veus.diu('n-radio', 'n-i-kessel'); while (this.t - t1 < 12) { this.so.to(70, 80, 0.1, 0.03); await espera(0.03); }
-    this.llancadora.visible = false; this.g.radio = false; document.getElementById('radio')!.textContent = T.noms.vet; this.l.raigForca.value = 0.35;
+    const ull = TEULADA.clone().setY(TEULADA.y + 1.4);
+    // la Vet, que baixa a buscar-la: el mateix vol que al final de la part 2 (cisterna/vol6.ts), més curt. Ve del sud, frena arran de teulades amb el morro cap a ella, i torna a pujar cap a
+    // la presa. (1979) La nau i la càmera, al pas dels fotogrames (`cada`) i no amb `espera`, que les feia tremolar
+    const S = THREE.MathUtils.smoothstep, nau = this.llancadora, on = V(0, 0, 0), cap = V(0, 0, 0), morro = V(0, 0, 0), mira = V(0, 0, 0), peu = ull.clone(); let fets = 560, cara = 0, tA = this.t, ajup = 0;
+    const vola = (dt: number) => {
+      fets += THREE.MathUtils.lerp(34, 9.5, S(fets, 690, 790) * (1 - S(fets, 862, 930))) * dt; alCami(fets, on, cap); const baixa = S(fets, 600, 770) * (1 - S(fets, 858, 960)); on.y = THREE.MathUtils.lerp(on.y, N + 9.2, baixa); nau.position.copy(on);
+      cara += ((fets < 850 ? S(-Math.hypot(on.x - ull.x, on.z - ull.z), -200, -80) : 0) - cara) * (1 - Math.exp(-1.3 * dt));
+      morro.copy(ull).sub(on).setY(0).normalize().multiplyScalar(cara).addScaledVector(cap.setY(cap.y * 0.4 - 0.08 * baixa + 0.12 * S(fets, 850, 900) * (1 - S(fets, 960, 1020))).normalize(), 1 - cara); nau.lookAt(mira.copy(on).add(morro));
+      { const d = on.distanceTo(ull), c = mira.copy(ull).sub(on).normalize().dot(morro.normalize()); this.fars.value = S(c, 0.3, 0.97) * (1 - 0.55 * S(-d, -60, -15)); for (const o of nau.children) if (o.name === 'far') o.scale.setScalar(Math.max(2.2, d * 0.05)); }
+      // quan la té a sobre, s'ajup
+      ajup += ((fets > 800 && fets < 905 ? 1 : 0) - ajup) * (1 - Math.exp(-4 * dt)); peu.y = ull.y - 0.62 * ajup;
+    };
+    vola(0); this.g.amagada = true; this.g.vista = { pos: peu, a: on.clone(), fov: 45 }; nau.visible = true; this.g.radio = true; document.getElementById('radio')!.textContent = T.noms.radio;      // (2016: encara no sap qui és)
+    this.g.vista.cada = () => { const dt = Math.min(0.1, this.t - tA); tA = this.t; vola(dt); this.g.vista!.a.lerp(on, 1 - Math.exp(-7 * dt)); };
+    void this.veus.diu('n-radio', 'n-i-kessel'); while (fets < 1060) { const k = S(-on.distanceTo(ull), -160, -12); this.so.to(70 - 8 * k, 80 - 6 * k, 0.1, 0.03 + 0.11 * k); await espera(0.03); }
+    nau.visible = false; this.g.amagada = false; this.g.radio = false; document.getElementById('radio')!.textContent = T.noms.vet; this.l.raigForca.value = 0.35;
     while (this.veus.parlant) await espera(0.1);
     await espera(0.4); await this.veus.diu('n-i-baixa');
     // la guarda: surt de la muntanya, beu i se'n va (sense `ocupat`: la guarda no marxa mentre ho és, i s'esperaven l'una a l'altra, 1497;
