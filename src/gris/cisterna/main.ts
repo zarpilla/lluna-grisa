@@ -31,6 +31,7 @@ import { decideix, desa, desaCisterna, desaFora, desaTemps, esborraCisterna, lle
 import { statsTram } from '../estadistiques';
 import { Mirada } from '../mirada';
 import { CameraLliure } from '../camera-lliure';
+import { Continua } from '../continua';
 import { posaControls } from '../pausa';
 import { despres, tempsJoc } from '../temps';
 import { escalfa } from '../escalfa';
@@ -51,7 +52,7 @@ const mon = new RAPIER.World({ x: 0, y: -9.81, z: 0 }), caixes = new Caixes(scen
 const engega = () => { so.engega(); if (!Q.has('sensemusica')) musica.engega(); };
 
 // ---- La llum: un focus al sostre que la segueix, i una mica d'ambient (al pròleg, només la ràdio) ----
-const ambient = new THREE.HemisphereLight(0xdfe4ea, 0x5a5148, 0.85), focus = new THREE.SpotLight(0xffe6c4, 60, 16, 1.05, 0.85, 1.6), omple = new THREE.PointLight(0xc9dcf0, 14, 18, 1.5);
+const ambient = new THREE.HemisphereLight(0xdfe4ea, 0x5a5148, 0.85), focus = new THREE.SpotLight(0xffe6c4, 14, 16, 1.05, 0.85, 0.5), omple = new THREE.PointLight(0xc9dcf0, 14, 18, 1.5);      // (2044) cau poc amb la distància: si no, cremava els cabells i la cara
 focus.castShadow = true; focus.shadow.mapSize.set(1024, 1024); focus.shadow.bias = -0.0006; focus.shadow.normalBias = 0.02; focus.shadow.camera.near = 0.3; scene.add(ambient, focus, focus.target, omple);
 // (2026-12-26) un focus a sobre de cada nau de l'hangar, com els cuits (models/cisterna.py): sense ombra, que la del terra ja és cuita
 const focusNaus = NAUS.map(([x, z]) => { const l = new THREE.SpotLight(0xf0f2ea, 170, 14, 0.62, 0.7, 1.6); l.position.set(x, 8.3, z); l.target.position.set(x, 0, z); scene.add(l, l.target); return l; });
@@ -209,7 +210,7 @@ a('racord', () => 'ciRacord', LLOCS_T.racord, () => e.fase === 'manega' && e.uni
 /** La mànega és connectada i comença a passar l'aigua: la Kessel diu que no surtin i, al cap d'un moment, que hi vagi algú, i obre la porta de la unió. */
 async function crida(): Promise<void> {
   ocupada = true; await espera(1.2); await veus.diu('ci-acob', 'ci-acob2', e.bomba.filtre ? 'ci-mg2' : 'ci-mg2b'); await espera(1.6); await veus.diu('ci-tu-crida');
-  e.crida = true; tunel.porta2.obre = true; so.cop(150, 0.9, 0.4); ocupada = false; L('ci-tu-crida2');
+  e.crida = true; tunel.porta2.obre = true; so.cop(150, 0.9, 0.4); ocupada = false; C('ci-tu-crida2');      // (2058) comentari, no conversa: la E de l'interfon ja surt mentre ho diu
 }
 // la porta de Nimbus: el primer cop que parla amb la Kessel. No s'expliquen les coses: el motiu ja l'han dit ells
 a('interfonT', () => 'ciInterfon', LLOCS_T.interfon, () => e.fase === 'manega' && e.crida && !e.motiu, () => void (async () => {
@@ -235,6 +236,9 @@ a('porta3', () => 'ciObreTanca', LLOCS_T.porta3, () => e.fase === 'manega' && e.
 // ================= Acte 3 · Nimbus =================
 // els vestidors
 a('granotes', () => 'ciGranotes', V(92.8, 1.1, 0.6), () => !e.granota, () => C('ci-v-compta'), 1.5);
+// (2057) la roba del carret i la del banc són acabades de rentar: també les ha comptades la màquina
+a('netes', () => 'ciGranotes', V(93.9, 0.9, 2.95), () => !e.granota, () => C('ci-v-netes'), 1.3);
+a('plegades', () => 'ciGranotes', V(97.0, 0.6, 3.65), () => !e.granota, () => C('ci-v-netes'), 1.3);
 a('bruta', () => 'ciBruta', V(98.95, 0.8, 0.7), () => !e.granota, () => { void (async () => { ocupada = true; negre = true; so.cop(500, 0.3, 0.2); await espera(1.0); e.granota = true; negre = false; await veus.diu('ci-v-bruta', 'ci-v-granota'); ocupada = false; })(); }, 1.3);
 a('caixa', () => 'ciCaixa', s.caixa.position, () => !e.caixa, () => { e.caixa = true; caixaT = 0; C('ci-v-caixa'); }, 1.3);
 a('armari', () => (amagada ? 'ciArmariSurt' : 'ciArmari'), V(101, 1, 1.5), () => e.fase === 'nimbus', () => void ambArmari(), 1.3);
@@ -386,14 +390,14 @@ function pista(): keyof typeof T.pistes | null {
   if (sup.t >= 0) return 'ci-sup'; if (preguntant === 'ci-c1' || preguntant === 'ci-c2') return 'ci-cap';
   switch (e.fase) {
     case 'proleg': return null;
-    case 'cantimplora': return !e.gravacio ? ocupada ? null : (fet.has('filtre') ? 'ci-filtre2' : 'ci-filtre') : !e.moll ? 'ci-moll' : !e.ruta ? 'ci-ruta' : !e.tornada ? 'ci-tornada' : bombaBona() ? 'ci-trapa' : !e.bomba.acoblament ? 'ci-bomba-acob' : e.bomba.rodet ? 'ci-bomba' : 'ci-bomba-tots';
-    case 'manega': return !e.unio ? 'ci-manega' : e.unio === 1 ? 'ci-racord' : !e.crida ? null      // (1895: s'esperen que els cridin; i del motiu, res fins que és a l'interfon)
+    case 'cantimplora': return ocupada ? null : !e.gravacio ? (      /* (2054) mentre ja ho fa, res */ fet.has('filtre') ? 'ci-filtre2' : 'ci-filtre') : !e.moll ? 'ci-moll' : !e.ruta ? 'ci-ruta' : !e.tornada ? 'ci-tornada' : bombaBona() ? 'ci-trapa' : !e.bomba.acoblament ? 'ci-bomba-acob' : e.bomba.rodet ? 'ci-bomba' : 'ci-bomba-tots';
+    case 'manega': return !e.unio ? 'ci-manega' : e.unio === 1 ? 'ci-racord' : !e.crida || ocupada ? null      // (1895: s'esperen que els cridin; i del motiu, res fins que és a l'interfon)
       : !e.motiu ? (fet.has('motiu-no') || bruna.pos.x > 76.4 ? 'ci-motiu' : 'ci-motiu0') : !e.signat ? 'ci-firma' : fet.has('arano') || fet.has('ombra-q') ? 'ci-ombra2' : 'ci-ombra';
     case 'nimbus':
       if (!e.granota) return fet.has('vestidors') || bruna.pos.x > 90 ? 'ci-uniforme' : 'ci-uniforme0'; if (!e.caixa) return 'ci-caixa'; if (!e.porta1) return fet.has('sent-porta') ? 'ci-porta2' : 'ci-porta';
       if (!la6()) return bruna.pos.x > 134 ? 'ci-hangar2' : 'ci-hangar';
       if (llesta()) return fet.has('rv-mal') ? 'ci-control2' : 'ci-control';
-      if (e.valvula === 'vella') return e.cables.every((c, k) => c === ADAPTADOR[k]) ? 'ci-adaptador2' : alBanc(bruna.pos) || fet.has('al-banc') ? 'ci-adaptador' : bruna.pos.x > 112 && bruna.pos.x < 122 ? 'ci-vella' : 'ci-vella0'; if (e.valvula === 'adaptada') return bruna.pos.x > 134 ? 'ci-posa2' : 'ci-posa';
+      if (e.valvula === 'vella') return e.cables.every((c, k) => c === ADAPTADOR[k]) ? 'ci-adaptador2' : alBanc(bruna.pos) || fet.has('al-banc') ? 'ci-adaptador' : bruna.pos.x > 112 && bruna.pos.x < 122 ? 'ci-vella' : 'ci-vella0'; if (e.valvula === 'adaptada') return calGel() && bruna.pos.x > 102 && bruna.pos.x < 122 ? 'ci-gel' : bruna.pos.x > 134 ? 'ci-posa2' : 'ci-posa';
       if (calVestidors()) return 'ci-resclosa'; if (calGel() && (e.quadre || bruna.pos.x < 122)) return 'ci-gel';
       if (e.cap && !e.disset && fet.has('quadre-vist') && bruna.pos.x > 122 && bruna.pos.x < 134) return 'ci-escolta';
       if (e.disset && !e.quadre) return 'ci-quadre';
@@ -504,7 +508,7 @@ function capDeTorn(): void {
 const PANELL = V(129, 1.2, 0.4);
 const ON_PISTA: Partial<Record<keyof typeof T.pistes, () => THREE.Vector3>> = {
   'ci-filtre': () => s.filtre[0].position, 'ci-filtre2': () => s.filtre[0].position, 'ci-bomba': () => s.PECES_BOMBA.rodet, 'ci-bomba-acob': () => s.PECES_BOMBA.acoblament, 'ci-bomba-tots': () => s.PECES_BOMBA.rodet, 'ci-moll': () => LLOCS.radio, 'ci-ruta': () => LLOCS.ruta, 'ci-tornada': () => LLOCS.ruta,
-  'ci-trapa': () => V(-0.6, 1, 3.2), 'ci-manega': () => LLOCS_T.roda, 'ci-racord': () => LLOCS_T.racord, 'ci-motiu': () => LLOCS_T.interfon, 'ci-motiu0': () => LLOCS_T.interfon, 'ci-firma': () => LLOCS_T.firma, 'ci-ombra': () => LLOCS_T.porta3, 'ci-ombra2': () => LLOCS_T.porta3, 'ci-uniforme': () => V(92.8, 1.1, 0.6), 'ci-uniforme0': () => V(92.8, 1.1, 0.6), 'ci-caixa': () => s.caixa.position,
+  'ci-trapa': () => V(-0.6, 1, 3.2), 'ci-manega': () => LLOCS_T.roda, 'ci-racord': () => LLOCS_T.racord, 'ci-motiu': () => LLOCS_T.interfon, 'ci-motiu0': () => LLOCS_T.interfon, 'ci-firma': () => LLOCS_T.firma, 'ci-ombra': () => LLOCS_T.porta3, 'ci-ombra2': () => LLOCS_T.porta3, 'ci-uniforme': () => V(98.95, 0.8, 0.7), 'ci-uniforme0': () => V(92.8, 1.1, 0.6), 'ci-caixa': () => s.caixa.position,
   'ci-porta': () => V(106.6, 1.3, 4.85), 'ci-porta2': () => V(106.6, 1.3, 4.85), 'ci-hangar': () => V(165.5, 1, 5.7), 'ci-hangar2': () => V(165.5, 1, 5.7), 'ci-tres': () => s.vella.position, 'ci-falta-va': () => s.vella.position, 'ci-falta-va2': () => s.vella.position, 'ci-falta-vp': () => s.vella.position, 'ci-falta-v': () => s.vella.position,
   'ci-falta-ap': () => PANELL, 'ci-falta-ap2': () => V(124.5, 1.3, 0.4), 'ci-falta-a': () => PANELL, 'ci-falta-p': () => V(124.5, 1.3, 0.4), 'ci-adaptador': () => V(121.35, 1, 0.9), 'ci-adaptador2': () => V(121.35, 1, 0.9), 'ci-posa': () => V(162.7, 1, 3.4), 'ci-posa2': () => V(162.7, 1, 3.4), 'ci-vella': () => V(120.5, 1, 1.2), 'ci-vella0': () => V(120.5, 1, 1.2), 'ci-aigua': () => PANELL, 'ci-resclosa': () => V(RESCLOSES.vestidors, 1, 0.5), 'ci-gel': () => V(RESCLOSES.magatzem, 1, 0.5),
   'ci-escolta': () => V(124.5, 1.3, 0.4), 'ci-quadre': () => V(124.5, 1.3, 0.4), 'ci-control': () => V(166.5, 1.2, 0.8), 'ci-control2': () => V(166.5, 1.2, 0.8),
@@ -639,7 +643,7 @@ function desaAra(): void {
 addEventListener('pagehide', desaAra); document.addEventListener('visibilitychange', () => { if (document.hidden) desaAra(); });
 
 const cap = new THREE.Vector3(), lliure = new CameraLliure(renderer.domElement, mon), mirada = new Mirada(renderer.domElement); let saltaCam = false;
-let ara = 0, frame = 0, zonaAra: Zona = zona(bruna.pos), yawFix = 0, yaw = 0, fov = 0; const rellotge = new THREE.Timer(), prova = { va: null as THREE.Vector3 | null, corre: true };
+let ara = 0, frame = 0, zonaAra: Zona = zona(bruna.pos), yawFix = 0, yaw = 0, fov = 0; const rellotge = new THREE.Timer(), prova = { va: null as THREE.Vector3 | null, corre: true }; const continua = new Continua();
 (window as any).__cisterna = { lliure, mirada, e, bruna, veus, toca, prova, camera, scene, s, accions, sup, zona: () => zonaAra, pista, fi: () => acabat, ocupada: () => ocupada, escena: (pos: THREE.Vector3 | null, mira?: THREE.Vector3) => { escena = pos && mira ? { pos, mira } : null; } };
 el('ajuda').innerHTML = T.ui.ajudaCisterna; posaControls(() => (vol6?.viu ? 'vol6' : lliure.activa ? 'hangar' : 'sales'));
 if (e.filtre.some((f, i) => f !== FILTRE[i])) for (const m of s.filtre) m.rotation.z = 0; for (const k of ['acoblament', 'rodet', 'filtre'] as const) { s.peces[k].position.copy(e.bomba[k] ? LLOC_P[k] : DEIXA[k]); MANS['bomba-' + k].copy(s.peces[k].position); }
@@ -664,16 +668,17 @@ await renderer.setAnimationLoop(() => {
   let n: Entrada = { z: t('KeyW', 'ArrowUp') - t('KeyS', 'ArrowDown'), x: t('KeyD', 'ArrowRight') - t('KeyA', 'ArrowLeft'), esprint: false, camina: bloqMaj === !!t('ShiftLeft', 'ShiftRight') };
   const quieta = negre || amagada || clavada || llum.quieta || girant > 0 || e.fase === 'final' || !!escena;
   if (quieta) n = { x: 0, z: 0, esprint: false, camina: true };
-  if (lliure.activa) yaw = lliure.rumb(n); else if (!n.x && !n.z) yaw = yawFix;
+  { const nou = continua.renova(n); if (lliure.activa) yaw = lliure.rumb(n); else if (nou) yaw = yawFix; }
   let y = yaw; if (prova.va && !quieta) { const d = prova.va.clone().sub(bruna.pos).setY(0); if (d.length() > 0.12) { y = Math.atan2(-d.x, -d.z); n = { x: 0, z: 1, esprint: false, camina: !prova.corre }; } }
   n.maxim = zonaAra === 'manega' ? 2.2 : zonaAra === 'hangar' ? 3.6 : 2.6;      // (a l'hangar, gran, corre de debò; a les sales, amb la càmera composta, un trot)
   bruna.quietaFixa = veus.parlant || veus.triant.length > 0;
   if (asseguda) { bruna.animaBici(dt, muntada, -0.7); s.vista6.pas(); } else bruna.pas(dt, n, y);
   mon.timestep = Math.max(dt, 1e-3); mon.step();
 
-  const z = zona(bruna.pos), eraLliure = lliure.activa; if (z !== zonaAra) costat = 0;
+  let z = zona(bruna.pos); const eraLliure = lliure.activa; if (z === 'comptadors' && zonaAra === 'hangar' && bruna.pos.x > 133.2) z = 'hangar';      // (2066) el llindar té gruix
+  if (z !== zonaAra) { costat = 0; continua.talla(); }
   if (gran(z) && !escena) {      // (1692) la càmera lliure, com a l'hangar de les guardes
-    if (!eraLliure) lliure.entra(bruna.rumb, n.x || n.z ? yaw : undefined);
+    if (!eraLliure) lliure.entra(z === 'hangar' && bruna.pos.x < 137 ? Math.PI / 2 : bruna.rumb, frame > 3 && !saltaCam ? yaw : undefined);
     zonaAra = z; arriba(z); bruna.grup.visible = lliure.pas(dt, camera, bruna.pos, []); fov = camera.fov; saltaCam = true;
   } else {
   if (eraLliure) { lliure.surt(); bruna.grup.visible = true; }
@@ -692,11 +697,11 @@ await renderer.setAnimationLoop(() => {
   // la llum: el focus la segueix; al túnel, més baix; amb els llums de la cabina apagats, gairebé res
   const p = bruna.pos, alt = z === 'manega' ? 2.2 : z === 'hangar' ? 4.8 : 2.9, fosc = z === 'cabina' ? llum.fosc : 0, amb = (ences: number, apagat: number) => ences + (apagat - ences) * fosc;
   focus.position.lerp(V(p.x + 1.1, p.y + alt, clamp(p.z - 0.5, 1, z === 'hangar' ? HANGAR - 1 : 5)), frame < 3 ? 1 : 1 - Math.exp(-dt * 4)); focus.target.position.set(p.x - 0.3, p.y, clamp(p.z - 0.4, 0.8, z === 'hangar' ? HANGAR : 5));
-  focus.intensity = amb(alt > 4 ? 130 : z === 'manega' ? 30 : 52, 4); ambient.intensity = amb(z === 'hangar' ? 0.6 : 0.85, 0.08); for (const l of focusNaus) l.intensity = z === 'hangar' ? 170 : 0; art.forca.value = amb(z === 'manega' ? 1.25 : 1, 0.12); art.consola.value = amb(1, 1.8); art.tubs.value = amb(1, 0.12); s.proa.fora.visible = z === 'cabina' || z === 'passadis'; s.proa.viu.visible = p.x < 3; tunel.fora.visible = z === 'manega'; s.proa.pas(art.forca.value);
+  focus.intensity = amb(alt > 4 ? 20 : z === 'manega' ? 8 : 14, 1.1); ambient.intensity = amb(z === 'hangar' ? 0.6 : 0.85, 0.08); for (const l of focusNaus) l.intensity = z === 'hangar' ? 170 : 0; art.forca.value = amb(z === 'manega' ? 1.25 : 1, 0.12); art.consola.value = amb(1, 1.8); art.tubs.value = amb(1, 0.12); s.proa.fora.visible = z === 'cabina' || z === 'passadis'; s.proa.viu.visible = p.x < 3; tunel.fora.visible = z === 'manega'; s.proa.pas(art.forca.value);
   art.peus.value.copy(p); art.segueix(p); omple.intensity = amb(14 * lliure.llum, 0); omple.color.set(e.granota ? 0xeae4d8 : 0xc9dcf0);      // (1953: amb la llum blava, la granota grisa es veia blava a l'ombra)
   omple.position.copy(camera.position);
   // (1672) a l'acoblament i els vestidors, la llum ve del llum de sostre més pròxim, i entremig n'hi ha menys
-  if (FONDARIA && !fosc && (z === 'acoblament' || z === 'vestidors')) { const l = llumProper(p); focus.position.lerp(V(l.x, 3.4, 3.1), 1 - Math.exp(-dt * 6)); focus.intensity = 62 * l.k; omple.intensity = 7; ambient.intensity = 0.6; }
+  if (FONDARIA && !fosc && (z === 'acoblament' || z === 'vestidors')) { const l = llumProper(p); focus.position.lerp(V(l.x, 3.4, 3.1), 1 - Math.exp(-dt * 6)); focus.intensity = 17 * l.k; omple.intensity = 7; ambient.intensity = 0.6; }
   el('foscor').classList.toggle('negre', negre); el('foscor').classList.toggle('fora', !negre);
 
   if (DESA && ara - desatT > 2) { desatT = ara; desaAra(); }

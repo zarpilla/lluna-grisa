@@ -6,6 +6,7 @@
  * `?inici=` resclosa · bombes · gabia · comptadors · menjador · tunel · oficines · caseta. El plànol: _esbossos/lluna-grisa/presa/presa.md.
  * Sense ?inici, es desa sola com la vall (../desa.ts): un F5 torna on era. ?nou comença de zero.
  */
+import { Continua } from '../continua';
 import { Radio, type Emissora } from './radio';
 import * as THREE from 'three/webgpu';
 import RAPIER from '@dimforge/rapier3d-compat';
@@ -268,7 +269,7 @@ renderer.domElement.addEventListener('mousedown', () => { engega(); veus.avanca(
 window.addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
 
 /** En una escala de graons: cap on va (1 amunt, -1 avall, 0 quieta), o null si no n'hi ha cap a tocar. */
-let escalaAra: Graons | null = null; const premuda = { tecla: '', sentit: 0 as -1 | 0 | 1, t: -9 }; let talla0 = -9, ultima = '', solta0 = true;
+let escalaAra: Graons | null = null; const premuda = { tecla: '', sentit: 0 as -1 | 0 | 1, t: -9 }; const continua = new Continua();
 function graons(n: Entrada, yaw: number): -1 | 0 | 1 | null {
   const len = Math.hypot(n.x, n.z), dx = len ? (-Math.sin(yaw) * n.z + Math.cos(yaw) * n.x) / len : 0, amunt = -dx, hi = bruna.estat === 'graons' && !!escalaAra;
   if (!hi) {
@@ -440,8 +441,7 @@ await renderer.setAnimationLoop(() => {
   let n: Entrada = { z: t('KeyW', 'ArrowUp') - t('KeyS', 'ArrowDown'), x: t('KeyD', 'ArrowRight') - t('KeyA', 'ArrowLeft'), esprint: false, camina: bloqMaj === !!t('ShiftLeft', 'ShiftRight') };
   const puja = !quieta() && aGabia();
   if (puja || e.gent === 'passen' || e.final >= 0 || cine === 'puja' || cine === 'holo' || s.palancaB.agafada || s.fre.agafada || mans.ocupades) n = { x: 0, z: 0, esprint: false, camina: true };
-  // (2045) en un canvi de càmera, la mateixa tecla deixada un moment i tornada a prémer continua cap on anava
-  { const c = `${n.x},${n.z}`, res = !n.x && !n.z; if (res ? ara - talla0 > 1.5 : solta0 && c !== ultima) yaw = yawFix; if (!res) { ultima = c; if (ara - talla0 < 1.5) talla0 = ara; } solta0 = res; }
+  if (continua.renova(n)) yaw = yawFix;
   let y = yaw; if (prova.va && !puja && e.gent !== 'passen' && e.final < 0) { const d = prova.va.clone().sub(bruna.pos).setY(0); if (d.length() > 0.12) { y = Math.atan2(-d.x, -d.z); n = { x: 0, z: 1, esprint: false, camina: !prova.corre }; } }
   n.maxim = zonaAra === 'tunel' ? 4.2 : 2.6;
   bruna.quietaFixa = veus.parlant || veus.triant.length > 0;
@@ -451,7 +451,7 @@ await renderer.setAnimationLoop(() => {
   const z = zona(bruna.pos), k = CAMERES[z](bruna.pos), mira = V(bruna.pos.x, bruna.pos.y + 1, bruna.pos.z).lerp(k.mira, k.q);
   const talla = cineAbans !== cine && cineAbans !== 'guarda' && cine !== 'guarda'; if (cine !== 'holo') camera.near = 0.1;
   if (z !== zonaAra || frame < 3 || talla) { camera.position.copy(k.pos); cap.copy(mira); } else { camera.position.lerp(k.pos, 1 - Math.exp(-dt * 5)); if (z === 'gabia') camera.position.copy(k.pos); cap.lerp(mira, z === 'gabia' ? 1 : 1 - Math.exp(-dt * 7)); }
-  if (z !== zonaAra) talla0 = ara; zonaAra = z; arriba(z); if (z !== 'sopa2' && !fet.has('st-' + z)) { fet.add('st-' + z); statsTram('presa', z); } if (frame % 15 === 0) { musica.posa(['menjador', 'sopa', 'sopa2', 'caseta', 'escala2'].includes(z) ? 'dins' : 'kessel'); tensio(z); } musica.actualitza(false); camera.lookAt(cap); const f = k.fov ?? 57; if (f !== fov) { camera.fov = fov = f; camera.updateProjectionMatrix(); }
+  if (z !== zonaAra) continua.talla(); zonaAra = z; arriba(z); if (z !== 'sopa2' && !fet.has('st-' + z)) { fet.add('st-' + z); statsTram('presa', z); } if (frame % 15 === 0) { musica.posa(['menjador', 'sopa', 'sopa2', 'caseta', 'escala2'].includes(z) ? 'dins' : 'kessel'); tensio(z); } musica.actualitza(false); camera.lookAt(cap); const f = k.fov ?? 57; if (f !== fov) { camera.fov = fov = f; camera.updateProjectionMatrix(); }
   mirada.aplica(camera, dt, V(bruna.pos.x, bruna.pos.y + 1.1, bruna.pos.z), !cine && e.final < 0);
   yawFix = Math.atan2(k.pos.x - mira.x, k.pos.z - mira.z);
   if (cine === 'guarda' && z !== 'vidre') cine = null;      // (si se'n va a mitja conversa)

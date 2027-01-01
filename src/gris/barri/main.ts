@@ -259,7 +259,7 @@ function pas(dt: number): void {
 function pinta(dt: number): void {
   const p = bruna.pos; for (const o of [figura, guarda, doble]) o.pinta(dt); carrers.pas(p); mouCamera(dt); aEllaV.copy(figura.g.position).setY(1.3); accio = accions.filter(potTocar).sort((x, w) => aPla(x.on, p) - aPla(w.on, p))[0] ?? null;
   const trasto = TRASTOS.some((k) => Math.hypot(k.x - p.x, k.z - p.z) < 1.9), diuC = trasto && !fet.has('ajup') && !e.ocupada && e.fase === 'segueix'; el('accio').classList.toggle('hi', (!!accio || diuC) && !e.negre && (veus.totCallat || diuC)); if (accio) el('accio').innerHTML = `<kbd>E</kbd> ${T.accions[accio.nom]}`; else if (diuC) el('accio').innerHTML = `<kbd>C</kbd> ${X.ajup}`;
-  mostraAjuda -= dt; hAjuda.classList.toggle('hi', mostraAjuda > 0); el('pista').classList.toggle('hi', tempsJoc() < pistaFins); el('foscor').classList.toggle('negre', e.negre); el('foscor').classList.toggle('fora', !e.negre);
+  mostraAjuda -= dt; hAjuda.classList.toggle('hi', mostraAjuda > 0 && tempsJoc() >= pistaFins);      /* (2052) la pista surt al mateix lloc */ el('pista').classList.toggle('hi', tempsJoc() < pistaFins); el('foscor').classList.toggle('negre', e.negre); el('foscor').classList.toggle('fora', !e.negre);
   if (frame % 15 === 0) {      // (1914) seguir-la; amb la ronda a prop, el pols; al pati, calma
     const d = ronda.on && e.fase === 'segueix' ? clamp(1.15 - aPla(guarda.g.position, p) / 22, 0, 1) : 0; musica.posa(e.fase === 'segueix' ? 'seguir' : 'dins'); if (d > 0) musica.tensio(0.12 + 0.24 * d, ronda.vista > 0 ? 0.45 : 0.3 * d, 1 - 0.4 * d, 0.6); else musica.tensio(0, 0);
   }

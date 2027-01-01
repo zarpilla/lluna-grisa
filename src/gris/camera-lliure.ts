@@ -9,6 +9,7 @@ import RAPIER from '@dimforge/rapier3d-compat';
 import type { Entrada } from '../bruna';
 import { deixaRatoli, demanaRatoli } from './pausa';
 import { opcions } from './opcions';
+import { Continua } from './continua';
 
 const { clamp, damp } = THREE.MathUtils, DIST = 4.4, ALT = 1.5, FOV = 62, PROU = 1.2, BOLA = new RAPIER.Ball(0.24);
 
@@ -28,7 +29,7 @@ export class CameraLliure {
   activa = false;
   /** De la càmera a qui es porta; i la inclinació de debò, que en un racó no és la que es demana. */
   dist = DIST; private pitchAra = -0.12; /** (1976) D'esquena a la paret no hi cap res darrere: la càmera s'aparta de costat, sense tocar cap on porten les tecles. */ private costat = 0; private pivot = new THREE.Vector3(); private nova = true;
-  private fixa = 0; private tecles = ''; private lligat = false;
+  private fixa = 0; private tecles = ''; private lligat = false; private continua = new Continua();
   /** Un món a part, només per als raigs de la càmera: les guardes no hi fan nosa a ningú més. */
   private obstacles = new RAPIER.World({ x: 0, y: 0, z: 0 });
   private guardes: { g: THREE.Object3D; cos: RAPIER.RigidBody }[] = [];
@@ -50,7 +51,7 @@ export class CameraLliure {
 
   /** Es posa darrere de `rumb` (en entrar a la sala, o després d'un tall). `ara`: cap on portaven les tecles amb la càmera d'abans; sense, comencen de nou. */
   entra(rumb: number, ara?: number): void {
-    this.yaw = rumb + Math.PI; this.pitch = -0.12; this.pitchAra = this.pitch; this.dist = DIST; this.costat = 0; this.nova = true; this.lligat = ara !== undefined; this.fixa = (ara ?? 0) - this.yaw; this.tecles = '';
+    this.yaw = rumb + Math.PI; this.pitch = -0.12; this.pitchAra = this.pitch; this.dist = DIST; this.costat = 0; this.nova = true; this.lligat = ara !== undefined; this.fixa = (ara ?? 0) - this.yaw; this.tecles = ''; this.continua.talla();
     if (!this.activa) { this.activa = true; if (!document.pointerLockElement) demanaRatoli(); }
   }
   /** Se'n va a una sala de càmera composta. El ratolí es queda com està: si torna a entrar, no cal cap clic. */
@@ -61,7 +62,7 @@ export class CameraLliure {
 
   /** Cap on porten les tecles. */
   rumb(n: Entrada): number {
-    if (this.lligat) { const t = `${n.x},${n.z}`; if (t === '0,0' || this.tecles && t !== this.tecles) this.lligat = false; this.tecles = t; }
+    const nou = this.continua.renova(n); if (this.lligat) { const t = `${n.x},${n.z}`; if (nou || t !== '0,0' && this.tecles && t !== this.tecles) this.lligat = false; if (t !== '0,0') this.tecles = t; }
     return this.yaw + (this.lligat ? this.fixa : 0);
   }
 

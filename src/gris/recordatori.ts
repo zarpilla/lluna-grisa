@@ -35,7 +35,7 @@ const GRUPS: Record<string, string[]> = {
   cnimbus: ['ci-tres', 'ci-falta-va', 'ci-falta-va2', 'ci-falta-vp', 'ci-falta-ap', 'ci-falta-ap2', 'ci-falta-v', 'ci-falta-a', 'ci-falta-p', 'ci-vella', 'ci-vella0', 'ci-adaptador', 'ci-adaptador2', 'ci-posa', 'ci-posa2', 'ci-aigua', 'ci-resclosa', 'ci-gel', 'ci-escolta', 'ci-quadre', 'ci-control'],
   tserveis: ['te-interfon', 'te-surt', 'te-lavabo'],
   tescolta: ['te-sirena0', 'te-sirena', 'te-registre', 'te-quadre', 'te-quadre2'],
-  tmoll: ['te-targeta', 'te-existencies', 'te-existencies0', 'te-canal', 'te-moll3'],
+  tmoll: ['te-targeta', 'te-existencies', 'te-existencies0', 'te-canal', 'te-moll3', 'te-moll4'],
   hpurga: ['ha-quadre', 'ha-comporta', 'ha-tornaq', 'ha-buida', 'ha-embus', 'ha-purga'],
   hcursa: ['ha-precinte', 'ha-reixa', 'ha-cursa', 'ha-volta', 'ha-roda', 'ha-bomba'],
   hfinal: ['ha-final0', 'ha-final', 'ha-paper'],

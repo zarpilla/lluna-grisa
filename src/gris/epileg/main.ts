@@ -48,7 +48,7 @@ window.addEventListener('keydown', (v) => { engega(); if (v.code === 'KeyE' || v
 renderer.domElement.addEventListener('mousedown', () => { engega(); veus.avanca(); });
 window.addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); fora.mida(); renderer.setSize(innerWidth, innerHeight); });
 
-const ambient = new THREE.HemisphereLight(0xdfe4ea, 0x5a5148, 0.85), focus = new THREE.SpotLight(0xffe6c4, 52, 16, 1.05, 0.85, 1.6), omple = new THREE.PointLight(0xc9dcf0, 12, 18, 1.5);
+const ambient = new THREE.HemisphereLight(0xdfe4ea, 0x5a5148, 0.85), focus = new THREE.SpotLight(0xffe6c4, 14, 16, 1.05, 0.85, 0.5), omple = new THREE.PointLight(0xc9dcf0, 12, 18, 1.5);
 focus.castShadow = true; focus.shadow.mapSize.set(1024, 1024); focus.shadow.bias = -0.0006; focus.shadow.normalBias = 0.02; scene.add(ambient, focus, focus.target, omple);
 const art = new AcabatSales(scene, caixes, 'cisterna', ['proa', 'cantimplora', 'manega', 'nimbus'], { nimbus: new THREE.Color(0.92, 0.95, 1) }); if (!Q.has('gris')) { await art.inicia(renderer); await acabatPeces(art, s); }
 s.tunel.posa({ unio: 2, porta2: true, porta3: true, porta0: true, dins: 0 });      // (per on va marxar la Vet, tot obert)
@@ -92,7 +92,7 @@ if (cosa) {
 
 // ---- La càmera: un pla quiet que es mou a poc a poc cap a un altre ----
 let pla = { pos: V(44.6, 1.6, 3.1), mira: V(62, 0.95, 3.1) }, negre = true, snap = true; const cap = new THREE.Vector3();
-const posa = (pos: THREE.Vector3, mira: THREE.Vector3) => { pla = { pos, mira }; snap = true; focus.intensity = 52; };
+const posa = (pos: THREE.Vector3, mira: THREE.Vector3) => { pla = { pos, mira }; snap = true; focus.intensity = 14; };      // (2044) cau poc amb la distància: si no, cremava els cabells i la cara
 /** Sense tall: la càmera hi va a poc a poc. */
 const mouCamera = (pos: THREE.Vector3, mira: THREE.Vector3) => { if (snap) { camera.position.copy(pla.pos); cap.copy(pla.mira); snap = false; } pla = { pos, mira }; };      // (surt del pla que s'acaba de posar: si no, hi saltava)
 const fov = (f: number) => { camera.fov = f; camera.updateProjectionMatrix(); };
@@ -133,7 +133,7 @@ function recull(): Linia[][] {
 
 /** A la cabina, a la ràdio: el pla general, i la cara d'una, vista des de la consola. */
 const taula = () => { posa(V(-34.4, 2.2, 5.5), V(-36.4, 1.25, 1.2)); fov(55); omple.intensity = 12; s.llumRadio.intensity = 3; };
-const cara = (b: Bruna) => { const x = b === vet ? 0.55 : -0.6; posa(V(b.pos.x + x, 1.56 * b.mida, b.pos.z - 1.2), V(b.pos.x - x * 0.25, 1.45 * b.mida, b.pos.z)); fov(42); omple.intensity = 2.5; focus.intensity = 20; s.llumRadio.intensity = 0.5; };      // (la llumeta verda, tan a prop, li tenyia la cara)
+const cara = (b: Bruna) => { const x = b === vet ? 0.55 : -0.6; posa(V(b.pos.x + x, 1.56 * b.mida, b.pos.z - 1.2), V(b.pos.x - x * 0.25, 1.45 * b.mida, b.pos.z)); fov(42); omple.intensity = 2.5; focus.intensity = 7; s.llumRadio.intensity = 0.5; };      // (la llumeta verda, tan a prop, li tenyia la cara)
 
 async function escena(): Promise<void> {
   const t0 = tempsJoc(); if (Q.get('tros') === 'fora') { ambientM = 'vall'; temaAra = true; posaMusica(); negre = false; fora.posa(0); aFora = true; return; }      // (de prova: només l'últim pla)
@@ -176,7 +176,7 @@ async function escena(): Promise<void> {
   vet.giraCap(dF(0, -1), 3); iri.giraCap(dF(0, -1), 3); await espera(1.4);
   // (1794) mirant el raig: què és, a qui fa mal i com s'atura, dit sencer, que s'entengui sense haver jugat a Vesper
   posa(F(0, 1.62, 3.9), F(0, 1.8, 0.3)); fov(50); await veus.diu('ep-x1', 'ep-x2'); await espera(0.4); await veus.diu('ep-x3'); await espera(0.6);
-  lluna.intensity = 11; omple.intensity = 1.5; iri.rumb = dF(-0.88, -0.47); posa(F(0, 1.6, 0.35), F(0, 1.48, 1.6)); fov(50); focus.intensity = 34; await espera(0.6);
+  lluna.intensity = 11; omple.intensity = 1.5; iri.rumb = dF(-0.88, -0.47); posa(F(0, 1.6, 0.35), F(0, 1.48, 1.6)); fov(50); focus.intensity = 9; await espera(0.6);
   await veus.diu('ep-x4'); await espera(0.5); await veus.diu('ep-f1'); vet.giraCap(dF(0.88, -0.47), 2.5); await espera(0.7);
   await veus.diu('ep-f2'); await espera(0.7); await veus.diu('ep-f3'); await espera(0.5); await veus.diu('ep-f4'); await espera(0.3);
   vet.allarga(iri.pos.clone().add(V(-0.13, 1.38, 0.02).transformDirection(MARC).multiplyScalar(1.386))); await espera(1.6); vet.giraCap(dF(0.88, -0.47), 2); await espera(1.2);

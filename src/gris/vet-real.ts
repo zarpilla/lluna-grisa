@@ -38,10 +38,10 @@ export class VetReal {
     mp.emissiveNode = Fn(() => { const l = dot(normalWorld, sol); return base.mul(vec3(0.50, 0.14, 0.06)).mul(smoothstep(-0.35, 0.02, l).mul(smoothstep(0.30, 0.02, l))).mul(solC).mul(0.25); })();
 
     // el cabell negre: poca brillantor (amb la de l'Iri, sota un focus, les cintes es tornaven blanques)
-    const mc = new THREE.MeshPhysicalNodeMaterial({ map: cabell, alphaTest: 0.42, side: THREE.DoubleSide, roughness: 0.6, specularIntensity: 0.2 }); mc.envMap = entorn; mc.envMapIntensity = 0.08; mc.alphaToCoverage = true;
+    const mc = new THREE.MeshPhysicalNodeMaterial({ map: cabell, alphaTest: 0.42, side: THREE.DoubleSide, roughness: 0.6, specularIntensity: 0.2 }); mc.envMap = entorn; mc.envMapIntensity = 0.08; mc.alphaToCoverage = true; mc.color.setScalar(0.5);      // (2068) del to del cabell pintat al cap: més clars, es veien a tires
     mc.alphaTestNode = mix(float(0.42), float(0.10), smoothstep(1.4, 5, positionView.z.negate())) as any;      // (1832) de lluny, els blens cobreixen més: retallats igual que de prop, es tornaven un clapejat
     mc.normalNode = normalize(normalViewGeometry) as any;
-    const mm = new THREE.MeshPhysicalNodeMaterial({ map: monyo, roughness: 0.6, specularIntensity: 0.25 }); mm.envMap = entorn; mm.envMapIntensity = 0.08;
+    const mm = new THREE.MeshPhysicalNodeMaterial({ map: monyo, roughness: 0.6, specularIntensity: 0.25 }); mm.envMap = entorn; mm.envMapIntensity = 0.08; mm.color.setScalar(0.6);
     const pel = new THREE.MeshStandardNodeMaterial({ color: new THREE.Color(0.012, 0.009, 0.008), roughness: 0.8, side: THREE.DoubleSide });
     const mu = new THREE.MeshStandardNodeMaterial({ map: ull, roughness: 0.06, side: THREE.DoubleSide }); mu.envMap = entorn; mu.envMapIntensity = 0.7; mu.alphaTest = 0.3;
 
