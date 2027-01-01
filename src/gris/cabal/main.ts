@@ -139,7 +139,7 @@ async function laPila(): Promise<void> {
   bruna.teletransporta(B); bruna.rumb = Math.atan2(f.x, f.z); yaw = Math.atan2(-f.x, -f.z); pitch = -0.15;
   pla.posa([a_(-3.6, 0.7, 1.7), a_(6, 2.5, 0)], [a_(-2.9, 1.1, 1.3), a_(6, 2.2, 0)], 6, 52); await veus.diu('cf-pi1');
   pla.posa([a_(0.05, 1.5, 0.62), a_(1.0, 0.5, 0)], [a_(0.2, 1.36, 0.5), a_(1.02, 0.5, 0)], 7, 46); e.cosa = (await veus.tria('cf-t-cullera', 'cf-t-sabata', 'cf-t-pissarra', 'cf-t-res')) ?? 'cf-t-res';
-  const o = coses[e.cosa.slice(5)]; if (o) { pla.posa([a_(0.8, 1.15, 2.75), a_(0.3, 0.98, 0)], null, 1, 44); bruna.allarga(o.position.clone(), 'agafa'); await espera(MA); so.cop(700, 0.06, 0.2); aLesMans = o; await mira(1.5); }
+  const o = coses[e.cosa.slice(5)]; if (o) { pla.posa([a_(0.8, 1.15, 2.75), a_(0.3, 0.98, 0)], null, 1, 44); bruna.allarga(o.position.clone(), 'agafa'); await espera(MA); so.cop(700, 0.06, 0.2); aLesMans = o; await mira(1.5); mirant = -1; pla.posa([a_(0.0, 1.78, 0.5), a_(0.34, 1.15, 0.02)], [a_(0.05, 1.72, 0.44), a_(0.34, 1.15, 0.02)], 4, 34); await mira(2.2);      /* (2118) per damunt de l'espatlla: el que mira ella */ }
   mirant = o ? -1 : 0; pla.posa([a_(1.35, 1.52, 0.5), a_(0.05, 1.27, 0)], [a_(1.2, 1.52, 0.42), a_(0.05, 1.3, 0)], 7, 38); await mira(o ? 1.4 : 0.3); await veus.diu('cf-pi2'); mirant = 0; await mira(0.7); await veus.diu('cf-pi3');
   if (o) { mirant = -1; await mira(0.9); o.visible = false; aLesMans = null; } mirant = 0; pla.treu(); e.ocupada = false;
 }
@@ -218,12 +218,14 @@ function veu(r: (typeof rondes)[0]): boolean {
   const v = bruna.pos.clone().sub(r.g.position), d = Math.hypot(v.x, v.z), abast = e.fase === 'calma' ? 9 : rafega > 0.5 ? 4.5 : 7; if (d > abast) return false; const c = (v.x * Math.sin(r.g.rotation.y) + v.z * Math.cos(r.g.rotation.y)) / Math.max(d, 0.01); if (c < 0.35 && d > 2) return false;
   const o = r.g.position.clone().setY(1.5), u = bruna.pos.clone().setY(1.5).sub(o), l = u.length(); return !mon.castRay(new RAPIER.Ray(o, u.divideScalar(l)), l - 0.4, true, RF);
 }
+/** (2077) La ronda espera resposta: la pista parla d'això. */
+let demana = false;
 async function atura(r: (typeof rondes)[0]): Promise<void> {
   e.ocupada = true; r.atura = 1e9; so.cop(420, 0.1, 0.3); r.g.rotation.y = Math.atan2(bruna.pos.x - r.g.position.x, bruna.pos.z - r.g.position.z); bruna.rumb = cap_(bruna.pos, r.g.position); yaw = bruna.rumb + Math.PI; pitch = -0.08;
   { const f = V(Math.sin(bruna.rumb), 0, Math.cos(bruna.rumb)), o = bruna.pos.clone().setY(1.68).addScaledVector(V(-f.z, 0, f.x), 0.52), p = o.clone().addScaledVector(f, -lliure(o, f.clone().negate(), 1.15)); pla.posa([p, r.g.position.clone().setY(1.42)], [p.clone().addScaledVector(f, 0.25), r.g.position.clone().setY(1.46)], 6, 46); }
   // (1853) s'aguanten la mirada
   const ulls = (o: THREE.Object3D | undefined) => (o?.getWorldPosition(V()) ?? V()).add(V(0, 0.08, 0)); r.ro.mirada.on = ulls(bruna.os('Head')); bruna.atenta = ulls(r.ro.os('Head')); const deixa = () => { r.ro.mirada.on = bruna.atenta = null; };
-  await veus.diu('cf-ro'); const t = await veus.tria('cf-t-perdut', 'cf-t-mant', 'cf-t-dip');
+  demana = true; await veus.diu('cf-ro'); const t = await veus.tria('cf-t-perdut', 'cf-t-mant', 'cf-t-dip'); demana = false;
   if (t === 'cf-t-dip') { await veus.diu('cf-ro-ok'); deixa(); r.atura = 0; r.calma = 45; pla.treu(); e.ocupada = false; return; }
   await veus.diu('cf-ro-mal'); e.agafada++; e.negre = true; await espera(1.3); deixa(); pla.treu();
   // a la porta més propera (a la tempesta, a la caseta), i el pont més proper, tancat; sempre en queda un d'obert
@@ -231,7 +233,11 @@ async function atura(r: (typeof rondes)[0]): Promise<void> {
   if (oberts.length > 1) posaPont(oberts.sort((x, y) => aPla(V(PONTS[x].x, 0, PONTS[x].z), bruna.pos) - aPla(V(PONTS[y].x, 0, PONTS[y].z), bruna.pos))[0], true);
   bruna.teletransporta(p.p.clone().addScaledVector(p.n, 1.6).setY(0.05)); bruna.rumb = Math.atan2(p.n.x, p.n.z); yaw = Math.atan2(-p.n.x, -p.n.z); r.atura = 0; for (const q of rondes) q.calma = 30; await espera(0.5); e.negre = false; e.ocupada = false;
 }
+/** (2081) La segona canonada, la que va recta: s'hi pica des de totes dues bandes. */
+const TOC1 = CANONADES[1].toc, TOC1_X = TOC1.x, MA1 = MANS.canonades[1], MA1_X = MA1.x;
+function bandaCanonada(): void { const o = bruna.pos.x < 88; TOC1.x = o ? 176 - TOC1_X : TOC1_X; MA1.x = o ? 176 - MA1_X : MA1_X; }
 function pasRondes(dt: number): void {
+  bandaCanonada();
   for (const r of rondes) {
     if (aPla(r.g.position, bruna.pos) < 70) r.ro.pinta(dt); r.calma -= dt; if (r.atura > 0) { r.atura -= dt; r.ro.gest = e.ocupada ? 'dreta' : 'mira'; r.ro.mou(dt, 0, r.g.rotation.y); continue; } const [x, z] = r.cami[r.i], dx = x - r.g.position.x, dz = z - r.g.position.z, d = Math.hypot(dx, dz); if (d < 0.6) { r.i = (r.i + 1) % r.cami.length; r.atura = 1.4; continue; }
     r.g.position.x += dx / d * 1.15 * dt; r.g.position.z += dz / d * 1.15 * dt; r.ro.mou(dt, 1.15, Math.atan2(dx, dz), 4);
@@ -245,7 +251,7 @@ const N = 420, pols = new THREE.InstancedMesh(new THREE.BoxGeometry(0.5, 0.012, 
 // ---- Les tecles, el ratolí i les pistes ----
 let yaw = -Math.PI / 2, pitch = -0.1, engegat = false, accio: Accio | null = null, pistaFins = 0, marcaFins = 0, mostraAjuda = 26, bloqMaj = false; const tecles = new Set<string>(), prova = { va: null as THREE.Vector3 | null, cam: null as [THREE.Vector3, THREE.Vector3] | null, corre: true };
 const mostraPista = (t: string, s: number) => { el('pista').innerHTML = t; pistaFins = tempsJoc() + s * 1000; };
-const pista = (): keyof typeof X.pistes => (!e.masc ? 'mascareta' : e.fase === 'calma' ? 'calma' : e.fase === 'vent' ? (!e.sir ? 'sirenes' : !e.can ? (['canonada', 'canonada2', 'canonada1'] as const)[Math.min(2, CANONADES.filter((_, i) => fet.has('cano' + i)).length)] : !e.com ? 'comporta' : 'torna') : fet.has('sota-sirena') ? 'tempesta3' : bruna.pos.x > 14 ? 'tempesta2' : 'tempesta');      // (1975: la sirena és a la paret de l'hangar, i la porta, 56 m a l'esquerra: es diu des del principi, i el cercle hi porta)
+const pista = (): keyof typeof X.pistes => (demana ? 'ronda' : !e.masc ? 'mascareta' : e.fase === 'calma' ? 'calma' : e.fase === 'vent' ? (!e.sir ? 'sirenes' : !e.can ? (['canonada', 'canonada2', 'canonada1'] as const)[Math.min(2, CANONADES.filter((_, i) => fet.has('cano' + i)).length)] : !e.com ? 'comporta' : 'torna') : fet.has('sota-sirena') ? 'tempesta3' : bruna.pos.x > 14 ? 'tempesta2' : 'tempesta');      // (1975: la sirena és a la paret de l'hangar, i la porta, 56 m a l'esquerra: es diu des del principi, i el cercle hi porta)
 /** (1968) El camí, i no la línia recta. (1969) De les canonades, la franja de la més propera que encara no s'ha picat. */
 let ruta: Ruta | null = null;
 const canonada = (): THREE.Vector3 => CANONADES.filter((_, i) => !fet.has('cano' + i)).map((c) => ({ p: c.toc, d: ruta!.metres(bruna.pos, c.toc) })).sort((x, y) => x.d - y.d)[0].p;
@@ -260,7 +266,7 @@ window.addEventListener('keyup', (k) => tecles.delete(k.code)); addEventListener
 renderer.domElement.addEventListener('mousedown', () => { if (!engegat) return; if (document.pointerLockElement) { if (!veus.avanca()) salta = true; } else void renderer.domElement.requestPointerLock()?.catch?.(() => {}); });
 window.addEventListener('mousemove', (m) => { if (document.pointerLockElement !== renderer.domElement) return; yaw -= m.movementX * 0.0023 * opcions.ratoli; pitch = clamp(pitch - m.movementY * 0.0021 * opcions.ratoli, -0.9, 0.7); });
 addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
-const css = document.createElement('style'); css.textContent = `#cfAjuda { left: 22px; top: 18px; font: 15px/1.75 system-ui; background: rgba(11,13,16,.62); padding: 10px 16px; border-radius: 8px; white-space: pre-line; } #ajuda { display: none; } html.pla #cfAjuda, html.pla #pista, html.pla #clicaRatoli, html.pla #on { opacity: 0 !important; }
+const css = document.createElement('style'); css.textContent = `#cfAjuda { left: 22px; top: 18px; font: 15px/1.75 system-ui; background: rgba(11,13,16,.62); padding: 10px 16px; border-radius: 8px; white-space: pre-line; } #ajuda { display: none; } html.pla #cfAjuda, html.pla:not(.demana) #pista, html.pla #clicaRatoli, html.pla #on { opacity: 0 !important; }
   #cfOida { left: 50%; top: 50%; width: 0; height: 0; } #cfOida i { position: absolute; left: -46px; top: -38vh; width: 120px; height: 34px; margin-left: -14px; border-top: 9px solid #ffd79a; border-radius: 50%; filter: drop-shadow(0 0 9px rgba(255,190,110,.9)); } #cfVel { position: fixed; inset: 0; pointer-events: none; background: radial-gradient(ellipse at center, transparent 45%, rgba(60,54,44,.55)); opacity: 0; }`; document.head.append(css);
 const hud = (id: string) => { const d = document.createElement('div'); d.id = id; d.className = 'hud'; document.body.append(d); return d; }, hAjuda = hud('cfAjuda'), hOida = hud('cfOida'); hAjuda.innerHTML = X.ajuda; hOida.innerHTML = '<i></i>'; const vel = document.createElement('div'); vel.id = 'cfVel'; document.body.append(vel);
 
@@ -280,7 +286,7 @@ function mouCamera(dt: number): void {
 }
 const ONS = el('on');
 function marca(): void {
-  const fi = tempsJoc() < marcaFins ? (ruta ??= new Ruta(mon, tancats), objectiu()) : null; ONS.classList.toggle('hi', !!fi); if (!fi) return; const { on: o, metres } = ruta!.cap(bruna.pos, fi); camera.updateMatrixWorld(); const q = o.clone().setY(1.6).applyMatrix4(camera.matrixWorldInverse), W = innerWidth, H = innerHeight, k = H / 2 / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) / Math.max(0.1, Math.abs(q.z)); let x = q.x * k, y = -q.y * k;
+  const fi = tempsJoc() < marcaFins && !e.negre ? (ruta ??= new Ruta(mon, tancats), objectiu()) : null; ONS.classList.toggle('hi', !!fi); if (!fi) return; const { on: o, metres } = ruta!.cap(bruna.pos, fi); camera.updateMatrixWorld(); const q = o.clone().setY(1.6).applyMatrix4(camera.matrixWorldInverse), W = innerWidth, H = innerHeight, k = H / 2 / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) / Math.max(0.1, Math.abs(q.z)); let x = q.x * k, y = -q.y * k;
   const fora = q.z > -0.1 || Math.abs(x) > W / 2 - 60 || Math.abs(y) > H / 2 - 60; if (fora) { const s = Math.min((W / 2 - 70) / Math.max(1, Math.abs(x)), (H / 2 - (y > 0 && el('peu').classList.contains('hi') ? 190 : 110)) / Math.max(1, Math.abs(y))); x *= s; y *= s; }
   ONS.classList.toggle('fora', fora); ONS.style.transform = `translate(${W / 2 + x}px, ${H / 2 + y}px)`; (ONS.querySelector('.fletxa') as SVGElement).style.transform = `rotate(${Math.atan2(y, x)}rad)`; ONS.querySelector('span')!.textContent = `${Math.round(metres)} m`;
 }
@@ -326,11 +332,11 @@ function pinta(dt: number): void {
   mansK = damp(mansK, aLesMans && agafatT > 0.9 ? 1 : 0, 5, dt); mirantK = damp(mirantK, mirant, 4, dt); const fv = V(Math.sin(bruna.rumb), 0, Math.cos(bruna.rumb)); bruna.portant.w = mansK; bruna.portant.on.copy(bruna.pos).addScaledVector(fv, 0.31).setY(bruna.pos.y + 1.16);
   if (Math.abs(mirantK) > 0.01) { const esq = V(fv.z, 0, -fv.x); bruna.giraMon('Neck', esq, -0.22 * mirantK); bruna.giraMon('Head', esq, -0.3 * mirantK); }
   if (aLesMans) { const k = 1 - Math.exp(-dt * 7); agafatT += dt; const enMa = agafatT < 1.1, on = enMa ? bruna.os('R Finger2')!.getWorldPosition(V()) : bruna.portant.sot; aLesMans.position.lerp(on, agafatT > 1.6 ? 1 : enMa ? 1 - Math.exp(-dt * 20) : k);      // (2020) primer a la mà que l'ha agafada; quan s'ha redreçat, entre totes dues
-    aLesMans.quaternion.slerp(new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), bruna.rumb + Math.PI).multiply(new THREE.Quaternion().setFromAxisAngle(V(1, 0, 0), 0.32)), k); } else agafatT = 0;
+    aLesMans.quaternion.slerp(new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), bruna.rumb + Math.PI).multiply(new THREE.Quaternion().setFromAxisAngle(V(1, 0, 0), aLesMans === coses.pissarra ? 1.05 : 0.32)), k);      /* (2118) la pissarra, dreta, que se'n vegin les lletres */ } else agafatT = 0;
   camp.pas(dt, bruna.pos); mouCamera(dt); pujada?.pas(dt, camera, V(1 + rafega * 9, 0, 0)); const p = bruna.pos, fx = Math.sin(bruna.rumb), fz = Math.cos(bruna.rumb); llum.intensity = damp(llum.intensity, TEMPS[e.fase].llum * (e.llum ? 1 : 0.18), 3, dt); llum.position.set(p.x + fx * 0.25, p.y + 1.62, p.z + fz * 0.25); llum.target.position.set(p.x + fx * 6, p.y + 0.4, p.z + fz * 6);
   accio = accions.filter(potTocar).sort((x, w) => (x.id.startsWith('dip') ? 1 : 0) - (w.id.startsWith('dip') ? 1 : 0) || aPla(x.on, p) - aPla(w.on, p))[0] ?? null; el('accio').classList.toggle('hi', !!accio && !e.negre && veus.totCallat); if (accio) el('accio').innerHTML = `<kbd>E</kbd> ${T.accions[accio.nom]}`;
   const s = e.t - senti.t, o = e.fase === 'tempesta' && s < 0.9 ? Math.sin(Math.min(1, s / 0.9) * Math.PI) * (0.45 + 0.55 * senti.f) : 0; hOida.classList.toggle('hi', o > 0); hOida.style.opacity = String(o); hOida.style.transform = `rotate(${senti.a}rad)`; vel.style.opacity = String(rafega * 0.9);
-  mostraAjuda -= dt; hAjuda.classList.toggle('hi', mostraAjuda > 0 && tempsJoc() >= pistaFins);      /* (1960) la pista surt al mateix lloc */ el('pista').classList.toggle('hi', tempsJoc() < pistaFins); el('foscor').classList.toggle('negre', e.negre); el('foscor').classList.toggle('fora', !e.negre); marca();
+  mostraAjuda -= dt; hAjuda.classList.toggle('hi', mostraAjuda > 0 && tempsJoc() >= pistaFins);      /* (1960) la pista surt al mateix lloc */ el('pista').classList.toggle('hi', tempsJoc() < pistaFins); document.documentElement.classList.toggle('demana', !!demana); el('foscor').classList.toggle('negre', e.negre); el('foscor').classList.toggle('fora', !e.negre); marca();
   if (frame % 15 === 0) { musica.posa(e.fase === 'tempesta' ? null : 'kessel'); if (e.fase === 'vent') musica.tensio(0.2, 0); else if (e.fase === 'tempesta') musica.tensio(0.3, 0); else musica.tensio(0, 0); } musica.actualitza(!veus.totCallat);      // (1914) a la tempesta, només la nota greu: les sirenes i els dipòsits s'han de sentir
   so.ambient(dt, { vent: 0.25 + rafega * 0.9 + (e.fase === 'tempesta' ? 0.4 : 0), dins: e.negre, bomba: 0, radio: e.masc ? 0.12 : 0, aigua: Math.max(clamp(1 - Math.abs(p.x - 12) / 16, 0, 0.6), (pujada?.soroll ?? 0) * clamp(2.4 - aPla(p, LLOCS.torre) / 60, 0.1, 2)), motor: (pujada?.soroll ?? 0) * clamp(2.4 - aPla(p, LLOCS.torre) / 60, 0.1, 2) }); so.camina(bruna, Object.values(PONTS).some((k) => Math.hypot(k.x - p.x, k.z - p.z) < 4.5) ? 'metall' : 'cami'); qualitat.pinta(e.negre || frame < 60);
 }

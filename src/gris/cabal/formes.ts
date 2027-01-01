@@ -76,7 +76,7 @@ export function cossos(mon: RAPIER.World): Record<Pont, (tancat: boolean) => voi
   for (const b of mursBarana()) caixa(b.x, 0.55, b.z, b.l, 1.1, 0.1, b.gir);
   { const c = LLOCS.caseta, w = 7, d = 6.4; caixa(c.x, 1.5, c.z + d / 2, w, 3, 0.25); for (const s of [-1, 1]) { caixa(c.x + s * w / 2, 1.5, c.z, 0.25, 3, d); caixa(c.x + s * (w / 4 + 0.45), 1.5, c.z - d / 2, w / 2 - 0.9, 3, 0.25); }
     caixa(c.x + 1.7, 0.55, c.z + 1.6, 0.56, 1.1, 0.5); caixa(c.x + 1.7, 0.2, c.z + 1, 0.32, 0.4, 0.32); caixa(c.x - 2.2, 0.25, c.z + 1.8, 2.2, 0.5, 0.5); }      // (la cadira, la galleda i el banc: models/cabal.py, caseta)
-  mon.createCollider(RAPIER.ColliderDesc.cone(2.6, 7).setTranslation(LLOCS.pila.x, 2.6, LLOCS.pila.z)); mon.createCollider(RAPIER.ColliderDesc.ball(3.4).setTranslation(LLOCS.guarda4.x, 0.6, LLOCS.guarda4.z));
+  mon.createCollider(RAPIER.ColliderDesc.cylinder(2.6, 6.95).setTranslation(LLOCS.pila.x, 2.6, LLOCS.pila.z)); mon.createCollider(RAPIER.ColliderDesc.ball(3.4).setTranslation(LLOCS.guarda4.x, 0.6, LLOCS.guarda4.z));
   for (const c of CANONADES) for (const t of trams(c.punts)) caixa(t.x, 1.1, t.z, t.l, 2.2, 1.1, t.gir);
   return portes;
 }

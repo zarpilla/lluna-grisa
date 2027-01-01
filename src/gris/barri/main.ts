@@ -14,7 +14,7 @@ import { VetReal } from '../vet-real';
 import { So } from '../so';
 import { Musica } from '../musica';
 import { familia } from '../sons-accions';
-import { T, Veus, type Linia } from '../veus';
+import { T, Veus, type Tria, type Linia } from '../veus';
 import { posaControls } from '../pausa';
 import { entraFora, passaA, segueixProva } from '../part';
 import { decidit, desaFora, desaTerminal, llegeixFora, llegeixTerminal, marcaOmbra, posaZona } from '../desa';
@@ -139,7 +139,7 @@ async function atura(): Promise<void> {
   bruna.rumb = rumb; yaw = rumb + Math.PI; pitch = -0.05; guarda.mou(0.03, 0, rumb + Math.PI); guarda.g.rotation.y = rumb + Math.PI;
   pla.posa([p, G.clone().setY(1.45)], [p.clone().addScaledVector(f, 0.2), G.clone().setY(1.48)], 6, 46);
   guarda.mirada.on = ullsDe(bruna); bruna.atenta = ullsDe(guarda); const deixa = () => { guarda.mirada.on = bruna.atenta = null; };
-  await veus.diu('cf-ro'); const t = await veus.tria('cf-t-perdut', 'cf-t-mant', 'ba-t-dorm'); ronda.calma = 40;
+  demana = 'rondaQ'; await veus.diu('cf-ro'); const t = await veus.tria('cf-t-perdut', 'cf-t-mant', 'ba-t-dorm'); demana = null; ronda.calma = 40;
   if (t === 'ba-t-dorm') { await veus.diu('cf-ro-ok'); deixa(); pla.treu(); e.ocupada = false; return; }
   e.agafada++; await veus.diu('cf-ro-mal'); e.negre = true; await espera(1.3); deixa(); pla.treu(); bruna.teletransporta(cel(13, 12, 0.05)); bruna.rumb = Math.PI / 2; yaw = -Math.PI / 2; ronda.on = false; guarda.g.visible = false; dona.surt(); await espera(0.5); e.negre = false; e.ocupada = false; C(fet.has('ma') ? 'ba-perd2' : 'ba-perd0');
 }
@@ -147,6 +147,8 @@ async function atura(): Promise<void> {
 // ---- El pati ----
 /** Un llum només per a la conversa: el fanal del pati li queda a l'esquena. */
 const cara = new THREE.PointLight(0xffc890, 0, 6, 1.6); scene.add(cara);
+/** (2077) El que li pregunten ara mateix: la pista parla d'això. */
+let demana: 'rondaQ' | 'patiQ' | null = null;
 /** No hi és. I la veu ve de darrere. */
 async function alPati(): Promise<void> {
   e.fase = 'parla'; e.ocupada = true; figura.mou(0.03, 0, figura.rumb); if (!figura.g.visible) await veus.diu('ba-p1'); await espera(0.7);
@@ -155,7 +157,7 @@ async function alPati(): Promise<void> {
   while (veus.parlant) await espera(0.05); for (let i = 0; i <= 30; i++) { bruna.rumb = -Math.PI / 2 - Math.PI * THREE.MathUtils.smoothstep(i / 30, 0, 1); await espera(0.03); } const B = bruna.pos.clone();
   const ella = () => pla.posa([B.clone().add(V(-0.75, 1.66, 0.6)), D.clone().setY(1.42)], [B.clone().add(V(-0.45, 1.64, 0.55)), D.clone().setY(1.46)], 8, 38), vet = () => pla.posa([B.clone().add(V(1.95, 1.65, -0.55)), B.clone().setY(1.54)], [B.clone().add(V(1.8, 1.64, -0.5)), B.clone().setY(1.55)], 8, 36); cara.position.copy(B).add(V(1.5, 2.2, -1.1)); cara.intensity = 5;
   const prop = () => pla.posa([D.clone().add(V(-2.3, 1.5, 0.75)), D.clone().setY(1.2)], [D.clone().add(V(-2.1, 1.49, 0.68)), D.clone().setY(1.22)], 12, 36);     // de cintura en amunt (1850); la màscara no se la treu mai: aquí fora no s'hi respira
-  ella(); for (;;) { const t = await veus.tria('ba-t-41', 'ba-t-perdut', 'ba-t-germana'); if (t === 'ba-t-germana') break; await veus.diu(t === 'ba-t-perdut' ? 'ba-d-perdut' : 'ba-d-no'); }
+  demana = 'patiQ'; ella(); const ops: Tria[] = ['ba-t-41', 'ba-t-perdut', 'ba-t-germana']; for (;;) { const t = await veus.tria(...ops); if (t === 'ba-t-germana' || !t) { demana = null; break; } ops.splice(ops.indexOf(t), 1);      /* (2088) la que ja ha rebutjat no torna a sortir */ await veus.diu(t === 'ba-t-perdut' ? 'ba-d-perdut' : 'ba-d-no'); }
   vet(); await veus.diu('ba-v1'); ella(); await espera(0.6); await veus.diu(dona.vegades >= 3 ? 'ba-d2b' : 'ba-d2'); vet(); await veus.diu('ba-v2'); prop(); await veus.diu('ba-d3', 'ba-d4', 'ba-d5'); vet(); await veus.diu('ba-v3'); prop(); await veus.diu('ba-d6');
   // la ràdio, si la van sentir a la presa; i la germana, que és per què li dona la targeta: fa mesos que demana que hi vagi algú
   const clics = decidit('radio-resposta'); if (decidit('radio-nivells')) { vet(); await veus.diu('ba-radio'); if (clics) await veus.diu('ba-radio-c'); prop(); await espera(0.5); await veus.diu('ba-radio2'); }
@@ -229,15 +231,15 @@ const toca = (id?: string): boolean => { const x = id ? accions.find((k) => k.id
 // ---- Tecles, ratolí, pistes i càmera ----
 let yaw = -Math.PI / 2, pitch = -0.08, engegat = false, pistaFins = 0, mostraAjuda = 22, bloqMaj = false; const tecles = new Set<string>(), prova = { va: null as THREE.Vector3 | null, corre: false, ajup: false, cam: null as [THREE.Vector3, THREE.Vector3] | null };
 const mostraPista = (t: string, s: number) => { el('pista').innerHTML = t; pistaFins = tempsJoc() + s * 1000; };
-const pista = (): keyof typeof X.pistes => (e.fase === 'surt' ? 'surt' : e.fase === 'pati' ? 'pati' : ronda.on && ronda.i <= 3 ? 'ronda' : e.sensT > 4 || e.sensT < 0 ? (fet.has('ma') ? 'guix' : dona.camina ? 'perduda' : 'quieta') : 'segueix');      // (1895) si s'ha aturat, passes no se'n senten
+const pista = (): keyof typeof X.pistes => (demana ? demana : e.fase === 'surt' ? 'surt' : e.fase === 'pati' ? 'pati' : ronda.on && ronda.i <= 3 ? 'ronda' : e.sensT > 4 || e.sensT < 0 ? (fet.has('ma') ? 'guix' : dona.camina ? 'perduda' : 'quieta') : 'segueix');      // (1895) si s'ha aturat, passes no se'n senten
 posaControls(() => 'barri');
 for (const n of ['keydown', 'keyup', 'mousemove'] as const) window.addEventListener(n, (v) => { bloqMaj = v.getModifierState('CapsLock'); });
-window.addEventListener('keydown', (k) => { tecles.add(k.code); if (k.repeat || !engegat) return; if (k.code === 'KeyE' && !(!veus.comentant_ && veus.avanca())) { if (!toca()) veus.avanca(); } if (k.code === 'Enter') veus.avanca(); const n = /^(?:Digit|Numpad)([1-9])$/.exec(k.code); if (n) veus.numero(Number(n[1])); if (k.code === 'KeyQ' && e.fase !== 'fi' && !e.ocupada) mostraPista(X.pistes[pista()], 7); if (k.code === 'KeyR' && e.fase === 'fi') location.reload(); if (k.code === 'Space') k.preventDefault(); });
+window.addEventListener('keydown', (k) => { tecles.add(k.code); if (k.repeat || !engegat) return; if (k.code === 'KeyE' && !(!veus.comentant_ && veus.avanca())) { if (!toca()) veus.avanca(); } if (k.code === 'Enter') veus.avanca(); const n = /^(?:Digit|Numpad)([1-9])$/.exec(k.code); if (n) veus.numero(Number(n[1])); if (k.code === 'KeyQ' && e.fase !== 'fi' && (!e.ocupada || demana)) mostraPista(X.pistes[pista()], 7); if (k.code === 'KeyR' && e.fase === 'fi') location.reload(); if (k.code === 'Space') k.preventDefault(); });
 window.addEventListener('keyup', (k) => tecles.delete(k.code)); addEventListener('blur', () => tecles.clear());
 renderer.domElement.addEventListener('mousedown', () => { if (!engegat) return; if (document.pointerLockElement) veus.avanca(); else void renderer.domElement.requestPointerLock()?.catch?.(() => {}); });
 window.addEventListener('mousemove', (m) => { if (document.pointerLockElement !== renderer.domElement) return; yaw -= m.movementX * 0.0023 * opcions.ratoli; pitch = clamp(pitch - m.movementY * 0.0021 * opcions.ratoli, -0.9, 0.7); });
 addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
-const css = document.createElement('style'); css.textContent = `#baAjuda { left: 22px; top: 18px; font: 15px/1.75 system-ui; background: rgba(11,13,16,.62); padding: 10px 16px; border-radius: 8px; white-space: pre-line; } #ajuda { display: none; } html.pla #baAjuda, html.pla #pista, html.pla #clicaRatoli { opacity: 0 !important; }`; document.head.append(css);
+const css = document.createElement('style'); css.textContent = `#baAjuda { left: 22px; top: 18px; font: 15px/1.75 system-ui; background: rgba(11,13,16,.62); padding: 10px 16px; border-radius: 8px; white-space: pre-line; } #ajuda { display: none; } html.pla #baAjuda, html.pla:not(.demana) #pista, html.pla #clicaRatoli { opacity: 0 !important; }`; document.head.append(css);
 const hAjuda = document.createElement('div'); hAjuda.id = 'baAjuda'; hAjuda.className = 'hud'; hAjuda.innerHTML = X.ajuda; document.body.append(hAjuda);
 const RF = RAPIER.QueryFilterFlags.EXCLUDE_KINEMATIC, cap = V(), pivot = V(), rellotge = new THREE.Timer(); let dist = 3, frame = 0, alt = 1.5;
 const lliure = (o: THREE.Vector3, d: THREE.Vector3, l: number) => { const h = mon.castRay(new RAPIER.Ray(o, d), l + 0.25, true, RF); return h ? Math.max(0.1, h.timeOfImpact - 0.25) : l; };
@@ -259,7 +261,7 @@ function pas(dt: number): void {
 function pinta(dt: number): void {
   const p = bruna.pos; for (const o of [figura, guarda, doble]) o.pinta(dt); carrers.pas(p); mouCamera(dt); aEllaV.copy(figura.g.position).setY(1.3); accio = accions.filter(potTocar).sort((x, w) => aPla(x.on, p) - aPla(w.on, p))[0] ?? null;
   const trasto = TRASTOS.some((k) => Math.hypot(k.x - p.x, k.z - p.z) < 1.9), diuC = trasto && !fet.has('ajup') && !e.ocupada && e.fase === 'segueix'; el('accio').classList.toggle('hi', (!!accio || diuC) && !e.negre && (veus.totCallat || diuC)); if (accio) el('accio').innerHTML = `<kbd>E</kbd> ${T.accions[accio.nom]}`; else if (diuC) el('accio').innerHTML = `<kbd>C</kbd> ${X.ajup}`;
-  mostraAjuda -= dt; hAjuda.classList.toggle('hi', mostraAjuda > 0 && tempsJoc() >= pistaFins);      /* (2052) la pista surt al mateix lloc */ el('pista').classList.toggle('hi', tempsJoc() < pistaFins); el('foscor').classList.toggle('negre', e.negre); el('foscor').classList.toggle('fora', !e.negre);
+  mostraAjuda -= dt; hAjuda.classList.toggle('hi', mostraAjuda > 0 && tempsJoc() >= pistaFins);      /* (2052) la pista surt al mateix lloc */ el('pista').classList.toggle('hi', tempsJoc() < pistaFins); document.documentElement.classList.toggle('demana', !!demana); el('foscor').classList.toggle('negre', e.negre); el('foscor').classList.toggle('fora', !e.negre);
   if (frame % 15 === 0) {      // (1914) seguir-la; amb la ronda a prop, el pols; al pati, calma
     const d = ronda.on && e.fase === 'segueix' ? clamp(1.15 - aPla(guarda.g.position, p) / 22, 0, 1) : 0; musica.posa(e.fase === 'segueix' ? 'seguir' : 'dins'); if (d > 0) musica.tensio(0.12 + 0.24 * d, ronda.vista > 0 ? 0.45 : 0.3 * d, 1 - 0.4 * d, 0.6); else musica.tensio(0, 0);
   }

@@ -6,7 +6,7 @@
 import * as THREE from 'three/webgpu';
 import { interfon } from '../interfon';
 import { carregaGlb } from '../glb';
-import { uniform } from 'three/tsl';
+import { mix, mx_noise_float, positionWorld, reflector, uniform, vec3 } from 'three/tsl';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { Caixes, type Solta } from '../caixes';
 import { aiguaDins } from '../aigua-dins';
@@ -56,6 +56,14 @@ const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const MUR = '#9a9e9c', TERRA = '#717672', SOSTRE = '#b5b9b7', FERRO = '#5b626a', FUSTA = '#9a8463', TOCA = '#c8452e', GROC = '#d8b13a', AIGUA = '#2e4a45', BANC = '#9a8465';
 
 /** L'esfera d'un comptador que suma (per això l'agulla no para, i no hi ha cap tros vermell: 1937): graus de 0 a 100, el nom i «m³ × 1000». */
+/** (2084) El full de la dona de Lessa: on és l'aigua, escrit un cop i un altre, amb guix i llapis; el darrer, a mig fer. */
+function fullNivells(): THREE.CanvasTexture {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 384; const g = c.getContext('2d')!; g.fillStyle = '#d9d1bd'; g.fillRect(0, 0, 512, 384);
+  g.strokeStyle = 'rgba(90,110,130,.28)'; g.lineWidth = 1.5; for (let y = 46; y < 384; y += 38) { g.beginPath(); g.moveTo(18, y); g.lineTo(494, y); g.stroke(); }
+  const [a, b, k] = T.retols.terminal.full; g.fillStyle = '#2f3138'; for (let i = 0; i < 8; i++) { g.save(); g.translate(30 + (i * 37) % 11, 40 + i * 38); g.rotate(-0.012 + (i * 53 % 7) * 0.004); g.globalAlpha = 0.62 + (i * 31 % 5) * 0.08; g.font = `italic ${25 + i % 3}px "Segoe Script", "Comic Neue", "URW Chancery L", cursive`; g.fillText(i < 7 ? `${a}   ${b}   ${k}` : a, 0, 0); if (i % 3 === 1) { g.strokeStyle = '#2f3138'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(-4, -8); g.lineTo(380, -11); g.stroke(); } g.restore(); }
+  g.globalAlpha = 0.5; g.fillStyle = '#f5f1e6'; for (let i = 0; i < 26; i++) { g.beginPath(); g.ellipse((i * 197) % 512, (i * 131) % 384, 9 + i % 13, 4 + i % 6, i, 0, 7); g.globalAlpha = 0.12 + (i % 4) * 0.05; g.fill(); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
+}
 export function esferaTex(nom: string): THREE.CanvasTexture {
   const c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d')!; g.fillStyle = '#ebe4d2'; g.fillRect(0, 0, 512, 512);
   const gr = g.createRadialGradient(256, 256, 120, 256, 256, 280); gr.addColorStop(0, 'rgba(90,70,40,0)'); gr.addColorStop(1, 'rgba(90,70,40,0.35)'); g.fillStyle = gr; g.fillRect(0, 0, 512, 512);
@@ -131,8 +139,10 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
       for (const d of [-0.09, 0.09]) { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.04, 8), crom); c.position.set(x + d, 0.88, 0.13); piques.add(c); }
     }
     const marc = new THREE.Mesh(new THREE.BoxGeometry(3.3, 0.9, 0.04), new THREE.MeshStandardNodeMaterial({ color: '#4f5456', roughness: 0.5, metalness: 0.6 })); marc.position.set(26, 1.8, 0.07); scene.add(marc);
-    const mirall = new THREE.Mesh(new THREE.PlaneGeometry(3.14, 0.74), new THREE.MeshStandardNodeMaterial({ color: '#a9b4b8', roughness: 0.12, metalness: 0.35, emissive: '#3a4448', emissiveIntensity: 0.6 }));
+    const mirall = new THREE.Mesh(new THREE.PlaneGeometry(3.14, 0.74), new THREE.MeshBasicNodeMaterial());
     mirall.position.set(26, 1.8, 0.095); scene.add(mirall);
+    // (2115) un mirall de debò, vell i entelat; només es pinta quan es veu
+    const reflex = reflector({ resolutionScale: 0.4 }); reflex.target.position.copy(mirall.position); scene.add(reflex.target); (mirall.material as THREE.MeshBasicNodeMaterial).colorNode = mix(reflex.rgb.mul(vec3(0.4, 0.48, 0.5)), vec3(0.11, 0.12, 0.115), mx_noise_float(positionWorld.mul(vec3(2.2, 5, 1))).mul(0.16).add(0.2).clamp(0.06, 0.4));
     // la taca de l'humitat a les vores del mirall
     const c = document.createElement('canvas'); c.width = 256; c.height = 64; const g = c.getContext('2d')!; const gr = g.createRadialGradient(128, 32, 20, 128, 32, 140); gr.addColorStop(0, 'rgba(40,40,30,0)'); gr.addColorStop(1, 'rgba(40,40,30,0.75)'); g.fillStyle = gr; g.fillRect(0, 0, 256, 64);
     const taca = new THREE.Mesh(new THREE.PlaneGeometry(3.14, 0.74), new THREE.MeshBasicNodeMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false })); taca.position.set(26, 1.8, 0.098); scene.add(taca); }
@@ -162,7 +172,8 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
   finestraGent(scene, V(58.2, 1.35, 0.02), 1.8, 1.4, { peus: -1.35, marc: 'marcTorn', home: 'b', alt: 1.06, terra: 0, recorregut: 0.4 });
   // la taula de la d'existències, a tocar de la paret de la càmera (1972: ella és de debò, a terminal/main.ts, dreta i de cara: l'ombra plana, des de dalt, semblava una taca)
   cx(43, 45.4, 0, 0.8, 4.6, 5.6, FUSTA);
-  const paper = peca(scene, new THREE.BoxGeometry(0.4, 0.02, 0.3), '#e6dfcd', V(44.2, 0.82, 5.0)); const NIVELLS = V(44.2, 1, 4.7);
+  const paper = peca(scene, new THREE.BoxGeometry(0.4, 0.012, 0.3), '#cfc8b6', V(44.14, 0.81, 4.84)); const NIVELLS = V(44.2, 1, 4.7);
+  { const m = new THREE.Mesh(new THREE.PlaneGeometry(0.39, 0.29).rotateX(-Math.PI / 2).rotateY(Math.PI), new THREE.MeshStandardNodeMaterial({ map: fullNivells(), roughness: 0.9 })); m.position.y = 0.007; m.receiveShadow = true; paper.add(m); }      // (2084) cap a ella
 
   // ================= El canal =================
   sala(60, 90, 2.8); trav(90, 2.8, [3.9, FONS, 2.4]);
