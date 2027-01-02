@@ -63,7 +63,7 @@ const figura = new Persona(model, { guix: true, llum: scene }), guarda = new Ron
 const got = new THREE.Mesh<THREE.BufferGeometry, THREE.Material>(new THREE.CylinderGeometry(0.045, 0.035, 0.12, 14), new THREE.MeshStandardNodeMaterial({ color: '#bcd6de', roughness: 0.1, transparent: true, opacity: 0.75 })); got.position.copy(FINESTRA).y += 0.06; if (acabat) { got.geometry = acabat.got(); got.position.y = FINESTRA.y; } got.visible = false; scene.add(got); const GOT_ON = got.position.clone();
 const dona = new Dona(mon, (q, on, dir) => {
   if (q === 'cantonada') { posaMans(true); cuaMans.push({ on, dir, p: (marca(on, dir)?.p ?? on).clone() }); }      // (1892) la hi deixa quan hi passa, no en tombar
-  else if (q === 'vista') { so.cop(240, 0.2, 0.3); if (dona.vegades <= 4 && (!veus.parlant || veus.comentant_)) C(dona.vegades % 2 ? 'ba-vist' : 'ba-vist2'); }
+  else if (q === 'vista') { so.cop(240, 0.2, 0.3); if (tempsJoc() > gotFins && dona.vegades <= 4 && (!veus.parlant || veus.comentant_)) C(dona.vegades % 2 ? 'ba-vist' : 'ba-vist2'); }
   else if (q === 'ronda') { ronda.i = 1; ronda.torna = []; ronda.on = true; ronda.plega = false; ronda.t = 0; guarda.g.position.copy(RONDA[0]).lerp(RONDA[1], 0.25); guarda.g.visible = true; un('ronda', () => C(veuA(dona.pos) ? 'ba-ronda0' : 'ba-ronda1')); }
   else if (q === 'doble') { creua.on = true; creua.i = 1; doble.g.position.copy(DOBLE[0]); doble.g.visible = true; }
   else if (q === 'fi') e.fase = 'pati';
@@ -73,12 +73,14 @@ const ronda = { on: false, i: 1, t: 0, vista: 0, calma: 0, /** després d'aturar
 const cuaMans: { on: THREE.Vector3; dir: THREE.Vector3; p: THREE.Vector3 }[] = [];
 function posaMans(totes = false): void { while (cuaMans.length && (totes || aPla(cuaMans[0].p, dona.pos) < 1.65)) { const k = cuaMans.shift()!; ma(k.on, k.dir); } }
 /** (1892) El got: el porta a la mà fins a la finestra i l'hi deixa. Si surt corrents abans, no. */
+/** (2171) Mentre parla del got, res de «m'ha vist». */
+let gotFins = 0; const diuGot = () => { gotFins = tempsJoc() + 5000; C('ba-got'); };
 function deixaGot(): void {
   if (fet.has('got')) return; const t = dona.t; const seu = dona.estat === 'got'; if (!seu && (!got.visible || !veuA(dona.pos))) { got.visible = false; return; }      // (si fuig amb el got, se l'endú a la mà)
   if (seu && t < 1.2) { got.visible = false; return; }      // (encara se'l treu de l'abric)
   const k = seu ? THREE.MathUtils.smoothstep(t, 2.1, 2.55) : 0, dits = figura.os('L_Finger2')!.getWorldPosition(V()).addScaledVector(dona.dirCara, 0.06); dits.y -= 0.06;
   got.visible = true; got.position.lerpVectors(dits, GOT_ON, k); if (k < 1) return; so.cop(2100, 0.05, 0.12);
-  un('got', () => void despres(() => { if (veuA(dona.pos)) un('got-dit', () => C('ba-got')); }, 1200));      // (1875) si no la veu deixar-lo, ho dirà quan trobi el got
+  un('got', () => void despres(() => { if (veuA(dona.pos)) un('got-dit', diuGot); }, 1200));      // (1875) si no la veu deixar-lo, ho dirà quan trobi el got
 }
 /** (1892) El racó del pati on es perd: hi va pel seu peu, i s'amaga quan la Vet no la veu. */
 const RACO = [cel(19.2, 12), cel(19.2, 13.2)]; let aRaco = 0;
@@ -115,7 +117,7 @@ function pasGent(dt: number): void {
     // l'ha perduda de vista?
     const veu = veuA(dona.pos); e.sensT = veu ? 0 : e.sensT + dt; if (e.sensT > 14 && aPla(dona.pos, bruna.pos) > 14) { e.sensT = -25; e.perduda++; if (!bruna.ajupida) un(fet.has('ma') ? 'perd2' : 'perd0', () => C(fet.has('ma') ? 'ba-perd2' : 'ba-perd0')); }      // (1974) una vegada cada una: després, qui la torna a perdre ja sap què ha de fer
     if (!fet.has('ma') && !veu && !bruna.ajupida && veus.totCallat && veuMa()) un('ma', () => C('ba-perd'));
-    if (fet.has('got') && !fet.has('got-dit') && veus.totCallat && (aPla(got.position, bruna.pos) < 4 || aPla(got.position, bruna.pos) < 9 && veuA(got.position))) un('got-dit', () => C('ba-got'));
+    if (fet.has('got') && !fet.has('got-dit') && veus.totCallat && (aPla(got.position, bruna.pos) < 4 || aPla(got.position, bruna.pos) < 9 && veuA(got.position))) un('got-dit', diuGot);
   }
   if (e.ocupada && !e.negre && e.fase === 'segueix') { figura.mou(dt, 0, dona.rumb); if (creua.on) doble.mou(dt, 0, doble.g.rotation.y); }      // (mentre l'aturen, qui caminava també s'atura)
   if (!quiet) alRaco(dt);

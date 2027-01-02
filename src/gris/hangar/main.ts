@@ -102,7 +102,9 @@ const filR = new Banderola(7, 0.17, 0.17), fil = filR.mesh; filR.aire.value = 0.
 // (1688) la palanca de la bomba, per fer-la anar a mà: el suport, la barra i el mànec de fusta
 const PAL = V(201.78, 0.78, 0.74), palanca = new THREE.Group(); palanca.position.copy(PAL); palanca.rotation.x = -0.45; scene.add(palanca);
 { const base = new THREE.Group(); base.position.copy(PAL); scene.add(base); vesteix('metall', [{ nom: 'palancaBase', pare: base, grisos: [] }, { nom: 'palanca', pare: palanca, grisos: [] }], 'trastos'); }
-const raig = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.16, 0.7, 20, 8, true).rotateZ(-Math.PI / 2), dollMat('x', -3, 0.7)); raig.position.set(C1 - 0.35, 0.3, 1.6); raig.visible = false; scene.add(raig);
+/** (2177) Surt de la reixa i cau: una paràbola que s'eixampla fins al terra, i no un con recte. */
+const raigG = (() => { const g = new THREE.CylinderGeometry(0.07, 0.17, 0.85, 20, 18, true).rotateZ(-Math.PI / 2), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const u = 0.5 - p.getX(i) / 0.85; p.setY(i, p.getY(i) * (1 - 0.3 * u) - 0.5 * u * u); } g.computeVertexNormals(); return g; })();
+const raig = new THREE.Mesh(raigG, dollMat('x', -3, 0.7)); raig.position.set(C1 - 0.38, 0.36, 1.6); raig.visible = false; scene.add(raig);
 const toC = uniform(new THREE.Color('#2e4a45'));
 const aiguaC = new THREE.Mesh(new THREE.PlaneGeometry(C1 - C0, CF), aiguaDins({ x0: C0, x1: C1, z0: 0, z1: CF, fons: 0, sostre: 2.6, llums: [[(C0 + C1) / 2, 1.5, 0.6, 0.14]], suau: 0.1, corre: 0.2, to: toC.mul(0.6) as any, claror: 0.4 }));
 aiguaC.rotation.x = -Math.PI / 2; aiguaC.position.set((C0 + C1) / 2, 0.15, CF / 2); scene.add(aiguaC);
@@ -118,7 +120,7 @@ const REIXES = [V(114, 0, 13.8), V(105.5, 0, 12.6), V(98, 0, 9.0)].map((p, i) =>
   const j = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.42, 1, 28, 10, true), dollMat('y', 2.2)); j.position.copy(p); j.visible = false; scene.add(j);
   return { p, j, fase: i * 1.1 };
 });
-const ombraCanal = (() => { const m = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 1.8), new THREE.MeshBasicNodeMaterial({ color: new THREE.Color('#000'), transparent: true, opacity: 0.75 })); m.position.set(86.4, 0.95, 0.06); m.visible = false; scene.add(m); return m; })();
+const ombraCanal = ombra(scene, false, false, 'a'); ombraCanal.scale.setScalar(1.06); ombraCanal.position.set(86.4, 1.06, 0.06); ombraCanal.visible = false;      // (2178) una silueta, i no un rectangle
 
 // ---- Les dues ----
 const NOMES = (Q.get('inici') ?? '') as 'cambra5' | 'embus5' | 'purga5' | 'cursa5' | 'bomba5' | 'trobada5' | 'paper5' | '';

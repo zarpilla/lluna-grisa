@@ -307,6 +307,8 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
   for (const z of [0.42, 2.62]) cx(4.8, 9.3, 12, 12.45, z, z + 0.32, FUSTA);      // (1698) dos bancs, un a cada banda: hi mengen dotze persones
 
   // ---- L'escala, el replà i 6 · les oficines ----
+  // (2145) entre la paret del fons i el terra hi ha una escletxa d'un parell de mil·límetres, i al darrere, el panorama del llac: una ratlla blanca
+  { const t = new THREE.Mesh(new THREE.BoxGeometry(40.6, 0.5, 0.2), new THREE.MeshBasicMaterial({ color: '#050403' })); t.position.set(-0.7, 16.4, -0.14); scene.add(t); }
   graons(ESCALES[1], 4.15, 5.75); pZ(FONS, 12, 20, -6.2, 1); pZ(3.5, 12, 16.1, -6.2, 0.7); barana(V(1, 12.1, 4.12), V(-5, 16.45, 4.12)); barana(V(1, 12.1, 5.8), V(-5, 16.45, 5.8));
   cx(-6.2, -5, 16.1, 16.4, 3.8, FONS, TERRA); cx(-6.2, 0, 16.1, 16.4, 0, 3.8, TERRA); cx(0, 24, 15.7, 16.4, 0, FONS, TERRA); barana(V(-4.95, 16.4, 3.75), V(-0.05, 16.4, 3.75)); barana(V(0.05, 16.4, 3.75), V(0.05, 16.4, FONS));
   sostre(-6.2, 24, 20); pZ(-G, 16.4, 20, -6.2, 24); pZ(FONS, 16.4, 20, 1, 24); pX(24, 16.4, 20, 0, FONS); cx(-6.5, -6.2, 12, 16.4, 0, FONS, MUR); pX(-6.5, 16.4, 20, 0, FONS, [0.5, 2.1, 2.3]);
@@ -334,7 +336,7 @@ export function feSales(scene: THREE.Scene, b: Caixes) {
     t(0.45, 0.05, 0.42, FERRO, -19.22, 23.68, 1.2); t(0.45, 0.5, 0.04, FERRO, -19.22, 23.95, 1.42); for (const [dx, dz] of [[-0.2, -0.18], [0.2, -0.18], [-0.2, 0.18], [0.2, 0.18]]) t(0.03, 0.46, 0.03, FERRO, -19.22 + dx, 23.43, 1.2 + dz);
     solta(-20.65, -19, 23.2, 24, 0, 0.8, FUSTA).mesh.visible = false; solta(-19.57, -18.87, 23.2, 24, 0.9, 1.5, FERRO).mesh.visible = false;      // (1696)
     vesteix('dins', [{ nom: 'caseta', pare: scene, pos: V(-20, 23.2, 0), grisos: [g] }], 'caseta');
-    rotul(scene, T.retols.cota90, V(-20.66, 25.9, 1.25), 0.9, 0.25, Math.PI / 2, '#2f2d29', 0.7); } barana(V(-15, 23.2, 2.3), V(-15.02, 23.2, 2.3));
+    rotul(scene, T.retols.cota90, V(-20.685, 25.35, 5.1), 1.5, 0.4, Math.PI / 2, '#1d1b18', 0.92); } barana(V(-15, 23.2, 2.3), V(-15.02, 23.2, 2.3));
 
   // ---- 4 · El túnel i la pista, que només es veu darrere d'un vidre ----
   pas(39.3, 99.7, 7, 3.5, 5.2, 2.8); terra(100, 108.3, 7, 0.5, 8.2); sostre(100, 108.3, 9.8, 0.5, 8.2); pZ(0.2, 7, 9.8, 100, 108.3); pZ(8.2, 7, 9.8, 100, 108.3); pX(99.7, 7, 9.8, 0.5, 8.2, [3.5, 5.2, 2.8], true); const llumsTunel: THREE.Object3D[] = []; for (let x = 42; x < 108; x += 6) { const m = peca(scene, new THREE.BoxGeometry(0.8, 0.05, 0.2), '#ffe9c0', V(x, 9.77, 4.35)); m.material.emissive.set(0xffd9a0); llumsTunel.push(m); }      // (1756) només amb les caixes grises: a l'acabat hi ha els de models/sales.py

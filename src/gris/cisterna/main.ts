@@ -131,6 +131,8 @@ async function pregunta(linia: Linia, ops: Tria[], bona: Tria): Promise<boolean>
   preguntant = linia; await veus.diu(linia); const r = await veus.tria(...ops); preguntant = null; return r === bona;
 }
 /** La tapadora s'ha notat: ve el supervisor. Cal sortir de la sala o amagar-se a l'armari dels vestidors (guio-cisterna.md: res de «game over»). */
+/** (2150) On la pot enxampar: si ve al passadís, també als vestidors, que és per on arriba; allà s'ha d'amagar a l'armari. */
+const aProp = (): boolean => zonaAra === sup.zona || sup.zona === 'passadisN' && zonaAra === 'vestidors';
 function supervisor(): void { sup.t = 0; sup.zona = zonaAra; fet.delete(zonaAra === 'comptadors' ? 'sent-cap' : 'sent-porta'); const cop1 = !fet.has('sup'); fet.add('sup');
   fet.delete('sup-ve'); L(zonaAra === 'comptadors' ? 'ci-sup-cap' : 'ci-sup', cop1 ? 'ci-sup2' : 'ci-sup3'); if (cop1) { el('pista').textContent = T.pistes['ci-sup']; pistaFi = tempsJoc() + 8000; } }
 
@@ -487,7 +489,10 @@ const CAMERES: Record<Exclude<Zona, Gran>, (p: THREE.Vector3) => Cam> = {
   // (1965) al banc, mentre adapta la vàlvula: de prop i des de dalt, que es llegeixin les tres plaques i es vegi què hi ha connectat
   magatzem: (p) => (alaBombeta || e.valvula === 'vella' && alBanc(p) ? { pos: V(120.62, 2.3, 1.42), mira: V(120.62, 0.92, 0.78), q: 1, fov: 58, tall: 'banc' } : { ...sala(112, 122)(p), tall: 'magatzem' }), comptadors: sala(122, 134),
   // (2133) estret i baix: darrere seu, mirant cap al magatzem (en entrar-hi, a través del pas). Quan ve el supervisor, que arriba pels vestidors, al revés: que se'l vegi venir
-  passadisN: (p) => { const z = clamp(p.z, 2.75, 3.65); if (sup.t >= 0) {
+  passadisN: (p) => { const z = clamp(p.z, 2.75, 3.65);
+    // (2149) al racó de darrere la paret dels vestidors, des de darrere no se la veu: des de la porta del fons, mirant cap a ella
+    { const m = tall === 'passadisN-raco' ? 0.3 : 0; if (sup.t < 0 && p.x < 104.1 + m && (p.z < 2.5 + m || p.z > 3.9 - m)) return { pos: V(105.9, 2.2, p.z < 3.2 ? 4.3 : 2.1), mira: V(102.6, 0.9, p.z), q: 0.4, fov: 66, tall: 'passadisN-raco' }; }
+    if (sup.t >= 0) {
       // (arran de la porta no hi cap, darrere seu: llavors, des del racó de l'altra banda, amb ella a prop i el pas dels vestidors al fons)
       const fons = p.x < 107 ? 106.55 : 111.6, x = Math.min(p.x + 2.9, fons), k = clamp((p.x + 2.9 - fons) / 1.6, 0, 1), cz = THREE.MathUtils.lerp(z, p.z > 2.6 ? 1.75 : 4.65, k);
       const ella = Math.atan2(p.z - cz, p.x - x), pas = Math.atan2(3.2 - cz, -4.6), dif = Math.atan2(Math.sin(ella - pas), Math.cos(ella - pas)), g = pas + dif * 0.5 * k;
@@ -510,7 +515,8 @@ function arriba(z: Zona): void {
   if (z === 'hangar') { un('hangar', () => C('ci-h1')); void preparaVol(); }
   if (z === 'comptadors' && !e.cap && !ocupada && sup.t < 0 && ara > sup.calma && bruna.pos.x > 123 && fet.has('sent-cap') && ara > sentT + 1 && veus.totCallat) {
     void (async () => {
-      ocupada = clavada = true; const p = bruna.pos; escena = { pos: V(Math.max(122.5, p.x - 2.5), 2.2, Math.min(5.2, p.z + 1.6)), mira: V(Math.min(132.6, p.x + 4.5), 1.25, 0.9) }; bruna.atenta = V(133.25, 1.5, 0.1);      // (2105) qui pregunta és darrere el vidre de l'altra punta
+      ocupada = clavada = true; const p = bruna.pos; { const u = V(133.25 - p.x, 0, 0.1 - p.z).normalize(), c = V(-u.z, 0, u.x); escena = { pos: V(clamp(p.x - u.x * 1.5 + c.x * 0.75, 122.6, 133), 1.95, clamp(p.z - u.z * 1.5 + c.z * 0.75, 0.9, 5.3)), mira: V(THREE.MathUtils.lerp(p.x, 133.25, 0.8), 1.3, THREE.MathUtils.lerp(p.z, 0.1, 0.8)) }; } bruna.atenta = V(133.25, 1.5, 0.1);      // (2151: per sobre de l'espatlla, cap al vidre)
+           // (2105) qui pregunta és darrere el vidre de l'altra punta
       const ok = await pregunta('ci-c1', ['ci-t-arreglo', 'ci-t-mirava', 'ci-t-manteniment'], 'ci-t-manteniment') && await pregunta('ci-c2', ['ci-t-exist', 'ci-t-saps', 'ci-t-quehiha'], 'ci-t-exist');
       escena = bruna.atenta = null; saltaCam = true; ocupada = clavada = false; if (ok) { e.cap = true; portaCap = Infinity; await veus.diu('ci-c3'); portaCap = ara + 6; } else supervisor();
     })();
@@ -650,14 +656,14 @@ function mou(dt: number): void {
     const tp = (ara - passaT) % 26; if (!s.passa.visible) passaX = bruna.pos.x < 107 ? Math.min(104.6, bruna.pos.x + 1.2) : Math.min(109.6, bruna.pos.x + 1.2);
     s.passa.visible = tp < 2.6 && zonaAra === 'passadisN'; s.passa.position.x = passaX + tp * 0.7; s.passa.position.z = zonaAra === 'passadisN' ? 4 : 0.5; s.passa.rotation.y = zonaAra === 'passadisN' ? -Math.PI / 2 : 0; s.passa.material.opacity = 0.72 * clamp(Math.min(tp, 2.6 - tp) / 0.6, 0, 1);
     // (2104) el supervisor: la seva ombra, per la paret, cada cop més a prop
-    if (sup.t > 6.5 && !amagada && zonaAra === sup.zona) { if (!s.passa.visible || sup.t < 6.6) supX = Math.max(zonaAra === 'comptadors' ? 122.6 : bruna.pos.x < 107 ? 99 : 103, bruna.pos.x - 5); if (zonaAra === 'passadisN') { s.passa.position.z = 3.2; s.passa.rotation.y = Math.PI / 2; } const k = clamp((sup.t - 6.5) / 4.5, 0, 1); s.passa.visible = true; s.passa.position.x = supX + (bruna.pos.x - 1.1 - supX) * k; s.passa.material.opacity = 0.8 * clamp(k * 5, 0, 1); }
+    if (sup.t > 6.5 && !amagada && aProp()) { if (!s.passa.visible || sup.t < 6.6) supX = Math.max(zonaAra === 'comptadors' ? 122.6 : bruna.pos.x < 107 ? 99 : 103, bruna.pos.x - 5); if (zonaAra === 'passadisN') { s.passa.position.z = 3.2; s.passa.rotation.y = Math.PI / 2; } const k = clamp((sup.t - 6.5) / 4.5, 0, 1); s.passa.visible = true; s.passa.position.x = supX + (bruna.pos.x - 1.1 - supX) * k; s.passa.material.opacity = 0.8 * clamp(k * 5, 0, 1); }
     escolta(); capDeTorn();
   }
   // el supervisor: s'acosta; si encara hi és quan arriba, ho torna a provar més tard des dels vestidors
   if (sup.t >= 0) {
     sup.t += dt; if (Math.floor(sup.t * 2) !== Math.floor((sup.t - dt) * 2)) so.cop(300, 0.08, clamp(sup.t / 10, 0.05, 0.3) * (sup.t > 5 ? 1.5 : 1)); if (sup.t > 6.2 && !amagada && !ocupada && !fet.has('sup-ve') && veus.totCallat) { fet.add('sup-ve'); C('ci-sup-ve'); }
     if (amagada && sup.t > 6) { sup.t = -1; sup.calma = ara + 15; L('ci-sup-passa'); }
-    else if (!amagada && zonaAra !== sup.zona && sup.t > 1.5) { sup.t = -1; sup.calma = ara + 20; C('ci-sup-lluny'); }
+    else if (!amagada && !aProp() && sup.t > 1.5) { sup.t = -1; sup.calma = ara + 20; C('ci-sup-lluny'); }
     else if (sup.t > 11) { sup.t = -1; sup.calma = ara + 20; void (async () => { ocupada = true; negre = true; veus.talla(); const dit = veus.diu('ci-sup-agafa0'); await espera(1); bruna.teletransporta(V(96, 0.05, 1.6)); await dit; negre = false; ocupada = false; C('ci-sup-agafa'); })(); }      // (que quedi clar que l'ha enxampat: 1486)
   }
 }

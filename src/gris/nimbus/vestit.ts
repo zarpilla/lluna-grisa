@@ -3,7 +3,7 @@
  * Només el moviment (sense pantalla ni models), perquè es pugui provar amb Node (proves/vestit.mjs). El guió: _esbossos/lluna-grisa/guio-exteriors.md, «El vestit».
  *   No xoca: com més a prop té una cosa, més a poc a poc s'hi pot acostar.
  *   Si es deixa anar tot, s'atura sola; però després d'un impuls, surant, triga molt més: és el que el fa valer.
- *   La zona: fins a 40 m de la cosa més propera, res; de 40 a 60, perd força; a 60, la torna.
+ *   La zona: fins a 54 m de la cosa més propera, res; de 54 a 74, perd força; a 74, la torna (2155: de dret cap a la 4 en són 46).
  */
 import * as THREE from 'three';
 import type RAPIER from '@dimforge/rapier3d-compat';
@@ -15,7 +15,7 @@ export const VALORS = {
   impuls: 14, impulsMin: 6, carrega: 0.6, toc: 0.16, sura: 9,
   abast: 3.2, cos: 0.85, acosta: 1.5,
   velGel: 3.6, velGelFons: 5.2, arrencaGel: 2.4, frenaGel: 3.4,
-  lliure: 40, limit: 60, torna: 11, finsA: 33,
+  lliure: 54, limit: 74, torna: 11, finsA: 33,
 };
 export type Estat = 'vola' | 'agafada' | 'torna';
 export interface Proper { p: THREE.Vector3; n: THREE.Vector3; d: number }

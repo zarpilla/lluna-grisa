@@ -41,7 +41,7 @@ type Zona = 'resclosa' | 'bombes' | 'pas' | 'gabia' | 'tunel' | 'vidre' | 'compt
 
 const { renderer, confia } = await creaRenderer(T.ui.grafica);
 await RAPIER.init();
-const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(57, innerWidth / innerHeight, 0.1, 400); scene.background = new THREE.Color('#2b2721');
+const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(57, innerWidth / innerHeight, 0.1, 400); scene.background = new THREE.Color('#050403');      // (2146: entre els esglaons i per les juntes es veia gris)
 const quadreGrafic = new Quadre(renderer, scene, camera, Q.get('vores')), qualitat = new Resolucio(renderer, quadreGrafic, [scene]);      // (1724) el detall s'adapta a la gràfica
 const mon = new RAPIER.World({ x: 0, y: -9.81, z: 0 }), caixes = new Caixes(scene, mon), s = feSales(scene, caixes), veus = new Veus(), so = new So(), musica = new Musica();
 const engega = () => { so.engega(); if (!new URLSearchParams(location.search).has('sensemusica')) musica.engega(); };
@@ -380,7 +380,7 @@ function gent(dt: number): void {
   e.gentT += dt; const p = s.ombraPorta; p.visible = e.gent === 'sopen' || e.gent === 'avisats' || e.planol && e.porta < 0.5; { const c = ara % 16, on = e.gent === 'avisats' || c < 5 || c >= 8 && c < 13 ? 4.9 : c < 8 ? 6.1 : 3.7, d = on - p.position.z; p.position.z += Math.sign(d) * Math.min(Math.abs(d), dt * 0.8); }      // s'atura darrere del vidre, se'n va cap a un costat i torna; avisats, s'hi queda
   if (e.gent === 'avisats') {
     if (amagada(bruna.pos) && veus.totCallat && e.gentT > 2) { e.gent = 'passen'; e.gentT = 0; e.porta = 1; if (fet.has('torn')) L('pr-veuT1', 'pr-veuT2'); else L('pr-veu1', 'pr-veu2', 'pr-veu3'); }
-    else if (!amagada(bruna.pos) && bruna.pos.y > 11.5 && bruna.pos.x > 26 && bruna.pos.z > 3.6 && veus.totCallat && ara > encara) { encara = ara + 9; C('pr-encara-amaga'); }      // (a prop però no prou: 1554)
+    else if (!amagada(bruna.pos) && bruna.pos.y > 11.5 && bruna.pos.x > 26 && bruna.pos.z > 3.6 && veus.totCallat && ara > encara && encaraN < 2) { encara = ara + 12; encaraN++; C('pr-encara-amaga'); }      // (a prop però no prou: 1554)
     else if (e.gentT > 14 && ara > recorda) { const l = (['pr-espera', 'pr-espera2', 'pr-espera3'] as const)[crits++]; recorda = ara + 14; if (l) L(l); }      // (2008) una vegada cada cosa, i després callen
   }
   if (e.gent !== 'passen') return;
@@ -389,7 +389,7 @@ function gent(dt: number): void {
   if (t > 12.5 + PARA && !fet.has('baixen')) { fet.add('baixen'); e.ple = 0; if (e.y > 2.01) e.desti = 2; e.porta = 0; }      // se l'enduen: baixa buida, amb els cables, i a dalt queda el forat (1479)
   if (t > 15 + PARA) { e.gent = 'fora'; for (const o of s.passen) o.visible = false; L('pr-passat', 'pr-passat2', 'pr-passat3', ...(fet.has('aqua-aturada') ? ['pr-aqua-nota'] as const : [])); }
 }
-let passaAbans = 0, encara = 0;
+let passaAbans = 0, encara = 0, encaraN = 0;      // (2144: només dos cops)
 /** (1836) La segona ombra s'atura un moment a l'alçada del racó. */
 const PARA = 1.4;
 

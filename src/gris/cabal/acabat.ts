@@ -69,6 +69,16 @@ export class Acabat {
     o.castShadow = p.castShadow; o.receiveShadow = p.receiveShadow; pare.add(o); return o;
   }
 
+  /** (2167) El pedaç de planxa dels murs semblava un tauler a qui faltés el text: amb un marc de platina i els cargols, es veu què és. */
+  private cargols(murs: THREE.Matrix4[]): void {
+    if (!murs.length) return; const W = 0.9, H = 0.7, pla = new THREE.Matrix4().makeRotationZ(0.04).setPosition(-0.7, 1.7, 0.06), en = (x: number, y: number, z: number) => pla.clone().multiply(new THREE.Matrix4().makeTranslation(x, y, z));
+    const caps = [-0.41, -0.14, 0.14, 0.41].flatMap((x) => [-1, 1].map((s) => en(x, s * (H / 2 - 0.045), 0.024))).concat([-1, 1].flatMap((s) => [-0.1, 0.1].map((y) => en(s * (W / 2 - 0.04), y, 0.024))));
+    const barres: [THREE.BoxGeometry, THREE.Matrix4[]][] = [[new THREE.BoxGeometry(W + 0.03, 0.085, 0.014), [-1, 1].map((s) => en(0, s * (H / 2 - 0.04), 0.014))], [new THREE.BoxGeometry(0.08, H - 0.16, 0.014), [-1, 1].map((s) => en(s * (W / 2 - 0.04), 0, 0.014))]];
+    const fa = (g: THREE.BufferGeometry, m: THREE.Material, l: THREE.Matrix4[]) => { const i = new THREE.InstancedMesh(g, m, murs.length * l.length); murs.forEach((a, n) => l.forEach((b, k) => i.setMatrixAt(n * l.length + k, a.clone().multiply(b)))); i.computeBoundingSphere(); i.receiveShadow = true; this.grup.add(i); };
+    fa(new THREE.CylinderGeometry(0.016, 0.018, 0.014, 6).rotateX(Math.PI / 2), new THREE.MeshStandardNodeMaterial({ color: '#4b4540', roughness: 0.55, metalness: 0.5 }), caps);
+    const platina = new THREE.MeshStandardNodeMaterial({ color: '#666a6b', roughness: 0.7, metalness: 0.15 }); for (const [g, l] of barres) fa(g, platina, l);
+  }
+
   munta(c: Camp): void {
     c.scene.add(this.grup); const P = (k: string, ms: THREE.Matrix4[]) => this.posa(k, ms), vuit = (d: { x: number; z: number }, g = 0) => Array.from({ length: 8 }, (_, k) => a(d.x, 0, d.z, g + k * Math.PI / 4));
     this.peces.duna.material = this.peces.duna_gran.material = c.matTerra;
@@ -94,7 +104,7 @@ export class Acabat {
       for (const x of [x0, x1]) for (const z of [z0, z1]) m('canto', a(x, 0, z, 0, V(1, h + 0.15, 1)));
     }
     for (const [k, p] of Object.entries(PORTES)) if (k !== 'caseta') { const q = a(p.p.x + p.n.x * 0.06, 0, p.p.z + p.n.z * 0.06, Math.atan2(p.n.x, p.n.z)); m('porta', q); m('llum_porta', q); }
-    for (const s of SIRENES) m('sirena', a(s.x, 11, -35)); for (const [k, ms] of Object.entries(M)) P(k, ms);
+    for (const s of SIRENES) m('sirena', a(s.x, 11, -35)); for (const [k, ms] of Object.entries(M)) P(k, ms); this.cargols(M.mur ?? []);
     // el canal, els ponts i les canonades
     const K: THREE.Matrix4[] = [], mur = (x: number, z: number, l: number, g: number) => { const n = Math.max(1, Math.round(l / 4)); for (let k = 0; k < n; k++) { const u = (k + 0.5) * l / n - l / 2; K.push(a(x + Math.cos(g) * u, 0, z - Math.sin(g) * u, g, V(l / n / 4, 1, 1))); } };
     for (const t of trams(CANAL)) for (const s of [-1, 1]) mur(t.x + Math.sin(t.gir) * s * 3, t.z + Math.cos(t.gir) * s * 3, t.l + 0.3, t.gir + (s < 0 ? Math.PI : 0)); mur(10.7, 98, 26, 0); mur(-2.2, 90, 16, -Math.PI / 2); mur(23.6, 90, 16, Math.PI / 2); mur(2.6, 82, 10, Math.PI); mur(18.7, 82, 10, Math.PI); P('mur_canal', K);

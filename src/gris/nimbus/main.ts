@@ -125,7 +125,7 @@ const objectiu = (): THREE.Vector3 | null => {
 let pistaFins = 0, marcaFins = 0, ajudaT = 30; const mostraPista = (t: string, s: number) => { el('pista').innerHTML = t; pistaFins = tempsJoc() + s * 1000; };
 /** (2110) Hi ha un bloc solt a prop: la fletxa el marca, i la pista parla d'aquest. */
 const solt = (): boolean => potGel() && !v.gel && gels.some((g) => g.pos.distanceTo(v.pos) < 30);
-function demanaPista(): void { if (e.fase === 'fi') return; mostraPista(X.pistes[ruta.quieta ? 'numero' : v.gel ? 'boca' : solt() ? 'solt' : e.fase === 'gel' ? (fet.has('gel2') || fet.has('gelera') || fet.has('gelera0') ? 'gel' : 'gel0') : e.fase === 'tornada' && potGel() ? 'gel1' : e.fase], 7); marcaFins = tempsJoc() + 14000; }
+function demanaPista(): void { if (e.fase === 'fi') return; mostraPista(X.pistes[ruta.quieta ? 'numero' : v.gel ? 'boca' : solt() ? (fet.has('tegel') ? 'solt' : 'nou') : e.fase === 'gel' ? (fet.has('gel2') || fet.has('gelera') || fet.has('gelera0') ? 'gel' : 'gel0') : e.fase === 'tornada' && potGel() ? 'gel1' : e.fase], 7); marcaFins = tempsJoc() + 14000; }
 
 // ---- Les escenes: la càmera deixa la Vet i mira el que cal ----
 /** Dins de la 4: la pantalla, els seients baixos i la vàlvula, que es queda. */
@@ -151,7 +151,7 @@ async function elPintor(): Promise<void> {
 /** El gel, boca avall: la 6 se l'empassa. */
 let engolit: { m: THREE.Mesh; de: THREE.Vector3; q: THREE.Quaternion; t: number } | null = null;
 async function laBoca(m: THREE.Mesh): Promise<void> {
-  e.canvia = true; const B = LLOCS.boca.p, n = enfora(353), t = V(n.z, 0, -n.x); if (v.pos.clone().sub(B).dot(t) > 0) t.negate();      // (la càmera, a la banda on ella no és; i ella, a la vora, mirant-s'ho)
+  e.canvia = true; v.vel.set(0, 0, 0); const B = LLOCS.boca.p, n = enfora(353), t = V(n.z, 0, -n.x); if (v.pos.clone().sub(B).dot(t) > 0) t.negate();      // (la càmera, a la banda on ella no és; i ella, a la vora, mirant-s'ho)
   v.posa(B.clone().addScaledVector(t, -4.2).add(V(0, 1.7, 0))); miraCap(t.clone().setY(-0.25).normalize()); engolit = { m, de: m.position.clone(), q: m.quaternion.clone(), t: 0 }; so.cop(300, 0.3, 0.4);
   pla.posa([B.clone().addScaledVector(n, 1.5).addScaledVector(t, 5.0).add(V(0, 3.9, 0)), B.clone().add(V(0, 0.9, 0))], [B.clone().addScaledVector(n, 1.1).addScaledVector(t, 4.0).add(V(0, 4.1, 0)), B.clone().add(V(0, 0.5, 0))], 5, 50); await espera(2.5); so.cop(150, 0.9, 0.6); await espera(0.8); e.canvia = false; const primera = e.fase !== 'gel'; acaba(); if (PART || primera) return; await espera(2.6); pla.treu();      // (a la partida, el pla dura fins al negre)
 }
@@ -217,9 +217,9 @@ window.addEventListener('mousemove', (m) => { if (document.pointerLockElement !=
 addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
 
 // ---- L'HUD del vestit: el punt del mig (on sortirà), l'aigua i la zona ----
-const css = document.createElement('style'); css.textContent = `#vsHud { left: 22px; top: 18px; font: 500 14px/1.6 ui-monospace, monospace; color: #ffb35c; text-shadow: 0 0 6px rgba(255,150,60,.5); } #vsHud .zona { color: #ff7a6b; }
+const css = document.createElement('style'); css.textContent = `#vsHud { left: 22px; top: 18px; font: 500 14px/1.6 ui-monospace, monospace; color: #ffb35c; background: rgba(11,13,16,.62); padding: 6px 12px; border-radius: 6px; } #clicaRatoli { top: 34% !important; } #vsHud .zona { color: #ff7a6b; }
   #vsPunt { left: 50%; top: 50%; width: 8px; height: 8px; margin: -4px; border-radius: 50%; background: #eef0f1; } #vsPunt::after { content: ""; position: absolute; inset: -11px; border-radius: 50%; border: 2px solid #7ef0d0; opacity: var(--f, 0); transform: scale(calc(1.7 - .7 * var(--f, 0))); }
-  #vsAjuda { left: 22px; top: 84px; font: 15px/1.75 system-ui; background: rgba(11,13,16,.62); padding: 10px 16px; border-radius: 8px; white-space: pre-line; } #ajuda { display: none; } html.pla #vsHud, html.pla #vsAjuda, html.pla #vsPunt, html.pla #pista, html.pla #clicaRatoli { opacity: 0 !important; }
+  #vsAjuda { left: 22px; top: 112px; font: 15px/1.75 system-ui; background: rgba(11,13,16,.62); padding: 10px 16px; border-radius: 8px; white-space: pre-line; } #ajuda { display: none; } html.pla #vsHud, html.pla #vsAjuda, html.pla #vsPunt, html.pla #pista, html.pla #clicaRatoli { opacity: 0 !important; }
   html:has(#foscor.negre) :is(#vsHud, #vsAjuda, #vsPunt, #pista, #clicaRatoli, #accio, #on, #sobre, #recordaQ) { opacity: 0 !important; transition: none; } html:has(#foscor.fora) :is(#vsHud, #vsAjuda, #vsPunt, #pista, #clicaRatoli, #accio, #on, #sobre) { animation: surtDelNegre 2.4s; } @keyframes surtDelNegre { 0%, 70% { opacity: 0; } }`; document.head.append(css);
 const hud = (id: string) => { const d = document.createElement('div'); d.id = id; d.className = 'hud'; document.body.append(d); return d; }, hVest = hud('vsHud'), hPunt = hud('vsPunt'), hAjuda = hud('vsAjuda'); hAjuda.innerHTML = X.ajuda;
 

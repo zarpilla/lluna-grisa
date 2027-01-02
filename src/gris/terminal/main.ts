@@ -243,7 +243,7 @@ a('foraC', () => 'teFora', V(59.4, 1, 5.05), () => zonaAra === 'comptadors' && (
 const deFora = () => C('te-fora2');      // (1877) no diu que s'obrin des de fora: a l'hangar les obre a mà
 a('sirenes', () => 'teSirena', V(34.5, 1.45, 0.25), () => e.radio, () => { fet.add('fora-r'); C('te-fora'); }, 1.6);
 s.comportes.forEach((c, i) => a('comporta' + i, () => 'teComporta', c.roda.position, () => true, () => deFora(), 0.9));
-a('sortida', () => 'teComporta', s.sortida.roda.position, () => true, () => deFora(), 0.9);
+a('sortida', () => 'teComporta', s.sortida.roda.position, () => true, () => C('te-fora3'), 0.9);      // (2173)
 // comptadors: el registre, l'ombra d'existències i el quadre de torns
 const calma = () => { if (ara >= sup.calma) return false; C('te-calma'); return true; };      // (1895) acaba de passar el supervisor: abans no responien res
 a('registre', () => 'teRegistre', s.REGISTRE, () => e.radio && sup.t < 0, () => {
@@ -299,7 +299,7 @@ a('lector', () => 'tePorta', s.LECTOR, () => !e.porta, () => { if (!e.targeta) {
 MOLLS.forEach((x, i) => { if (i !== MOLL_IRI && i !== 3) a('guarda' + i, () => 'teGuarda', V(x, 1, 13.2), () => true, () => C('te-guarda'), 2.4); });
 a('pica', () => 'tePica', s.ESCOTILLA, () => e.targeta && e.fase === 'moll', () => void final(), 1.6);
 async function final(): Promise<void> {
-  ocupada = true; e.fase = 'final';
+  ocupada = true; e.fase = 'final'; const xe = s.ESCOTILLA.x; cine = { pos: V(xe + 2.1, 3.0, 11.4), mira: V(xe, 2.75, 10.3), fov: 50 };      // (2174) de costat: l'escotilla i la cara de la Vet
   // tres cops, amb la mà (1513): el primer, quan hi arriba (1882); els altres dos, cadascun amb el seu gest sencer (0,9 s)
   so.cop(260, 0.15, 0.45); await espera(0.6); for (let i = 0; i < 2; i++) { bruna.allarga(MANS.pica); await espera(MA); so.cop(260, 0.15, 0.45); await espera(0.55); } await espera(1.2);
   for (let i = 0; i < 3; i++) { so.cop(230, 0.15, 0.25); await espera(0.45); } await espera(0.8);
@@ -358,7 +358,7 @@ function mou(dt: number): void {
     if (zonaAra !== sup.zona && sup.t > 1.5) { sup.t = -1; sup.calma = ara + 15; llanterna?.para(); C('te-sup-lluny'); }
     else if (llanterna && sup.t > 7.5 && !supVe) { supVe = true; llanterna.comenca(); }
     else if (llanterna && supVe && !llanterna.activa) { sup.t = -1; sup.calma = ara + 3; C('te-sup-passa', 'te-sup-buf'); }
-    else if (llanterna ? llanterna.enxampa(dt, mon, cosVet()) : sup.t > 11) { sup.t = -1; sup.calma = ara + 15; llanterna?.para(); void (async () => { ocupada = true; negre = true; veus.talla(); const dit = veus.diu('te-sup-agafa0'); await espera(1); bruna.teletransporta(V(26, 0.05, 4.6)); await dit;  negre = false; ocupada = false; const cop1 = !fet.has('agafada'); fet.add('agafada'); if (!cop1) C('te-sup-agafa3'); else if (llanterna) C('te-sup-agafa', 'te-sup-agafa2'); else C('te-sup-agafa'); })(); }
+    else if (llanterna ? llanterna.enxampa(dt, mon, cosVet()) : sup.t > 11) { sup.t = -1; sup.calma = ara + 15; llanterna?.para(); void (async () => { ocupada = true; negre = true; veus.talla(); const dit = veus.diu('te-sup-agafa0'); await espera(1); bruna.teletransporta(V(26, 0.05, 4.6)); await dit;  negre = false; ocupada = false; const cop1 = !fet.has('agafada'); fet.add('agafada'); if (e.revisio && !fet.has('agafada41')) { fet.add('agafada41'); C('te-sup-agafa41'); } else if (!cop1) C('te-sup-agafa3'); else if (llanterna) C('te-sup-agafa', 'te-sup-agafa2'); else C('te-sup-agafa'); })(); }
   } else supVe = false;
 }
 /** El final de la part 4: sense cartell (2026-12-24), es desen els temps per a la taula del final del joc i es passa sola a l'hangar. */
@@ -413,12 +413,12 @@ await renderer.setAnimationLoop(() => {
 
   let z = zona(bruna.pos); const eraLliure = lliure.activa; if (z === 'canal' && zonaAra === 'hangar' && bruna.pos.x > 90.1) z = 'hangar';      // (2066) el llindar té gruix: a sobre, la càmera no va i ve
   if (z !== zonaAra) continua.talla();
-  if (z === 'hangar' || z === 'taller' && !grua && !cine) {      // (1692) la càmera lliure
+  if ((z === 'hangar' || z === 'taller' && !grua) && !cine) {      // (1692) la càmera lliure
     if (!eraLliure) { lliure.entra(z === 'hangar' && bruna.pos.x < 94 ? Math.PI / 2 : bruna.rumb, frame > 3 && !saltaCam ? yaw : undefined);      /* (2065) entrant-hi, de cara a les guardes */ }
     zonaAra = z; arriba(z); bruna.grup.visible = lliure.pas(dt, camera, bruna.pos, s.guardes); fov = camera.fov; saltaCam = true;
   } else {
   if (eraLliure) { lliure.surt(); bruna.grup.visible = true; }
-  const k = grua ? { pos: V(14, 4.2, TALLER - 1.4), mira: V(5, 1.6, 4.2), q: 1, fov: 66 } : CAMERES[z](bruna.pos), mira = V(bruna.pos.x, bruna.pos.y + 1, bruna.pos.z).lerp(k.mira, k.q);
+  const k = grua ? { pos: V(14, 4.2, TALLER - 1.4), mira: V(5, 1.6, 4.2), q: 1, fov: 66 } : (z === 'hangar' ? CAMERES.canal : CAMERES[z])(bruna.pos), mira = V(bruna.pos.x, bruna.pos.y + 1, bruna.pos.z).lerp(k.mira, k.q);
   if (z !== zonaAra || frame < 3 || saltaCam) { camera.position.copy(k.pos); cap.copy(mira); saltaCam = false; } else { camera.position.lerp(k.pos, 1 - Math.exp(-dt * 5)); cap.lerp(mira, 1 - Math.exp(-dt * 7)); }
   zonaAra = z; arriba(z); camera.lookAt(cap); const f = k.fov ?? 62; if (f !== fov) { camera.fov = fov = f; camera.updateProjectionMatrix(); }
   if (cine) { camera.position.copy(cine.pos); camera.lookAt(cine.mira); if (fov !== cine.fov) { camera.fov = fov = cine.fov; camera.updateProjectionMatrix(); } }

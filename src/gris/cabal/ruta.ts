@@ -12,8 +12,8 @@ const casella = (x: number, z: number) => THREE.MathUtils.clamp(Math.floor((z - 
 
 export class Ruta {
   /** 1: hi ha alguna cosa. 2, 3 i 4: el tauler d'un pont, que pot ser tancat. */
-  private graella = new Uint8Array(NX * NZ); private camps = new Map<number, Float32Array>(); private clau = '';
-  constructor(mon: RAPIER.World, private tancats: Record<Pont, boolean>) {
+  private graella = new Uint8Array(NX * NZ); private camps = new Map<number, Float32Array>(); private clau = ''; /** L'alçada de qui pregunta. */ private y = 0;
+  constructor(private mon: RAPIER.World, private tancats: Record<Pont, boolean>) {
     const bola = new RAPIER.Ball(0.45), q = { x: 0, y: 0, z: 0, w: 1 }, ponts = Object.values(PONTS);
     for (let i = 0; i < this.graella.length; i++) {
       const x = X(i), z = Z(i), d = ponts.map((p) => Math.hypot(p.x - x, p.z - z)), k = d.findIndex((v) => v < 7);
@@ -33,7 +33,10 @@ export class Ruta {
   }
   /** Els metres que hi ha, caminant. */
   metres(de: THREE.Vector3, a: THREE.Vector3): number { const i = this.aprop(de.x, de.z), f = this.aprop(a.x, a.z); return i < 0 || f < 0 ? Infinity : this.camp(f)[i]; }
-  private recte(x0: number, z0: number, x1: number, z1: number): boolean { const l = Math.hypot(x1 - x0, z1 - z0), n = Math.ceil(l / 0.5); for (let k = 0; k <= n; k++) { const u = k / Math.max(1, n); if (u * l < 1.5) continue; if (!this.lliure(casella(x0 + (x1 - x0) * u, z0 + (z1 - z0) * u))) return false; } return true; }
+  private recte(x0: number, z0: number, x1: number, z1: number): boolean { const l = Math.hypot(x1 - x0, z1 - z0), n = Math.ceil(l / 0.5);
+    // (2168) el primer metre i mig no es mira a la graella (hi sol ser arran d'una cosa); un raig baix diu si hi ha el mur del canal o una barana just al davant
+    if (this.y < 0.3 && l > 0.3) { const d = { x: (x1 - x0) / l, y: 0, z: (z1 - z0) / l }; for (const s of [-0.2, 0.2]) if (this.mon.castRay(new RAPIER.Ray({ x: x0 - d.z * s, y: this.y + 0.65, z: z0 + d.x * s }, d), Math.min(l, 1.6), true, FL)) return false; }
+    for (let k = 0; k <= n; k++) { const u = k / Math.max(1, n); if (u * l < 1.5) continue; if (!this.lliure(casella(x0 + (x1 - x0) * u, z0 + (z1 - z0) * u))) return false; } return true; }
   /** (2048) Si el camí passa per un pont: el peu de la rampa d'aquest costat i, un cop hi és, el de l'altre. Un punt de dalt, mirat de costat, la deixava contra la barana. */
   private pelPont(de: THREE.Vector3, cami: number[]): { on: THREE.Vector3; fins: number } | null {
     const j = cami.findIndex((i) => this.graella[i] > 1), dalt = Object.values(PONTS).find((b) => Math.hypot(b.x - de.x, b.z - de.z) < AMPLE / 2 + 4); if (j < 0 && !dalt) return null; const p = j < 0 ? dalt! : PONTS[(Object.keys(PONTS) as Pont[])[this.graella[cami[j]] - 2]], c = Math.cos(p.gir), s = Math.sin(p.gir);
@@ -46,11 +49,12 @@ export class Ruta {
   }
   /** Cap on s'ha d'anar ara: l'objectiu mateix, si es té al davant; si no, el tros de camí més llunyà que s'hi té. */
   cap(de: THREE.Vector3, a: THREE.Vector3): { on: THREE.Vector3; metres: number } {
+    this.y = de.y;
     const f = this.aprop(a.x, a.z); let i = this.aprop(de.x, de.z); const dreta = Math.hypot(a.x - de.x, a.z - de.z); if (i < 0 || f < 0) return { on: a, metres: dreta }; const c = this.camp(f); if (!Number.isFinite(c[i])) return { on: a, metres: dreta };
     const metres = Math.max(c[i], dreta), cami = [i];
     while (i !== f) { let s = i; for (const d of [1, -1, NX, -NX, NX + 1, NX - 1, 1 - NX, -1 - NX]) if (c[i + d] < c[s] && (Math.abs(d) === 1 || Math.abs(d) === NX || this.lliure(i + Math.sign(d) * NX) && this.lliure(i + d - Math.sign(d) * NX))) s = i + d; if (s === i) break; cami.push(i = s); }
     const pont = this.pelPont(de, cami); if (pont && pont.fins < 0) return { on: pont.on, metres }; if (!pont && this.recte(de.x, de.z, X(f), Z(f))) return { on: a, metres: dreta };
-    let millor = cami[0]; for (const k of pont ? cami.slice(0, pont.fins + 1) : cami) if (this.recte(de.x, de.z, X(k), Z(k))) millor = k;
+    let millor = -1; for (const k of pont ? cami.slice(0, pont.fins + 1) : cami) if (this.recte(de.x, de.z, X(k), Z(k))) millor = k; if (millor < 0) millor = cami[Math.min(3, cami.length - 1)];
     return { on: new THREE.Vector3(X(millor), 1, Z(millor)), metres };
   }
 }
