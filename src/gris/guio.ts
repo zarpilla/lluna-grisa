@@ -671,7 +671,7 @@ export class Guio {
       B.fixa = false; B.ombraA(z); while (!B.ombraArribada) await espera(0.1);
       // a cada lloc mira una estona; si veu l'Iri, no se'n va fins que s'amaga
       for (let t = 0; t < (z > 1 ? 0 : 1.6) || (z < 1 && B.veu(this.bruna.pos)); t += 0.1) {
-        B.fixa = B.veu(this.bruna.pos); if (B.fixa) { quieta += 0.1; if (quieta > 1.5 && !avisat) { avisat = true; void this.veus.comenta('i-ajup', 'v-ajup', 'i-ajup2'); } } await espera(0.1);
+        B.fixa = B.veu(this.bruna.pos); if (B.fixa && !this.vista) {      /* (2142: mirant les marques, l'avís s'espera) */ quieta += 0.1; if (quieta > 1.5 && !avisat && this.veus.totCallat) { avisat = true; void this.veus.comenta('i-ajup', 'v-ajup', 'i-ajup2'); } } await espera(0.1);
       }
     }
     await espera(1.5); B.encen(false); await espera(1); await this.avis('k-avaria'); if (avisat) { void this.veus.comenta('i-perpoc'); if (this.desa) decideix('vista'); }      // (si l'ha vista, a la part 3 el focus la busca més)
@@ -700,6 +700,8 @@ export class Guio {
   amagada = false;
   /** Per posar terra on no n'hi ha (la teulada de l'escola): ho fa main.ts, que té la física. */
   solid: ((p: THREE.Vector3, m: [number, number, number], gir: number) => void) | null = null;
+  /** (2162) Una paret que només atura la gent: la càmera hi passa. */
+  paret: ((p: THREE.Vector3, m: [number, number, number], gir: number) => void) | null = null;
   /** Si l'aigua surt del llac (main.ts: el pla de la riuada, i no deixar passar l'Iri on és fondo). */
   get riuada(): boolean { return this.fase === 'acte4' || this.fase === 'salt' || this.fase === 'negada'; }
   /** Si un punt és dins del llac (main.ts, amb el terreny): l'aigua de l'acte 4 tampoc no hi passa dels genolls de l'Iri (1466). */
@@ -847,7 +849,7 @@ export class Guio {
   /** L'antena. Abans del segon acte només es mira: encara no se sap que faci falta. */
   private feAntena(a: (id: string, nom: Accio['nom'], on: THREE.Vector3, zona: Zona, si: () => boolean, fes: () => void, abast: number, m: Caixa['m'], gir: number, c?: THREE.Vector3) => unknown) {
     const A = this.ant, P = (k: keyof typeof TOCA) => { const [x, y, z] = TOCA[k]; return aPresa(x, y, z); }, ara = () => this.fase === 'antena', G = GIR_PRESA;
-    a('antena', 'antena', aPresa(41.4, 24.2, -3.1), 'fora', () => !ara() && this.fase !== 'connecta', () => this.veu('antena', this.vist.has('connectada') || ['acte3', 'porta', 'acte4'].includes(this.fase) ? 'i-antena-feta' : 'i-antena'), 2.2, [1, 1, 0.5], G);
+    a('antena', 'antena', aPresa(41.4, 24.2, -3.1), 'fora', () => !ara() && this.fase !== 'connecta', () => this.veu('antena', this.vist.has('connectada') || ['acte3', 'porta', 'acte4'].includes(this.fase) ? 'i-antena-feta' : 'i-antena'), 2.2, [0.72, 3.1, 0.72], G, aPresa(42.4, 26.3, -3.7));      // (2139: la torre sencera, i no mitja torre i mig quadre)
     const entra = (obre: boolean) => { A.entra = obre; this.posaMans(A.peca('roda'), aPresa(36.6, 24.47, -3.23), 1.3); this.so.cop(700, 0.5, 0.25); if (obre) void this.veus.comenta(A.purga ? 'i-entra-purga' : 'i-entra'); };
     a('rodaObre', 'rodaObre', P('roda'), 'fora', () => ara() && !A.entra, () => entra(true), 1.7, [0.28, 0.28, 0.12], G);
     a('rodaTanca', 'rodaTanca', P('roda'), 'fora', () => ara() && A.entra && !A.corrent, () => entra(false), 1.7, [0.28, 0.28, 0.12], G);
@@ -999,13 +1001,16 @@ export class Guio {
    * enllà, cap a la presa (1) o cap al poble (-1), i els metres que falten fins al lloc de debò (`m`), pel camí (1926). Lluny del camí, el punt més
    * proper; i a l'altre cap, `desti`. (1927: fins a dalt de la coronació; abans s'acabava al turó, i la baixada d'entrada la feia tornar enrere.)
    */
+  private marge = { baix: false, dalt: false, fi: false, nau: false };
   private ruta(p: THREE.Vector3, cap: 1 | -1, desti: THREE.Vector3): { on: THREE.Vector3; m?: number } {
-    const R = RUTA, n = R.length, aPresaBaix = p.y < 20 && Math.hypot(p.x - 300, p.z + 215) < 90, dret = { on: desti };
+    const R = RUTA, n = R.length, aLaPresa = Math.hypot(p.x - 300, p.z + 215) < 90, dret = { on: desti }, M = this.marge;
     let i = 0, m = Infinity; for (let k = 0; k < n; k++) { const d = Math.hypot(R[k][0] - p.x, R[k][1] - p.z); if (d < m) { m = d; i = k; } }
     // (1598) a baix, a la riba del llac sota la presa: primer, al capdamunt del turó. De dret, passava per l'escullera, entre roques on l'Iri s'encallava
-    if (cap > 0 && aPresaBaix && m > 8) i = FI_TURO;
-    const lluny = m > 25 || (cap > 0 && aPresaBaix && m > 8);
-    if (cap > 0 ? i >= n - 4 || (p.y > 21 && Math.hypot(p.x - 300, p.z + 215) < 90 && m > 8) : i < 8) return dret;      // (ja hi és; o dalt de la presa, més enllà de l'entrada)
+    // (2138) amb marge: just al límit, la pista saltava d'una banda a l'altra (20 m i 115 m)
+    if (cap > 0) { M.baix = aLaPresa && p.y < (M.baix ? 21 : 19.5) && m > (M.baix ? 6 : 10); M.dalt = aLaPresa && !M.baix && p.y > (M.dalt ? 20 : 21.5) && m > (M.dalt ? 6 : 10); M.fi = i >= n - (M.fi ? 7 : 4); } else M.nau = i < (M.nau ? 12 : 8);
+    if (cap > 0 && M.baix) i = FI_TURO;
+    const lluny = m > 25 || (cap > 0 && M.baix);
+    if (cap > 0 ? !M.baix && M.fi || M.dalt : M.nau) return dret;      // (ja hi és; o dalt de la presa, més enllà de l'entrada)
     if (cap < 0 && m > 25 && Math.hypot(p.x - NAU.x, p.z - NAU.z) < Math.hypot(R[0][0] - NAU.x, R[0][1] - NAU.z)) return dret;      // (ja és més enllà del poble)
     const j = lluny ? i : THREE.MathUtils.clamp(i + cap * 8, 0, n - 1), on = new THREE.Vector3(R[j][0], p.y + 1, R[j][1]), fi = cap > 0 ? n - 1 : 0;
     return { on, m: Math.hypot(on.x - p.x, on.z - p.z) + Math.abs(METRES[fi] - METRES[j]) + Math.hypot(desti.x - R[fi][0], desti.z - R[fi][1]) };

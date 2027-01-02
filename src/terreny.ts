@@ -172,6 +172,8 @@ export class Terreny {
     // el relleu de la roca (1370): una alçada de soroll només a les parets, que torça la normal (com BumpMapNode, però sense textura); de lluny s'esvaeix, que si no parpelleja
     m.normalNode = Fn(() => {
       const p = positionWorld, dret = float(1).sub(smoothstep(0.6, 0.8, normalWorld.y)).mul(smoothstep(650, 60, length(p.sub(cameraPosition)))).toVar(), h = float(0).toVar();
+      // (2159) de lluny, on el sol passa arran, el relleu feia saltar cada píxel de clar a fosc (files de punts): allà, la paret llisa
+      dret.mulAssign(mix(float(1), smoothstep(0.03, 0.3, normalWorldGeometry.dot(atm.solDir as any).abs()), smoothstep(40, 130, length(p.sub(cameraPosition)))));
       If(dret.greaterThan(0.001), () => {
         const ona = mx_noise_float(vec3(p.x.mul(0.011), p.y.mul(0.004), p.z.mul(0.011))).mul(7);
         const estrat = p.y.mul(0.3).add(p.x.mul(0.035)).add(ona).sin().mul(0.35);

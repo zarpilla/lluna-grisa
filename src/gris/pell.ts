@@ -1,16 +1,30 @@
 /** Arreglos de la malla de les dues, en carregar-la: el que al model va clavat a un sol os, o que no hi és. */
 import * as THREE from 'three/webgpu';
 
+/** Els punts de cada peça solta d'una malla (els que són al mateix lloc compten com un de sol). */
+function soltes(g: THREE.BufferGeometry): Map<number, number[]> {
+  const p = g.getAttribute('position'), ix = g.index!;
+  const n = p.count, pare = new Int32Array(n).map((_, i) => i), arrel = (i: number): number => { while (pare[i] !== i) i = pare[i] = pare[pare[i]]; return i; }, lloc = new Map<string, number>();
+  for (let i = 0; i < n; i++) { const k = `${p.getX(i).toFixed(4)},${p.getY(i).toFixed(4)},${p.getZ(i).toFixed(4)}`, j = lloc.get(k); if (j === undefined) lloc.set(k, i); else pare[arrel(i)] = arrel(j); }
+  for (let i = 0; i < ix.count; i += 3) { pare[arrel(ix.getX(i))] = arrel(ix.getX(i + 1)); pare[arrel(ix.getX(i + 1))] = arrel(ix.getX(i + 2)); }
+  const peces = new Map<number, number[]>(); for (let i = 0; i < n; i++) { const r = arrel(i), l = peces.get(r); if (l) l.push(i); else peces.set(r, [i]); }
+  return peces;
+}
+
+/** (2141) Els botons de les butxaques de la jaqueta eren mig centímetre massa enfora: de perfil, semblava que suressin. */
+export function botons(m: THREE.SkinnedMesh): void {
+  const p = m.geometry.getAttribute('position'); if (!m.geometry.index) return;
+  for (const l of soltes(m.geometry).values()) if (l.length === 216 && p.getY(l[0]) > 1.15 && p.getY(l[0]) < 1.2 && p.getZ(l[0]) > 0.17) for (const i of l) p.setZ(i, p.getZ(i) - 0.0065);
+  p.needsUpdate = true;
+}
+
 /**
  * (2051) Dues corretges del vestit, als malucs, tenien punts sense os (`neutral_bone`): es quedaven on eren quan l'Iri s'ajupia, i s'estiraven com dues barres fins per damunt de les
  * espatlles. I les de la motxilla anaven clavades a l'esquena. Cada punt d'aquestes peces pren els ossos del punt de la granota que té més a prop, i segueix el cos (les dels malucs, que són curtes, senceres).
  */
 export function cenyeix(m: THREE.SkinnedMesh): void {
   const g = m.geometry, p = g.getAttribute('position'), ix = g.index, si = g.getAttribute('skinIndex'), sw = g.getAttribute('skinWeight'); if (!ix || !si || !sw) return;
-  const n = p.count, pare = new Int32Array(n).map((_, i) => i), arrel = (i: number): number => { while (pare[i] !== i) i = pare[i] = pare[pare[i]]; return i; }, lloc = new Map<string, number>();
-  for (let i = 0; i < n; i++) { const k = `${p.getX(i).toFixed(4)},${p.getY(i).toFixed(4)},${p.getZ(i).toFixed(4)}`, j = lloc.get(k); if (j === undefined) lloc.set(k, i); else pare[arrel(i)] = arrel(j); }
-  for (let i = 0; i < ix.count; i += 3) { pare[arrel(ix.getX(i))] = arrel(ix.getX(i + 1)); pare[arrel(ix.getX(i + 1))] = arrel(ix.getX(i + 2)); }
-  const peces = new Map<number, number[]>(); for (let i = 0; i < n; i++) { const r = arrel(i), l = peces.get(r); if (l) l.push(i); else peces.set(r, [i]); }
+  const peces = soltes(g);
   const totes = [...peces.values()].sort((a, b) => b.length - a.length), cos = totes[0], sense = m.skeleton.bones.findIndex((b) => b.name === 'neutral_bone'), mida = (l: number[], f: (i: number) => number) => Math.max(...l.map(f)) - Math.min(...l.map(f));
   for (const l of totes.slice(1)) {
     const llarga = mida(l, (i) => p.getX(i)) < 0.05 && mida(l, (i) => p.getY(i)) > 0.35; if (l.length > 1000 || !llarga && !l.some((i) => si.getX(i) === sense)) continue;

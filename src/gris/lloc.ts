@@ -25,6 +25,8 @@ export function zona(p: THREE.Vector3, ara: Zona): Zona {
 /** Les càmeres fixes de dins: on són i on miren. */
 export const CAMERES = {
   cuina: { pos: V(CASA.x - 4.4, CASA.y + 2.65, CASA.z + 2.9), mira: V(CASA.x - 0.9, CASA.y + 0.7, CASA.z - 0.9) },
+  /** (2136) Aturada al llindar, per dins: des del fons, de cara a la porta. */
+  llindar: { pos: V(CASA.x - 2.6, CASA.y + 2.2, CASA.z - 0.5), mira: V(CASA.x - 0.2, CASA.y + 1.0, CASA.z + 3.1) },
   taller: { pos: V(CASA.x + 2.0, CASA.y + 2.66, CASA.z + 2.92), mira: V(CASA.x + 2.62, CASA.y + 0.95, CASA.z - 1.0) },
 };
 
@@ -190,13 +192,14 @@ export async function feLloc(scene: THREE.Scene, mon: RAPIER.World, alcada: (x: 
     mon.createCollider(RAPIER.ColliderDesc.cuboid((x1 - x0) / 2, (y1 - y0) / 2, (z1 - z0) / 2).setTranslation(p.x, (y0 + y1) / 2, p.z).setRotation(new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), gir)).setFriction(0.8)); }
   for (let k = -4; k <= 4; k++) pr(k * 11, -6, 4.3, 1.4, 29, 1.2, FOSC);
   pr(5.5, 6.9, 4.6, 8, 5, 1.6, CLAR, false); pr(5.5, 7, 5.2, 5.4, 4.1, 0.6, '#14181c', false); c.grup = 'tot';
+  let resplendors: THREE.Object3D[];      // (2161: amb el llac ple són sota l'aigua, i main.ts els amaga)
   {                                                         // (2093) els dos llums de sobre la porta (models/aplic.py), damunt de la caixa de connexions que ja té la presa: el vidre, més encès al mig, i el resplendor
     const aplic = (await carregaGlb.loadAsync('models/aplic.glb')).scene, ferro = new THREE.MeshStandardNodeMaterial({ color: '#3b4140', roughness: 0.55, metalness: 0.45 }), vidre = new THREE.MeshBasicNodeMaterial({ fog: false });
     vidre.colorNode = mix(color('#6e0906'), color('#ff3a1e').mul(1.5), normalView.dot(positionViewDirection).clamp(0, 1).pow(1.7));
     const resplendor = new THREE.SpriteNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }); { const r = uv().sub(0.5).length().mul(2); resplendor.colorNode = color('#ff2a14').mul(r.oneMinus().clamp(0, 1).pow(2.6).mul(0.36)); }
-    for (const s of [-1, 1]) {
+    resplendors = []; for (const s of [-1, 1]) {
       const g = aplic.clone(); g.position.copy(d(5.5 + s * 2.2, 5.67)).setY(11.62); g.rotation.y = gir; g.traverse((o) => { const m = o as THREE.Mesh; if (!m.isMesh) return; const v = m.name === 'vidre'; m.material = v ? vidre : ferro; m.castShadow = m.receiveShadow = !v; }); scene.add(g);
-      const h = new THREE.Sprite(resplendor); h.scale.setScalar(1.7); h.position.copy(d(5.5 + s * 2.2, 6.09)).setY(11.62); h.renderOrder = 6; scene.add(h);
+      const h = new THREE.Sprite(resplendor); h.scale.setScalar(1.7); h.position.copy(d(5.5 + s * 2.2, 6.09)).setY(11.62); h.renderOrder = 6; scene.add(h); resplendors.push(h);
     }
   }
   const portaPresa = d(5.5, 5.4).setY(9.3);
@@ -243,7 +246,7 @@ export async function feLloc(scene: THREE.Scene, mon: RAPIER.World, alcada: (x: 
     poble: { girs: { plats: plats.gir, botiga: botiga.gir, escola: escola.gir }, plats: plats.finestra, botiga: botiga.porta, escola: escola.finestra, tauler: V(P.x - 6, T + 1.4, P.z + 9.1), aixeta: aixetaPlaca, gota, pintada },
     casa: { trapa, obreTrapa, portaCasa, aixeta, aixetaOn: V(X - 3.1, H + 1.148, Z - 2.95),      /* (2026-12-30) la maneta que es veu (models/cuina.py); la caixa grisa era 24 cm més amunt i la mà anava a la finestra */
       raig, valvula, agulla, capsa, ganxo, armari, clau, llibreta: V(X - 2.2, H + 0.8, Z + 0.6), rebut: rebut.position, cadira: V(X - 0.9, H + 0.5, Z - 0.5), llums: { cuina: llumCuina, taller: llumTaller } },
-    portaPresa, raigForca, caixes: c,
+    portaPresa, raigForca, resplendors, caixes: c,
   };
 }
 export type Lloc = Awaited<ReturnType<typeof feLloc>>;

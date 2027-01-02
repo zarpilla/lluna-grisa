@@ -79,6 +79,8 @@ export function feFil(f: Fil[], atm: Atmosfera, marge = 2.2): THREE.Mesh {
   // (2127) un rierol, de lluny: les ones i l'escuma no hi caben en un píxel i feien ratlletes blanques; s'hi fonen
   const lluny: any = marge > 1 ? smoothstep(10, 52, cameraPosition.distance(positionWorld)) : float(0);
   const c: any = attribute('corrent', 'vec3'), q = vec2(c.x, c.y.sub(time.mul(1.1))), n: any = normalize(mix(ones(vec2(c.x.mul(3.2), q.y.mul(1.5)), 0.4, 1.4) as any, vec3(0, 1, 0), lluny.mul(0.92))); m.normalNode = transformNormalToView(n);
+  // (2182) amb les ones foses, la llera era un mirall pla i el sol hi cremava un tros sencer: de lluny, més rugosa
+  m.roughnessNode = mix(float(0.18), float(0.6), lluny) as any;
   const r = reflex(atm, n), escuma: any = mix(smoothstep(0.42, 0.75, mx_noise_float(vec2(c.x.mul(4.5), q.y.mul(1.1))).add(mx_noise_float(vec2(c.x.mul(13), q.y.mul(3.7))).mul(0.6))), smoothstep(-0.2, 0.9, mx_noise_float(vec2(c.x.mul(0.5), q.y.mul(0.16)))).mul(0.3), lluny);
   m.colorNode = mix(cs(0.17, 0.24, 0.23), cs(0.80, 0.84, 0.84), escuma.mul(0.55)).mul(sub(1, r.f)); m.emissiveNode = r.cel.mul(r.f).mul(0.55);
   m.opacityNode = max(float(0.5), max(r.f, escuma.mul(0.7))).mul(smoothstep(0.12, 0.45, atm.d)).mul(sub(1, smoothstep(2.2, 3.4, abs(c.x))));

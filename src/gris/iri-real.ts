@@ -2,7 +2,7 @@
  * L'Iri realista (models/iri_real/, Blender): cos de MakeHuman, roba simulada com a tela i els moviments de Rocketbox. Porta dues
  * robes al mateix esquelet: la caçadora (per als llocs amb aire) i el vestit amb casc. Aquí s'hi posen els materials.
  */
-import { cenyeix } from './pell';
+import { botons, cenyeix } from './pell';
 import * as THREE from 'three/webgpu';
 import { Fn, cameraPosition, dot, float, max, mix, mx_noise_float, normalViewGeometry, normalWorld, normalize, positionView, positionWorld, pow, reflect, smoothstep, step, sub, texture, uniform, uv, vec3 } from 'three/tsl';
 import type { Atmosfera } from '../atmosfera';
@@ -64,7 +64,7 @@ export class IriReal {
       const x = o as THREE.Mesh; if (!x.isMesh) return; const nom = x.name.replace(/\.\d+$/, ''), m = mats[nom]; if (m) x.material = m; else console.warn('Lluna Grisa: iri-real, sense material', nom);
       if (nom === 'v_visera') { x.castShadow = x.receiveShadow = false; x.renderOrder = 3; }
       if (nom === 'pestanyes' || nom === 'ulls') x.castShadow = false;
-      if (nom === 'v_roba' && x instanceof THREE.SkinnedMesh) cenyeix(x); if (nom.startsWith('j_')) this.grups.j.push(x); if (nom.startsWith('v_')) this.grups.v.push(x);
+      if (nom === 'v_roba' && x instanceof THREE.SkinnedMesh) cenyeix(x); if (nom === 'j_roba' && x instanceof THREE.SkinnedMesh) botons(x); if (nom.startsWith('j_')) this.grups.j.push(x); if (nom.startsWith('v_')) this.grups.v.push(x);
     });
     this.posa(this.casc);
   }

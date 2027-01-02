@@ -195,6 +195,8 @@ export class Negada {
     // la boia: una plataforma rodona que sura, l'acoblament, la vàlvula i el rètol. La de debò és de models/boia.py (+z cap a la guarda); el
     // llum del fanal és de three. Si no hi és (sense l'acabat), la d'abans, de peces de three
     const girBoia = Math.atan2(DOC_DIR.x, DOC_DIR.z), deBoia = (x: number, y: number, z: number) => V(x, y, z).applyAxisAngle(V(0, 1, 0), girBoia).add(BOIA);
+    // (2162) la barana, tancada: se'n surt per la barca, i no caminant
+    for (let k = 0; k < 24; k++) { const a = k / 24 * Math.PI * 2; this.g.paret?.(BOIA.clone().add(V(Math.sin(a) * 1.82, 1.0, Math.cos(a) * 1.82)), [0.245, 0.65, 0.03], a); }
     if (MODEL_BOIA.children.length) {
       MODEL_BOIA.position.copy(BOIA); MODEL_BOIA.rotation.y = girBoia; S.add(MODEL_BOIA);
       { const c = V(0, 0.82, BOIA_R - 0.95); this.volant = new Volant(MODEL_BOIA.children[0] as THREE.Mesh, { centre: c, eix: V(0, 1, 0), radi: 0.18, rosca: 0.008, dins: (p) => p.y > 0.78 && p.y < 0.9 && Math.hypot(p.x, p.z - c.z) < 0.22 }); }      // (1886) la roda de la vàlvula
@@ -290,7 +292,7 @@ export class Negada {
     const aqui = () => this.bruna.pos.clone();      // (des d'on és: el gest ja el fa l'escena)
     const enBarca = () => this.pas === 'barca' && !this.barca.muntada, lliure = () => !this.ocupat && (!this.veus.parlant || this.bruna.tocant);      // (una frase que comença amb la mà ja a punt no li treu l'acció)
     a('n-ganxo', 'nGanxo', GANXO.clone().setY(GANXO.y + 0.2), () => enBarca() && !this.ganxo && this.estirades < 3, () => { this.ganxo = true; this.so.cop(500, 0.1, 0.2); void this.veus.comenta('n-i-ganxo'); }, 1.6);
-    a('n-estira', 'nEstira', XEMENEIA.clone().setY(XEMENEIA.y + 0.9), () => enBarca() && this.estirades < 3 && lliure(), () => void this.estira(), 1.7, [0.4, 0.7, 0.4], GIR_ESCOLA, aqui);
+    a('n-estira', 'nEstira', XEMENEIA.clone().setY(XEMENEIA.y + 0.9), () => enBarca() && this.estirades < 3 && lliure(), () => void this.estira(), 1.7, [0.74, 1.0, 0.52], GIR_ESCOLA, aqui); this.g.accions.at(-1)!.caixa.c = XEMENEIA.clone().add(V(0.2, 0.95, 0).applyAxisAngle(V(0, 1, 0), GIR_ESCOLA));      // (2139: la xemeneia sencera)
     a('n-claraboia', 'nClaraboia', CLARABOIA.clone().setY(CLARABOIA.y + 0.35), () => (this.pas === 'barca' || this.pas === 'rem') && !this.barca.muntada && lliure() && !this.g.vista && this.bruna.pos.y > TEULADA.y - 0.3, () => void this.culpaPla('c-aula', ES.centre.clone()), 1.8, [0.65, 0.2, 0.5], GIR_ESCOLA);
     // la llibreta de la cuina de la bomba, que sura a la plaça: recollir-la vol dir remar on el focus mira (l'epíleg se'n recorda)
     { const on = this.l.poble.aixeta.clone().setY(N + 0.05), m = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.03, 0.22), new THREE.MeshStandardNodeMaterial({ color: new THREE.Color('#d9cfb8'), roughness: 0.9 }));
@@ -390,7 +392,7 @@ export class Negada {
     // mentre dura el pla, `g.vista` ja no deixa tocar res)
     this.ocupat = false; await espera(1.5); this.estat = 'surt'; this.estatT = 0; this.avis('n-k-recollida');
     // (1659: que no s'hagi de mirar tota la beguda, eren 37 s de mirar-la de lluny. 1876: però sí com se'n va, que és el que li dona la idea: aquesta primera vegada en beu poca)
-    let dites = false; const t2 = this.t, a2 = this.guarda.position.clone(); this.g.vista = { pos: ull, a: a2, fov: 14, cada: () => { a2.copy(this.guarda.position); } };
+    let dites = false; const t2 = this.t, a2 = this.guarda.position.clone(); this.g.vista = { pos: V(ull.x, N + 7.5, ull.z), a: a2, fov: 14, cada: () => { a2.copy(this.guarda.position).setY(this.guarda.position.y - 1.2); } };      // (2160: més amunt, per sobre de la runa que sura, i que es vegi la mànega)
     while (!dites && this.t - t2 < 40) { if ((this.estat as Estat) === 'beu' && !this.vist.has('n-veu-beure')) { this.vist.add('n-veu-beure'); void this.veus.diu('n-i-pista').then(() => espera(2)).then(async () => { this.estat = 'marxa'; this.estatT = 0; await espera(1.2); await this.veus.diu('n-i-sendu', 'n-i-amb'); dites = true; }); } await espera(0.03); }
     this.g.vista = null;
     this.acaba('nit'); this.pas = 'barca'; this.posaBarca(); this.ocupat = false;
@@ -528,8 +530,11 @@ export class Negada {
     const t = V(FOCUS.x + Math.sin(a) * d, p.y - 1, FOCUS.z + Math.cos(a) * d); this.focus.target.position.copy(t); this.miraFocus(t);
     return p.clone().sub(FOCUS).normalize().dot(t.sub(FOCUS).normalize()) > Math.cos(CON_F);
   }
+  private segona = false;
   /** (1688) La Guarda 2, que a la part 5 surt a buscar la 3 (volta.ts): on és, cap on va i on mira el llum (un cercle de `r` metres a l'aigua). Sense `p`, no hi és. */
   ronda(dt: number, p: THREE.Vector3 | null, rumb = 0, llum: THREE.Vector3 | null = null, r = 1): void {
+    // (2186) és la Guarda 2: el model porta la matrícula de la 3
+    if (this.model && !this.segona) { this.segona = true; const n = this.model.getObjectByName('numero'); if (n) n.visible = false; for (const s of [-1, 1]) placa(this.model, 'G2-0402', new THREE.Vector3(s * 0.575, -2.27, 0.2), 0.9, 0.17, { ry: s * Math.PI / 2, fons: '#4a1c17', tinta: '#d8d3c6' }); }
     const G = this.guarda, L = this.llanterna, C = this.conLl; G.visible = !!p; C.visible = !!p && !!llum; L.intensity = p && llum ? 2600 : 0; if (!p) return;
     G.position.copy(p).setY(p.y + Math.sin(this.t * 1.3) * 0.15); G.rotation.set(-0.08, rumb + Math.PI, 0, 'YXZ'); this.motors?.pas(dt, 0.6); if (!llum) return;
     const ull = p.clone().setY(p.y - 1.6), l = ull.distanceTo(llum); L.intensity = Math.min(2600, 2 * l * l);      // (1745) de prop, a tota potència, ho cremava tot de blanc

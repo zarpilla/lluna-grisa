@@ -154,7 +154,8 @@ export class Volta {
   private pasSemafors(dt: number) {
     this.congost?.semafors.forEach((x, k) => {
       const q = this.sem[k], f = x.falta(this.vol.guarda.pos); if (q.fet || f === null || this.vol.branca === 2) return;
-      if (f > 0 && f < 75) {
+      // (2180) fins que no se l'ha passat uns metres, encara s'hi espera: la càmera va darrere, i el llum encara es veu al davant
+      if (f > -6 && f < 75) {
         // s'hi espera: el vermell compta només quan la guarda és a prop i gairebé quieta
         if (!this.vist.has('sem' + k)) { this.vist.add('sem' + k); if (!k) void this.veus.comenta('vo-s1'); }
         if (!x.verd && this.vol.guarda.vel.length() < 9) q.t += dt;
@@ -162,7 +163,7 @@ export class Volta {
         if (q.t > 0.8 && !this.vist.has('espera' + k)) { this.vist.add('espera' + k); void (k ? this.veus.comenta('vo-s4', 'vo-s5') : this.veus.comenta('vo-s2', 'vo-s3')); }
         if (k && q.t > 13 && !this.vist.has('sem-avaria')) { this.vist.add('sem-avaria'); void this.veus.diu('vo-s6', 'vo-s7', 'vo-s8'); }
         if (!x.verd && q.t > VERMELL[k]) { x.posa(true); this.so.to(660, 990, 0.35, 0.2); if (k) void this.veus.comenta('vo-s9'); }
-      } else if (f <= 0) {
+      } else if (f <= -6) {
         q.fet = true; if (x.verd) return;
         this.infraccions++; this.vermells++; if (this.desa) decideix('semafor'); this.so.to(880, 440, 0.5, 0.25); void this.veus.comenta(...(this.vermells === 1 ? ['vo-si1', 'vo-si2'] as const : ['vo-si3'] as const));
       }
@@ -265,8 +266,8 @@ export class Volta {
    */
   private apagant = false; private apagat = false;
   private async apagaRaig(): Promise<void> {
-    const F = this.l.raigForca, r = document.createElement('div'); r.id = 'passaTemps'; r.textContent = T.vol.despres; document.body.appendChild(r);
-    await espera(1); r.classList.add('hi'); await espera(4.5); r.classList.remove('hi'); await espera(1.5); r.remove();
+    // (2187, 2188) «Un temps després» és sobre el negre, mentre la vall es carrega (main.ts): quan ja s'hi veu, se'n va
+    const F = this.l.raigForca, r = document.getElementById('passaTemps'); await espera(1.6); r?.classList.remove('hi'); await espera(1.5); r?.remove();
     await this.veus.diu('vo-r1'); await espera(1.5); await this.veus.diu('ep-z1', 'ep-z2'); await espera(0.8);
     // gira la roda: el raig fa figa tres cops i s'aprima fins que no en baixa gens
     this.so.to(90, 38, 5, 0.22); for (const [a, s] of [[0.5, 0.35], [1.1, 0.5], [0.35, 0.3], [0.9, 0.6], [0.45, 0.8], [0, 2.6]] as const) { const de = F.value as number; for (let t = 0; t < s; t += 0.03) { F.value = THREE.MathUtils.lerp(de, a, THREE.MathUtils.smoothstep(t / s, 0, 1)); await espera(0.03); } F.value = a; }
@@ -291,6 +292,7 @@ export class Volta {
   get lenta(): number { return this.fase === 'porta' ? 0.5 : this.fase === 'amaga' ? 0.75 : 1; }
   /** La càmera del final (s'atura i mira com se'n va), o null. */
   camera(c: THREE.PerspectiveCamera): void {
+    this.vol.amagaMarques();
     if (this.epileg) { const d = LLIT.clone().sub(RAIG).setY(0).normalize(); c.position.copy(LLIT).addScaledVector(d, 9).add(V(0, 3.2, 0)); c.lookAt(LLIT.clone().add(V(0, 1.6, 0))); return; }
     if (this.fase === 'fi') c.lookAt(this.vol.guarda.pos);
     if (this.miraBarca) { const d = DOC_DIR, c_ = V(d.z, 0, -d.x); c.position.copy(BARCA_BOIA).addScaledVector(d, -5.2).addScaledVector(c_, 4.6).add(V(0, 2.9, 0)); c.lookAt(BOIA.clone().addScaledVector(d, -0.6).add(V(0, 1.1, 0))); }
